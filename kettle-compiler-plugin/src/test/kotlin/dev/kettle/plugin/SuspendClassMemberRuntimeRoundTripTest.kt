@@ -1037,17 +1037,14 @@ class SuspendClassMemberRuntimeRoundTripTest {
     }
 
     /**
-     * SUSPEND-04 value-class class-member edge (53-03 Task 1), MEASURED, not assumed from `51-RESEARCH.md`'s
-     * argument: `suspend fun lengthPlusOneSuspend(m: Meters): Double`, a class-body suspend member taking a
-     * `@JvmInline value class` parameter. [KotlinToScala3Mapper.mapClassDef]'s own `functions.flatMap { it.map
-     * (...) }` is the SAME call site the existing top-level/extension `SUSPEND_VALUE_CLASS_COMPOUNDING`
-     * refusal (51-02) already guards inside `KFunctionDecl.map` -- there is no member-specific bypass. Outcome
-     * A (per this plan's own classification): refused with a located warning naming
-     * `lengthPlusOneSuspend`, tracked `SUSPEND-02`, no runtime-backing skip, no verified entry, and a real
-     * consumer call site fails to resolve. The non-suspend twin `lengthPlusOne` is recorded as-is (kotlinc
-     * compiles it fine, real ASM confirms its mangled `lengthPlusOne-<hash>` host method) -- not asserted
-     * working end-to-end, since `Meters`'s own synthetic constructor is private off a real `Track` receiver
-     * and constructing one is outside this edge's own scope. No `src/main` change.
+     * A value-class class-member edge, MEASURED: `suspend fun lengthPlusOneSuspend(m: Meters): Double`, a
+     * class-body suspend member taking a `@JvmInline value class` parameter. [KotlinToScala3Mapper.mapClassDef]'s
+     * own `functions.flatMap { it.map(...) }` is the SAME call site the existing top-level/extension
+     * `SUSPEND_VALUE_CLASS_COMPOUNDING` refusal already guards inside `KFunctionDecl.map` -- there is no
+     * member-specific bypass. Outcome A (per this plan's own classification): refused with a located warning
+     * naming `lengthPlusOneSuspend`, tracked `SUSPEND-02`, no runtime-backing skip, no verified entry, and a
+     * real consumer call site fails to resolve. The non-suspend twin `lengthPlusOne` compiles to a mangled
+     * `lengthPlusOne-<hash>` host; its end-to-end Scala call is proven in `ValueClassMangledMemberAcceptanceTest`.
      */
     @Test
     fun `value-class class member -- a suspend member taking a value class is refused, its non-suspend twin compiles`(
