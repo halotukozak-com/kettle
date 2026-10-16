@@ -389,7 +389,7 @@ split this.
 - [x] **Phase 83: Value-Class Position Reach** - a value class in an `Any`-typed direct position, a fully
   constructible nullable value-class position, and a nested chain with an interface-implementing
   intermediate level are all consumable instead of refused
-- [ ] **Phase 84: Value-Class Member/Property/Ctor-Param Reach** - a value class used as a class-member,
+- [x] **Phase 84: Value-Class Member/Property/Ctor-Param Reach** - a value class used as a class-member,
   property, or constructor-parameter type is measured end-to-end and made consumable if genuinely refused
 - [ ] **Phase 85: Bounded Vararg Element Erasure** - a bounded type parameter used as a vararg element
   erases to its real bound instead of `Object`, unblocking Arrow's `Comparison.sort` family
@@ -454,10 +454,10 @@ measurement confirms a genuine refusal (today unmeasured, not confirmed broken).
 **Plans**: 4 plans
 
 Plans:
-- [ ] 84-01-PLAN.md — opt-in value-class erasure for class/enum property and primary-ctor-param TASTY types; property read/write real-JVM proof; adjacent-shape sweep (VALCLASS-13)
-- [ ] 84-02-PLAN.md — new VALUE_CLASS_ERASURE_BRIDGE root-direct forwarder for an ordinary class member's kotlinc-mangled host; PlainAccessor mangled getter/setter fallback (VALCLASS-13)
-- [ ] 84-03-PLAN.md — widen kotlinc's private value-class-erased primary constructor (plain `new`, data-class `apply`/`copy`); delegated-property proof (VALCLASS-13)
-- [ ] 84-04-PLAN.md — docs to the measured boundary, single-leg closing gate, VALCLASS-13 tick (VALCLASS-13)
+- [x] 84-01-PLAN.md — opt-in value-class erasure for class/enum property and primary-ctor-param TASTY types; property read/write real-JVM proof; adjacent-shape sweep (VALCLASS-13)
+- [x] 84-02-PLAN.md — new VALUE_CLASS_ERASURE_BRIDGE root-direct forwarder for an ordinary class member's kotlinc-mangled host; PlainAccessor mangled getter/setter fallback (VALCLASS-13)
+- [x] 84-03-PLAN.md — widen kotlinc's private value-class-erased primary constructor (plain `new`, data-class `apply`/`copy`); delegated-property proof (VALCLASS-13)
+- [x] 84-04-PLAN.md — docs to the measured boundary, single-leg closing gate, VALCLASS-13 tick (VALCLASS-13)
 
 ### Phase 85: Bounded Vararg Element Erasure
 
@@ -543,7 +543,7 @@ the derivation skip list.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 83. Value-Class Position Reach | 3/3 | Complete | 2026-10-16 |
-| 84. Value-Class Member/Property/Ctor-Param Reach | 0/TBD | Not started | - |
+| 84. Value-Class Member/Property/Ctor-Param Reach | 4/4 | Complete | 2026-10-16 |
 | 85. Bounded Vararg Element Erasure | 0/TBD | Not started | - |
 | 86. Nothing-to-Void Erasure | 0/TBD | Not started | - |
 | 87. Default-Argument Arbitrary-Subset Omission | 0/TBD | Not started | - |

@@ -5,7 +5,35 @@ milestone_name: v2.5 Fidelity Gap Closure -- rescoped 2026-10-13. 8 real require
   (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Down from an
   original 16/12 after direct code verification found most of the memory-derived scope was stale
   duplicates of already-shipped v2.0 work -- see REQUIREMENTS.md's Scope Note.
-status: "PHASE 83 COMPLETE 2026-10-16 -- Value-Class Position Reach, all 3 plans (83-01/83-02/83-03) closed.
+status: "PHASE 84 COMPLETE 2026-10-16 -- Value-Class Member/Property/Ctor-Param Reach, all 4 plans
+  (84-01/84-02/84-03/84-04) closed. VALCLASS-13 ticked Complete. Plans 84-01/84-02/84-03 erased a value
+  class at class-property/primary-ctor-param/enum-ctor-param TASTY positions (`KPropertyDecl.map`,
+  `mapClassDef`/`mapEnumClass`), patched a plain-named forwarder onto an ordinary class's own root for a
+  mangled member-function host (new `RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE`, shared
+  `ClassMemberTable.mangledCandidates`), gave `PlainAccessorRuntimeBacking` a mangled getter/setter
+  fallback for delegated properties, and widened kotlinc's own private value-class-erased primary
+  constructor to public (`Scala3ClassDef.valueClassErasedCtor`, `ClassFileEditor.widenToPublic`) -- so a
+  real Scala 3 caller now reads/writes a class property, constructs via `new`/data-class `apply`/`copy`,
+  reads a delegated property, and calls a non-suspend class member taking a value-class parameter, all
+  proven on a real JVM. Plan 84-04 corrected `docs/FEATURE_PARITY.md`/`docs/SUPPORT.md` from the stale
+  blanket 'unmeasured' claim to the measured boundary: the supported row now names every shipped shape;
+  the Deferred table carries one row per named residual with its own measured-or-unmeasured label -- an
+  interface's own abstract value-class property getter is confirmed BROKEN (name-mangled accessor, no
+  forwarder reaches an interface's own abstract dispatch point), nested-class members/interface default
+  members/member extension functions/a ctor-param-with-default are unmeasured, a parameterised enum's
+  execution hits a pre-existing value-class-unrelated `EnumRuntimeBacking` gap, and top-level/object
+  properties were deliberately untouched by design. `SuspendClassMemberRuntimeRoundTripTest`'s stale KDoc
+  corrected (comment-only, assertions unchanged). The single-leg closing gate (`./gradlew build
+  --continue`, 54m 24s) is red with the SAME 5 pre-existing failure clusters `83-GATE-EVIDENCE.md` already
+  reproduced on base `b385ff5e` -- byte-for-byte identical error text including the sbt/Mill sha256 hash
+  pair -- so this phase cites that reproduction rather than re-deriving it (`84-GATE-EVIDENCE.md`,
+  `PHASE84-GATE: PASS`). An explicit `--rerun` of `:kettle-compiler-plugin:test`/`:kettle-mapper:test`/
+  `:kettle-tasty-emitter:test` (the three modules this phase's production code touches) was BUILD
+  SUCCESSFUL. Bookkeeping hand-edited directly (REQUIREMENTS.md VALCLASS-13 Complete, ROADMAP.md Phase 84
+  + all 4 plans ticked, this file). NEXT STEP: Phase 85 (Bounded Vararg Element Erasure, VARARG-02) --
+  research not yet run.
+
+  Previously: \"PHASE 83 COMPLETE 2026-10-16 -- Value-Class Position Reach, all 3 plans (83-01/83-02/83-03) closed.
   VALCLASS-09 and VALCLASS-11 both ticked Complete. Plan 83-03 measured the boxed-position nested+interface
   value-class shape on a real JVM (SUCCESS path, not fallback): `outerOrNull`/`describe`/`countOuters` over
   a chain whose inner level implements `Comparable<Inner>` round-trip correctly, so
@@ -35,7 +63,7 @@ status: "PHASE 83 COMPLETE 2026-10-16 -- Value-Class Position Reach, all 3 plans
   The user explicitly asked to stop at the end of this phase (\"zatrzymaj się na koniec fazy\") rather than
   auto-advancing into Phase 84 per the usual autonomy default -- NEXT STEP: await the user before starting
   Phase 84 (Value-Class Member/Property/Ctor-Param Reach, VALCLASS-13; no discuss-phase/research/plan run
-  yet).
+  yet).\"
 
   Previously: \"PLAN 83-02 COMPLETE 2026-10-13 -- Value-Class Position Reach, plan 2 of 3. SC3 engine mechanism
   fixed: a NESTED value-class chain with an interface-implementing intermediate level constructs
