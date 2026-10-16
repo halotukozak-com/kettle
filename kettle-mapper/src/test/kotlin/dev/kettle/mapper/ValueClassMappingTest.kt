@@ -344,6 +344,72 @@ class ValueClassMappingTest {
         assertEquals(innerRef.toScala3(), classDef.values.single().type)
     }
 
+    // valueClassErasedCtor: the marker ClassFileEditor/ValueClassErasureBridgeRuntimeBacking (84-03) reads
+    // to widen kotlinc's hidden erased-ctor constructor. Set only when an ORDINARY class's own primary
+    // constructor erased a value-class parameter -- never for a value class's own ctor param (always
+    // unerased) and never for an enum (mapEnumClass never sets it at all).
+
+    @Test
+    fun `a class with a value-class-typed ctor param flags valueClassErasedCtor`() {
+        val box = KClassDecl(
+            packageName = PKG,
+            simpleName = "Box",
+            kind = KDeclKind.CLASS,
+            primaryConstructorParams = listOf(KValueParam("m", metersRef)),
+            properties = listOf(KPropertyDecl("m", metersRef)),
+        )
+        val result = mapModuleWithClass(box)
+        assertTrue(result.diagnostics.isEmpty(), "Box must derive with zero diagnostics: ${result.diagnostics}")
+        val classDef = result.units.single().unit.classDef!!
+        assertTrue(classDef.valueClassErasedCtor, "Box must flag valueClassErasedCtor")
+    }
+
+    @Test
+    fun `an ordinary class with no value-class ctor param keeps valueClassErasedCtor false`() {
+        val plain = KClassDecl(
+            packageName = PKG,
+            simpleName = "Plain",
+            kind = KDeclKind.CLASS,
+            primaryConstructorParams = listOf(KValueParam("n", KTypeRef("kotlin", "Int"))),
+        )
+        val result = mapModuleWithClass(plain)
+        assertTrue(result.diagnostics.isEmpty(), "Plain must derive with zero diagnostics: ${result.diagnostics}")
+        val classDef = result.units.single().unit.classDef!!
+        assertFalse(classDef.valueClassErasedCtor, "Plain must keep valueClassErasedCtor false")
+    }
+
+    @Test
+    fun `a value class's own value-class-typed ctor param keeps valueClassErasedCtor false`() {
+        val outer = KClassDecl(
+            packageName = PKG,
+            simpleName = "Outer",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            primaryConstructorParams = listOf(KValueParam("i", innerRef)),
+            properties = listOf(KPropertyDecl("i", innerRef)),
+        )
+        val result = mapModuleWithClass(outer)
+        assertTrue(result.diagnostics.isEmpty(), "Outer must derive with zero diagnostics: ${result.diagnostics}")
+        val classDef = result.units.single().unit.classDef!!
+        assertFalse(classDef.valueClassErasedCtor, "a value class's own ctor param stays unerased, so the flag stays false")
+    }
+
+    @Test
+    fun `an enum with a value-class-typed ctor param keeps valueClassErasedCtor false -- mapEnumClass never sets it`() {
+        val lane = KClassDecl(
+            packageName = PKG,
+            simpleName = "Lane",
+            kind = KDeclKind.ENUM_CLASS,
+            primaryConstructorParams = listOf(KValueParam("w", metersRef)),
+            properties = listOf(KPropertyDecl("w", metersRef)),
+            enumEntries = listOf(KEnumEntry("A")),
+        )
+        val result = mapModuleWithClass(lane)
+        assertTrue(result.diagnostics.isEmpty(), "Lane must derive with zero diagnostics: ${result.diagnostics}")
+        val classDef = result.units.single().unit.classDef!!
+        assertFalse(classDef.valueClassErasedCtor, "mapEnumClass never sets valueClassErasedCtor")
+    }
+
     @Test
     fun `a nullable value-class-typed class property stays a boxed value-class reference`() {
         val box = KClassDecl(
