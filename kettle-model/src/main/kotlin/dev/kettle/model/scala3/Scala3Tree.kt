@@ -610,6 +610,12 @@ data class Scala3ClassDef(
      */
     val isValueClass: Boolean = false,
     /**
+     * True when a primary-constructor parameter erased through a value class; kotlinc makes that
+     * constructor private, pairing it with a public synthetic `DefaultConstructorMarker` twin only Kotlin
+     * callers use. Never set for a value class's own ctor param (always unerased) or for an enum (never set).
+     */
+    val valueClassErasedCtor: Boolean = false,
+    /**
      * The COMPANION OBJECT this class is a member of, as an owner-qualified reference target, or null for
      * a top-level class. Pickled as the `THIS -> TYPEREF <owner>$ -> TERMREFpkg <pkg>` qualifier — the same
      * chain [Scala3TypeRef.owner] uses — so this class's own type parameters resolve against
