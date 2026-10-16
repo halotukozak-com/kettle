@@ -215,6 +215,33 @@ object ClassFileEditor {
         return writer.toByteArray()
     }
 
+    /** Rewrites one existing method's access from PRIVATE to PUBLIC, identified by [key] (`name+descriptor`)
+     *  -- every other access bit and the method's own body are unchanged. See
+     *  [ValueClassErasureBridgeRuntimeBacking]'s own caller: kotlinc's hidden, value-class-erased primary
+     *  constructor. */
+    fun widenToPublic(classBytes: ByteArray, key: String): ByteArray {
+        val reader = ClassReader(classBytes)
+        val writer = NonLoadingClassWriter(reader, 0)
+        val visitor = object : ClassVisitor(Opcodes.ASM9, writer) {
+            override fun visitMethod(
+                access: Int,
+                name: String,
+                descriptor: String,
+                signature: String?,
+                exceptions: Array<out String>?,
+            ): MethodVisitor? {
+                val newAccess = if ("$name$descriptor" == key) {
+                    (access and Opcodes.ACC_PRIVATE.inv()) or Opcodes.ACC_PUBLIC
+                } else {
+                    access
+                }
+                return super.visitMethod(newAccess, name, descriptor, signature, exceptions)
+            }
+        }
+        reader.accept(visitor, 0)
+        return writer.toByteArray()
+    }
+
     /** The exact synthetic-constructor-overload descriptor Kotlin generates for an externally-callable no-value-arg constructor on an otherwise-private-constructor sealed/abstract class ([moduleClass]'s [superInitDescriptor]). */
     const val DEFAULT_CONSTRUCTOR_MARKER_DESC: String = "(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"
 

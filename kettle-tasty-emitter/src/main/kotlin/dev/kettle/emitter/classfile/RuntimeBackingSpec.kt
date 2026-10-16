@@ -95,7 +95,10 @@ import dev.kettle.util.nullable
  * class (`def.valueClassMangledHost`): it `INVOKEVIRTUAL`s the real, kotlinc-compiled `<name>-<hash>`
  * instance method -- see [ValueClassErasureBridgeRuntimeBacking]. [VALUE_CLASS_MEMBER_BRIDGE]'s own sibling,
  * never both at once ([VALUE_CLASS_MEMBER_BRIDGE] is a value class's OWN member; this is any other class's
- * member calling INTO a value-class-erased parameter). Root-direct only.
+ * member calling INTO a value-class-erased parameter). Root-direct only. The SAME spec/kind also carries
+ * [RuntimeBackingSpec.erasedCtorDescriptor] when the class's own primary constructor erased a value-class
+ * parameter -- kotlinc compiles that constructor PRIVATE, so [ValueClassErasureBridgeRuntimeBacking] widens
+ * it to PUBLIC before a Scala `new`/`apply`/`copy` can link against it.
  */
 enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS, CTOR_DEFAULT_FORWARD, SUSPEND_FORWARD, VALUE_CLASS, DIRECT_BOX_BRIDGE, VALUE_CLASS_MEMBER_BRIDGE, VALUE_CLASS_ERASURE_BRIDGE }
 
@@ -249,6 +252,15 @@ data class RuntimeBackingSpec(
      * and [ValueClassErasureBridgeRuntimeBacking].
      */
     val valueClassErasureForwarders: List<ValueClassErasureForwarder> = emptyList(),
+    /**
+     * [RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE] only: the real, kotlinc-compiled descriptor of a
+     * primary constructor whose declared TASTY shape erased a value-class parameter --
+     * [dev.kettle.model.scala3.Scala3ClassDef.valueClassErasedCtor]. kotlinc compiles that constructor
+     * PRIVATE, pairing it with a public synthetic `DefaultConstructorMarker` twin only Kotlin callers use;
+     * [ValueClassErasureBridgeRuntimeBacking] widens it to PUBLIC so a Scala caller's `new`/`apply`/`copy`
+     * can link. Null when the class has no value-class-erased ctor parameter.
+     */
+    val erasedCtorDescriptor: String? = null,
     /**
      * One diagnostic per Seq-descriptor collision [resolveVarargDescriptorCollisions] found and reverted --
      * two same-named vararg overloads on this facade whose Seq-shaped descriptors collapsed to the same
@@ -858,7 +870,13 @@ data class RuntimeBackingSpec(
             // function). `rootClassDef.isValueClass`/`isTrait` are excluded: a value class's own member
             // belongs to [valueClassMemberBridgeSpec] above, and an interface has no root-class method body
             // to patch a forwarder onto.
-            val valueClassErasureBridgeSpec = classDef
+            // This spec ALSO carries [RuntimeBackingSpec.erasedCtorDescriptor] when the class's own primary
+            // constructor erased a value-class parameter (never a value class's own, never an abstract/
+            // sealed host -- nothing a real `new`/`apply`/`copy` could ever call there anyway): the
+            // constructor-widening half ([ValueClassErasureBridgeRuntimeBacking]) rides the SAME spec/kind
+            // as the member-forwarder half above, so a class with ctor-only erasure (no erased member) still
+            // gets a spec built for it, not silently dropped by the member list's own emptiness check.
+            val valueClassErasureForwarderEntries = classDef
                 ?.takeIf { !it.isValueClass && !it.isTrait }
                 ?.methods
                 ?.filter { d ->
@@ -875,14 +893,21 @@ data class RuntimeBackingSpec(
                             d.name,
                         )
                     }.getOrNull()
-                }?.takeIf { it.isNotEmpty() }
-                ?.let { entries ->
+                }.orEmpty()
+            val erasedCtorDescriptor = classDef
+                ?.takeIf { !it.isValueClass && !it.isTrait && it.valueClassErasedCtor && !it.isAbstract && !it.isSealed }
+                ?.let { cd -> runCatching { JvmDescriptors.methodDescriptor(cd.ctorParams.map { it.type }, Scala3TypeRef.UNIT) }.getOrNull() }
+            val valueClassErasureBridgeSpec = classDef
+                ?.takeIf { !it.isValueClass && !it.isTrait }
+                ?.takeIf { valueClassErasureForwarderEntries.isNotEmpty() || erasedCtorDescriptor != null }
+                ?.let {
                     RuntimeBackingSpec(
                         kind = RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE,
                         rootInternalName = rootInternalName,
                         moduleInternalName = "",
                         simpleName = unit.rootName,
-                        valueClassErasureForwarders = entries,
+                        valueClassErasureForwarders = valueClassErasureForwarderEntries,
+                        erasedCtorDescriptor = erasedCtorDescriptor,
                     )
                 }
 
@@ -1984,6 +2009,9 @@ data class RuntimeBackingSpec(
                 lines += "valueclasserasureforwarder ${forwarder.name} ${forwarder.descriptor} " +
                     "${forwarder.hostInternalName} ${forwarder.hostName}"
             }
+            // The erased-constructor access-widening descriptor, when this class's own primary constructor
+            // erased a value-class parameter. Never contains a space.
+            spec.erasedCtorDescriptor?.let { lines += "erasedctor $it" }
             return lines.joinToString("\n", postfix = "\n")
         }
 
@@ -2013,6 +2041,7 @@ data class RuntimeBackingSpec(
             val varargCollisionDiagnostics = mutableListOf<String>()
             val interfaceInternalNames = mutableListOf<String>()
             var parent: String? = null
+            var erasedCtorDescriptor: String? = null
 
             for (line in lines.drop(1)) {
                 when {
@@ -2221,6 +2250,10 @@ data class RuntimeBackingSpec(
                         )
                     }
 
+                    line.startsWith("erasedctor ") -> {
+                        erasedCtorDescriptor = line.removePrefix("erasedctor ")
+                    }
+
                     line.startsWith("fieldforwarder ") -> {
                         val parts = line.removePrefix("fieldforwarder ").split(" ")
                         require(parts.size == 4) { "malformed fieldforwarder line '$line'" }
@@ -2269,6 +2302,7 @@ data class RuntimeBackingSpec(
                 directBoxBridges = directBoxBridges,
                 valueClassMemberBridges = valueClassMemberBridges,
                 valueClassErasureForwarders = valueClassErasureForwarders,
+                erasedCtorDescriptor = erasedCtorDescriptor,
                 varargCollisionDiagnostics = varargCollisionDiagnostics,
             )
         }

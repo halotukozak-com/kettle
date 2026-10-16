@@ -868,9 +868,11 @@ class KotlinToScala3Mapper {
             }
 
             // A value class's own ctor param stays unerased: mapValueClassCompanion derives box-impl's root type from it.
+            var anyCtorParamErased = false
             val mappedCtorParams = primaryConstructorParams.map { (name, type) ->
                 val erased = if (isValueClass) null else Scala3TypeMapping.tableStakesValueClassUnderlying(type)
                 if (erased == null) type.refuseAndAbortIfUnrepresentable("class", fullName)
+                if (erased != null) anyCtorParamErased = true
                 Scala3Param(name, erased ?: type.toScala3())
             }
 
@@ -1056,6 +1058,7 @@ class KotlinToScala3Mapper {
                 // enum root un-instantiable while still declaring real constructor parameters.
                 isAbstract = (isAbstract || isValueClass) && !isTrait,
                 isValueClass = isValueClass,
+                valueClassErasedCtor = anyCtorParamErased,
                 annotations = if (emitSealed) {
                     SealedHierarchySynthesis.childAnnotations(sealedSubclasses)
                 } else {
