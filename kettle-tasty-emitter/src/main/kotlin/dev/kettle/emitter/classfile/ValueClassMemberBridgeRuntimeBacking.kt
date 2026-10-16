@@ -35,22 +35,22 @@ internal object ValueClassMemberBridgeRuntimeBacking {
      */
     fun resolve(bridge: RuntimeBackingSpec.ValueClassMemberBridge, table: ClassMemberTable): BackingResult<Target> {
         val loc = "${bridge.hostInternalName}.${bridge.name}${bridge.descriptor}"
-        fun scan(static: Boolean, descriptor: String): List<String> = table.methods.entries
-            .asSequence()
-            .filter { (key, isStatic) ->
-                isStatic == static && key.startsWith("${bridge.hostName}-") && key.endsWith(descriptor)
-            }.map { it.key }
-            .toList()
+        // table.mangledCandidates returns bare names (its own descriptor suffix already stripped); map
+        // back with "+ descriptor" wherever a full "<name><descriptor>" key is printed, so this skip
+        // message's own text stays byte-identical to before the shared-helper extraction.
+        fun scan(static: Boolean, descriptor: String): List<String> =
+            table.mangledCandidates(bridge.hostName, descriptor, static)
 
         val instance = scan(static = false, bridge.descriptor)
         return when {
             instance.size == 1 -> BackingResult.Backed(
-                Target(instance.single().removeSuffix(bridge.descriptor), bridge.descriptor, null),
+                Target(instance.single(), bridge.descriptor, null),
             )
 
             instance.size > 1 -> BackingResult.Skipped(
                 "kettle: value-class member bridge $loc: expected at most one non-static method matching " +
-                    "'${bridge.hostName}-*${bridge.descriptor}', found ${instance.size}: $instance; skipped",
+                    "'${bridge.hostName}-*${bridge.descriptor}', found ${instance.size}: " +
+                    "${instance.map { it + bridge.descriptor }}; skipped",
             )
 
             else -> {
@@ -72,11 +72,11 @@ internal object ValueClassMemberBridgeRuntimeBacking {
                                 "kettle: value-class member bridge $loc: no non-static method matches " +
                                     "'${bridge.hostName}-*${bridge.descriptor}'; expected exactly one static " +
                                     "method matching '${bridge.hostName}-*$staticDescriptor', found " +
-                                    "${statics.size}: $statics; skipped",
+                                    "${statics.size}: ${statics.map { it + staticDescriptor }}; skipped",
                             )
 
                             else -> BackingResult.Backed(
-                                Target(statics.single().removeSuffix(staticDescriptor), staticDescriptor, fieldDescriptor),
+                                Target(statics.single(), staticDescriptor, fieldDescriptor),
                             )
                         }
                     }

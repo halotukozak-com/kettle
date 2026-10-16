@@ -9,10 +9,11 @@ import org.objectweb.asm.Opcodes
 /**
  * A one-pass ASM read of a class's own declared methods (name+descriptor -> static) and instance fields
  * (name -> descriptor), shared by [ValueClassMemberBridgeRuntimeBacking]'s two scans (non-static then
- * static) against the SAME real class file, without re-reading it twice. Not a dedup of the four
- * pre-existing private `readStaticMembers` copies elsewhere in this file set (`DefaultForwarderRuntimeBacking`/
- * `OperatorAliasRuntimeBacking`/`DirectBoxBridgeRuntimeBacking`/suspend backing) -- those are left
- * unmigrated, a same-shape duplication recorded as a future dedup candidate.
+ * static), [ValueClassErasureBridgeRuntimeBacking]'s own single scan, and [PlainAccessorRuntimeBacking]'s
+ * mangled-getter/setter fallback -- all against the SAME real class file, without re-reading it twice. Not
+ * a dedup of the four pre-existing private `readStaticMembers` copies elsewhere in this file set
+ * (`DefaultForwarderRuntimeBacking`/`OperatorAliasRuntimeBacking`/`DirectBoxBridgeRuntimeBacking`/suspend
+ * backing) -- those are left unmigrated, a same-shape duplication recorded as a future dedup candidate.
  */
 internal class ClassMemberTable(
     /** `name + descriptor` -> declared ACC_STATIC. */
@@ -20,6 +21,12 @@ internal class ClassMemberTable(
     /** Non-static field name -> descriptor. */
     val instanceFields: Map<String, String>,
 ) {
+    /** Real names of methods declared as `<hostName>-<suffix><descriptor>` with the given staticness --
+     *  a kotlinc name-mangle keyed off an erased value-class parameter, receiver, or property type. */
+    fun mangledCandidates(hostName: String, descriptor: String, static: Boolean): List<String> = methods.entries
+        .filter { (key, isStatic) -> isStatic == static && key.startsWith("$hostName-") && key.endsWith(descriptor) }
+        .map { it.key.removeSuffix(descriptor) }
+
     companion object {
         fun read(classBytes: ByteArray): ClassMemberTable {
             val methods = mutableMapOf<String, Boolean>()
