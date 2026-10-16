@@ -536,7 +536,7 @@ the derivation skip list.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 83. Value-Class Position Reach | 3/3 | Complete | 2026-10-15 |
+| 83. Value-Class Position Reach | 3/3 | Complete | 2026-10-16 |
 | 84. Value-Class Member/Property/Ctor-Param Reach | 0/TBD | Not started | - |
 | 85. Bounded Vararg Element Erasure | 0/TBD | Not started | - |
 | 86. Nothing-to-Void Erasure | 0/TBD | Not started | - |
