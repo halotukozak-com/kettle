@@ -417,7 +417,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         )
     }
 
-    // ---- allFor: erasedCtorDescriptor (Task 1 of 84-03) ----
+    // ---- allFor: erasedCtorDescriptor ----
 
     private val MARKER_DESC = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
 
@@ -511,7 +511,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         assertNull(accessFlagsOf(result, "<init>", "(D)V"))
     }
 
-    // ---- ValueClassErasureBridgeRuntimeBacking.apply: constructor widening (Task 2 of 84-03) ----
+    // ---- ValueClassErasureBridgeRuntimeBacking.apply: constructor widening ----
 
     private fun ctorSpec(erasedCtorDescriptor: String?, vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder) =
         RuntimeBackingSpec(

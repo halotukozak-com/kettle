@@ -15,8 +15,8 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * Real-JVM acceptance evidence for the fourth measured shape (VALCLASS-13, Phase 84-02): a non-suspend
- * member function of an ORDINARY (non-value-class) class taking a value-class parameter --
+ * Real-JVM acceptance evidence for a non-suspend member function of an ORDINARY (non-value-class) class
+ * taking a value-class parameter --
  * `RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE`. `lengthPlusOne` is parameter-only erasure; `scaled` mixes
  * an erased value-class parameter, a plain `Int` parameter, and an erased value-class return; `plain` is
  * the unmangled control.

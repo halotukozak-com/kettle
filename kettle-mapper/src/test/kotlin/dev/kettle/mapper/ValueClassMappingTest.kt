@@ -344,7 +344,7 @@ class ValueClassMappingTest {
         assertEquals(innerRef.toScala3(), classDef.values.single().type)
     }
 
-    // valueClassErasedCtor: the marker ClassFileEditor/ValueClassErasureBridgeRuntimeBacking (84-03) reads
+    // valueClassErasedCtor: the marker ClassFileEditor/ValueClassErasureBridgeRuntimeBacking reads
     // to widen kotlinc's hidden erased-ctor constructor. Set only when an ORDINARY class's own primary
     // constructor erased a value-class parameter -- never for a value class's own ctor param (always
     // unerased) and never for an enum (mapEnumClass never sets it at all).

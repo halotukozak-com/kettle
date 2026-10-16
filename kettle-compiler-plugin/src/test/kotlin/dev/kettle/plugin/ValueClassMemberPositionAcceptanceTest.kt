@@ -98,7 +98,7 @@ class ValueClassMemberPositionAcceptanceTest {
         }
     }
 
-    // ---- Task 1 (84-03): measurement first -- re-measure kotlinc's hidden erased-ctor constructor ----
+    // ---- measurement first -- re-measure kotlinc's hidden erased-ctor constructor ----
 
     @Test
     fun `measured -- kotlinc hides a value-class-erased ctor private, paired with a public synthetic DefaultConstructorMarker twin`(
@@ -134,7 +134,7 @@ class ValueClassMemberPositionAcceptanceTest {
         )
     }
 
-    // ---- Task 1 (84-03): construction / delegated-property round trips ----
+    // ---- construction / delegated-property round trips ----
 
     @Test
     fun `a value-class-erased primary constructor is callable from a real Scala 3 caller -- new, apply, copy`(
