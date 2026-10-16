@@ -104,7 +104,14 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         valueClassErasureForwarders = forwarders.toList(),
     )
 
-    private data class StubMethod(val name: String, val descriptor: String, val isStatic: Boolean = false)
+    private data class StubMethod(
+        val name: String,
+        val descriptor: String,
+        val isStatic: Boolean = false,
+        /** Overrides the default `ACC_PUBLIC`(`|ACC_STATIC`) access -- needed to build a PRIVATE `<init>`
+         *  overload for the constructor-widening tests below. */
+        val access: Int? = null,
+    )
 
     private fun stubReturn(mv: MethodVisitor, returnType: Type) {
         when (returnType.sort) {
@@ -161,7 +168,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         }
 
         for (m in methods) {
-            val access = Opcodes.ACC_PUBLIC or (if (m.isStatic) Opcodes.ACC_STATIC else 0)
+            val access = m.access ?: (Opcodes.ACC_PUBLIC or (if (m.isStatic) Opcodes.ACC_STATIC else 0))
             val mv = cw.visitMethod(access, m.name, m.descriptor, null, null)
             mv.visitCode()
             stubReturn(mv, Type.getReturnType(m.descriptor))
@@ -215,6 +222,27 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             0,
         )
         return insns
+    }
+
+    /** [name]+[descriptor]'s own real ASM access flags, or null when no such method is declared. */
+    private fun accessFlagsOf(classBytes: ByteArray, name: String, descriptor: String): Int? {
+        var found: Int? = null
+        ClassReader(classBytes).accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    methodName: String,
+                    methodDescriptor: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor? {
+                    if (methodName == name && methodDescriptor == descriptor) found = access
+                    return null
+                }
+            },
+            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+        )
+        return found
     }
 
     private fun isStaticMethod(classBytes: ByteArray, methodName: String, methodDescriptor: String): Boolean {
@@ -387,5 +415,185 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             ),
             instructionsOf(result.value, "lm", "()D"),
         )
+    }
+
+    // ---- allFor: erasedCtorDescriptor (Task 1 of 84-03) ----
+
+    private val MARKER_DESC = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
+
+    private fun boxUnit(
+        valueClassErasedCtor: Boolean,
+        isAbstract: Boolean = false,
+        isSealed: Boolean = false,
+    ): Scala3SourceUnit {
+        val classDef = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = "Box",
+            classParent = Scala3TypeRef.OBJECT,
+            ctorParams = listOf(Scala3Param("m", D)),
+            valueClassErasedCtor = valueClassErasedCtor,
+            isAbstract = isAbstract,
+            isSealed = isSealed,
+        )
+        return Scala3SourceUnit(PKG, "Box", classDef)
+    }
+
+    @Test
+    fun `allFor builds a VALUE_CLASS_ERASURE_BRIDGE spec carrying erasedCtorDescriptor when the ctor param erased`() {
+        val unit = boxUnit(valueClassErasedCtor = true)
+        val spec = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE }
+        assertEquals("(D)V", spec.erasedCtorDescriptor)
+        assertTrue(spec.valueClassErasureForwarders.isEmpty())
+    }
+
+    @Test
+    fun `allFor builds no VALUE_CLASS_ERASURE_BRIDGE spec when the ctor param did not erase`() {
+        val unit = boxUnit(valueClassErasedCtor = false)
+        assertNull(RuntimeBackingSpec.allFor(unit).firstOrNull { it.kind == RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE })
+    }
+
+    @Test
+    fun `allFor builds no erasedCtorDescriptor spec for an abstract host -- nothing a real new could call`() {
+        val unit = boxUnit(valueClassErasedCtor = true, isAbstract = true)
+        assertNull(
+            RuntimeBackingSpec.allFor(unit).firstOrNull { it.kind == RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE },
+            "an abstract host has no erased ctor-descriptor spec and no forwarders, so no spec at all",
+        )
+    }
+
+    @Test
+    fun `allFor builds no erasedCtorDescriptor spec for a sealed host`() {
+        val unit = boxUnit(valueClassErasedCtor = true, isSealed = true)
+        assertNull(RuntimeBackingSpec.allFor(unit).firstOrNull { it.kind == RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE })
+    }
+
+    @Test
+    fun `a VALUE_CLASS_ERASURE_BRIDGE spec with only erasedCtorDescriptor round-trips through render and parse`() {
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE,
+            rootInternalName = ROOT,
+            moduleInternalName = "",
+            simpleName = "Box",
+            erasedCtorDescriptor = "(D)V",
+        )
+        assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
+    }
+
+    // ---- ClassFileEditor.widenToPublic ----
+
+    @Test
+    fun `widenToPublic rewrites one method's access from private to public, body and other methods untouched`() {
+        val root = buildRootBytes(
+            ROOT,
+            methods = listOf(
+                StubMethod("<init>", "(D)V", access = Opcodes.ACC_PRIVATE),
+                StubMethod("<init>", "(D$MARKER_DESC)V", access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC),
+                StubMethod("other", "(I)I"),
+            ),
+        )
+        val originalOther = instructionsOf(root, "other", "(I)I")
+        val widened = ClassFileEditor.widenToPublic(root, "<init>(D)V")
+        val widenedCtorAccess = accessFlagsOf(widened, "<init>", "(D)V")!!
+        assertTrue(widenedCtorAccess and Opcodes.ACC_PUBLIC != 0, "the widened ctor must be public")
+        assertTrue(widenedCtorAccess and Opcodes.ACC_PRIVATE == 0, "the widened ctor must no longer be private")
+        assertEquals(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC,
+            accessFlagsOf(widened, "<init>", "(D$MARKER_DESC)V"),
+            "the marker twin's own access must stay untouched",
+        )
+        assertEquals(originalOther, instructionsOf(widened, "other", "(I)I"), "an unrelated method's body must stay untouched")
+    }
+
+    @Test
+    fun `widenToPublic is a byte-for-byte no-op when the key is absent`() {
+        val root = buildRootBytes(ROOT, methods = listOf(StubMethod("other", "(I)I")))
+        val result = ClassFileEditor.widenToPublic(root, "<init>(D)V")
+        assertNull(accessFlagsOf(result, "<init>", "(D)V"))
+    }
+
+    // ---- ValueClassErasureBridgeRuntimeBacking.apply: constructor widening (Task 2 of 84-03) ----
+
+    private fun ctorSpec(erasedCtorDescriptor: String?, vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder) =
+        RuntimeBackingSpec(
+            kind = RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE,
+            rootInternalName = ROOT,
+            moduleInternalName = "",
+            simpleName = "Box",
+            valueClassErasureForwarders = forwarders.toList(),
+            erasedCtorDescriptor = erasedCtorDescriptor,
+        )
+
+    @Test
+    fun `apply widens the measured private erased ctor to public when no forwarders are present`() {
+        val root = buildRootBytes(
+            ROOT,
+            methods = listOf(
+                StubMethod("<init>", "(D)V", access = Opcodes.ACC_PRIVATE),
+                StubMethod("<init>", "(D$MARKER_DESC)V", access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC),
+            ),
+        )
+        val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
+        val ctorAccess = accessFlagsOf(result.value.rootBytes, "<init>", "(D)V")!!
+        assertTrue(ctorAccess and Opcodes.ACC_PUBLIC != 0)
+        assertTrue(ctorAccess and Opcodes.ACC_PRIVATE == 0)
+    }
+
+    @Test
+    fun `apply widens the ctor AND patches a forwarder in the same pass`() {
+        val root = buildRootBytes(
+            ROOT,
+            methods = listOf(
+                StubMethod("<init>", "(D)V", access = Opcodes.ACC_PRIVATE),
+                StubMethod("<init>", "(D$MARKER_DESC)V", access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC),
+                StubMethod("lengthPlusOne-WBzxQrk", "(D)D"),
+            ),
+        )
+        val result = ValueClassErasureBridgeRuntimeBacking.apply(
+            ctorSpec("(D)V", forwarder("lengthPlusOne", "(D)D")),
+            root,
+        )
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
+        val ctorAccess = accessFlagsOf(result.value.rootBytes, "<init>", "(D)V")!!
+        assertTrue(ctorAccess and Opcodes.ACC_PUBLIC != 0)
+        val table = ClassMemberTable.read(result.value.rootBytes)
+        assertTrue("lengthPlusOne(D)D" in table.methods)
+    }
+
+    @Test
+    fun `apply located-skips a private erased ctor with no marker twin, leaving its flags unchanged`() {
+        val root = buildRootBytes(ROOT, methods = listOf(StubMethod("<init>", "(D)V", access = Opcodes.ACC_PRIVATE)))
+        val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
+        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
+        assertTrue(result.reason.contains("<init>(D)V"), "reason was: ${result.reason}")
+        assertTrue(result.reason.contains("DefaultConstructorMarker"), "reason was: ${result.reason}")
+        val ctorAccess = accessFlagsOf(root, "<init>", "(D)V")!!
+        assertTrue(ctorAccess and Opcodes.ACC_PRIVATE != 0, "the ctor's own flags must stay unchanged")
+    }
+
+    @Test
+    fun `apply is a silent no-op (not a skip reason) when the erased ctor is already public, but still skips overall with no forwarders`() {
+        val root = buildRootBytes(ROOT, methods = listOf(StubMethod("<init>", "(D)V", access = Opcodes.ACC_PUBLIC)))
+        val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
+        check(result is BackingResult.Skipped) { "expected Skipped (nothing to back at all), got $result" }
+        assertTrue(
+            result.reason.contains("has no representable value-class erasure forwarders"),
+            "the already-public ctor must not contribute its own skip reason: ${result.reason}",
+        )
+    }
+
+    @Test
+    fun `a spec carrying only a ctor descriptor does not hit the no-forwarders skip when widening actually happens`() {
+        val root = buildRootBytes(
+            ROOT,
+            methods = listOf(
+                StubMethod("<init>", "(D)V", access = Opcodes.ACC_PRIVATE),
+                StubMethod("<init>", "(D$MARKER_DESC)V", access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC),
+            ),
+        )
+        val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
+        assertTrue(result is BackingResult.Backed, "a spec with only a ctor descriptor must still be Backed once widened, got $result")
     }
 }
