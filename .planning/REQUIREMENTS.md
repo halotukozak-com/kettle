@@ -72,7 +72,7 @@ project memory) and are not re-scoped here.
   `toResult`) are re-diagnosed against the real Arrow jar and removed from the derivation skip list — the
   mapper-level representability gap is already closed (v2.0 Phase 62.2), so this is root-cause
   re-diagnosis, not a representability fix.
-- [ ] **VALCLASS-13**: A value class in a class-member, property, or constructor-parameter position is
+- [x] **VALCLASS-13**: A value class in a class-member, property, or constructor-parameter position is
   measured end-to-end from a real Scala 3 caller and made consumable if genuinely refused (today
   unmeasured, not confirmed broken — needs its own phase-level research to pin the real residual, which
   may turn out narrower than `docs/FEATURE_PARITY.md`'s current wording).
@@ -125,7 +125,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 |--------------|-------|--------|
 | VALCLASS-09 | Phase 83 | Complete |
 | VALCLASS-11 | Phase 83 | Complete |
-| VALCLASS-13 | Phase 84 | Pending |
+| VALCLASS-13 | Phase 84 | Complete |
 | VARARG-02 | Phase 85 | Pending |
 | ERASURE-02 | Phase 86 | Pending |
 | DEFARG-06 | Phase 87 | Pending |
@@ -136,7 +136,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 - v1 requirements: 8 total
 - Mapped to phases: 8/8
 - Unmapped: 0 ✅ (ROADMAP.md created 2026-10-13 — Phases 83-88, 6 phases)
-- Complete: 2/8 (VALCLASS-09, VALCLASS-11 — Phase 83 closed)
+- Complete: 3/8 (VALCLASS-09, VALCLASS-11, VALCLASS-13)
 
 ---
 *Requirements defined: 2026-10-13*
