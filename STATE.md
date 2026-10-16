@@ -5,7 +5,39 @@ milestone_name: v2.5 Fidelity Gap Closure -- rescoped 2026-10-13. 8 real require
   (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Down from an
   original 16/12 after direct code verification found most of the memory-derived scope was stale
   duplicates of already-shipped v2.0 work -- see REQUIREMENTS.md's Scope Note.
-status: "PLAN 83-02 COMPLETE 2026-10-13 -- Value-Class Position Reach, plan 2 of 3. SC3 engine mechanism
+status: "PHASE 83 COMPLETE 2026-10-16 -- Value-Class Position Reach, all 3 plans (83-01/83-02/83-03) closed.
+  VALCLASS-09 and VALCLASS-11 both ticked Complete. Plan 83-03 measured the boxed-position nested+interface
+  value-class shape on a real JVM (SUCCESS path, not fallback): `outerOrNull`/`describe`/`countOuters` over
+  a chain whose inner level implements `Comparable<Inner>` round-trip correctly, so
+  `unrepresentableConstruct`/`unrepresentableReason` in `Scala3TypeMapping.kt` were narrowed to refuse only
+  a value class declaring its own type parameter -- `nestedValueClassChainHasInterfaceLevel` deleted
+  outright (commits `b2aca455` RED, `611135e5` GREEN). Docs (`FEATURE_PARITY.md`, `SUPPORT.md`, the
+  `ValueClassAcceptanceTest` class KDoc) corrected to the measured boundary and plan 83-02's un-scoped
+  plain-nested-construction fix disclosed (`dcf95614`). Mid-execution, caught and corrected a stale premise
+  baked into this whole phase's own planning: commit `8c34f2c8` (2026-10-02) had already bumped
+  `kettleScalaLtsVersion` to match `kettleScalaLatestVersion` (both `3.9.0`), collapsing CI's Scala 3
+  matrix to a single leg -- eleven days before this phase's research started. Every plan in this phase had
+  nonetheless been instructed to run a `-PscalaTestVersion=3.3.8` second leg that no longer exists; a build
+  against it was caught running and stopped, and `83-VALIDATION.md` corrected so Phases 84-88 don't repeat
+  it. The real single-leg closing gate (`./gradlew build --continue`) is red with 5 pre-existing failure
+  clusters, none touching this phase's 3-file production diff (`KotlinToScala3Mapper.kt`,
+  `Scala3TypeMapping.kt`, `RuntimeBackingSpec.kt`); every one reproduces byte-for-byte on the pre-phase base
+  commit `b385ff5e` in a disposable worktree, recorded in `83-GATE-EVIDENCE.md`
+  (`PHASE83-GATE: PASS`). Bookkeeping closed in `00e7364f` (VALCLASS-11 ticked, Phase 83 + all 3 plans
+  marked complete in ROADMAP.md) and `56c5e1f7` (83-03-SUMMARY.md). An independent async `gsd-verifier`
+  then re-ran every value-class test suite fresh, confirmed the production-diff scope, the flip-not-drop
+  test corrections, the docs boundary, and the test-matrix correction against the repo directly (not
+  trusting SUMMARY.md prose) -- `status: passed`, 4/4 success criteria (SC1-SC4), two Info-level cosmetic
+  bookkeeping slips (a date off-by-one and a failure-count label) found and fixed in `8271e99d`
+  (`83-VERIFICATION.md`). This file and ROADMAP.md hand-edited directly throughout (no gsd-tools
+  state-mutating subcommand invoked, per this project's own standing
+  kettle-gsd-tools-state-corruption-hazard discipline). See `83-03-SUMMARY.md` and `83-VERIFICATION.md`.
+  The user explicitly asked to stop at the end of this phase (\"zatrzymaj się na koniec fazy\") rather than
+  auto-advancing into Phase 84 per the usual autonomy default -- NEXT STEP: await the user before starting
+  Phase 84 (Value-Class Member/Property/Ctor-Param Reach, VALCLASS-13; no discuss-phase/research/plan run
+  yet).
+
+  Previously: \"PLAN 83-02 COMPLETE 2026-10-13 -- Value-Class Position Reach, plan 2 of 3. SC3 engine mechanism
   fixed: a NESTED value-class chain with an interface-implementing intermediate level constructs
   (`Outer(5)`), dispatches (`Inner.compareTo`), and erases (`wrapIface`) correctly from a real Scala 3
   consumer on a real JVM, both legs -- 3-site, 2-module patch (`tableStakesValueClassUnderlying`'s
@@ -1289,10 +1321,10 @@ status: "PLAN 83-02 COMPLETE 2026-10-13 -- Value-Class Position Reach, plan 2 of
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\""
-stopped_at: Completed 83-02-PLAN.md -- SC3 engine mechanism fixed (nested-chain root-type construction, both the interface-implementing and plain cases). VALCLASS-11 stays Pending for plan 83-03. NEXT STEP: plan 83-03.
-last_updated: "2026-10-13T00:00:00.000Z"  # plan 83-02 completion, same calendar day
-last_activity: 2026-10-13 — Plan 83-02 (Value-Class Position Reach, plan 2 of 3) COMPLETE. SC3: a 3-site, 2-module patch (tableStakesValueClassUnderlying's interface disjunct removed + dead SANCTIONED_UNSIGNED_PRIMITIVES deleted; mapValueClassCompanion flattens a nested ctor-param type to the chain root; valueClassConstructionSpec trusts that already-flattened apply param) fixes a nested value-class chain with an interface-implementing intermediate level: it now constructs, dispatches, and erases correctly from a real Scala 3 consumer on a real JVM, both legs. Disclosed un-scoped side effect, same root cause: a PLAIN nested chain (no interface) was also silently broken at construction and is now fixed and test-pinned. RED (6c66e11e) pinned 6 failures for the measured reasons on both legs; GREEN (61fdd7e0) flipped all 6 with zero test edits; zero regressions (kettle-mapper, kettle-tasty-emitter, compiler-plugin value-class/Result/unsigned-primitive selection all green both legs). VALCLASS-11 deliberately NOT ticked -- plan 83-03 is its own closing plan. NEXT STEP: /gsd:execute-phase 83 plan 83-03 (boxed-position nested+interface narrowing, docs + disclosure, full two-leg phase gate, VALCLASS-11 closing).
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\""
+stopped_at: Phase 83 (Value-Class Position Reach) CLOSED -- all 3 plans complete, VALCLASS-09/VALCLASS-11 both ticked, independent gsd-verifier passed (4/4 SC1-SC4). User asked to stop at the end of this phase. NEXT STEP: await the user before starting Phase 84.
+last_updated: "2026-10-16T00:00:00.000Z"  # Phase 83 close + verification
+last_activity: 2026-10-16 — Phase 83 (Value-Class Position Reach) CLOSED. Plan 83-03 measured the boxed-position nested+interface value-class shape on a real JVM (SUCCESS path): the refusal in Scala3TypeMapping.kt's unrepresentableConstruct/unrepresentableReason was narrowed to only a value class declaring its own type parameter; nestedValueClassChainHasInterfaceLevel deleted. Docs corrected to the measured boundary; plan 83-02's un-scoped plain-nested-construction fix disclosed. Caught and corrected a stale "alt leg 3.3.8" premise baked into this phase's own planning -- the project's Scala 3 test matrix collapsed to a single leg (3.9.0) on 2026-10-02 (commit 8c34f2c8), eleven days before this phase's research started; a pointless 3.3.8 build was caught running and stopped, 83-VALIDATION.md corrected. Single-leg closing gate run to completion: red with 5 pre-existing failure clusters, all reproduced on the pre-phase base commit, none touching this phase's 3-file production diff (83-GATE-EVIDENCE.md, PHASE83-GATE: PASS). Independent async gsd-verifier re-ran every value-class test suite fresh and confirmed production-diff scope, flip-not-drop test corrections, docs boundary, and the test-matrix correction directly against the repo -- status passed, 4/4 success criteria, two Info-level cosmetic bookkeeping slips found and fixed. VALCLASS-09 and VALCLASS-11 both Complete in REQUIREMENTS.md; Phase 83 and all 3 plans marked Complete in ROADMAP.md. User explicitly asked to stop at the end of this phase rather than auto-advancing. NEXT STEP: await the user before /gsd:discuss-phase 84 or /gsd:plan-phase 84 (Value-Class Member/Property/Ctor-Param Reach, VALCLASS-13).
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
@@ -1386,11 +1418,16 @@ progress:
   # completed_plans +1 (1 -> 2) after plan 83-02's own SUMMARY.md lands on disk (SC3 engine mechanism
   # fixed; VALCLASS-11 deliberately left Pending, plan 83-03 is its own closing plan). total_phases/
   # completed_phases/total_plans unchanged -- Phase 83 is not yet closed, 83-03 remains.
+  # Phase 83 CLOSED 2026-10-16 -- 3/3 plans (83-01..83-03), VALCLASS-09/VALCLASS-11 both Complete,
+  # verified via an independent gsd-verifier (status passed, 4/4 SC1-SC4). completed_phases +1 (0 -> 1).
+  # completed_plans +1 (2 -> 3) after plan 83-03's own SUMMARY.md lands on disk. total_phases/total_plans
+  # unchanged. percent recomputed from completed_phases/total_phases (1/6 = 16.67%, truncated to 16,
+  # matching this file's own established truncation convention).
   total_phases: 6
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 3
-  completed_plans: 2
-  percent: 0
+  completed_plans: 3
+  percent: 16
 ---
 
 # Project State
@@ -1403,11 +1440,11 @@ See: .planning/PROJECT.md (updated 2026-10-13, full evolution review after v2.4 
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** v2.5 Fidelity Gap Closure — Phase 83 (Value-Class Position Reach) in progress, plan
-  83-02 of 3 COMPLETE (SC3 engine mechanism fixed: a nested value-class chain with an
-  interface-implementing intermediate level constructs, dispatches, and erases correctly on a real JVM;
-  VALCLASS-11 stays Pending, its own closing plan is next). Next: plan 83-03 (boxed-position nested+interface
-  narrowing, docs + disclosure, full two-leg phase gate, VALCLASS-11 closing).
+**Current focus:** v2.5 Fidelity Gap Closure — Phase 83 (Value-Class Position Reach) CLOSED 2026-10-16, all
+  3 plans complete, VALCLASS-09 and VALCLASS-11 both Complete, independently verified (gsd-verifier,
+  status passed, 4/4 SC1-SC4). The user asked to stop at the end of this phase rather than auto-advancing;
+  Phase 84 (Value-Class Member/Property/Ctor-Param Reach, VALCLASS-13) has not yet had its own
+  discuss-phase/research/plan steps run.
 
 **v2.4 (Engine Bug Fixes) shipped 2026-10-13** — all 3 phases CLOSED (80-82), 11/11 plans, 3/3
   requirements Complete. `org.http4k.lens.Path.of(...)`'s `NoSuchMethodError` (PATHOF-01, Phase 80),
