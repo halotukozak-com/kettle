@@ -36,6 +36,14 @@ internal const val FORWARDER_MANGLED = "mangled"
  *  pair — see [Forwarder.hostDescriptor]. */
 internal const val FORWARDER_VARARG = "vararg"
 
+/** The optional `forwarder` sidecar token introducing a bare `hostDescriptor` for a divergence the
+ *  `vararg`/`directbridge` tokens do not already carry one for — e.g. a `Nothing`/`Void` erasure split
+ *  with no vararg and no suspend direct-bridge on the same forwarder. Without this token, [parseForwarder]
+ *  has no way to recover [Forwarder.hostDescriptor] and silently defaults it back to `descriptor`, which is
+ *  exactly the gap a real end-to-end derivation found: the IR/metadata pipelines round-trip every
+ *  [Forwarder] through this sidecar file before [ModuleFacadeRuntimeBacking] ever reads it. */
+internal const val FORWARDER_HOST_DESC = "hostdesc"
+
 /** The optional, always-LAST `forwarder`/`suspendforwarder` sidecar token introducing the
  *  `directBridgeReturn`/`directBridgeParamIndices` pair — see [Forwarder.directBridgeReturn]. Only
  *  ever emitted for a `RuntimeBackingSpec.suspendForwarders` entry in practice (an ordinary
@@ -91,9 +99,20 @@ internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
     } else {
         ""
     }
+    // An optional " hostdesc <hostDescriptor>" pair for a divergence neither of the two suffixes above
+    // already carries a hostDescriptor for (e.g. a Nothing/Void erasure split with no vararg and no
+    // suspend direct-bridge) -- see FORWARDER_HOST_DESC's own KDoc.
+    val hostDescSuffix = if (forwarder.varargElementInternalName == null &&
+        !(forwarder.directBridgeReturn || forwarder.directBridgeParamIndices.isNotEmpty()) &&
+        forwarder.hostDescriptor != descriptor
+    ) {
+        " $FORWARDER_HOST_DESC ${forwarder.hostDescriptor}"
+    } else {
+        ""
+    }
     return "$directive $name $hostName $descriptor $hostInternalName " +
-        (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + varargSuffix + mangledSuffix +
-        directBridgeSuffix
+        (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + varargSuffix + hostDescSuffix +
+        mangledSuffix + directBridgeSuffix
 }
 
 /** Parses one [Forwarder] line's body (everything after its directive token, e.g. `"forwarder "` /
@@ -118,11 +137,18 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     val afterResultBridge = if (hasDirectBridge) rawParts.dropLast(4) else rawParts
     val mangled = afterResultBridge.lastOrNull() == FORWARDER_MANGLED
     val afterMangled = if (mangled) afterResultBridge.dropLast(1) else afterResultBridge
-    val hasVararg = afterMangled.size >= 3 &&
-        afterMangled[afterMangled.size - 3] == FORWARDER_VARARG
-    val parts = if (hasVararg) afterMangled.dropLast(3) else afterMangled
-    val varargHostDescriptor = if (hasVararg) afterMangled[afterMangled.size - 2] else null
-    val varargElement = if (hasVararg) afterMangled[afterMangled.size - 1] else null
+    // An optional trailing " hostdesc <hostDescriptor>" pair -- mutually exclusive with "vararg" below
+    // (both carry a full hostDescriptor; a forwarder needs at most one of the three hostDescriptor-
+    // carrying suffixes). Stripped before the vararg check so an existing vararg-only sidecar line still
+    // parses unchanged.
+    val hasHostDesc = afterMangled.size >= 2 && afterMangled[afterMangled.size - 2] == FORWARDER_HOST_DESC
+    val hostDescOnly = if (hasHostDesc) afterMangled[afterMangled.size - 1] else null
+    val afterHostDesc = if (hasHostDesc) afterMangled.dropLast(2) else afterMangled
+    val hasVararg = afterHostDesc.size >= 3 &&
+        afterHostDesc[afterHostDesc.size - 3] == FORWARDER_VARARG
+    val parts = if (hasVararg) afterHostDesc.dropLast(3) else afterHostDesc
+    val varargHostDescriptor = if (hasVararg) afterHostDesc[afterHostDesc.size - 2] else null
+    val varargElement = if (hasVararg) afterHostDesc[afterHostDesc.size - 1] else null
     require(parts.size == 5 || parts.size == 8) { "malformed forwarder line '$originalLine'" }
     val hostIsStatic = when (parts[4]) {
         HOST_STATIC -> true
@@ -147,7 +173,7 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
         companionOuterInternalName = companionOuter,
         companionFieldName = companionField,
         hostNameResolution = if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
-        hostDescriptor = directBridgeHostDescriptor ?: varargHostDescriptor ?: parts[2],
+        hostDescriptor = directBridgeHostDescriptor ?: varargHostDescriptor ?: hostDescOnly ?: parts[2],
         varargElementInternalName = varargElement,
         directBridgeReturn = directBridgeReturn,
         directBridgeParamIndices = directBridgeParamIndices,

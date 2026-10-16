@@ -1881,6 +1881,36 @@ class RuntimeBackingSpecTest {
         assertEquals("java/lang/String", parsedForwarder.varargElementInternalName)
     }
 
+    // A forwarder whose hostDescriptor diverges from its facade descriptor ONLY on a Nothing/Void erasure
+    // split (no vararg, no suspend direct-bridge) has no "vararg"/"directbridge" suffix to carry its
+    // hostDescriptor through -- parse must still recover it, not silently fall back to the facade shape.
+    @Test
+    fun `render-parse round-trips a Nothing-Void-only forwarder's hostDescriptor with no vararg or directbridge suffix`() {
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = $$"kettle/nothing/NothingShapes$package",
+            moduleInternalName = $$"kettle/nothing/NothingShapes$package$",
+            simpleName = $$"NothingShapes$package",
+            forwarders = listOf(
+                RuntimeBackingSpec.Forwarder(
+                    name = "boom",
+                    descriptor = "(Ljava/lang/String;)Lscala/runtime/Nothing\$;",
+                    hostInternalName = "kettle/nothing/NothingShapesKt",
+                    hostIsStatic = true,
+                    hostDescriptor = "(Ljava/lang/String;)Ljava/lang/Void;",
+                ),
+            ),
+        )
+        val rendered = RuntimeBackingSpec.render(spec)
+        assertTrue(
+            rendered.contains("hostdesc (Ljava/lang/String;)Ljava/lang/Void;"),
+            "rendered was: $rendered",
+        )
+        val parsed = RuntimeBackingSpec.parse(rendered)
+        assertEquals(spec, parsed)
+        assertEquals("(Ljava/lang/String;)Ljava/lang/Void;", parsed.forwarders.single().hostDescriptor)
+    }
+
     @Test
     fun `parse still accepts a pre-existing 8-part mangled forwarder line unchanged, with no vararg fields`() {
         val line = "forwarder scale scale-abc123 (D)D kettle/sample/Money static companion " +
