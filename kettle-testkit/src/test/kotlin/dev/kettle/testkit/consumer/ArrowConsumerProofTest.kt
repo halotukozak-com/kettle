@@ -2,6 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.metadata.MetadataDiagnostic
+import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.file.Path
+import java.util.zip.ZipFile
 
 /**
  * Deriving the whole real, unmodified `arrow-core-jvm-2.2.3.jar` is not diagnostic/skip-free: Arrow's real
@@ -19,8 +21,8 @@ import java.nio.file.Path
  * exhaustively enumerating (an ever-growing allowlist would be brittle busywork, not a meaningful guard):
  * `@JvmInline value class`/annotation-class declarations (`NonEmptyList`, `NonEmptySet`,
  * `DelicateRaiseApi`, ...) are out of scope for the value-class boundary; Raise-DSL interface-delegation
- * forwarders are a known future item; and `kotlin.Result` and `Nothing` erasure mismatches remain in
- * parts of the `Raise` DSL.
+ * forwarders are a known future item; and `kotlin.Result` erasure mismatches (plus a `bind` overload-set
+ * ambiguity) remain in parts of the `Raise` DSL.
  *
  * What matters, and what this file's own `derived()` helper and its dedicated front-end health test both
  * assert precisely (not by exhaustively allowlisting the rest): zero diagnostics touch
@@ -40,6 +42,44 @@ private val REQUIRED_SURFACE_FILES: Set<String> = setOf("Either.kt", "Option.kt"
  */
 private val COMPARISON_SORT_VARARG_SKIP_MARKER: String =
     "ComparisonKt.sort(Ljava/lang/Comparable;[Ljava/lang/Object;)"
+
+/**
+ * The narrowest literal substring of the measured pre-fix skip entry for Arrow's real
+ * `RaiseAccumulate.Value`'s property-delegate `getValue`: its `Nothing`-typed second parameter erased to
+ * `scala.runtime.Nothing$` on the HOST descriptor too, so no real host member (which declares
+ * `java.lang.Void` there) matched. Measured verbatim against the real `arrow-core-jvm:2.2.3` jar before the
+ * fix; absent from the post-fix list.
+ */
+private val RAISE_GET_VALUE_NOTHING_SKIP_MARKER: String =
+    "RaiseKt.getValue(Larrow/core/raise/RaiseAccumulate\$Value;Lscala/runtime/Nothing\$;"
+
+/**
+ * The narrowest literal substring of the measured pre-fix skip entry for Arrow's real context-parameter
+ * `raise`: its `Nothing`-typed return erased to `scala.runtime.Nothing$` on the HOST descriptor too, so no
+ * real host member (which declares `java.lang.Void` there) matched. Measured verbatim against the real
+ * `arrow-core-jvm:2.2.3` jar before the fix; absent from the post-fix list.
+ */
+private val RAISE_CONTEXTUAL_RAISE_NOTHING_SKIP_MARKER: String =
+    "RaiseContextualKt.raise(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing\$;"
+
+/**
+ * One narrow literal substring per remaining post-fix skip entry (8, measured), each matching exactly one
+ * entry in both the pre-fix and the post-fix skip lists: Arrow's real `kotlin.Result` direct-position
+ * members (`Result$package$.flatMap`, `RaiseKt.result`/`toResult` x2, `RaiseContextualKt.result`) and the
+ * `RaiseContextualKt.bind` overload-set ambiguity, all separately tracked and genuinely unrelated to the
+ * `Nothing`/`Void` erasure this phase fixes. This list shrinks only when their own fix lands, and must
+ * never grow.
+ */
+private val UNRELATED_RAISE_DSL_SKIP_MARKERS: List<String> = listOf(
+    "ResultKt.flatMap(Lkotlin/Result;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
+    "ResultKt.flatMap(Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;, but that host declares no such member",
+    "RaiseKt.result(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
+    "RaiseKt.toResult(Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
+    "RaiseKt.toResult(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
+    "RaiseKt.toResult()Ljava/lang/Object;, but that host declares no such member",
+    "RaiseContextualKt.result(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
+    "RaiseContextualKt.bind(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Ljava/lang/Object;",
+)
 
 private val REQUIRED_SURFACE_SKIP_MARKERS: List<String> = listOf(
     "Either\$package\$.right",
@@ -66,6 +106,12 @@ private fun skipsTouchingRequiredSurface(skips: List<String>): List<String> = sk
     }
 }
 
+/** Reads one entry's raw bytes out of a jar at [jar], e.g. `"arrow/core/raise/RaiseKt$package$.class"`. */
+private fun classBytesFromJar(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
+    val zipEntry = zip.getEntry(entry) ?: error("no entry '$entry' in $jar")
+    zip.getInputStream(zipEntry).use { it.readBytes() }
+}
+
 /**
  * Drives the real `kettle-consumer` production [DerivedJarAssembler] (never a hand-built stand-in) over the
  * real published `io.arrow-kt:arrow-core-jvm:2.2.3` jar resolved from Maven Central -- nothing in this
@@ -79,8 +125,8 @@ private fun skipsTouchingRequiredSurface(skips: List<String>): List<String> = sk
  *
  * This surface is not subject to "refuse more, ship less" -- if it genuinely could not compile `-Werror`
  * and execute, that would be a finding to surface honestly, not something to relax `-Werror` or weaken
- * assertions to paper over. It clears the bar: every test below is a positive, executing assertion, on
- * both matrix legs, run strictly sequentially.
+ * assertions to paper over. It clears the bar: every test below is a positive, executing assertion, run
+ * strictly sequentially on the single Scala matrix leg this project builds against.
  */
 class ArrowConsumerProofTest {
     /**
@@ -105,6 +151,20 @@ class ArrowConsumerProofTest {
     private val arrowGlueFixtureJar: Path = Path.of(
         System.getProperty("kettle.arrowGlueFixture.jar")
             ?: error("kettle.arrowGlueFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
+
+    /**
+     * Arrow's own `arrow.core.raise.context` package facade carries `raise` alongside an unrelated suspend
+     * sibling (`bind`), whose pickled signature references kettle-runtime's `CoroutineSuspended` marker
+     * type -- scalac needs it on the classpath to resolve the facade at all, even calling only the
+     * non-suspend `raise` member. Needed only for the one test driving a real Scala call through that
+     * facade.
+     */
+    private val kettleRuntimeJar: Path = Path.of(
+        Class
+            .forName("dev.kettle.runtime.FutureContinuation")
+            .protectionDomain.codeSource.location
+            .toURI(),
     )
 
     /**
@@ -338,6 +398,148 @@ class ArrowConsumerProofTest {
             value,
             "expected arrow.core.sort(\"d\", \"c\", \"a\", \"b\") to sort ascending on Scala " +
                 "${ScalaOracle.scalaVersion}",
+        )
+    }
+
+    /**
+     * Arrow's real `RaiseAccumulate.Value`'s property-delegate `getValue` and the context-parameter
+     * `raise` both carry a `Nothing`-typed position (a second parameter and a return, respectively). Both
+     * are now runtime-backed, not skipped: the facade declares each with the scalac-erased
+     * `Lscala/runtime/Nothing$;` shape a Scala call site links against, bridged to kotlinc's real
+     * `Ljava/lang/Void;` host inside the forwarder body.
+     */
+    @Test
+    fun `the real Raise getValue and raise forwarders are runtime-backed, not skipped, for a Nothing-typed position`(
+        @TempDir tmp: Path,
+    ) {
+        val d = DerivedJarAssembler.assemble(
+            plainJar = arrowCoreJvmJar,
+            classpath = arrowSiblingJars,
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
+        println(
+            "[ArrowConsumerProofTest] ALL runtime-backing skips re-measuring Nothing-typed Raise forwarders: ${d.skipped}",
+        )
+        assertTrue(
+            d.skipped.none { it.contains(RAISE_GET_VALUE_NOTHING_SKIP_MARKER) },
+            "expected getValue's Nothing-typed parameter forwarder to be runtime-backed, found: ${d.skipped}",
+        )
+        assertTrue(
+            d.skipped.none { it.contains(RAISE_CONTEXTUAL_RAISE_NOTHING_SKIP_MARKER) },
+            "expected raise's Nothing-typed return forwarder to be runtime-backed, found: ${d.skipped}",
+        )
+        assertTrue(
+            d.skipped.none { it.contains("Lscala/runtime/Nothing\$;") },
+            "expected NO skip entry anywhere naming a Nothing-typed host mismatch, found: ${d.skipped}",
+        )
+
+        val raiseKtFacts = ClassFileFacts.read(classBytesFromJar(d.jar, "arrow/core/raise/RaiseKt\$package\$.class"))
+        assertTrue(
+            raiseKtFacts.hasMethod(
+                "getValue",
+                "(Larrow/core/raise/RaiseAccumulate\$Value;Lscala/runtime/Nothing\$;Lkotlin/reflect/KProperty;)Ljava/lang/Object;",
+            ),
+            "expected the facade's getValue to keep scalac's own Nothing\$ parameter shape, declared: " +
+                raiseKtFacts.methodSignatures,
+        )
+        val raiseContextualKtFacts = ClassFileFacts.read(
+            classBytesFromJar(d.jar, "arrow/core/raise/context/RaiseContextualKt\$package\$.class"),
+        )
+        assertTrue(
+            raiseContextualKtFacts.hasMethod(
+                "raise",
+                "(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing\$;",
+            ),
+            "expected the facade's raise to keep scalac's own Nothing\$ return shape, declared: " +
+                raiseContextualKtFacts.methodSignatures,
+        )
+    }
+
+    /**
+     * The 8 other pre-fix skip entries (Arrow's `kotlin.Result` direct-position members and the
+     * `RaiseContextualKt.bind` overload-set ambiguity) are owned by a separate, later fix. Pins that they
+     * stay present and unchanged, and that no new skip entry appeared alongside them.
+     */
+    @Test
+    fun `unrelated Raise DSL skips are still present and no new skip appeared`(
+        @TempDir tmp: Path,
+    ) {
+        val d = DerivedJarAssembler.assemble(
+            plainJar = arrowCoreJvmJar,
+            classpath = arrowSiblingJars,
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
+        UNRELATED_RAISE_DSL_SKIP_MARKERS.forEach { marker ->
+            val matching = d.skipped.count { it.contains(marker) }
+            assertTrue(
+                matching == 1,
+                "expected exactly one unrelated skip entry matching '$marker', found $matching in: ${d.skipped}",
+            )
+        }
+        val unexplained = d.skipped.filterNot { skip -> UNRELATED_RAISE_DSL_SKIP_MARKERS.any { skip.contains(it) } }
+        assertTrue(
+            unexplained.isEmpty(),
+            "expected every skip entry to be one of the 8 known, unrelated Raise-DSL entries; found extra: $unexplained",
+        )
+    }
+
+    /**
+     * Arrow's real context-parameter `raise` -- a package-facade member, not the `Raise` interface's own
+     * abstract member -- executes on a real JVM through a real Scala call, driven by the glue's
+     * `throwingRaise()`. Context parameters pickle as a LEADING clause, so the call shape is
+     * `raise(using r)("boom")`, measured against a real `-Werror` scalac compile.
+     */
+    @Test
+    fun `Arrow's real context-parameter raise executes from a real Scala call through the derived facade`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp).let { it.copy(extraRuntimeJars = it.extraRuntimeJars + listOf(kettleRuntimeJar)) }
+        val src = """
+            package kettle.consumer.arrow
+            object ArrowRaiseConsumer {
+              def run(): String =
+                try { arrow.core.raise.context.raise(using com.example.arrowglue.throwingRaise())("boom"); "not raised" }
+                catch { case e: IllegalStateException => e.getMessage }
+            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTripsAgainst(
+                mapOf("ArrowRaiseConsumer.scala" to src),
+                tmp.resolve("out-raise"),
+                derived,
+                "kettle.consumer.arrow.ArrowRaiseConsumer",
+                "run",
+                "raised: boom",
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ArrowConsumerProofTest context-parameter raise FAILED on Scala " +
+                    "${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
+        assertEquals(
+            "raised: boom",
+            value,
+            "expected the real context raise to throw IllegalStateException(\"raised: boom\") on Scala " +
+                "${ScalaOracle.scalaVersion}",
+        )
+
+        // The compiled call resolves to the package-facade raise, never to the Raise interface's own
+        // abstract member (the out-of-scope interface-member gap).
+        val raiseRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-raise"), "arrow/core/raise/").filter {
+            it.name == "raise"
+        }
+        println("[ArrowConsumerProofTest] raise() references from the compiled consumer: $raiseRefs")
+        assertTrue(
+            raiseRefs.any {
+                it.ownerInternalName == "arrow/core/raise/context/RaiseContextualKt\$package\$" &&
+                    it.descriptor == "(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing\$;"
+            },
+            "expected the compiled consumer to reference the package-facade raise with the Nothing\$ " +
+                "return descriptor, found: $raiseRefs",
         )
     }
 
@@ -603,8 +805,8 @@ class ArrowConsumerProofTest {
     }
 
     /**
-     * `-Ycheck:all` passes on both matrix legs. Reuses the `Either` parsePositive scenario, with
-     * `-Ycheck:all` added to `-Werror` -- exercises dotty's full tree-consistency checker after every
+     * `-Ycheck:all` passes on the single Scala matrix leg this project builds against. Reuses the `Either`
+     * parsePositive scenario, with `-Ycheck:all` added to `-Werror` -- exercises dotty's full tree-consistency checker after every
      * phase of the consumer compile, against the Arrow-derived TASTY (Either's own sealed hierarchy and
      * the glue's module-forwarder facade at once).
      */

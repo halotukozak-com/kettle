@@ -939,6 +939,13 @@ dependencies {
     // never a hand-built stand-in. No cycle: kettle-consumer/src/main never depends on kettle-testkit.
     testImplementation(project(":kettle-consumer"))
 
+    // ArrowConsumerProofTest's real context-parameter raise call: the facade package object carrying
+    // `raise` also carries an unrelated suspend sibling (`bind`), whose pickled signature references
+    // kettle-runtime's own CoroutineSuspended marker type -- scalac needs it on the classpath to resolve
+    // the package object at all, even though the test never calls the suspend member itself. No cycle:
+    // kettle-runtime/src/main never depends on kettle-testkit.
+    testImplementation(project(":kettle-runtime"))
+
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 
