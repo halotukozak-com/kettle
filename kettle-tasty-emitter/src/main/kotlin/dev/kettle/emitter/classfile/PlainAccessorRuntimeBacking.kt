@@ -2,9 +2,6 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinGetterName
 import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinSetterName
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 
@@ -40,50 +37,6 @@ import org.objectweb.asm.Type
  * class with a companion").
  */
 internal object PlainAccessorRuntimeBacking {
-    /** name -> descriptor for declared fields, gathered without visiting any code. */
-    private fun readFieldDescriptors(rootClassBytes: ByteArray): Map<String, String> {
-        val fields = mutableMapOf<String, String>()
-        ClassReader(rootClassBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitField(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    value: Any?,
-                ): FieldVisitor? {
-                    fields[name] = descriptor
-                    return null
-                }
-            },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
-        )
-        return fields
-    }
-
-    /** "name descriptor" -> true when declared non-static, gathered without visiting any code -- the same
-     *  idiom [DefaultForwarderRuntimeBacking.readStaticMembers]/[ModuleFacadeRuntimeBacking] already use. A
-     *  deliberate, documented duplicate, not a visibility widening (see this file's own class KDoc). */
-    private fun readInstanceMethodDescriptors(rootClassBytes: ByteArray): Map<String, String> {
-        val methods = mutableMapOf<String, String>()
-        ClassReader(rootClassBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): org.objectweb.asm.MethodVisitor? {
-                    if (access and Opcodes.ACC_STATIC == 0) methods[name] = descriptor
-                    return null
-                }
-            },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
-        )
-        return methods
-    }
-
     /** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName] -- a
      *  deliberate duplicate of [RuntimeBackingSpec]'s own private `kotlinGetterName`, per this file set's
      *  established small-helper-duplication convention (see this file's own class KDoc). A name already
@@ -157,8 +110,8 @@ internal object PlainAccessorRuntimeBacking {
             "PlainAccessorRuntimeBacking.apply called with kind=${spec.kind} -- not a PLAIN_ACCESSORS spec"
         }
         val root = spec.rootInternalName
-        val fieldDescriptors = readFieldDescriptors(rootClassBytes)
-        val methodDescriptors = readInstanceMethodDescriptors(rootClassBytes)
+        val table = ClassMemberTable.read(rootClassBytes)
+        val fieldDescriptors = table.instanceFields
 
         val realAccessors = spec.accessors.mapNotNull { accessor ->
             fieldDescriptors[accessor.name]?.let { real ->
@@ -166,22 +119,29 @@ internal object PlainAccessorRuntimeBacking {
             }
             val getterName = kotlinGetterName(accessor.name)
             val getterDescriptor = "()${accessor.descriptor}"
-            if (methodDescriptors[getterName] == getterDescriptor) {
+            if (table.methods["$getterName$getterDescriptor"] == false) {
                 return@mapNotNull ResolvedAccessor.Getter(accessor.name, accessor.descriptor, getterName)
+            }
+            // kotlinc mangles a value-class-typed getter (`getLm-OiqZhf4`); take it only when unambiguous.
+            table.mangledCandidates(getterName, getterDescriptor, static = false).singleOrNull()?.let { real ->
+                return@mapNotNull ResolvedAccessor.Getter(accessor.name, accessor.descriptor, real)
             }
             null
         }
         // The write-side mirror, only attempted for a MUTABLE
         // accessor -- a same-named field first (PUTFIELD, matching the getter's own GETFIELD fast path),
-        // falling back to the real JavaBean-style setter method.
+        // falling back to the real JavaBean-style setter method, then its own mangled fallback.
         val realSetters = spec.accessors.filter { it.isMutable }.mapNotNull { accessor ->
             fieldDescriptors[accessor.name]?.let { real ->
                 return@mapNotNull ResolvedSetter.Field(accessor.name, real)
             }
             val setterName = kotlinSetterName(accessor.name)
             val setterDescriptor = "(${accessor.descriptor})V"
-            if (methodDescriptors[setterName] == setterDescriptor) {
+            if (table.methods["$setterName$setterDescriptor"] == false) {
                 return@mapNotNull ResolvedSetter.Setter(accessor.name, accessor.descriptor, setterName)
+            }
+            table.mangledCandidates(setterName, setterDescriptor, static = false).singleOrNull()?.let { real ->
+                return@mapNotNull ResolvedSetter.Setter(accessor.name, accessor.descriptor, real)
             }
             null
         }
