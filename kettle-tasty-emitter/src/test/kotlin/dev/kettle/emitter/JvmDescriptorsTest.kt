@@ -428,6 +428,62 @@ class JvmDescriptorsTest {
         assertEquals(descriptors?.host, descriptors?.facade, "no vararg in this shape -- facade must equal host")
     }
 
+    // scalac 3.9.0's own erasure of scala.Nothing, javap-measured on scala-library-3.9.0: Predef.$qmark$qmark$qmark
+    // has descriptor ()Lscala/runtime/Nothing$;. A Scala call site always links against this, so the facade
+    // descriptor must keep it -- this test is the control that stops a future one-sided flip from landing.
+    @Test
+    fun `scala Nothing keeps scalac's own erasure on the facade side`() {
+        assertEquals("Lscala/runtime/Nothing\$;", JvmDescriptors.descriptorOf(Scala3TypeRef.NOTHING))
+    }
+
+    // kotlinc erases kotlin.Nothing to java.lang.Void -- the real host method's own descriptor, only reached
+    // when a caller explicitly asks for the host-side erasure.
+    @Test
+    fun `kotlinc host mode erases scala Nothing to java lang Void`() {
+        assertEquals(
+            "Ljava/lang/Void;",
+            JvmDescriptors.descriptorOf(Scala3TypeRef.NOTHING, kotlincHost = true),
+        )
+    }
+
+    @Test
+    fun `kotlinc host mode reaches Nothing through a type alias`() {
+        val never = Scala3TypeRef("p", "Never", aliasExpansion = Scala3TypeRef.NOTHING)
+        assertEquals("Ljava/lang/Void;", JvmDescriptors.descriptorOf(never, kotlincHost = true))
+        assertEquals("Lscala/runtime/Nothing\$;", JvmDescriptors.descriptorOf(never))
+    }
+
+    @ParameterizedTest
+    @MethodSource("hostModeControls")
+    fun `kotlinc host mode leaves every other erasure row unchanged`(ref: Scala3TypeRef) {
+        assertEquals(JvmDescriptors.descriptorOf(ref), JvmDescriptors.descriptorOf(ref, kotlincHost = true))
+    }
+
+    // scala.Null is a negative control: it must NOT follow scala.Nothing's host-side flip.
+    @Test
+    fun `scala Null stays scalac's own erasure in host mode too`() {
+        assertEquals(
+            "Lscala/runtime/Null\$;",
+            JvmDescriptors.descriptorOf(Scala3TypeRef("scala", "Null"), kotlincHost = true),
+        )
+    }
+
+    @Test
+    fun `methodDescriptor in kotlinc host mode erases a Nothing return and parameter to Void`() {
+        assertEquals(
+            "(Ljava/lang/String;Ljava/lang/Void;)Ljava/lang/Void;",
+            JvmDescriptors.methodDescriptor(
+                listOf(Scala3TypeRef.STRING, Scala3TypeRef.NOTHING),
+                Scala3TypeRef.NOTHING,
+                kotlincHost = true,
+            ),
+        )
+        assertEquals(
+            "(Ljava/lang/String;Lscala/runtime/Nothing\$;)Lscala/runtime/Nothing\$;",
+            JvmDescriptors.methodDescriptor(listOf(Scala3TypeRef.STRING, Scala3TypeRef.NOTHING), Scala3TypeRef.NOTHING),
+        )
+    }
+
     companion object {
         private val A = KTypeRef("bounds", "A", isInterface = true)
         private val B = KTypeRef("bounds", "B", isInterface = true)
@@ -491,6 +547,26 @@ class JvmDescriptorsTest {
             arrayOf("scala.Float", "F"),
             arrayOf("scala.Double", "D"),
             arrayOf("scala.Unit", "V"),
+        )
+
+        @JvmStatic
+        fun hostModeControls(): List<Scala3TypeRef> = listOf(
+            Scala3TypeRef("scala", "Int"),
+            Scala3TypeRef("scala", "Long"),
+            Scala3TypeRef("scala", "Short"),
+            Scala3TypeRef("scala", "Byte"),
+            Scala3TypeRef("scala", "Boolean"),
+            Scala3TypeRef("scala", "Char"),
+            Scala3TypeRef("scala", "Float"),
+            Scala3TypeRef("scala", "Double"),
+            Scala3TypeRef("scala", "Unit"),
+            Scala3TypeRef.ANY,
+            Scala3TypeRef("scala", "AnyRef"),
+            Scala3TypeRef.OBJECT,
+            Scala3TypeRef("scala", "Null"),
+            Scala3TypeRef.STRING,
+            Scala3TypeRef.array(Scala3TypeRef.STRING),
+            Scala3TypeRef.typeParam("T"),
         )
     }
 }

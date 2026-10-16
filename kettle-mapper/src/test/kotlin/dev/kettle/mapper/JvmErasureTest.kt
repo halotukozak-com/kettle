@@ -116,6 +116,20 @@ class JvmErasureTest {
         assertEquals("(Lbounds/A;)Lbounds/A;", actual)
     }
 
+    // scalac 3.9.0's own erasure (javap-measured on scala-library-3.9.0) -- this table models the facade's
+    // own overload identity, which is always scalac-side, so it must never follow a kotlinc-host-only flip.
+    @Test
+    fun `scala Nothing and scala Null keep scalac's own erasure for the facade overload key`() {
+        assertEquals(
+            "Lscala/runtime/Nothing\$;",
+            JvmErasure.descriptorOf(Scala3TypeRef.NOTHING to emptyMap()),
+        )
+        assertEquals(
+            "Lscala/runtime/Null\$;",
+            JvmErasure.descriptorOf(Scala3TypeRef("scala", "Null") to emptyMap()),
+        )
+    }
+
     @Test
     fun `the mapper still refuses the F-bound-plus-interface shape with FBOUNDED_METHOD_TYPE_PARAMETER`() {
         val comparableOfT = KTypeRef(

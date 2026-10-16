@@ -314,6 +314,32 @@ class RuntimeBackingSpecTest {
         assertTrue(ex.message!!.contains("kettle-backing 1"), "message was: ${ex.message}")
     }
 
+    // scalac keeps Lscala/runtime/Nothing$; on the facade side while kotlinc's real host erases Nothing to
+    // java.lang.Void -- the SAME shape of divergence a vararg or a suspend direct-bridge already explains.
+    @Test
+    fun `a Forwarder whose facade and host differ only by Nothing versus Void is accepted`() {
+        RuntimeBackingSpec.Forwarder(
+            name = "boom",
+            descriptor = "(Ljava/lang/String;)Lscala/runtime/Nothing\$;",
+            hostInternalName = "p/BoomKt",
+            hostIsStatic = true,
+            hostDescriptor = "(Ljava/lang/String;)Ljava/lang/Void;",
+        )
+    }
+
+    @Test
+    fun `a Forwarder with an unexplained facade and host divergence is still rejected`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            RuntimeBackingSpec.Forwarder(
+                name = "bad",
+                descriptor = "(I)V",
+                hostInternalName = "p/BadKt",
+                hostIsStatic = true,
+                hostDescriptor = "(J)V",
+            )
+        }
+    }
+
     @Test
     fun `writeTo a case-class unit writes a kettle-backing sidecar and returns its path`(
         @TempDir tmp: Path,
