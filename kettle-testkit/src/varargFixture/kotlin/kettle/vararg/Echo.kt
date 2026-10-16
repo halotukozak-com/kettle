@@ -25,3 +25,15 @@ fun leadingVararg(vararg parts: String, tail: Int): Int = parts.size + tail
 fun merge(vararg parts: String): Int = parts.size
 
 fun merge(vararg pairs: Pair<String, Int>): Int = pairs.size * 10
+
+/** A self-referencing bounded vararg element. Compiles to
+ *  `EchoKt.sortedOf([Ljava/lang/Comparable;)Ljava/util/List;`. */
+fun <T : Comparable<T>> sortedOf(vararg xs: T): List<T> = xs.sorted()
+
+/** Arrow `sort(A, vararg A)`-shaped: a leading bounded param plus a trailing bounded vararg. Compiles to
+ *  `EchoKt.maxOfAll(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/lang/Comparable;`. */
+fun <T : Comparable<T>> maxOfAll(first: T, vararg rest: T): T = rest.fold(first) { acc, x -> if (x > acc) x else acc }
+
+/** A non-self-referencing bound, primitive return -- generality probe mixing JVM types. Compiles to
+ *  `EchoKt.totalLength([Ljava/lang/CharSequence;)I`. */
+fun <T : CharSequence> totalLength(vararg xs: T): Int = xs.sumOf { it.length }

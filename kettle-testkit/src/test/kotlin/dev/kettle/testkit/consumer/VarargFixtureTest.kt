@@ -1,6 +1,7 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.testkit.ClassFacts
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
@@ -18,8 +19,7 @@ import java.util.zip.ZipFile
 
 /**
  * The `varargFixture` jar's own end-to-end proof: real derive, real `-Werror` Scala 3 `T*` compile, real
- * JVM execution -- the permanent GREEN inversion of plan 40-01's own RED baseline. Mirrors
- * `DefaultBridgeFixtureTest`'s derive/deriveRecording/record-before-assert shape.
+ * JVM execution. Mirrors `DefaultBridgeFixtureTest`'s derive/deriveRecording/record-before-assert shape.
  *
  * This test class touches zero production code. It only drives the real production
  * [DerivedJarAssembler.assemble] over the plain-kotlinc `varargFixture` jar and inspects real,
@@ -444,6 +444,214 @@ class VarargFixtureTest {
             mergePairRefsToEchoKt.isEmpty(),
             "the MergePair consumer must reach the real method only through Kettle's own facade, never EchoKt " +
                 "directly; refs to EchoKt were: $mergePairRefsToEchoKt",
+        )
+    }
+
+    /** Reads `kettle/vararg/EchoKt.class` directly out of the plain (pre-derivation) fixture jar -- the real,
+     *  plain-kotlinc-compiled bytecode, not anything Kettle produced. */
+    private fun plainEchoKtFacts(): ClassFacts = ZipFile(varargFixtureJar.toFile()).use { zip ->
+        val entry = zip.getEntry("kettle/vararg/EchoKt.class")
+            ?: error("no kettle/vararg/EchoKt.class entry found in $varargFixtureJar")
+        ClassFileFacts.read(zip.getInputStream(entry).use { it.readBytes() })
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `a bounded vararg element erases to its bound and a Scala T-star call executes`(
+        @TempDir tmp: Path,
+    ) {
+        // Ground truth (SC2): the real, plain-kotlinc-compiled host descriptors -- read directly, the
+        // javap-equivalent real-bytecode check. (Also confirmed by hand via
+        // `javap -p -s -cp <fixture jar> kettle.vararg.EchoKt`; the measured lines are recorded in SUMMARY.)
+        val plainFacts = plainEchoKtFacts()
+        val sortedOfHost = plainFacts.methods.singleOrNull { it.name == "sortedOf" }
+        val maxOfAllHost = plainFacts.methods.singleOrNull { it.name == "maxOfAll" }
+        val totalLengthHost = plainFacts.methods.singleOrNull { it.name == "totalLength" }
+        assertEquals("([Ljava/lang/Comparable;)Ljava/util/List;", sortedOfHost?.descriptor)
+        assertEquals("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/lang/Comparable;", maxOfAllHost?.descriptor)
+        assertEquals("([Ljava/lang/CharSequence;)I", totalLengthHost?.descriptor)
+
+        val d = deriveRecording(tmp, "bounded-vararg")
+
+        // Derivation health: a skip here is exactly the pre-fix symptom -- the forwarder's computed host
+        // descriptor (Object-erased) found no real member, since the real member is Comparable/CharSequence-erased.
+        val concerning = listOf("sortedOf", "maxOfAll", "totalLength")
+        val unexpectedSkips = d.skipped.filter { skip -> concerning.any { skip.contains(it) } }
+        val unexpectedMapperUnsupported =
+            d.mapperUnsupported.filter { u -> concerning.any { u.declarationName.contains(it) } }
+
+        // Facade shape: the derived module facade declares each with a Seq-shaped parameter and no
+        // ACC_VARARGS flag.
+        val (facadeInternalName, facadeBytes) = facadeClassBytes(d.jar)
+        val facts = ClassFileFacts.read(facadeBytes)
+        val sortedOfMember = facts.methods.singleOrNull { it.name == "sortedOf" }
+        val maxOfAllMember = facts.methods.singleOrNull { it.name == "maxOfAll" }
+        val totalLengthMember = facts.methods.singleOrNull { it.name == "totalLength" }
+        val varargsFlaggedMembers = facts.methods.filter {
+            it.name in concerning && it.access and Opcodes.ACC_VARARGS != 0
+        }
+
+        val classpath = listOf(d.jar, ConsumerJarOracle.kotlinStdlibJar)
+
+        val sortedSrc = """
+            package kettle.consumer.vararg
+            object SortedProbe { def go(): String = kettle.vararg.sortedOf("c", "a", "b").toString }
+        """.trimIndent()
+        val sortedOutDir = tmp.resolve("out-sorted")
+        val sortedResult = ConsumerJarOracle.compileAgainst(mapOf("SortedProbe.scala" to sortedSrc), sortedOutDir, classpath)
+
+        val maxSrc = """
+            package kettle.consumer.vararg
+            object MaxProbe { def go(): String = kettle.vararg.maxOfAll("b", "d", "a") }
+        """.trimIndent()
+        val maxOutDir = tmp.resolve("out-max")
+        val maxResult = ConsumerJarOracle.compileAgainst(mapOf("MaxProbe.scala" to maxSrc), maxOutDir, classpath)
+
+        val maxSpreadCall = if (ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 4)) {
+            "kettle.vararg.maxOfAll(\"a\", xs*)"
+        } else {
+            "kettle.vararg.maxOfAll(\"a\", xs: _*)"
+        }
+        val maxSpreadSrc = """
+            package kettle.consumer.vararg
+            object MaxSpreadProbe { def go(): String = { val xs = Array("x", "z", "y"); $maxSpreadCall } }
+        """.trimIndent()
+        val maxSpreadOutDir = tmp.resolve("out-max-spread")
+        val maxSpreadResult =
+            ConsumerJarOracle.compileAgainst(mapOf("MaxSpreadProbe.scala" to maxSpreadSrc), maxSpreadOutDir, classpath)
+
+        val lengthSrc = """
+            package kettle.consumer.vararg
+            object LengthProbe { def go(): Int = kettle.vararg.totalLength("ab", "cde") }
+        """.trimIndent()
+        val lengthOutDir = tmp.resolve("out-length")
+        val lengthResult = ConsumerJarOracle.compileAgainst(mapOf("LengthProbe.scala" to lengthSrc), lengthOutDir, classpath)
+
+        fun runProbe(outDir: Path, objectFqn: String) = runCatching {
+            ConsumerJarOracle.run(DerivedJarResult(d.jar, d.skipped), outDir, objectFqn, "go")
+        }
+
+        val sortedOutcome = if (sortedResult.success) runProbe(sortedOutDir, "kettle.consumer.vararg.SortedProbe") else null
+        val maxOutcome = if (maxResult.success) runProbe(maxOutDir, "kettle.consumer.vararg.MaxProbe") else null
+        val maxSpreadOutcome =
+            if (maxSpreadResult.success) runProbe(maxSpreadOutDir, "kettle.consumer.vararg.MaxSpreadProbe") else null
+        val lengthOutcome = if (lengthResult.success) runProbe(lengthOutDir, "kettle.consumer.vararg.LengthProbe") else null
+
+        // Call-site shape: the SortedProbe's own call site reaches the facade's Seq-shaped sortedOf, never
+        // EchoKt directly.
+        val sortedRefs = if (sortedResult.success) {
+            ClassFileFacts.referencesFrom(sortedOutDir, "kettle/vararg/")
+        } else {
+            emptySet()
+        }
+        val sortedRefsToEchoKt = sortedRefs.filter { it.ownerInternalName == "kettle/vararg/EchoKt" }
+        val sortedRefsToSeqSortedOf = sortedRefs.filter {
+            it.ownerInternalName == facadeInternalName && it.name == "sortedOf" &&
+                it.descriptor.contains("Lscala/collection/immutable/Seq;")
+        }
+
+        // Record EVERYTHING before any assertion -- a red run must never destroy its own evidence.
+        VarargEvidence.record(
+            "bounded-vararg-consumer",
+            buildString {
+                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine("fixture jar: $varargFixtureJar")
+                appendLine("derived jar: ${d.jar}")
+                appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+                appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
+                d.mapperUnsupported.forEach { appendLine("  $it") }
+                appendLine("unexpectedSkips (mentioning sortedOf/maxOfAll/totalLength): $unexpectedSkips")
+                appendLine("unexpectedMapperUnsupported: $unexpectedMapperUnsupported")
+                appendLine()
+                appendLine("plain EchoKt sortedOf host descriptor: ${sortedOfHost?.descriptor}")
+                appendLine("plain EchoKt maxOfAll host descriptor: ${maxOfAllHost?.descriptor}")
+                appendLine("plain EchoKt totalLength host descriptor: ${totalLengthHost?.descriptor}")
+                appendLine()
+                appendLine("facade internal name: $facadeInternalName")
+                appendLine("facade declared methods: ${facts.methodSignatures}")
+                appendLine("sortedOf member: $sortedOfMember")
+                appendLine("maxOfAll member: $maxOfAllMember")
+                appendLine("totalLength member: $totalLengthMember")
+                appendLine("varargsFlaggedMembers: $varargsFlaggedMembers")
+                appendLine()
+                appendLine("=== SORTED PROBE ===")
+                appendLine(sortedSrc)
+                appendLine("compile.success = ${sortedResult.success}")
+                appendLine(sortedResult.output)
+                appendLine("run outcome: $sortedOutcome")
+                appendLine("referencesFrom(sortedOutDir, \"kettle/vararg/\") = $sortedRefs")
+                appendLine()
+                appendLine("=== MAX PROBE ===")
+                appendLine(maxSrc)
+                appendLine("compile.success = ${maxResult.success}")
+                appendLine(maxResult.output)
+                appendLine("run outcome: $maxOutcome")
+                appendLine()
+                appendLine("=== MAX SPREAD PROBE ===")
+                appendLine(maxSpreadSrc)
+                appendLine("compile.success = ${maxSpreadResult.success}")
+                appendLine(maxSpreadResult.output)
+                appendLine("run outcome: $maxSpreadOutcome")
+                appendLine()
+                appendLine("=== LENGTH PROBE ===")
+                appendLine(lengthSrc)
+                appendLine("compile.success = ${lengthResult.success}")
+                appendLine(lengthResult.output)
+                appendLine("run outcome: $lengthOutcome")
+            },
+        )
+
+        // ---- Hard assertions: this is the GREEN proof, not a permissive baseline. ----
+
+        assertTrue(unexpectedSkips.isEmpty(), "unexpected skips: $unexpectedSkips (full skipped: ${d.skipped})")
+        assertTrue(
+            unexpectedMapperUnsupported.isEmpty(),
+            "unexpected mapperUnsupported: $unexpectedMapperUnsupported (full: ${d.mapperUnsupported})",
+        )
+
+        requireNotNull(sortedOfMember) { "expected the facade to declare sortedOf; methods were: ${facts.methodSignatures}" }
+        requireNotNull(maxOfAllMember) { "expected the facade to declare maxOfAll; methods were: ${facts.methodSignatures}" }
+        requireNotNull(totalLengthMember) {
+            "expected the facade to declare totalLength; methods were: ${facts.methodSignatures}"
+        }
+        assertTrue(
+            sortedOfMember.descriptor.contains("Lscala/collection/immutable/Seq;"),
+            "sortedOf facade descriptor was ${sortedOfMember.descriptor}",
+        )
+        assertTrue(
+            maxOfAllMember.descriptor.contains("Lscala/collection/immutable/Seq;"),
+            "maxOfAll facade descriptor was ${maxOfAllMember.descriptor}",
+        )
+        assertTrue(
+            totalLengthMember.descriptor.contains("Lscala/collection/immutable/Seq;"),
+            "totalLength facade descriptor was ${totalLengthMember.descriptor}",
+        )
+        assertTrue(varargsFlaggedMembers.isEmpty(), "no facade method may carry the varargs access flag: $varargsFlaggedMembers")
+
+        assertTrue(sortedResult.success, "expected the sortedOf T* call to compile\n\n${sortedResult.output}")
+        assertEquals("[a, b, c]", sortedOutcome?.getOrThrow(), "sortedOf(\"c\", \"a\", \"b\").toString")
+
+        assertTrue(maxResult.success, "expected the maxOfAll T* call to compile\n\n${maxResult.output}")
+        assertEquals("d", maxOutcome?.getOrThrow(), "maxOfAll(\"b\", \"d\", \"a\")")
+
+        assertTrue(
+            maxSpreadResult.success,
+            "expected the spread call ($maxSpreadCall) to compile\n\n${maxSpreadResult.output}",
+        )
+        assertEquals("z", maxSpreadOutcome?.getOrThrow(), "$maxSpreadCall over a 3-element array plus a leading bounded param")
+
+        assertTrue(lengthResult.success, "expected the totalLength T* call to compile\n\n${lengthResult.output}")
+        assertEquals(5, lengthOutcome?.getOrThrow(), "totalLength(\"ab\", \"cde\")")
+
+        assertTrue(
+            sortedRefsToSeqSortedOf.isNotEmpty(),
+            "expected the Sorted probe's own call site to reach $facadeInternalName.sortedOf with a Seq-shaped " +
+                "descriptor; refs were: $sortedRefs",
+        )
+        assertTrue(
+            sortedRefsToEchoKt.isEmpty(),
+            "the consumer must reach the real method only through Kettle's own facade, never EchoKt directly; " +
+                "refs to EchoKt were: $sortedRefsToEchoKt",
         )
     }
 }
