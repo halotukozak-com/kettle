@@ -3,14 +3,15 @@ package com.example.arrowglue
 import arrow.core.Either
 import arrow.core.Ior
 import arrow.core.Option
+import arrow.core.raise.Raise
 
 /**
  * A headless-Arrow-gate fixture: a plain-kotlinc glue library over the REAL published
  * `io.arrow-kt:arrow-core:2.2.3` jar -- no `dev.kettle` anywhere in this file or its compiled output
  * (`ArrowGlueFixtureHygieneTest` grep-asserts it). Mirrors `examples/arrow-showcase/kotlin-lib`'s own
- * `com.example.showcase.ArrowGlue` helper surface exactly (same function names, same signatures, same
- * fixed-value `Ior` shape and its documented reason), over the real published jar rather than a vendored
- * source subset -- the more honest "consumed as a dependency" shape.
+ * `com.example.showcase.ArrowGlue` helper surface exactly, plus one `Raise`-driving helper (same function
+ * names, same signatures, same fixed-value `Ior` shape and its documented reason), over the real published
+ * jar rather than a vendored source subset -- the more honest "consumed as a dependency" shape.
  */
 
 /** Parses [input] as a non-negative [Int], or explains why it couldn't. */
@@ -42,3 +43,9 @@ fun noScores(): Ior<String, Int> = Ior.Left("no scores provided")
 fun oneScore(value: Int): Ior<String, Int> = Ior.Right(value)
 
 fun bothScores(a: Int, b: Int): Ior<String, Int> = Ior.Both("both scores provided, summing", a + b)
+
+/** A [Raise] that throws instead of short-circuiting, so a caller with no Raise builder of its own can drive a
+ *  Raise-context member and observe the raised error as an exception. */
+fun throwingRaise(): Raise<String> = object : Raise<String> {
+    override fun raise(r: String): Nothing = throw IllegalStateException("raised: $r")
+}
