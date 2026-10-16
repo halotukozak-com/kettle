@@ -107,6 +107,82 @@ class VarargOverloadDisambiguationTest {
         assertEquals("java/lang/Object", unboundedDescriptors.varargElementInternalName)
     }
 
+    // scalac 3.9.0 always links a Scala call site against Lscala/runtime/Nothing$; (javap-measured on
+    // scala-library-3.9.0), regardless of what the derived facade's host method declares -- the facade must
+    // keep that shape while the real kotlinc host erases Nothing to java.lang.Void.
+    @Test
+    fun `a Nothing return keeps scalac erasure on the facade and kotlinc's Void on the host`() {
+        val boom = ownerStatic(
+            Scala3DefDef(
+                name = "boom",
+                returnType = Scala3TypeRef.NOTHING,
+                params = listOf(Scala3Param("msg", Scala3TypeRef.STRING)),
+            ),
+        )
+        val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(boom))
+        assertEquals("(Ljava/lang/String;)Lscala/runtime/Nothing\$;", d.facade)
+        assertEquals("(Ljava/lang/String;)Ljava/lang/Void;", d.host)
+        assertEquals(null, d.varargElementInternalName)
+    }
+
+    // Arrow's real Raise.raise(using Raise<Error>)(r: Error): Nothing shape -- javap of the real
+    // arrow-core-jvm-2.2.3 jar measures the host descriptor below.
+    @Test
+    fun `a context-parameter Nothing return matches Arrow's real raise host descriptor`() {
+        val raise = ownerStatic(
+            Scala3DefDef(
+                name = "raise",
+                returnType = Scala3TypeRef.NOTHING,
+                typeParams = listOf(Scala3TypeParam("Error")),
+                contextParams = listOf(
+                    Scala3Param(
+                        "raise",
+                        Scala3TypeRef(
+                            "arrow.core.raise",
+                            "Raise",
+                            typeArguments = listOf(Scala3TypeRef.typeParam("Error")),
+                        ),
+                    ),
+                ),
+                params = listOf(Scala3Param("r", Scala3TypeRef.typeParam("Error"))),
+            ),
+        )
+        val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(raise))
+        assertEquals("(Larrow/core/raise/Raise;Ljava/lang/Object;)Ljava/lang/Void;", d.host)
+        assertEquals("(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing\$;", d.facade)
+    }
+
+    @Test
+    fun `a Nothing parameter keeps scalac erasure on the facade and Void on the host`() {
+        val pick = ownerStatic(
+            Scala3DefDef(
+                name = "pick",
+                returnType = Scala3TypeRef.OBJECT,
+                params = listOf(
+                    Scala3Param("value", Scala3TypeRef.OBJECT),
+                    Scala3Param("thisRef", Scala3TypeRef.NOTHING),
+                ),
+            ),
+        )
+        val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(pick))
+        assertEquals("(Ljava/lang/Object;Lscala/runtime/Nothing\$;)Ljava/lang/Object;", d.facade)
+        assertEquals("(Ljava/lang/Object;Ljava/lang/Void;)Ljava/lang/Object;", d.host)
+    }
+
+    @Test
+    fun `a Nothing-free def keeps facade and host identical`() {
+        val plain = ownerStatic(
+            Scala3DefDef(
+                name = "greet",
+                returnType = Scala3TypeRef.INT,
+                params = listOf(Scala3Param("name", Scala3TypeRef.STRING)),
+            ),
+        )
+        val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(plain))
+        assertEquals("(Ljava/lang/String;)I", d.facade)
+        assertEquals(d.facade, d.host)
+    }
+
     @Test
     fun `targetNames on a single vararg def with no collision returns an empty map`() {
         val echo = ownerStatic(
