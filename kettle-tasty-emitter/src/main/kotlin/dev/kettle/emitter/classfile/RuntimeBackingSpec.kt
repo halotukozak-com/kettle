@@ -505,7 +505,10 @@ data class RuntimeBackingSpec(
         /** The descriptor of the REAL host method this forwarder invokes. Equal to [descriptor] for every
          *  ordinary forwarder. They DIVERGE for a Kotlin `vararg`: dotc erases the pickled
          *  `scala.<repeated>[T]` parameter to `scala.collection.immutable.Seq` at the call site, so the
-         *  facade must DECLARE the Seq shape, while kotlinc's real method keeps its array shape. */
+         *  facade must DECLARE the Seq shape, while kotlinc's real method keeps its array shape. They ALSO
+         *  diverge where kotlinc erases `scala.Nothing` to `java.lang.Void` on the real host method, while
+         *  the facade keeps scalac's own `scala.runtime.Nothing$` -- see [JvmDescriptors.descriptorOf]'s own
+         *  KDoc. */
         val hostDescriptor: String = descriptor,
         /** The JVM internal name of the repeated parameter's element (`java/lang/String`, `kotlin/Pair`),
          *  non-null exactly when [descriptor] and [hostDescriptor] diverge on a vararg. */
@@ -534,9 +537,14 @@ data class RuntimeBackingSpec(
     ) {
         init {
             val directBridged = directBridgeReturn || directBridgeParamIndices.isNotEmpty()
-            require(hostDescriptor == descriptor || varargElementInternalName != null || directBridged) {
-                "Forwarder $name: hostDescriptor/descriptor divergence must be explained by a vararg or a " +
-                    "suspend direct-bridge marker; got descriptor=$descriptor hostDescriptor=$hostDescriptor " +
+            val nothingVoidDivergence = descriptor.replace("Lscala/runtime/Nothing\$;", "Ljava/lang/Void;") == hostDescriptor
+            require(
+                hostDescriptor == descriptor || varargElementInternalName != null || directBridged ||
+                    nothingVoidDivergence,
+            ) {
+                "Forwarder $name: hostDescriptor/descriptor divergence must be explained by a vararg, a " +
+                    "suspend direct-bridge marker, or a Nothing/Void erasure divergence; got " +
+                    "descriptor=$descriptor hostDescriptor=$hostDescriptor " +
                     "element=$varargElementInternalName directBridgeReturn=$directBridgeReturn " +
                     "directBridgeParamIndices=$directBridgeParamIndices"
             }

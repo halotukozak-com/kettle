@@ -11,8 +11,10 @@ import dev.kettle.model.scala3.Scala3TypeRef
  * consumers always agree with no threading and no ordering requirement between them.
  */
 internal object VarargOverloadDisambiguation {
-    /** The facade's own Seq-shaped descriptor (when [def]'s last parameter is a vararg) alongside the real
-     *  host's array-shaped descriptor -- identical for every ordinary, non-vararg def. */
+    /** The facade's own scalac-erased descriptor (Seq-shaped when [def]'s last parameter is a vararg)
+     *  alongside the real kotlinc host's descriptor (array-shaped for that same vararg) -- the two also
+     *  diverge on a `Nothing` component (facade keeps `scala.runtime.Nothing$`, host erases to
+     *  `java.lang.Void`), and are identical for every other ordinary, non-vararg, Nothing-free def. */
     data class ForwarderDescriptors(
         val facade: String,
         val host: String,
@@ -20,20 +22,26 @@ internal object VarargOverloadDisambiguation {
     )
 
     /**
-     * Computes [def]'s own facade descriptor and its real host descriptor. They diverge ONLY when [def]'s
-     * last parameter is a vararg -- dotc's own measured erasure of a `scala.<repeated>[T]` parameter is
-     * [Scala3TypeRef.SCALA_IMMUTABLE_SEQ], never a raw array, so the FACADE must declare the Seq shape
-     * while the REAL kotlinc host keeps its array shape. Returns null when the vararg's own array
-     * descriptor is not a reference array (`^\[L.+;$`) -- `ANEWARRAY`, the instruction the forwarder body
-     * adapter needs to rebuild the array from a `Seq`, only builds reference arrays, so no forwarder can be
-     * emitted for it at all. `typeParamBounds` is computed internally, so no caller has to supply it.
+     * Computes [def]'s own facade descriptor and its real host descriptor. The non-vararg components
+     * diverge ONLY on `scala.Nothing`: the FACADE keeps scalac's own `Lscala/runtime/Nothing$;` (what a
+     * Scala call site links against), while the REAL kotlinc host erases it to `Ljava/lang/Void;` (computed
+     * in [JvmDescriptors]' own host-erasure mode) -- see [JvmDescriptors.descriptorOf]'s own KDoc. They
+     * ALSO diverge when [def]'s last parameter is a vararg -- dotc's own measured erasure of a
+     * `scala.<repeated>[T]` parameter is [Scala3TypeRef.SCALA_IMMUTABLE_SEQ], never a raw array, so the
+     * FACADE must declare the Seq shape while the REAL kotlinc host keeps its array shape; the vararg's own
+     * array descriptor and element name stay scalac-mode (Kotlin forbids `Array<Nothing>`, so no Nothing
+     * vararg element can ever reach this branch). Returns null when the vararg's own array descriptor is
+     * not a reference array (`^\[L.+;$`) -- `ANEWARRAY`, the instruction the forwarder body adapter needs to
+     * rebuild the array from a `Seq`, only builds reference arrays, so no forwarder can be emitted for it at
+     * all. `typeParamBounds` is computed internally, so no caller has to supply it.
      *
      * [Scala3DefDef.isSuspend]: the return component is hardcoded [Scala3TypeRef.OBJECT], never derived
      * from [Scala3DefDef.returnType]'s own erasure rule (real dotc's own `T | CoroutineSuspended` erasure is
      * unconditionally `Object` for every `T`, matching the real compiled Kotlin ABI -- 49-VERDICT.md's own
      * measured `ABI-DESCRIPTOR-PRIMITIVE-RETURN`), and [Scala3DefDef.trailingUsingParam]'s own type is
      * appended AFTER [own] (and after the vararg-Seq substitution, if any) for BOTH [facade] and [host] --
-     * no divergence between them for the trailing/return components, unlike vararg's own Seq/Array split.
+     * no divergence between them for the trailing/return components beyond the Nothing/Void and
+     * vararg Seq/Array splits above.
      */
     fun descriptorsOf(def: Scala3DefDef): ForwarderDescriptors? {
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
@@ -41,9 +49,15 @@ internal object VarargOverloadDisambiguation {
         val own = def.params.map { it.type }
         val trailing = listOfNotNull(def.trailingUsingParam?.type)
         val effectiveReturn = if (def.isSuspend) Scala3TypeRef.OBJECT else def.returnType
-        val host = JvmDescriptors.methodDescriptor(leading + own + trailing, effectiveReturn, typeParamBounds)
+        val host = JvmDescriptors.methodDescriptor(
+            leading + own + trailing,
+            effectiveReturn,
+            typeParamBounds,
+            kotlincHost = true,
+        )
+        val facadeOwn = JvmDescriptors.methodDescriptor(leading + own + trailing, effectiveReturn, typeParamBounds)
         val varargParam = def.params.lastOrNull()?.takeIf { it.isVararg }
-            ?: return ForwarderDescriptors(host, host, null)
+            ?: return ForwarderDescriptors(facadeOwn, host, null)
         val arrayDescriptor = JvmDescriptors.descriptorOf(varargParam.type, typeParamBounds)
         if (!(arrayDescriptor.startsWith("[L") && arrayDescriptor.endsWith(";"))) return null
         val facade = JvmDescriptors.methodDescriptor(

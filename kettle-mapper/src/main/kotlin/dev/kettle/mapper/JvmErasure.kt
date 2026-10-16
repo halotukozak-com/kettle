@@ -23,6 +23,11 @@ import dev.kettle.model.scala3.Scala3TypeRef
  *
  * [overloadKey] deliberately keeps the empty-map default -- speculatively widening it is an
  * anti-pattern to avoid.
+ *
+ * This table models the facade's own overload identity, which is always scalac-side, so
+ * `kettle-tasty-emitter`'s own kotlinc host-only mapping (`scala.Nothing` -> `java.lang.Void`, reached only
+ * through its own `kotlincHost` flag) is deliberately NOT mirrored here -- `ErasureTableAgreementTest`
+ * (kettle-tasty-emitter) pins that the two tables still agree on every row they DO share.
  */
 internal object JvmErasure {
     private const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"

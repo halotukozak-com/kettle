@@ -50,20 +50,60 @@ internal object ModuleFacadeRuntimeBacking {
             slot + type.size
         }
 
+    private const val SCALA_NOTHING_DESCRIPTOR = "Lscala/runtime/Nothing\$;"
+    private const val JAVA_VOID_DESCRIPTOR = "Ljava/lang/Void;"
+
+    /** Emits `CHECKCAST java/lang/Void` exactly when [facadeParam] is scalac's own `Nothing$` shape and
+     *  [hostParam] is kotlinc's real `Void` shape -- the verifier rejects passing a `scala.runtime.Nothing$`
+     *  -typed reference where `java.lang.Void` is declared, even though a value of either type can only
+     *  ever be `null`, so the cast never fails at runtime. */
+    private fun MethodVisitor.castNothingArg(facadeParam: String, hostParam: String) {
+        if (facadeParam == SCALA_NOTHING_DESCRIPTOR && hostParam == JAVA_VOID_DESCRIPTOR) {
+            visitTypeInsn(Opcodes.CHECKCAST, "java/lang/Void")
+        }
+    }
+
+    /** The return-position mirror of [castNothingArg]: emits `CHECKCAST scala/runtime/Nothing$` exactly
+     *  when the real host method just returned a `Void` and the facade declares scalac's `Nothing$` shape. */
+    private fun MethodVisitor.castNothingReturn(facadeReturn: String, hostReturn: String) {
+        if (hostReturn == JAVA_VOID_DESCRIPTOR && facadeReturn == SCALA_NOTHING_DESCRIPTOR) {
+            visitTypeInsn(Opcodes.CHECKCAST, "scala/runtime/Nothing\$")
+        }
+    }
+
+    /** [loadArgs], but casts each loaded argument from its facade-declared shape to its host-declared shape
+     *  via [castNothingArg] -- a true no-op (zero extra bytecode) whenever [facadeParamDescriptors] and
+     *  [hostParamDescriptors] agree position for position, which is every def without a Nothing component. */
+    private fun MethodVisitor.loadArgsBridgingNothing(
+        facadeParamDescriptors: List<String>,
+        hostParamDescriptors: List<String>,
+        firstSlot: Int,
+    ) = facadeParamDescriptors.foldIndexed(firstSlot) { index, slot, descriptor ->
+        val type = Type.getType(descriptor)
+        visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
+        castNothingArg(descriptor, hostParamDescriptors[index])
+        slot + type.size
+    }
+
     /** [loadArgs], but `INVOKEVIRTUAL`s `kotlin/Result.unbox-impl` immediately after loading any argument
      *  whose facade-descriptor-level index is in [bridgedIndices] -- a suspend forwarder's own
      *  direct-position `kotlin.Result` parameter, reusing [DirectBoxBridgeRuntimeBacking.emitUnboxImpl]
-     *  verbatim. An empty [bridgedIndices] behaves identically to plain [loadArgs]. */
+     *  verbatim. An empty [bridgedIndices] behaves identically to plain [loadArgs]. When [hostDescriptors]
+     *  is supplied, also applies [castNothingArg] per position, the same Nothing/Void bridge
+     *  [loadArgsBridgingNothing] applies to an ordinary forwarder -- null (the default) skips it, since a
+     *  suspend forwarder's return is already bare `Object` on both sides and needs no such bridge. */
     private fun MethodVisitor.loadArgsBridgingDirect(
         descriptors: List<String>,
         firstSlot: Int,
         bridgedIndices: Set<Int>,
+        hostDescriptors: List<String>? = null,
     ) = descriptors.foldIndexed(firstSlot) { index, slot, descriptor ->
         val type = Type.getType(descriptor)
         visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
         if (index in bridgedIndices) {
             emitUnboxImpl()
         }
+        hostDescriptors?.let { castNothingArg(descriptor, it[index]) }
         slot + type.size
     }
 
@@ -611,6 +651,7 @@ internal object ModuleFacadeRuntimeBacking {
                 }
 
                 val (facadeParamDescriptors, returnDescriptor) = splitDescriptor(descriptor)
+                val (hostParamDescriptors, hostReturnDescriptor) = splitDescriptor(hostDescriptor)
                 // The varargs access flag is deliberately never set here: under this Seq-shaped facade the
                 // last parameter is a scala.collection.immutable.Seq, not an array, so the flag would
                 // misdescribe the method's own real shape -- and dotc's own call-site erasure never reads it.
@@ -625,7 +666,7 @@ internal object ModuleFacadeRuntimeBacking {
                                 firstSlot = 1,
                             )
                         } else {
-                            loadArgs(facadeParamDescriptors, firstSlot = 1)
+                            loadArgsBridgingNothing(facadeParamDescriptors, hostParamDescriptors, firstSlot = 1)
                         }
                         visitMethodInsn(
                             Opcodes.INVOKESTATIC,
@@ -666,7 +707,7 @@ internal object ModuleFacadeRuntimeBacking {
                                 firstSlot = 1,
                             )
                         } else {
-                            loadArgs(facadeParamDescriptors, firstSlot = 1)
+                            loadArgsBridgingNothing(facadeParamDescriptors, hostParamDescriptors, firstSlot = 1)
                         }
                         visitMethodInsn(
                             Opcodes.INVOKEVIRTUAL,
@@ -679,7 +720,8 @@ internal object ModuleFacadeRuntimeBacking {
                     // transplantOps' own trailing return was already stripped by InlineBodyTransplantRuntimeBacking
                     // .capture (it carried the PRIVATE target's own real, erased return type, not this
                     // facade's) -- every path, transplanted or not, ends with this SAME, correctly-typed
-                    // return.
+                    // return. castNothingReturn is a no-op whenever the host didn't just return Void.
+                    castNothingReturn(returnDescriptor, hostReturnDescriptor)
                     emitReturn(returnDescriptor)
                 }
             }
@@ -697,12 +739,14 @@ internal object ModuleFacadeRuntimeBacking {
                     continue
                 }
                 val (facadeParamDescriptors, returnDescriptor) = splitDescriptor(forwarder.descriptor)
+                val (hostParamDescriptors, _) = splitDescriptor(forwarder.hostDescriptor)
                 method(forwarder.name, forwarder.descriptor) {
                     if (forwarder.hostIsStatic) {
                         loadArgsBridgingDirect(
                             facadeParamDescriptors,
                             firstSlot = 1,
                             forwarder.directBridgeParamIndices,
+                            hostParamDescriptors,
                         )
                         visitMethodInsn(
                             Opcodes.INVOKESTATIC,
@@ -731,6 +775,7 @@ internal object ModuleFacadeRuntimeBacking {
                             facadeParamDescriptors,
                             firstSlot = 1,
                             forwarder.directBridgeParamIndices,
+                            hostParamDescriptors,
                         )
                         visitMethodInsn(
                             Opcodes.INVOKEVIRTUAL,
