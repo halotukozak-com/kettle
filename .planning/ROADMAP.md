@@ -391,7 +391,7 @@ split this.
   intermediate level are all consumable instead of refused
 - [x] **Phase 84: Value-Class Member/Property/Ctor-Param Reach** - a value class used as a class-member,
   property, or constructor-parameter type is measured end-to-end and made consumable if genuinely refused
-- [ ] **Phase 85: Bounded Vararg Element Erasure** - a bounded type parameter used as a vararg element
+- [x] **Phase 85: Bounded Vararg Element Erasure** - a bounded type parameter used as a vararg element
   erases to its real bound instead of `Object`, unblocking Arrow's `Comparison.sort` family
 - [ ] **Phase 86: Nothing-to-Void Erasure** - `Nothing` erases to `java.lang.Void` wherever Kettle derives
   a `Nothing`-typed parameter or return, unblocking parts of Arrow's `Raise` DSL
@@ -480,7 +480,7 @@ being skipped.
 
 Plans:
 - [x] 85-01-PLAN.md — forward typeParamBounds into the Array-element recursion in JvmDescriptors.kt + mirrored JvmErasure.kt; RED-first unit cases; bounded-vararg varargFixture functions proven from a real Scala T* call on a real JVM (VARARG-02)
-- [ ] 85-02-PLAN.md — re-measure real arrow-core-jvm Comparison.sort skip + real consumer call, docs correction, single-leg closing gate, VARARG-02 tick (VARARG-02)
+- [x] 85-02-PLAN.md — re-measure real arrow-core-jvm Comparison.sort skip + real consumer call, docs correction, single-leg closing gate, VARARG-02 tick (VARARG-02)
 
 ### Phase 86: Nothing-to-Void Erasure
 
@@ -548,7 +548,7 @@ the derivation skip list.
 |-------|----------------|--------|-----------|
 | 83. Value-Class Position Reach | 3/3 | Complete | 2026-10-16 |
 | 84. Value-Class Member/Property/Ctor-Param Reach | 4/4 | Complete | 2026-10-16 |
-| 85. Bounded Vararg Element Erasure | 1/2 | In progress | - |
+| 85. Bounded Vararg Element Erasure | 2/2 | Complete | 2026-10-16 |
 | 86. Nothing-to-Void Erasure | 0/TBD | Not started | - |
 | 87. Default-Argument Arbitrary-Subset Omission | 0/TBD | Not started | - |
 | 88. Raise DSL & kotlin.Result Direct-Position Reach | 0/TBD | Not started | - |

@@ -76,7 +76,7 @@ project memory) and are not re-scoped here.
   measured end-to-end from a real Scala 3 caller and made consumable if genuinely refused (today
   unmeasured, not confirmed broken — needs its own phase-level research to pin the real residual, which
   may turn out narrower than `docs/FEATURE_PARITY.md`'s current wording).
-- [ ] **VARARG-02**: A bounded type parameter used as a `vararg` element type (e.g. Arrow's
+- [x] **VARARG-02**: A bounded type parameter used as a `vararg` element type (e.g. Arrow's
   `Comparison.kt` `sort` family) erases to its real bound instead of `Object`, so the derived facade
   forwarder resolves instead of being skipped.
 - [ ] **ERASURE-02**: `Nothing` erases to `java.lang.Void` (matching kotlinc's own real erasure) instead of
@@ -126,7 +126,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | VALCLASS-09 | Phase 83 | Complete |
 | VALCLASS-11 | Phase 83 | Complete |
 | VALCLASS-13 | Phase 84 | Complete |
-| VARARG-02 | Phase 85 | Pending |
+| VARARG-02 | Phase 85 | Complete |
 | ERASURE-02 | Phase 86 | Pending |
 | DEFARG-06 | Phase 87 | Pending |
 | RAISE-01 | Phase 88 | Pending |
@@ -136,11 +136,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 - v1 requirements: 8 total
 - Mapped to phases: 8/8
 - Unmapped: 0 ✅ (ROADMAP.md created 2026-10-13 — Phases 83-88, 6 phases)
-- Complete: 3/8 (VALCLASS-09, VALCLASS-11, VALCLASS-13)
+- Complete: 4/8 (VALCLASS-09, VALCLASS-11, VALCLASS-13, VARARG-02)
 
 ---
 *Requirements defined: 2026-10-13*
-*Last updated: 2026-10-13 — ROADMAP.md created after full rescoping: direct code verification found most of
-the original 16 requirements were stale duplicates of already-shipped v2.0 work (see Scope Note).
-`docs/FEATURE_PARITY.md` corrected in the same pass. 8 real requirements mapped to 6 phases (83-88). Status
-intentionally left Pending for every requirement -- nothing built yet.*
+*Last updated: 2026-10-16 — Phase 85 (Bounded Vararg Element Erasure) closed: VARARG-02 ticked Complete.
+JvmDescriptors.descriptorOf's and JvmErasure.descriptorOf's scala.Array[T] branches now forward
+typeParamBounds into the element-type recursion, so a bounded vararg element erases to its bound instead of
+Object; re-measured against the real arrow-core-jvm:2.2.3 jar (Comparison.sort's bounded overload no longer
+in the derivation skip list) and a real Scala 3 T-star consumer call.*

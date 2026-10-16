@@ -5,7 +5,32 @@ milestone_name: v2.5 Fidelity Gap Closure -- rescoped 2026-10-13. 8 real require
   (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Down from an
   original 16/12 after direct code verification found most of the memory-derived scope was stale
   duplicates of already-shipped v2.0 work -- see REQUIREMENTS.md's Scope Note.
-status: "PHASE 85 PLAN 01 COMPLETE 2026-10-16 -- Bounded Vararg Element Erasure, plan 1 of 2. Fixed the
+status: "PHASE 85 COMPLETE 2026-10-16 -- Bounded Vararg Element Erasure, both plans (85-01/85-02) closed.
+  VARARG-02 ticked Complete. Plan 85-02 re-measured the real arrow-core-jvm:2.2.3 jar's derivation skip
+  list before/after 85-01's fix: the pre-fix list carried one entry naming
+  ComparisonKt.sort(Ljava/lang/Comparable;[Ljava/lang/Object;) (the vararg element erased to Object); the
+  post-fix list (10 entries, all kotlin.Result/Raise-DSL-related) carries none. New ArrowConsumerProofTest
+  tests pin that absence and drive a real -Werror Scala 3 arrow.core.sort(\"d\",\"c\",\"a\",\"b\") T-star call
+  through the derived facade, executing on a real JVM (no other sort skip was found, so no disclosed
+  residual bullet was needed). docs/FEATURE_PARITY.md's \"Bounded vararg element type erased to Object\"
+  Known-gap bullet removed; the bounded-method-type-parameter supported row extended with the
+  vararg-element case; docs/SUPPORT.md's Arrow-skips bullet moved Comparison.sort into the working list.
+  Stale ARROWFACADE-01/RED-today KDoc citations on two now-green MemoizedDeepRecursiveFunction tests
+  corrected (comment-only). Single-leg closing gate run to completion: BUILD FAILED in 1h 1m 15s with the
+  same 5 failure clusters as Phase 83/84 (kettle-runtime:compileTestScala,
+  KettleKmpGroundTruthDualTargetTest, DataObjectFixtureTest, RequestBodyFixtureTest,
+  Mill/SbtPluginArrowValidationTest) -- per this plan's own explicit instruction NOT to cite
+  83/84-GATE-EVIDENCE.md (different base commits), every one of the 5 was reproduced fresh in a disposable
+  worktree against this phase's own pre-phase base commit 06361648, byte-for-byte identical text, none
+  touching kettle-mapper/kettle-tasty-emitter or the vararg/Arrow consumer-proof surface
+  (85-GATE-EVIDENCE.md, PHASE85-GATE: PASS (disclosed)). Forced-fresh :kettle-mapper:test
+  :kettle-tasty-emitter:test --rerun: BUILD SUCCESSFUL, zero failures. git diff --stat 06361648..HEAD --
+  '*/src/main/*' still lists exactly JvmDescriptors.kt + JvmErasure.kt -- zero production changes beyond
+  85-01's own fix. Bookkeeping hand-edited directly (REQUIREMENTS.md VARARG-02 Complete + coverage footer
+  4/8, ROADMAP.md Phase 85 + both plans ticked + progress row, 85-VALIDATION.md status: closed, this
+  file). NEXT STEP: Phase 86 (Nothing-to-Void Erasure, ERASURE-02) -- research not yet run.
+
+  Previously: \"PHASE 85 PLAN 01 COMPLETE 2026-10-16 -- Bounded Vararg Element Erasure, plan 1 of 2. Fixed the
   one-line root cause: JvmDescriptors.descriptorOf's scala.Array[T] branch now forwards typeParamBounds
   into the element-type recursion (mirrored into JvmErasure.kt's hand-synced duplicate), so a bounded
   vararg element (T : Comparable<T>) erases to its bound instead of Object. RED-first unit cases added to
@@ -18,7 +43,7 @@ status: "PHASE 85 PLAN 01 COMPLETE 2026-10-16 -- Bounded Vararg Element Erasure,
   Bookkeeping hand-edited directly (ROADMAP.md Phase 85 plan 1 ticked + progress row, this file; per this
   project's own standing kettle-gsd-tools-state-corruption-hazard discipline, REQUIREMENTS.md
   deliberately untouched). NEXT STEP: Phase 85 Plan 02 (re-measure real arrow-core-jvm's Comparison.sort
-  skip plus a real consumer call, docs correction, single-leg closing gate, VARARG-02 tick).
+  skip plus a real consumer call, docs correction, single-leg closing gate, VARARG-02 tick).\"
 
   Previously: \"PHASE 84 COMPLETE 2026-10-16 -- Value-Class Member/Property/Ctor-Param Reach, all 4 plans
   (84-01/84-02/84-03/84-04) closed. VALCLASS-13 ticked Complete. Plans 84-01/84-02/84-03 erased a value
