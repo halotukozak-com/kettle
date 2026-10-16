@@ -63,7 +63,7 @@ val area = shape match
 | Mutable `var` properties | ✅ | real write-side backing |
 | Companion factory (`operator fun invoke`) | ✅ | → Scala `apply` |
 | `internal` visibility | ✅ | filtered out of the emitted TASTY entirely |
-| `@JvmInline value class` | ✅ | direct, generic, nullable and `Any` positions; any representable underlying type; Scala-side construction via the companion `apply`, nested chains included |
+| `@JvmInline value class` | ✅ | direct, generic, nullable and `Any` positions; any representable underlying type; Scala-side construction via the companion `apply`, nested chains included; class properties, primary-constructor parameters and class member parameters |
 | Unsigned primitives (`UInt`, ...) | ✅ | raw round-trip value |
 | Function literal with receiver | ✅ | functional use; DSL *feel* doesn't carry over |
 | Callable/property references as values | ✅ | → `FunctionN` lambda |
@@ -191,7 +191,7 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 |---|---|
 | F-bounds: all-interface round trip, method level | real JVM erasure divergence between Kotlin and Scala |
 | Value class returned through a bare type parameter (`fun <T> f(m: Meters): T`) | refused; boxing depends on the call site — unmeasured |
-| Value class in a member/property/ctor-param position | only top-level functions ship |
+| Value class as a top-level/object property, nested-class member, or interface member | an interface's own abstract property getter is confirmed broken (real accessor is name-mangled, no forwarder reaches it); nested-class members, top-level/object properties, and interface default/abstract member functions are unmeasured — see `docs/FEATURE_PARITY.md`'s Deferred table |
 | Default args on abstract/interface members | only concrete-member defaults ship |
 | Arbitrary-subset default-argument omission | only trailing-run + one non-trailing drop ship |
 | `PermittedSubclasses` attribute | captured but not consumed |
