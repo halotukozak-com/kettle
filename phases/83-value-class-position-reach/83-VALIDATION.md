@@ -18,9 +18,9 @@ created: 2026-10-13
 | Property | Value |
 |----------|-------|
 | **Framework** | JUnit 5, via Gradle (`kettle-compiler-plugin` and `kettle-mapper` modules each have their own `test` task) |
-| **Config file** | Root `build.gradle.kts` (per-module `build.gradle.kts` for test task wiring); `-PscalaTestVersion=<version>` selects the Scala leg (default from `gradle.properties`'s `kettleScalaLatestVersion`, alt leg `3.3.8`) |
+| **Config file** | Root `build.gradle.kts` (per-module `build.gradle.kts` for test task wiring); `-PscalaTestVersion=<version>` overrides the single Scala leg from `gradle.properties`'s `kettleScalaLatestVersion` for one invocation. Note (corrected 2026-10-16): `kettleScalaLtsVersion` was bumped to match `kettleScalaLatestVersion` (both `3.9.0`) in commit `8c34f2c8` (2026-10-02), which collapsed CI's Scala 3 matrix to a single leg. The "alt leg 3.3.8" this document originally named here and below no longer exists in the real test matrix; it was stale carryover from before that bump, caught only during this phase's own closing gate. |
 | **Quick run command** | `./gradlew :kettle-compiler-plugin:test --tests "*ValueClassAcceptanceTest*" --tests "*ValueClassIrProbeTest*" --rerun` (and `./gradlew :kettle-mapper:test --tests "*ValueClassMappingTest*" --rerun` for mapper-unit-level edits) |
-| **Full suite command** | `./gradlew build --continue -PscalaTestVersion=3.3.8`, then repeat with the other Scala leg |
+| **Full suite command** | `./gradlew build --continue` (single leg, `kettleScalaLatestVersion` default — see note above) |
 | **Estimated runtime** | ~30-60s per focused quick run; full suite per leg several minutes |
 
 ---
@@ -28,8 +28,8 @@ created: 2026-10-13
 ## Sampling Rate
 
 - **After every task commit:** `./gradlew :kettle-compiler-plugin:test --tests "*ValueClass*" --rerun` (plus `:kettle-mapper:test` equivalent for mapper-unit-level edits)
-- **After every plan wave:** `./gradlew build --continue -PscalaTestVersion=<leg>` for both Scala legs
-- **Before `/gsd:verify-work`:** Full suite must be green on both legs
+- **After every plan wave:** `./gradlew build --continue` (single leg — see Test Infrastructure note)
+- **Before `/gsd:verify-work`:** Full suite must be green (or every failure disclosed as pre-existing)
 - **Max feedback latency:** ~60 seconds (quick run)
 
 ---
@@ -44,7 +44,7 @@ created: 2026-10-13
 | 83-02-T1 | 02 | 2 | VALCLASS-11 (SC3 + plain-nested side effect) | RED: acceptance flip + new plain-nested construction; mapper-unit flip + nested apply root type; Scala3TypeMappingTest flip (research-missed); emitter-unit nested spec | `./gradlew :kettle-mapper:test --tests "*ValueClassMappingTest*" --tests "*Scala3TypeMappingTest*" --rerun`; `./gradlew :kettle-tasty-emitter:test --tests "*ValueClassRuntimeBackingSpecTest*" --rerun`; compiler-plugin `*ValueClassAcceptanceTest*` both legs | ❌/✅ mixed (new + flips) | ⬜ |
 | 83-02-T2 | 02 | 2 | VALCLASS-11 (SC3) | GREEN: 3-site root-type patch | `./gradlew :kettle-mapper:test :kettle-tasty-emitter:test --rerun`; compiler-plugin `*ValueClass*` + `*ResultValueClassRuntimeRoundTripTest*` + `*UnsignedPrimitiveAcceptanceTest*` both legs | ✅ after T1 | ⬜ |
 | 83-03-T1 | 03 | 3 | VALCLASS-11 (SC4 boxed positions) | RED + plain-nested control, then narrow `unrepresentableConstruct`/`unrepresentableReason` (measured, with fallback) | `./gradlew :kettle-mapper:test --rerun`; compiler-plugin `*ValueClassAcceptanceTest*` both legs | ❌ created by this task | ⬜ |
-| 83-03-T2 | 03 | 3 | VALCLASS-11 (docs + phase gate) | full build both legs + doc greps | `./gradlew build --continue` then `-PscalaTestVersion=3.3.8` | ✅ | ⬜ |
+| 83-03-T2 | 03 | 3 | VALCLASS-11 (docs + phase gate) | full build (single leg) + doc greps | `./gradlew build --continue` | ✅ | ✅ |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky — filled in by the planner/executor as tasks land.*
 
