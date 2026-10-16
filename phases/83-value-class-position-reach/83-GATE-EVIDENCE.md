@@ -4,7 +4,7 @@
 both `3.9.0` since commit `8c34f2c8`, 2026-10-02; there is no second leg to run — see `83-VALIDATION.md`'s
 Test Infrastructure note).
 
-**Result:** `BUILD FAILED` with 4 distinct test failures, none touching the files this phase modified
+**Result:** `BUILD FAILED` with 5 distinct test failures, none touching the files this phase modified
 (`KotlinToScala3Mapper.kt`, `Scala3TypeMapping.kt`, `RuntimeBackingSpec.kt` — confirmed via
 `git diff --stat b385ff5e..HEAD -- '*/src/main/*'`). Every failure reproduces identically on the pre-phase
 base commit `b385ff5e` in a disposable worktree.
