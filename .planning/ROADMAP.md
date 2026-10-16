@@ -451,7 +451,13 @@ measurement confirms a genuine refusal (today unmeasured, not confirmed broken).
      that the measurement finds already working is confirmed with its own regression test and removed from
      `docs/FEATURE_PARITY.md`'s Deferred table rather than left stale.
   3. `docs/FEATURE_PARITY.md` is updated with the measured, not assumed, boundary.
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 84-01-PLAN.md — opt-in value-class erasure for class/enum property and primary-ctor-param TASTY types; property read/write real-JVM proof; adjacent-shape sweep (VALCLASS-13)
+- [ ] 84-02-PLAN.md — new VALUE_CLASS_ERASURE_BRIDGE root-direct forwarder for an ordinary class member's kotlinc-mangled host; PlainAccessor mangled getter/setter fallback (VALCLASS-13)
+- [ ] 84-03-PLAN.md — widen kotlinc's private value-class-erased primary constructor (plain `new`, data-class `apply`/`copy`); delegated-property proof (VALCLASS-13)
+- [ ] 84-04-PLAN.md — docs to the measured boundary, single-leg closing gate, VALCLASS-13 tick (VALCLASS-13)
 
 ### Phase 85: Bounded Vararg Element Erasure
 
