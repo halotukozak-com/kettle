@@ -19,18 +19,27 @@ import java.nio.file.Path
  * exhaustively enumerating (an ever-growing allowlist would be brittle busywork, not a meaningful guard):
  * `@JvmInline value class`/annotation-class declarations (`NonEmptyList`, `NonEmptySet`,
  * `DelicateRaiseApi`, ...) are out of scope for the value-class boundary; Raise-DSL interface-delegation
- * forwarders are a known future item; and a few runtime-backing skips with distinct causes (a bounded
- * vararg element erased to `Object` in `Comparison.kt`'s `sort`, `kotlin.Result` and `Nothing` erasure
- * mismatches in parts of the `Raise` DSL).
+ * forwarders are a known future item; and `kotlin.Result` and `Nothing` erasure mismatches remain in
+ * parts of the `Raise` DSL.
  *
  * What matters, and what this file's own `derived()` helper and its dedicated front-end health test both
  * assert precisely (not by exhaustively allowlisting the rest): zero diagnostics touch
  * `Either.kt`/`Option.kt`/`Ior.kt`, and zero runtime-backing skips touch the specific declarations these
  * tests exercise (`Either.Left`/`Right`/`swap()`, the `right()`/`left()`/`merge()` extension functions,
  * `Option`'s `Some`/`None`, `Ior.Left`/`Right`/`Both`). The required surface below compiles `-Werror` and
- * executes real values on both matrix legs.
+ * executes real values.
  */
 private val REQUIRED_SURFACE_FILES: Set<String> = setOf("Either.kt", "Option.kt", "Ior.kt")
+
+/**
+ * The narrowest literal substring of the measured pre-fix skip entry for Arrow's real bounded-vararg
+ * `sort(A, vararg A)` overload: its vararg element erased to `Object` instead of `Comparable`, so no real
+ * host member matched. Measured verbatim against the real `arrow-core-jvm:2.2.3` jar before the fix
+ * (`ComparisonKt.sort(Ljava/lang/Comparable;[Ljava/lang/Object;)`); absent from both the pre-fix list's
+ * other entries and the full post-fix list.
+ */
+private val COMPARISON_SORT_VARARG_SKIP_MARKER: String =
+    "ComparisonKt.sort(Ljava/lang/Comparable;[Ljava/lang/Object;)"
 
 private val REQUIRED_SURFACE_SKIP_MARKERS: List<String> = listOf(
     "Either\$package\$.right",
@@ -191,12 +200,11 @@ class ArrowConsumerProofTest {
     }
 
     /**
-     * ARROWFACADE-01 RED proof 1/2: `arrow.core.MemoizedDeepRecursiveFunction`'s reduced-arity (cache
-     * omitted) synthesized sibling is the one real member in the whole derivation matching ARROWFACADE-01's
-     * literal scope (a package-facade member whose signature default-argument-bridges to a
-     * `kotlin.jvm.functions.FunctionN` parameter). RED today: `buildDefaultForwarder` computes the
-     * `$default` descriptor with the kept (`Function3`) and dropped (`MemoizationCache`) params in the
-     * wrong order, so no real host method matches and this skip fires.
+     * `arrow.core.MemoizedDeepRecursiveFunction`'s reduced-arity (cache omitted) synthesized sibling is a
+     * package-facade member whose signature default-argument-bridges to a `kotlin.jvm.functions.FunctionN`
+     * parameter -- `buildDefaultForwarder` computes the `$default` descriptor with the kept (`Function3`)
+     * and dropped (`MemoizationCache`) params in the right order, so a real host method matches and this
+     * skip does not fire.
      */
     @Test
     fun `the real MemoizedDeepRecursiveFunction default-argument overload is runtime-backed, not skipped`(
@@ -221,11 +229,9 @@ class ArrowConsumerProofTest {
     }
 
     /**
-     * ARROWFACADE-01 RED proof 2/2: a real Scala 3 consumer calls the real Arrow jar's
-     * `MemoizedDeepRecursiveFunction[Int, Int](block)` -- the `cache` parameter omitted, routing through
-     * Kettle's broken synthesized reduced-arity sibling -- and the result executes on a real JVM. RED
-     * today: the sibling is unbacked, so invoking it fails at real JVM execution (not at an unrelated
-     * typing step).
+     * A real Scala 3 consumer calls the real Arrow jar's `MemoizedDeepRecursiveFunction[Int, Int](block)`
+     * -- the `cache` parameter omitted, routing through Kettle's synthesized reduced-arity sibling -- and
+     * the result executes on a real JVM, not merely typechecks.
      */
     @Test
     fun `MemoizedDeepRecursiveFunction called without its defaulted cache executes on a real JVM`(
@@ -263,6 +269,74 @@ class ArrowConsumerProofTest {
             "42",
             value,
             "expected MemoizedDeepRecursiveFunction block to double 21 to 42 on Scala " +
+                "${ScalaOracle.scalaVersion}",
+        )
+    }
+
+    /**
+     * A bounded type parameter used as a vararg element (`sort(A, vararg A)`) now erases to its bound
+     * instead of `Object`, so Arrow's real overload finds a matching host member and is runtime-backed,
+     * not skipped.
+     */
+    @Test
+    fun `the real Comparison sort bounded-vararg overload is runtime-backed, not skipped`(
+        @TempDir tmp: Path,
+    ) {
+        val d = DerivedJarAssembler.assemble(
+            plainJar = arrowCoreJvmJar,
+            classpath = arrowSiblingJars,
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
+        val sortSkips = d.skipped.filter { it.contains("sort") }
+        println(
+            "[ArrowConsumerProofTest] sort-containing skips on Scala ${ScalaOracle.scalaVersion}: $sortSkips",
+        )
+        assertTrue(
+            d.skipped.none { it.contains(COMPARISON_SORT_VARARG_SKIP_MARKER) },
+            "expected the bounded-vararg sort overload to be runtime-backed, found: $sortSkips",
+        )
+        assertTrue(
+            d.skipped.none { it.contains("sort") && it.contains("[Ljava/lang/Object;") && it.contains("Comparison") },
+            "expected no Comparison sort entry to still erase its vararg element to Object, found: $sortSkips",
+        )
+    }
+
+    /**
+     * Four arguments are deliberate: three would resolve to the non-vararg `Triple` overload. `String`
+     * (not `Int`) is deliberate: Scala's `Int` does not conform to `java.lang.Comparable[Int]`.
+     */
+    @Test
+    fun `Arrow sort with a bounded vararg executes from a real Scala T-star call`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp)
+        val src = """
+            package kettle.consumer.arrow
+            object ArrowSortConsumer {
+              def run(): String = arrow.core.sort("d", "c", "a", "b").toString
+            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTripsAgainst(
+                mapOf("ArrowSortConsumer.scala" to src),
+                tmp.resolve("out-sort"),
+                derived,
+                "kettle.consumer.arrow.ArrowSortConsumer",
+                "run",
+                "[a, b, c, d]",
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ArrowConsumerProofTest Comparison.sort bounded vararg FAILED on Scala " +
+                    "${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
+        assertEquals(
+            "[a, b, c, d]",
+            value,
+            "expected arrow.core.sort(\"d\", \"c\", \"a\", \"b\") to sort ascending on Scala " +
                 "${ScalaOracle.scalaVersion}",
         )
     }
