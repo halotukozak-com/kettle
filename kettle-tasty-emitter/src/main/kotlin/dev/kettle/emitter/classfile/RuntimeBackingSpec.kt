@@ -89,8 +89,15 @@ import dev.kettle.util.nullable
  * `INVOKEVIRTUAL`s the real name-mangled instance form when one exists, otherwise `GETFIELD`s the
  * underlying value and `INVOKESTATIC`s the real static twin -- see [ValueClassMemberBridgeRuntimeBacking].
  * Root-direct only.
+ *
+ * [RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE] patches a plain-named instance method onto an ORDINARY
+ * class's own real root for a member whose parameter (or return type, or receiver) erases through a value
+ * class (`def.valueClassMangledHost`): it `INVOKEVIRTUAL`s the real, kotlinc-compiled `<name>-<hash>`
+ * instance method -- see [ValueClassErasureBridgeRuntimeBacking]. [VALUE_CLASS_MEMBER_BRIDGE]'s own sibling,
+ * never both at once ([VALUE_CLASS_MEMBER_BRIDGE] is a value class's OWN member; this is any other class's
+ * member calling INTO a value-class-erased parameter). Root-direct only.
  */
-enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS, CTOR_DEFAULT_FORWARD, SUSPEND_FORWARD, VALUE_CLASS, DIRECT_BOX_BRIDGE, VALUE_CLASS_MEMBER_BRIDGE }
+enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS, CTOR_DEFAULT_FORWARD, SUSPEND_FORWARD, VALUE_CLASS, DIRECT_BOX_BRIDGE, VALUE_CLASS_MEMBER_BRIDGE, VALUE_CLASS_ERASURE_BRIDGE }
 
 /**
  * How a [RuntimeBackingSpec.DefaultForwarder]'s new method body obtains the leading RECEIVER argument it
@@ -234,6 +241,14 @@ data class RuntimeBackingSpec(
      * spec). See [ValueClassMemberBridge] and [ValueClassMemberBridgeRuntimeBacking].
      */
     val valueClassMemberBridges: List<ValueClassMemberBridge> = emptyList(),
+    /**
+     * One entry per ORDINARY class member whose parameter erases through a value class -- lands DIRECTLY
+     * on THIS spec's own [rootInternalName] (a real, kotlinc-compiled root class, a class member method
+     * patched directly, exactly like [valueClassMemberBridges] on a [RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE]
+     * spec, but for any OTHER class's own member, never a value class's own). See [ValueClassErasureForwarder]
+     * and [ValueClassErasureBridgeRuntimeBacking].
+     */
+    val valueClassErasureForwarders: List<ValueClassErasureForwarder> = emptyList(),
     /**
      * One diagnostic per Seq-descriptor collision [resolveVarargDescriptorCollisions] found and reverted --
      * two same-named vararg overloads on this facade whose Seq-shaped descriptors collapsed to the same
@@ -413,6 +428,24 @@ data class RuntimeBackingSpec(
         val hostName: String,
         /** The value class's single underlying instance field, read only when the target is static. */
         val underlyingFieldName: String,
+    )
+
+    /**
+     * One ordinary class member's erasure-bridge: a NEW, real INSTANCE method named [name] with
+     * descriptor [descriptor] patched onto [hostInternalName] (its OWN root, never a value class's), for
+     * a member whose real compiled form kotlinc name-mangles as `<hostName>-<hash>` because a parameter
+     * (or the return type, or the receiver) erased through a value class -- resolved against the real
+     * class file at apply time; see [ValueClassErasureBridgeRuntimeBacking].
+     */
+    data class ValueClassErasureForwarder(
+        /** TASTY-visible name of the new instance method. */
+        val name: String,
+        /** Its own descriptor -- the already-erased TASTY shape, e.g. `(D)D`. */
+        val descriptor: String,
+        /** The host class's own root; the patch target and the real target's owner. */
+        val hostInternalName: String,
+        /** Name prefix of the real, kotlinc-compiled target (`<hostName>-<hash>`). */
+        val hostName: String,
     )
 
     /** One module-class method that forwards into kotlinc's own real bytecode. */
@@ -815,6 +848,44 @@ data class RuntimeBackingSpec(
                     )
                 }
 
+            // [VALUE_CLASS_ERASURE_BRIDGE]'s own root-direct spec -- [VALUE_CLASS_MEMBER_BRIDGE]'s sibling
+            // for any OTHER class's own member (never a value class's own, and never already covered by a
+            // more specific marker): a member whose parameter/return/receiver erased through a value class
+            // (`def.valueClassMangledHost`) but which is not itself a value-class member bridge, not
+            // abstract (nothing to patch a forwarder onto), not a constructor, not suspend (refused in the
+            // mapper already), and not already carrying its own default-forward/operator-alias/receiver/
+            // context-param shape (each of those already builds its OWN forwarder elsewhere in this
+            // function). `rootClassDef.isValueClass`/`isTrait` are excluded: a value class's own member
+            // belongs to [valueClassMemberBridgeSpec] above, and an interface has no root-class method body
+            // to patch a forwarder onto.
+            val valueClassErasureBridgeSpec = classDef
+                ?.takeIf { !it.isValueClass && !it.isTrait }
+                ?.methods
+                ?.filter { d ->
+                    d.valueClassMangledHost && !d.valueClassMemberBridge && !d.isAbstract && !d.isSuspend &&
+                        d.name != CONSTRUCTOR_NAME && d.defaultForward == null && d.operatorAlias == null &&
+                        d.receiverParam == null && d.contextParams.isEmpty()
+                }
+                ?.mapNotNull { d ->
+                    runCatching {
+                        ValueClassErasureForwarder(
+                            d.name,
+                            JvmDescriptors.methodDescriptor(d.params.map { it.type }, d.returnType),
+                            rootInternalName,
+                            d.name,
+                        )
+                    }.getOrNull()
+                }?.takeIf { it.isNotEmpty() }
+                ?.let { entries ->
+                    RuntimeBackingSpec(
+                        kind = RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE,
+                        rootInternalName = rootInternalName,
+                        moduleInternalName = "",
+                        simpleName = unit.rootName,
+                        valueClassErasureForwarders = entries,
+                    )
+                }
+
             // [CTOR_DEFAULT_FORWARD]'s own spec -- a Kotlin class's OWN reduced-arity
             // constructor overloads (`classDef.methods` entries named CONSTRUCTOR_NAME, one per omittable
             // defaulted primary-constructor parameter set) likewise patch [rootInternalName] DIRECTLY, no
@@ -919,6 +990,7 @@ data class RuntimeBackingSpec(
                 operatorAliasSpec,
                 directBoxBridgeSpec,
                 valueClassMemberBridgeSpec,
+                valueClassErasureBridgeSpec,
                 ctorDefaultForwardSpec,
                 suspendMemberSpec,
                 companionFacadeSpec,
@@ -1781,6 +1853,7 @@ data class RuntimeBackingSpec(
                 RuntimeBackingKind.VALUE_CLASS -> KIND_VALUE_CLASS
                 RuntimeBackingKind.DIRECT_BOX_BRIDGE -> KIND_DIRECT_BOX_BRIDGE
                 RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE -> KIND_VALUE_CLASS_MEMBER_BRIDGE
+                RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE -> KIND_VALUE_CLASS_ERASURE_BRIDGE
             }
             lines += "root ${spec.rootInternalName}"
             lines += "module ${spec.moduleInternalName}"
@@ -1905,6 +1978,12 @@ data class RuntimeBackingSpec(
                 lines += "valueclassmemberbridge ${bridge.name} ${bridge.descriptor} ${bridge.hostInternalName} " +
                     "${bridge.hostName} ${bridge.underlyingFieldName}"
             }
+            // One line per value-class erasure forwarder (an ORDINARY class's own member, never a value
+            // class's own -- see valueclassmemberbridge above). Descriptors never contain a space.
+            for (forwarder in spec.valueClassErasureForwarders) {
+                lines += "valueclasserasureforwarder ${forwarder.name} ${forwarder.descriptor} " +
+                    "${forwarder.hostInternalName} ${forwarder.hostName}"
+            }
             return lines.joinToString("\n", postfix = "\n")
         }
 
@@ -1930,6 +2009,7 @@ data class RuntimeBackingSpec(
             val fieldForwarders = mutableListOf<FieldForwarder>()
             val directBoxBridges = mutableListOf<DirectBoxBridge>()
             val valueClassMemberBridges = mutableListOf<ValueClassMemberBridge>()
+            val valueClassErasureForwarders = mutableListOf<ValueClassErasureForwarder>()
             val varargCollisionDiagnostics = mutableListOf<String>()
             val interfaceInternalNames = mutableListOf<String>()
             var parent: String? = null
@@ -1949,6 +2029,7 @@ data class RuntimeBackingSpec(
                             KIND_VALUE_CLASS -> RuntimeBackingKind.VALUE_CLASS
                             KIND_DIRECT_BOX_BRIDGE -> RuntimeBackingKind.DIRECT_BOX_BRIDGE
                             KIND_VALUE_CLASS_MEMBER_BRIDGE -> RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE
+                            KIND_VALUE_CLASS_ERASURE_BRIDGE -> RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE
                             else -> throw IllegalArgumentException("unknown kind '$value' in line '$line'")
                         }
                     }
@@ -2129,6 +2210,17 @@ data class RuntimeBackingSpec(
                         )
                     }
 
+                    line.startsWith("valueclasserasureforwarder ") -> {
+                        val parts = line.removePrefix("valueclasserasureforwarder ").split(" ")
+                        require(parts.size == 4) { "malformed valueclasserasureforwarder line '$line'" }
+                        valueClassErasureForwarders += ValueClassErasureForwarder(
+                            name = parts[0],
+                            descriptor = parts[1],
+                            hostInternalName = parts[2],
+                            hostName = parts[3],
+                        )
+                    }
+
                     line.startsWith("fieldforwarder ") -> {
                         val parts = line.removePrefix("fieldforwarder ").split(" ")
                         require(parts.size == 4) { "malformed fieldforwarder line '$line'" }
@@ -2176,6 +2268,7 @@ data class RuntimeBackingSpec(
                 fieldForwarders = fieldForwarders,
                 directBoxBridges = directBoxBridges,
                 valueClassMemberBridges = valueClassMemberBridges,
+                valueClassErasureForwarders = valueClassErasureForwarders,
                 varargCollisionDiagnostics = varargCollisionDiagnostics,
             )
         }

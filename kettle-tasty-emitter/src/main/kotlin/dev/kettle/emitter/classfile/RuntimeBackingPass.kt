@@ -279,6 +279,29 @@ object RuntimeBackingPass {
                             }
                         }
 
+                        RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE -> {
+                            // An ordinary class's own member calling into a value-class-erased parameter
+                            // patches its own real root class directly -- no facade indirection, structurally
+                            // identical to VALUE_CLASS_MEMBER_BRIDGE above (that one's own sibling, for a
+                            // value class's OWN member instead).
+                            when (
+                                val result = ValueClassErasureBridgeRuntimeBacking.apply(
+                                    spec,
+                                    Files.readAllBytes(rootClassFile),
+                                )
+                            ) {
+                                is BackingResult.Backed -> {
+                                    Files.write(rootClassFile, result.value.rootBytes)
+                                    backedFiles.add(rootClassFile)
+                                    skippedReasons += result.value.skipped
+                                }
+
+                                is BackingResult.Skipped -> {
+                                    skippedReasons += result.reason
+                                }
+                            }
+                        }
+
                         RuntimeBackingKind.MODULE_FACADE -> {
                             when (
                                 val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
