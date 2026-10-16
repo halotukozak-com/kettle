@@ -229,18 +229,9 @@ class JvmDescriptorsTest {
     // `typeParamBounds: Map<String, Scala3TypeRef>` parameter -- a BOUNDED type parameter now erases to its
     // first bound's own raw erasure (matching real kotlinc+javap), instead of unconditionally to Object.
     //
-    // `comparableOfT` below is built directly with packageName "java.lang" (not "kotlin"), matching the
-    // REAL kotlinc-measured erasure target `Ljava/lang/Comparable;` exactly. This is a deliberate unit-test
-    // simplification: `kettle-mapper`'s `Scala3TypeMapping.BUILTINS` table has NO entry mapping
-    // `kotlin.Comparable` to `java.lang.Comparable` today, so `KotlinToScala3Mapper.mapTypeParam`'s real
-    // output for `T : Comparable<T>`'s upper bound is actually `Scala3TypeRef("kotlin", "Comparable", ...)`
-    // -- which THIS module's `descriptorOf` (fed that ref) would erase to `Lkotlin/Comparable;`, not
-    // `Ljava/lang/Comparable;`. That is a SEPARATE, out-of-scope `Scala3TypeMapping` gap (not a
-    // `JvmDescriptors` gap): `descriptorOf` correctly erases WHATEVER applied ref it is given by dropping
-    // its type arguments; it is not this module's job to know that Kotlin's `kotlin.Comparable` and Java's
-    // `java.lang.Comparable` are the same runtime type. Whatever narrows the mapper's
-    // own `FBOUNDED_METHOD_TYPE_PARAMETER` refuse needs to confirm/address this before the end-to-end
-    // forwarder for a REAL `T : Comparable<T>` bound can match kotlinc's real descriptor.
+    // `comparableOfT` is built directly as `java.lang.Comparable` because that is the real erasure target
+    // kotlinc emits, and the mapper's own BUILTINS table (`kotlin.Comparable` -> `java.lang.Comparable`)
+    // produces exactly this ref for a real `T : Comparable<T>` bound.
     @Test
     fun `a bounded type parameter erases to its bound's raw erasure`() {
         val tRef = Scala3TypeRef.typeParam("T")
@@ -282,6 +273,118 @@ class JvmDescriptorsTest {
         // of "U" fails and falls through to Object rather than looping forever.
         val typeParamBounds = mapOf("U" to uRef)
         assertEquals("Ljava/lang/Object;", JvmDescriptors.descriptorOf(uRef, typeParamBounds = typeParamBounds))
+    }
+
+    // kotlinc erases a bounded vararg element to its bound, javap-measured against a real `T...` parameter.
+    @Test
+    fun `a bounded type parameter used as an array element erases to its bound's bracketed descriptor`() {
+        val tRef = Scala3TypeRef.typeParam("T")
+        val comparableOfT = Scala3TypeRef("java.lang", "Comparable", typeArguments = listOf(tRef))
+        assertEquals(
+            "[Ljava/lang/Comparable;",
+            JvmDescriptors.descriptorOf(Scala3TypeRef.array(tRef), typeParamBounds = mapOf("T" to comparableOfT)),
+        )
+    }
+
+    @Test
+    fun `an array element bounded by a non-self-referencing type erases to that bound`() {
+        val tRef = Scala3TypeRef.typeParam("T")
+        val bound = Scala3TypeRef("java.lang", "CharSequence")
+        assertEquals(
+            "[Ljava/lang/CharSequence;",
+            JvmDescriptors.descriptorOf(Scala3TypeRef.array(tRef), typeParamBounds = mapOf("T" to bound)),
+        )
+    }
+
+    @Test
+    fun `an unbounded type parameter array element still erases to bracketed Object`() {
+        val tRef = Scala3TypeRef.typeParam("T")
+        assertEquals("[Ljava/lang/Object;", JvmDescriptors.descriptorOf(Scala3TypeRef.array(tRef)))
+        assertEquals(
+            "[Ljava/lang/Object;",
+            JvmDescriptors.descriptorOf(Scala3TypeRef.array(tRef), typeParamBounds = emptyMap()),
+        )
+    }
+
+    @Test
+    fun `an array element whose bound is itself a bare type parameter does not infinitely recurse`() {
+        val uRef = Scala3TypeRef.typeParam("U")
+        assertEquals(
+            "[Ljava/lang/Object;",
+            JvmDescriptors.descriptorOf(Scala3TypeRef.array(uRef), typeParamBounds = mapOf("U" to uRef)),
+        )
+    }
+
+    @Test
+    fun `methodDescriptor threads the bounds map into a vararg array element, matching Arrow's real sort descriptor`() {
+        val tRef = Scala3TypeRef.typeParam("T")
+        val comparableOfT = Scala3TypeRef("java.lang", "Comparable", typeArguments = listOf(tRef))
+        val typeParamBounds = mapOf("T" to comparableOfT)
+        assertEquals(
+            "(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/util/List;",
+            JvmDescriptors.methodDescriptor(
+                listOf(tRef, Scala3TypeRef.array(tRef)),
+                Scala3TypeRef("java.util", "List", typeArguments = listOf(tRef)),
+                typeParamBounds = typeParamBounds,
+            ),
+        )
+    }
+
+    @Test
+    fun `the live mapper plus descriptorsOf pipeline erases a Comparable-bounded vararg element to Comparable`() {
+        val module = KModule(
+            listOf(
+                KFileDecl(
+                    "bounds",
+                    "BoundedVararg.kt",
+                    classes = listOf(
+                        KClassDecl(
+                            "bounds",
+                            "BoundedVararg",
+                            KDeclKind.CLASS,
+                            functions = listOf(
+                                KFunctionDecl(
+                                    name = "sortedOf",
+                                    returnType = KTypeRef(
+                                        "kotlin.collections",
+                                        "List",
+                                        typeArguments = listOf(KTypeRef.typeParameter("T")),
+                                    ),
+                                    typeParameters = listOf(
+                                        KTypeParam(
+                                            "T",
+                                            upperBounds = listOf(
+                                                KTypeRef(
+                                                    "kotlin",
+                                                    "Comparable",
+                                                    typeArguments = listOf(KTypeRef.typeParameter("T")),
+                                                ),
+                                            ),
+                                        ),
+                                    ),
+                                    valueParameters = listOf(
+                                        KValueParam(
+                                            "xs",
+                                            KTypeRef(
+                                                "kotlin",
+                                                "Array",
+                                                typeArguments = listOf(KTypeRef.typeParameter("T")),
+                                            ),
+                                            varargElementType = KTypeRef.typeParameter("T"),
+                                        ),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ).map()
+        assertTrue(module.unsupported.isEmpty(), "unexpected refusal: ${module.unsupported}")
+        val def = module.units.single().unit.classDef!!.methods.single { it.name == "sortedOf" }
+        val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
+        assertEquals("([Ljava/lang/Comparable;)Ljava/util/List;", descriptors?.host)
+        assertEquals("java/lang/Comparable", descriptors?.varargElementInternalName)
     }
 
     // kotlinc javap ground truth for multi-bound method type parameters; JvmErasureTest pins the identical

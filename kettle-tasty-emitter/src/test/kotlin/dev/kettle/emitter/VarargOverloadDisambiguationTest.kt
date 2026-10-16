@@ -6,6 +6,7 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -59,6 +60,51 @@ class VarargOverloadDisambiguationTest {
             ),
         )
         assertEquals(null, VarargOverloadDisambiguation.descriptorsOf(primitiveElementVararg))
+    }
+
+    // Arrow's real sort(A, vararg A) shape: a leading bounded param plus a bounded vararg -- kotlinc erases
+    // both the leading param and the vararg's own bracketed element to the bound, javap-measured.
+    @Test
+    fun `descriptorsOf erases a bounded vararg element to its bound in host and element name, matching Arrow's sort shape`() {
+        val bounded = ownerStatic(
+            Scala3DefDef(
+                name = "sort",
+                returnType = Scala3TypeRef("java.util", "List", typeArguments = listOf(Scala3TypeRef.typeParam("A"))),
+                typeParams = listOf(
+                    Scala3TypeParam(
+                        "A",
+                        upperBound = Scala3TypeRef(
+                            "java.lang",
+                            "Comparable",
+                            typeArguments = listOf(Scala3TypeRef.typeParam("A")),
+                        ),
+                    ),
+                ),
+                params = listOf(
+                    Scala3Param("a", Scala3TypeRef.typeParam("A")),
+                    Scala3Param("aas", Scala3TypeRef.array(Scala3TypeRef.typeParam("A")), isVararg = true),
+                ),
+            ),
+        )
+        val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(bounded))
+        assertEquals("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/util/List;", d.host)
+        assertEquals("(Ljava/lang/Comparable;Lscala/collection/immutable/Seq;)Ljava/util/List;", d.facade)
+        assertEquals("java/lang/Comparable", d.varargElementInternalName)
+
+        val unbounded = ownerStatic(
+            Scala3DefDef(
+                name = "sort",
+                returnType = Scala3TypeRef("java.util", "List", typeArguments = listOf(Scala3TypeRef.typeParam("A"))),
+                typeParams = listOf(Scala3TypeParam("A")),
+                params = listOf(
+                    Scala3Param("a", Scala3TypeRef.typeParam("A")),
+                    Scala3Param("aas", Scala3TypeRef.array(Scala3TypeRef.typeParam("A")), isVararg = true),
+                ),
+            ),
+        )
+        val unboundedDescriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(unbounded))
+        assertEquals("(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/util/List;", unboundedDescriptors.host)
+        assertEquals("java/lang/Object", unboundedDescriptors.varargElementInternalName)
     }
 
     @Test

@@ -64,6 +64,44 @@ class JvmErasureTest {
         assertEquals(expected, actual, shapeName)
     }
 
+    // JvmDescriptorsTest pins the same bounded-array-element cases for the kettle-tasty-emitter copy; this
+    // mirrors them for the hand-synced duplicate, even though no production caller passes a non-empty
+    // bounds map into this table's Array branch today.
+    @Test
+    fun `a bounded type parameter used as an array element erases to its bound's bracketed descriptor`() {
+        val tRef = Scala3TypeRef.typeParam("T")
+        val comparableOfT = Scala3TypeRef("java.lang", "Comparable", typeArguments = listOf(tRef))
+        assertEquals(
+            "[Ljava/lang/Comparable;",
+            JvmErasure.descriptorOf(Scala3TypeRef.array(tRef) to mapOf("T" to comparableOfT)),
+        )
+    }
+
+    @Test
+    fun `an array element bounded by a non-self-referencing type erases to that bound`() {
+        val tRef = Scala3TypeRef.typeParam("T")
+        val bound = Scala3TypeRef("java.lang", "CharSequence")
+        assertEquals(
+            "[Ljava/lang/CharSequence;",
+            JvmErasure.descriptorOf(Scala3TypeRef.array(tRef) to mapOf("T" to bound)),
+        )
+    }
+
+    @Test
+    fun `an unbounded type parameter array element still erases to bracketed Object`() {
+        val tRef = Scala3TypeRef.typeParam("T")
+        assertEquals("[Ljava/lang/Object;", JvmErasure.descriptorOf(Scala3TypeRef.array(tRef) to emptyMap()))
+    }
+
+    @Test
+    fun `an array element whose bound is itself a bare type parameter does not infinitely recurse`() {
+        val uRef = Scala3TypeRef.typeParam("U")
+        assertEquals(
+            "[Ljava/lang/Object;",
+            JvmErasure.descriptorOf(Scala3TypeRef.array(uRef) to mapOf("U" to uRef)),
+        )
+    }
+
     @Test
     fun `without interface flags the interface-first mixed bound erases to the interface, proving the class-first sort is load-bearing`() {
         val result = mapPickShape(
