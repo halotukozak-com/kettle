@@ -4,9 +4,11 @@ import dev.kettle.mapper.Scala3TypeMapping.toScala3
 import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KEnumEntry
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
@@ -281,6 +283,79 @@ class ValueClassMappingTest {
             result.diagnostics.any { it.contains("asT") && it.contains("FUTURE-05") },
             "asT must stay refused: ${result.diagnostics}",
         )
+    }
+
+    // Property and primary-constructor-parameter positions: a table-stakes value class erases to its
+    // underlying type everywhere KFunctionDecl.map already does, EXCEPT a value class's own ctor
+    // param/property -- mapValueClassCompanion needs that one unerased.
+
+    @Test
+    fun `a value-class-typed class property erases to its underlying type`() {
+        val doubleRef = KTypeRef("kotlin", "Double").toScala3()
+        val box = KClassDecl(
+            packageName = PKG,
+            simpleName = "Box",
+            kind = KDeclKind.CLASS,
+            primaryConstructorParams = listOf(KValueParam("m", metersRef)),
+            properties = listOf(
+                KPropertyDecl("m", metersRef),
+                KPropertyDecl("mutM", metersRef, isMutable = true),
+            ),
+        )
+        val result = mapModuleWithClass(box)
+        assertTrue(result.diagnostics.isEmpty(), "Box must derive with zero diagnostics: ${result.diagnostics}")
+        val classDef = result.units.single().unit.classDef!!
+        assertEquals(doubleRef, classDef.ctorParams.single().type)
+        assertEquals(listOf(doubleRef, doubleRef), classDef.values.map { it.type })
+    }
+
+    @Test
+    fun `a value-class-typed enum constructor parameter and property erase to the underlying type`() {
+        val doubleRef = KTypeRef("kotlin", "Double").toScala3()
+        val lane = KClassDecl(
+            packageName = PKG,
+            simpleName = "Lane",
+            kind = KDeclKind.ENUM_CLASS,
+            primaryConstructorParams = listOf(KValueParam("w", metersRef)),
+            properties = listOf(KPropertyDecl("w", metersRef)),
+            enumEntries = listOf(KEnumEntry("A")),
+        )
+        val result = mapModuleWithClass(lane)
+        assertTrue(result.diagnostics.isEmpty(), "Lane must derive with zero diagnostics: ${result.diagnostics}")
+        val classDef = result.units.single().unit.classDef!!
+        assertEquals(doubleRef, classDef.ctorParams.single().type)
+        assertEquals(listOf(doubleRef), classDef.values.map { it.type })
+    }
+
+    @Test
+    fun `a value class's own value-class-typed constructor parameter stays unerased`() {
+        val outer = KClassDecl(
+            packageName = PKG,
+            simpleName = "Outer",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            primaryConstructorParams = listOf(KValueParam("i", innerRef)),
+            properties = listOf(KPropertyDecl("i", innerRef)),
+        )
+        val result = mapModuleWithClass(outer)
+        assertTrue(result.diagnostics.isEmpty(), "Outer must derive with zero diagnostics: ${result.diagnostics}")
+        val classDef = result.units.single().unit.classDef!!
+        assertEquals(innerRef.toScala3(), classDef.ctorParams.single().type)
+        assertEquals(innerRef.toScala3(), classDef.values.single().type)
+    }
+
+    @Test
+    fun `a nullable value-class-typed class property stays a boxed value-class reference`() {
+        val box = KClassDecl(
+            packageName = PKG,
+            simpleName = "Box",
+            kind = KDeclKind.CLASS,
+            properties = listOf(KPropertyDecl("om", metersRef.copy(isNullable = true))),
+        )
+        val result = mapModuleWithClass(box)
+        assertTrue(result.diagnostics.isEmpty(), "Box must derive with zero diagnostics: ${result.diagnostics}")
+        val classDef = result.units.single().unit.classDef!!
+        assertEquals(metersRef.toScala3(), classDef.values.single().type)
     }
 
     // Class-level derivation: a KClassDecl with isValueClass=true now derives as a real Scala3ClassDef
