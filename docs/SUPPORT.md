@@ -211,9 +211,10 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 
 ## Known rough edges
 
-- **Some Arrow members are skipped at runtime backing.** `Comparison.sort`'s vararg overload and
-  `Raise`-DSL members that return `kotlin.Result` or `Nothing` are skipped with a located `Kettle: skipped`
-  line. `MemoizedDeepRecursiveFunction`, `Either`/`Option`/`Ior` and everyday usage work.
+- **Some Arrow members are skipped at runtime backing.** `Raise`-DSL members that return `kotlin.Result`
+  or `Nothing` are skipped with a located `Kettle: skipped` line. `MemoizedDeepRecursiveFunction`,
+  `Comparison.sort` (including its bounded-vararg overload), `Either`/`Option`/`Ior` and everyday usage
+  work.
 - **`http4k-format-jackson`'s non-inline JSON path.** Fixed — a Kotlin companion referenced by its own name
   (`Body.Companion`, `WsMessage.Companion`) now resolves in both type and value position.
 - **A stale local derived-jar cache can hide an already-landed fix.** Clear `~/.kettle/consumer-cache` if a
