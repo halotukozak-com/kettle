@@ -527,9 +527,11 @@ class KotlinToScala3Mapper {
             }
             val typeParams = typeParameters.map { it.map(fullName, ownerIsClass = true).nn() }
 
+            // An enum class is never a value class -- its own ctor param always erases.
             val mappedCtorParams = primaryConstructorParams.map { (name, type) ->
-                type.refuseAndAbortIfUnrepresentable("enum class", fullName)
-                Scala3Param(name, type.toScala3())
+                val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(type)
+                if (erased == null) type.refuseAndAbortIfUnrepresentable("enum class", fullName)
+                Scala3Param(name, erased ?: type.toScala3())
             }
 
             val mappedInterfaces = superInterfaces.map { ref ->
@@ -549,7 +551,7 @@ class KotlinToScala3Mapper {
             val values = properties
                 .asSequence()
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { it.map(fullName, jvmOwnerIsStatic = false) }
+                .mapNotNull { it.map(fullName, jvmOwnerIsStatic = false, eraseValueClass = true) }
                 .toList()
 
             val selfType = Scala3TypeRef(pkg, simpleName)
@@ -865,9 +867,11 @@ class KotlinToScala3Mapper {
                 mappedInterfaces
             }
 
+            // A value class's own ctor param stays unerased: mapValueClassCompanion derives box-impl's root type from it.
             val mappedCtorParams = primaryConstructorParams.map { (name, type) ->
-                type.refuseAndAbortIfUnrepresentable("class", fullName)
-                Scala3Param(name, type.toScala3())
+                val erased = if (isValueClass) null else Scala3TypeMapping.tableStakesValueClassUnderlying(type)
+                if (erased == null) type.refuseAndAbortIfUnrepresentable("class", fullName)
+                Scala3Param(name, erased ?: type.toScala3())
             }
 
             // Applied when the class is generic (e.g. Arrow's own `data class Some<out T>(val value: T)`)
@@ -893,7 +897,14 @@ class KotlinToScala3Mapper {
             val values = properties
                 .asSequence()
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { it.map(fullName, jvmOwnerIsStatic = false, ownerIsValueClass = isValueClass) }
+                .mapNotNull {
+                    it.map(
+                        fullName,
+                        jvmOwnerIsStatic = false,
+                        ownerIsValueClass = isValueClass,
+                        eraseValueClass = !isValueClass,
+                    )
+                }
                 .toList()
 
             // A defaulted PRIMARY-constructor parameter gets a real, reduced-arity Scala constructor overload --
@@ -1798,16 +1809,19 @@ class KotlinToScala3Mapper {
         ownerFullName: String,
         jvmOwnerIsStatic: Boolean = true,
         ownerIsValueClass: Boolean = false,
+        eraseValueClass: Boolean = false,
     ): Scala3ValDef? = nullable {
         context(location) {
-            type.refuseAndAbortIfUnrepresentable("property", "$ownerFullName.$name")
+            // kotlinc erases a table-stakes value class at a class property's field and accessors.
+            val erased = if (eraseValueClass) Scala3TypeMapping.tableStakesValueClassUnderlying(type) else null
+            if (erased == null) type.refuseAndAbortIfUnrepresentable("property", "$ownerFullName.$name")
             // Mirrors KFunctionDecl.map's own `valueClassMemberBridge` computation -- a property getter
             // has no params/receiver/suspend shape to gap-check (unlike a method), so this is simply
             // "owned by a value class AND no real instance-dispatchable getter form exists".
             val valueClassMemberBridge = ownerIsValueClass && !hasDispatchableTwin
             Scala3ValDef(
                 name,
-                type.toScala3(),
+                erased ?: type.toScala3(),
                 jvmOwnerInternalName = jvmOwnerInternalName,
                 jvmOwnerIsStatic = jvmOwnerIsStatic,
                 isMutable = isMutable,
