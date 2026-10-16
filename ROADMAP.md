@@ -508,7 +508,7 @@ cause than Phase 85's vararg-bound erasure despite both surfacing in the same Ar
 **Plans**: 2 plans
 
 Plans:
-- [ ] 86-01-PLAN.md — kotlinc host-erasure mode (`Nothing` -> `Void`) in JvmDescriptors, host/facade split in descriptorsOf, CHECKCAST bridge in module-facade forwarders, scalac-side table-agreement test; RED-first unit cases; real kotlinc fixture proven from a real Scala call + reflective param-position call on a real JVM (ERASURE-02)
+- [x] 86-01-PLAN.md — kotlinc host-erasure mode (`Nothing` -> `Void`) in JvmDescriptors, host/facade split in descriptorsOf, CHECKCAST bridge in module-facade forwarders, scalac-side table-agreement test; RED-first unit cases; real kotlinc fixture proven from a real Scala call + reflective param-position call on a real JVM (ERASURE-02)
 - [ ] 86-02-PLAN.md — re-measure real arrow-core-jvm getValue/raise skips (and guard the 8 unrelated Raise-DSL skips), glue Raise helper + real Scala `raise` call, docs correction with measured residuals, single-leg closing gate, ERASURE-02 tick (ERASURE-02)
 
 ### Phase 87: Default-Argument Arbitrary-Subset Omission
@@ -560,7 +560,7 @@ the derivation skip list.
 | 83. Value-Class Position Reach | 3/3 | Complete | 2026-10-16 |
 | 84. Value-Class Member/Property/Ctor-Param Reach | 4/4 | Complete | 2026-10-16 |
 | 85. Bounded Vararg Element Erasure | 2/2 | Complete | 2026-10-16 |
-| 86. Nothing-to-Void Erasure | 0/2 | Not started | - |
+| 86. Nothing-to-Void Erasure | 1/2 | In progress | - |
 | 87. Default-Argument Arbitrary-Subset Omission | 0/TBD | Not started | - |
 | 88. Raise DSL & kotlin.Result Direct-Position Reach | 0/TBD | Not started | - |
 

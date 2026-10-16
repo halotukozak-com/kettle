@@ -5,7 +5,29 @@ milestone_name: v2.5 Fidelity Gap Closure -- rescoped 2026-10-13. 8 real require
   (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Down from an
   original 16/12 after direct code verification found most of the memory-derived scope was stale
   duplicates of already-shipped v2.0 work -- see REQUIREMENTS.md's Scope Note.
-status: "PHASE 85 COMPLETE 2026-10-16 -- Bounded Vararg Element Erasure, both plans (85-01/85-02) closed.
+status: "PHASE 86 PLAN 01 COMPLETE 2026-10-16 -- Nothing-to-Void Erasure, plan 1 of 2. Split JvmDescriptors'
+  erasure into the scalac-side default mode (both REFERENCE_ALIASES tables byte-identical) and a new
+  kotlincHost=true mode where scala.Nothing erases to java.lang.Void, forwarded through
+  VarargOverloadDisambiguation.descriptorsOf's host/facade split, a relaxed RuntimeBackingSpec.Forwarder
+  invariant, and a CHECKCAST bridge in ModuleFacadeRuntimeBacking. A real kotlinc fixture (top-level/
+  extension/object Nothing-returning members, plus a Nothing? parameter) derives with zero skips on both
+  the IR-plugin and metadata paths, and a real -Werror Scala 3 consumer calls each, catching the real
+  exception on a real JVM; the Nothing? parameter forwarders execute reflectively (a Scala caller cannot
+  pass null directly -- Found: Null, Required: Nothing, measured, disclosed as a residual). Found and
+  fixed one extra bug outside the plan's own file list while proving this end to end: the
+  .kettle-backing sidecar text format had no token for a Nothing/Void-only hostDescriptor divergence
+  (neither vararg nor suspend direct-bridge), so a real IR/metadata derivation round-tripped the
+  Forwarder through the sidecar and silently lost the fix, reverting to the pre-fix skip -- fixed with a
+  new additive \"hostdesc\" sidecar token (RuntimeBackingSidecarFormat.kt), RED/GREEN confirmed via git
+  stash. RED confirmed end to end on the reverted five-file tree (exact pre-fix skip text reproduced,
+  naming boom/failInto/now/pick/pickInt); the planner's own disproved-premise counterfactual (flipping
+  REFERENCE_ALIASES[\"scala.Nothing\"] to Void on top of HEAD) reproduces the identical NoSuchMethodError
+  on a real JVM. ERASURE-02 stays Pending -- plan 86-02 owns the real Arrow getValue/raise re-measurement,
+  the glue Raise helper, docs correction and the requirement tick. NEXT STEP: Phase 86 Plan 02 (re-measure
+  real arrow-core-jvm getValue/raise skips, glue Raise helper + real Scala raise call, docs correction
+  with measured residuals, single-leg closing gate, ERASURE-02 tick).
+
+  Previously: \"PHASE 85 COMPLETE 2026-10-16 -- Bounded Vararg Element Erasure, both plans (85-01/85-02) closed.
   VARARG-02 ticked Complete. Plan 85-02 re-measured the real arrow-core-jvm:2.2.3 jar's derivation skip
   list before/after 85-01's fix: the pre-fix list carried one entry naming
   ComparisonKt.sort(Ljava/lang/Comparable;[Ljava/lang/Object;) (the vararg element erased to Object); the
@@ -28,7 +50,7 @@ status: "PHASE 85 COMPLETE 2026-10-16 -- Bounded Vararg Element Erasure, both pl
   '*/src/main/*' still lists exactly JvmDescriptors.kt + JvmErasure.kt -- zero production changes beyond
   85-01's own fix. Bookkeeping hand-edited directly (REQUIREMENTS.md VARARG-02 Complete + coverage footer
   4/8, ROADMAP.md Phase 85 + both plans ticked + progress row, 85-VALIDATION.md status: closed, this
-  file). NEXT STEP: Phase 86 (Nothing-to-Void Erasure, ERASURE-02) -- research not yet run.
+  file). NEXT STEP: Phase 86 (Nothing-to-Void Erasure, ERASURE-02) -- research not yet run.\"
 
   Previously: \"PHASE 85 PLAN 01 COMPLETE 2026-10-16 -- Bounded Vararg Element Erasure, plan 1 of 2. Fixed the
   one-line root cause: JvmDescriptors.descriptorOf's scala.Array[T] branch now forwards typeParamBounds
