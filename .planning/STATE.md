@@ -5,7 +5,35 @@ milestone_name: v2.5 Fidelity Gap Closure -- rescoped 2026-10-13. 8 real require
   (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Down from an
   original 16/12 after direct code verification found most of the memory-derived scope was stale
   duplicates of already-shipped v2.0 work -- see REQUIREMENTS.md's Scope Note.
-status: "PHASE 88 PLAN 01 COMPLETE 2026-10-17 -- Raise DSL & kotlin.Result Direct-Position Reach, plan 1
+status: "PHASE 88 PLAN 02 COMPLETE 2026-10-17 -- Result-Receiver Direct Box Bridge, plan 2 of 4. Fixed
+  VALCLASS-12's genuinely open half: RuntimeBackingSpec.buildDirectBoxBridge built both bridge descriptors
+  from def.params only, dropping context parameters, the extension receiver and the trailing using
+  parameter -- explaining the flatMap/toResult skips and a predicted silent miswire (the 2-arg
+  EagerEffect.toResult(recover) bridge collapsing to the 1-arg overload's real host shape). Added
+  Scala3DefDef.directBridgeReceiver (mapper-computed, same direct-position check as
+  directBridgeReturn/directBridgeParamIndices, scoped to concrete members), extended buildDirectBoxBridge to
+  the full context+receiver+params+trailing list, and suppressed the shadowed always-skipping ordinary
+  forwarder only when a bridge for that exact def actually builds (a bridge that fails to build keeps its
+  own forwarder and located skip). DirectBoxBridgeRuntimeBacking.emitBody needed no code change, confirmed
+  by RED->GREEN with zero main-source edits beyond the four files the fix touched. A real kotlinc fixture
+  (flatMapR/describe/asResult/tagged/Peeker.peek, covering the Arrow flatMap/toResult/bind shapes plus the
+  class-member path) derives with zero skips and zero warnings and executes correctly from a real Scala call
+  on a real JVM; end-to-end RED confirmed on the reverted tree (NoSuchMethodError on flatMapR,
+  receiver-dropped skip text, duplicate-forwarder skips reappearing). Executor-added hardening (per
+  orchestrator instruction, beyond the plan's own text): suppression proven keyed per-def (a sibling with no
+  bridge marker keeps its own forwarder in the same facade) and a flagged def whose own descriptor is
+  fundamentally unrepresentable gets neither a bridge nor a forwarder, without corrupting a sibling -- a
+  literal \"bridge returns null while the ordinary forwarder independently succeeds\" scenario was
+  investigated and found structurally unreachable given the corrected implementation (both builders now
+  evaluate an isomorphic set of per-position types), so this is the closest achievable proof of the same
+  keying-correctness concern. Duplicate-copy probe:
+  buildDefaultForwarder/buildOperatorAlias/buildValueClassMemberBridge/buildCtorDefaultForwarder also build a
+  descriptor from def.params alone, dropping contextParams/trailingUsingParam the same way -- all four
+  explicitly out of this plan's scope, recorded as residuals. RAISE-01 and VALCLASS-12 left Pending (88-04
+  closes). NEXT STEP: Plan 88-03 (re-measure real Arrow end-to-end and rewrite ArrowConsumerProofTest's skip
+  guard -- the open/shadowed skip-marker lists this plan's fix made disappear).
+
+  Previously: "PHASE 88 PLAN 01 COMPLETE 2026-10-17 -- Raise DSL & kotlin.Result Direct-Position Reach, plan 1
   of 4. Zero engine change: permanent ArrowConsumerProofTest methods prove SC1 (real Scala
   either/ensure/raise, package-facade form, un-annotated lambda) and SC2 (recover[String, Int], explicit
   type args) execute correctly on a real JVM through Kettle's derived facade -- research's measured
