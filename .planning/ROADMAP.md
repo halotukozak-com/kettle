@@ -530,7 +530,7 @@ default-argument-forwarding mechanism Phase 82 just fixed a bug in.
 **Plans**: 3 plans
 
 Plans:
-- [ ] 87-01-PLAN.md — mapper overload enumeration generalized (function + primary-constructor paths) to every non-empty subset of non-trailing defaults, optionally combined with a trailing suffix, under a 64-candidate budget with silent fallback; Result bridge-index reindex; stale "needs real default-getters" comments corrected; RED-first mapper cases (DEFARG-06)
+- [x] 87-01-PLAN.md — mapper overload enumeration generalized (function + primary-constructor paths) to every non-empty subset of non-trailing defaults, optionally combined with a trailing suffix, under a 64-candidate budget with silent fallback; Result bridge-index reindex; stale "needs real default-getters" comments corrected; RED-first mapper cases (DEFARG-06)
 - [ ] 87-02-PLAN.md — real kotlinc -> Kettle -> scalac -> JVM proof of multi-parameter omission (function, instance method, constructor), RED on reverted mapper; SC2 regression sweep incl. copy(); Arrow MemoizedDeepRecursiveFunction (SC3); real-library DEFAULT_ARGUMENT diagnostic delta (DEFARG-06)
 - [ ] 87-03-PLAN.md — FEATURE_PARITY/SUPPORT docs narrowed to measured residuals (copy() still trailing + single drop), single-leg closing gate + evidence, VALIDATION Scope Decision, DEFARG-06 tick (DEFARG-06)
 
@@ -575,7 +575,7 @@ phase's own research should re-measure and, if still broken, scope a fix for it 
 | 84. Value-Class Member/Property/Ctor-Param Reach | 4/4 | Complete | 2026-10-16 |
 | 85. Bounded Vararg Element Erasure | 2/2 | Complete | 2026-10-16 |
 | 86. Nothing-to-Void Erasure | 2/2 | Complete | 2026-10-17 |
-| 87. Default-Argument Arbitrary-Subset Omission | 0/3 | Planned | - |
+| 87. Default-Argument Arbitrary-Subset Omission | 1/3 | In progress | - |
 | 88. Raise DSL & kotlin.Result Direct-Position Reach | 0/TBD | Not started | - |
 
 </details>
