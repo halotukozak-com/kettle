@@ -2,6 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.metadata.MetadataDiagnostic
+import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
@@ -21,8 +22,9 @@ import java.util.zip.ZipFile
  * exhaustively enumerating (an ever-growing allowlist would be brittle busywork, not a meaningful guard):
  * `@JvmInline value class`/annotation-class declarations (`NonEmptyList`, `NonEmptySet`,
  * `DelicateRaiseApi`, ...) are out of scope for the value-class boundary; Raise-DSL interface-delegation
- * forwarders are a known future item; and `kotlin.Result` erasure mismatches (plus a `bind` overload-set
- * ambiguity) remain in parts of the `Raise` DSL.
+ * forwarders are a known future item; and `kotlin.Result` direct-position members split two ways --
+ * `result` already executes correctly end-to-end, its own skip entry a harmless shadowed duplicate
+ * forwarder, while the extension-receiver-shaped members (`flatMap`/`toResult`/`bind`) remain open.
  *
  * What matters, and what this file's own `derived()` helper and its dedicated front-end health test both
  * assert precisely (not by exhaustively allowlisting the rest): zero diagnostics touch
@@ -63,21 +65,29 @@ private val RAISE_CONTEXTUAL_RAISE_NOTHING_SKIP_MARKER: String =
     "RaiseContextualKt.raise(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing\$;"
 
 /**
- * One narrow literal substring per remaining post-fix skip entry (8, measured), each matching exactly one
- * entry in both the pre-fix and the post-fix skip lists: Arrow's real `kotlin.Result` direct-position
- * members (`Result$package$.flatMap`, `RaiseKt.result`/`toResult` x2, `RaiseContextualKt.result`) and the
- * `RaiseContextualKt.bind` overload-set ambiguity, all separately tracked and genuinely unrelated to the
- * `Nothing`/`Void` erasure this phase fixes. This list shrinks only when their own fix lands, and must
- * never grow.
+ * The 2 `result` skip entries: every function with a direct `kotlin.Result` position also gets an
+ * ordinary-forwarder attempt typed with `Lkotlin/Result;`, the same attempt every direct-bridged `def`
+ * gets. kotlinc never declares that shape (the real host method takes/returns the erased, boxed form), so
+ * the attempt always skips. The real call goes through the separate, working direct box bridge, proven by
+ * the `result`/`context.result` test below -- these two entries are expected noise, not a gap.
  */
-private val UNRELATED_RAISE_DSL_SKIP_MARKERS: List<String> = listOf(
+private val SHADOWED_RESULT_FORWARDER_SKIP_MARKERS: List<String> = listOf(
+    "RaiseKt.result(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
+    "RaiseContextualKt.result(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
+)
+
+/**
+ * The 6 still-open skip entries: these functions carry a `kotlin.Result` EXTENSION RECEIVER (or, for
+ * `bind`, a bridge whose own overload resolution loses track of that receiver), a shape the direct
+ * box/unbox bridge does not yet cover -- genuinely distinct from the shadowed `result` entries above, and
+ * fixed separately. This list shrinks only when their own fix lands, and must never grow.
+ */
+private val OPEN_RESULT_RECEIVER_SKIP_MARKERS: List<String> = listOf(
     "ResultKt.flatMap(Lkotlin/Result;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
     "ResultKt.flatMap(Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;, but that host declares no such member",
-    "RaiseKt.result(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
     "RaiseKt.toResult(Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
     "RaiseKt.toResult(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
     "RaiseKt.toResult()Ljava/lang/Object;, but that host declares no such member",
-    "RaiseContextualKt.result(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
     "RaiseContextualKt.bind(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Ljava/lang/Object;",
 )
 
@@ -186,11 +196,11 @@ class ArrowConsumerProofTest {
         // but nothing may touch the required surface.
         val requiredSurfaceDiagnostics = diagnosticsTouchingRequiredSurface(arrowDerived.frontEndDiagnostics)
         check(requiredSurfaceDiagnostics.isEmpty()) {
-            "front-end diagnostics touching Either.kt/Option.kt/Ior.kt (CVALID-01's own required surface): $requiredSurfaceDiagnostics"
+            "front-end diagnostics touching Either.kt/Option.kt/Ior.kt (this file's own required surface): $requiredSurfaceDiagnostics"
         }
         val requiredSurfaceSkips = skipsTouchingRequiredSurface(arrowDerived.skipped)
         check(requiredSurfaceSkips.isEmpty()) {
-            "runtime-backing skips touching CVALID-01's own required declarations: $requiredSurfaceSkips"
+            "runtime-backing skips touching this file's own required declarations: $requiredSurfaceSkips"
         }
         val glueDerived = DerivedJarAssembler.assemble(
             plainJar = arrowGlueFixtureJar,
@@ -219,7 +229,10 @@ class ArrowConsumerProofTest {
      * Raise-DSL delegation forwarders, and the distinct runtime-backing skips named in this file's
      * top-level KDoc. What this test asserts precisely: zero diagnostics touch
      * `Either.kt`/`Option.kt`/`Ior.kt`, and zero runtime-backing skips touch the specific declarations
-     * these tests exercise.
+     * these tests exercise. It also pins that `CONTEXT_RECEIVER_OR_RAISE` never fires against this real
+     * derivation: no front end routes any parameter kind into `skippedParameterKinds` today, so this
+     * file's own `either`/`ensure`/`recover`/`raise` acceptance tests below reach a real JVM without ever
+     * touching that refusal. This guards against a future front-end change silently starting to refuse it.
      */
     @Test
     fun `the real arrow-core-jvm jar derives with zero front-end diagnostics or runtime-backing skips touching its required surface`(
@@ -257,6 +270,28 @@ class ArrowConsumerProofTest {
         println("  runtimeBacking.backed=${d.report.runtimeBacking.backed.map { it.fileName }}")
         println("  runtimeBacking.skipped=${d.report.runtimeBacking.skipped}")
         println("  mapperUnsupported=${d.mapperUnsupported}")
+
+        // Pins that the Raise DSL's "unrepresentable context/Raise construct" refusal is dead code against
+        // a real derivation: no front end populates skippedParameterKinds for any Raise-DSL-shaped
+        // function, so this construct never reaches mapperUnsupported or a front-end diagnostic. A future
+        // front-end change that starts refusing it would fail this assertion, not silently regress.
+        val contextReceiverOrRaiseUnsupported = d.mapperUnsupported.filter {
+            it.construct == UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE
+        }
+        assertTrue(
+            contextReceiverOrRaiseUnsupported.isEmpty(),
+            "expected ZERO mapperUnsupported entries for CONTEXT_RECEIVER_OR_RAISE, found: " +
+                "$contextReceiverOrRaiseUnsupported",
+        )
+        val contextReceiverOrRaiseDiagnostics = d.frontEndDiagnostics.filter {
+            it.reason.contains(UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE.label) ||
+                it.reason.contains("CONTEXT_RECEIVER_OR_RAISE")
+        }
+        assertTrue(
+            contextReceiverOrRaiseDiagnostics.isEmpty(),
+            "expected ZERO front-end diagnostics naming CONTEXT_RECEIVER_OR_RAISE, found: " +
+                "$contextReceiverOrRaiseDiagnostics",
+        )
     }
 
     /**
@@ -457,12 +492,14 @@ class ArrowConsumerProofTest {
     }
 
     /**
-     * The 8 other pre-fix skip entries (Arrow's `kotlin.Result` direct-position members and the
-     * `RaiseContextualKt.bind` overload-set ambiguity) are owned by a separate, later fix. Pins that they
-     * stay present and unchanged, and that no new skip entry appeared alongside them.
+     * The 8 pre-fix skip entries split into two categories: 2 shadowed `result` duplicate forwarders (a
+     * working bridge shadows an always-failing ordinary attempt, proven by the `result`/`context.result`
+     * test above) and 6 still-open entries with a `kotlin.Result` extension receiver, owned by a separate,
+     * later fix. Pins that both categories stay present and unchanged, and that no new skip entry appeared
+     * alongside them.
      */
     @Test
-    fun `unrelated Raise DSL skips are still present and no new skip appeared`(
+    fun `known Raise DSL skips are exactly the shadowed and still-open Result entries`(
         @TempDir tmp: Path,
     ) {
         val d = DerivedJarAssembler.assemble(
@@ -471,17 +508,19 @@ class ArrowConsumerProofTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        UNRELATED_RAISE_DSL_SKIP_MARKERS.forEach { marker ->
+        val knownMarkers = SHADOWED_RESULT_FORWARDER_SKIP_MARKERS + OPEN_RESULT_RECEIVER_SKIP_MARKERS
+        knownMarkers.forEach { marker ->
             val matching = d.skipped.count { it.contains(marker) }
             assertTrue(
                 matching == 1,
-                "expected exactly one unrelated skip entry matching '$marker', found $matching in: ${d.skipped}",
+                "expected exactly one known skip entry matching '$marker', found $matching in: ${d.skipped}",
             )
         }
-        val unexplained = d.skipped.filterNot { skip -> UNRELATED_RAISE_DSL_SKIP_MARKERS.any { skip.contains(it) } }
+        val unexplained = d.skipped.filterNot { skip -> knownMarkers.any { skip.contains(it) } }
         assertTrue(
             unexplained.isEmpty(),
-            "expected every skip entry to be one of the 8 known, unrelated Raise-DSL entries; found extra: $unexplained",
+            "expected every skip entry to be one of the 8 known shadowed/still-open Result entries; " +
+                "found extra: $unexplained",
         )
     }
 
@@ -669,6 +708,69 @@ class ArrowConsumerProofTest {
             recoverRefs.isNotEmpty() && recoverRefs.all { it.ownerInternalName.endsWith("\$package\$") },
             "expected every recover/ensure reference to resolve to Kettle's derived package-facade (an " +
                 "owner ending in \$package\$), never the bare RaiseKt host class, found: $recoverRefs",
+        )
+    }
+
+    /**
+     * `arrow.core.raise.result`/`context.result` take a plain `Function1<ResultRaise, A>` callback with no
+     * declaration-site variance -- `ResultRaise` is a final class, so there is no doubly-wildcarded
+     * generic signature to defeat SAM conversion, and an explicitly-typed lambda parameter compiles here
+     * (unlike `either`/`recover`'s own `Raise<Error>` callback above). Both builders return a genuine
+     * boxed `kotlin.Result`, distinguishing the real bridge from the raw, unboxed value a bypass through
+     * the real `RaiseKt`/`RaiseContextualKt` host class would produce.
+     */
+    @Test
+    fun `Arrow's result builders return a genuine boxed kotlin Result through the derived facade`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp).let { it.copy(extraRuntimeJars = it.extraRuntimeJars + listOf(kettleRuntimeJar)) }
+        val src = """
+            package kettle.consumer.arrow
+            import arrow.core.raise.ResultRaise
+
+            object ArrowResultConsumer {
+              def run(): String = {
+                val r: Object  = arrow.core.raise.result[Int]((raise: ResultRaise) => 42)
+                val r2: Object = arrow.core.raise.context.result[Int]((raise: ResultRaise) => 99)
+                val r3: Object = arrow.core.raise.result[Int]((raise: ResultRaise) => throw new IllegalStateException("x"))
+                r.getClass.getName + ":" + r.toString + "|" + r2.getClass.getName + ":" + r2.toString + "|" + r3.toString
+              }
+            }
+        """.trimIndent()
+        val expected = "kotlin.Result:Success(42)|kotlin.Result:Success(99)|Failure(java.lang.IllegalStateException: x)"
+        val value = try {
+            ConsumerJarOracle.assertRoundTripsAgainst(
+                mapOf("ArrowResultConsumer.scala" to src),
+                tmp.resolve("out-result"),
+                derived,
+                "kettle.consumer.arrow.ArrowResultConsumer",
+                "run",
+                expected,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ArrowConsumerProofTest result/context.result FAILED on Scala " +
+                    "${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
+        assertEquals(
+            expected,
+            value,
+            "expected result[Int](...) and context.result[Int](...) to both return a genuine boxed " +
+                "kotlin.Result, and a thrown exception inside the block to surface as Failure, on Scala " +
+                "${ScalaOracle.scalaVersion}",
+        )
+
+        val resultRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-result"), "arrow/core/raise/").filter {
+            it.name == "result"
+        }
+        println("[ArrowConsumerProofTest] result references from the compiled consumer: $resultRefs")
+        assertTrue(
+            resultRefs.isNotEmpty() && resultRefs.all { it.ownerInternalName.endsWith("\$package\$") },
+            "expected every result reference to resolve to Kettle's derived package-facade (an owner " +
+                "ending in \$package\$), never the bare RaiseKt/RaiseContextualKt host class, found: " +
+                "$resultRefs",
         )
     }
 
