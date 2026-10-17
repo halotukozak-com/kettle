@@ -16,15 +16,20 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Deriving the whole real, unmodified `arrow-core-jvm-2.2.3.jar` is not diagnostic/skip-free: Arrow's real
+ * Deriving the whole real, unmodified `arrow-core-jvm-2.2.3.jar` is not diagnostic-free: Arrow's real
  * surface is far larger than the required `Either`/`Option`/`Ior`/extension-function/generics-with-variance
- * scope these tests cover, and the remaining diagnostics/skips are a heterogeneous mix not worth
- * exhaustively enumerating (an ever-growing allowlist would be brittle busywork, not a meaningful guard):
+ * scope these tests cover, and the remaining diagnostics are a heterogeneous mix not worth exhaustively
+ * enumerating (an ever-growing allowlist would be brittle busywork, not a meaningful guard):
  * `@JvmInline value class`/annotation-class declarations (`NonEmptyList`, `NonEmptySet`,
- * `DelicateRaiseApi`, ...) are out of scope for the value-class boundary; Raise-DSL interface-delegation
- * forwarders are a known future item; and `kotlin.Result` direct-position members split two ways --
- * `result` already executes correctly end-to-end, its own skip entry a harmless shadowed duplicate
- * forwarder, while the extension-receiver-shaped members (`flatMap`/`toResult`/`bind`) remain open.
+ * `DelicateRaiseApi`, ...) are out of scope for the value-class boundary, and Raise-DSL
+ * interface-delegation forwarders (`bind`/`bindAll`/`accumulate`/... on `Builders.kt`/`RaiseAccumulate.kt`)
+ * are a known future item.
+ *
+ * It IS runtime-backing-skip-free, measured fresh after the receiver-aware direct box bridge fix: every
+ * `kotlin.Result` direct-position member -- the ordinary builders (`result`/`context.result`) and the
+ * extension-receiver-shaped members (`flatMap`/`toResult`/`bind`, plus the `ResultRaise` class member
+ * `bind`) alike -- now derives with zero runtime-backing skips. A regression here is caught by the
+ * dedicated skip-free test below, not by an ever-growing marker allowlist.
  *
  * What matters, and what this file's own `derived()` helper and its dedicated front-end health test both
  * assert precisely (not by exhaustively allowlisting the rest): zero diagnostics touch
@@ -63,33 +68,6 @@ private val RAISE_GET_VALUE_NOTHING_SKIP_MARKER: String =
  */
 private val RAISE_CONTEXTUAL_RAISE_NOTHING_SKIP_MARKER: String =
     "RaiseContextualKt.raise(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing\$;"
-
-/**
- * The 2 `result` skip entries: every function with a direct `kotlin.Result` position also gets an
- * ordinary-forwarder attempt typed with `Lkotlin/Result;`, the same attempt every direct-bridged `def`
- * gets. kotlinc never declares that shape (the real host method takes/returns the erased, boxed form), so
- * the attempt always skips. The real call goes through the separate, working direct box bridge, proven by
- * the `result`/`context.result` test below -- these two entries are expected noise, not a gap.
- */
-private val SHADOWED_RESULT_FORWARDER_SKIP_MARKERS: List<String> = listOf(
-    "RaiseKt.result(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
-    "RaiseContextualKt.result(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
-)
-
-/**
- * The 6 still-open skip entries: these functions carry a `kotlin.Result` EXTENSION RECEIVER (or, for
- * `bind`, a bridge whose own overload resolution loses track of that receiver), a shape the direct
- * box/unbox bridge does not yet cover -- genuinely distinct from the shadowed `result` entries above, and
- * fixed separately. This list shrinks only when their own fix lands, and must never grow.
- */
-private val OPEN_RESULT_RECEIVER_SKIP_MARKERS: List<String> = listOf(
-    "ResultKt.flatMap(Lkotlin/Result;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
-    "ResultKt.flatMap(Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;, but that host declares no such member",
-    "RaiseKt.toResult(Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
-    "RaiseKt.toResult(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
-    "RaiseKt.toResult()Ljava/lang/Object;, but that host declares no such member",
-    "RaiseContextualKt.bind(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Ljava/lang/Object;",
-)
 
 private val REQUIRED_SURFACE_SKIP_MARKERS: List<String> = listOf(
     "Either\$package\$.right",
@@ -192,15 +170,17 @@ class ArrowConsumerProofTest {
             workRoot = tmp.resolve("arrow-work"),
             outJar = tmp.resolve("arrow-core-jvm-derived.jar"),
         )
-        // See this file's own top-level KDoc: the whole arrow-core-jvm jar is not diagnostic/skip-free,
-        // but nothing may touch the required surface.
+        // See this file's own top-level KDoc: the whole arrow-core-jvm jar is not diagnostic-free, but
+        // nothing may touch the required surface.
         val requiredSurfaceDiagnostics = diagnosticsTouchingRequiredSurface(arrowDerived.frontEndDiagnostics)
         check(requiredSurfaceDiagnostics.isEmpty()) {
             "front-end diagnostics touching Either.kt/Option.kt/Ior.kt (this file's own required surface): $requiredSurfaceDiagnostics"
         }
-        val requiredSurfaceSkips = skipsTouchingRequiredSurface(arrowDerived.skipped)
-        check(requiredSurfaceSkips.isEmpty()) {
-            "runtime-backing skips touching this file's own required declarations: $requiredSurfaceSkips"
+        // Tightened post-fix: the whole real derivation is runtime-backing-skip-free (measured, see the
+        // dedicated "has no runtime-backing skips" test below), so every caller of derived() gets that
+        // same guarantee for free, not only the required-surface subset the diagnostics check above keeps.
+        check(arrowDerived.skipped.isEmpty()) {
+            "runtime-backing skips deriving the real arrow-core-jvm jar: ${arrowDerived.skipped}"
         }
         val glueDerived = DerivedJarAssembler.assemble(
             plainJar = arrowGlueFixtureJar,
@@ -492,14 +472,16 @@ class ArrowConsumerProofTest {
     }
 
     /**
-     * The 8 pre-fix skip entries split into two categories: 2 shadowed `result` duplicate forwarders (a
-     * working bridge shadows an always-failing ordinary attempt, proven by the `result`/`context.result`
-     * test above) and 6 still-open entries with a `kotlin.Result` extension receiver, owned by a separate,
-     * later fix. Pins that both categories stay present and unchanged, and that no new skip entry appeared
-     * alongside them.
+     * Before the receiver-aware direct box bridge fix, the real derivation carried 8 runtime-backing skip
+     * entries: 2 shadowed `result`/`context.result` duplicate forwarders (a working bridge already shadows
+     * an always-failing ordinary attempt) and 6 genuinely open entries whose `kotlin.Result` extension
+     * receiver the bridge builder dropped (`flatMap`, both non-suspend `toResult` overloads, and the
+     * context `bind`). Re-measured fresh (cache cleared) after the fix, all 8 are gone and none were
+     * replaced by a new entry: the whole real `arrow-core-jvm` derivation is runtime-backing-skip-free. A
+     * skip reappearing here is a regression in the direct box bridge, not expected noise.
      */
     @Test
-    fun `known Raise DSL skips are exactly the shadowed and still-open Result entries`(
+    fun `the real arrow-core-jvm derivation has no runtime-backing skips`(
         @TempDir tmp: Path,
     ) {
         val d = DerivedJarAssembler.assemble(
@@ -508,19 +490,10 @@ class ArrowConsumerProofTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        val knownMarkers = SHADOWED_RESULT_FORWARDER_SKIP_MARKERS + OPEN_RESULT_RECEIVER_SKIP_MARKERS
-        knownMarkers.forEach { marker ->
-            val matching = d.skipped.count { it.contains(marker) }
-            assertTrue(
-                matching == 1,
-                "expected exactly one known skip entry matching '$marker', found $matching in: ${d.skipped}",
-            )
-        }
-        val unexplained = d.skipped.filterNot { skip -> knownMarkers.any { skip.contains(it) } }
         assertTrue(
-            unexplained.isEmpty(),
-            "expected every skip entry to be one of the 8 known shadowed/still-open Result entries; " +
-                "found extra: $unexplained",
+            d.skipped.isEmpty(),
+            "expected ZERO runtime-backing skips deriving the real arrow-core-jvm jar, found " +
+                "(${d.skipped.size}): ${d.skipped}",
         )
     }
 
