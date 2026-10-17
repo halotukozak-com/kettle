@@ -397,8 +397,11 @@ class DefaultArgumentMappingTest {
 
     @Test
     fun `an erased-signature collision refuses that overload with a located DEFAULT_ARGUMENT diagnostic`() {
-        // fun clash(a: Int, b: Int = 1, c: Int, d: Int = 2): trailing run is 1 (d), so overloads are
-        // drop-d [a,b,c] and drop-b [a,c,d] -- both erase to (III). First-seen (drop-d) wins.
+        // fun clash(a: Int, b: Int = 1, c: Int, d: Int = 2): trailing run is 1 (d), so the drop-d suffix
+        // [a,b,c] and the drop-b single [a,c,d] both erase to (III) -- first-seen (drop-d) wins and
+        // drop-b is refused. The NEW drop-b-and-d combo [a,c] erases to (II), distinct from both, so it
+        // survives alongside the suffix sibling (the same "single non-trailing default plus a trailing
+        // suffix" shape the mixed-JVM-type test above pins without a collision).
         val result = mapHolder(
             KFunctionDecl(
                 "clash",
@@ -422,9 +425,11 @@ class DefaultArgumentMappingTest {
 
         val overloads = result.methods().filter { it.name == "clash" }
         assertEquals(
-            listOf(listOf("a", "b", "c", "d"), listOf("a", "b", "c")),
+            listOf(listOf("a", "b", "c", "d"), listOf("a", "b", "c"), listOf("a", "c")),
             overloads.map { m -> m.params.map { it.name } },
         )
+        val dropBoth = overloads.single { it.params.map { p -> p.name } == listOf("a", "c") }
+        assertEquals(10, dropBoth.defaultForward?.mask)
     }
 
     @Test

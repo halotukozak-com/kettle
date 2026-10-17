@@ -125,6 +125,13 @@ class KotlinToScala3Mapper {
          */
         val SCALA_PRIMITIVE_NAMES: Set<String> =
             setOf("Int", "Long", "Short", "Byte", "Boolean", "Char", "Float", "Double", "Unit")
+
+        /**
+         * Caps the omittable-subset overloads synthesized per function or constructor at either
+         * enumeration site. Over the cap, the shipped trailing-suffix-plus-single-drop set is kept
+         * unchanged, so a pathological signature never gains new overloads or new diagnostics.
+         */
+        const val MAX_DEFAULT_SUBSET_CANDIDATES: Int = 64
     }
 
     private val unsupported = mutableListOf<UnsupportedFeature>()
@@ -1266,6 +1273,41 @@ class KotlinToScala3Mapper {
                 }
             }.second
 
+    /**
+     * The dropped-index SETS for every default-argument overload beyond the full-arity def itself, shared
+     * by the function/method and primary-constructor enumeration sites. [nonTrailingDefaulted] is every
+     * defaulted parameter's index outside the trailing run, in ascending order; [suffixes] is the empty
+     * set plus every trailing-suffix drop already built by the (unchanged) trailing-run loop.
+     *
+     * Returns the size-1 subsets of [nonTrailingDefaulted] first (ascending index, T empty) -- these ARE
+     * today's single-drop siblings -- followed by every other `S union T` (S a non-empty subset of
+     * [nonTrailingDefaulted], T drawn from [suffixes]), sorted by dropped-count ascending then mask
+     * ascending, so first-seen-wins collision resolution never displaces an already-shipped sibling for a
+     * new one. Over [MAX_DEFAULT_SUBSET_CANDIDATES] candidates, returns exactly the size-1 subsets alone
+     * (today's set), silently -- no new overload, no new diagnostic, for a pathological signature.
+     */
+    private fun defaultOverloadDroppedIndexSets(
+        nonTrailingDefaulted: List<Int>,
+        suffixes: List<Set<Int>>,
+    ): List<Set<Int>> {
+        val d = nonTrailingDefaulted.size
+        if (d == 0) return emptyList()
+        val singles = nonTrailingDefaulted.map { setOf(it) }
+        if (((1L shl d) - 1) * suffixes.size > MAX_DEFAULT_SUBSET_CANDIDATES) {
+            return singles
+        }
+        val followers = buildList {
+            for (bits in 1 until (1 shl d)) {
+                val subset = (0 until d).filter { bits and (1 shl it) != 0 }.map { nonTrailingDefaulted[it] }.toSet()
+                for (suffix in suffixes) {
+                    if (subset.size == 1 && suffix.isEmpty()) continue
+                    add(subset + suffix)
+                }
+            }
+        }.sortedWith(compareBy({ it.size }, { dropped -> dropped.sumOf { 1 shl it } }))
+        return singles + followers
+    }
+
     private fun KFunctionDecl.valueClassMemberBridgeGap(prefix: String): String? = when {
         extensionReceiver != null ->
             "$prefix with an extension receiver; the real form's receiver ordering is not bridged"
@@ -1313,21 +1355,23 @@ class KotlinToScala3Mapper {
      * ABI). Returns `emptyList()` on refusal (mirrors the old `mapFunction(...): Scala3DefDef?` returning
      * null — every call site now `flatMap`s instead of `mapNotNull`s).
      *
-     * The trailing run gets one overload per dropped suffix length; a second, narrower rule additionally
-     * gives each SINGLE defaulted parameter that is NOT in the trailing run one extra overload dropping only itself
-     * (`fun f(a: Int, b: Int = 1, c: Int)` becomes callable as `f(a, c)` / `f(a = .., c = ..)`, with `b`
-     * holding kotlinc's real default). Two deliberate exclusions remain: a defaulted parameter INSIDE the
-     * trailing run gets no single-drop sibling (the trailing-run overloads already cover it, and a sibling
-     * would collide on erasure with one of them); and only ONE omission per call is representable —
-     * arbitrary-subset omission still needs a real Scala default-getter/expression translator, deferred
-     * v2+. An ABSTRACT member (`fn.isAbstract`) gets the SAME overloads as a concrete one: each reduced-
-     * arity overload is pickled as a concrete method backed by kotlinc's own shared `$default` static
-     * bridge, while the unchanged full-arity def alone stays deferred. An extension receiver or a context
-     * parameter also suppresses the extra overloads (the existing exclusion guard below, inherited
-     * unchanged by the single-drop rule): kotlinc's
-     * `$default` leading-parameter shape for those combinations was not part of
-     * `DefaultArgumentGroundTruthTest`'s measurement, so rather than guess, Kettle degrades to the
-     * pre-existing behaviour (full-arity method only, defaults unrepresented) for exactly those functions.
+     * The trailing run gets one overload per dropped suffix length; a second, more general rule
+     * additionally gives every non-empty SUBSET of the defaulted parameters that are NOT in the trailing
+     * run its own overload dropping exactly that subset — alone, or combined with a trailing-suffix drop
+     * (`fun f(a: Int, b: Int = 1, c: Int, d: Int = 2)` becomes callable as `f(a, c)` / `f(a, c, d = ..)` /
+     * `f(a = .., c = ..)`, with `b` and/or `d` holding kotlinc's real defaults). One deliberate exclusion
+     * remains: a subset drawn only from inside the trailing run gets no sibling of its own (the
+     * trailing-run overloads already cover it, and a sibling would collide on erasure with one of them).
+     * The candidate count is capped at `MAX_DEFAULT_SUBSET_CANDIDATES`; over the cap, only the single-
+     * parameter subsets are generated, exactly as the trailing-run and single-drop rules alone would have
+     * produced, with no new diagnostic. An ABSTRACT member (`fn.isAbstract`) gets the SAME overloads as
+     * a concrete one: each reduced-arity overload is pickled as a concrete method backed by kotlinc's
+     * own shared `$default` static bridge, while the unchanged full-arity def alone stays deferred. An
+     * extension receiver or a context parameter also suppresses the extra overloads (the existing
+     * exclusion guard below, inherited unchanged by the subset rule): kotlinc's `$default`
+     * leading-parameter shape for those combinations was not part of `DefaultArgumentGroundTruthTest`'s
+     * measurement, so rather than guess, Kettle degrades to the pre-existing behaviour (full-arity method
+     * only, defaults unrepresented) for exactly those functions.
      * A synthesized overload whose JVM-erased signature collides with an existing overload of the same
      * name is refused per-overload by `resolveDefaultOverloadCollisions` (the module still compiles).
      */
@@ -1700,29 +1744,38 @@ class KotlinToScala3Mapper {
                         }
                     }
 
-                    // A single defaulted parameter that is NOT part of the trailing default run gets one
-                    // extra overload dropping only itself. Scope is deliberately exactly this: ONE
-                    // non-trailing parameter at a time, never an arbitrary subset -- arbitrary-subset omission needs
-                    // real Scala default-getters (HASDEFAULT + DEFAULTGETTER), which would require new
-                    // Scala3TreePickler work and is deferred v2+. A parameter INSIDE the trailing run is deliberately
-                    // excluded here: it is already covered by the trailing-run overloads above, and synthesizing a
-                    // single-drop sibling for it would collide on erasure with one of them (e.g. `sum3(a, b = 10,
-                    // c = 100)`: drop-b and drop-c both erase to `(II)I`).
+                    // Every non-empty subset of the non-trailing defaulted parameters -- alone, or unioned
+                    // with a trailing-suffix drop -- gets its own overload (the size-1 subsets ARE the
+                    // single-drop siblings this loop used to build on its own). Each forwarder's body
+                    // still bounces through kotlinc's own real `<name>$default` method with the subset's
+                    // mask; no Scala default-getter is needed for that. A subset drawn only from inside
+                    // the trailing run stays excluded (nonTrailingDefaulted's own range already excludes
+                    // it): on a same-typed signature it would collide on erasure with a trailing-suffix
+                    // sibling above (e.g. `sum3(a, b = 10, c = 100)`: drop-b-only would erase to the same
+                    // `(II)I` the drop-c suffix sibling already owns). Already-shipped siblings (the
+                    // trailing suffixes above, then each single non-trailing index) are generated first,
+                    // so a collision in resolveDefaultOverloadCollisions below only ever refuses a NEW
+                    // candidate, never displaces one of them. Over MAX_DEFAULT_SUBSET_CANDIDATES
+                    // candidates, only the single-index siblings are generated, exactly as before --
+                    // silently, with no new diagnostic.
                     val trailingRunStart = params.size - trailingDefaultRun
-                    (0 until trailingRunStart).asSequence().filter { valueParameters[it].hasDefault }.forEach { index ->
+                    val nonTrailingDefaulted = (0 until trailingRunStart).filter { valueParameters[it].hasDefault }
+                    val suffixes = listOf(emptySet<Int>()) +
+                        (1..trailingDefaultRun).map { k -> (params.size - k until params.size).toSet() }
+                    defaultOverloadDroppedIndexSets(nonTrailingDefaulted, suffixes).forEach { dropped ->
                         forwarders += primary.copy(
-                            params = params.filterIndexed { i, _ -> i != index },
+                            params = params.filterIndexed { i, _ -> i !in dropped },
                             isAbstract = false,
                             defaultForward = Scala3DefaultForward(
-                                droppedParams = listOf(params[index]),
-                                mask = 1 shl index,
+                                droppedParams = dropped.sorted().map { params[it] },
+                                mask = dropped.sumOf { 1 shl it },
                             ),
-                            // Same safety clamp as the trailing-run overloads above -- one parameter is
-                            // dropped, so every index after it shifts down by one; the dropped index itself
-                            // (never bridged by this sibling) is excluded.
+                            // Generalizes the single-index safety clamp above to an arbitrary dropped SET:
+                            // every bridged index that is itself dropped is excluded, and every surviving
+                            // index shifts down by however many dropped indices precede it.
                             directBridgeParamIndices = directBridgeParamIndices
-                                .filter { it != index }
-                                .map { if (it > index) it - 1 else it }
+                                .filter { it !in dropped }
+                                .map { i -> i - dropped.count { it < i } }
                                 .toSet(),
                         )
                     }
