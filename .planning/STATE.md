@@ -5,7 +5,21 @@ milestone_name: v2.5 Fidelity Gap Closure -- rescoped 2026-10-13. 8 real require
   (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Down from an
   original 16/12 after direct code verification found most of the memory-derived scope was stale
   duplicates of already-shipped v2.0 work -- see REQUIREMENTS.md's Scope Note.
-status: "PHASE 87 COMPLETE 2026-10-17 -- Default-Argument Arbitrary-Subset Omission, all 3 plans closed.
+status: "PHASE 88 PLAN 01 COMPLETE 2026-10-17 -- Raise DSL & kotlin.Result Direct-Position Reach, plan 1
+  of 4. Zero engine change: permanent ArrowConsumerProofTest methods prove SC1 (real Scala
+  either/ensure/raise, package-facade form, un-annotated lambda) and SC2 (recover[String, Int], explicit
+  type args) execute correctly on a real JVM through Kettle's derived facade -- research's measured
+  spellings worked on the first try, no fallback needed. SC3 pinned by assertion:
+  CONTEXT_RECEIVER_OR_RAISE never fires against the real arrow-core-jvm derivation (dead code, not fixed
+  here). VALCLASS-12's already-working half proven: arrow.core.raise.result/context.result both return a
+  genuine boxed kotlin.Result (Success/Failure observed). Skip-marker guard split into
+  SHADOWED_RESULT_FORWARDER_SKIP_MARKERS (2, a working bridge shadows an always-failing duplicate
+  forwarder) and OPEN_RESULT_RECEIVER_SKIP_MARKERS (6, still open, owned by 88-02/88-03). Optional
+  scratch probe confirmed raise.raise(...) dot-call still hits the separate Phase-86 interface-member
+  NoSuchMethodError gap, out of scope here, then reverted with zero trace. RAISE-01 and VALCLASS-12 left
+  Pending (88-04 closes). NEXT STEP: Plan 88-02 (receiver-aware direct kotlin.Result box bridge).
+
+  Previously: "PHASE 87 COMPLETE 2026-10-17 -- Default-Argument Arbitrary-Subset Omission, all 3 plans closed.
   DEFARG-06 ticked Complete in REQUIREMENTS.md. Plan 87-03 narrowed docs/FEATURE_PARITY.md and
   docs/SUPPORT.md to the measured shipped mechanism (any non-empty subset of a function's, method's, or
   primary constructor's non-trailing defaults, optionally with a trailing suffix, forwards through
