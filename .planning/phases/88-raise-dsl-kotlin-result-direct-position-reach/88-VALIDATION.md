@@ -1,9 +1,9 @@
 ---
 phase: 88
 slug: raise-dsl-kotlin-result-direct-position-reach
-status: draft
+status: closed
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-10-17
 ---
 
@@ -55,29 +55,30 @@ created: 2026-10-17
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|--------------------|-------------|--------|
-| 88-01-T1 | TBD | 1 | RAISE-01 (SC1/SC2, zero engine change) | acceptance: new permanent `ArrowConsumerProofTest` methods for `either`/`ensure` (SC1) and `recover` (SC2), unqualified package-call form, un-annotated lambda literal, real JVM | `./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.ArrowConsumerProofTest"` | ✅ harness exists, ❌ new test methods added by this task | ⬜ |
-| 88-01-T2 | TBD | 1 | RAISE-01 (SC3, dead-gate regression pin) | regression: explicit assertion (not just println) that zero `CONTEXT_RECEIVER_OR_RAISE`/"unrepresentable context/Raise" diagnostics appear in `mapperUnsupported`/`frontEndDiagnostics` for the real Arrow derivation | `./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.ArrowConsumerProofTest"` | ❌ assertion added by this task | ⬜ |
-| 88-01-T3 | TBD | 1 | VALCLASS-12 (already-working half) | acceptance: new permanent test methods for `RaiseKt.result`/`RaiseContextualKt.result`, unqualified package-call form, asserting a genuine boxed `kotlin.Result`; `UNRELATED_RAISE_DSL_SKIP_MARKERS`/skip-marker test updated to move these two markers into the already-expected-skip category | `./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.ArrowConsumerProofTest"` | ❌ new methods + marker split added by this task | ⬜ |
-| 88-02-T1 | TBD | 2 | VALCLASS-12 (`flatMap` fix, RED) | unit: new mapper-level test pinning the receiver-position `kotlin.Result`-erasure gap — no existing test exercises this | new test in `kettle-mapper/src/test/kotlin/dev/kettle/mapper/` (exact name TBD) | ❌ new test added by this task | ⬜ |
-| 88-02-T2 | TBD | 2 | VALCLASS-12 (`flatMap` fix, GREEN) | unit+runtime: `directBridgeParamIndices`-equivalent coverage extended to `extensionReceiver`; `DirectBoxBridgeRuntimeBacking.emitBody` extended to unbox-impl the receiver slot when bridged | same command as T1, now green | ✅ after T1 | ⬜ |
-| 88-02-T3 | TBD | 2 | VALCLASS-12 (`flatMap`, real-jar re-measurement) | acceptance: real `arrow-core-jvm:2.2.3`'s `ResultKt.flatMap` re-measured no longer in the skip list, real Scala 3 consumer call executes correctly | `./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.ArrowConsumerProofTest"` | ❌ new test method added by this task | ⬜ |
-| 88-02-T4 | TBD | 2 | VALCLASS-12 (`bind`/`toResult`, Open Questions 1-2) | measurement + decision: fresh real-jar re-measurement of `toResult`/`RaiseContextualKt.bind` against the `flatMap` fix; either extend the same fix, scope a second fix, or explicitly defer with a recorded reason | `./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.ArrowConsumerProofTest"` | ❌ outcome TBD during planning/execution | ⬜ |
-| 88-03-T1 | TBD | 3 | RAISE-01 + VALCLASS-12 (docs + phase gate) | `docs/FEATURE_PARITY.md`'s "Raise DSL surface... unaddressed" row corrected (dead-gate framing removed); the `kotlin.Result` direct-position row split into "already working" (`result`) vs "genuinely open"/"fixed" (`flatMap`, and `bind`/`toResult` per 88-02-T4's outcome); optional SAM-conversion ergonomics note; single-leg closing gate | `./gradlew build --continue` | ✅ | ⬜ |
+| 88-01-T1 | 88-01 | 1 | RAISE-01 (SC1/SC2, zero engine change) | acceptance: new permanent `ArrowConsumerProofTest` methods for `either`/`ensure`/`raise` (SC1) and `recover` (SC2), unqualified package-call form, un-annotated lambda literal, real JVM | `./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.ArrowConsumerProofTest"` | ✅ | ✅ |
+| 88-01-T2 | 88-01 | 1 | RAISE-01 (SC3, dead-gate regression pin) + VALCLASS-12 (already-working half) | regression: explicit assertion that zero `CONTEXT_RECEIVER_OR_RAISE` diagnostics appear for the real Arrow derivation; new `result`/`context.result` boxed-`kotlin.Result` proof; skip-marker guard split into shadowed-duplicate (2) vs still-open (6) | `./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.ArrowConsumerProofTest"` | ✅ | ✅ |
+| 88-02-T1 | 88-02 | 2 | VALCLASS-12 (receiver-aware bridge, RED) | unit: `ValueClassMappingTest`/`DirectBoxBridgeRuntimeBackingSpecTest` cases pinning the receiver-dropped bridge gap | `./gradlew :kettle-mapper:test :kettle-tasty-emitter:test` | ✅ | ✅ |
+| 88-02-T2 | 88-02 | 2 | VALCLASS-12 (receiver-aware bridge, GREEN) | unit+runtime: `Scala3DefDef.directBridgeReceiver` + full context+receiver+params+trailing-parameter `buildDirectBoxBridge`; shadowed-ordinary-forwarder suppression keyed on an actual bridge build | same command as T1, now green | ✅ | ✅ |
+| 88-02-T3 | 88-02 | 2 | VALCLASS-12 (real kotlinc fixture, end-to-end) | acceptance: `flatMapR`/`describe`/`asResult`/`tagged`/`Peeker.peek` fixture derives with zero skips and executes correctly from a real Scala call on a real JVM | `./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.ResultValueClassRuntimeRoundTripTest"` | ✅ | ✅ |
+| 88-03-T1 | 88-03 | 3 | VALCLASS-12 (real-jar re-measurement) | acceptance: fresh, cache-cleared re-measurement of the real `arrow-core-jvm:2.2.3` skip list — `0` entries, all 8 pre-fix markers gone; skip guard rewritten to one skip-free assertion | `rm -rf ~/.kettle/consumer-cache && ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.ArrowConsumerProofTest"` | ✅ | ✅ |
+| 88-03-T2 | 88-03 | 3 | VALCLASS-12 (real Scala calls) | acceptance: `toResult` (both overloads), context `bind`, and `ResultRaise` class-member `bind` all execute on a real JVM; `flatMap` structural-only proof + disclosed residual (Scala 3 cross-file toplevel collision) | `./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.ArrowConsumerProofTest"` | ✅ | ✅ |
+| 88-04-T1 | 88-04 | 3 | RAISE-01 + VALCLASS-12 (docs correction) | `docs/FEATURE_PARITY.md`/`docs/SUPPORT.md` corrected to the measured Raise DSL / `kotlin.Result`-receiver boundary; `docs/USAGE.md` Scala call-site guidance section added | `grep` checks against `git show HEAD:docs/*` (see 88-04-PLAN.md Task 1 `<verify>`) | ✅ | ✅ |
+| 88-04-T2 | 88-04 | 3 | RAISE-01 + VALCLASS-12 (closing gate + ticks) | single-leg closing gate, `88-GATE-EVIDENCE.md`, RAISE-01/VALCLASS-12 ticked per the pre-declared decision rule | `./gradlew build --continue` | ✅ | ✅ |
 
-*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky — filled in by the planner/executor as tasks land. Plan/wave numbers are TBD pending the planner's own split.*
+*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky.*
 
 ---
 
 ## Wave 0 Requirements
 
-- [ ] `ArrowConsumerProofTest.kt` — new permanent test methods for SC1 (`either`/`ensure`), SC2 (`recover`), and VALCLASS-12's already-working half (`RaiseKt.result`/`RaiseContextualKt.result`), all using the UNQUALIFIED package-call form (never a bare `XxxKt` class import — that silently resolves to the real, un-derived class) and an un-annotated lambda literal (explicit param types break Scala 3's SAM conversion against Kotlin's doubly-wildcarded generic signature). `kettleRuntimeJar` must be added to `extraRuntimeJars` for each, mirroring the existing context-parameter `raise` test.
-- [ ] An explicit assertion (not a `println`) that zero `CONTEXT_RECEIVER_OR_RAISE`/"unrepresentable context/Raise" diagnostics appear anywhere in `mapperUnsupported`/`frontEndDiagnostics` for the real Arrow derivation (SC3).
-- [ ] `UNRELATED_RAISE_DSL_SKIP_MARKERS` (or equivalent) split: `RaiseKt.result`/`RaiseContextualKt.result`'s two markers move to an already-expected-skip category (mirroring `ordinaryResultOk`'s `assertOnlyExpectedSkips` pattern); `flatMap`/`toResult`/`bind`'s markers stay genuinely open until their own fix lands.
-- [ ] A new mapper-level unit test pinning the receiver-position `kotlin.Result`-erasure gap (`flatMap`'s shape) — no existing test in `kettle-mapper/src/test` exercises this.
-- [ ] The mapper fix: extend `directBridgeParamIndices`-equivalent coverage to `extensionReceiver`, plus the matching `DirectBoxBridgeRuntimeBacking.emitBody` change to unbox-impl the receiver slot when bridged.
-- [ ] A dedicated, fresh real-jar measurement of `toResult` and `RaiseContextualKt.bind` AFTER the receiver fix is prototyped — do not assume either is resolved without re-measuring (Open Questions 1-2).
-- [ ] `docs/FEATURE_PARITY.md`'s Raise-DSL and `kotlin.Result` direct-position rows corrected/split.
-- No new test framework/config needed — every harness this phase needs (`ArrowConsumerProofTest`, mapper-level unit tests) already exists.
+- [x] `ArrowConsumerProofTest.kt` — new permanent test methods for SC1 (`either`/`ensure`), SC2 (`recover`), and VALCLASS-12's already-working half (`RaiseKt.result`/`RaiseContextualKt.result`), all using the UNQUALIFIED package-call form (never a bare `XxxKt` class import — that silently resolves to the real, un-derived class) and an un-annotated lambda literal (explicit param types break Scala 3's SAM conversion against Kotlin's doubly-wildcarded generic signature). `kettleRuntimeJar` added to `extraRuntimeJars` for each, mirroring the existing context-parameter `raise` test. (88-01)
+- [x] An explicit assertion (not a `println`) that zero `CONTEXT_RECEIVER_OR_RAISE`/"unrepresentable context/Raise" diagnostics appear anywhere in `mapperUnsupported`/`frontEndDiagnostics` for the real Arrow derivation (SC3). (88-01)
+- [x] Skip-marker split: `RaiseKt.result`/`RaiseContextualKt.result`'s two markers moved to `SHADOWED_RESULT_FORWARDER_SKIP_MARKERS` (already-expected-skip category, mirroring `ordinaryResultOk`'s pattern); `flatMap`/`toResult`/`bind`'s six markers moved to `OPEN_RESULT_RECEIVER_SKIP_MARKERS` (88-01), later deleted entirely once the real jar measured skip-free (88-03).
+- [x] A new mapper/emitter-level unit test pinning the receiver-position `kotlin.Result`-erasure gap: `ValueClassMappingTest` (5 cases) + `DirectBoxBridgeRuntimeBackingSpecTest` (9 cases). (88-02)
+- [x] The mapper fix: `Scala3DefDef.directBridgeReceiver` extends receiver-aware marking; `RuntimeBackingSpec.buildDirectBoxBridge` rebuilt over the full context+receiver+params+trailing parameter list; shadowed-ordinary-forwarder suppression keyed on an actual bridge build. (88-02)
+- [x] A dedicated, fresh real-jar measurement of `toResult` and `RaiseContextualKt.bind` AFTER the receiver fix landed: `0` skips measured (all 8 pre-fix markers gone), both `toResult` overloads and both `bind` forms (context-parameter and class-member) execute on a real JVM. `flatMap` is off the skip list too but blocked from a real Scala CALL by an unrelated Scala 3 cross-file toplevel-name collision — disclosed, not fixed (88-03).
+- [x] `docs/FEATURE_PARITY.md`/`docs/SUPPORT.md`'s Raise-DSL and `kotlin.Result` direct-position rows corrected to the measured boundary; `docs/USAGE.md` Scala call-site guidance section added. (88-04)
+- No new test framework/config needed — every harness this phase needed (`ArrowConsumerProofTest`, mapper-level unit tests) already existed.
 
 ---
 
@@ -93,6 +94,45 @@ created: 2026-10-17
 
 ---
 
+## Scope Decision
+
+Measured or decided during execution but deliberately left out of this phase's own fix, carried forward as
+a disclosed Known gap rather than fixed here:
+
+- **The dead `CONTEXT_RECEIVER_OR_RAISE`/`isOutOfScope` gate.** Confirmed unreachable from both real front
+  ends on every real derivation path; not edited. A regression pin (88-01) asserts it stays unreachable.
+- **The `Nothing`-typed class/interface-member gap (`Raise.raise`).** Measured in Phase 86, unchanged here —
+  implementing or calling Arrow's own `Raise.raise` interface member directly still has no forwarder. The
+  package-facade `raise`/`ensure`/`recover` helpers this phase proves are a different, already-working call
+  site.
+- **A suspend function with a `Result` receiver.** Unmeasured; 88-02's suspend forwarders keep their
+  existing param-only bridging, no measured shape needs more.
+- **A `$default` sibling of a Result-receiver function.** Unmeasured; recorded as a residual in 88-02.
+- **A bounded type parameter in a bridged function.** The bridge still computes descriptors without
+  `typeParamBounds`, pre-existing and unchanged by this phase.
+- **`vararg` combined with a direct `Result` position.** Unmeasured; recorded as a residual in 88-02.
+- **`ResultKt.flatMap`'s Scala 3 cross-file toplevel-name collision (88-03's own finding).** `flatMap` is
+  genuinely runtime-backed (not skipped) but not independently callable from Scala, because Arrow's
+  `Either.kt` and `Result.kt` each declare their own top-level `flatMap` in Kotlin package `arrow.core`,
+  and Dotty refuses to merge the two separately-pickled `$package` facades that result. A Scala 3/Dotty
+  cross-file package-merge limitation exposed by 88-02's fix, not a Kettle runtime-backing defect; fixing it
+  would need a change to Kettle's own per-file facade-naming/merging strategy, out of scope here. Not named
+  in VALCLASS-12's own wording, so it does not block the FULL tick.
+- **The Scala call-site rules** (un-annotated lambda literal for a declaration-site-variant `Function1`
+  parameter; explicit type arguments for an overloaded builder family; call the derived package member, not
+  a bare `XxxKt` class). Consumer-facing guidance, not an engine defect — documented in `docs/USAGE.md`
+  rather than fixed in the mapper/emitter.
+- **The four duplicate-copy-probe candidates from 88-02** (`buildDefaultForwarder`, `buildOperatorAlias`,
+  `buildValueClassMemberBridge`, `buildCtorDefaultForwarder` also build a descriptor from `def.params` alone,
+  dropping `contextParams`/`trailingUsingParam` the same way `buildDirectBoxBridge` did before the fix) —
+  explicitly out of this phase's scope guard, recorded as residuals, not exercised by any real-library case
+  measured so far.
+- **The shadowed-forwarder suppression** (88-02's decision to suppress the always-failing ordinary
+  duplicate forwarder only when a bridge for that exact def actually builds) is a planning decision made so
+  the skip list stops reporting already-working members as skipped, not a correctness fix to a defect.
+
+---
+
 ## Manual-Only Verifications
 
 *None — all phase behaviors have automated verification via mapper-level unit tests and the real derive→compile→JVM-invoke harness against the real Arrow jar.*
@@ -101,11 +141,12 @@ created: 2026-10-17
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 60s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 60s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** closed — `PHASE88-GATE: PASS (disclosed)`, RAISE-01 and VALCLASS-12 both ticked Complete in
+`.planning/REQUIREMENTS.md` (see `88-GATE-EVIDENCE.md`).

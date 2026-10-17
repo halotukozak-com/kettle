@@ -5,7 +5,26 @@ milestone_name: v2.5 Fidelity Gap Closure -- rescoped 2026-10-13. 8 real require
   (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Down from an
   original 16/12 after direct code verification found most of the memory-derived scope was stale
   duplicates of already-shipped v2.0 work -- see REQUIREMENTS.md's Scope Note.
-status: "PHASE 88 PLAN 03 COMPLETE 2026-10-17 -- Real Arrow Skip List Re-Measurement and Result-Receiver
+status: "PHASE 88 COMPLETE 2026-10-18 -- Raise DSL & kotlin.Result Direct-Position Reach, plan 4 of 4
+  (closing plan). This is the LAST phase of the v2.5 Fidelity Gap Closure milestone: v2.5 now 6/6 phases,
+  8/8 requirements. RAISE-01 and VALCLASS-12 both ticked Complete in REQUIREMENTS.md. docs/FEATURE_PARITY.md
+  and docs/SUPPORT.md corrected: the Raise DSL (either/ensure/raise/recover) moved from Deferred to
+  Supported; the stale kotlin.Result-direct-position Deferred rows replaced with the measured outcome
+  (result/toResult/bind execute on a real JVM, flatMap runtime-backed but blocked from a real Scala call by
+  an unrelated Scala 3/Dotty cross-file toplevel-name collision between Either.kt/Result.kt, disclosed as a
+  Known gap); docs/USAGE.md gained a Scala call-site guidance section (un-annotated lambda literals for
+  variance-wildcarded Function1 parameters, explicit type arguments for overloaded builders, call the
+  derived package member not a bare XxxKt class). Single-leg closing gate: BUILD FAILED in 48m 23s with the
+  same 5 pre-existing failure clusters as Phases 83-87 (kettle-runtime:compileTestScala,
+  KettleKmpGroundTruthDualTargetTest, DataObjectFixtureTest, RequestBodyFixtureTest,
+  Mill/SbtPluginArrowValidationTest), each freshly reproduced on this phase's own base commit
+  d165dbf9a3d85baab17562f49b9e133428568ff7 in a disposable worktree (PHASE88-GATE: PASS (disclosed)); zero
+  production changes beyond 88-02's own four-file fix. Wrote 88-GATE-EVIDENCE.md, finalized 88-VALIDATION.md
+  (status: closed, Scope Decision section added). ROADMAP.md Phase 88 row set to 4/4 Complete. NEXT STEP:
+  verifier, then v2.5 milestone audit/archival (tagging, moving ROADMAP/REQUIREMENTS to
+  .planning/milestones/, PROJECT.md updates -- not attempted by this plan, left to the orchestrator).
+
+  Previously: \"PHASE 88 PLAN 03 COMPLETE 2026-10-17 -- Real Arrow Skip List Re-Measurement and Result-Receiver
   Scala Calls, plan 3 of 4. Fresh, cache-cleared re-measurement of the real arrow-core-jvm:2.2.3 jar: the
   runtime-backing skip list is EMPTY (0 entries) -- all 8 pre-fix Result-receiver skip entries gone, zero
   new entries. Rewrote ArrowConsumerProofTest's skip guard: deleted the two speculative marker lists
@@ -31,7 +50,7 @@ status: "PHASE 88 PLAN 03 COMPLETE 2026-10-17 -- Real Arrow Skip List Re-Measure
   reproduced, then the worktree was discarded and the main repo confirmed untouched. RAISE-01 and
   VALCLASS-12 left Pending (88-04 closes). NEXT STEP: Plan 88-04 (docs correction, single-leg closing gate,
   RAISE-01/VALCLASS-12 ticks -- VALCLASS-12 recommended FULL with the flatMap residual disclosed as a Known
-  gap, milestone-close note).
+  gap, milestone-close note).\"
 
   Previously: "PHASE 88 PLAN 02 COMPLETE 2026-10-17 -- Result-Receiver Direct Box Bridge, plan 2 of 4. Fixed
   VALCLASS-12's genuinely open half: RuntimeBackingSpec.buildDirectBoxBridge built both bridge descriptors
