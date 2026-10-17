@@ -544,6 +544,135 @@ class ArrowConsumerProofTest {
     }
 
     /**
+     * `either`/`ensure`/`raise` are a plain `Function1`-typed callback and a real Kotlin extension on
+     * `Raise<Error>`, never a context parameter, despite that wording elsewhere. An un-annotated lambda
+     * literal is required: kotlinc's doubly-wildcarded `Function1<? super Raise<? super Error>, ? extends
+     * A>` SAM-converts a bare `raise => ...` literal but rejects an explicitly-typed one. `ensure` is called
+     * with dot syntax because it is an extension, not a `using` clause. The statement-position `raise` call
+     * goes through the same package-facade member the existing context-parameter test above already proves.
+     */
+    @Test
+    fun `Arrow's Raise DSL either with ensure and raise short-circuits from a real Scala call`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp).let { it.copy(extraRuntimeJars = it.extraRuntimeJars + listOf(kettleRuntimeJar)) }
+        val src = """
+            package kettle.consumer.arrow
+            import arrow.core.raise.ensure
+
+            object ArrowEitherConsumer {
+              def positive(n: Int): arrow.core.Either[String, Int] =
+                arrow.core.raise.either(raise => {
+                  raise.ensure(n >= 0, () => "negative: " + n)
+                  if (n == 13) arrow.core.raise.context.raise(using raise)("unlucky: " + n)
+                  n
+                })
+              def run(): String = positive(5).toString + "|" + positive(-5).toString + "|" + positive(13).toString
+            }
+        """.trimIndent()
+        val expected = "Either.Right(5)|Either.Left(negative: -5)|Either.Left(unlucky: 13)"
+        val value = try {
+            ConsumerJarOracle.assertRoundTripsAgainst(
+                mapOf("ArrowEitherConsumer.scala" to src),
+                tmp.resolve("out-either"),
+                derived,
+                "kettle.consumer.arrow.ArrowEitherConsumer",
+                "run",
+                expected,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ArrowConsumerProofTest either/ensure/raise FAILED on Scala " +
+                    "${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
+        assertEquals(
+            expected,
+            value,
+            "expected positive(5)/positive(-5)/positive(13) to produce Right/Left/Left on Scala " +
+                "${ScalaOracle.scalaVersion}",
+        )
+
+        val eitherRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-either"), "arrow/core/raise/").filter {
+            it.name == "either" || it.name == "ensure" || it.name == "raise"
+        }
+        println("[ArrowConsumerProofTest] either/ensure/raise references from the compiled consumer: $eitherRefs")
+        assertTrue(
+            listOf("either", "ensure", "raise").all { member -> eitherRefs.any { it.name == member } },
+            "expected the compiled consumer to reference either, ensure AND raise, found: $eitherRefs",
+        )
+        assertTrue(
+            eitherRefs.all { it.ownerInternalName.endsWith("\$package\$") },
+            "expected every either/ensure/raise reference to resolve to Kettle's derived package-facade " +
+                "(an owner ending in \$package\$), never the bare RaiseKt/RaiseContextualKt host class " +
+                "(a bypass through plain Java interop), found: $eitherRefs",
+        )
+    }
+
+    /**
+     * `recover`'s real overload family spans sync/suspend/curried variants; explicit type arguments are
+     * required to pick the plain two-callback shape this test calls. The raised error value reaches the
+     * recovery handler, proving the recovered branch is not merely falling back to a constant.
+     */
+    @Test
+    fun `Arrow's Raise DSL recover returns the recovered value from a real Scala call`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp).let { it.copy(extraRuntimeJars = it.extraRuntimeJars + listOf(kettleRuntimeJar)) }
+        val src = """
+            package kettle.consumer.arrow
+            import arrow.core.raise.ensure
+
+            object ArrowRecoverConsumer {
+              def run(): String = {
+                val recovered: Int = arrow.core.raise.recover[String, Int](
+                  raise => { raise.ensure(false, () => "boom"); 1 },
+                  e => e.length,
+                )
+                val untouched: Int = arrow.core.raise.recover[String, Int](
+                  raise => { raise.ensure(true, () => "boom"); 7 },
+                  e => -1,
+                )
+                recovered.toString + "|" + untouched.toString
+              }
+            }
+        """.trimIndent()
+        val expected = "4|7"
+        val value = try {
+            ConsumerJarOracle.assertRoundTripsAgainst(
+                mapOf("ArrowRecoverConsumer.scala" to src),
+                tmp.resolve("out-recover"),
+                derived,
+                "kettle.consumer.arrow.ArrowRecoverConsumer",
+                "run",
+                expected,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ArrowConsumerProofTest recover FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
+        assertEquals(
+            expected,
+            value,
+            "expected the raised error's length to recover to 4 and the untouched block to return 7 on " +
+                "Scala ${ScalaOracle.scalaVersion}",
+        )
+
+        val recoverRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-recover"), "arrow/core/raise/").filter {
+            it.name == "recover" || it.name == "ensure"
+        }
+        println("[ArrowConsumerProofTest] recover/ensure references from the compiled consumer: $recoverRefs")
+        assertTrue(
+            recoverRefs.isNotEmpty() && recoverRefs.all { it.ownerInternalName.endsWith("\$package\$") },
+            "expected every recover/ensure reference to resolve to Kettle's derived package-facade (an " +
+                "owner ending in \$package\$), never the bare RaiseKt host class, found: $recoverRefs",
+        )
+    }
+
+    /**
      * `Either<String, Int>` via the derived glue's `parsePositive` -- both branches, exhaustive match, no
      * catch-all. The consumer program calls NO `EitherKt.flatMap`/`getOrElse`/`recover`-family member.
      */
