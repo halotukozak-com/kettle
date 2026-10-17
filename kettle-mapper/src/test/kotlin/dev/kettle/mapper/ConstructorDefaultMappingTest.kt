@@ -18,6 +18,9 @@ import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
 private val INT_REF = KTypeRef("kotlin", "Int")
+private val BOOLEAN_REF = KTypeRef("kotlin", "Boolean")
+private val DOUBLE_REF = KTypeRef("kotlin", "Double")
+private val LONG_REF = KTypeRef("kotlin", "Long")
 
 /**
  * Mapper-level coverage only: hand-built [KModule] fixtures run straight through [KotlinToScala3Mapper],
@@ -106,6 +109,59 @@ class ConstructorDefaultMappingTest {
         assertEquals(1, overloads.size, "expected exactly one <init> overload, got: $overloads")
         assertEquals(listOf("a", "c"), overloads.single().params.map { it.name })
         assertEquals(2, overloads.single().defaultForward?.mask)
+    }
+
+    @Test
+    fun `two non-trailing defaulted constructor parameters produce every non-empty subset`() {
+        // b: Boolean, c: String, d: Double, e: Long -- four genuinely different JVM types, so no two
+        // overloads can collide on erasure.
+        val decl = KClassDecl(
+            PKG,
+            "Multi",
+            KDeclKind.CLASS,
+            primaryConstructorParams = listOf(
+                KValueParam("a", INT_REF),
+                KValueParam("b", BOOLEAN_REF, hasDefault = true),
+                KValueParam("c", KTypeRef("kotlin", "String")),
+                KValueParam("d", DOUBLE_REF, hasDefault = true),
+                KValueParam("e", LONG_REF),
+            ),
+        )
+        val result = mapModule(decl)
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.ctorOverloads()
+        assertEquals(
+            listOf(listOf("a", "c", "d", "e"), listOf("a", "b", "c", "e"), listOf("a", "c", "e")),
+            overloads.map { it.params.map { p -> p.name } },
+        )
+        assertEquals(listOf(2, 8, 10), overloads.map { it.defaultForward?.mask })
+        val dropBoth = overloads.single { it.params.map { p -> p.name } == listOf("a", "c", "e") }
+        assertEquals(listOf("b", "d"), dropBoth.defaultForward?.droppedParams?.map { it.name })
+    }
+
+    @Test
+    fun `a non-trailing constructor default combines with a trailing-suffix drop`() {
+        // b: Boolean is distinct from a: Int, c: String, and d: Double, so every drop combination erases
+        // distinctly.
+        val decl = KClassDecl(
+            PKG,
+            "Tail",
+            KDeclKind.CLASS,
+            primaryConstructorParams = listOf(
+                KValueParam("a", INT_REF),
+                KValueParam("b", BOOLEAN_REF, hasDefault = true),
+                KValueParam("c", KTypeRef("kotlin", "String")),
+                KValueParam("d", DOUBLE_REF, hasDefault = true),
+            ),
+        )
+        val result = mapModule(decl)
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.ctorOverloads()
+        assertEquals(
+            listOf(listOf("a", "b", "c"), listOf("a", "c", "d"), listOf("a", "c")),
+            overloads.map { it.params.map { p -> p.name } },
+        )
+        assertEquals(listOf(8, 2, 10), overloads.map { it.defaultForward?.mask })
     }
 
     @Test
