@@ -572,7 +572,7 @@ extension receiver as bridged.)*
 
 Plans:
 - [x] 88-01-PLAN.md — RAISE-01 validation, no engine change: real Scala `either`/`ensure`/`raise` (SC1) and `recover` (SC2) on a real JVM through the derived facade, SC3 zero-`CONTEXT_RECEIVER_OR_RAISE` regression pin, `result`/`context.result` proof, skip-marker split (RAISE-01, VALCLASS-12)
-- [ ] 88-02-PLAN.md — receiver-aware direct `kotlin.Result` box bridge: mapper marks a `Result` extension receiver, the bridge descriptors include context params and receiver, the always-failing duplicate ordinary-forwarder skip is suppressed; RED-first unit cases and a real kotlinc fixture proven on a real JVM (VALCLASS-12)
+- [x] 88-02-PLAN.md — receiver-aware direct `kotlin.Result` box bridge: mapper marks a `Result` extension receiver, the bridge descriptors include context params and receiver, the always-failing duplicate ordinary-forwarder skip is suppressed; RED-first unit cases and a real kotlinc fixture proven on a real JVM (VALCLASS-12)
 - [ ] 88-03-PLAN.md — re-measure the real Arrow skip list after the fix; real Scala `flatMap`/`toResult`/`bind` calls on a real JVM; record any residual with its cause (VALCLASS-12)
 - [ ] 88-04-PLAN.md — docs correction (stale `Raise` DSL and `kotlin.Result` rows, Scala call-site guidance), single-leg closing gate, RAISE-01/VALCLASS-12 ticks, milestone-close note (RAISE-01, VALCLASS-12)
 
@@ -594,6 +594,6 @@ phase's own research should re-measure and, if still broken, scope a fix for it 
 | 85. Bounded Vararg Element Erasure | 2/2 | Complete | 2026-10-16 |
 | 86. Nothing-to-Void Erasure | 2/2 | Complete | 2026-10-17 |
 | 87. Default-Argument Arbitrary-Subset Omission | 3/3 | Complete | 2026-10-17 |
-| 88. Raise DSL & kotlin.Result Direct-Position Reach | 1/4 | In progress | - |
+| 88. Raise DSL & kotlin.Result Direct-Position Reach | 2/4 | In progress | - |
 
 </details>
