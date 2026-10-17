@@ -1,5 +1,22 @@
 # Phase 88: Raise DSL & kotlin.Result Direct-Position Reach - Research
 
+> **Planner refinement, 2026-10-17 (source read plus skip-text arithmetic, not yet measured; the 88-0N PLAN
+> objectives, not this file, are what executors follow).** `RuntimeBackingSpec.buildDirectBoxBridge` builds
+> both bridge descriptors from `def.params` alone. It never includes `def.contextParams`, `def.receiverParam`
+> or `def.trailingUsingParam`, even though `DirectBoxBridgeRuntimeBacking.emitBody`'s comment says the receiver
+> is "already covered by def.params". This explains two skip entries exactly: `ResultKt.flatMap(Function1)Object`
+> and the zero-argument `RaiseKt.toResult()Object` are the receiver-dropped bridges of
+> `Result<A>.flatMap(transform)` and `EagerEffect<Throwable, A>.toResult()`. It also predicts a silent miswire:
+> the 2-argument `EagerEffect.toResult(recover)` bridge drops its receiver to `(Function1)Object`, which is
+> the real host of the 1-argument overload, so it is "backed" against the wrong method. So Open Question 2 is
+> most likely the same root cause, not a third bug. `emitBody` already unboxes any descriptor index in
+> `paramBridgedIndices`, so the fix belongs in `buildDirectBoxBridge` plus a new mapper receiver marker, not in
+> `emitBody`. The remaining `flatMap`/`result`/`toResult`/`bind` entries carrying `Lkotlin/Result;` on the host
+> side are the always-failing duplicate ordinary-`Forwarder` attempts that every bridged def also gets. 88-02
+> suppresses them when a bridge is built, so VALCLASS-12's "removed from the skip list" holds literally.
+> `ResultRaise.bind` is a final class member extension with the same receiver shape, so it is reached through
+> the class-member bridge path. 88-03 measures it.
+
 **Researched:** 2026-10-17
 **Domain:** Arrow's `Raise` DSL ergonomics and `kotlin.Result` direct-position reach against real published
 Arrow -- `kettle-mapper`'s `KotlinToScala3Mapper.kt` (`isOutOfScope`/`CONTEXT_RECEIVER_OR_RAISE` gate,

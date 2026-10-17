@@ -540,9 +540,12 @@ Plans:
 usable end-to-end from a real Scala 3 caller against real published Arrow, and its `kotlin.Result`-direct-
 position call sites (already representable at the mapper level since v2.0 Phase 62.2) are re-diagnosed off
 the derivation skip list.
-**Depends on**: Nothing (independent of every other v2.5 phase; touches `KotlinToScala3Mapper.kt`'s
-`CONTEXT_RECEIVER_OR_RAISE`/`isOutOfScope` parameter-kind gate — research confirms or splits whether
-`VALCLASS-12`'s skip shares this same root cause)
+**Depends on**: Nothing (independent of every other v2.5 phase). *(Corrected 2026-10-17 from 88-RESEARCH.md
+plus a planner source read: the `CONTEXT_RECEIVER_OR_RAISE`/`isOutOfScope` gate is unreachable from both real
+front ends, so this phase does not touch it. VALCLASS-12's real cause is distinct: the direct-position
+`kotlin.Result` box bridge (`RuntimeBackingSpec.buildDirectBoxBridge`) drops a function's context parameters
+and extension receiver from its descriptors, and `KotlinToScala3Mapper.kt` never marks a `kotlin.Result`
+extension receiver as bridged.)*
 **Requirements**: RAISE-01, VALCLASS-12
 **Success Criteria** (what must be TRUE):
   1. A real Scala 3 consumer writes a `Raise`-DSL-based function (using `raise`/`ensure`) against real
@@ -553,10 +556,25 @@ the derivation skip list.
   3. The `CONTEXT_RECEIVER_OR_RAISE` refusal in `KotlinToScala3Mapper.kt` no longer fires for the
      `Raise`-shaped parameter kind(s) this phase targets, confirmed by a regression fixture plus the
      real-Arrow re-measurement.
+     *Premise correction (2026-10-17, 88-RESEARCH.md, measured): this refusal already never fires on any real
+     derivation path (`skippedParameterKinds` is populated for no kind by either front end; zero hits in the
+     real `arrow-core-jvm:2.2.3` derivation). SC3 is satisfied by a regression pin asserting zero such
+     diagnostics, not by an engine change.*
   4. Arrow's `Raise`-DSL `kotlin.Result`-direct-position call sites (`RaiseKt.result`/`toResult`)
      specifically are re-measured against real published Arrow and confirmed no longer in the derivation
      skip list, with the root cause recorded (same mechanism as SC3, or a distinct one).
-**Plans**: TBD
+     *Root-cause note (2026-10-17, research + planner source read, confirmed by 88-02/88-03 measurement):
+     a distinct mechanism from SC3. `result` already works through its direct box bridge; its skip entry is
+     the always-failing duplicate ordinary-forwarder attempt. `toResult`/`ResultKt.flatMap` fail because the
+     bridge drops the extension receiver from its descriptors; `RaiseContextualKt.bind` fails because a
+     `kotlin.Result` receiver is never marked as bridged.*
+**Plans**: 4 plans
+
+Plans:
+- [ ] 88-01-PLAN.md — RAISE-01 validation, no engine change: real Scala `either`/`ensure`/`raise` (SC1) and `recover` (SC2) on a real JVM through the derived facade, SC3 zero-`CONTEXT_RECEIVER_OR_RAISE` regression pin, `result`/`context.result` proof, skip-marker split (RAISE-01, VALCLASS-12)
+- [ ] 88-02-PLAN.md — receiver-aware direct `kotlin.Result` box bridge: mapper marks a `Result` extension receiver, the bridge descriptors include context params and receiver, the always-failing duplicate ordinary-forwarder skip is suppressed; RED-first unit cases and a real kotlinc fixture proven on a real JVM (VALCLASS-12)
+- [ ] 88-03-PLAN.md — re-measure the real Arrow skip list after the fix; real Scala `flatMap`/`toResult`/`bind` calls on a real JVM; record any residual with its cause (VALCLASS-12)
+- [ ] 88-04-PLAN.md — docs correction (stale `Raise` DSL and `kotlin.Result` rows, Scala call-site guidance), single-leg closing gate, RAISE-01/VALCLASS-12 ticks, milestone-close note (RAISE-01, VALCLASS-12)
 
 **Note from Phase 86:** the package-facade `Nothing`-to-`Void` erasure fix does not reach a Kotlin
 class/interface member. A Scala type implementing Arrow's own `Raise<Error>` interface and overriding its
@@ -576,6 +594,6 @@ phase's own research should re-measure and, if still broken, scope a fix for it 
 | 85. Bounded Vararg Element Erasure | 2/2 | Complete | 2026-10-16 |
 | 86. Nothing-to-Void Erasure | 2/2 | Complete | 2026-10-17 |
 | 87. Default-Argument Arbitrary-Subset Omission | 3/3 | Complete | 2026-10-17 |
-| 88. Raise DSL & kotlin.Result Direct-Position Reach | 0/TBD | Not started | - |
+| 88. Raise DSL & kotlin.Result Direct-Position Reach | 0/4 | Planned | - |
 
 </details>
