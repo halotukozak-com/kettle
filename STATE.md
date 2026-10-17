@@ -5,7 +5,25 @@ milestone_name: v2.5 Fidelity Gap Closure -- rescoped 2026-10-13. 8 real require
   (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Down from an
   original 16/12 after direct code verification found most of the memory-derived scope was stale
   duplicates of already-shipped v2.0 work -- see REQUIREMENTS.md's Scope Note.
-status: "PHASE 86 COMPLETE 2026-10-17 -- Nothing-to-Void Erasure, both plans (86-01/86-02) closed.
+status: "PHASE 87 PLAN 01 COMPLETE 2026-10-17 -- Default-Argument Arbitrary-Subset Omission, plan 1 of 3.
+  Generalized KotlinToScala3Mapper's two default-argument overload-enumeration loops (function/method
+  `forwarders`, primary-constructor `ctorOverloads`) from 'trailing suffixes + one non-trailing index' to
+  'trailing suffixes + every non-empty subset of the non-trailing defaults, optionally combined with a
+  trailing-suffix drop,' under a shared `MAX_DEFAULT_SUBSET_CANDIDATES = 64` budget with a silent
+  same-shape fallback over budget. Added a shared, pure `defaultOverloadDroppedIndexSets` helper reused by
+  both sites; generalized the `directBridgeParamIndices` reindex to an arbitrary dropped-index set
+  (measured against a `kotlin.Result`-direct-position parameter); corrected the two now-false 'needs real
+  Scala default-getters ... deferred v2+' KDoc/comment blocks. Mapper-level only -- zero
+  `kettle-tasty-emitter`/`kettle-model`/`CaseClassSynthesis` changes, confirmed by diff-stat scope checks.
+  Two pre-existing same-typed collision tripwire tests (`clash`/`Clash`, D=1 non-trailing + K=1 trailing)
+  needed their expected overload list updated from 2 to 3 survivors -- a genuinely correct new
+  non-colliding sibling (dropping the non-trailing AND trailing default together), not a regression;
+  disclosed in 87-01-SUMMARY.md as a measured stale-pin fix. `./gradlew :kettle-mapper:test --rerun`:
+  BUILD SUCCESSFUL, zero failures. `DEFARG-06` left Pending (interim plan, not the closing plan). NEXT
+  STEP: plan 87-02 (real kotlinc -> Kettle -> scalac -> JVM proof, SC2 regression sweep, Arrow
+  MemoizedDeepRecursiveFunction regression check).
+
+  Previously: "PHASE 86 COMPLETE 2026-10-17 -- Nothing-to-Void Erasure, both plans (86-01/86-02) closed.
   ERASURE-02 ticked Complete. Plan 86-02 re-measured the real arrow-core-jvm:2.2.3 jar's derivation skip
   list before/after 86-01's fix (five main files temporarily reverted to the Task-2 fix commit's parent,
   cache cleared, re-derived, restored): the pre-fix list carried 10 entries, exactly 2 naming
