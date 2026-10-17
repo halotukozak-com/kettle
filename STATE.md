@@ -5,7 +5,26 @@ milestone_name: v2.5 Fidelity Gap Closure -- rescoped 2026-10-13. 8 real require
   (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Down from an
   original 16/12 after direct code verification found most of the memory-derived scope was stale
   duplicates of already-shipped v2.0 work -- see REQUIREMENTS.md's Scope Note.
-status: "PHASE 87 PLAN 02 COMPLETE 2026-10-17 -- Default-Argument Arbitrary-Subset Omission, plan 2 of 3.
+status: "PHASE 87 COMPLETE 2026-10-17 -- Default-Argument Arbitrary-Subset Omission, all 3 plans closed.
+  DEFARG-06 ticked Complete in REQUIREMENTS.md. Plan 87-03 narrowed docs/FEATURE_PARITY.md and
+  docs/SUPPORT.md to the measured shipped mechanism (any non-empty subset of a function's, method's, or
+  primary constructor's non-trailing defaults, optionally with a trailing suffix, forwards through
+  kotlinc's real $default bounce or its marker+mask constructor), keeping copy()'s own trailing plus
+  single non-final drop scope visible as a separate, unchanged mechanism, and recording the four measured
+  residuals (non-suffix trailing-run subsets, the 64-candidate budget fallback, erasure-colliding
+  subsets, copy()'s own restriction -- no real-library instance of an erasure collision was found). Ran
+  the single-leg closing gate: BUILD FAILED in 59m 39s with the same 5 pre-existing failure clusters as
+  Phases 83-86 (kettle-runtime:compileTestScala, KettleKmpGroundTruthDualTargetTest, DataObjectFixtureTest,
+  RequestBodyFixtureTest, Mill/SbtPluginArrowValidationTest), each freshly reproduced on this phase's own
+  base commit 100ab3c133faf04db64060db56aeae0ddea46e8f in a disposable worktree (PHASE87-GATE: PASS
+  (disclosed)). Re-confirmed SC1 (DefaultArgumentAcceptanceTest/ConstructorDefaultAcceptanceTest multi-drop
+  cases), SC2 (zero regression incl. copy()), SC3 (Arrow's MemoizedDeepRecursiveFunction, 15/15) from the
+  gate log and fresh JUnit XML. 87-VALIDATION.md closed (status: closed) with a Scope Decision section;
+  87-RESEARCH.md got a dated correction note naming where the shipped fix departed from it. ROADMAP.md
+  Phase 87 ticked 3/3 Complete; REQUIREMENTS.md coverage footer now 6/8. NEXT STEP: Phase 88 (Raise DSL &
+  kotlin.Result Direct-Position Reach, RAISE-01/VALCLASS-12) -- research and planning not yet started.
+
+  Previously: "PHASE 87 PLAN 02 COMPLETE 2026-10-17 -- Default-Argument Arbitrary-Subset Omission, plan 2 of 3.
   Proved 87-01's generalized mapper end to end: real kotlinc -> real Kettle plugin -> real scalac
   (`-Werror`) -> real JVM execution for a function, an instance method, and a primary constructor, each
   omitting two or three non-adjacent non-trailing defaults (optionally combined with a trailing-suffix
