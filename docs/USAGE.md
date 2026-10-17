@@ -319,6 +319,37 @@ val f1: kotlin.reflect.KFunction[Int] = FunctionHandles.squareRef
 val r1 = f1.asInstanceOf[kotlin.jvm.functions.Function1[Int, Int]].invoke(7)
 ```
 
+## Calling Kotlin builder lambdas (e.g. Arrow's `Raise` DSL) from Scala
+
+Kotlin builder-style APIs that take a callback typed with declaration-site variance — Arrow's `Raise` DSL
+(`either`, `recover`, `eagerEffect`, ...) is the real-world example — need three things from a Scala 3
+caller that an ordinary method call doesn't, all proven against real published Arrow
+(`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowConsumerProofTest.kt`):
+
+1. **Pass an un-annotated lambda literal.** Kotlin's declaration-site variance makes kotlinc emit a
+   doubly-wildcarded signature for the callback parameter, e.g.
+   `Function1<? super Raise<? super Error>, ? extends A>`. Scala 3's SAM conversion accepts a bare
+   `raise => ...` literal against that signature but rejects one with an explicit parameter type.
+2. **Give explicit type arguments to an overloaded builder family.** `recover`'s real overload family spans
+   sync/suspend/curried variants; without `recover[String, Int](...)`, Scala 3's overload resolution can
+   pick the wrong candidate.
+3. **Call the derived package member, never a bare `XxxKt` class.** Kettle's derived jar keeps the real,
+   original `RaiseKt.class` alongside its own new `RaiseKt$package$.class` facade. Importing `RaiseKt` and
+   calling `RaiseKt.member(...)` resolves to the real, un-derived class through ordinary Java/Kotlin
+   interop and bypasses Kettle entirely — this matters most for a `kotlin.Result` return, which looks
+   "broken" only because the wrong, un-boxed method ran.
+
+```scala
+import arrow.core.raise.ensure
+
+val positive: Either[String, Int] =
+  arrow.core.raise.either(raise => {
+    raise.ensure(n >= 0, () => "negative: " + n)
+    n
+  })
+val recovered: Int = arrow.core.raise.recover[String, Int](raise => { raise.ensure(false, () => "boom"); 1 }, e => e.length)
+```
+
 ## Worked example
 
 [`examples/consumer-showcase`](../examples/consumer-showcase/README.md) is a real, runnable end-to-end
