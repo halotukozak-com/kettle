@@ -218,8 +218,8 @@ java.util.NoSuchElementException (Result-bridge and collision tests — the new 
 `git diff --stat 100ab3c133faf04db64060db56aeae0ddea46e8f..HEAD -- '*/src/main/*'`:
 
 ```
-.../dev/kettle/mapper/KotlinToScala3Mapper.kt | 117 +++++++++++++++------
-1 file changed, 85 insertions(+), 32 deletions(-)
+.../dev/kettle/mapper/KotlinToScala3Mapper.kt | 142 +++++++++++++++++++------
+1 file changed, 99 insertions(+), 43 deletions(-)
 ```
 
 Exactly the one file the plan names. `git diff 100ab3c1..HEAD -- kettle-mapper/src/main/kotlin/dev/kettle/mapper/CaseClassSynthesis.kt kettle-tasty-emitter/src/main/`
