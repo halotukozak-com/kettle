@@ -1042,4 +1042,101 @@ class ValueClassMappingTest {
         assertFalse(method.directBridgeReturn)
         assertTrue(method.directBridgeParamIndices.isEmpty())
     }
+
+    // directBridgeReceiver: the receiver-position sibling of directBridgeReturn/directBridgeParamIndices --
+    // kotlinc compiles a direct, non-nullable kotlin.Result extension receiver to bare Object too, never a
+    // box-impl call, so it needs the identical unbox-before-call treatment.
+
+    @Test
+    fun `a direct-position Result extension receiver flags directBridgeReceiver`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                "flatMapR",
+                resultRef(KTypeRef("kotlin", "Int")),
+                extensionReceiver = KValueParam("receiver", resultRef(KTypeRef("kotlin", "Int"))),
+                valueParameters = listOf(
+                    KValueParam(
+                        "transform",
+                        KTypeRef(
+                            "kotlin",
+                            "Function1",
+                            typeArguments = listOf(KTypeRef("kotlin", "Int"), resultRef(KTypeRef("kotlin", "Int"))),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val method = result.units.single().unit.objectDef!!.methods.single { it.name == "flatMapR" }
+        assertTrue(method.directBridgeReceiver, "flatMapR's receiver is a direct, non-nullable kotlin.Result")
+        assertTrue(method.directBridgeReturn)
+        assertTrue(method.directBridgeParamIndices.isEmpty(), "the Function1 parameter's own nested Result argument stays unmarked")
+    }
+
+    @Test
+    fun `a context parameter plus a Result receiver flags only the receiver`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                "tagged",
+                KTypeRef("kotlin", "Int"),
+                contextParameters = listOf(KValueParam("tag", KTypeRef(PKG, "Tag"))),
+                extensionReceiver = KValueParam("receiver", resultRef(KTypeRef("kotlin", "Int"))),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val method = result.units.single().unit.objectDef!!.methods.single { it.name == "tagged" }
+        assertTrue(method.directBridgeReceiver)
+        assertFalse(method.directBridgeReturn)
+        assertTrue(method.directBridgeParamIndices.isEmpty())
+    }
+
+    @Test
+    fun `a nullable Result receiver stays unmarked`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                "maybeDescribe",
+                KTypeRef("kotlin", "String"),
+                extensionReceiver = KValueParam("receiver", resultRef(KTypeRef("kotlin", "Int"), nullable = true)),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val method = result.units.single().unit.objectDef!!.methods.single { it.name == "maybeDescribe" }
+        assertFalse(method.directBridgeReceiver, "a nullable Result<Int>? receiver must not be bridged -- kotlinc already boxes it")
+    }
+
+    @Test
+    fun `an abstract member with a Result receiver stays unmarked`() {
+        val peeker = KClassDecl(
+            packageName = PKG,
+            simpleName = "Peeker",
+            kind = KDeclKind.INTERFACE,
+            functions = listOf(
+                KFunctionDecl(
+                    "peek",
+                    KTypeRef("kotlin", "String"),
+                    extensionReceiver = KValueParam("receiver", resultRef(KTypeRef("kotlin", "Int"))),
+                    isAbstract = true,
+                ),
+            ),
+        )
+        val result = mapModuleWithClass(peeker)
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val method = result.units.single().unit.classDef!!.methods.single { it.name == "peek" }
+        assertFalse(method.directBridgeReceiver, "an abstract member has no forwarder to bridge")
+    }
+
+    @Test
+    fun `a non-Result receiver stays unmarked`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                "asResult",
+                resultRef(KTypeRef("kotlin", "Int")),
+                extensionReceiver = KValueParam("receiver", KTypeRef("kotlin", "String")),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val method = result.units.single().unit.objectDef!!.methods.single { it.name == "asResult" }
+        assertFalse(method.directBridgeReceiver)
+        assertTrue(method.directBridgeReturn, "the Result RETURN position is still direct-bridged independently of the receiver")
+    }
 }
