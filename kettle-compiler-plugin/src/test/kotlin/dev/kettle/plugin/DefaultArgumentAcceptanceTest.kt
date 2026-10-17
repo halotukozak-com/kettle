@@ -21,12 +21,15 @@ import java.nio.file.Paths
  * real, executable Scala-callable overloads alongside the unchanged full-arity method -- each one loads the
  * supplied leading parameters, pushes a dummy for each dropped trailing parameter, computes kotlinc's own
  * `<name>$default` mask, and `INVOKESTATIC`s it ([DefaultArgumentGroundTruthTest] freezes that ABI).
- * Exactly one non-trailing defaulted parameter may be omitted per call, by position or by name
- * (`middleDefault(1, 3)` / `middleDefault(a = 1, c = 3)`), with `b` holding kotlinc's real default. A
- * defaulted parameter inside the trailing run is covered by the trailing-run overloads and gets no
- * single-drop sibling; an erased-signature collision is refused with a located diagnostic (see
- * [DefaultArgumentCollisionAcceptanceTest]). Arbitrary-subset omission still needs a real default-getter
- * translator, deferred to a later version. Constructors/`copy()` and abstract members are out of scope.
+ * Any non-empty subset of the non-trailing defaulted parameters may be omitted per call, by position or by
+ * name (`middleDefault(1, 3)` / `middleDefault(a = 1, c = 3)`, or several at once, optionally together with
+ * a trailing-suffix drop), with every omitted parameter holding kotlinc's real default. A defaulted
+ * parameter inside the trailing run is covered by the trailing-run overloads and gets no extra single-drop
+ * sibling of its own; an erased-signature collision is refused with a located diagnostic (see
+ * [DefaultArgumentCollisionAcceptanceTest]). Each omission shape is an ordinary synthesized overload
+ * forwarding through kotlinc's own `$default` bounce -- no real default-getter translator is needed.
+ * Constructors are covered by `ConstructorDefaultAcceptanceTest` and `copy()` by
+ * `CopyPartialApplicationAcceptanceTest`; abstract members are out of scope here.
  */
 class DefaultArgumentAcceptanceTest {
     private companion object {
@@ -76,6 +79,28 @@ class DefaultArgumentAcceptanceTest {
 
             class Tagger(val base: String) {
                 fun tagWith(prefix: String = "p", n: Int): String = prefix + base + n
+            }
+            """
+
+        // ANOTHER separate fixture, for the same reason as MIXED_FIXTURE_SOURCE: multi-parameter subset
+        // omission needs its own kept/dropped parameters with distinct JVM types on every position
+        // involved, so a permuted descriptor or a dummy landing in the wrong slot would be visible.
+        //language=kotlin
+        const val MULTI_DROP_FIXTURE_SOURCE = """
+            package kettle.sample
+
+            fun multi(a: Int, b: Boolean = true, c: String, d: Double = 2.5, e: Long): String =
+                a.toString() + "," + b.toString() + "," + c + "," + d.toString() + "," + e.toString()
+
+            fun multiTail(a: Int, b: Boolean = true, c: String, d: Double = 2.5): String =
+                a.toString() + "," + b.toString() + "," + c + "," + d.toString()
+
+            fun triple(a: Int, b: Boolean = true, c: String, d: Double = 2.5, e: Long, f: Char = 'z', g: Short): String =
+                a.toString() + "," + b.toString() + "," + c + "," + d.toString() + "," + e.toString() + "," + f.toString() + "," + g.toString()
+
+            class Formatter(val base: String) {
+                fun fmt(x: Int, sep: Char = '/', y: String, pad: Long = 7L, z: Double): String =
+                    base + x.toString() + sep.toString() + y + pad.toString() + z.toString()
             }
             """
     }
@@ -487,5 +512,189 @@ class DefaultArgumentAcceptanceTest {
             MIXED_FIXTURE_SOURCE,
         )
         assertEquals("X:6", result, "expected labelled(\"X\", x => x*3) = \"X\" + \":\" + (2*3) = \"X:6\"; got: $result")
+    }
+
+    @Test
+    fun `two non-adjacent non-trailing defaults can be omitted together by name`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "MultiDropNamed",
+            //language=Scala
+            """
+            package kettle.consumer.defaults
+
+            object MultiDropNamed:
+              def run: String = kettle.sample.multi(a = 1, c = "x", e = 9L)
+            """.trimIndent(),
+            MULTI_DROP_FIXTURE_SOURCE,
+        )
+        assertEquals(
+            "1,true,x,2.5,9",
+            result,
+            "expected multi(a = 1, c = \"x\", e = 9L) = a(1) + real default b(true) + c(x) + real default " +
+                "d(2.5) + e(9); got: $result",
+        )
+    }
+
+    @Test
+    fun `two non-adjacent non-trailing defaults can be omitted together positionally`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "MultiDropPositional",
+            //language=Scala
+            """
+            package kettle.consumer.defaults
+
+            object MultiDropPositional:
+              def run: String = kettle.sample.multi(1, "x", 9L)
+            """.trimIndent(),
+            MULTI_DROP_FIXTURE_SOURCE,
+        )
+        assertEquals(
+            "1,true,x,2.5,9",
+            result,
+            "expected multi(1, \"x\", 9L) = a(1) + real default b(true) + c(x) + real default d(2.5) + " +
+                "e(9); got: $result",
+        )
+    }
+
+    @Test
+    fun `a non-trailing and a trailing default can be omitted in the same call`(
+        @TempDir tmp: Path,
+    ) {
+        val named = run(
+            tmp,
+            "MultiTailNamed",
+            //language=Scala
+            """
+            package kettle.consumer.defaults
+
+            object MultiTailNamed:
+              def run: String = kettle.sample.multiTail(a = 1, c = "x")
+            """.trimIndent(),
+            MULTI_DROP_FIXTURE_SOURCE,
+        )
+        assertEquals(
+            "1,true,x,2.5",
+            named,
+            "expected multiTail(a = 1, c = \"x\") = a(1) + real default b(true) + c(x) + real default " +
+                "d(2.5); got: $named",
+        )
+
+        // An already-shipped trailing-only sibling (drop only d, the trailing default) must not become
+        // ambiguous now that a non-trailing-plus-trailing combo sibling also exists.
+        val trailingOnly = run(
+            tmp,
+            "MultiTailTrailingOnly",
+            //language=Scala
+            """
+            package kettle.consumer.defaults
+
+            object MultiTailTrailingOnly:
+              def run: String = kettle.sample.multiTail(1, false, "x")
+            """.trimIndent(),
+            MULTI_DROP_FIXTURE_SOURCE,
+        )
+        assertEquals(
+            "1,false,x,2.5",
+            trailingOnly,
+            "expected multiTail(1, false, \"x\") = a(1) + explicit b(false) + c(x) + real default d(2.5); " +
+                "got: $trailingOnly",
+        )
+    }
+
+    @Test
+    fun `three non-trailing defaults can be omitted together, and any two of them`(
+        @TempDir tmp: Path,
+    ) {
+        val three = run(
+            tmp,
+            "TripleDropThree",
+            //language=Scala
+            """
+            package kettle.consumer.defaults
+
+            object TripleDropThree:
+              def run: String = kettle.sample.triple(a = 1, c = "x", e = 2L, g = 3.toShort)
+            """.trimIndent(),
+            MULTI_DROP_FIXTURE_SOURCE,
+        )
+        assertEquals(
+            "1,true,x,2.5,2,z,3",
+            three,
+            "expected triple(a = 1, c = \"x\", e = 2L, g = 3) = a(1) + real default b(true) + c(x) + real " +
+                "default d(2.5) + e(2) + real default f(z) + g(3); got: $three",
+        )
+
+        val two = run(
+            tmp,
+            "TripleDropTwo",
+            //language=Scala
+            """
+            package kettle.consumer.defaults
+
+            object TripleDropTwo:
+              def run: String = kettle.sample.triple(a = 1, b = false, c = "x", e = 2L, g = 3.toShort)
+            """.trimIndent(),
+            MULTI_DROP_FIXTURE_SOURCE,
+        )
+        assertEquals(
+            "1,false,x,2.5,2,z,3",
+            two,
+            "expected triple(a = 1, b = false, c = \"x\", e = 2L, g = 3) = a(1) + explicit b(false) + c(x) " +
+                "+ real default d(2.5) + e(2) + real default f(z) + g(3); got: $two",
+        )
+    }
+
+    @Test
+    fun `an instance method omits two non-adjacent defaults by name on a real instance`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "FormatterOmitted",
+            //language=Scala
+            """
+            package kettle.consumer.defaults
+
+            object FormatterOmitted:
+              def run: String = new kettle.sample.Formatter("B").fmt(x = 1, y = "y", z = 0.5)
+            """.trimIndent(),
+            MULTI_DROP_FIXTURE_SOURCE,
+        )
+        assertEquals(
+            "B1/y70.5",
+            result,
+            "expected fmt(x = 1, y = \"y\", z = 0.5) = base(B) + x(1) + real default sep(/) + y(y) + real " +
+                "default pad(7) + z(0.5); got: $result",
+        )
+    }
+
+    @Test
+    fun `the full-arity call on the multi-drop fixture still works`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "MultiFullArity",
+            //language=Scala
+            """
+            package kettle.consumer.defaults
+
+            object MultiFullArity:
+              def run: String = kettle.sample.multi(1, false, "x", 1.0, 2L)
+            """.trimIndent(),
+            MULTI_DROP_FIXTURE_SOURCE,
+        )
+        assertEquals(
+            "1,false,x,1.0,2",
+            result,
+            "expected multi(1, false, \"x\", 1.0, 2L) = a(1) + explicit b(false) + c(x) + explicit d(1.0) " +
+                "+ e(2); got: $result",
+        )
     }
 }
