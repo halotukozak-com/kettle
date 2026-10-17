@@ -1,5 +1,13 @@
 # Phase 87: Default-Argument Arbitrary-Subset Omission - Research
 
+**Correction (2026-10-17, 87-03):** The shipped plan departed from this research in three places: (a)
+non-trailing subsets are also combined with trailing suffixes, not enumerated as a pure power set alone;
+(b) a `MAX_DEFAULT_SUBSET_CANDIDATES = 64` candidate budget with a silent same-shape fallback replaced the
+unconditional power set this research recommended; (c) the `kotlin.Result`-direct-position bridge-index
+reindex for a multi-drop sibling is pinned by a mapper-level unit test, not by an acceptance fixture. See
+`87-01-PLAN.md`'s own objective for the reasoning behind each. The rest of this file is left as originally
+researched.
+
 **Researched:** 2026-10-16
 **Domain:** Kettle's default-argument-forwarder machinery -- overload ENUMERATION in `kettle-mapper`
 (`KotlinToScala3Mapper.kt`), bytecode-emission/verification in `kettle-tasty-emitter`

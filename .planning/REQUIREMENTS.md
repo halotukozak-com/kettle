@@ -88,9 +88,11 @@ project memory) and are not re-scoped here.
 
 ### Default-argument gaps
 
-- [ ] **DEFARG-06**: An arbitrary subset of a method or constructor's parameters can be omitted via
-  default values from a real Scala 3 caller (today only the trailing run plus a single non-trailing drop
-  are supported).
+- [x] **DEFARG-06**: Any non-empty subset of a method's or primary constructor's non-trailing
+  default-valued parameters, optionally together with a trailing suffix, can be omitted from a real Scala 3
+  caller by name or position. Each shape is a synthesized overload forwarding through kotlinc's real
+  `$default` bounce method or its marker+mask constructor. Recorded as Known gaps: `copy()` keeps trailing +
+  single drop; non-suffix trailing-run subsets; over-budget signatures; erasure-colliding subsets.
 
 ### Ergonomics, DSL, and small fidelity reach
 
@@ -131,7 +133,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | VALCLASS-13 | Phase 84 | Complete |
 | VARARG-02 | Phase 85 | Complete |
 | ERASURE-02 | Phase 86 | Complete |
-| DEFARG-06 | Phase 87 | Pending |
+| DEFARG-06 | Phase 87 | Complete |
 | RAISE-01 | Phase 88 | Pending |
 | VALCLASS-12 | Phase 88 | Pending |
 
@@ -139,11 +141,29 @@ Which phases cover which requirements. Updated during roadmap creation.
 - v1 requirements: 8 total
 - Mapped to phases: 8/8
 - Unmapped: 0 ✅ (ROADMAP.md created 2026-10-13 — Phases 83-88, 6 phases)
-- Complete: 5/8 (VALCLASS-09, VALCLASS-11, VALCLASS-13, VARARG-02, ERASURE-02)
+- Complete: 6/8 (VALCLASS-09, VALCLASS-11, VALCLASS-13, VARARG-02, ERASURE-02, DEFARG-06)
 
 ---
 *Requirements defined: 2026-10-13*
-*Last updated: 2026-10-17 — Phase 86 (Nothing-to-Void Erasure) closed: ERASURE-02 ticked Complete. A new
+*Last updated: 2026-10-17 — Phase 87 (Default-Argument Arbitrary-Subset Omission) closed: DEFARG-06 ticked
+Complete. `KotlinToScala3Mapper.kt`'s two default-argument overload-enumeration loops (function/method and
+primary-constructor) generalized from "trailing suffixes + one non-trailing index" to "trailing suffixes +
+every non-empty subset of the non-trailing defaults," under a shared `MAX_DEFAULT_SUBSET_CANDIDATES = 64`
+budget with a silent same-shape fallback; zero `kettle-tasty-emitter`/`CaseClassSynthesis`/`copy()` changes
+(both were already mask-generic). Real kotlinc -> Kettle -> scalac (`-Werror`) -> JVM execution proved a
+non-adjacent, non-trailing, multi-parameter drop for a function, an instance method, and a primary
+constructor; RED-confirmed on the mapper reverted to its pre-fix state. SC2 zero-regression sweep (incl.
+`copy()` partial application) and SC3 (Arrow's `MemoizedDeepRecursiveFunction`, single-default path) both
+green; a base-vs-HEAD real-library diagnostic delta across Arrow/http4k/fidelity suites was byte-identical
+(zero new `DEFAULT_ARGUMENT` diagnostics). `docs/FEATURE_PARITY.md`/`docs/SUPPORT.md` narrowed to the
+measured shipped mechanism, keeping `copy()`'s own trailing + single non-final drop scope visible as a
+separate, unchanged mechanism. Single-leg closing gate: `BUILD FAILED in 59m 39s` with the same 5
+pre-existing failure clusters as Phases 83-86 (`kettle-runtime:compileTestScala`,
+`KettleKmpGroundTruthDualTargetTest`, `DataObjectFixtureTest`, `RequestBodyFixtureTest`,
+`Mill/SbtPluginArrowValidationTest`), each freshly reproduced on this phase's own base commit
+`100ab3c133faf04db64060db56aeae0ddea46e8f` in a disposable worktree (`PHASE87-GATE: PASS (disclosed)`).*
+
+*Previously: 2026-10-17 — Phase 86 (Nothing-to-Void Erasure) closed: ERASURE-02 ticked Complete. A new
 kotlincHost erasure mode and emitter-only KOTLINC_HOST_ALIASES table (scala.Nothing -> java.lang.Void) feed
 the module-facade forwarder's HOST descriptor, bridged to the facade's own scalac-erased
 scala.runtime.Nothing$ descriptor with a CHECKCAST; both scalac-side REFERENCE_ALIASES tables (JvmDescriptors,
