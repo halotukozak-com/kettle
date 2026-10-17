@@ -84,9 +84,28 @@ class ConstructorDefaultAcceptanceTest {
                 fun render(): String = tag + ":" + count
             }
             """
+
+        // A SEPARATE fixture, for the same reason DefaultArgumentAcceptanceTest's own MIXED_FIXTURE_SOURCE
+        // is separate: multi-parameter constructor subset omission needs its own fixture with mixed JVM
+        // types on every kept/dropped parameter.
+        //language=kotlin
+        const val MULTI_CTOR_FIXTURE_SOURCE = """
+            package kettle.sample
+
+            class Multi(val a: Int, val b: Boolean = true, val c: String, val d: Double = 2.5, val e: Long) {
+                fun render(): String = a.toString() + "," + b.toString() + "," + c + "," + d.toString() + "," + e.toString()
+            }
+
+            class Tail(val a: Int, val b: Boolean = true, val c: String, val d: Double = 2.5) {
+                fun render(): String = a.toString() + "," + b.toString() + "," + c + "," + d.toString()
+            }
+            """
     }
 
-    private fun fixture(tmp: Path) = KettleEmittedClasspath.from(tmp, "Ctors.kt" to FIXTURE_SOURCE.trimIndent())
+    private fun fixture(
+        tmp: Path,
+        fixtureSource: String = FIXTURE_SOURCE,
+    ) = KettleEmittedClasspath.from(tmp, "Ctors.kt" to fixtureSource.trimIndent())
 
     private fun compileConsumer(
         tmp: Path,
@@ -107,8 +126,9 @@ class ConstructorDefaultAcceptanceTest {
         tmp: Path,
         name: String,
         @Language("Scala") source: String,
+        fixtureSource: String = FIXTURE_SOURCE,
     ): Any? {
-        val out = fixture(tmp)
+        val out = fixture(tmp, fixtureSource)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
             out.attribution.runtimeBacking.skipped
@@ -378,5 +398,91 @@ class ConstructorDefaultAcceptanceTest {
             """.trimIndent(),
         )
         assertEquals("sibling:x", result, "expected new Sibling(\"x\").read() = \"sibling:x\"; got: $result")
+    }
+
+    @Test
+    fun `two non-adjacent non-trailing defaulted constructor parameters can be omitted together`(
+        @TempDir tmp: Path,
+    ) {
+        val named = run(
+            tmp,
+            "CtorMultiDropNamed",
+            //language=Scala
+            """
+            package kettle.consumer.ctors
+
+            object CtorMultiDropNamed:
+              def run: String = new kettle.sample.Multi(a = 1, c = "x", e = 9L).render()
+            """.trimIndent(),
+            MULTI_CTOR_FIXTURE_SOURCE,
+        )
+        assertEquals(
+            "1,true,x,2.5,9",
+            named,
+            "expected new Multi(a = 1, c = \"x\", e = 9L).render() = a(1) + real default b(true) + c(x) + " +
+                "real default d(2.5) + e(9); got: $named",
+        )
+
+        val positional = run(
+            tmp,
+            "CtorMultiDropPositional",
+            //language=Scala
+            """
+            package kettle.consumer.ctors
+
+            object CtorMultiDropPositional:
+              def run: String = new kettle.sample.Multi(1, "x", 9L).render()
+            """.trimIndent(),
+            MULTI_CTOR_FIXTURE_SOURCE,
+        )
+        assertEquals(
+            "1,true,x,2.5,9",
+            positional,
+            "expected new Multi(1, \"x\", 9L).render() = a(1) + real default b(true) + c(x) + real " +
+                "default d(2.5) + e(9); got: $positional",
+        )
+    }
+
+    @Test
+    fun `a non-trailing and a trailing defaulted constructor parameter can be omitted together`(
+        @TempDir tmp: Path,
+    ) {
+        val combo = run(
+            tmp,
+            "CtorTailDropNamed",
+            //language=Scala
+            """
+            package kettle.consumer.ctors
+
+            object CtorTailDropNamed:
+              def run: String = new kettle.sample.Tail(a = 1, c = "x").render()
+            """.trimIndent(),
+            MULTI_CTOR_FIXTURE_SOURCE,
+        )
+        assertEquals(
+            "1,true,x,2.5",
+            combo,
+            "expected new Tail(a = 1, c = \"x\").render() = a(1) + real default b(true) + c(x) + real " +
+                "default d(2.5); got: $combo",
+        )
+
+        val fullArity = run(
+            tmp,
+            "CtorTailFullArity",
+            //language=Scala
+            """
+            package kettle.consumer.ctors
+
+            object CtorTailFullArity:
+              def run: String = new kettle.sample.Tail(1, false, "x", 1.0).render()
+            """.trimIndent(),
+            MULTI_CTOR_FIXTURE_SOURCE,
+        )
+        assertEquals(
+            "1,false,x,1.0",
+            fullArity,
+            "expected new Tail(1, false, \"x\", 1.0).render() = a(1) + explicit b(false) + c(x) + " +
+                "explicit d(1.0); got: $fullArity",
+        )
     }
 }
