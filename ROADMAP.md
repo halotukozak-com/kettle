@@ -393,7 +393,7 @@ split this.
   property, or constructor-parameter type is measured end-to-end and made consumable if genuinely refused
 - [x] **Phase 85: Bounded Vararg Element Erasure** - a bounded type parameter used as a vararg element
   erases to its real bound instead of `Object`, unblocking Arrow's `Comparison.sort` family
-- [ ] **Phase 86: Nothing-to-Void Erasure** - `Nothing` erases to `java.lang.Void` wherever Kettle derives
+- [x] **Phase 86: Nothing-to-Void Erasure** - `Nothing` erases to `java.lang.Void` wherever Kettle derives
   a `Nothing`-typed parameter or return, unblocking parts of Arrow's `Raise` DSL
 - [ ] **Phase 87: Default-Argument Arbitrary-Subset Omission** - an arbitrary, non-trailing, multi-
   parameter subset of defaults is omittable from a real Scala 3 caller
@@ -509,7 +509,7 @@ cause than Phase 85's vararg-bound erasure despite both surfacing in the same Ar
 
 Plans:
 - [x] 86-01-PLAN.md — kotlinc host-erasure mode (`Nothing` -> `Void`) in JvmDescriptors, host/facade split in descriptorsOf, CHECKCAST bridge in module-facade forwarders, scalac-side table-agreement test; RED-first unit cases; real kotlinc fixture proven from a real Scala call + reflective param-position call on a real JVM (ERASURE-02)
-- [ ] 86-02-PLAN.md — re-measure real arrow-core-jvm getValue/raise skips (and guard the 8 unrelated Raise-DSL skips), glue Raise helper + real Scala `raise` call, docs correction with measured residuals, single-leg closing gate, ERASURE-02 tick (ERASURE-02)
+- [x] 86-02-PLAN.md — re-measure real arrow-core-jvm getValue/raise skips (and guard the 8 unrelated Raise-DSL skips), glue Raise helper + real Scala `raise` call, docs correction with measured residuals, single-leg closing gate, ERASURE-02 tick (ERASURE-02)
 
 ### Phase 87: Default-Argument Arbitrary-Subset Omission
 
@@ -558,6 +558,15 @@ the derivation skip list.
      skip list, with the root cause recorded (same mechanism as SC3, or a distinct one).
 **Plans**: TBD
 
+**Note from Phase 86:** the package-facade `Nothing`-to-`Void` erasure fix does not reach a Kotlin
+class/interface member. A Scala type implementing Arrow's own `Raise<Error>` interface and overriding its
+`raise(Error): Nothing` member still has no forwarder bridging the facade's `scala.runtime.Nothing$`-typed
+override descriptor to kotlinc's real `java.lang.Void`-typed host method — measured, recorded in
+`docs/FEATURE_PARITY.md`'s Known-gaps as a distinct, structurally different gap from the forwarder-descriptor
+fix ERASURE-02 shipped. If this phase's own `Raise`-DSL usability goal needs a Scala type to implement
+`Raise.raise` itself (rather than only calling the package-facade `raise`/`ensure`/`recover` helpers), this
+phase's own research should re-measure and, if still broken, scope a fix for it explicitly.
+
 ### Progress
 
 | Phase | Plans Complete | Status | Completed |
@@ -565,7 +574,7 @@ the derivation skip list.
 | 83. Value-Class Position Reach | 3/3 | Complete | 2026-10-16 |
 | 84. Value-Class Member/Property/Ctor-Param Reach | 4/4 | Complete | 2026-10-16 |
 | 85. Bounded Vararg Element Erasure | 2/2 | Complete | 2026-10-16 |
-| 86. Nothing-to-Void Erasure | 1/2 | In progress | - |
+| 86. Nothing-to-Void Erasure | 2/2 | Complete | 2026-10-17 |
 | 87. Default-Argument Arbitrary-Subset Omission | 0/3 | Planned | - |
 | 88. Raise DSL & kotlin.Result Direct-Position Reach | 0/TBD | Not started | - |
 

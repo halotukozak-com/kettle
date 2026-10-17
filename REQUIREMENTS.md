@@ -79,9 +79,12 @@ project memory) and are not re-scoped here.
 - [x] **VARARG-02**: A bounded type parameter used as a `vararg` element type (e.g. Arrow's
   `Comparison.kt` `sort` family) erases to its real bound instead of `Object`, so the derived facade
   forwarder resolves instead of being skipped.
-- [ ] **ERASURE-02**: `Nothing` erases to `java.lang.Void` (matching kotlinc's own real erasure) instead of
-  `scala.runtime.Nothing$` wherever Kettle derives a `Nothing`-typed parameter or return, closing the
-  erasure mismatch found in parts of Arrow's `Raise` DSL during v2.4 Phase 82.
+- [x] **ERASURE-02**: `Nothing` in a derived top-level/extension/object/context-parameter function's
+  parameter or return forwards to kotlinc's real `java.lang.Void` host erasure, while the Scala-facing
+  facade keeps scalac's own `scala.runtime.Nothing$` (bridged with a `CHECKCAST` in the forwarder body),
+  closing the forwarder skip found in parts of Arrow's `Raise` DSL during v2.4 Phase 82 (a `Nothing`-typed
+  class/interface member, and a `Nothing?` parameter typed as Scala `Nothing`, are recorded as measured
+  Known gaps, not fixed here).
 
 ### Default-argument gaps
 
@@ -127,7 +130,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | VALCLASS-11 | Phase 83 | Complete |
 | VALCLASS-13 | Phase 84 | Complete |
 | VARARG-02 | Phase 85 | Complete |
-| ERASURE-02 | Phase 86 | Pending |
+| ERASURE-02 | Phase 86 | Complete |
 | DEFARG-06 | Phase 87 | Pending |
 | RAISE-01 | Phase 88 | Pending |
 | VALCLASS-12 | Phase 88 | Pending |
@@ -136,11 +139,21 @@ Which phases cover which requirements. Updated during roadmap creation.
 - v1 requirements: 8 total
 - Mapped to phases: 8/8
 - Unmapped: 0 ✅ (ROADMAP.md created 2026-10-13 — Phases 83-88, 6 phases)
-- Complete: 4/8 (VALCLASS-09, VALCLASS-11, VALCLASS-13, VARARG-02)
+- Complete: 5/8 (VALCLASS-09, VALCLASS-11, VALCLASS-13, VARARG-02, ERASURE-02)
 
 ---
 *Requirements defined: 2026-10-13*
-*Last updated: 2026-10-16 — Phase 85 (Bounded Vararg Element Erasure) closed: VARARG-02 ticked Complete.
+*Last updated: 2026-10-17 — Phase 86 (Nothing-to-Void Erasure) closed: ERASURE-02 ticked Complete. A new
+kotlincHost erasure mode and emitter-only KOTLINC_HOST_ALIASES table (scala.Nothing -> java.lang.Void) feed
+the module-facade forwarder's HOST descriptor, bridged to the facade's own scalac-erased
+scala.runtime.Nothing$ descriptor with a CHECKCAST; both scalac-side REFERENCE_ALIASES tables (JvmDescriptors,
+JvmErasure) stay byte-identical. Re-measured against the real arrow-core-jvm:2.2.3 jar: the pre-fix 10-entry
+skip list's two Nothing$-naming entries (RaiseKt.getValue, RaiseContextualKt.raise) are absent post-fix; the
+other 8 (kotlin.Result direct-position, RaiseContextualKt.bind ambiguity, owned by Phase 88) are unchanged. A
+real -Werror Scala 3 consumer executes Arrow's real context-parameter raise on a real JVM. A Nothing-typed
+class/interface member (including Arrow's own Raise.raise) and a Nothing?-as-Null parameter typing are
+recorded as measured Known gaps, not fixed here.*
+*Previously: 2026-10-16 — Phase 85 (Bounded Vararg Element Erasure) closed: VARARG-02 ticked Complete.
 JvmDescriptors.descriptorOf's and JvmErasure.descriptorOf's scala.Array[T] branches now forward
 typeParamBounds into the element-type recursion, so a bounded vararg element erases to its bound instead of
 Object; re-measured against the real arrow-core-jvm:2.2.3 jar (Comparison.sort's bounded overload no longer
