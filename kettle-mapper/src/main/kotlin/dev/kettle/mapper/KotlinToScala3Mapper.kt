@@ -960,18 +960,21 @@ class KotlinToScala3Mapper {
                         ),
                     )
                 }
+                // Every omittable subset of the non-trailing defaulted constructor parameters -- alone,
+                // or combined with a trailing-suffix drop -- gets its own <init> overload, mirroring the
+                // function/method path's identical subset enumeration above.
                 val trailingRunStart = mappedCtorParams.size - trailingDefaultRun
-                for (index in 0 until trailingRunStart) {
-                    if (primaryConstructorParams[index].hasDefault) {
-                        ctorOverloads += ctorTemplate.copy(
-                            params = mappedCtorParams.filterIndexed { i, _ -> i != index },
-                            defaultForward = Scala3DefaultForward(
-                                droppedParams = listOf(mappedCtorParams[index]),
-                                mask =
-                                    1 shl index,
-                            ),
-                        )
-                    }
+                val nonTrailingDefaulted = (0 until trailingRunStart).filter { primaryConstructorParams[it].hasDefault }
+                val suffixes = listOf(emptySet<Int>()) +
+                    (1..trailingDefaultRun).map { k -> (mappedCtorParams.size - k until mappedCtorParams.size).toSet() }
+                defaultOverloadDroppedIndexSets(nonTrailingDefaulted, suffixes).forEach { dropped ->
+                    ctorOverloads += ctorTemplate.copy(
+                        params = mappedCtorParams.filterIndexed { i, _ -> i !in dropped },
+                        defaultForward = Scala3DefaultForward(
+                            droppedParams = dropped.sorted().map { mappedCtorParams[it] },
+                            mask = dropped.sumOf { 1 shl it },
+                        ),
+                    )
                 }
             }
             if (ctorOverloads.isNotEmpty()) {

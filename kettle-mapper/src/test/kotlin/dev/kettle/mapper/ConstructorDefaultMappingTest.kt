@@ -185,7 +185,10 @@ class ConstructorDefaultMappingTest {
     @Test
     fun `a colliding constructor overload is refused with a located DEFAULT_ARGUMENT diagnostic`() {
         // class Clash(val a: Int, val b: Int = 1, val c: Int, val d: Int = 2): drop-d yields (III) and
-        // drop-b yields (III) too -- first-seen (drop-d, from the trailing run) wins.
+        // drop-b yields (III) too -- first-seen (drop-d, from the trailing run) wins and drop-b is
+        // refused. The NEW drop-b-and-d combo [a,c] erases to (II), distinct from both, so it survives
+        // alongside the suffix sibling -- the same shape the function-path mixed-JVM-type test pins
+        // without a collision.
         val decl = KClassDecl(
             PKG,
             "Clash",
@@ -206,9 +209,12 @@ class ConstructorDefaultMappingTest {
         assertTrue(rendered.contains("[default argument; tracked as FIDELITY-01]"), "render was: $rendered")
 
         val overloads = result.ctorOverloads()
-        assertEquals(1, overloads.size, "exactly one <init> overload must survive the collision, got: $overloads")
-        assertEquals(listOf("a", "b", "c"), overloads.single().params.map { it.name })
-        assertEquals(8, overloads.single().defaultForward?.mask)
+        assertEquals(
+            listOf(listOf("a", "b", "c"), listOf("a", "c")),
+            overloads.map { it.params.map { p -> p.name } },
+            "exactly the suffix sibling and the new non-colliding combo must survive the collision",
+        )
+        assertEquals(listOf(8, 10), overloads.map { it.defaultForward?.mask })
     }
 
     @Test
