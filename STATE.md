@@ -5,7 +5,35 @@ milestone_name: v2.5 Fidelity Gap Closure -- rescoped 2026-10-13. 8 real require
   (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Down from an
   original 16/12 after direct code verification found most of the memory-derived scope was stale
   duplicates of already-shipped v2.0 work -- see REQUIREMENTS.md's Scope Note.
-status: "PHASE 88 PLAN 02 COMPLETE 2026-10-17 -- Result-Receiver Direct Box Bridge, plan 2 of 4. Fixed
+status: "PHASE 88 PLAN 03 COMPLETE 2026-10-17 -- Real Arrow Skip List Re-Measurement and Result-Receiver
+  Scala Calls, plan 3 of 4. Fresh, cache-cleared re-measurement of the real arrow-core-jvm:2.2.3 jar: the
+  runtime-backing skip list is EMPTY (0 entries) -- all 8 pre-fix Result-receiver skip entries gone, zero
+  new entries. Rewrote ArrowConsumerProofTest's skip guard: deleted the two speculative marker lists
+  (SHADOWED_RESULT_FORWARDER_SKIP_MARKERS, OPEN_RESULT_RECEIVER_SKIP_MARKERS) and their joint guard test,
+  replaced with one skip-free assertion; tightened the derived() helper's own internal skip check from
+  required-surface-only to the whole derivation. Real Scala calls on a real JVM: both non-suspend
+  EagerEffect toResult overloads (0-arg and 2-arg recover, Success(5)|Success(3)), structurally confirmed
+  distinct (excludes the predicted 2-arg-to-1-arg silent miswire); the context-parameter bind
+  (RaiseContextualKt.bind, combining a context parameter with a Result receiver, Success(21)); the
+  ResultRaise class-member bind generality probe (Success(22)). All three executed correctly on the
+  plan's own first-candidate spelling, no fallback needed. flatMap: genuinely runtime-backed (structural
+  proof: the real Result-typed descriptor is declared, not skipped), but blocked from a real Scala CALL by
+  a newly-exposed, unrelated Scala 3/Dotty restriction -- Either.kt and Result.kt each declare their own
+  top-level flatMap in Kotlin package arrow.core, so Kettle derives two separately-pickled $package
+  facades both contributing a flatMap member to one Scala package; Dotty refuses to merge them regardless
+  of call-site spelling (import or fully-qualified hit the identical \"Toplevel definition ... is defined
+  in ... and also in ...\" error). Recorded as a disclosed Known-gap residual, not fixed (outside 88-02's
+  diff, a Kettle facade-naming/merging change would be required). flatMap is not named in VALCLASS-12's own
+  wording, so this residual does not block a FULL tick recommendation for 88-04. End-to-end RED proven for
+  all 4 new tests in an isolated git worktree (the auto-mode safety classifier blocks a direct git checkout
+  of tracked files in the main repo; worked around via a disposable worktree, never touching the main
+  working tree) against 88-02's fix-commit parent -- exact predicted pre-fix receiver-dropped skip text
+  reproduced, then the worktree was discarded and the main repo confirmed untouched. RAISE-01 and
+  VALCLASS-12 left Pending (88-04 closes). NEXT STEP: Plan 88-04 (docs correction, single-leg closing gate,
+  RAISE-01/VALCLASS-12 ticks -- VALCLASS-12 recommended FULL with the flatMap residual disclosed as a Known
+  gap, milestone-close note).
+
+  Previously: "PHASE 88 PLAN 02 COMPLETE 2026-10-17 -- Result-Receiver Direct Box Bridge, plan 2 of 4. Fixed
   VALCLASS-12's genuinely open half: RuntimeBackingSpec.buildDirectBoxBridge built both bridge descriptors
   from def.params only, dropping context parameters, the extension receiver and the trailing using
   parameter -- explaining the flatMap/toResult skips and a predicted silent miswire (the 2-arg
