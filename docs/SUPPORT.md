@@ -56,7 +56,7 @@ val area = shape match
 
 | Construct | | Notes |
 |---|---|---|
-| Default & named parameters | ✅ | both directions |
+| Default & named parameters | ✅ | both directions; any omittable subset of non-trailing defaults, optionally with a trailing suffix |
 | Operator overloading | ✅ | `+`, `-`, `*`, `apply`, `update`, ... |
 | Nullable types (`T?`) | ✅ | plain `T`, or boxed `java.lang` wrapper for a primitive |
 | Delegated properties | ✅ | |
@@ -193,7 +193,7 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 | Value class returned through a bare type parameter (`fun <T> f(m: Meters): T`) | refused; boxing depends on the call site — unmeasured |
 | Value class as a top-level/object property, nested-class member, or interface member | an interface's own abstract property getter is confirmed broken (real accessor is name-mangled, no forwarder reaches it); nested-class members, top-level/object properties, and interface default/abstract member functions are unmeasured — see `docs/FEATURE_PARITY.md`'s Deferred table |
 | Default args on abstract/interface members | only concrete-member defaults ship |
-| Arbitrary-subset default-argument omission | only trailing-run + one non-trailing drop ship |
+| Default-argument omission limits | `copy()` supports only trailing + one non-final drop; non-suffix subsets of the trailing run and over-budget signatures fall back to trailing + single-drop; erasure-colliding subsets are skipped with a diagnostic |
 | `PermittedSubclasses` attribute | captured but not consumed |
 | Nested plain-class `val` accessor naming | emits a frozen but non-matching accessor name |
 | Inner class of a generic outer, consumer path | falls back to Java interop |
