@@ -247,10 +247,12 @@ internal object DirectBoxBridgeRuntimeBacking {
                 )
             }
 
-            // A DirectBoxBridge never actually carries LOAD_LEADING_PARAM in practice -- an
-            // extension function's own receiver is threaded as an ordinary leading parameter already
-            // covered by def.params/directBridgeParamIndices, never a separate receiver clause here.
-            // This branch exists only so the shared DefaultReceiverSource `when` stays exhaustive.
+            // A DirectBoxBridge never actually carries LOAD_LEADING_PARAM in practice -- the real
+            // receiver and any context parameters are ordinary LEADING entries of this bridge's own
+            // descriptor (RuntimeBackingSpec.buildDirectBoxBridge builds the full context+receiver+params+
+            // trailing list), loaded by the parameter loop below exactly like any other position, never a
+            // separate receiver clause here. This branch exists only so the shared DefaultReceiverSource
+            // `when` stays exhaustive.
             DefaultReceiverSource.LOAD_LEADING_PARAM -> {
                 error("${bridge.name}: DirectBoxBridge never carries LOAD_LEADING_PARAM")
             }

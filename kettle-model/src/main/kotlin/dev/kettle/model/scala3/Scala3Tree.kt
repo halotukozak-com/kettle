@@ -388,8 +388,18 @@ data class Scala3DefDef(
      * non-nullable `kotlin.Result<T>` reference -- the parameter-position sibling of [directBridgeReturn].
      * `DIRECT_BOX_BRIDGE` unboxes each marked argument (`unbox-impl`) before forwarding it to the real,
      * bare-`Object`-shaped host method. Defaults to empty, a no-op for every existing construction site.
+     * [RuntimeBackingSpec.DirectBoxBridge.paramBridgedIndices] re-expresses these against the FULL
+     * context+receiver+params+trailing descriptor list, never against [params] alone -- see [directBridgeReceiver].
      */
     val directBridgeParamIndices: Set<Int> = emptySet(),
+    /**
+     * True only when [receiverParam] is a DIRECT, non-nullable `kotlin.Result<T>` reference -- the
+     * receiver-position sibling of [directBridgeReturn]/[directBridgeParamIndices]. kotlinc compiles this
+     * position to a bare `java.lang.Object` too, never a `box-impl` call, so `DIRECT_BOX_BRIDGE` must unbox
+     * it before the real host call exactly like a marked value parameter. Defaults to `false`, a no-op for
+     * every existing construction site.
+     */
+    val directBridgeReceiver: Boolean = false,
     /**
      * True for a `@JvmInline value class` member whose real compiled method does not exist under this
      * name and descriptor: static-only, or a name-mangled instance form. The emitter patches a real
@@ -438,6 +448,9 @@ data class Scala3DefDef(
         }
         require(directBridgeParamIndices.all { it in params.indices }) {
             "$name: directBridgeParamIndices $directBridgeParamIndices must all index into params (size ${params.size})"
+        }
+        require(!directBridgeReceiver || receiverParam != null) {
+            "$name: directBridgeReceiver needs a receiverParam"
         }
         require(contextParams.isEmpty() || hasParamClause) {
             "$name declares a using clause but hasParamClause=false; a Kotlin-derived contextual function " +

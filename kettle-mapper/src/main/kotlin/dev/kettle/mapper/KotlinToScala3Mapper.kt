@@ -1589,6 +1589,15 @@ class KotlinToScala3Mapper {
                         .map { it.index }
                         .toSet()
                 }
+                // The receiver is the same direct position, checked against the ORIGINAL extensionReceiver's
+                // KTypeRef for the identical reason: a nullable or generic-argument-nested receiver is already
+                // boxed by kotlinc itself. Scoped to concrete members only, same as the return/param siblings
+                // above -- an abstract member has no forwarder to bridge.
+                val receiverType = extensionReceiver?.type
+                val directBridgeReceiver = !isAbstract &&
+                    receiverType != null &&
+                    receiverType.dottedName == "kotlin.Result" &&
+                    !receiverType.isNullable
 
                 // A value-class-mangled function with a Kotlin default parameter is a documented narrow
                 // gap -- the reduced-arity default overload would need its own mangled-name resolution AND kotlinc's
@@ -1706,6 +1715,7 @@ class KotlinToScala3Mapper {
                     isSuspend = isSuspend,
                     directBridgeReturn = directBridgeReturn,
                     directBridgeParamIndices = directBridgeParamIndices,
+                    directBridgeReceiver = directBridgeReceiver,
                     valueClassMemberBridge = valueClassMemberBridge,
                 )
 
