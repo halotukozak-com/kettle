@@ -5,9 +5,48 @@ milestone_name: v2.5 Fidelity Gap Closure -- rescoped 2026-10-13. 8 real require
   (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Down from an
   original 16/12 after direct code verification found most of the memory-derived scope was stale
   duplicates of already-shipped v2.0 work -- see REQUIREMENTS.md's Scope Note.
-status: "PHASE 86 PLAN 01 COMPLETE 2026-10-16 -- Nothing-to-Void Erasure, plan 1 of 2. Split JvmDescriptors'
-  erasure into the scalac-side default mode (both REFERENCE_ALIASES tables byte-identical) and a new
-  kotlincHost=true mode where scala.Nothing erases to java.lang.Void, forwarded through
+status: "PHASE 86 COMPLETE 2026-10-17 -- Nothing-to-Void Erasure, both plans (86-01/86-02) closed.
+  ERASURE-02 ticked Complete. Plan 86-02 re-measured the real arrow-core-jvm:2.2.3 jar's derivation skip
+  list before/after 86-01's fix (five main files temporarily reverted to the Task-2 fix commit's parent,
+  cache cleared, re-derived, restored): the pre-fix list carried 10 entries, exactly 2 naming
+  Lscala/runtime/Nothing$; (RaiseKt.getValue, RaiseContextualKt.raise); the post-fix list carries exactly
+  the other 8, byte-identical, confirmed programmatically -- zero new entries, zero Nothing$-naming
+  entries. New ArrowConsumerProofTest tests pin that absence/presence with
+  RAISE_GET_VALUE_NOTHING_SKIP_MARKER/RAISE_CONTEXTUAL_RAISE_NOTHING_SKIP_MARKER/
+  UNRELATED_RAISE_DSL_SKIP_MARKERS, read the derived facade's getValue/raise descriptors directly to
+  confirm the scalac-erased Nothing$ shape, and drive a real -Werror Scala 3 consumer through
+  arrow.core.raise.context.raise(using throwingRaise())(\"boom\") on a real JVM, confirmed via a
+  compiled-class reference check to resolve to the package facade, not the Raise interface's own abstract
+  member. A new glue helper (ArrowGlue.kt's throwingRaise()) drives it. Found one blocking classpath gap
+  while proving the raise call: the facade package object carrying raise also carries an unrelated suspend
+  sibling (bind), whose pickled signature references kettle-runtime's CoroutineSuspended marker type, so
+  scalac needs kettle-runtime on the classpath to resolve the facade at all -- fixed with a new
+  testImplementation(project(\":kettle-runtime\")) in kettle-testkit/build.gradle.kts (test-only, not
+  production). docs/FEATURE_PARITY.md's stale \"Nothing erased to scala.runtime.Nothing$\" Known-gap
+  bullet removed, the bounded-method-type-parameter supported row extended, and two measured residual
+  bullets added (a Nothing-typed class/interface member -- including Arrow's own Raise.raise -- has no
+  forwarder; a Nothing? parameter is typed as Scala Nothing, reflection-only). docs/SUPPORT.md's Arrow-skips
+  bullet corrected to match. Single-leg closing gate run to completion: BUILD FAILED in 49m 8s with the
+  same 5 failure clusters as Phase 83/84/85 (kettle-runtime:compileTestScala,
+  KettleKmpGroundTruthDualTargetTest, DataObjectFixtureTest, RequestBodyFixtureTest,
+  Mill/SbtPluginArrowValidationTest) -- per this plan's own explicit instruction NOT to cite
+  83/84/85-GATE-EVIDENCE.md (different base commits), every one of the 5 was reproduced fresh in a
+  disposable worktree against this phase's own pre-phase base commit 57db84f8, byte-for-byte identical
+  text, none touching kettle-mapper/kettle-tasty-emitter or the Nothing/Arrow consumer-proof surface
+  (86-GATE-EVIDENCE.md, PHASE86-GATE: PASS (disclosed)). Forced-fresh :kettle-mapper:test
+  :kettle-tasty-emitter:test --rerun: BUILD SUCCESSFUL, zero failures. git diff --stat 57db84f8..HEAD --
+  '*/src/main/*' still lists exactly 86-01's six main files -- zero production changes beyond 86-01's own
+  fix. A separate, independent process committed Phase 87's research/validation/plan docs into this same
+  working tree while this gate ran in the background; confirmed docs-only (no */src/main/* file), so this
+  gate's own result is unaffected. Bookkeeping hand-edited directly (REQUIREMENTS.md ERASURE-02 Complete +
+  coverage footer 5/8, ROADMAP.md Phase 86 + both plans ticked + progress row + a Note under Phase 88 about
+  the class/interface-member Nothing gap, 86-VALIDATION.md status: closed, this file). NEXT STEP: Phase 87
+  (Default-Argument Arbitrary-Subset Omission, DEFARG-06) -- research/validation/plans already drafted by a
+  concurrent process (87-RESEARCH.md, 87-VALIDATION.md, 87-01/02/03-PLAN.md); plan-check and execute next.
+
+  Previously: \"PHASE 86 PLAN 01 COMPLETE 2026-10-16 -- Nothing-to-Void Erasure, plan 1 of 2. Split
+  JvmDescriptors' erasure into the scalac-side default mode (both REFERENCE_ALIASES tables byte-identical)
+  and a new kotlincHost=true mode where scala.Nothing erases to java.lang.Void, forwarded through
   VarargOverloadDisambiguation.descriptorsOf's host/facade split, a relaxed RuntimeBackingSpec.Forwarder
   invariant, and a CHECKCAST bridge in ModuleFacadeRuntimeBacking. A real kotlinc fixture (top-level/
   extension/object Nothing-returning members, plus a Nothing? parameter) derives with zero skips on both
@@ -25,7 +64,7 @@ status: "PHASE 86 PLAN 01 COMPLETE 2026-10-16 -- Nothing-to-Void Erasure, plan 1
   on a real JVM. ERASURE-02 stays Pending -- plan 86-02 owns the real Arrow getValue/raise re-measurement,
   the glue Raise helper, docs correction and the requirement tick. NEXT STEP: Phase 86 Plan 02 (re-measure
   real arrow-core-jvm getValue/raise skips, glue Raise helper + real Scala raise call, docs correction
-  with measured residuals, single-leg closing gate, ERASURE-02 tick).
+  with measured residuals, single-leg closing gate, ERASURE-02 tick).\"
 
   Previously: \"PHASE 85 COMPLETE 2026-10-16 -- Bounded Vararg Element Erasure, both plans (85-01/85-02) closed.
   VARARG-02 ticked Complete. Plan 85-02 re-measured the real arrow-core-jvm:2.2.3 jar's derivation skip
