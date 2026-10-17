@@ -46,21 +46,31 @@ class ResultValueClassRuntimeRoundTripTest {
             fun ordinaryResultParam(r: Result<Int>): Boolean = r.isSuccess
         """
 
+        //language=kotlin
+        const val RECEIVER_FIXTURE_SOURCE = """
+            package kettle.sample.receiver
+
+            class Tag(val label: String)
+            class Peeker { fun Result<Int>.peek(): String = "peek:" + getOrNull() }
+
+            fun ok(x: Int): Result<Int> = Result.success(x)
+            fun <A, B> Result<A>.flatMapR(transform: (A) -> Result<B>): Result<B> = fold({ transform(it) }, { Result.failure(it) })
+            fun Result<Int>.describe(): String = "seen:" + getOrNull()
+            fun ((Int) -> Int).asResult(seed: Int): Result<Int> = Result.success(this(seed))
+            context(tag: Tag) fun Result<Int>.tagged(): String = tag.label + ":" + getOrNull()
+        """
+
         fun fixture(tmp: Path, @Language("kotlin") source: String = FIXTURE_SOURCE) =
             KettleEmittedClasspath.from(tmp, "OrdinaryResult.kt" to source.trimIndent())
 
         /** [ordinaryResultOk]/[ordinaryResultFail]/[ordinaryResultParam]'s own ordinary same-named
-         *  [dev.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder] attempt (built by `methodForwarders`
-         *  for every top-level function, independent of the new bridge) is EXPECTED to skip here -- its
-         *  own descriptor assumes the TASTY-declared `Lkotlin/Result;` shape, which real kotlinc's
-         *  bare-`Object` direct-position host never has. Harmless: the REAL, working method is the new
-         *  `DIRECT_BOX_BRIDGE` bridge, verified separately below via actual invocation. */
-        fun assertOnlyExpectedSkips(skipped: List<String>) {
-            val unexpected = skipped.filterNot { reason ->
-                listOf("ordinaryResultOk", "ordinaryResultFail", "ordinaryResultParam").any { reason.contains(it) } &&
-                    reason.contains("declares under")
-            }
-            assertTrue(unexpected.isEmpty(), "unexpected runtime-backing skips: $unexpected")
+         *  [dev.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder] attempt used to be built regardless
+         *  of the bridge -- its own descriptor assumed the TASTY-declared `Lkotlin/Result;` shape, which
+         *  real kotlinc's bare-`Object` direct-position host never has. `methodForwarders` now suppresses
+         *  that duplicate attempt once a `DIRECT_BOX_BRIDGE` actually backs the same def, so this fixture
+         *  produces zero diagnostics -- not merely the previously-tolerated, always-expected skip set. */
+        fun assertNoSkips(skipped: List<String>) {
+            assertTrue(skipped.isEmpty(), "unexpected runtime-backing skips: $skipped")
         }
 
         fun compileConsumer(tmp: Path, name: String, @Language("Scala") source: String, classesDir: Path) =
@@ -76,7 +86,7 @@ class ResultValueClassRuntimeRoundTripTest {
     fun `zero diagnostics -- ordinaryResultOk-Fail-Param are never refused as VALUE_CLASS`(@TempDir tmp: Path) {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
-        assertOnlyExpectedSkips(out.attribution.runtimeBacking.skipped)
+        assertNoSkips(out.attribution.runtimeBacking.skipped)
     }
 
     @Test
@@ -157,5 +167,46 @@ class ResultValueClassRuntimeRoundTripTest {
             "run",
         )
         assertEquals(true, result)
+    }
+
+    @Test
+    fun `Result receivers derive with zero skips and zero warnings`(@TempDir tmp: Path) {
+        val out = fixture(tmp, RECEIVER_FIXTURE_SOURCE)
+        println("skipped: ${out.attribution.runtimeBacking.skipped}")
+        println("kettleWarnings: ${out.kettleWarnings}")
+        // Empty kettleWarnings also proves the IR front end raises no CONTEXT_RECEIVER_OR_RAISE refusal for
+        // a context-parameter function sharing a receiver -- that gate is checked ahead of emission, so a
+        // warning would have appeared here if it had fired.
+        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
+        assertNoSkips(out.attribution.runtimeBacking.skipped)
+    }
+
+    @Test
+    fun `Result receivers execute from a real Scala call`(@TempDir tmp: Path) {
+        val out = fixture(tmp, RECEIVER_FIXTURE_SOURCE)
+        //language=Scala
+        val consumer = """
+            package kettle.consumer.resultrecv
+            import kettle.sample.receiver.*
+
+            object ResultReceivers:
+              def run: String =
+                val a = ok(20).flatMapR(x => ok(x + 1)).toString
+                val b = ok(5).describe()
+                val c = ((n => n * 3): kotlin.jvm.functions.Function1[Int, Int]).asResult(4).toString
+                given Tag = Tag("t")
+                val d = ok(9).tagged()
+                val p = Peeker()
+                val e = { import p.*; ok(2).peek() }
+                List(a, b, c, d, e).mkString("|")
+        """.trimIndent()
+        val compiled = compileConsumer(tmp, "ResultReceivers", consumer, out.classesDir)
+        assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.resultrecv.ResultReceivers",
+            "run",
+        )
+        assertEquals("Success(21)|seen:5|Success(12)|t:9|peek:2", result)
     }
 }
