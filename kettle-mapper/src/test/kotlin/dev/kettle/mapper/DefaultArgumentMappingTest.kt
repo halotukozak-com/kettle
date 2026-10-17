@@ -19,18 +19,33 @@ private const val PKG = "kettle.sample"
 private val INT_REF = KTypeRef("kotlin", "Int")
 private val STRING_REF = KTypeRef("kotlin", "String")
 private val MARKER_REF = KTypeRef(PKG, "Marker")
+private val BOOLEAN_REF = KTypeRef("kotlin", "Boolean")
+private val DOUBLE_REF = KTypeRef("kotlin", "Double")
+private val LONG_REF = KTypeRef("kotlin", "Long")
+private val FLOAT_REF = KTypeRef("kotlin", "Float")
+private val SHORT_REF = KTypeRef("kotlin", "Short")
+private val BYTE_REF = KTypeRef("kotlin", "Byte")
+private val CHAR_REF = KTypeRef("kotlin", "Char")
 
 /**
  * Mapper-level coverage only: hand-built [KModule] fixtures run straight through [KotlinToScala3Mapper],
- * no TASTY bytes and no scalac. Pins the trailing-run overload set as a regression tripwire (test 1), the
- * non-trailing single-drop trigger (tests 2, 4), the two deliberate exclusions (tests 3, 6), and the
- * mandatory erased-signature collision refusal (test 5).
+ * no TASTY bytes and no scalac. Pins the trailing-run overload set as a regression tripwire, the
+ * non-trailing single-drop trigger, the two deliberate exclusions, the mandatory erased-signature
+ * collision refusal, and every non-empty subset of the non-trailing defaulted parameters -- alone and
+ * combined with a trailing-suffix drop -- including the kotlin.Result bridge reindex and the candidate
+ * budget's silent fallback.
  */
 class DefaultArgumentMappingTest {
     private fun mapModule(module: KModule) = module.map()
 
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
         val holder = KClassDecl(PKG, holderName, KDeclKind.CLASS, functions = listOf(fn))
+        val file = KFileDecl(PKG, "$holderName.kt", classes = listOf(holder))
+        return mapModule(KModule(listOf(file)))
+    }
+
+    private fun mapHolderWithFunctions(functions: List<KFunctionDecl>, holderName: String = "Holder"): MappedModule {
+        val holder = KClassDecl(PKG, holderName, KDeclKind.CLASS, functions = functions)
         val file = KFileDecl(PKG, "$holderName.kt", classes = listOf(holder))
         return mapModule(KModule(listOf(file)))
     }
@@ -59,7 +74,7 @@ class DefaultArgumentMappingTest {
         .methods
 
     @Test
-    fun `a trailing default run still produces exactly the pre-DEFARG-02 overload set`() {
+    fun `a trailing default run still produces exactly today's overload set`() {
         // fun sum3(a: Int, b: Int = 10, c: Int = 100) -- regression tripwire at the mapper level.
         val result = mapHolder(
             KFunctionDecl(
@@ -127,10 +142,10 @@ class DefaultArgumentMappingTest {
     }
 
     @Test
-    fun `two non-trailing defaults each get their own overload`() {
+    fun `two non-trailing defaults get one overload each plus one dropping both`() {
         // fun two(a: Int, b: Int = 1, c: String = "x", d: Int): trailing run is 0, so both b and c are
-        // non-trailing defaults. Erased signatures (ILjava/lang/String;I) and (III) are distinct -- nothing
-        // is refused.
+        // non-trailing defaults. Erased signatures (ILjava/lang/String;I) for drop-b, (III) for drop-c,
+        // and (II) for the new drop-both sibling are all distinct -- nothing is refused.
         val result = mapHolder(
             KFunctionDecl(
                 "two",
@@ -146,10 +161,238 @@ class DefaultArgumentMappingTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val overloads = result.methods().filter { it.name == "two" }
         assertEquals(
-            listOf(listOf("a", "b", "c", "d"), listOf("a", "c", "d"), listOf("a", "b", "d")),
+            listOf(
+                listOf("a", "b", "c", "d"),
+                listOf("a", "c", "d"),
+                listOf("a", "b", "d"),
+                listOf("a", "d"),
+            ),
             overloads.map { m -> m.params.map { it.name } },
         )
-        assertEquals(listOf(null, 2, 4), overloads.map { it.defaultForward?.mask })
+        assertEquals(listOf(null, 2, 4, 6), overloads.map { it.defaultForward?.mask })
+        val dropBoth = overloads.single { it.params.map { p -> p.name } == listOf("a", "d") }
+        assertEquals(listOf("b", "c"), dropBoth.defaultForward?.droppedParams?.map { it.name })
+    }
+
+    @Test
+    fun `three non-trailing defaults produce every non-empty subset in size-then-mask order`() {
+        // Six genuinely different JVM types across a, b, c, d, e, f, g -- a same-typed fixture would
+        // collide between already-shipped singletons instead of proving the new subset enumeration.
+        val result = mapHolder(
+            KFunctionDecl(
+                "three",
+                INT_REF,
+                valueParameters = listOf(
+                    KValueParam("a", INT_REF),
+                    KValueParam("b", BOOLEAN_REF, hasDefault = true),
+                    KValueParam("c", STRING_REF),
+                    KValueParam("d", DOUBLE_REF, hasDefault = true),
+                    KValueParam("e", LONG_REF),
+                    KValueParam("f", FLOAT_REF, hasDefault = true),
+                    KValueParam("g", SHORT_REF),
+                ),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.methods().filter { it.name == "three" }
+        val allNames = listOf("a", "b", "c", "d", "e", "f", "g")
+        assertEquals(
+            listOf(
+                listOf("a", "b", "c", "d", "e", "f", "g"),
+                listOf("a", "c", "d", "e", "f", "g"),
+                listOf("a", "b", "c", "e", "f", "g"),
+                listOf("a", "b", "c", "d", "e", "g"),
+                listOf("a", "c", "e", "f", "g"),
+                listOf("a", "c", "d", "e", "g"),
+                listOf("a", "b", "c", "e", "g"),
+                listOf("a", "c", "e", "g"),
+            ),
+            overloads.map { m -> m.params.map { it.name } },
+        )
+        assertEquals(listOf(null, 2, 8, 32, 10, 34, 40, 42), overloads.map { it.defaultForward?.mask })
+        overloads.filter { it.defaultForward != null }.forEach { overload ->
+            val keptNames = overload.params.map { it.name }.toSet()
+            val expectedDropped = allNames.filterNot { it in keptNames }
+            assertEquals(
+                expectedDropped,
+                overload.defaultForward?.droppedParams?.map { it.name },
+                "dropped params must equal the complement of kept params, in original order",
+            )
+        }
+    }
+
+    @Test
+    fun `a non-trailing default combines with every trailing-suffix drop`() {
+        // a, c, d, e each a different JVM type from b and each other, so a kept-type-sequence collision
+        // is impossible.
+        val result = mapHolder(
+            KFunctionDecl(
+                "mixed",
+                INT_REF,
+                valueParameters = listOf(
+                    KValueParam("a", INT_REF),
+                    KValueParam("b", BOOLEAN_REF, hasDefault = true),
+                    KValueParam("c", STRING_REF),
+                    KValueParam("d", DOUBLE_REF, hasDefault = true),
+                    KValueParam("e", LONG_REF, hasDefault = true),
+                ),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.methods().filter { it.name == "mixed" }
+        assertEquals(
+            listOf(
+                listOf("a", "b", "c", "d", "e"),
+                listOf("a", "b", "c", "d"),
+                listOf("a", "b", "c"),
+                listOf("a", "c", "d", "e"),
+                listOf("a", "c", "d"),
+                listOf("a", "c"),
+            ),
+            overloads.map { m -> m.params.map { it.name } },
+        )
+        assertEquals(listOf(null, 16, 24, 2, 18, 26), overloads.map { it.defaultForward?.mask })
+    }
+
+    @Test
+    fun `a multi-drop sibling keeps its kotlin Result bridge index on the same parameter`() {
+        // a, b, c, e each a different JVM type from r (and each other), isolating the bridge reindex from
+        // any unrelated erasure collision.
+        val resultRef = KTypeRef("kotlin", "Result", typeArguments = listOf(INT_REF), isValueClass = true)
+        val result = mapFileTopLevel(
+            KFunctionDecl(
+                "bridged",
+                INT_REF,
+                valueParameters = listOf(
+                    KValueParam("a", INT_REF),
+                    KValueParam("b", BOOLEAN_REF, hasDefault = true),
+                    KValueParam("c", STRING_REF, hasDefault = true),
+                    KValueParam("r", resultRef),
+                    KValueParam("e", LONG_REF),
+                ),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.facadeMethods().filter { it.name == "bridged" }
+        val full = overloads.single { it.params.map { p -> p.name } == listOf("a", "b", "c", "r", "e") }
+        assertEquals(setOf(3), full.directBridgeParamIndices)
+        overloads.forEach { overload ->
+            assertEquals(
+                listOf("r"),
+                overload.directBridgeParamIndices.map { overload.params[it].name },
+                "every bridged sibling must keep its bridge on r: ${overload.params.map { it.name }}",
+            )
+        }
+        val dropBoth = overloads.single { it.params.map { p -> p.name } == listOf("a", "r", "e") }
+        assertEquals(setOf(1), dropBoth.directBridgeParamIndices)
+    }
+
+    @Test
+    fun `a new subset overload colliding with a declared overload is refused, every other sibling survives`() {
+        // pick(x, y) is declared first; pick(a, b = true, c = 1.0, d) second. b: Boolean and c: Double are
+        // distinct from a: Int and d: String, so only the drop-both-b-and-c sibling erases the same as the
+        // declared overload.
+        val declared = KFunctionDecl(
+            "pick",
+            STRING_REF,
+            valueParameters = listOf(
+                KValueParam("x", INT_REF),
+                KValueParam("y", STRING_REF),
+            ),
+        )
+        val withDefaults = KFunctionDecl(
+            "pick",
+            STRING_REF,
+            valueParameters = listOf(
+                KValueParam("a", INT_REF),
+                KValueParam("b", BOOLEAN_REF, hasDefault = true),
+                KValueParam("c", DOUBLE_REF, hasDefault = true),
+                KValueParam("d", STRING_REF),
+            ),
+            location = KSourceLocation("Holder.kt", 7),
+        )
+        val result = mapHolderWithFunctions(listOf(declared, withDefaults))
+
+        val refusal = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
+        val rendered = refusal.render()
+        assertTrue(rendered.contains("kettle.sample.Holder.pick"), "render was: $rendered")
+
+        val overloads = result.methods().filter { it.name == "pick" }
+        assertEquals(
+            listOf(
+                listOf("x", "y"),
+                listOf("a", "b", "c", "d"),
+                listOf("a", "c", "d"),
+                listOf("a", "b", "d"),
+            ),
+            overloads.map { m -> m.params.map { it.name } },
+        )
+        assertTrue(
+            overloads.none { it.params.map { p -> p.name } == listOf("a", "d") },
+            "the colliding [a, d] sibling must be refused",
+        )
+    }
+
+    @Test
+    fun `a signature over the subset budget keeps exactly the single-drop overload set`() {
+        val result = mapHolder(
+            KFunctionDecl(
+                "wide",
+                INT_REF,
+                valueParameters = listOf(
+                    KValueParam("a", INT_REF),
+                    KValueParam("p1", BOOLEAN_REF, hasDefault = true),
+                    KValueParam("x1", STRING_REF),
+                    KValueParam("p2", BYTE_REF, hasDefault = true),
+                    KValueParam("x2", STRING_REF),
+                    KValueParam("p3", SHORT_REF, hasDefault = true),
+                    KValueParam("x3", STRING_REF),
+                    KValueParam("p4", CHAR_REF, hasDefault = true),
+                    KValueParam("x4", STRING_REF),
+                    KValueParam("p5", FLOAT_REF, hasDefault = true),
+                    KValueParam("x5", STRING_REF),
+                    KValueParam("p6", DOUBLE_REF, hasDefault = true),
+                    KValueParam("x6", STRING_REF),
+                    KValueParam("p7", LONG_REF, hasDefault = true),
+                ),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.methods().filter { it.name == "wide" }
+        assertEquals(8, overloads.size, "over budget: only the suffix drop plus the six singletons may be emitted")
+        overloads.mapNotNull { it.defaultForward?.mask }.forEach { mask ->
+            assertEquals(1, Integer.bitCount(mask), "every synthesized mask must be a single bit over budget: $mask")
+        }
+    }
+
+    @Test
+    fun `a signature exactly at the subset budget gets the full power set`() {
+        val result = mapHolder(
+            KFunctionDecl(
+                "atBudget",
+                INT_REF,
+                valueParameters = listOf(
+                    KValueParam("a", INT_REF),
+                    KValueParam("p1", BOOLEAN_REF, hasDefault = true),
+                    KValueParam("x1", STRING_REF),
+                    KValueParam("p2", BYTE_REF, hasDefault = true),
+                    KValueParam("x2", STRING_REF),
+                    KValueParam("p3", SHORT_REF, hasDefault = true),
+                    KValueParam("x3", STRING_REF),
+                    KValueParam("p4", CHAR_REF, hasDefault = true),
+                    KValueParam("x4", STRING_REF),
+                    KValueParam("p5", FLOAT_REF, hasDefault = true),
+                    KValueParam("x5", STRING_REF),
+                    KValueParam("p6", DOUBLE_REF, hasDefault = true),
+                    KValueParam("x6", STRING_REF),
+                ),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.methods().filter { it.name == "atBudget" }
+        assertEquals(64, overloads.size, "at budget: the full power set of the six non-trailing defaults must be emitted")
+        val masks = overloads.mapNotNull { it.defaultForward?.mask }.toSet()
+        assertEquals(63, masks.size, "every non-empty subset mask must be distinct")
     }
 
     @Test
