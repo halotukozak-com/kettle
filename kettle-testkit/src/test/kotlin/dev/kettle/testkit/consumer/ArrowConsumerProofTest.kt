@@ -1057,4 +1057,253 @@ class ArrowConsumerProofTest {
             "[ArrowConsumerProofTest] -Ycheck:all PASSED on Scala ${ScalaOracle.scalaVersion} for the Arrow-derived TASTY",
         )
     }
+
+    /**
+     * `kotlin.Result`'s own `flatMap` carries the receiver the pre-fix bridge dropped, and is now
+     * genuinely runtime-backed (confirmed here by reading the real descriptor off the derived facade, not
+     * only by the absence of a skip entry). A real Scala CALL is a separate, measured residual: Arrow's
+     * `Either.kt` and `Result.kt` each declare their own top-level `flatMap` in the SAME Kotlin package
+     * `arrow.core`, so Kettle derives TWO separately-pickled `$package` facades both contributing a
+     * `flatMap` member to that one Scala package. Dotty refuses to merge them -- `import arrow.core.flatMap`
+     * and a fully-qualified `arrow.core.flatMap(...)` both hit the identical hard error ("Toplevel
+     * definition flatMap is defined in ... and also in ...: One of these files should be removed from the
+     * classpath"), regardless of call-site spelling. This is a Scala 3 cross-file package-merge limitation,
+     * not a Kettle runtime-backing defect; see the SUMMARY's Residuals section for the verbatim compile
+     * error.
+     */
+    @Test
+    fun `Arrow's Result flatMap bridge is runtime-backed with the correct descriptor`(
+        @TempDir tmp: Path,
+    ) {
+        val d = DerivedJarAssembler.assemble(
+            plainJar = arrowCoreJvmJar,
+            classpath = arrowSiblingJars,
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
+        assertTrue(
+            d.skipped.none { it.contains("flatMap") },
+            "expected no flatMap-related runtime-backing skip, found: ${d.skipped}",
+        )
+        val resultFacts = ClassFileFacts.read(classBytesFromJar(d.jar, "arrow/core/Result\$package\$.class"))
+        assertTrue(
+            resultFacts.hasMethod("flatMap", "(Lkotlin/Result;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;"),
+            "expected Result\$package\$ to declare the real Result-typed flatMap bridge, declared: " +
+                resultFacts.methodSignatures,
+        )
+    }
+
+    /**
+     * Both non-suspend `EagerEffect` `toResult` overloads -- the 0-arg (`Throwable`-raising) and 2-arg
+     * (explicit recover) forms -- execute from a real Scala call. The 2-arg overload's recover path is the
+     * pre-fix predicted silent-miswire shape: before the fix, the bridge's own descriptor dropped the
+     * receiver, so this 2-arg call could have collapsed onto the 1-arg host's real shape. `eagerEffect`'s
+     * un-annotated lambda is required for the same SAM-conversion-over-doubly-wildcarded-generics reason
+     * `either`'s lambda is.
+     */
+    @Test
+    fun `Arrow's EagerEffect toResult overloads execute from a real Scala call`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp).let { it.copy(extraRuntimeJars = it.extraRuntimeJars + listOf(kettleRuntimeJar)) }
+        val src = """
+            package kettle.consumer.arrow
+            import arrow.core.raise.ensure
+            import arrow.core.raise.toResult
+            import arrow.core.raise.ResultRaise
+
+            object ArrowToResultConsumer {
+              def run(): String = {
+                val ok = arrow.core.raise.eagerEffect[Throwable, Int](raise => 5)
+                val one = ok.toResult().toString
+                val failing = arrow.core.raise.eagerEffect[String, Int](raise => { raise.ensure(false, () => "bad"); 1 })
+                val two = failing.toResult(e => arrow.core.raise.result[Int]((raise: ResultRaise) => e.length)).toString
+                one + "|" + two
+              }
+            }
+        """.trimIndent()
+        val expected = "Success(5)|Success(3)"
+        val value = try {
+            ConsumerJarOracle.assertRoundTripsAgainst(
+                mapOf("ArrowToResultConsumer.scala" to src),
+                tmp.resolve("out-toresult"),
+                derived,
+                "kettle.consumer.arrow.ArrowToResultConsumer",
+                "run",
+                expected,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ArrowConsumerProofTest EagerEffect.toResult FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
+        assertEquals(
+            expected,
+            value,
+            "expected toResult() to wrap 5 as Success(5) and toResult(recover) to apply the recover lambda " +
+                "to the raised error's length (3) on Scala ${ScalaOracle.scalaVersion}",
+        )
+
+        val toResultRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-toresult"), "arrow/core/raise/").filter {
+            it.name == "toResult" || it.name == "eagerEffect"
+        }
+        println("[ArrowConsumerProofTest] toResult/eagerEffect references from the compiled consumer: $toResultRefs")
+        assertTrue(
+            toResultRefs.isNotEmpty() && toResultRefs.all { it.ownerInternalName.endsWith("\$package\$") },
+            "expected every toResult/eagerEffect reference to resolve to Kettle's derived package-facade " +
+                "(an owner ending in \$package\$), never the bare RaiseKt host class, found: $toResultRefs",
+        )
+
+        // Structurally excludes the pre-fix predicted silent miswire: the facade must declare BOTH the
+        // 1-arg and 2-arg toResult descriptors distinctly, not one collapsed onto the other's shape.
+        val raiseKtFacts = ClassFileFacts.read(classBytesFromJar(derived.extraRuntimeJars[0], "arrow/core/raise/RaiseKt\$package\$.class"))
+        assertTrue(
+            raiseKtFacts.hasMethod("toResult", "(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;"),
+            "expected the facade to declare the 1-arg toResult overload, declared: " + raiseKtFacts.methodSignatures,
+        )
+        assertTrue(
+            raiseKtFacts.hasMethod(
+                "toResult",
+                "(Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
+            ),
+            "expected the facade to declare the 2-arg toResult overload distinctly from the 1-arg one, " +
+                "declared: " + raiseKtFacts.methodSignatures,
+        )
+    }
+
+    /**
+     * `RaiseContextualKt.bind` combines a context parameter (`ResultRaise`) with a direct `kotlin.Result`
+     * extension receiver at once -- the exact shape 88-RESEARCH.md's Open Question 1 asked about. `given
+     * ResultRaise = raise` puts the raise scope's own context parameter into scope so the unqualified
+     * `start.bind()` resolves it implicitly; the named `import` picks this specific `bind` out of the
+     * `context` package's overload family (never the unrelated suspend sibling).
+     */
+    @Test
+    fun `Arrow's context bind on a Result executes from a real Scala call`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp).let { it.copy(extraRuntimeJars = it.extraRuntimeJars + listOf(kettleRuntimeJar)) }
+        val src = """
+            package kettle.consumer.arrow
+            import arrow.core.raise.ResultRaise
+
+            object ArrowBindConsumer {
+              def run(): String = {
+                val start: kotlin.Result[Int] = arrow.core.raise.result[Int]((raise: ResultRaise) => 20)
+                arrow.core.raise.result[Int]((raise: ResultRaise) => {
+                  given ResultRaise = raise
+                  import arrow.core.raise.context.bind
+                  start.bind() + 1
+                }).toString
+              }
+            }
+        """.trimIndent()
+        val expected = "Success(21)"
+        val value = try {
+            ConsumerJarOracle.assertRoundTripsAgainst(
+                mapOf("ArrowBindConsumer.scala" to src),
+                tmp.resolve("out-bind"),
+                derived,
+                "kettle.consumer.arrow.ArrowBindConsumer",
+                "run",
+                expected,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ArrowConsumerProofTest context bind FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
+        assertEquals(
+            expected,
+            value,
+            "expected the context bind to add 20's unwrapped value (20) plus 1 and rewrap to Success(21) " +
+                "on Scala ${ScalaOracle.scalaVersion}",
+        )
+
+        val bindRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-bind"), "arrow/core/raise/").filter {
+            it.name == "bind"
+        }
+        println("[ArrowConsumerProofTest] bind references from the compiled consumer: $bindRefs")
+        assertTrue(
+            bindRefs.any {
+                it.ownerInternalName == "arrow/core/raise/context/RaiseContextualKt\$package\$" &&
+                    it.descriptor == "(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Ljava/lang/Object;"
+            },
+            "expected the compiled consumer to reference the package-facade context bind with the " +
+                "(ResultRaise, Result) descriptor, found: $bindRefs",
+        )
+    }
+
+    /**
+     * Generality probe for the receiver-aware direct box bridge at a CLASS MEMBER, not a package-facade
+     * function: `ResultRaise.bind` is a real instance method on Arrow's own `ResultRaise` class (`final class
+     * ResultRaise : Raise<Throwable>`), reached here via `import raise.*` bringing its members into scope
+     * so `start.bind()` resolves as a genuine member call, not a package-facade extension.
+     */
+    @Test
+    fun `ResultRaise member bind executes on the patched real class`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp).let { it.copy(extraRuntimeJars = it.extraRuntimeJars + listOf(kettleRuntimeJar)) }
+        val src = """
+            package kettle.consumer.arrow
+            import arrow.core.raise.ResultRaise
+
+            object ArrowMemberBindConsumer {
+              def run(): String = {
+                val start: kotlin.Result[Int] = arrow.core.raise.result[Int]((raise: ResultRaise) => 20)
+                arrow.core.raise.result[Int]((raise: ResultRaise) => {
+                  import raise.*
+                  start.bind() + 2
+                }).toString
+              }
+            }
+        """.trimIndent()
+        val expected = "Success(22)"
+        val value = try {
+            ConsumerJarOracle.assertRoundTripsAgainst(
+                mapOf("ArrowMemberBindConsumer.scala" to src),
+                tmp.resolve("out-member-bind"),
+                derived,
+                "kettle.consumer.arrow.ArrowMemberBindConsumer",
+                "run",
+                expected,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ArrowConsumerProofTest ResultRaise member bind FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
+        assertEquals(
+            expected,
+            value,
+            "expected the ResultRaise member bind to add 20's unwrapped value (20) plus 2 and rewrap to " +
+                "Success(22) on Scala ${ScalaOracle.scalaVersion}",
+        )
+
+        val bindRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-member-bind"), "arrow/core/raise/").filter {
+            it.name == "bind"
+        }
+        println("[ArrowConsumerProofTest] member bind references from the compiled consumer: $bindRefs")
+        assertTrue(
+            bindRefs.any {
+                it.ownerInternalName == "arrow/core/raise/ResultRaise" &&
+                    it.descriptor == "(Lkotlin/Result;)Ljava/lang/Object;"
+            },
+            "expected the compiled consumer to reference the real ResultRaise class's own bind member, " +
+                "never a package facade, found: $bindRefs",
+        )
+
+        val resultRaiseFacts = ClassFileFacts.read(
+            classBytesFromJar(derived.extraRuntimeJars[0], "arrow/core/raise/ResultRaise.class"),
+        )
+        assertTrue(
+            resultRaiseFacts.hasMethod("bind", "(Lkotlin/Result;)Ljava/lang/Object;"),
+            "expected the derived ResultRaise class to declare the patched bind member, declared: " +
+                resultRaiseFacts.methodSignatures,
+        )
+    }
 }
