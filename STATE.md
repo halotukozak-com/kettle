@@ -5,7 +5,26 @@ milestone_name: v2.5 Fidelity Gap Closure -- rescoped 2026-10-13. 8 real require
   (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Down from an
   original 16/12 after direct code verification found most of the memory-derived scope was stale
   duplicates of already-shipped v2.0 work -- see REQUIREMENTS.md's Scope Note.
-status: "PHASE 87 PLAN 01 COMPLETE 2026-10-17 -- Default-Argument Arbitrary-Subset Omission, plan 1 of 3.
+status: "PHASE 87 PLAN 02 COMPLETE 2026-10-17 -- Default-Argument Arbitrary-Subset Omission, plan 2 of 3.
+  Proved 87-01's generalized mapper end to end: real kotlinc -> real Kettle plugin -> real scalac
+  (`-Werror`) -> real JVM execution for a function, an instance method, and a primary constructor, each
+  omitting two or three non-adjacent non-trailing defaults (optionally combined with a trailing-suffix
+  drop) by name or position, through the existing DefaultForwarderRuntimeBacking/
+  CtorDefaultForwarderRuntimeBacking forwarders -- no runtime-backing or production-code change needed.
+  RED-confirmed on the mapper reverted to its pre-87-01 state (`ecee5f7f~1`): every new multi-omission
+  case failed with scalac's real \"None of the overloaded alternatives\" compile error; restored and
+  re-confirmed GREEN. SC2 zero-regression sweep (DefaultArgumentAcceptanceTest, ConstructorDefaultAcceptanceTest,
+  CopyPartialApplicationAcceptanceTest, AbstractMemberDefaultArgumentAcceptanceTest,
+  ExpectActualDefaultAcceptanceTest, plus kettle-tasty-emitter's DefaultForwarder/CtorDefault/RuntimeBacking
+  suites): BUILD SUCCESSFUL, zero failures. SC3 (Arrow's MemoizedDeepRecursiveFunction, single-default
+  path): BUILD SUCCESSFUL, 15/15, skips still empty. Real-library diagnostic re-measurement
+  (ArrowConsumerProofTest/Http4kConsumerProofTest/FidelityReachProofTest, base vs. HEAD in a disposable
+  worktree): byte-identical skip lists and diagnostics on both, zero new DEFAULT_ARGUMENT entries, zero new
+  runtime-backing skips. `DEFARG-06` left Pending (interim plan, not the closing plan). NEXT STEP: plan
+  87-03 (docs narrowed to the measured residuals, single-leg closing gate + evidence, VALIDATION Scope
+  Decision, DEFARG-06 tick).
+
+  Previously: "PHASE 87 PLAN 01 COMPLETE 2026-10-17 -- Default-Argument Arbitrary-Subset Omission, plan 1 of 3.
   Generalized KotlinToScala3Mapper's two default-argument overload-enumeration loops (function/method
   `forwarders`, primary-constructor `ctorOverloads`) from 'trailing suffixes + one non-trailing index' to
   'trailing suffixes + every non-empty subset of the non-trailing defaults, optionally combined with a
