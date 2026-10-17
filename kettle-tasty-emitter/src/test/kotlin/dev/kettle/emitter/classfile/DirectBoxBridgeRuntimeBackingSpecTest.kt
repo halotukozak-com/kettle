@@ -30,6 +30,12 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     private val pkg = "kettle.sample"
     private val resultOfInt = Scala3TypeRef("kotlin", "Result", typeArguments = listOf(Scala3TypeRef("scala", "Int")))
     private val hostInternalName = "kettle/sample/BridgeKt"
+    private val function1Ref = Scala3TypeRef(
+        "kotlin.jvm.functions",
+        "Function1",
+        typeArguments = listOf(Scala3TypeRef("scala", "Int"), Scala3TypeRef("scala", "Int")),
+    )
+    private val resultRaiseRef = Scala3TypeRef("arrow.core.raise", "ResultRaise")
 
     private fun instructionsOf(classBytes: ByteArray, methodName: String, methodDescriptor: String): List<String> {
         val insns = mutableListOf<String>()
@@ -308,5 +314,214 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, hostBytes)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
         assertTrue(result.reason.contains("f"), "reason was: ${result.reason}")
+    }
+
+    // ---- buildDirectBoxBridge: the full leading+own+trailing parameter list, receiver included ----
+
+    @Test
+    fun `a Result receiver is part of the bridge descriptor and is unboxed`() {
+        val flatMapR = Scala3DefDef(
+            name = "flatMapR",
+            returnType = resultOfInt,
+            receiverParam = Scala3Param("receiver", resultOfInt),
+            params = listOf(Scala3Param("transform", function1Ref)),
+            jvmOwnerInternalName = hostInternalName,
+            jvmOwnerIsStatic = true,
+            directBridgeReturn = true,
+            directBridgeReceiver = true,
+        )
+        val spec = RuntimeBackingSpec.allFor(facadeUnit(flatMapR)).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
+        val bridge = spec.directBoxBridges.single { it.name == "flatMapR" }
+        assertEquals("(Lkotlin/Result;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;", bridge.descriptor)
+        assertEquals("(Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;", bridge.hostDescriptor)
+        assertEquals(setOf(0), bridge.paramBridgedIndices)
+    }
+
+    @Test
+    fun `a non-Result receiver of a Result-returning function stays in both descriptors`() {
+        // The toResult shape: EagerEffect.toResult() -- a non-Result receiver, a Result return, no own
+        // params. Dropping the receiver entirely (the pre-fix bug) produces "()Lkotlin/Result;", which
+        // happens to be the real host of a DIFFERENT, zero-arg overload -- a silent miswire, not just a
+        // missing bridge.
+        val toResultFn = Scala3DefDef(
+            name = "toResult",
+            returnType = resultOfInt,
+            receiverParam = Scala3Param("receiver", function1Ref),
+            jvmOwnerInternalName = hostInternalName,
+            jvmOwnerIsStatic = true,
+            directBridgeReturn = true,
+        )
+        val spec = RuntimeBackingSpec.allFor(facadeUnit(toResultFn)).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
+        val bridge = spec.directBoxBridges.single { it.name == "toResult" }
+        assertEquals("(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;", bridge.descriptor)
+        assertEquals("(Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;", bridge.hostDescriptor)
+        assertTrue(bridge.paramBridgedIndices.isEmpty())
+    }
+
+    @Test
+    fun `a context parameter shifts the bridged receiver index`() {
+        // The bind shape: context(_: ResultRaise) fun Result.bind(): A -- kotlinc places the context
+        // parameter BEFORE the receiver, so the receiver's own bridged index is 1, never 0.
+        val bind = Scala3DefDef(
+            name = "bind",
+            returnType = Scala3TypeRef("scala", "Int"),
+            contextParams = listOf(Scala3Param("raise", resultRaiseRef)),
+            receiverParam = Scala3Param("receiver", resultOfInt),
+            jvmOwnerInternalName = hostInternalName,
+            jvmOwnerIsStatic = true,
+            directBridgeReceiver = true,
+        )
+        val spec = RuntimeBackingSpec.allFor(facadeUnit(bind)).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
+        val bridge = spec.directBoxBridges.single { it.name == "bind" }
+        assertEquals("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)I", bridge.descriptor)
+        assertEquals("(Larrow/core/raise/ResultRaise;Ljava/lang/Object;)I", bridge.hostDescriptor)
+        assertEquals(setOf(1), bridge.paramBridgedIndices)
+    }
+
+    @Test
+    fun `a context parameter shifts a bridged value-parameter index`() {
+        val def = Scala3DefDef(
+            name = "r",
+            returnType = Scala3TypeRef("scala", "Boolean"),
+            contextParams = listOf(Scala3Param("raise", resultRaiseRef)),
+            params = listOf(Scala3Param("r", resultOfInt)),
+            jvmOwnerInternalName = hostInternalName,
+            jvmOwnerIsStatic = true,
+            directBridgeParamIndices = setOf(0),
+        )
+        val spec = RuntimeBackingSpec.allFor(facadeUnit(def)).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
+        val bridge = spec.directBoxBridges.single { it.name == "r" }
+        assertEquals("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Z", bridge.descriptor)
+        assertEquals("(Larrow/core/raise/ResultRaise;Ljava/lang/Object;)Z", bridge.hostDescriptor)
+        assertEquals(setOf(1), bridge.paramBridgedIndices)
+    }
+
+    @Test
+    fun `ModuleFacadeRuntimeBacking unboxes the receiver slot before the static host call`() {
+        val flatMapR = Scala3DefDef(
+            name = "flatMapR",
+            returnType = resultOfInt,
+            receiverParam = Scala3Param("receiver", resultOfInt),
+            params = listOf(Scala3Param("transform", function1Ref)),
+            jvmOwnerInternalName = hostInternalName,
+            jvmOwnerIsStatic = true,
+            directBridgeReturn = true,
+            directBridgeReceiver = true,
+        )
+        val spec = RuntimeBackingSpec.allFor(facadeUnit(flatMapR)).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
+        val bridge = spec.directBoxBridges.single { it.name == "flatMapR" }
+        val hostBytes = stubHostBytes(bridge.hostInternalName, bridge.hostName, bridge.hostDescriptor, isStatic = true)
+
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == bridge.hostInternalName) hostBytes else null }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+
+        val insns = instructionsOf(result.value.moduleBytes, "flatMapR", bridge.descriptor)
+        assertEquals(
+            listOf(
+                "VAR_${Opcodes.ALOAD} 1",
+                "INVOKEVIRTUAL kotlin/Result.unbox-impl()Ljava/lang/Object;",
+                "VAR_${Opcodes.ALOAD} 2",
+                "INVOKESTATIC ${bridge.hostInternalName}.flatMapR${bridge.hostDescriptor}",
+                "INVOKESTATIC kotlin/Result.box-impl(Ljava/lang/Object;)Lkotlin/Result;",
+                "INSN_${Opcodes.ARETURN}",
+            ),
+            insns,
+        )
+    }
+
+    // ---- shadowed-forwarder suppression: a bridge that builds suppresses the always-skipping duplicate ----
+
+    @Test
+    fun `a successfully bridged def gets no duplicate ordinary forwarder`() {
+        val f = Scala3DefDef(
+            name = "f",
+            returnType = resultOfInt,
+            params = listOf(Scala3Param("x", Scala3TypeRef("scala", "Int"))),
+            jvmOwnerInternalName = hostInternalName,
+            jvmOwnerIsStatic = true,
+            directBridgeReturn = true,
+        )
+        val spec = RuntimeBackingSpec.allFor(facadeUnit(f)).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
+        assertTrue(
+            spec.forwarders.none { it.name == "f" },
+            "f's own Lkotlin/Result;-typed host shape never exists on a kotlinc host -- the bridge already backs it",
+        )
+        assertEquals(1, spec.directBoxBridges.count { it.name == "f" })
+    }
+
+    @Test
+    fun `an unbridged ordinary function still gets its forwarder`() {
+        val plain = Scala3DefDef(
+            name = "plain",
+            returnType = Scala3TypeRef("scala", "Int"),
+            params = listOf(Scala3Param("x", Scala3TypeRef("scala", "Int"))),
+            jvmOwnerInternalName = hostInternalName,
+            jvmOwnerIsStatic = true,
+        )
+        val spec = RuntimeBackingSpec.allFor(facadeUnit(plain)).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
+        assertTrue(spec.forwarders.any { it.name == "plain" })
+    }
+
+    // ---- hardening: suppression must be keyed off a bridge that actually built for THIS def, never off a
+    // flag/name shared with an unrelated sibling. ----
+
+    @Test
+    fun `suppression is keyed per def -- a sibling with no bridge marker keeps its own forwarder in the same facade`() {
+        val f = Scala3DefDef(
+            name = "f",
+            returnType = resultOfInt,
+            params = listOf(Scala3Param("x", Scala3TypeRef("scala", "Int"))),
+            jvmOwnerInternalName = hostInternalName,
+            jvmOwnerIsStatic = true,
+            directBridgeReturn = true,
+        )
+        val plain = Scala3DefDef(
+            name = "plain",
+            returnType = Scala3TypeRef("scala", "Int"),
+            params = listOf(Scala3Param("x", Scala3TypeRef("scala", "Int"))),
+            jvmOwnerInternalName = hostInternalName,
+            jvmOwnerIsStatic = true,
+        )
+        val spec = RuntimeBackingSpec.allFor(facadeUnit(f, plain)).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
+        assertTrue(spec.forwarders.none { it.name == "f" }, "f's bridge built successfully -- its own forwarder stays suppressed")
+        assertTrue(
+            spec.forwarders.any { it.name == "plain" },
+            "plain carries no bridge marker at all -- suppression must never reach past f's own def",
+        )
+        assertEquals(1, spec.directBoxBridges.count { it.name == "f" })
+    }
+
+    @Test
+    fun `a flagged def whose own descriptor is fundamentally unrepresentable gets neither a bridge nor a forwarder, and never corrupts a sibling`() {
+        // scala.Array demands exactly one type argument (JvmDescriptors.descriptorOf's own invariant) -- a
+        // hand-built, deliberately malformed return type is the cleanest way to make buildDirectBoxBridge's
+        // own computation genuinely throw. It throws identically inside the ordinary forwarder's own
+        // descriptor computation too (both need the same real declared type at this position), so this def
+        // ends up with neither -- never a forwarder wrongly suppressed by a bridge that silently lied about
+        // succeeding, and never a crash that takes a sibling down with it.
+        val malformedArray = Scala3TypeRef(
+            "scala",
+            "Array",
+            typeArguments = listOf(Scala3TypeRef("scala", "Int"), Scala3TypeRef("scala", "Int")),
+        )
+        val broken = Scala3DefDef(
+            name = "broken",
+            returnType = malformedArray,
+            params = listOf(Scala3Param("r", resultOfInt)),
+            jvmOwnerInternalName = hostInternalName,
+            jvmOwnerIsStatic = true,
+            directBridgeParamIndices = setOf(0),
+        )
+        val sibling = Scala3DefDef(
+            name = "sibling",
+            returnType = Scala3TypeRef("scala", "Int"),
+            params = listOf(Scala3Param("x", Scala3TypeRef("scala", "Int"))),
+            jvmOwnerInternalName = hostInternalName,
+            jvmOwnerIsStatic = true,
+        )
+        val spec = RuntimeBackingSpec.allFor(facadeUnit(broken, sibling)).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
+        assertTrue(spec.directBoxBridges.none { it.name == "broken" })
+        assertTrue(spec.forwarders.none { it.name == "broken" }, "an unrepresentable def gets no forwarder either -- never a silently wrong one")
+        assertTrue(spec.forwarders.any { it.name == "sibling" }, "a sibling def in the same facade must stay unaffected")
     }
 }
