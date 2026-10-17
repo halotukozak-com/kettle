@@ -406,7 +406,12 @@ data class RuntimeBackingSpec(
         val hostDescriptor: String,
         /** True when the real host's return position needs `box-impl` after the call. */
         val returnBridged: Boolean,
-        /** 0-based indices into [descriptor]'s own parameter list (never a receiver) that each need `unbox-impl` before the real call. */
+        /** 0-based indices into [descriptor]'s own FULL parameter list -- context parameters, then the
+         *  receiver (if any), then the ordinary params, then a trailing `using` clause (if any), the same
+         *  order `VarargOverloadDisambiguation.descriptorsOf` builds a real host descriptor in -- that each
+         *  need `unbox-impl` before the real call. A marked receiver's own index lands here too, never in a
+         *  separate field; [emitBody]'s parameter-loading loop has no notion of "receiver" at all, it just
+         *  walks every descriptor position in order. */
         val paramBridgedIndices: Set<Int> = emptySet(),
         /** How to obtain the receiver this new method calls the real host method on. */
         val receiverSource: DefaultReceiverSource,
@@ -1283,6 +1288,30 @@ data class RuntimeBackingSpec(
                     )
                     val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                     assume(host.isNotEmpty())
+                    // A def carrying a direct-position Result marker (return, a param, or the receiver) that
+                    // ALSO gets a real DirectBoxBridge must not ALSO get this ordinary forwarder: the
+                    // ordinary shape is typed `Lkotlin/Result;` at the bridged position, a descriptor real
+                    // kotlinc never compiles there, so it would always fail its own verify() and print a
+                    // misleading skip for a member the bridge already backs. Suppression is keyed off
+                    // whether buildDirectBoxBridge ACTUALLY builds for this exact def -- a def whose bridge
+                    // fails to build (a real, measured divergence) keeps its ordinary forwarder here, so its
+                    // own located skip still surfaces rather than going silent.
+                    if (def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() || def.directBridgeReceiver) {
+                        val bridgeReceiverSource = when {
+                            def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
+                            companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+                            else -> DefaultReceiverSource.GETSTATIC_INSTANCE
+                        }
+                        assume(
+                            buildDirectBoxBridge(
+                                def,
+                                host = host,
+                                receiverSource = bridgeReceiverSource,
+                                companionOuterInternalName = companionOuterInternalName,
+                                companionFieldName = companionFieldNameFor(host),
+                            ) == null,
+                        )
+                    }
                     // Kotlin context parameters erase to ORDINARY LEADING JVM method parameters -- measured by
                     // javap against real kotlinc 2.4.0 output: `context(l: Logger) fun greet(name: String)`
                     // compiles to `greet(Logger, String)`, i.e. Context, then ExtensionReceiver, then Regular.
@@ -1469,11 +1498,11 @@ data class RuntimeBackingSpec(
                     )
                 }
             }
-            // One DirectBoxBridge per top-level/object/companion function carrying either new marker
-            // field (Scala3DefDef.directBridgeReturn/directBridgeParamIndices) -- a direct, non-nullable
-            // kotlin.Result<T> position real kotlinc never boxes itself. Excludes every SYNTHESIZED sibling
-            // (default-forward/operator-alias/suspend/value-class-construction) the same way
-            // methodForwarders' own primary-shaped filter does above -- those siblings call through to a
+            // One DirectBoxBridge per top-level/object/companion function carrying any of the three marker
+            // fields (Scala3DefDef.directBridgeReturn/directBridgeParamIndices/directBridgeReceiver) -- a
+            // direct, non-nullable kotlin.Result<T> position real kotlinc never boxes itself. Excludes every
+            // SYNTHESIZED sibling (default-forward/operator-alias/suspend/value-class-construction) the same
+            // way methodForwarders' own primary-shaped filter does above -- those siblings call through to a
             // DIFFERENT real host shape ($default bounce, unaliased operator method, ...), which this
             // bridge's own bare-Object-descriptor assumption does not hold for. Same receiver-shape decision
             // as operatorAliases immediately above.
@@ -1483,7 +1512,7 @@ data class RuntimeBackingSpec(
                         def.defaultForward == null && def.operatorAlias == null && !def.isSuspend &&
                             !def.isValueClassConstructor,
                     )
-                    assume(def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty())
+                    assume(def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() || def.directBridgeReceiver)
                     val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                     assume(host.isNotEmpty())
                     val receiverSource = when {
@@ -1725,12 +1754,16 @@ data class RuntimeBackingSpec(
 
         /**
          * Builds one [DirectBoxBridge] for [def] (`def.directBridgeReturn` and/or
-         * `def.directBridgeParamIndices` non-empty; returns null when neither marker is set, or when a
-         * type is not descriptor-representable) that lands on [host]. [def]'s own `descriptor` is the
-         * TASTY-declared shape (real `kotlin.Result[T]` at every bridged position); [hostDescriptor]
-         * substitutes `Ljava/lang/Object;` at exactly those same positions, matching kotlinc's own real,
-         * measured direct-position ABI. Mirrors [facadeForwarders]'s own never-throw contract: a
-         * computation failure drops just this one bridge.
+         * `def.directBridgeParamIndices` and/or `def.directBridgeReceiver` set; returns null when none of
+         * the three markers is set, or when a type is not descriptor-representable) that lands on [host].
+         * [def]'s own `descriptor` is the TASTY-declared shape, built over the FULL
+         * context+receiver+params+trailing parameter list -- the same order
+         * `VarargOverloadDisambiguation.descriptorsOf` builds a real host descriptor in -- with real
+         * `kotlin.Result[T]` at every bridged position; [hostDescriptor] substitutes `Ljava/lang/Object;` at
+         * exactly those same positions, matching kotlinc's own real, measured direct-position ABI. Omits
+         * `typeParamBounds` exactly like the pre-existing return/param computation did -- a bounded method
+         * type parameter at a bridged position is a recorded, pre-existing residual, not fixed here. Mirrors
+         * [facadeForwarders]'s own never-throw contract: a computation failure drops just this one bridge.
          */
         private fun buildDirectBoxBridge(
             def: Scala3DefDef,
@@ -1739,11 +1772,15 @@ data class RuntimeBackingSpec(
             companionOuterInternalName: String? = null,
             companionFieldName: String? = null,
         ): DirectBoxBridge? {
-            if (!def.directBridgeReturn && def.directBridgeParamIndices.isEmpty()) return null
+            if (!def.directBridgeReturn && def.directBridgeParamIndices.isEmpty() && !def.directBridgeReceiver) return null
             return runCatching {
-                val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
-                val hostParamDescriptors = def.params.mapIndexed { index, param ->
-                    if (index in def.directBridgeParamIndices) "Ljava/lang/Object;" else JvmDescriptors.descriptorOf(param.type)
+                val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
+                val all = leading + def.params.map { it.type } + listOfNotNull(def.trailingUsingParam?.type)
+                val bridged = (if (def.directBridgeReceiver) setOf(def.contextParams.size) else emptySet()) +
+                    def.directBridgeParamIndices.map { it + leading.size }
+                val descriptor = JvmDescriptors.methodDescriptor(all, def.returnType)
+                val hostParamDescriptors = all.mapIndexed { index, type ->
+                    if (index in bridged) "Ljava/lang/Object;" else JvmDescriptors.descriptorOf(type)
                 }
                 val hostReturnDescriptor = if (def.directBridgeReturn) {
                     "Ljava/lang/Object;"
@@ -1758,7 +1795,7 @@ data class RuntimeBackingSpec(
                     hostName = def.jvmMethodName ?: def.name,
                     hostDescriptor = hostDescriptor,
                     returnBridged = def.directBridgeReturn,
-                    paramBridgedIndices = def.directBridgeParamIndices,
+                    paramBridgedIndices = bridged,
                     receiverSource = receiverSource,
                     companionOuterInternalName = companionOuterInternalName,
                     companionFieldName = companionFieldName,
