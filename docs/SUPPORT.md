@@ -84,6 +84,7 @@ val area = shape match
 | `data class` `Mirror.Product` | ✅ | zero extra code — Scala 3's own typer does it |
 | Sealed-hierarchy `Mirror.Sum` | ✅ | flat and nested hierarchies |
 | `enum class` Mirror scaffolding | ⚠️ | `values`/`valueOf`/`fromOrdinal` ship; full `Mirror.Sum` not claimed |
+| Arrow's `Raise` DSL (`either`/`ensure`/`raise`/`recover`) | ✅ | built on the context-parameter/extension mechanisms above; real published Arrow |
 
 ## Consumer-only path (no compiler plugin, any published jar)
 
@@ -200,7 +201,6 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 | `class X : Interface<Concrete>` as a mixin parent | latent pickler gap |
 | Function-literal-with-receiver DSL *ergonomics* | functional use ships; no matching Scala syntax |
 | `kotlin-reflect` rich surface (`.call`, `.members`) | ⚠️ needs the consumer's own `kotlin-reflect` jar |
-| The `Raise` DSL surface | underlying context-parameter mechanism ships; DSL usage doesn't |
 | Metals/BSP-visible symbols (sbt/Mill) | unverified risk, needs its own spike |
 | `doctor`/dry-run diagnostic subcommand | not attempted |
 | A true scala-cli-native wrapper | the shadow-repo approach measured as a no-go |
@@ -211,8 +211,12 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 
 ## Known rough edges
 
-- **Some Arrow members are skipped at runtime backing.** `Raise`-DSL members that return `kotlin.Result`
-  are skipped with a located `Kettle: skipped` line. `MemoizedDeepRecursiveFunction`, `Comparison.sort`
+- **Arrow's `Result`-returning `Raise`-DSL members now work, with one named residual.** `result`/`toResult`
+  (both overloads) and `bind` (context-parameter and class-member forms) all execute on a real JVM through
+  the direct box bridge. `flatMap` is runtime-backed but not callable from Scala today: Arrow's `Either.kt`
+  and `Result.kt` each declare their own top-level `flatMap` in Kotlin package `arrow.core`, so Kettle's two
+  derived `$package` facades collide in Scala regardless of call-site spelling — a Scala 3 cross-file
+  package-merge limitation, not a Kettle derivation defect. `MemoizedDeepRecursiveFunction`, `Comparison.sort`
   (including its bounded-vararg overload), `Either`/`Option`/`Ior`, everyday usage, and the `Raise`-DSL's
   own `Nothing`-typed package-facade members (`getValue`, the context-parameter `raise`) all work. A
   `Nothing`-typed CLASS or INTERFACE member (including Arrow's `Raise.raise` interface member itself) still
