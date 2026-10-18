@@ -1282,6 +1282,117 @@
 
 ---
 
+## Milestone: v2.5 — Fidelity Gap Closure
+
+**Shipped:** 2026-10-18
+**Phases:** 6 (83-88) | **Plans:** 18
+**Timeline:** 2026-10-13 → 2026-10-18 (5 days)
+
+### What Was Built
+- A `@JvmInline value class` in an `Any`-typed direct function position, a fully constructible nullable
+  value-class position, and a nested chain with an interface-implementing intermediate level are all
+  consumable from a real Scala 3 caller (Phase 83, VALCLASS-09/11).
+- A value class used as a class-member, property, or constructor-parameter type is consumable end-to-end —
+  a genuinely refused shape, fixed via a new `VALUE_CLASS_ERASURE_BRIDGE` root-direct forwarder (Phase 84,
+  VALCLASS-13).
+- A bounded type parameter used as a `vararg` element type erases to its real bound instead of `Object`,
+  unblocking Arrow's `Comparison.sort` family (Phase 85, VARARG-02).
+- `Nothing` now erases to `java.lang.Void` on the kotlinc HOST descriptor via a new host/facade descriptor
+  split, bridged to the Scala facade's own `scala.runtime.Nothing$` with a `CHECKCAST` (Phase 86,
+  ERASURE-02).
+- Any non-empty subset of a method's or primary constructor's non-trailing default-valued parameters,
+  optionally with a trailing suffix, can be omitted from a real Scala 3 caller — a mapper-only
+  generalization under a 64-candidate budget cap (Phase 87, DEFARG-06).
+- Arrow's `Raise` DSL and its `kotlin.Result`-direct-position call sites (`result`/`toResult`/`bind`) work
+  end-to-end against real published Arrow — RAISE-01 needed zero engine change; VALCLASS-12 was fixed via a
+  new `Scala3DefDef.directBridgeReceiver` marker extending `buildDirectBoxBridge`'s descriptor scope to
+  cover context parameters and the extension receiver (Phase 88).
+
+### What Worked
+- **Scope was rescoped BEFORE any phase started, not discovered mid-milestone.** The originating project
+  memory and `docs/FEATURE_PARITY.md`'s own Deferred table were both substantially stale — 6 of 16
+  candidate requirements were already shipped in v2.0, 1 (`BOUNDS-02`) was an upstream `scalac` blocker not
+  a Kettle defect, 1 wasn't an engine gap at all. Direct verification against production source, KDoc, and
+  passing tests caught this on day one, before a single fix phase was planned — avoiding the kind of wasted
+  phase-level work v2.2's mid-milestone architecture conflation cost.
+- **The planner corrected the ROADMAP's own named root cause three times in a row (Phases 86, 87, 88), each
+  time via fresh measurement before writing plans, not by trusting the research's recommendation at face
+  value.** Phase 86: flipping the scalac-side alias tables alone left the real Scala call site throwing
+  `NoSuchMethodError` — the fix needed a host/facade descriptor SPLIT instead. Phase 87: arbitrary-subset
+  default-argument omission needed combining with trailing-suffix drops, not just non-trailing subsets
+  alone, and the existing runtime-backing mechanism was already mask-generic — only the mapper's enumeration
+  needed widening. Phase 88: the ROADMAP-named `CONTEXT_RECEIVER_OR_RAISE` gate turned out to be dead code
+  on every real derivation path; the real VALCLASS-12 cause was `buildDirectBoxBridge`'s narrower,
+  `def.params`-only scope.
+- **A fresh, cache-cleared end-to-end re-derivation of real Arrow with all six phases' fixes together**,
+  run once at the end of Phase 88 rather than only per-phase, confirmed the real skip list this milestone
+  was built to close is now EMPTY (0/8 pre-fix entries remain) and all 22 `ArrowConsumerProofTest` methods
+  pass together — the same "combined real-JVM acceptance run catches cross-phase interaction regressions"
+  pattern v2.4 established, reused here across six phases instead of three.
+- **A genuinely cross-file, upstream Scala 3/Dotty limitation (the `flatMap` toplevel-name collision between
+  Arrow's `Either.kt` and `Result.kt`) was recognized and disclosed as a Known gap rather than chased as a
+  Kettle bug**, because it was exposed BY the VALCLASS-12 fix (not caused by it) and isn't named in the
+  requirement's own literal wording — consistent with this project's standing discipline of refusing to
+  force a tick past a genuinely external blocker (mirroring `BOUNDS-02`'s own upstream-`scalac` framing).
+
+### What Was Inefficient
+- **STATE.md's `progress:` YAML field was not kept current per-phase for Phases 84-88**, unlike every prior
+  milestone where it was updated at each phase close — it still read "Phase 83 CLOSED, 1/6 phases" at
+  milestone-archival time and had to be backfilled in one pass from ROADMAP.md's own Progress table (which
+  WAS kept current throughout). A minor process gap, not a data-loss incident, but worth a reminder that
+  this field needs the same per-phase discipline as ROADMAP.md's progress table gets.
+- **Three memory files describing "future milestone candidates" had quietly gone stale** (kotlin.reflect,
+  Kotlin version matrix, and test speed had all already shipped as v2.3/v2.2/v1.6 respectively) and were
+  about to be re-offered to the user as live options during the next-milestone discussion, before being
+  caught by cross-referencing ROADMAP.md's own Milestones section during this milestone's audit. The
+  memories were corrected in-band, but this is the second time stale future-candidate framing has surfaced
+  (the user had to catch v2.2's architecture conflation directly; here the check happened proactively) —
+  worth periodically re-verifying "queued candidate" memories against the actual shipped-milestone list
+  rather than trusting them indefinitely.
+
+### Patterns Established
+- **"Rescope against the real codebase before planning a single phase, not after."** v2.5 is the first
+  milestone to apply this at the MILESTONE level (not just per-phase, as v2.2/v2.3/v2.4 did) — the entire
+  16-requirement candidate list was re-verified against production source on day one, before any ROADMAP
+  phase was written, cutting the milestone from 16/12 to 8/6 before a single hour of fix-phase work could
+  be wasted on an already-shipped or non-existent gap.
+- **A milestone-audit pass is also the right moment to re-verify "queued future candidate" memories against
+  the actual shipped-milestone history**, not just the current milestone's own requirements — this is now
+  how three stale candidate memories were caught before being re-offered to the user.
+
+### Key Lessons
+1. When a milestone's scope is drawn from a project memory or a docs "Deferred" table rather than a fresh
+   measurement, verify it against the real codebase BEFORE writing a single ROADMAP phase, not during
+   phase-level research — v2.5 caught 8 of 16 originally-scoped requirements as already-shipped,
+   upstream-blocked, or non-existent gaps on day one, at zero phase-planning cost.
+2. A planner's own fresh measurement correcting the ROADMAP's named root cause is not a one-off — it
+   recurred independently in three consecutive phases this milestone (86, 87, 88), each with a different
+   shape of correction. Trust the measured correction over the roadmap's prior wording every time, and
+   expect this to keep happening on erasure/root-cause-sensitive work.
+3. A cross-file, upstream-toolchain limitation exposed by a fix (not caused by it) and not named in the
+   requirement's own literal wording should be disclosed as a Known gap, not chased into becoming its own
+   unplanned fix phase — the `flatMap` toplevel-name collision is a genuine Dotty package-merge limitation,
+   structurally outside what VALCLASS-12 asked for.
+4. Bookkeeping fields with a "keep current per-phase" convention (STATE.md's `progress:` block) need the
+   same discipline ROADMAP.md's own progress table gets — a silent multi-phase gap here is low-cost to fix
+   retroactively but easy to miss until milestone-archival time.
+
+### Cost Observations
+- 92 commits, 109 files changed, +21,038/-556 lines over 2026-10-13 → 2026-10-18 (5 days) — the largest
+  single-milestone commit count since v2.0 (16 phases), delivered here across only 6 phases.
+- Zero new production modules added — all fix surface lived inside the existing `kettle-mapper`/
+  `kettle-tasty-emitter` erasure/runtime-backing classes (`JvmDescriptors.kt`, `JvmErasure.kt`,
+  `VarargOverloadDisambiguation.kt`, `RuntimeBackingSpec.kt`, `ModuleFacadeRuntimeBacking.kt`,
+  `KotlinToScala3Mapper.kt`); new surface area was overwhelmingly new regression/acceptance fixtures,
+  real-Arrow re-measurements, and documentation corrections.
+- Multiple session/spend-limit interruptions across Phases 86-88 (executors and planners) all recovered
+  with zero content lost via the established git-state-first verification pattern, now holding across nine
+  consecutive milestones.
+- `complete-milestone`'s own archival step done entirely by hand again, continuing the now eight-milestone-
+  long avoidance precedent for `gsd-tools milestone complete`.
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -1301,6 +1412,7 @@
 | v2.2 | one (dense, 2 days) | 4 (74-77) | First milestone to catch and fix a mid-execution ROADMAP-level architecture conflation ("which version compiled the input" vs. "which version builds the tool") via explicit user intervention, reverting two already-executed plans (75-02/75-03) cleanly; first milestone to attempt a full fix for a measurement spike's own NO-GO verdict (the classpath/stdlib-metadata ceiling) rather than accept a disclosed-partial result, succeeding on the first real attempt; two independent background rate-limit interruptions (76-03, 77-03) both recovered via the established "check git state before respawning, scope the fresh attempt to only the remaining work" pattern; fully autonomous end-to-end (research → plan → execute → verify → audit → complete) across all four phases, with the one genuinely outward-facing checkpoint (pushing to observe a real GitHub Actions run) explicitly surfaced to the user rather than defaulted, per this project's standing distinction between pacing autonomy and publish-action autonomy; `complete-milestone`'s own archival step done entirely by hand again, continuing v1.4/v2.1's avoidance precedent |
 | v2.3 | one (dense, <1 day) | 2 (78-79) | Smallest phase/commit/file count milestone since v2.1; first milestone to explicitly distinguish "skip the redundant milestone-level research pass" from "skip research entirely" — ran phase-level research despite an already-deep milestone spike, which paid off by catching real version staleness and a load-bearing architectural constraint the spike missed; a second, independent occurrence of the SAME bug shape found and fixed in-band mid-plan (the `kettle-metadata-frontend` classifier bug, Phase 78), treated as "Rule 1: bug, in scope" without hesitation; introduced the `git update-index --cacheinfo` HEAD-based-blob technique for surgically editing one row of a file under an unrelated owner's pending edit, independently re-verified at four separate layers (plan-checker, executor, phase-verifier, milestone integration-checker); two background-agent interruptions (a planner cut off by session restart, then by the machine sleeping mid-response) both recovered with zero content lost via the established git/file-state-first verification pattern; fully autonomous end-to-end (research → plan → execute → verify → audit → complete) across both phases; `complete-milestone`'s own archival step done entirely by hand again, continuing the now six-milestone-long avoidance precedent |
 | v2.4 | one (dense, 2 days) | 3 (80-82) | First milestone to close three independently-diagnosed, zero-shared-root-cause bugs as three separate single-themed phases rather than one combined fix phase; the surgical git-index-blob doc-edit technique's own failure mode (working tree missing a just-committed change when the file carries an unrelated pending edit) recurred identically at TWO consecutive phase closes (81, then 82) before being formalized as a standing skill rule — documenting it once after the first occurrence wasn't enough; Phase 82 is the first to explicitly re-measure and correct a ROADMAP success-criterion's own symptom grouping (4 cited symptoms → 1 confirmed match) during its own research pass rather than during execution; first milestone audit to run a COMBINED real-JVM acceptance suite across all of a milestone's phases in one invocation specifically to catch cross-phase interaction regressions where multiple phases touch the same shared function; one background-agent session-limit interruption (81-03's executor) recovered via the established pattern; fully autonomous end-to-end (research → plan → execute → verify → audit → complete) across all three phases; `complete-milestone`'s own archival step done entirely by hand again, continuing the now seven-milestone-long avoidance precedent |
+| v2.5 | one (dense, 5 days) | 6 (83-88) | First milestone to rescope its ENTIRE candidate list against the real codebase at the milestone level, before a single phase was planned (16/12 -> 8/6, catching 6 already-shipped duplicates, 1 upstream-blocked non-defect, 1 non-gap); a planner's own fresh measurement corrected the ROADMAP's named root cause in THREE consecutive phases (86's host/facade descriptor split, 87's trailing-suffix-combined subset enumeration, 88's `buildDirectBoxBridge` narrower root cause replacing the ROADMAP-named dead-code gate); a cross-file, upstream Scala 3/Dotty toplevel-name-collision limitation (`flatMap`) was recognized as a disclosed Known gap rather than chased as a Kettle bug; three stale "future milestone candidate" memories (kotlin.reflect, version matrix, test speed — all already shipped) caught proactively during this milestone's own audit, before being re-offered to the user; multiple background-agent session-limit interruptions across Phases 86-88 recovered via the established pattern; fully autonomous end-to-end across all six phases; `complete-milestone`'s own archival step done entirely by hand again, continuing the now eight-milestone-long avoidance precedent |
 
 ### Cumulative Quality
 
@@ -1319,6 +1431,7 @@
 | v2.2 | `./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 --continue` re-run fresh (cache cleared, not cached `UP-TO-DATE`) at both Phase 77's own closing gate and the independent milestone-phase verification, both times reproducing `test` 601/601, `testKt19` 514/514, `testKt20` 528/528 byte-identically, plus the SAME three known pre-existing failures (`kettle-runtime:compileTestScala`, `kettle-testkit:test`, `kettle-gradle-plugin:test`) first logged at v2.0's own close | Rung-3 for 18/18 requirements — real `kotlinc` 1.9.25/2.0.21/2.4.20 → real Kettle derivation (both the consumer-path skew fixture AND the compiler-plugin's own in-process kctfork differential suite) → real `scalac` → real JVM execution for all seven construct categories on all three Kotlin lines; zero requirements rounded up, KGATE-01 explicitly disclosed as proven only via local CI-equivalent evidence (real GitHub Actions run not yet observed, by the user's own choice) | Zero new production modules — all new surface area is test infrastructure (Gradle source sets/configurations/tasks, exclusion ledgers, CI YAML, docs) plus one one-line production fix (`KotlinToScala3Mapper.kt`'s value-class alias-forwarder guard, Phase 75) |
 | v2.3 | New permanent acceptance tests (`KReflectTypeAcceptanceTest`, `KReflectRichSurfaceAcceptanceTest`) re-run green on all three Kotlin legs (default/testKt19/testKt20) at both Phase 78's own closing gate and the independent phase/milestone-audit verification; the only failures anywhere in the full phase gate were the two long-standing pre-existing `kettle-testkit` classes (`DataObjectFixtureTest`/`RequestBodyFixtureTest`), independently reproduced on the pre-phase commit in a disposable worktree | Rung-3 for 5/5 requirements — real Kettle-derived `KFunctionN`-typed member resolving and compiling on a real Scala 3 consumer, both generation paths; a real, genuinely Kettle-derived class's full rich `kotlin-reflect` surface called with a version-matched jar present and the `KotlinReflectionNotSupportedError` boundary measured when absent; zero requirements rounded up | Zero new production modules — all new surface area is two small fixes (`Scala3TypeMapping.kt`, `MetadataTypeMapper.kt`), one new Gradle configuration (`kotlinReflectProbe`), three new acceptance test files, and two documentation files |
 | v2.4 | A combined real-JVM acceptance run (`Http4kConsumerProofTest`+`ArrowConsumerProofTest`+`JsonCompletionConsumerProofTest`+`CompanionFixtureTest`, 34+ tests) run together for the first time at the milestone-audit layer, both Scala legs, zero failures; each phase's own closing gate (both legs) showed only the two long-standing pre-existing `kettle-testkit` failures (`DataObjectFixtureTest`/`RequestBodyFixtureTest`), independently reconfirmed unrelated at every phase since v1.4/v1.5/v1.7/v2.1 | Rung-3 for 3/3 requirements — real derived `Path`/`Companion`/`MemoizedDeepRecursiveFunction` call shapes against real unmodified http4k/Arrow jars, real `scalac` compile, real JVM execution, both Scala 3 matrix legs; zero requirements rounded up, one SC (82's SC2) explicitly disclosed as accepted on Gradle-direct-plus-sbt/Mill-compile+run evidence rather than a full skip-line count on all three delivery paths, due to an unrelated pre-existing probe-mismatch blocker | Zero new production modules — all fix surface lived inside the existing `kettle-tasty-emitter`/`kettle-mapper` runtime-backing classes (`ModuleFacadeRuntimeBacking.kt`, `RuntimeBackingSpec.kt`, `CaseClassRuntimeBacking.kt`, `KotlinToScala3Mapper.kt`), confirmed via direct source read to touch disjoint or sequential, non-overlapping logic even where two phases shared the same function |
+| v2.5 | A fresh, cache-cleared re-derivation of real `arrow-core-jvm:2.2.3` with all six phases' fixes applied together, run once at the end of Phase 88, passed 22/22 `ArrowConsumerProofTest` methods including an explicit "zero runtime-backing skips" assertion; each phase's own single-leg closing gate showed the SAME 5 pre-existing failure clusters (`kettle-runtime:compileTestScala`, `KettleKmpGroundTruthDualTargetTest`, `DataObjectFixtureTest`, `RequestBodyFixtureTest`, `Mill/SbtPluginArrowValidationTest`), each freshly reproduced on that phase's own pre-phase base commit in a disposable worktree every time | Rung-3 for 8/8 requirements — real Kotlin/Arrow shapes measured via `javap` against real compiled bytecode, real Kettle derivation, real `scalac` compile, real JVM execution for every shape (value-class position/member/vararg/erasure/default-arg/Raise-DSL); zero requirements rounded up; one Known gap (`ResultKt.flatMap`, a cross-file Dotty collision) explicitly disclosed as off the skip list but not independently callable, not silently absorbed into VALCLASS-12's tick | Zero new production modules — all fix surface lived inside the existing `kettle-mapper`/`kettle-tasty-emitter` erasure/runtime-backing classes (`JvmDescriptors.kt`, `JvmErasure.kt`, `VarargOverloadDisambiguation.kt`, `RuntimeBackingSpec.kt`, `ModuleFacadeRuntimeBacking.kt`, `KotlinToScala3Mapper.kt`), confirmed structurally independent/sequential even where two phases' fixes shared the same function |
 
 ### Top Lessons (Verified Across Milestones)
 
@@ -1416,3 +1529,13 @@
     deferring to a new phase — treating it as "Rule 1: bug, in scope," not scope creep. v2.3's Phase 78
     confirmed this produces a correctly-complete fix (both generation paths consistent) rather than a
     silently-partial one a future phase would have had to rediscover.
+20. A milestone's entire candidate scope — not just one requirement's wording — can be built from a stale
+    source (a project memory, a docs "Deferred" table) and should be re-verified against the real codebase
+    at the MILESTONE level, before a single ROADMAP phase is written. v2.5 caught 8 of an originally-scoped
+    16 requirements as already-shipped, upstream-blocked, or non-existent gaps on day one, at zero
+    phase-planning cost — a cheaper and earlier catch than v2.2's mid-milestone architecture conflation,
+    which cost two already-executed plans before the user caught it.
+21. A milestone audit is also the right moment to re-verify "queued future milestone candidate" memories
+    against the actual shipped-milestone history, not just the current milestone's own requirements — v2.5's
+    audit caught three stale candidate memories (kotlin.reflect, Kotlin version matrix, test speed — all
+    already shipped as v2.3/v2.2/v1.6) before they could be re-offered to the user as live options.
