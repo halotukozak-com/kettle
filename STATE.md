@@ -6,7 +6,21 @@ milestone_name: v2.6 Community Build -- started 2026-10-18 immediately after v2.
   popularity signal, 10+ libraries) and measure whether Kettle can derive TASTY for them and have a real
   Scala 3 consumer compile+smoke-test against them. Gaps found are disclosed as Known gaps, fixed in a
   follow-up milestone, not inline -- mirroring v2.4's Arrow sweep -> v2.5 fix-milestone pattern.
-status: "MILESTONE v2.6 STARTED 2026-10-18 -- Community Build. Immediately following v2.5's archival
+status: "ROADMAP CREATED 2026-10-18 -- v2.6 Community Build. gsd-roadmapper locked the phase structure:
+  5 phases (89-93), starting from 89 (v2.5's last phase was 88). Phase 89 (Foundation, Candidate Lock &
+  Harness) covers COMMUNITY-01/02; Phase 90 (Sweep Wave 1 -- JSON & reflective-construction diversity)
+  covers COMMUNITY-03..06 (kotlinx-serialization-json, jackson-module-kotlin, moshi-kotlin, exposed-core);
+  Phase 91 (Sweep Wave 2 -- collections/logging/HTML DSL/reified-generics boundary) covers COMMUNITY-07..10
+  (kotlinx-collections-immutable, kotlin-logging, kotlinx-html, koin-core); Phase 92 (Sweep Wave 3 --
+  coroutines & datetime re-confirmation) covers COMMUNITY-11/12 (kotlinx-coroutines-core, kotlinx-datetime);
+  Phase 93 (Closing) covers COMMUNITY-13. 13/13 v1 requirements mapped, zero orphans. An explicit
+  Rule-1/Rule-3 executor-auto-fix scope override (any real engine gap found while sweeping a library in
+  Phases 90-92 is disclosed in docs/FEATURE_PARITY.md, NOT fixed inline) is written into ROADMAP.md's v2.6
+  overview and restated in each sweep-wave phase's own scope note, per the research's own flagged erosion
+  risk. ROADMAP.md, REQUIREMENTS.md (traceability table), written; STATE.md updated. NEXT STEP:
+  /gsd:plan-phase 89.
+
+  Previously: \"MILESTONE v2.6 STARTED 2026-10-18 -- Community Build. Immediately following v2.5's archival
   (status passed, 8/8 requirements, 6/6 phases), per the user's standing full-autonomy instruction and
   their own 2026-10-17 confirmation that community build is the next milestone. Scope confirmed via
   AskUserQuestion: selection signal = Maven Central popularity ranking; breadth = 10+ libraries; pass bar =
@@ -1624,10 +1638,10 @@ status: "MILESTONE v2.6 STARTED 2026-10-18 -- Community Build. Immediately follo
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\""
-stopped_at: v2.6 Community Build milestone STARTED -- scope confirmed via AskUserQuestion (Maven Central popularity signal, 10+ libraries, compile+smoke-test pass bar, disclose-not-fix-inline gap handling). NEXT STEP: run domain research (4 parallel researchers) to identify real candidate libraries, then define REQUIREMENTS.md.
-last_updated: "2026-10-18T00:00:00.000Z"  # v2.6 milestone started
-last_activity: 2026-10-18 — v2.6 Community Build milestone STARTED, immediately following v2.5's archival. All 6 phases (83-88, 18 plans) complete, 8/8 requirements (VALCLASS-09/11/13, VARARG-02, ERASURE-02, DEFARG-06, RAISE-01, VALCLASS-12) Validated. Milestone audit (.planning/v2.5-MILESTONE-AUDIT.md, written before archival) returned status passed: 8/8 requirements across the 3-source cross-reference, 6/6 phases independently goal-backward verified, zero critical cross-phase gaps (vararg x Nothing/Void erasure axes confirmed coexisting via one shared JvmDescriptors.kt call path; Nothing/Void x Result-box-bridge checks confirmed sequential and non-interfering in ModuleFacadeRuntimeBacking.kt), Nyquist-compliant across all 6 phases. A fresh, cache-cleared end-to-end re-derivation of real arrow-core-jvm:2.2.3 with all six phases' fixes together passed 22/22 ArrowConsumerProofTest methods, including an explicit "zero runtime-backing skips" assertion. Archived entirely by hand (gsd-tools milestone complete never invoked, per this project's standing tooling-hazard rule): .planning/milestones/v2.5-ROADMAP.md and v2.5-REQUIREMENTS.md written with full phase/requirement detail; v2.5-MILESTONE-AUDIT.md moved into milestones/; ROADMAP.md's v2.5 section collapsed to a one-line summary + <details>; REQUIREMENTS.md deleted (fresh for the next milestone); PROJECT.md given its full evolution review; MILESTONES.md got a new v2.5 entry; RETROSPECTIVE.md got a new v2.5 section. Also corrected three stale future-milestone-candidate memories during the audit (kotlin.reflect, Kotlin version matrix, test speed all already shipped as v2.3/v2.2/v1.6 respectively, discovered while reading ROADMAP.md's own Milestones section) before they could be re-offered as live candidates. v2.6 Community Build then started immediately via /gsd:new-milestone: scope confirmed via AskUserQuestion (Maven Central popularity signal, 10+ libraries, compile+smoke-test pass bar, disclose-not-fix-inline gap handling), PROJECT.md's Current Milestone section updated. NEXT STEP: run the 4-parallel-researcher domain-research pass to identify real candidate libraries by Maven Central popularity, then define REQUIREMENTS.md.
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\""
+stopped_at: v2.6 Community Build ROADMAP CREATED -- 5 phases (89-93) locked, 13/13 requirements mapped, zero orphans. Rule-1/Rule-3 scope override written into ROADMAP.md. NEXT STEP: /gsd:plan-phase 89.
+last_updated: "2026-10-18T00:00:00.000Z"  # v2.6 ROADMAP created
+last_activity: 2026-10-18 — v2.6 Community Build ROADMAP CREATED by gsd-roadmapper, immediately after the domain-research pass (.planning/research/SUMMARY.md) and REQUIREMENTS.md's 13-requirement v1 scope. 5 phases locked: 89 (Foundation, Candidate Lock & Harness -- COMMUNITY-01/02), 90 (Sweep Wave 1 -- kotlinx-serialization-json/jackson-module-kotlin/moshi-kotlin/exposed-core, COMMUNITY-03..06), 91 (Sweep Wave 2 -- kotlinx-collections-immutable/kotlin-logging/kotlinx-html/koin-core, COMMUNITY-07..10), 92 (Sweep Wave 3 -- kotlinx-coroutines-core/kotlinx-datetime re-confirmation, COMMUNITY-11/12), 93 (Closing -- disclosure + full cross-library collision check + one reserved blanket gate, COMMUNITY-13). Grouping rationale and an explicit Rule-1/Rule-3 executor-auto-fix scope override (disclose real engine gaps found while sweeping, don't fix inline) written directly into ROADMAP.md's v2.6 overview and into each sweep-wave phase's own scope note. REQUIREMENTS.md traceability table updated: 13/13 mapped, zero orphans. NEXT STEP: /gsd:plan-phase 89.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
@@ -1853,7 +1867,19 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**Phase 75 (Version Matrix Core & Consumer-Path Skew Extension) plan 75-01 COMPLETE 2026-10-08.** Task 1
+**v2.6 Community Build: ROADMAP CREATED 2026-10-18, ready to plan Phase 89.** gsd-roadmapper locked 5
+phases (89-93) from REQUIREMENTS.md's 13 v1 requirements (COMMUNITY-01..13), starting phase numbering at 89
+(v2.5's last phase was 88). Phase 89 (Foundation, Candidate Lock & Harness: COMMUNITY-01/02) has no
+dependencies and is next. Phases 90/91/92 (the three sweep waves) all depend on Phase 89 but are mutually
+independent of each other; Phase 93 (Closing) depends on all three waves. Full phase goals/success
+criteria/requirements mappings are in `ROADMAP.md`'s v2.6 section (`### Phase 89` through `### Phase 93`).
+Coverage confirmed 13/13 requirements mapped, zero orphans (`REQUIREMENTS.md` traceability table). An
+explicit Rule-1/Rule-3 executor-auto-fix scope override is written into ROADMAP.md's v2.6 overview and
+restated in each sweep-wave phase's own scope note: any real engine gap found while deriving/smoke-testing a
+swept library in Phases 90-92 is disclosed in `docs/FEATURE_PARITY.md`, NOT fixed inline. **NEXT STEP:**
+`/gsd:plan-phase 89`.
+
+**Previously — Phase 75 (Version Matrix Core & Consumer-Path Skew Extension) plan 75-01 COMPLETE 2026-10-08.** Task 1
 (`81113e3e`) re-verified the Kotlin/kctfork pairing against live Maven Central metadata at execution time
 (not the 75-RESEARCH.md document's own date), added `kettleKotlinLine19Version=1.9.25` and
 `kettleKotlinLine20Version=2.0.21` to `gradle.properties` immediately above the existing `kettleKotlinVersion`
