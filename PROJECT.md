@@ -74,31 +74,27 @@ runtime-backing mechanism that neither prior milestone had given an owning phase
 companion-factory construction, `json(WsMessage.Companion)`'s any-candidate-forces-completion crash, and
 Arrow's `MemoizedDeepRecursiveFunction` package-facade overload-matching limit — each independently
 root-caused and fixed with zero shared cause between them, closing out tech debt first surfaced by v1.4/
-v1.5's http4k work and v1.3's Arrow/sbt-delivery validation.
+v1.5's http4k work and v1.3's Arrow/sbt-delivery validation. **v2.5** closed 8 of a corrected, re-verified
+16-requirement candidate list of deferred fidelity gaps (the other 8 turned out already shipped, an
+upstream-blocked non-defect, or not an engine gap at all) across value-class position/member/property/
+ctor-param reach, bounded vararg element erasure, `Nothing`→`Void` host-descriptor erasure, arbitrary-subset
+default-argument omission, and Arrow's `Raise` DSL plus its `kotlin.Result`-direct-position call sites —
+each phase independently root-caused against real Arrow (`arrow-core-jvm:2.2.3`), with a final fresh,
+cache-cleared re-derivation confirming the real Arrow skip list is EMPTY (all 8 pre-milestone skip entries
+gone) and 22/22 `ArrowConsumerProofTest` methods passing together.
 
-## Current Milestone: v2.5 Fidelity Gap Closure
+## Current Milestone: Planning Next (Community Build)
 
-**Goal:** Close deferred fidelity gaps recorded in `docs/FEATURE_PARITY.md`'s "Deferred (candidates for
-future work)" table: erasure/value-class gaps, one default-argument gap, and Arrow's `Raise` DSL. 8
-requirements across Phases 83-88. Rescoped 2026-10-13 from an original 16/12 after direct code
-verification found 6 items were duplicates of already-shipped v2.0 work, 3 needed narrowing to a real
-residual, `BOUNDS-02` was blocked on an unreleased upstream fix (pulled out — see Active below), and 1
-(function-literal-with-receiver ergonomics) turned out not to be an engine gap at all. Full accounting in
-`REQUIREMENTS.md`'s Scope Note.
+v2.5 shipped 2026-10-18 (8/8 requirements, 6/6 phases — see `.planning/MILESTONES.md` for the full shipped
+history and [`.planning/milestones/v2.5-ROADMAP.md`](milestones/v2.5-ROADMAP.md) for full phase details).
 
-**Target features:**
-- A value class in an `Any`-typed direct position, a fully constructible nullable value-class position,
-  and a nested chain with an interface-implementing intermediate level (the real residuals left after
-  v2.0's broader value-class work)
-- A value class as a class-member/property/ctor-param type, measured end-to-end (currently unmeasured, not
-  confirmed broken)
-- Bounded vararg element erasure (Arrow's `Comparison.sort` family) and `Nothing`→`Void` erasure (Arrow's
-  `Raise` DSL) — both found during v2.4 Phase 82
-- Arbitrary-subset default-argument omission
-- The `Raise` DSL surface, and Arrow's `Raise`-DSL `kotlin.Result`-direct-position call sites re-diagnosed
-  off the derivation skip list
-
-(Previously: v2.4 shipped 2026-10-13. See `.planning/MILESTONES.md` for the full shipped history.)
+**Next up (confirmed with the user 2026-10-17):** a "community build" milestone — download popular
+real-world Kotlin libraries and measure whether Kettle can derive TASTY for them and have a Scala 3 consumer
+actually compile/run against them, beyond the hand-written fixtures and the two libraries (Arrow, http4k)
+already used for targeted validation. Scoping (which libraries, by what popularity signal, what counts as
+"pass", whether gaps found become a follow-up milestone or get fixed inline) happens as part of
+`/gsd:new-milestone`'s own questioning phase, not decided in advance. `.planning/REQUIREMENTS.md` is fresh
+and awaits this milestone's scope.
 
 ## Core Value
 
@@ -985,6 +981,33 @@ See `.planning/milestones/v2.1-ROADMAP.md`, `.planning/milestones/v2.1-REQUIREME
   `DefaultForwarderRuntimeBacking.emitBody` already used), fixing Arrow's `MemoizedDeepRecursiveFunction`;
   the milestone's own scoping correctly narrowed this to ONE of four originally-grouped symptoms, the other
   three recorded as distinct, measured `docs/FEATURE_PARITY.md` gaps rather than folded in
+- ✓ A `@JvmInline value class` in an `Any`-typed direct function position is consumable from a real Scala 3
+  caller instead of refused, and a nullable value-class position is fully constructible — v2.5 (Phase 83,
+  VALCLASS-09)
+- ✓ A NESTED value-class chain with an interface-implementing intermediate level is consumable from a real
+  Scala 3 caller instead of refused — v2.5 (Phase 83, VALCLASS-11)
+- ✓ A value class in a class-member, property, or constructor-parameter position is consumable from a real
+  Scala 3 caller — v2.5 (Phase 84, VALCLASS-13) — a new `VALUE_CLASS_ERASURE_BRIDGE` root-direct forwarder
+  plus a `PlainAccessor` mangled getter/setter fallback; this was a genuine refusal, not just an
+  unmeasured claim
+- ✓ A bounded type parameter used as a `vararg` element type erases to its real bound instead of `Object`
+  — v2.5 (Phase 85, VARARG-02) — unblocked Arrow's `Comparison.sort` family
+- ✓ `Nothing` in a derived function's parameter or return forwards to kotlinc's real `java.lang.Void` host
+  erasure while the Scala-facing facade keeps `scala.runtime.Nothing$`, bridged with a `CHECKCAST` — v2.5
+  (Phase 86, ERASURE-02) — unblocked parts of Arrow's `Raise` DSL (`RaiseKt.getValue`/`RaiseContextualKt.raise`)
+- ✓ Any non-empty subset of a method's or primary constructor's non-trailing default-valued parameters,
+  optionally with a trailing suffix, can be omitted from a real Scala 3 caller by name or position — v2.5
+  (Phase 87, DEFARG-06) — the mapper's overload-enumeration loops generalized under a 64-candidate budget;
+  zero runtime-backing changes needed (already mask-generic)
+- ✓ Arrow's `Raise` DSL (`either`/`ensure`/`raise`/`recover`) is usable end-to-end from a real Scala 3
+  caller against real published Arrow — v2.5 (Phase 88, RAISE-01) — zero engine change; `either`/`recover`
+  are plain extension functions, not context-parameter-based, needing only an un-annotated lambda literal
+  and explicit type arguments for `recover`'s overload family from the Scala caller
+- ✓ Arrow's `Raise`-DSL `kotlin.Result`-direct-position call sites (`result`/`toResult`/`bind`) are off the
+  derivation skip list and execute correctly from a real Scala call — v2.5 (Phase 88, VALCLASS-12) — the
+  direct box bridge (`RuntimeBackingSpec.buildDirectBoxBridge`) now covers a function's context parameters
+  and extension receiver via a new `Scala3DefDef.directBridgeReceiver` marker, not only its own
+  parameters/return
 
 ### Active
 
@@ -1069,15 +1092,26 @@ narrow edit scope, explicitly flagged (not silently left) in `73-01-SUMMARY.md`:
   `FEATURE_PARITY.md`, but that file was outside KREFLECT-04/05's named scope; flagged by both
   `79-01-SUMMARY.md` and the v2.3 milestone audit's integration check
 
-**Resolved in v2.5 scoping (now active milestone scope, not Active tech debt)**: the three Arrow
-sub-gaps below are now v2.5's own Target features (see "Current Milestone: v2.5" above) — `VARARG-02`
-(bounded vararg element erasure), `ERASURE-02` (`Nothing`→`Void`), `VALCLASS-12` (Arrow's `Raise`-DSL
-`kotlin.Result`-direct-position call sites, re-diagnosed rather than re-fixed since the representability
-gap itself already shipped in v2.0 Phase 62.2). Of the broader erasure/value-class, default-argument, and
-ergonomics/DSL clusters the memory this milestone started from also named, most turned out to be stale
-duplicates of already-shipped v2.0 work during requirements review — see `REQUIREMENTS.md`'s Scope Note
-for the full accounting; only the narrowed residuals (`VALCLASS-09`/`11`/`13`, `DEFARG-06`, `RAISE-01`)
-are real v2.5 scope.
+**Resolved in v2.5** (SHIPPED 2026-10-18, 8/8 requirements, 6/6 phases): `VALCLASS-09`/`11`/`13`,
+`VARARG-02`, `ERASURE-02`, `DEFARG-06`, `RAISE-01`, `VALCLASS-12` — see Validated above. Full accounting of
+what was already shipped vs. genuinely new: [`.planning/milestones/v2.5-REQUIREMENTS.md`](../.planning/milestones/v2.5-REQUIREMENTS.md)'s Scope Note.
+
+**Not yet scoped to any milestone** — disclosed residuals from v2.5's own phases, not fixed in-milestone:
+- [ ] A `Nothing`-typed Kotlin class/interface member (e.g. overriding Arrow's own `Raise<Error>.raise`)
+  has no forwarder bridging the facade's `scala.runtime.Nothing$`-typed override descriptor to kotlinc's
+  real `java.lang.Void`-typed host method — the package-facade `ERASURE-02` fix doesn't reach this shape
+  (Phase 86/88 note)
+- [ ] `ResultKt.flatMap` is genuinely runtime-backed (off the derivation skip list) but not independently
+  callable from Scala — blocked by a Scala 3/Dotty cross-file toplevel-name collision between Arrow's
+  `Either.kt` and `Result.kt` both declaring a top-level `flatMap` in package `arrow.core`, exposed by the
+  `VALCLASS-12` fix and unrelated to Kettle's own runtime backing (Phase 88)
+- [ ] `DEFARG-06`'s `copy()` partial-application path keeps its pre-existing narrower scope (trailing run +
+  single non-trailing drop only) — the arbitrary-subset generalization only touched the mapper's function/
+  constructor overload-enumeration loops, not `CaseClassSynthesis`
+- [ ] A bounded vararg element + `Nothing`-typed parameter/return in the same signature, and a suspend
+  forwarder with both a `Result`-direct-bridge parameter and a `Nothing`-typed parameter, are each
+  confirmed structurally independent by code inspection but have no dedicated regression fixture
+  (`v2.5-MILESTONE-AUDIT.md` tech debt)
 
 **Not yet scoped to any milestone** — surfaced/disclosed by v2.4's own phases, not fixed in-milestone:
 - [ ] sbt/Mill Arrow delivery-path validation (`SbtPluginArrowValidationTest`/`MillPluginArrowValidationTest`)
@@ -1383,6 +1417,28 @@ this section, see each item)
   (production per-line artifact publishing; the pre-existing nested-subprocess 429 hazard; no real GitHub
   Actions run observed, by the user's own choice) — none a v2.2 regression, none blocking any of the 18
   requirements.
+- **v2.5 shipped 2026-10-18** — 6 phases (83-88), 18 plans; 92 commits, 109 files changed, +21,038/-556
+  lines, timeline 2026-10-13 → 2026-10-18 (5 days) since v2.4. No new production module — closed deferred
+  fidelity gaps across value-class position/member/property/ctor-param reach, bounded vararg element
+  erasure, `Nothing`→`Void` host-descriptor erasure, arbitrary-subset default-argument omission, and
+  Arrow's `Raise` DSL plus `kotlin.Result`-direct-position reach. Scope was corrected before any phase
+  started: an original 16-requirement/12-phase plan (built from a stale project memory and a stale
+  `docs/FEATURE_PARITY.md` Deferred table) was verified down to 8 requirements/6 phases — 6 items were
+  already shipped in v2.0, 1 (`BOUNDS-02`) is an upstream `scalac` blocker not a Kettle defect, 1 wasn't an
+  engine gap at all. See `.planning/MILESTONES.md` for the full shipped summary and
+  `.planning/milestones/v2.5-ROADMAP.md`/`v2.5-REQUIREMENTS.md`/`v2.5-MILESTONE-AUDIT.md` for the archived
+  record.
+- **v2.5 milestone audit** (`.planning/milestones/v2.5-MILESTONE-AUDIT.md`): status `passed` — 8/8
+  requirements Validated across the 3-source cross-reference (VERIFICATION.md/SUMMARY frontmatter/
+  REQUIREMENTS.md traceability table), 6/6 phases independently goal-backward verified, zero critical
+  cross-phase gaps (vararg×Nothing erasure axes confirmed coexisting via one shared `JvmDescriptors.kt`
+  call path; Nothing/Void×Result-box-bridge checks confirmed sequential and non-interfering in
+  `ModuleFacadeRuntimeBacking.kt`; default-arg subset enumeration confirmed orthogonal to the Result
+  bridge-index reindex). A fresh, cache-cleared end-to-end re-derivation of real `arrow-core-jvm:2.2.3`
+  with all six phases' fixes together passed 22/22 `ArrowConsumerProofTest` methods, including an explicit
+  "zero runtime-backing skips" assertion. Two disclosed test-coverage gaps (vararg+Nothing combo untested;
+  suspend+Result+Nothing combo untested — both confirmed structurally independent by code inspection, not
+  bugs) — neither blocking, Nyquist-compliant across all 6 phases.
 
 ## Constraints
 
@@ -1506,9 +1562,28 @@ this section, see each item)
 | Phase 82 scoped strictly to ARROWFACADE-01's literal `FunctionN`-parameter wording, not the ROADMAP's original four-symptom grouping (scope decision, `82-VALIDATION.md`) | Fresh measurement found only ONE of the four cited symptoms (`MemoizedDeepRecursiveFunction$default`) actually matched the literal requirement; the other three are distinct, unrelated root causes (vararg bound erasure, `kotlin.Result` box-bridge, `Nothing`/`Void` erasure), and a stale `NicheAPI`/`RedundantAPI` citation turned out not to exist in the pinned jar at all | ✓ Good — kept the phase single-themed and shippable in one closing plan; all three carved-out gaps recorded as distinct, measured `docs/FEATURE_PARITY.md` entries, not silently dropped |
 | Phase 82's SC2 (both delivery paths) accepted as satisfied on Gradle-direct confirmation plus sbt/Mill's own successful compile+run, despite both sbt/Mill test assertions failing on an unrelated, pre-existing `kotlin-stdlib` jar-identity probe mismatch (orchestrator decision, reproduced on the pre-phase base before accepting) | The actual delivery mechanism (compile+run) demonstrably worked on all three tools; only an unrelated, already-pre-existing probe assertion blocked a direct skip-line count on two of the three legs — fixing that separate defect was out of ARROWFACADE-01's scope | ✓ Good — disclosed plainly in `82-GATE-EVIDENCE.md`/`docs/FEATURE_PARITY.md` as a caveat, not hidden; the probe mismatch itself tracked as a new Active item for a future milestone |
 | v2.4's milestone archival performed entirely via hand-edit (ROADMAP/REQUIREMENTS/PROJECT/STATE), never `gsd-tools milestone complete`, reconfirming the v1.5-established precedent at every phase AND the milestone close itself | The same corruption risk documented at v1.5's close (naive regex-based regeneration truncating `STATE.md`/malforming `ROADMAP.md`) applies equally to the milestone-level archival subcommand — never exercised differently just because the operation is bigger | ✓ Good — `git diff --stat` confirmed only intended files changed at every checkpoint, zero corrupted content committed |
+| ERASURE-02 fixed via a host/facade descriptor SPLIT (a new kotlinc-host-erasure mode), not a flip of the existing scalac-side `REFERENCE_ALIASES["scala.Nothing"]` tables (Phase 86, planner measurement) | Flipping the scalac-side tables alone removed the derivation skip but left the real Scala call site linking against `scala.runtime.Nothing$` via `javap`-confirmed real scalac 3.9.0 bytecode, throwing `NoSuchMethodError` — the tables were already correct; only the HOST descriptor needed to diverge | ✓ Good — a real kotlinc fixture proven on a real JVM; both scalac-side tables stayed byte-identical, a dedicated test pins their agreement |
+| DEFARG-06's arbitrary-subset omission generalized the mapper's overload-ENUMERATION loops only, under a `MAX_DEFAULT_SUBSET_CANDIDATES = 64` budget cap, rather than building real Scala default-getters (Phase 87, planner measurement) | `RuntimeBackingSpec`/`DefaultForwarderRuntimeBacking` were already mask-generic — a real, reverted end-to-end measurement proved a non-adjacent multi-drop worked with zero runtime-backing changes; only the mapper's enumeration needed widening, with a budget cap to bound combinatorial blowup | ✓ Good — real kotlinc→Kettle→scalac(`-Werror`)→JVM proof for function/method/constructor; zero `kettle-tasty-emitter`/`CaseClassSynthesis`/`copy()` changes |
+| RAISE-01/VALCLASS-12's real root cause redirected from the ROADMAP-named `CONTEXT_RECEIVER_OR_RAISE` gate to `RuntimeBackingSpec.buildDirectBoxBridge`'s `def.params`-only scope, after research found the gate unreachable on any real derivation path (Phase 88, research + planner source read) | `skippedParameterKinds` is populated for no kind by either front end — the gate is dead code; the real bridge-building code dropped a function's context parameters and extension receiver, explaining both `flatMap`'s skip and `toResult`'s "no such member" skip | ✓ Good — fixed via a new `Scala3DefDef.directBridgeReceiver` marker; fresh cache-cleared re-measurement found the real Arrow skip list EMPTY (0/8 pre-fix entries remain) |
+| `ResultKt.flatMap`'s Scala 3/Dotty cross-file toplevel-name collision (Arrow's `Either.kt` and `Result.kt` both declaring a top-level `flatMap` in package `arrow.core`) accepted as a disclosed Known gap rather than chased further (Phase 88) | The collision is a genuine Dotty package-merge limitation exposed BY the VALCLASS-12 fix, not caused by it, and `flatMap` isn't named in VALCLASS-12's own literal wording — `flatMap` is confirmed genuinely runtime-backed (not skipped), just not independently callable | ✓ Good — disclosed in `docs/FEATURE_PARITY.md` Known gaps and the milestone audit; does not block VALCLASS-12's tick |
+| v2.5's own requirements rescoped from 16/12 to 8/6 BEFORE any phase started, via direct code verification rather than trusting the originating project memory (2026-10-13) | The memory and `docs/FEATURE_PARITY.md`'s Deferred table it was built from were substantially stale — 6 items already shipped in v2.0, 1 (`BOUNDS-02`) blocked on an upstream fix not a Kettle defect, 1 not an engine gap at all; building fix phases for already-shipped or non-existent gaps would have been pure waste | ✓ Good — caught before any phase was planned, zero wasted phase-level work; the correction itself documented in `REQUIREMENTS.md`'s own Scope Note for future reference |
+| v2.5's milestone archival performed entirely via hand-edit (ROADMAP/REQUIREMENTS/PROJECT/STATE/RETROSPECTIVE), never `gsd-tools milestone complete`, reconfirming the v1.5/v2.4-established precedent | Same standing corruption risk; never exercised differently regardless of milestone size | ✓ Good — `git diff --stat` confirmed only intended files changed, zero corrupted content committed |
 
 ---
-*Last updated: 2026-10-13 — v2.5 full rescoping: direct verification against the real codebase (production
+*Last updated: 2026-10-18 — v2.5 Fidelity Gap Closure shipped: 8/8 requirements Validated, milestone audit
+`passed` (8/8 integration links wired across the 3-source cross-reference, 6/6 phases independently
+goal-backward verified, zero critical cross-phase gaps, Nyquist-compliant), archived to
+`.planning/milestones/v2.5-*`. "What This Is" extended with the v2.5 accomplishment sentence; "Current
+Milestone" section replaced with "Current Milestone: Planning Next (Community Build)" (v2.5 closed, next
+milestone not yet scoped); 8 new ✓ Validated requirement lines added; the "Resolved in v2.5 scoping" Active
+note replaced with "Resolved in v2.5" plus 4 new disclosed-residual Active items (Nothing-typed
+class/interface member gap, `flatMap` cross-file collision, `copy()`'s narrower DEFARG-06 scope, the two
+untested-but-structurally-independent combo shapes from the milestone audit's tech debt); 7 new Key
+Decisions rows added. User confirmed (2026-10-17, during Phase 88) that a "community build" milestone —
+downloading popular real-world Kotlin libraries and measuring derivability — is next, ahead of
+`kotlin.reflect`/version-matrix/test-speed candidates that all turned out to be already shipped when
+checked during this audit.
+Previously: 2026-10-13 — v2.5 full rescoping: direct verification against the real codebase (production
 source, KDoc, and passing tests, not just `docs/FEATURE_PARITY.md`'s own wording) found most of the
 `project_kettle_v2_5_fidelity_gap_candidates` memory's 16 requirements were stale. 6 were duplicates of
 already-shipped v2.0 work (`VALCLASS-10`/`DEFARG-05`/`EXTRACT-08`/`FIDELITY-17`/`INNER-03`/`FIDELITY-18`

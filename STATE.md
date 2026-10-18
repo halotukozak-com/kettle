@@ -1,11 +1,30 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.5
-milestone_name: v2.5 Fidelity Gap Closure -- rescoped 2026-10-13. 8 real requirements across 6 phases
-  (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Down from an
+milestone_name: v2.5 Fidelity Gap Closure -- SHIPPED 2026-10-18. 8/8 requirements across 6/6 phases
+  (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Shipped down from an
   original 16/12 after direct code verification found most of the memory-derived scope was stale
-  duplicates of already-shipped v2.0 work -- see REQUIREMENTS.md's Scope Note.
-status: "PHASE 88 COMPLETE 2026-10-18 -- Raise DSL & kotlin.Result Direct-Position Reach, plan 4 of 4
+  duplicates of already-shipped v2.0 work -- see .planning/milestones/v2.5-REQUIREMENTS.md's Scope Note.
+  Archived to .planning/milestones/v2.5-*. Next milestone (community build) not yet scoped.
+status: "MILESTONE v2.5 COMPLETE AND ARCHIVED 2026-10-18 -- Fidelity Gap Closure. Milestone audit
+  (.planning/milestones/v2.5-MILESTONE-AUDIT.md) returned status passed: 8/8 requirements Validated across
+  the 3-source cross-reference, 6/6 phases independently goal-backward verified, zero critical cross-phase
+  gaps, Nyquist-compliant. Milestone archived entirely by hand (never gsd-tools milestone complete, per this
+  project's standing tooling-hazard rule): .planning/milestones/v2.5-ROADMAP.md and
+  .planning/milestones/v2.5-REQUIREMENTS.md created with full phase/requirement detail;
+  .planning/v2.5-MILESTONE-AUDIT.md moved to .planning/milestones/v2.5-MILESTONE-AUDIT.md; ROADMAP.md's
+  v2.5 section collapsed to a one-line summary + <details> (matching v1.0-v2.4's own precedent);
+  REQUIREMENTS.md deleted (fresh one awaits the next milestone's scoping); PROJECT.md given its full
+  evolution review (accomplishment sentence, Current Milestone replaced with a Planning-Next placeholder,
+  8 new Validated requirement lines, Active section's Arrow-sub-gap note replaced with 4 new disclosed
+  residuals, 7 new Key Decisions rows, Context section's milestone-stats entry); MILESTONES.md got a new
+  v2.5 entry with 9 key accomplishments; RETROSPECTIVE.md got a new v2.5 section. NEXT STEP: kick off
+  /gsd:new-milestone for the user-confirmed \"community build\" effort (download popular real-world Kotlin
+  libraries, measure derivability) -- per the standing full-autonomy instruction, start it directly without
+  re-asking; its own internal scoping/questioning phase (which libraries, popularity signal, pass bar,
+  inline-fix-vs-follow-up-milestone for gaps found) still runs as normal.
+
+  Previously: \"PHASE 88 COMPLETE 2026-10-18 -- Raise DSL & kotlin.Result Direct-Position Reach, plan 4 of 4
   (closing plan). This is the LAST phase of the v2.5 Fidelity Gap Closure milestone: v2.5 now 6/6 phases,
   8/8 requirements. RAISE-01 and VALCLASS-12 both ticked Complete in REQUIREMENTS.md. docs/FEATURE_PARITY.md
   and docs/SUPPORT.md corrected: the Raise DSL (either/ensure/raise/recover) moved from Deferred to
@@ -1596,9 +1615,9 @@ status: "PHASE 88 COMPLETE 2026-10-18 -- Raise DSL & kotlin.Result Direct-Positi
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\""
-stopped_at: Phase 83 (Value-Class Position Reach) CLOSED -- all 3 plans complete, VALCLASS-09/VALCLASS-11 both ticked, independent gsd-verifier passed (4/4 SC1-SC4). User asked to stop at the end of this phase. NEXT STEP: await the user before starting Phase 84.
-last_updated: "2026-10-16T00:00:00.000Z"  # Phase 83 close + verification
-last_activity: 2026-10-16 — Phase 83 (Value-Class Position Reach) CLOSED. Plan 83-03 measured the boxed-position nested+interface value-class shape on a real JVM (SUCCESS path): the refusal in Scala3TypeMapping.kt's unrepresentableConstruct/unrepresentableReason was narrowed to only a value class declaring its own type parameter; nestedValueClassChainHasInterfaceLevel deleted. Docs corrected to the measured boundary; plan 83-02's un-scoped plain-nested-construction fix disclosed. Caught and corrected a stale "alt leg 3.3.8" premise baked into this phase's own planning -- the project's Scala 3 test matrix collapsed to a single leg (3.9.0) on 2026-10-02 (commit 8c34f2c8), eleven days before this phase's research started; a pointless 3.3.8 build was caught running and stopped, 83-VALIDATION.md corrected. Single-leg closing gate run to completion: red with 5 pre-existing failure clusters, all reproduced on the pre-phase base commit, none touching this phase's 3-file production diff (83-GATE-EVIDENCE.md, PHASE83-GATE: PASS). Independent async gsd-verifier re-ran every value-class test suite fresh and confirmed production-diff scope, flip-not-drop test corrections, docs boundary, and the test-matrix correction directly against the repo -- status passed, 4/4 success criteria, two Info-level cosmetic bookkeeping slips found and fixed. VALCLASS-09 and VALCLASS-11 both Complete in REQUIREMENTS.md; Phase 83 and all 3 plans marked Complete in ROADMAP.md. User explicitly asked to stop at the end of this phase rather than auto-advancing. NEXT STEP: await the user before /gsd:discuss-phase 84 or /gsd:plan-phase 84 (Value-Class Member/Property/Ctor-Param Reach, VALCLASS-13).
+stopped_at: v2.5 Fidelity Gap Closure milestone COMPLETE and ARCHIVED -- all 6/6 phases (83-88) closed, 8/8 requirements Validated, milestone audit passed, archived to .planning/milestones/v2.5-*. NEXT STEP: kick off /gsd:new-milestone for the community-build effort per the user's own confirmation and the standing autonomy instruction.
+last_updated: "2026-10-18T00:00:00.000Z"  # v2.5 milestone complete + archived
+last_activity: 2026-10-18 — v2.5 Fidelity Gap Closure milestone CLOSED and ARCHIVED. All 6 phases (83-88, 18 plans) complete, 8/8 requirements (VALCLASS-09/11/13, VARARG-02, ERASURE-02, DEFARG-06, RAISE-01, VALCLASS-12) Validated. Milestone audit (.planning/v2.5-MILESTONE-AUDIT.md, written before archival) returned status passed: 8/8 requirements across the 3-source cross-reference, 6/6 phases independently goal-backward verified, zero critical cross-phase gaps (vararg x Nothing/Void erasure axes confirmed coexisting via one shared JvmDescriptors.kt call path; Nothing/Void x Result-box-bridge checks confirmed sequential and non-interfering in ModuleFacadeRuntimeBacking.kt), Nyquist-compliant across all 6 phases. A fresh, cache-cleared end-to-end re-derivation of real arrow-core-jvm:2.2.3 with all six phases' fixes together passed 22/22 ArrowConsumerProofTest methods, including an explicit "zero runtime-backing skips" assertion. Archived entirely by hand (gsd-tools milestone complete never invoked, per this project's standing tooling-hazard rule): .planning/milestones/v2.5-ROADMAP.md and v2.5-REQUIREMENTS.md written with full phase/requirement detail; v2.5-MILESTONE-AUDIT.md moved into milestones/; ROADMAP.md's v2.5 section collapsed to a one-line summary + <details>; REQUIREMENTS.md deleted (fresh for the next milestone); PROJECT.md given its full evolution review; MILESTONES.md got a new v2.5 entry; RETROSPECTIVE.md got a new v2.5 section. Also corrected three stale future-milestone-candidate memories during the audit (kotlin.reflect, Kotlin version matrix, test speed all already shipped as v2.3/v2.2/v1.6 respectively, discovered while reading ROADMAP.md's own Milestones section) before they could be re-offered as live candidates. NEXT STEP: kick off /gsd:new-milestone for the user-confirmed "community build" effort (download popular real-world Kotlin libraries, measure derivability against real Scala 3 consumption) directly, per the standing full-autonomy instruction -- its own internal scoping/questioning phase still runs as normal.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
@@ -1697,11 +1716,21 @@ progress:
   # completed_plans +1 (2 -> 3) after plan 83-03's own SUMMARY.md lands on disk. total_phases/total_plans
   # unchanged. percent recomputed from completed_phases/total_phases (1/6 = 16.67%, truncated to 16,
   # matching this file's own established truncation convention).
+  # Phases 84-88 CLOSED 2026-10-16 through 2026-10-18 (this block was not updated per-phase during that
+  # run -- backfilled at milestone archival 2026-10-18 from ROADMAP.md's own Progress table, which WAS
+  # kept current at every phase close): Phase 84 (4/4 plans, VALCLASS-13), Phase 85 (2/2 plans,
+  # VARARG-02), Phase 86 (2/2 plans, ERASURE-02), Phase 87 (3/3 plans, DEFARG-06), Phase 88 (4/4 plans,
+  # RAISE-01/VALCLASS-12). total_plans 3 -> 18 (3+4+2+2+3+4). completed_phases 1 -> 6, completed_plans
+  # 3 -> 18 (all 18 plans across all 6 phases complete). percent recomputed (6/6 = 100%).
+  # v2.5 MILESTONE COMPLETE AND ARCHIVED 2026-10-18 -- 6/6 phases, 18/18 plans, 8/8 requirements
+  # Validated, milestone audit passed, archived to .planning/milestones/v2.5-*. This progress block now
+  # awaits reset to the next milestone's own scope once /gsd:new-milestone runs for the community-build
+  # effort, per this field's own established per-milestone-reset convention.
   total_phases: 6
-  completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
-  percent: 16
+  completed_phases: 6
+  total_plans: 18
+  completed_plans: 18
+  percent: 100
 ---
 
 # Project State

@@ -1,5 +1,50 @@
 # Milestones
 
+## v2.5 Fidelity Gap Closure (Shipped: 2026-10-18)
+
+**Phases completed:** 6 phases (83-88), 18 plans
+**Timeline:** 2026-10-13 → 2026-10-18 (5 days)
+**Scale:** 109 files changed, +21,038/-556 lines over the milestone's git range; 92 commits.
+
+**Delivered:** Closed deferred fidelity gaps recorded in `docs/FEATURE_PARITY.md`'s "Deferred" table —
+value-class position/member/property/ctor-param reach, bounded vararg element erasure, `Nothing`→`Void`
+host-descriptor erasure, arbitrary-subset default-argument omission, and Arrow's `Raise` DSL plus its
+`kotlin.Result`-direct-position call sites — after correcting the scope down from an original, substantially
+stale 16-requirement/12-phase plan to a verified 8/6.
+
+**Key accomplishments:**
+- A `@JvmInline value class` in an `Any`-typed direct function position, a fully constructible nullable
+  value-class position, and a nested chain with an interface-implementing intermediate level are all
+  consumable from a real Scala 3 caller instead of refused (VALCLASS-09/11, Phase 83)
+- A value class used as a class-member, property, or constructor-parameter type is consumable end-to-end —
+  a genuine refusal, not just an unmeasured claim, fixed via a new `VALUE_CLASS_ERASURE_BRIDGE` root-direct
+  forwarder and a `PlainAccessor` mangled getter/setter fallback (VALCLASS-13, Phase 84)
+- A bounded type parameter used as a `vararg` element type now erases to its real bound instead of
+  `Object`, unblocking Arrow's `Comparison.sort` family (VARARG-02, Phase 85)
+- `Nothing` now erases to `java.lang.Void` on the kotlinc HOST descriptor while the Scala-facing facade
+  keeps `scala.runtime.Nothing$` (bridged with a `CHECKCAST`) — a host/facade descriptor split, not a flip
+  of the existing scalac-side alias tables, which a planner measurement found insufficient on its own
+  (ERASURE-02, Phase 86)
+- Any non-empty subset of a method's or primary constructor's non-trailing default-valued parameters,
+  optionally with a trailing suffix, can now be omitted from a real Scala 3 caller — the existing
+  `RuntimeBackingSpec`/`DefaultForwarderRuntimeBacking` mechanism was already mask-generic; only the
+  mapper's overload-enumeration loops needed generalizing, under a 64-candidate budget cap (DEFARG-06,
+  Phase 87)
+- Arrow's `Raise` DSL (`either`/`ensure`/`raise`/`recover`) and its `kotlin.Result`-direct-position call
+  sites (`result`/`toResult`/`bind`) are usable end-to-end against real published Arrow — RAISE-01 needed
+  zero engine change (the `CONTEXT_RECEIVER_OR_RAISE` gate research named as the blocker is dead code on
+  every real derivation path); VALCLASS-12's real cause was `RuntimeBackingSpec.buildDirectBoxBridge`
+  dropping a function's context parameters and extension receiver, fixed via a new
+  `Scala3DefDef.directBridgeReceiver` marker (RAISE-01/VALCLASS-12, Phase 88)
+- A fresh, cache-cleared end-to-end re-derivation of real `arrow-core-jvm:2.2.3` with all six phases' fixes
+  together passes 22/22 `ArrowConsumerProofTest` methods, including an explicit "zero runtime-backing skips"
+  assertion — the real Arrow skip list that motivated this milestone is now empty
+- Milestone scope corrected BEFORE any phase started: direct code verification found 6 of the original 16
+  requirements already shipped in v2.0, 1 (`BOUNDS-02`) blocked on an unreleased upstream `scalac` fix (not
+  a Kettle defect), and 1 not an engine gap at all — avoiding wasted phase-level work on non-existent gaps
+- Milestone audit: `passed` — 8/8 requirements, 6/6 phases, zero critical cross-phase gaps, two disclosed
+  test-coverage residuals (both confirmed structurally independent by code inspection, not bugs)
+
 ## v2.4 Engine Bug Fixes (Shipped: 2026-10-13)
 
 **Phases completed:** 3 phases (80, 81, 82), 11 plans
