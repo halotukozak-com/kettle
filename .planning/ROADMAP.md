@@ -73,6 +73,7 @@ structured concurrency) explicitly deferred to v2.
 - ✅ **v2.5 Fidelity Gap Closure** — Phases 83-88 (SHIPPED 2026-10-18) — see
   [`.planning/milestones/v2.5-ROADMAP.md`](milestones/v2.5-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
+- 🚧 **v2.6 Community Build** — Phases 89-93 (in progress)
 
 ## Phases
 
@@ -370,3 +371,188 @@ end-to-end re-derivation of `arrow-core-jvm:2.2.3` with all six phases' fixes to
 `ArrowConsumerProofTest` methods, including an explicit "zero runtime-backing skips" assertion).
 
 </details>
+
+**🚧 v2.6 Community Build (Phases 89-93) — IN PROGRESS**
+
+Sweep 10 real, published, Maven-Central-popularity-selected Kotlin/JVM libraries — 8 genuinely new
+(`kotlinx-serialization-json`, `jackson-module-kotlin`, `moshi-kotlin`, `exposed-core`,
+`kotlinx-collections-immutable`, `kotlin-logging`, `kotlinx-html`, `koin-core`) plus 2 deliberate
+re-confirmations under a harsher bar (`kotlinx-coroutines-core`, `kotlinx-datetime`) — through Kettle's real
+production `DerivedJarAssembler`, each proven with a real `scalac` compile and a real, value-asserted JVM
+smoke test on both Scala 3 matrix legs, or honestly disclosed Partial/Blocked per a 4-way failure taxonomy.
+Findings are measured, not fixed: this milestone mirrors v2.4's Arrow sweep → v2.5 fix-milestone sequencing.
+
+**Scope override — confirmed with the user 2026-10-18, stated here because it governs every sweep-wave
+phase below:** this project's standing executor conventions (Rule 1, "a bug found mid-plan is in scope, fix
+it"; Rule 3, "a blocking issue gets an auto-fix") are explicitly OVERRIDDEN for this milestone. Any real
+Kettle engine gap found while deriving, compiling, or smoke-testing a swept library in Phases 90, 91, or 92
+is NOT in scope to fix under Rule 1 or Rule 3 — it gets disclosed as a Known gap in `docs/FEATURE_PARITY.md`
+and recorded in the owning phase's own closing evidence, exactly as the 4-way failure taxonomy requires, and
+left for a dedicated future fix milestone. This is a deliberate, user-confirmed scope decision (matching
+v2.4 → v2.5's precedent), not an oversight, and a plan-checker/executor encountering a real gap in Phases
+90-92 must not silently fall back to the standing auto-fix convention.
+
+**Grouping rationale:** Phase 89 is foundation-first and non-negotiable — without a locked candidate list,
+a confirmed `-jvm`/variant-correct Maven coordinate per library, and one shared acceptance template, each
+wave's plan would independently re-derive "how many assertions does this library need," producing an
+inconsistent bar across 10 libraries (the research's own strongest, most convergent finding). The 8
+genuinely-new libraries split into two 4-library waves by construct-category diversity, not alphabetically:
+Wave 1 (Phase 90) is the JSON/reflective-construction/DSL cluster (`kotlinx-serialization-json`,
+`jackson-module-kotlin`, `moshi-kotlin`, `exposed-core`) — the highest-defect-finding-potential picks,
+proving the template works before committing to the rest. Wave 2 (Phase 91) is the remaining DSL/
+reified-generics cluster (`kotlinx-collections-immutable`, `kotlin-logging`, `kotlinx-html`, `koin-core`),
+deliberately keeping `koin-core`'s expected PARTIAL against Kettle's permanent `REIFIED_TYPE_PARAMETER`
+boundary in its own wave so neither wave carries both worst-case wall-clock risk and worst-case rediagnosis
+risk simultaneously. The 2 deliberate re-confirmations (`kotlinx-coroutines-core`, `kotlinx-datetime`) get
+their own Wave 3 (Phase 92) rather than folding into Wave 1/2, because re-confirming already-proven ground
+under a harsher bar is a different kind of risk (regression, not discovery) than the Tier-1 discovery waves,
+and keeping it single-themed avoids conflating the two. This bounds the milestone to 5 phase closes total
+(1 foundation + 3 sweep waves + 1 closing) — within the research's 4-6-phase bound and far below the 10+
+phase closes a one-phase-per-library structure would cost, directly avoiding this project's single largest
+recurring fixed cost (the full blanket gate).
+
+- [ ] **Phase 89: Foundation, Candidate Lock & Harness** - Lock the final 10-library list, confirm each
+  resolves to its correct `-jvm`/variant-selected Maven artifact, and lock the shared acceptance
+  template/failure taxonomy before any sweep wave starts.
+- [ ] **Phase 90: Sweep Wave 1 — JSON & Reflective-Construction Diversity** - `kotlinx-serialization-json`,
+  `jackson-module-kotlin`, `moshi-kotlin`, `exposed-core` each derive, compile, and smoke-test (or are
+  honestly disclosed) on both Scala 3 matrix legs.
+- [ ] **Phase 91: Sweep Wave 2 — Collections, Logging, HTML DSL & the Reified-Generics Boundary** -
+  `kotlinx-collections-immutable`, `kotlin-logging`, `kotlinx-html`, `koin-core` each derive, compile, and
+  smoke-test (or are honestly disclosed), with `koin-core`'s expected Partial precisely named.
+- [ ] **Phase 92: Sweep Wave 3 — Coroutines & Datetime Re-confirmation** - `kotlinx-coroutines-core` and
+  `kotlinx-datetime` are re-measured under the harsher v2.6 bar against their current releases.
+- [ ] **Phase 93: Closing — Disclosure, Full Collision Check & Blanket Gate** - Every per-library finding is
+  disclosed in `docs/FEATURE_PARITY.md`, a full 10-library cross-collision check runs, and the one reserved
+  full blanket gate confirms zero regression.
+
+### Phase 89: Foundation, Candidate Lock & Harness
+
+**Goal**: The final 10-library candidate list is locked and every candidate's correct Maven Central
+coordinate is confirmed resolvable, and one shared per-library acceptance template/harness mechanism exists,
+before any sweep-wave phase starts.
+**Depends on**: Nothing (first phase of the milestone)
+**Requirements**: COMMUNITY-01, COMMUNITY-02
+**Success Criteria** (what must be TRUE):
+  1. The final 10-library list (8 genuinely new + 2 deliberate re-confirmations) is written down and
+     cross-checked against the 7 libraries Kettle has already real-library-validated, with zero accidental
+     overlap and zero wasted sweep slot.
+  2. Each of the 10 candidates resolves to its correct `-jvm`/variant-selected Maven Central artifact via a
+     real Gradle resolution spike (not a bare, hand-guessed GAV), with its full resolved Kotlin-metadata
+     classpath (including transitive siblings) recorded.
+  3. One shared acceptance template is written down and locked — the floor (real Gradle resolution, full
+     derivation via the real production `DerivedJarAssembler`, >= 2 representative objects with >= 1
+     through a companion/module-facade entry point, >= 2 value-asserted calls per object, both Scala 3
+     matrix legs), the construct-category scaling rule, and the 4-way failure taxonomy (derivation crash /
+     skip-at-call-site / compiles-but-throws-at-runtime / transitive-dependency failure) — and will govern
+     every later sweep-wave phase without re-derivation.
+  4. The Maven Central 429 mitigation (Phase 77's combined invocation + concurrency group + per-leg stagger)
+     is confirmed reused verbatim in this milestone's harness, not reinvented.
+  5. The explicit written override disabling this project's standing Rule-1/Rule-3 executor auto-fix
+     convention for any gap found in swept-library code (stated above in this milestone's overview) is
+     confirmed in place before Phase 90's plans are drafted.
+**Plans**: TBD
+
+### Phase 90: Sweep Wave 1 — JSON & Reflective-Construction Diversity
+
+**Goal**: `kotlinx-serialization-json`, `jackson-module-kotlin`, `moshi-kotlin`, and `exposed-core` each
+derive through the real production pipeline and get a real, value-asserted JVM smoke test on both Scala 3
+matrix legs, or an honest Partial/Blocked disclosure per the 4-way failure taxonomy.
+**Depends on**: Phase 89 (needs the locked candidate list, template, and harness)
+**Requirements**: COMMUNITY-03, COMMUNITY-04, COMMUNITY-05, COMMUNITY-06
+**Scope note**: per this milestone's explicit, user-confirmed scope override (stated in the milestone
+overview above), any real engine gap found while deriving/smoke-testing any of this wave's four libraries is
+disclosed as a Known gap in `docs/FEATURE_PARITY.md` and this phase's own closing evidence — it is NOT
+Rule-1/Rule-3 bug-in-scope, and must not be fixed inline.
+**Success Criteria** (what must be TRUE):
+  1. `kotlinx-serialization-json`'s sealed-class polymorphic JSON serialization derives via the real
+     `DerivedJarAssembler` and a real, value-asserted JVM smoke test passes against the real published jar
+     on both Scala 3 matrix legs, or is disclosed Partial/Blocked per the 4-way taxonomy.
+  2. `jackson-module-kotlin`'s reflection-driven, default-argument-aware data class construction derives and
+     passes the same real smoke-test bar, or is disclosed the same way.
+  3. `moshi-kotlin`'s independent reflective JSON construction strategy derives and passes the same real
+     smoke-test bar, or is disclosed the same way.
+  4. `exposed-core`'s delegated-property DSL, receiver-lambda DSL, and operator overloading derive and pass
+     the same real smoke-test bar with zero live-database dependency needed, or is disclosed the same way.
+  5. A cross-library integration/collision check across this wave's four derived jars confirms zero
+     package-namespace collision, or finds and discloses one.
+**Plans**: TBD
+
+### Phase 91: Sweep Wave 2 — Collections, Logging, HTML DSL & the Reified-Generics Boundary
+
+**Goal**: `kotlinx-collections-immutable`, `kotlin-logging`, `kotlinx-html`, and `koin-core` each derive and
+get a real smoke test on both Scala 3 matrix legs, or an honest disclosure — with `koin-core` specifically
+expected to land Partial/refused against Kettle's permanent `REIFIED_TYPE_PARAMETER` boundary, disclosed
+precisely rather than forced to a false Pass.
+**Depends on**: Phase 89 (needs the locked candidate list, template, and harness); independent of Phase 90
+**Requirements**: COMMUNITY-07, COMMUNITY-08, COMMUNITY-09, COMMUNITY-10
+**Scope note**: per this milestone's explicit, user-confirmed scope override (stated in the milestone
+overview above), any real engine gap found while deriving/smoke-testing any of this wave's four libraries —
+including `koin-core`'s expected reified-generics refusals — is disclosed as a Known gap in
+`docs/FEATURE_PARITY.md` and this phase's own closing evidence; it is NOT Rule-1/Rule-3 bug-in-scope, and
+must not be fixed inline.
+**Success Criteria** (what must be TRUE):
+  1. `kotlinx-collections-immutable`'s persistent-collection builder DSLs derive and pass the real
+     smoke-test bar on both Scala 3 matrix legs, or are disclosed Partial/Blocked.
+  2. `kotlin-logging`'s reified-inline-function boundary probe derives and passes the real smoke-test bar,
+     or is disclosed, with any reified-generics refusal named precisely.
+  3. `kotlinx-html`'s receiver-lambda DSL derives and passes the real smoke-test bar, or is disclosed.
+  4. `koin-core` is measured end-to-end and its outcome — expected Partial/refused, not a clean Pass — is
+     disclosed precisely, with the exact refused call sites named against Kettle's permanent
+     `REIFIED_TYPE_PARAMETER` boundary.
+  5. A cross-library integration/collision check across this wave's four derived jars confirms zero
+     package-namespace collision, or finds and discloses one.
+**Plans**: TBD
+
+### Phase 92: Sweep Wave 3 — Coroutines & Datetime Re-confirmation
+
+**Goal**: `kotlinx-coroutines-core` and `kotlinx-datetime` — both already real-library-validated in prior
+milestones — are re-measured against their current releases under v2.6's harsher, value-asserted smoke-test
+bar, confirming existing coverage still holds or disclosing precisely what has drifted.
+**Depends on**: Phase 89 (needs the locked candidate list, template, and harness); independent of Phases
+90-91
+**Requirements**: COMMUNITY-11, COMMUNITY-12
+**Scope note**: per this milestone's explicit, user-confirmed scope override (stated in the milestone
+overview above), any real engine gap or regression found while re-measuring either library is disclosed as
+a Known gap in `docs/FEATURE_PARITY.md` and this phase's own closing evidence; it is NOT Rule-1/Rule-3
+bug-in-scope, and must not be fixed inline.
+**Success Criteria** (what must be TRUE):
+  1. `kotlinx-coroutines-core` gets a real, value-asserted JVM call through `kettle-coroutines-runtime`
+     (not just a derivation-succeeds check), confirming the existing coroutines bridge still makes it
+     meaningfully consumable on both Scala 3 matrix legs, or discloses precisely what regressed.
+  2. `kotlinx-datetime` is re-measured against its current, API-drifted release (`Instant`/`Clock` moved
+     toward `kotlin.time` since Kettle's v1.4/v1.5 measurement), confirming the already-shipped coverage
+     still holds or disclosing precisely what has drifted.
+  3. A cross-library integration/collision check across this wave's two derived jars confirms zero
+     package-namespace collision, or finds and discloses one.
+**Plans**: TBD
+
+### Phase 93: Closing — Disclosure, Full Collision Check & Blanket Gate
+
+**Goal**: Every per-library finding from the three sweep waves lands in `docs/FEATURE_PARITY.md` as a Known
+gap, a full cross-sweep collision check runs across all 10 derived libraries together, and the one blanket
+gate reserved for this milestone confirms zero regression.
+**Depends on**: Phases 90, 91, 92 (needs every wave's findings)
+**Requirements**: COMMUNITY-13
+**Success Criteria** (what must be TRUE):
+  1. Every skip, Partial, or Blocked outcome from COMMUNITY-03 through COMMUNITY-12 is disclosed in
+     `docs/FEATURE_PARITY.md` as a Known gap row — none fixed inline, per this milestone's explicit scope
+     override.
+  2. A dedicated cross-library integration/collision check spanning ALL 10 of this milestone's derived
+     libraries together (not just within a single wave) confirms zero package-namespace collision, or finds
+     and discloses one — mirroring the already-confirmed, repeatable Arrow/http4k collision failure mode.
+  3. One full blanket-gate run, reserved for this phase only (not run per-wave), confirms zero regression
+     across the whole milestone's diff.
+  4. Zero Kettle engine fix exists anywhere in this milestone's diff for any gap found during Phases
+     90-92 — every finding is disclosure-only, confirmed by inspection of the milestone's own commit range.
+**Plans**: TBD
+
+## Progress
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 89. Foundation, Candidate Lock & Harness | 0/TBD | Not started | - |
+| 90. Sweep Wave 1 — JSON & Reflective-Construction Diversity | 0/TBD | Not started | - |
+| 91. Sweep Wave 2 — Collections, Logging, HTML DSL & Reified-Generics Boundary | 0/TBD | Not started | - |
+| 92. Sweep Wave 3 — Coroutines & Datetime Re-confirmation | 0/TBD | Not started | - |
+| 93. Closing — Disclosure, Full Collision Check & Blanket Gate | 0/TBD | Not started | - |

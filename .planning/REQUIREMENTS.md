@@ -101,24 +101,24 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |--------------|-------|--------|
-| COMMUNITY-01 | TBD | Pending |
-| COMMUNITY-02 | TBD | Pending |
-| COMMUNITY-03 | TBD | Pending |
-| COMMUNITY-04 | TBD | Pending |
-| COMMUNITY-05 | TBD | Pending |
-| COMMUNITY-06 | TBD | Pending |
-| COMMUNITY-07 | TBD | Pending |
-| COMMUNITY-08 | TBD | Pending |
-| COMMUNITY-09 | TBD | Pending |
-| COMMUNITY-10 | TBD | Pending |
-| COMMUNITY-11 | TBD | Pending |
-| COMMUNITY-12 | TBD | Pending |
-| COMMUNITY-13 | TBD | Pending |
+| COMMUNITY-01 | Phase 89 | Pending |
+| COMMUNITY-02 | Phase 89 | Pending |
+| COMMUNITY-03 | Phase 90 | Pending |
+| COMMUNITY-04 | Phase 90 | Pending |
+| COMMUNITY-05 | Phase 90 | Pending |
+| COMMUNITY-06 | Phase 90 | Pending |
+| COMMUNITY-07 | Phase 91 | Pending |
+| COMMUNITY-08 | Phase 91 | Pending |
+| COMMUNITY-09 | Phase 91 | Pending |
+| COMMUNITY-10 | Phase 91 | Pending |
+| COMMUNITY-11 | Phase 92 | Pending |
+| COMMUNITY-12 | Phase 92 | Pending |
+| COMMUNITY-13 | Phase 93 | Pending |
 
 **Coverage:**
 - v1 requirements: 13 total
-- Mapped to phases: 0 (awaiting roadmap creation)
-- Unmapped: 13 ⚠️ (roadmap not yet created)
+- Mapped to phases: 13/13 ✓
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-10-18*
