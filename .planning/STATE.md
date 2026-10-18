@@ -6,19 +6,41 @@ milestone_name: v2.6 Community Build -- started 2026-10-18 immediately after v2.
   popularity signal, 10+ libraries) and measure whether Kettle can derive TASTY for them and have a real
   Scala 3 consumer compile+smoke-test against them. Gaps found are disclosed as Known gaps, fixed in a
   follow-up milestone, not inline -- mirroring v2.4's Arrow sweep -> v2.5 fix-milestone pattern.
-status: "ROADMAP CREATED 2026-10-18 -- v2.6 Community Build. gsd-roadmapper locked the phase structure:
-  5 phases (89-93), starting from 89 (v2.5's last phase was 88). Phase 89 (Foundation, Candidate Lock &
-  Harness) covers COMMUNITY-01/02; Phase 90 (Sweep Wave 1 -- JSON & reflective-construction diversity)
-  covers COMMUNITY-03..06 (kotlinx-serialization-json, jackson-module-kotlin, moshi-kotlin, exposed-core);
-  Phase 91 (Sweep Wave 2 -- collections/logging/HTML DSL/reified-generics boundary) covers COMMUNITY-07..10
-  (kotlinx-collections-immutable, kotlin-logging, kotlinx-html, koin-core); Phase 92 (Sweep Wave 3 --
-  coroutines & datetime re-confirmation) covers COMMUNITY-11/12 (kotlinx-coroutines-core, kotlinx-datetime);
-  Phase 93 (Closing) covers COMMUNITY-13. 13/13 v1 requirements mapped, zero orphans. An explicit
-  Rule-1/Rule-3 executor-auto-fix scope override (any real engine gap found while sweeping a library in
-  Phases 90-92 is disclosed in docs/FEATURE_PARITY.md, NOT fixed inline) is written into ROADMAP.md's v2.6
-  overview and restated in each sweep-wave phase's own scope note, per the research's own flagged erosion
-  risk. ROADMAP.md, REQUIREMENTS.md (traceability table), written; STATE.md updated. NEXT STEP:
-  /gsd:plan-phase 89.
+status: "PHASE 89 PLAN 01 COMPLETE 2026-10-18 -- Foundation, Candidate Lock & Harness, plan 1 of 2. Added 9
+  new resolvable *Probe Gradle Configurations to kettle-testkit/build.gradle.kts
+  (kotlinxSerializationJsonProbe, jacksonModuleKotlinProbe, moshiKotlinProbe, exposedCoreProbe,
+  kotlinxCollectionsImmutableProbe, kotlinLoggingProbe, kotlinxHtmlProbe, koinCoreProbe,
+  kotlinxCoroutinesCoreProbe), each pinned to an exact version literal re-verified live against
+  repo1.maven.org at execution time, wired into tasks.test exactly like atomicfuProbe (Task 1, f13991ab).
+  Ran a real 10-probe ./gradlew :kettle-testkit:dependencies resolution plus a throwaway printProbeFiles
+  init-script task, confirming all 10 locked candidates (these 9 plus the pre-existing, untouched
+  kotlinxDatetimeProbe) resolve to the correct JVM headline jar with zero js/wasm/native/metadata/ios/linux
+  variant jars; recorded in 89-RESOLUTION-EVIDENCE.md (PHASE89-RESOLUTION: PASS, Task 2, 53408896). Two
+  real findings beyond 89-RESEARCH.md's prediction: moshi-1.15.2.jar (the plain Java-core moshi jar) carries
+  real Kotlin @Metadata; koin-core-jvm pulls a third Touchlab sibling (stately-strict-jvm) not previously
+  predicted -- both recorded, not fixed (no engine change in scope). Scoped :kettle-testkit:test --rerun:
+  configuration-cache clean, 293 tests / 2 failures / 0 errors / 1 skipped; both failures
+  (DataObjectFixtureTest, RequestBodyFixtureTest) reproduced byte-for-byte on the phase's own pre-phase base
+  commit (b95c2945) in a disposable detached worktree -- zero new failures. Three items flagged for later
+  phases: exposed-core's transitive kotlinx-datetime-jvm 0.7.1-0.6.x-compat vs the existing 0.8.0 pin; the
+  new kotlinxCoroutinesCoreProbe 1.11.0 pin vs libs.versions.toml's kotlinxCoroutinesCore = \"1.8.0\"; the
+  three (not two) Touchlab stately-*-jvm siblings under koin-core-jvm. REQUIREMENTS.md, ROADMAP.md, and the
+  acceptance-template artifact deliberately NOT touched -- 89-02 is the closing plan and owns those. NEXT
+  STEP: plan 89-02 (closing plan -- locks the shared acceptance template, confirms the 429 mitigation and
+  Rule-1/Rule-3 override already in place, ticks COMMUNITY-01/02, updates ROADMAP.md's progress table).
+
+  Previously: \"ROADMAP CREATED 2026-10-18 -- v2.6 Community Build. gsd-roadmapper locked the phase
+  structure: 5 phases (89-93), starting from 89 (v2.5's last phase was 88). Phase 89 (Foundation, Candidate
+  Lock & Harness) covers COMMUNITY-01/02; Phase 90 (Sweep Wave 1 -- JSON & reflective-construction
+  diversity) covers COMMUNITY-03..06 (kotlinx-serialization-json, jackson-module-kotlin, moshi-kotlin,
+  exposed-core); Phase 91 (Sweep Wave 2 -- collections/logging/HTML DSL/reified-generics boundary) covers
+  COMMUNITY-07..10 (kotlinx-collections-immutable, kotlin-logging, kotlinx-html, koin-core); Phase 92 (Sweep
+  Wave 3 -- coroutines & datetime re-confirmation) covers COMMUNITY-11/12 (kotlinx-coroutines-core,
+  kotlinx-datetime); Phase 93 (Closing) covers COMMUNITY-13. 13/13 v1 requirements mapped, zero orphans. An
+  explicit Rule-1/Rule-3 executor-auto-fix scope override (any real engine gap found while sweeping a
+  library in Phases 90-92 is disclosed in docs/FEATURE_PARITY.md, NOT fixed inline) is written into
+  ROADMAP.md's v2.6 overview and restated in each sweep-wave phase's own scope note, per the research's own
+  flagged erosion risk. ROADMAP.md, REQUIREMENTS.md (traceability table), written; STATE.md updated.\"
 
   Previously: \"MILESTONE v2.6 STARTED 2026-10-18 -- Community Build. Immediately following v2.5's archival
   (status passed, 8/8 requirements, 6/6 phases), per the user's standing full-autonomy instruction and
@@ -1867,17 +1889,47 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.6 Community Build: ROADMAP CREATED 2026-10-18, ready to plan Phase 89.** gsd-roadmapper locked 5
-phases (89-93) from REQUIREMENTS.md's 13 v1 requirements (COMMUNITY-01..13), starting phase numbering at 89
-(v2.5's last phase was 88). Phase 89 (Foundation, Candidate Lock & Harness: COMMUNITY-01/02) has no
-dependencies and is next. Phases 90/91/92 (the three sweep waves) all depend on Phase 89 but are mutually
-independent of each other; Phase 93 (Closing) depends on all three waves. Full phase goals/success
+**v2.6 Community Build: Phase 89 (Foundation, Candidate Lock & Harness) plan 89-01 COMPLETE 2026-10-18.**
+Plan 89-01 of 2 (89-02 is the closing plan). Added 9 new resolvable, non-consumable probe Configurations to
+`kettle-testkit/build.gradle.kts` (`kotlinxSerializationJsonProbe`, `jacksonModuleKotlinProbe`,
+`moshiKotlinProbe`, `exposedCoreProbe`, `kotlinxCollectionsImmutableProbe`, `kotlinLoggingProbe`,
+`kotlinxHtmlProbe`, `koinCoreProbe`, `kotlinxCoroutinesCoreProbe`), each pinned to an exact version literal
+re-verified live against `repo1.maven.org` at execution time and wired into `tasks.test` exactly like the
+existing `atomicfuProbe` (Task 1, `f13991ab`). Ran a real sequential 10-probe
+`./gradlew :kettle-testkit:dependencies` resolution plus a throwaway (never-committed) `printProbeFiles`
+init-script task, confirming all 10 locked candidates (these 9 plus the pre-existing, untouched
+`kotlinxDatetimeProbe`) resolve to the correct JVM headline jar with zero js/wasm/native/metadata/ios/linux
+variant jars; recorded the full sibling classpath per probe, classified by `KotlinJarClassifier` denylist
+status and real `@Metadata` presence, in `.planning/phases/89-foundation-candidate-lock-harness/
+89-RESOLUTION-EVIDENCE.md` (`PHASE89-RESOLUTION: PASS (10/10 probes resolve to the expected JVM headline
+jar)`, Task 2, `53408896`). Two real findings beyond 89-RESEARCH.md's prediction: the plain "Java core"
+`moshi-1.15.2.jar` genuinely carries Kotlin `@Metadata`; `koin-core-jvm` pulls a third Touchlab sibling
+(`stately-strict-jvm-2.1.0.jar`) not previously predicted — both recorded in the evidence file's "Prediction
+vs measurement" section, not fixed (no engine change in scope). Scoped `:kettle-testkit:test --rerun`:
+configuration-cache clean, 293 tests / 2 failures / 0 errors / 1 skipped; both failures
+(`DataObjectFixtureTest`, `RequestBodyFixtureTest`) reproduced byte-for-byte on the phase's own pre-phase
+base commit (`b95c2945`) in a disposable detached worktree — zero new failures from the 9 new probes. Three
+items flagged for later phases, not decided here: exposed-core's transitive `kotlinx-datetime-jvm:
+0.7.1-0.6.x-compat` vs the existing `kotlinxDatetimeProbe` `0.8.0` pin; the new `kotlinxCoroutinesCoreProbe`
+`1.11.0` pin vs `gradle/libs.versions.toml`'s `kotlinxCoroutinesCore = "1.8.0"`; and the three (not two)
+Touchlab `stately-*-jvm` siblings under `koin-core-jvm` (all owned by Phase 92/91 respectively).
+REQUIREMENTS.md, ROADMAP.md, and the acceptance-template artifact deliberately NOT touched — 89-02 is the
+closing plan and owns COMMUNITY-01/02's ticks plus the shared template. This file hand-edited directly (no
+`gsd-tools state`-mutating subcommand invoked, per this project's own standing tooling-hazard discipline).
+**NEXT STEP:** plan 89-02 (the closing plan — locks the shared acceptance template, confirms the 429
+mitigation and Rule-1/Rule-3 override already in place, ticks COMMUNITY-01/02, updates ROADMAP.md's
+progress table).
+
+**Previously — v2.6 Community Build: ROADMAP CREATED 2026-10-18, ready to plan Phase 89.** gsd-roadmapper
+locked 5 phases (89-93) from REQUIREMENTS.md's 13 v1 requirements (COMMUNITY-01..13), starting phase
+numbering at 89 (v2.5's last phase was 88). Phase 89 (Foundation, Candidate Lock & Harness: COMMUNITY-01/02)
+has no dependencies and is next. Phases 90/91/92 (the three sweep waves) all depend on Phase 89 but are
+mutually independent of each other; Phase 93 (Closing) depends on all three waves. Full phase goals/success
 criteria/requirements mappings are in `ROADMAP.md`'s v2.6 section (`### Phase 89` through `### Phase 93`).
 Coverage confirmed 13/13 requirements mapped, zero orphans (`REQUIREMENTS.md` traceability table). An
 explicit Rule-1/Rule-3 executor-auto-fix scope override is written into ROADMAP.md's v2.6 overview and
 restated in each sweep-wave phase's own scope note: any real engine gap found while deriving/smoke-testing a
-swept library in Phases 90-92 is disclosed in `docs/FEATURE_PARITY.md`, NOT fixed inline. **NEXT STEP:**
-`/gsd:plan-phase 89`.
+swept library in Phases 90-92 is disclosed in `docs/FEATURE_PARITY.md`, NOT fixed inline.
 
 **Previously — Phase 75 (Version Matrix Core & Consumer-Path Skew Extension) plan 75-01 COMPLETE 2026-10-08.** Task 1
 (`81113e3e`) re-verified the Kotlin/kctfork pairing against live Maven Central metadata at execution time
@@ -4276,6 +4328,30 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 `toString`, `Sorter` cyclic-reference, `AppliedIntRepo` `NoSuchMethodError`) explicitly deferred past v1.5.
 
 ## Session Continuity
+
+Last session: 2026-10-18T18:45:13+02:00
+  Executed plan 89-01 (Phase 89, Foundation, Candidate Lock & Harness, plan 1 of 2) top to bottom, 2 tasks.
+  Task 1 (`f13991ab`) added 9 new resolvable `*Probe` Gradle Configurations to
+  `kettle-testkit/build.gradle.kts` (kotlinxSerializationJsonProbe, jacksonModuleKotlinProbe,
+  moshiKotlinProbe, exposedCoreProbe, kotlinxCollectionsImmutableProbe, kotlinLoggingProbe,
+  kotlinxHtmlProbe, koinCoreProbe, kotlinxCoroutinesCoreProbe), each pinned to an exact version literal
+  re-verified live against repo1.maven.org immediately before editing, wired into `tasks.test` exactly like
+  the existing `atomicfuProbe` pattern. Task 2 (`53408896`) ran a real sequential 10-probe
+  `./gradlew :kettle-testkit:dependencies` resolution plus a throwaway, never-committed `printProbeFiles`
+  init-script task, confirming all 10 locked candidates (these 9 plus the pre-existing, untouched
+  `kotlinxDatetimeProbe`) resolve to the correct JVM headline jar; recorded the full sibling classpath per
+  probe in `.planning/phases/89-foundation-candidate-lock-harness/89-RESOLUTION-EVIDENCE.md`
+  (`PHASE89-RESOLUTION: PASS (10/10 probes resolve to the expected JVM headline jar)`). Two real findings
+  beyond 89-RESEARCH.md's prediction (moshi's plain Java-core jar carries real Kotlin `@Metadata`;
+  koin-core-jvm pulls a third Touchlab sibling `stately-strict-jvm`) recorded, not fixed. Scoped
+  `:kettle-testkit:test --rerun`: configuration-cache clean, 293 tests / 2 failures / 0 errors / 1 skipped;
+  both failures (`DataObjectFixtureTest`, `RequestBodyFixtureTest`) reproduced byte-for-byte on the phase's
+  own pre-phase base commit (`b95c2945`) in a disposable detached worktree, confirming zero new failures.
+  `REQUIREMENTS.md`/`ROADMAP.md` deliberately NOT touched -- plan 89-02 (the closing plan) owns
+  COMMUNITY-01/02's ticks and the shared acceptance-template artifact. This file hand-edited directly (no
+  `gsd-tools state`-mutating subcommand invoked, per this project's own standing tooling-hazard discipline).
+  See `.planning/phases/89-foundation-candidate-lock-harness/89-01-SUMMARY.md` and
+  `89-RESOLUTION-EVIDENCE.md`. Stopped at: Completed 89-01-PLAN.md.
 
 Last session: 2026-10-08T19:16:22+02:00
   Executed plan 75-01 (Phase 75, Version Matrix Core & Consumer-Path Skew Extension, plan 1 of 9, Wave 1,
