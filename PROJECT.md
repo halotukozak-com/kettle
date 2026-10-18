@@ -83,18 +83,28 @@ each phase independently root-caused against real Arrow (`arrow-core-jvm:2.2.3`)
 cache-cleared re-derivation confirming the real Arrow skip list is EMPTY (all 8 pre-milestone skip entries
 gone) and 22/22 `ArrowConsumerProofTest` methods passing together.
 
-## Current Milestone: Planning Next (Community Build)
+## Current Milestone: v2.6 Community Build
 
-v2.5 shipped 2026-10-18 (8/8 requirements, 6/6 phases — see `.planning/MILESTONES.md` for the full shipped
-history and [`.planning/milestones/v2.5-ROADMAP.md`](milestones/v2.5-ROADMAP.md) for full phase details).
+**Goal:** Download popular real-world Kotlin libraries (by Maven Central download/popularity ranking) and
+measure whether Kettle can derive TASTY for them and have a real Scala 3 consumer compile and run against
+them — a systematic sweep beyond the hand-written fixtures and the two libraries (Arrow, http4k) already
+used for targeted validation.
 
-**Next up (confirmed with the user 2026-10-17):** a "community build" milestone — download popular
-real-world Kotlin libraries and measure whether Kettle can derive TASTY for them and have a Scala 3 consumer
-actually compile/run against them, beyond the hand-written fixtures and the two libraries (Arrow, http4k)
-already used for targeted validation. Scoping (which libraries, by what popularity signal, what counts as
-"pass", whether gaps found become a follow-up milestone or get fixed inline) happens as part of
-`/gsd:new-milestone`'s own questioning phase, not decided in advance. `.planning/REQUIREMENTS.md` is fresh
-and awaits this milestone's scope.
+**Scope confirmed with the user 2026-10-18:**
+- **Selection signal:** Maven Central popularity/download ranking (not GitHub stars, not a hand-curated
+  list) — an objective, usage-based signal for "real-world."
+- **Breadth:** 10+ libraries swept this milestone.
+- **Pass bar per library:** real `scalac` compile against Kettle-derived TASTY, plus a real JVM smoke
+  test calling a handful of the library's own representative APIs — not a full port of the library's
+  original test suite (too much work per library at this breadth) and not compile-only (too weak a signal,
+  consistent with this project's own standing "Rung-3/real execution" bar).
+- **Gap handling:** any real engine gap this sweep finds gets disclosed as a Known gap in
+  `docs/FEATURE_PARITY.md`, NOT fixed inline — fixes become their own dedicated follow-up milestone, the
+  same "measure first, fix second" pattern v2.4's Arrow sweep → v2.5 fix milestone already established.
+
+(Previously: v2.5 shipped 2026-10-18, 8/8 requirements, 6/6 phases — see `.planning/MILESTONES.md` for the
+full shipped history and [`.planning/milestones/v2.5-ROADMAP.md`](milestones/v2.5-ROADMAP.md) for full
+phase details.)
 
 ## Core Value
 

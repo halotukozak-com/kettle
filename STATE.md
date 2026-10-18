@@ -1,12 +1,22 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.5
-milestone_name: v2.5 Fidelity Gap Closure -- SHIPPED 2026-10-18. 8/8 requirements across 6/6 phases
-  (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Shipped down from an
-  original 16/12 after direct code verification found most of the memory-derived scope was stale
-  duplicates of already-shipped v2.0 work -- see .planning/milestones/v2.5-REQUIREMENTS.md's Scope Note.
-  Archived to .planning/milestones/v2.5-*. Next milestone (community build) not yet scoped.
-status: "MILESTONE v2.5 COMPLETE AND ARCHIVED 2026-10-18 -- Fidelity Gap Closure. Milestone audit
+milestone: v2.6
+milestone_name: v2.6 Community Build -- started 2026-10-18 immediately after v2.5's archival, per the
+  user's own 2026-10-17 confirmation. Download popular real-world Kotlin libraries (Maven Central
+  popularity signal, 10+ libraries) and measure whether Kettle can derive TASTY for them and have a real
+  Scala 3 consumer compile+smoke-test against them. Gaps found are disclosed as Known gaps, fixed in a
+  follow-up milestone, not inline -- mirroring v2.4's Arrow sweep -> v2.5 fix-milestone pattern.
+status: "MILESTONE v2.6 STARTED 2026-10-18 -- Community Build. Immediately following v2.5's archival
+  (status passed, 8/8 requirements, 6/6 phases), per the user's standing full-autonomy instruction and
+  their own 2026-10-17 confirmation that community build is the next milestone. Scope confirmed via
+  AskUserQuestion: selection signal = Maven Central popularity ranking; breadth = 10+ libraries; pass bar =
+  real scalac compile + real JVM smoke test (not full test-suite port, not compile-only); gap handling =
+  disclose as Known gap in docs/FEATURE_PARITY.md, fix in a dedicated follow-up milestone, not inline.
+  PROJECT.md's Current Milestone section updated. NEXT STEP: run the 4-parallel-researcher domain-research
+  pass (Stack/Features/Architecture/Pitfalls, milestone-aware) to identify real candidate libraries by
+  Maven Central popularity before defining REQUIREMENTS.md.
+
+  Previously: \"MILESTONE v2.5 COMPLETE AND ARCHIVED 2026-10-18 -- Fidelity Gap Closure. Milestone audit
   (.planning/milestones/v2.5-MILESTONE-AUDIT.md) returned status passed: 8/8 requirements Validated across
   the 3-source cross-reference, 6/6 phases independently goal-backward verified, zero critical cross-phase
   gaps, Nyquist-compliant. Milestone archived entirely by hand (never gsd-tools milestone complete, per this
@@ -1615,9 +1625,9 @@ status: "MILESTONE v2.5 COMPLETE AND ARCHIVED 2026-10-18 -- Fidelity Gap Closure
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\""
-stopped_at: v2.5 Fidelity Gap Closure milestone COMPLETE and ARCHIVED -- all 6/6 phases (83-88) closed, 8/8 requirements Validated, milestone audit passed, archived to .planning/milestones/v2.5-*. NEXT STEP: kick off /gsd:new-milestone for the community-build effort per the user's own confirmation and the standing autonomy instruction.
-last_updated: "2026-10-18T00:00:00.000Z"  # v2.5 milestone complete + archived
-last_activity: 2026-10-18 — v2.5 Fidelity Gap Closure milestone CLOSED and ARCHIVED. All 6 phases (83-88, 18 plans) complete, 8/8 requirements (VALCLASS-09/11/13, VARARG-02, ERASURE-02, DEFARG-06, RAISE-01, VALCLASS-12) Validated. Milestone audit (.planning/v2.5-MILESTONE-AUDIT.md, written before archival) returned status passed: 8/8 requirements across the 3-source cross-reference, 6/6 phases independently goal-backward verified, zero critical cross-phase gaps (vararg x Nothing/Void erasure axes confirmed coexisting via one shared JvmDescriptors.kt call path; Nothing/Void x Result-box-bridge checks confirmed sequential and non-interfering in ModuleFacadeRuntimeBacking.kt), Nyquist-compliant across all 6 phases. A fresh, cache-cleared end-to-end re-derivation of real arrow-core-jvm:2.2.3 with all six phases' fixes together passed 22/22 ArrowConsumerProofTest methods, including an explicit "zero runtime-backing skips" assertion. Archived entirely by hand (gsd-tools milestone complete never invoked, per this project's standing tooling-hazard rule): .planning/milestones/v2.5-ROADMAP.md and v2.5-REQUIREMENTS.md written with full phase/requirement detail; v2.5-MILESTONE-AUDIT.md moved into milestones/; ROADMAP.md's v2.5 section collapsed to a one-line summary + <details>; REQUIREMENTS.md deleted (fresh for the next milestone); PROJECT.md given its full evolution review; MILESTONES.md got a new v2.5 entry; RETROSPECTIVE.md got a new v2.5 section. Also corrected three stale future-milestone-candidate memories during the audit (kotlin.reflect, Kotlin version matrix, test speed all already shipped as v2.3/v2.2/v1.6 respectively, discovered while reading ROADMAP.md's own Milestones section) before they could be re-offered as live candidates. NEXT STEP: kick off /gsd:new-milestone for the user-confirmed "community build" effort (download popular real-world Kotlin libraries, measure derivability against real Scala 3 consumption) directly, per the standing full-autonomy instruction -- its own internal scoping/questioning phase still runs as normal.
+stopped_at: v2.6 Community Build milestone STARTED -- scope confirmed via AskUserQuestion (Maven Central popularity signal, 10+ libraries, compile+smoke-test pass bar, disclose-not-fix-inline gap handling). NEXT STEP: run domain research (4 parallel researchers) to identify real candidate libraries, then define REQUIREMENTS.md.
+last_updated: "2026-10-18T00:00:00.000Z"  # v2.6 milestone started
+last_activity: 2026-10-18 — v2.6 Community Build milestone STARTED, immediately following v2.5's archival. All 6 phases (83-88, 18 plans) complete, 8/8 requirements (VALCLASS-09/11/13, VARARG-02, ERASURE-02, DEFARG-06, RAISE-01, VALCLASS-12) Validated. Milestone audit (.planning/v2.5-MILESTONE-AUDIT.md, written before archival) returned status passed: 8/8 requirements across the 3-source cross-reference, 6/6 phases independently goal-backward verified, zero critical cross-phase gaps (vararg x Nothing/Void erasure axes confirmed coexisting via one shared JvmDescriptors.kt call path; Nothing/Void x Result-box-bridge checks confirmed sequential and non-interfering in ModuleFacadeRuntimeBacking.kt), Nyquist-compliant across all 6 phases. A fresh, cache-cleared end-to-end re-derivation of real arrow-core-jvm:2.2.3 with all six phases' fixes together passed 22/22 ArrowConsumerProofTest methods, including an explicit "zero runtime-backing skips" assertion. Archived entirely by hand (gsd-tools milestone complete never invoked, per this project's standing tooling-hazard rule): .planning/milestones/v2.5-ROADMAP.md and v2.5-REQUIREMENTS.md written with full phase/requirement detail; v2.5-MILESTONE-AUDIT.md moved into milestones/; ROADMAP.md's v2.5 section collapsed to a one-line summary + <details>; REQUIREMENTS.md deleted (fresh for the next milestone); PROJECT.md given its full evolution review; MILESTONES.md got a new v2.5 entry; RETROSPECTIVE.md got a new v2.5 section. Also corrected three stale future-milestone-candidate memories during the audit (kotlin.reflect, Kotlin version matrix, test speed all already shipped as v2.3/v2.2/v1.6 respectively, discovered while reading ROADMAP.md's own Milestones section) before they could be re-offered as live candidates. v2.6 Community Build then started immediately via /gsd:new-milestone: scope confirmed via AskUserQuestion (Maven Central popularity signal, 10+ libraries, compile+smoke-test pass bar, disclose-not-fix-inline gap handling), PROJECT.md's Current Milestone section updated. NEXT STEP: run the 4-parallel-researcher domain-research pass to identify real candidate libraries by Maven Central popularity, then define REQUIREMENTS.md.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
@@ -1723,14 +1733,15 @@ progress:
   # RAISE-01/VALCLASS-12). total_plans 3 -> 18 (3+4+2+2+3+4). completed_phases 1 -> 6, completed_plans
   # 3 -> 18 (all 18 plans across all 6 phases complete). percent recomputed (6/6 = 100%).
   # v2.5 MILESTONE COMPLETE AND ARCHIVED 2026-10-18 -- 6/6 phases, 18/18 plans, 8/8 requirements
-  # Validated, milestone audit passed, archived to .planning/milestones/v2.5-*. This progress block now
-  # awaits reset to the next milestone's own scope once /gsd:new-milestone runs for the community-build
-  # effort, per this field's own established per-milestone-reset convention.
-  total_phases: 6
-  completed_phases: 6
-  total_plans: 18
-  completed_plans: 18
-  percent: 100
+  # Validated, milestone audit passed, archived to .planning/milestones/v2.5-*.
+  # v2.6 COMMUNITY BUILD STARTED 2026-10-18 -- reset to the new milestone's own scope, per this field's
+  # own established per-milestone-reset convention. total_phases/total_plans/completed_phases/
+  # completed_plans all reset to 0 (no roadmap yet -- awaits research + requirements + roadmap creation).
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
