@@ -1,195 +1,301 @@
-# Feature Research
+# Feature Research: v2.6 "Community Build" — Per-Library Acceptance Template
 
-**Domain:** Multi-Kotlin-version CI test matrix for a Kotlin→Scala-3-TASTY compiler-plugin project (Kettle v2.2)
-**Researched:** 2026-10-08
-**Confidence:** MEDIUM-HIGH (grounded directly in Kettle's own repo architecture — `gradle.properties`,
-`.github/workflows/ci.yml`, `docs/version-configuration.md`, `kettle-testkit`'s existing CVALID-02 skew
-mechanism — cross-checked against real, citable ecosystem precedent: KSP's own README/versioning scheme,
-detekt's published compatibility policy, and kctfork's own README)
+**Domain:** Real-world-library validation sweep (10+ published Kotlin JVM libraries, Kettle-derived TASTY,
+real `scalac` compile, real JVM smoke test)
+**Researched:** 2026-10-18
+**Confidence:** HIGH for the operational template itself (grounded directly in this project's own shipped
+test classes and its own `RETROSPECTIVE.md` cost history, not external speculation); MEDIUM for the exact
+per-library wall-clock numbers (measured only for Arrow/http4k/the five v2.1 KMP libraries, not for the
+specific 10+ libraries this milestone will pick, which are unknown at research time)
+
+## Grounding: what this project has already measured
+
+Three precedents exist and were read in full before drafting the template below:
+
+1. **`ArrowConsumerProofTest.kt`** (1309 lines) and **`Http4kConsumerProofTest.kt`** (1925 lines) — the two
+   existing single-library consumer-proof test classes. Both derive a real, unmodified, already-published
+   jar through the real production `DerivedJarAssembler`, both **deliberately do NOT assert the skip list is
+   empty**, and both record a full derivation report (`frontEndDiagnostics`, `skipped`, `mapperUnsupported`,
+   `runtimeBacking.backed`/`.skipped`) via a `deriveRecording`-style helper BEFORE any assertion or rethrow,
+   so a red run never destroys its own evidence. `Http4kConsumerProofTest`'s own KDoc states the reasoning
+   explicitly: `dev.forkhandles:result4k`/`values4k` are `provided`-scope and legitimately absent, so a
+   handful of classes (`BiDiMapping`, `Values4kExtensionsKt`, ...) "legitimately produce skip diagnostics —
+   expected and out of scope," the same framing `OkHttpConsumerProofTest` uses for OkHttp's `skipped=261`.
+2. **v2.1 Phase 72** — the one existing precedent for sweeping *multiple* real libraries in one phase: five
+   real published KMP `-jvm` jars (`kotlinx-atomicfu-jvm`, `kotlinx-serialization-core-jvm`,
+   `ktor-client-core-jvm`, plus a re-check of `kotlinx-datetime-jvm`/`kotlinx-coroutines-core-jvm`) consumed
+   end-to-end in **one phase, six plans**, with one requirement (KMP-05) honestly left disclosed-PARTIAL
+   because the real library no longer exhibited the targeted shape — not forced to a tick.
+3. **`.planning/RETROSPECTIVE.md` cost history** — the project's own standing wall-clock facts for
+   subprocess/build-heavy phases:
+   - "Real subprocess-build-heavy phases (26-29) each carried a substantial wall-clock tax per phase gate
+     (~35-41 min per full-suite run, always run twice per phase close per this project's own gate
+     discipline)."
+   - "A genuinely small, single-requirement phase (29) still needed 3 plans and ~92 minutes of closing-plan
+     wall-clock" dominated by two full regression runs.
+   - "The milestone-end blanket gate (16 invocations, 2 legs) was the single largest wall-clock cost in the
+     milestone's closing phase" (v1.5).
+   - Standing pattern, reused v1.2→v2.1: "a dedicated, real-measurement foundation-spike phase pays for
+     itself whenever an implementation choice forks by target — settle the shared question once with real
+     evidence before forking into parallel target-specific work."
+
+Everything below is derived from these three sources plus `docs/FEATURE_PARITY.md`'s existing
+Supported/Deferred/Out-of-scope framing (into which this milestone's findings must slot) and
+`.planning/PROJECT.md`'s standing "Rung-3, real execution, never typecheck-only" bar.
 
 ## Feature Landscape
 
-### Table Stakes (Users/Maintainers Expect These)
+### Table Stakes (every library's acceptance MUST include these)
 
-| Feature | Why Expected | Complexity | Notes |
-|---------|--------------|------------|-------|
-| 2D CI matrix generation (3 Kotlin lines × 2 Scala legs = 6 jobs), computed from `gradle.properties`, zero hardcoded version literals | Matches the project's own already-established, zero-hardcode Scala-matrix convention (VERSCFG-01/03: a dedicated `matrix:` job reads `gradle.properties` and emits JSON for `fromJson(...)` in the `build` job's `strategy.matrix`). A Kotlin matrix built any other way (e.g. hand-maintained YAML) would be inconsistent with the project's own stated rule ("gradle.properties is the single source of truth for every Kotlin/Scala version in this repo") | LOW-MEDIUM | Today `gradle.properties` carries one `kettleKotlinVersion` scalar. This needs to become a genuine list (e.g. `kettleKotlinVersions=1.9.25,2.0.21,2.4.0`) with the existing single `kettleKotlinVersion` kept as the default single-version override for everyday local builds. The matrix-generation job's shell script needs to emit the Cartesian product (`include:` list of `{kotlin, scala}` pairs), not just two independent lists — GitHub Actions does not cross two `matrix:` arrays automatically into all 6 pairs when generated dynamically via `include` unless built explicitly. |
-| Current, verified exact patch versions pinned for the `1.9.x` and `2.0.x` lines (not guessed), same anti-hardcode discipline as today | The project's own VERSCFG-03 CI step already fails the build if a Kotlin/Scala version literal leaks outside `gradle.properties` — extending the matrix without extending that guard to cover every new list entry would be a regression of an existing, explicit guarantee | LOW | `1.9.25` is already pinned and proven in-repo (`kettle-testkit`'s `skewFixtureKt19Jar`, CVALID-02, Phase 24). Kotlin 1.9.x and 2.0.x are both now end-of-life lines (confirmed via kotlinlang.org release history: `1.9.25` final 1.9.x patch, `2.0.21` final 2.0.x patch) — fine for this milestone's "representative line" framing, but worth flagging explicitly in docs as deliberately-pinned historical lines, not "currently maintained" in JetBrains' own support sense. |
-| Per-Kotlin-line **kctfork** version pinned alongside each Kotlin line (compiler-plugin path only) | `kettle-compiler-plugin`'s acceptance tests run `kctfork` (`dev.zacsweers.kctfork:core`) in-process. kctfork's own README is explicit and absolute: *"Because the internal APIs of the Kotlin compiler often change between versions, we can only support one `kotlin-compiler-embeddable` version at a time."* This is NOT a hypothetical risk — `docs/version-configuration.md` already documents this exact ceiling for the single-pin case today ("A Kotlin version bump therefore usually needs a matching kctfork bump in `gradle/libs.versions.toml` alongside it.") | HIGH | This is the single biggest new engineering surface in the whole milestone. A 3-line Kotlin matrix most likely needs 3 *different* kctfork coordinates (one matched to 1.9.x, one to 2.0.x, one to 2.4.x), not one kctfork version spanning the range — i.e. `gradle/libs.versions.toml`'s `kctfork` entry becomes matrix-indexed, extending VERSCFG-02's existing "four consumption sites must stay in lockstep" rule into a fifth, per-leg-selected one. Verify kctfork's actual published version history against each target Kotlin line before locking the roadmap (a STACK-research, not FEATURES-research, follow-up). |
-| Each leg runs the SAME scope CI already runs today per Scala leg (`./gradlew build --continue -PscalaTestVersion=X -PkotlinVersion=Y` + the two scala-cli showcase runs) — **not** the hand-run-only `blanket-gate.sh` | `blanket-gate.sh`'s own header is explicit: "HAND-RUN ONLY: this is not a Gradle task and is not wired into CI (both were considered and rejected — see 44-CONTEXT.md's own 'Orchestration/automation level' decision)." Re-opening that decision to force 6× the heavier `--rerun-tasks` ritual into CI would contradict an already-made, written project decision, not merely be "more thorough" | LOW | This is the cheapest, most mechanically-reusable part of the whole milestone: CI's `build` job today is already parameterized per Scala leg; adding `-PkotlinVersion=${{ matrix.kotlin-version }}` to the SAME existing step, now driven by a 2D matrix instead of a 1D one, is close to zero new task-graph work. |
-| Consumer-path version-skew mechanism (CVALID-02's `skewFixtureKt19Jar`: a REAL second `kotlin-compiler-embeddable` resolved as a Gradle configuration, invoked out-of-process via `JavaExec`, producing a `.class`+`@Metadata` jar) extended from 2 real kotlinc versions to 3 | Already shipped, proven mechanism (Phase 24, v1.2) for exactly this concern on the consumer-side (`kettle-metadata-frontend`/`kettle-consumer`) path — critically, this path is architecturally IMMUNE to kctfork's in-process ceiling, because it never loads the Kotlin compiler in-process at all; it only reads the `.class`+`@Metadata` output that a separately-invoked real `kotlinc` produced | LOW | The consumer path can cover the FULL 3-line matrix cheaply and safely even where the compiler-plugin path cannot — this is the part of the milestone most likely to come in exactly as scoped, since it is additive to code that already exists and already passed its own real-measurement bar. |
-| A documented, user-facing minimum/representative-supported-Kotlin-version table (e.g. in `docs/version-configuration.md`, which already exists and already half-covers this topic, or a new `docs/COMPATIBILITY.md`) | Real, citable precedent: detekt publishes a public [Compatibility Table](https://detekt.dev/docs/introduction/compatibility) pairing every detekt release with the exact Kotlin/Gradle/AGP/JDK versions it was built and tested against, explicitly telling users to "align your tool versions with the one listed." Kettle's own documentation culture (every milestone updates `docs/` as a deliverable — v1.6's DOCS-01..05, `docs/version-configuration.md` itself) makes this a natural, expected deliverable, not an add-on | LOW | Content is nearly free once the matrix is green — it is substantially a restatement of what CI already proves, in table form, in the file that already exists for this exact purpose. |
+Non-negotiable floor for ANY library in the 10+ sweep — missing any of these makes that library's "pass"
+unverifiable against this project's own standing bar.
 
-### Differentiators (Beyond What Comparable Projects Do)
+| Requirement | Why Required | Complexity | Notes |
+|---|---|---|---|
+| Real Gradle dependency resolution of the exact published coordinate (no hand-vendored jar) | Matches the existing `kettle.http4kJvm.files`/`kettle.arrowCoreJvm.files`-style system-property injection pattern; "real, unmodified, already-published" is the milestone's own confirmed selection signal | LOW | Resolve via a dedicated Gradle configuration per library, injected the same way `ArrowConsumerProofTest`/`Http4kConsumerProofTest` already do |
+| Full derivation run via the real production `DerivedJarAssembler` entrypoint, never a mock | Consistent with "never typecheck-only" — derivation itself is part of what's being measured | LOW | Reuse `deriveRecording`'s pattern: record the full report BEFORE any assertion, so a crash still leaves evidence |
+| Construct at least 2 representative real public objects via the library's OWN real construction idiom (constructor, companion factory, builder, DSL entry point — whatever the library itself actually uses) | "Representative" must mean representative of how real callers actually use the library, not a convenience wrapper Kettle's own test author invents | LOW-MEDIUM | At least one of the two constructed objects must go through a companion/module-facade call site (`object`/companion factory/`invoke`), because that shape concentrates the highest historical defect density (`data object` crash, companion-surface backing, `Path$.of(...)`) |
+| At least 2 real method/extension-function calls per constructed object (>=4 total smoke assertions at the floor) | A single call risks exercising only the trivial identity path; two calls per object forces at least one "real work" call, not just construction | LOW | Each call must be one scalac actually resolves through the derived TASTY and the JVM actually executes — not a no-op |
+| Every assertion checks the REAL, expected runtime VALUE, not merely "did not throw" | Directly required by the already-confirmed pass bar ("real JVM smoke test... — explicitly NOT compile-only") and by this project's own standing rung-3 discipline | LOW | e.g. `assertEquals(expected, actual)`, not `assertDoesNotThrow { ... }` alone |
+| Real `scalac` compile of a Scala 3 fixture against the derived TASTY (both Scala 3 matrix legs — LTS floor + latest) | Every prior real-library validation in this project (Arrow, http4k, all 3 delivery tools, all 5 KMP libraries) was proven on both legs, never one; v2.6 inherits the same bar unless the user explicitly narrows it | LOW | Reuse `ScalaOracle`/the existing dual-leg harness, not a new mechanism |
+| Disclosure of the FULL derivation report (skip list, diagnostics, `mapperUnsupported`) in the phase's own evidence file, regardless of outcome | Matches `Http4kConsumerProofTest`'s own documented practice — skip entries are expected and must be visible, never silently absorbed or silently hidden | LOW | One `{N}-GATE-EVIDENCE.md`-style artifact per phase, same convention this project already uses |
 
-| Feature | Value Proposition | Complexity | Notes |
-|---------|--------------------|------------|-------|
-| Asserting the DERIVED ARTIFACT's own Kotlin-stdlib-version independence (does a Kettle-derived TASTY/bridge reference any API surface that only exists in a specific Kotlin stdlib release, independent of which kotlinc built the input jar?) | No real-world compiler-plugin project reviewed (KSP, detekt, kctfork) publishes this as a claim — it would be a genuinely new, stronger guarantee than "Kettle's own build+test suite stays green across versions." Directly relevant because Kettle's derived artifacts are CONSUMED by a downstream Scala build that may pin its own, independent `kotlin-stdlib` version on the runtime classpath | HIGH | This is a materially different question from CVALID-02 (which proves "Kettle correctly reads input built by different kotlinc versions," an INPUT-side property) — it is an OUTPUT-side forward/backward-compat question with no existing mechanism to extend. Flag as explicitly OUT of this milestone's literal goal ("Kettle actually works across real Kotlin compiler releases") unless the user wants to broaden scope; a good "open question for the next milestone" candidate, not a v2.2 requirement. |
-| `kettle doctor` (already shipped, v2.0 DOCTOR-01) extended to flag "this project's Kotlin version is outside Kettle's tested matrix" at apply-time | Builds on existing, already-delivered tooling-ergonomics investment (Phase 57-58). No comparable project reviewed does *runtime* self-diagnosis of version support — KSP/detekt only publish a static table and let the build fail opaquely (per detekt's own admission: "backward compatibility when possible, although that's not always trivial") | MEDIUM | Depends on the compatibility table (table stakes item above) existing as structured data `kettle doctor` can read, not just prose — a genuine differentiator but not required to satisfy the milestone's literal target features. |
-| Including the KMP `expect`/`actual` JVM-target surface (v2.1's newest capability) as one of the "one fixture per major construct category" representative set | v2.1's own research found KMP expect/actual resolution mechanics are sensitive to exactly which kotlinc version is used (e.g., whether `FunctionDefaultParametersActualizer` backfills a given default value) — this is the single construct category in the whole fidelity surface MOST likely to regress silently across a Kotlin-version matrix, making it a disproportionately high-value inclusion relative to its complexity | LOW (fixtures already exist from v2.1; mostly reuse) | Not strictly "new," but worth calling out explicitly as a differentiator over a naive "data class + sealed + generics only" representative set — the milestone context's own suggested category list already includes it. |
+### Differentiators (what makes the acceptance scale correctly, library to library)
 
-### Anti-Features (Explicitly Out of Scope)
+These are NOT extra work "if there's time" — they are the mechanism that keeps the floor from becoming
+either too weak (a trivial library gets credit for depth it doesn't have) or too expensive (a rich library
+gets the same 4-assertion treatment as a trivial one and the sweep under-measures it).
 
-| Feature | Why It Seems Appealing | Why Problematic | Alternative |
-|---------|--------------------------|------------------|-------------|
-| Testing every Kotlin minor/patch release (e.g. all of `2.4.0`, `2.4.1`, `2.4.2`, …) | Feels more "thorough" / exhaustive | No real precedent found anywhere in the ecosystem for this — KSP and detekt don't even attempt a MATRIX at all; they pin exactly ONE Kotlin version per their own release and publish a compat table. Kettle's user-confirmed 3-line scope already exceeds typical ecosystem ambition; going further multiplies CI cost with no corroborating industry practice to justify it | 3 representative lines only (`1.9.x`, `2.0.x`, `2.4.x`), as already user-confirmed |
-| Kotlin/JS or Kotlin/Native toolchain legs in the matrix | "Complete" Kotlin version coverage might seem to imply all targets | Kettle is JVM-only by repeatedly-reaffirmed, written project scope (reversed only once, deliberately and narrowly, for KMP's JVM `actual` target in v2.1 — never for non-JVM compilation targets themselves) | Stay JVM-only; the Kotlin version axis is orthogonal to target platform and should stay that way |
-| Crossing the Kotlin-version matrix with every build-tool delivery layer (Gradle/sbt/Mill/scala-cli-redirect) too | Would seem like "full" coverage of every dimension Kettle supports | Combinatorial explosion (3 Kotlin × 2 Scala × 4 delivery layers = 24 legs) for no clear NEW engine-correctness signal — the delivery-layer adapters (`kettle-sbt-plugin`, `kettle-mill-plugin`) don't touch Kotlin-version-sensitive code paths at all; they consume the same `kettle-consumer-support` headless contract regardless of which kotlinc built the input | Keep the Kotlin×Scala matrix inside the existing Gradle-only CI job (exactly where both existing matrices already live); leave build-tool-layer validation at its current, already-proven single-Kotlin-pin bar |
-| Running the full hand-run-only `blanket-gate.sh` (`--rerun-tasks`, 8 module commands + root `check`) across all 6 legs | Would feel like the "real," complete gate, not a lighter CI proxy | Contradicts `blanket-gate.sh`'s own documented design decision ("not wired into CI... both were considered and rejected") and multiplies an already-expensive manual ritual sixfold for marginal signal beyond what CI's lighter `build` task already provides | 6-leg matrix runs CI's existing `build` scope; `blanket-gate.sh` stays single-Kotlin-version, hand-run, milestone-end-only, unchanged |
-| Exhaustive pre-release/EAP/RC/beta Kotlin compiler testing | Might catch regressions before they ship | No stable-release precedent found for this in any project reviewed; EAP compilers also routinely break `@ExperimentalCompilerApi` SPIs kctfork depends on, which would make the compiler-plugin leg's own kctfork-pinning problem (see table stakes) strictly worse with no corresponding user benefit today | 3 stable, released lines only |
-| Re-validating the FULL `examples/consumer-showcase`/`arrow-showcase` real-library sweep (Arrow, http4k, kotlinx-datetime, OkHttp, 5 KMP libraries) on every one of the 6 legs | Would feel like the strongest possible proof per leg | Redundant — those real-library sweeps already validated the GENERAL mechanism once (v1.4/v1.5/v2.1); the version matrix's job is catching version-specific REGRESSIONS, which a smaller, curated per-construct-category fixture set (data class, sealed hierarchy, generics, suspend fn, value class, expect/actual) does just as well at a fraction of the wall-clock cost | A curated representative fixture subset, reusing `kettle-testkit`'s existing per-construct test fixtures and `examples/*-showcase` projects rather than re-deriving every real published library from scratch per leg |
+| Mechanism | Value Proposition | Complexity | Notes |
+|---|---|---|---|
+| **Construct-category scaling rule**: for each present category among {sealed hierarchy, data class, enum, companion factory/invoke, generics-heavy public API, `suspend fun`, vararg, default/named arguments, `@JvmInline value class`} that the library's OWN real public API actually exercises, add exactly one extra smoke assertion targeting that category specifically, capped at 8-10 total assertions per library | Ties smoke-test depth to genuine API-shape diversity (where Kettle's own historical defects concentrate per `docs/FEATURE_PARITY.md`'s "Engine fidelity and interop fixes" table) rather than to library popularity, download count, or LOC, none of which correlate with derivation risk | MEDIUM | Answers Q1's "should every library get the same number" — NO; floor of 4, scaled by measured category presence, capped so no single library can balloon phase cost unpredictably |
+| **Per-call-site skip-list gating, not whole-jar skip-list gating** | Lets a library with a large, legitimately out-of-scope skip list (e.g. a `provided`-scope dependency absent by design, exactly like http4k's `result4k`/`values4k`) still PASS, while still catching a real defect if it happens to land on a call site the smoke test itself exercises | LOW | Directly reuses the Arrow/http4k precedent; answers Q2 precisely — see "Derivation-success definition" below |
+| **4-way failure taxonomy with distinct owning follow-up** (see below) | Lets the milestone's own stated "measure first, fix second" pattern (v2.4 sweep → v2.5 fix milestone) route each finding to the RIGHT follow-up shape instead of lumping every red result into one undifferentiated bucket | MEDIUM | Answers Q3 — each category implies a different severity and a different `docs/FEATURE_PARITY.md` table (Deferred vs. a new "found but not yet triaged" marker) |
+| **Phase-A ground-truth spike before any derivation/compile/smoke work is committed per library** | Mirrors the project's own repeatedly-reused pattern (v1.2 Phase 19, v1.3 Phase 26, v2.1 Phase 70) of settling a shared, forking question ONCE with real measurement before committing to N parallel/grouped execution phases | LOW-MEDIUM | For this milestone the "forking question" is simply: does the coordinate resolve via Gradle at all, and roughly how expensive is its derivation+compile+smoke cycle — cheap to measure, expensive to discover mid-sweep |
+| **Grouping sweep phases by measured per-library cost/risk, not by alphabetical or popularity order** | Prevents one phase from accidentally bundling every "heavy" library together (worst-case wall-clock) or every "defect-prone" library together (worst-case rediagnosis cost); spreads both risks evenly | MEDIUM | Feeds directly into the phase-granularity recommendation (Q4) below |
+
+### Anti-Features (seem reasonable for this sweep, but actively wrong given the confirmed scope)
+
+| Anti-Feature | Why It Seems Reasonable | Why It's Wrong Here | Do Instead |
+|---|---|---|---|
+| Porting a slice of the library's own original JVM test suite per library | "More real assertions = more confidence" | Already explicitly ruled out by the user's own confirmed pass bar ("NOT a full port... too much per-library work at 10+ breadth") | The scaled floor above — representative, not exhaustive |
+| Compile-only acceptance (drop the JVM smoke test, keep only `scalac -Werror` success) | Much cheaper per library, and this project already treats `-Werror` + `-Ycheck:all` as a strong signal elsewhere | Already explicitly ruled out ("too weak a signal, consistent with this project's own standing Rung-3/real execution bar"); compile success alone has historically missed real defects this project found (COMPANION-01, LENS-01, BYTEARRAY-01 all compiled cleanly and threw at runtime) | Always pair compile with a real executed, value-asserted smoke test |
+| Treating ANY non-empty skip list as an automatic FAIL for that library | Feels like the strictest, most defensible bar | Contradicts the project's OWN already-shipped precedent (`ArrowConsumerProofTest`/`Http4kConsumerProofTest` both explicitly accept a non-empty skip list as expected); would make nearly every real-world library with even one legitimately out-of-scope dependency un-passable, defeating the purpose of a breadth sweep | Gate on the smoke test's OWN call sites only (see Derivation-success definition) |
+| A fixed, uniform smoke-assertion count across all 10+ libraries (e.g. "exactly 5 assertions, every time") | Simple to apply uniformly, easy to template | Either under-measures a construct-rich library (e.g. one exercising sealed hierarchies, generics, AND suspend functions) or over-budgets a genuinely narrow one, and does not correlate assertion depth with where this project's own defects actually concentrate | The capped, category-scaled floor above |
+| One dedicated phase per library (10+ phases) | Maximizes per-library isolation and blast-radius containment | Each phase close pays this project's own largest fixed wall-clock cost (the full regression gate, ~35-41 min x2, already proven to cost ~92 min even for a single trivial requirement at Phase 29) — 10+ phases multiplies the single most expensive recurring cost in this project's history by an order no prior milestone has attempted | Grouped sweep phases, sized by measured cost (see Phase Granularity below) |
+| One single "mega sweep" phase covering all 10+ libraries | Minimizes total gate-tax (one gate run pays for the whole sweep) | Creates an unprecedented single-phase size (v2.1 Phase 72's 5-library sweep already needed 6 plans; naively doubling to 10+ would approach ~11-12 plans in one phase, in the same range as Phase 40's unusually large vararg gap-closure wave — which itself needed a secondary Phase 40.1 insert, a cautionary precedent) and means ANY single library's derivation/compile/smoke failure blocks the WHOLE phase's close, re-running everything else on every retry | 2-4 grouped phases, see below |
+
+## Concrete answers to the four research questions
+
+### Q1 — Minimum smoke-test shape, and should it scale?
+
+**Floor (every library, no exceptions):**
+- Construct >= 2 representative objects via the library's own real public construction idiom.
+- >= 2 real method/extension-function calls per object (>= 4 total assertions).
+- >= 1 of the constructed objects/call sites must go through a companion/module-facade entry point
+  (highest historical defect density in this codebase).
+- Every assertion checks the real expected VALUE on a real JVM, both Scala 3 matrix legs.
+
+**Scaling rule (not uniform across libraries):** +1 assertion per present construct category from the
+9-category list above (sealed/data/enum/companion-factory/generics/suspend/vararg/default-args/value-class),
+capped at 8-10 total. A library that only exposes plain functions and data classes stays near the 4-6
+assertion floor; a library that also exercises sealed hierarchies, suspend functions, and generics earns
+the extra assertions needed to actually probe those shapes, up to the cap. This directly answers "should it
+scale with surface area" — **yes, by measured construct-category presence, not by popularity or LOC**, with
+both a floor (so no library gets under-tested) and a cap (so no library can balloon phase cost
+unpredictably).
+
+### Q2 — What does "derivation succeeds" mean with a non-empty skip list?
+
+A library's derivation is **PASS** when:
+1. The real `DerivedJarAssembler` run completes without aborting the whole jar (per-unit robustness,
+   `ROBUST-01`, already holds this invariant for isolated unit failures), AND
+2. **None of the specific types/members the smoke test's own call sites touch appear in `skipped`,
+   `frontEndDiagnostics`, or `mapperUnsupported`** — i.e., the exact FQNs and member signatures the smoke
+   test constructs or calls must carry zero skip/refuse entries, even though the library's broader skip list
+   may be (and very likely will be) non-empty elsewhere.
+3. The full, non-empty skip list is still disclosed verbatim in the phase's evidence file — never hidden,
+   never asserted empty, matching `Http4kConsumerProofTest`'s own documented practice for http4k's
+   `provided`-scope absences.
+
+**Any skip/refuse entry that DOES land on a call site the smoke test exercises is a per-assertion FAIL**,
+not an automatic whole-library FAIL. Aggregate to three library-level outcomes (mirroring this project's own
+"honest non-tick" pattern, proven at VARARG-01/EXAMPLE-02/KMP-05):
+- **FULL PASS** — every planned smoke assertion for that library derives, compiles, and executes correctly.
+- **PARTIAL** — derivation succeeds and the jar is usable, but one or more specific smoke assertions hit a
+  skip/refuse or a runtime failure at their OWN call site; disclose exactly which ones and why.
+- **BLOCKED** — derivation itself aborts for the whole jar, or every planned smoke assertion is unreachable.
+
+A library is never silently rounded up to PASS because "most of it worked," and never silently rounded down
+to FAIL because "the skip list isn't empty" — both would misrepresent the measurement.
+
+### Q3 — Should failures be categorized?
+
+Yes — four categories, each with a distinct owning follow-up shape:
+
+| # | Category | Detection | Severity / Owning follow-up |
+|---|---|---|---|
+| 1 | **Derivation crash** — the whole jar aborts (an exception escapes extraction/assembly entirely, or per-unit isolation itself fails to catch it) | `DerivedJarAssembler.assemble` throws instead of returning a report | Highest severity — same class as v1.4's corrupted-classfile/`data object` crash findings; needs its own urgent, dedicated gap-closure phase in a FOLLOWING milestone, not fixed inline here (per this milestone's own confirmed "measure first, fix second" rule) |
+| 2 | **Derivation skip/refuse at a smoke-test call site** — jar derives, but the specific construct is in `skipped`/`mapperUnsupported`/a located `UnsupportedConstruct` | Per-call-site check against the derivation report | Normal severity — becomes a new row in `docs/FEATURE_PARITY.md`'s "Deferred (candidates for future work)" table, same bucket as existing rows like method-level f-bounded type parameters |
+| 3 | **Compiles but throws/misbehaves at runtime** — `scalac -Werror` accepts the TASTY, but the JVM smoke assertion fails (wrong value, `NoSuchMethodError`/`VerifyError`/`AbstractMethodError`, unexpected exception) | Real JVM execution of the smoke assertion | Highest practical risk — Kettle silently mis-derived something that LOOKS correct; matches the historical shape of `COMPANION-01`/`LENS-01`/`BYTEARRAY-01`, all of which compiled cleanly and broke at runtime; needs priority placement in the next fix milestone's candidate list |
+| 4 | **Transitive-dependency resolution/derivation failure** — a library's OWN dependency (not the library itself) fails to resolve via Gradle, or itself fails to derive | Gradle resolution step, or recursively applying categories 1-3 to the dependency | Not automatically a Kettle gap — if the dependency is legitimately out of scope (e.g. `provided`-scope, matching http4k's `result4k`/`values4k` precedent), disclose as a scope note, not a defect; if the dependency is a required runtime dependency that itself needs deriving, recurse categories 1-3 onto it and record the finding against THAT dependency, not against the library under test |
+
+This maps cleanly onto `docs/FEATURE_PARITY.md`'s existing two-bucket structure (permanent
+out-of-scope vs. deferred candidate) — categories 2 and 3 become new Deferred rows (or, for category 3,
+possibly a new "Known gaps and limitations found along the way" entry if it's narrow and already
+root-caused during the sweep itself); category 1 findings should be flagged with extra prominence given how
+totally blocking they are; category 4 findings get a one-line scope disclosure unless they recurse.
+
+### Q4 — Phase granularity for 10+ libraries
+
+**Recommendation: one foundation/selection phase + 2-4 grouped sweep phases, sized by measured
+per-library cost — NOT one phase per library, and NOT one giant sweep phase.**
+
+Reasoning, grounded directly in this project's own cost history:
+
+- **Why not one phase per library (10+ phases):** every phase close in this project pays its single largest
+  recurring fixed cost — the full regression gate, measured at ~35-41 minutes per run, always run at least
+  twice per close (~70-82 min minimum), and even a "genuinely small, single-requirement phase" (v1.3 Phase
+  29) still burned ~92 minutes of closing-plan wall-clock dominated by exactly this tax. Ten-plus phases
+  would multiply this project's single most expensive recurring cost by an order of magnitude no prior
+  milestone has attempted, for a milestone whose own goal is explicitly breadth-of-measurement, not
+  deep-fixing.
+- **Why not one giant sweep phase:** the only existing multi-library precedent, v2.1 Phase 72, swept 5
+  libraries in one phase using 6 plans. Naively doubling breadth to 10+ in the SAME single phase would
+  approach ~11-12 plans — in the same range as Phase 40's unusually large generic-array-vararg gap-closure
+  wave, which itself needed an inserted Phase 40.1 follow-up because the first attempt didn't fully land. A
+  single mega-phase also means any one library's failure (derivation crash, a flaky real subprocess, an
+  `ExternalLauncher.launch()` hang — a recurring, previously-diagnosed cost from v1.3's own build-tool
+  phases) blocks the ENTIRE phase's close and forces re-running every other library's suite on retry, not
+  just the failing one.
+- **Recommended shape:**
+  1. **Foundation/selection phase** — lock the exact Maven-Central-popularity-ranked list of 10+ libraries;
+     run a cheap real-Gradle-resolution spike per candidate (does the coordinate even resolve with its
+     transitive deps, roughly how large is the jar, what construct categories does its public API surface
+     exercise) BEFORE committing derivation/compile/smoke work to any of them — the same "settle the shared
+     question once with real measurement" pattern already reused at v1.2 Phase 19 / v1.3 Phase 26 / v2.1
+     Phase 70; lock the shared smoke-test acceptance template (the floor + scaling rule above) and the
+     shared test-harness scaffolding (reusable system-property injection, `deriveRecording`-style evidence
+     capture, dual-Scala-leg compile harness) so every later sweep phase reuses one mechanism instead of
+     reinventing it per library.
+  2. **2-4 grouped sweep phases**, each covering roughly 3-4 libraries, grouped by the foundation phase's own
+     MEASURED per-library cost/risk (not alphabetical, not popularity rank) — spread the heaviest-to-derive
+     and the most construct-diverse (= highest defect-finding potential, the same "a real example project
+     surfaces real bugs cheaply" pattern already observed building `examples/consumer-showcase/`) libraries
+     across different groups rather than bundling them together, so no single phase carries both worst-case
+     wall-clock AND worst-case rediagnosis risk simultaneously. Each library still gets its own sub-plan/test
+     class inside its group's phase (the v2.1 Phase 72 shape), so a single library's failure is isolated to
+     one plan, not to the whole phase.
+  3. **A closing phase** that aggregates every group's findings into `docs/FEATURE_PARITY.md` (new Deferred
+     rows per category-2/3 finding, scope notes per category-4 finding) and the milestone audit — consistent
+     with this milestone's own confirmed "disclose as Known gap, don't fix inline" rule.
+
+This bounds the total regression-gate tax to roughly (1 foundation + 2-4 sweep + 1 closing) ≈ 4-6 phase
+closes total, versus 10+ if phased per-library, while keeping each individual phase's blast radius small
+enough that one library's real-subprocess flakiness or a genuine engine crash doesn't block the whole
+sweep's progress — directly addressing the quality gate's requirement that "the phase-granularity
+recommendation must account for real per-library wall-clock cost, not assume it's free."
 
 ## Feature Dependencies
 
 ```
-2D CI matrix generation (table stakes)
-    └──requires──> gradle.properties carries a genuine LIST of Kotlin versions
-                       └──requires──> VERSCFG-03 anti-hardcode guard extended to validate every list entry
+Foundation/selection phase (lock library list + resolve-spike each candidate + lock shared template)
+    └──requires──> nothing new (reuses existing DerivedJarAssembler, ScalaOracle, deriveRecording pattern)
 
-Compiler-plugin path per-leg correctness
-    └──requires──> a matching kctfork version pinned PER Kotlin line
-                       └──requires──> gradle/libs.versions.toml's kctfork entry becomes matrix-indexed
-                                          (a NEW coupling -- did not exist when only one Kotlin version existed)
+Grouped sweep phase N (per-library derive + compile + smoke test, 3-4 libraries)
+    └──requires──> Foundation phase's locked library list AND locked shared acceptance template
+                       └──requires──> the per-library construct-category inventory (to size that
+                                        library's own scaled smoke-assertion count before planning starts)
 
-Consumer-path per-leg correctness
-    └──reuses (unchanged in kind)──> CVALID-02's existing JavaExec-based out-of-process compilation mechanism
-                                          (already proven for 2 versions; this is a parameter-count change, not
-                                          a new mechanism)
-
-Curated representative fixture set (data class / sealed / generics / suspend fn / value class / expect-actual)
-    ──enhances──> base matrix plumbing (table stakes)
-                       (NOT a hard prerequisite -- the matrix could run with ZERO new fixtures, reusing CI's
-                       existing `build` task scope, which already exercises every construct via kettle-testkit's
-                       current suite; curated fixtures make "full representative" legible/traceable PER
-                       CONSTRUCT CATEGORY per leg, not a blocking dependency)
-
-Documented min-version-policy / compatibility table
-    ──enhances──> the whole matrix (communicates it to users)
-                       (no code dependency -- can be written once the real legs are green)
-
-`kettle doctor` runtime version-check (differentiator)
-    └──requires──> the compatibility table existing as structured data, not just prose
+Closing/aggregation phase (docs/FEATURE_PARITY.md update + milestone audit)
+    └──requires──> every grouped sweep phase's own disclosed derivation report + categorized findings
 ```
 
 ### Dependency Notes
 
-- **Compiler-plugin path requires a per-leg kctfork pin:** this is the dependency most likely to drive roadmap
-  phase ordering — it should be investigated and locked (a GO/NO-GO/ADJUST-SCOPE spike, in this project's own
-  established style, e.g. CSPIKE-01/TSPIKE-01/COROUTINES-01 precedent) BEFORE committing to "3 full Kotlin
-  lines × 2 Scala legs, both paths, no exceptions" as a hard milestone bar. If no single kctfork release
-  supports, say, both `1.9.25` and `2.0.21` cleanly, the compiler-plugin leg of the matrix may need to be
-  explicitly scoped down or handled differently from the consumer-path leg, which has no such constraint.
-- **Consumer-path reuses CVALID-02 unchanged in kind:** this is the lowest-risk, most "just extend it" part of
-  the milestone — treat it as the anchor/reference implementation for how the other two Kotlin lines get
-  wired in, since it is architecturally immune to the in-process-SPI ceiling that constrains the
-  compiler-plugin path.
-- **Curated fixtures enhance rather than block:** do not let fixture curation become a prerequisite that delays
-  shipping the matrix plumbing itself — the base CI mechanism (table stakes) and the representative-fixture
-  legibility work (nice-to-have framing) can and should be sequenced as separate, independently shippable
-  phases, matching this project's own consistent pattern of separating infrastructure phases from
-  construct-specific validation phases (e.g. v1.4 Phase 35's Scala-bump-as-its-own-phase precedent).
+- **Grouped sweep phases require the foundation phase's locked template:** without a single, shared
+  floor+scaling rule decided once, each sweep phase's planner would independently re-derive "how many
+  assertions does this library need," producing an inconsistent bar across the 10+ libraries — exactly the
+  inconsistency the roadmapper needs to avoid when stamping one acceptance template across 10+
+  success-criteria sets.
+- **The per-library construct-category inventory must happen before sizing a sweep phase's plan count,**
+  not during execution — this is cheap (read the library's own public API surface) and avoids mid-phase
+  scope surprises, mirroring the "foundation spike settles the forking question before parallel work starts"
+  pattern already proven three times in this project's history.
+- **Closing/aggregation depends on every sweep group's own disclosed report,** not just a pass/fail boolean
+  — the per-call-site skip-list and the 4-way failure taxonomy are what make the `docs/FEATURE_PARITY.md`
+  update meaningful rather than a bare checklist.
 
 ## MVP Definition
 
-### Launch With (v2.2 core scope)
+### Launch With (the minimum viable sweep)
 
-- [ ] 2D CI matrix generation (3 Kotlin × 2 Scala = 6 legs), built by extending the existing VERSCFG-01/03
-      generation pattern to a Cartesian product — essential because it is the literal target feature named in
-      the milestone brief
-- [ ] Exact, verified current patch versions for the `1.9.x`/`2.0.x` lines pinned in `gradle.properties`,
-      covered by the existing anti-hardcode guard extended to every matrix entry — essential, the brief
-      explicitly calls out "not guessed"
-- [ ] Per-Kotlin-line kctfork version resolved for the compiler-plugin path's acceptance tests — essential;
-      without it the compiler-plugin leg of the matrix will fail with opaque classpath/`NoSuchMethodError`
-      symptoms exactly as `docs/version-configuration.md` already warns
-- [ ] Consumer-path version-skew mechanism (CVALID-02) extended from 2 to 3 real kotlinc versions — essential,
-      lowest-risk path to real coverage
-- [ ] Each leg runs CI's existing `build` task scope (not `blanket-gate.sh`) — essential to avoid an
-      unbounded wall-clock blowup, which the milestone brief itself names as a concern
-- [ ] A documented compatibility table (in `docs/version-configuration.md` or a new `docs/COMPATIBILITY.md`) —
-      essential as the user-facing half of the deliverable, not just an internal CI artifact
+- [ ] Foundation phase: locked 10+-library list (Maven Central popularity ranked, Arrow/http4k excluded),
+      per-library real-Gradle-resolution spike, locked shared acceptance template (floor + scaling rule +
+      4-way failure taxonomy) — essential because every later phase's plan sizing and consistency depends on
+      it existing first.
+- [ ] At least one grouped sweep phase fully closed end-to-end (derive → compile both Scala legs → real JVM
+      smoke test → disclosed report) to PROVE the shared template actually works against a real library
+      before committing to the remaining groups — essential risk-reduction, mirrors this project's own
+      "prove the mechanism once before scaling it" discipline.
 
-### Add After Validation (v2.2.x / near-term follow-up)
+### Add After Validation
 
-- [ ] `kettle doctor` extended to flag an out-of-matrix Kotlin version at apply-time — trigger: once the
-      compatibility table exists as structured data and real users report confusing failures outside the
-      tested matrix
-- [ ] Explicit per-construct-category fixture tagging/labeling in CI output (so a leg failure immediately
-      names which construct category regressed, not just "build failed") — trigger: if triaging 6-leg
-      failures from the generic `build` task's existing output proves slow in practice
+- [ ] Remaining grouped sweep phases (the rest of the 10+ libraries), each reusing the now-proven template
+      and harness — trigger: the first sweep phase closes clean (or with only honestly-disclosed PARTIALs,
+      no undiagnosed crashes in the shared harness itself).
+- [ ] Closing/aggregation phase updating `docs/FEATURE_PARITY.md` with every group's categorized findings —
+      trigger: all sweep phases closed.
 
-### Future Consideration (v2.3+)
+### Future Consideration
 
-- [ ] Derived-artifact Kotlin-stdlib-version independence assertion (output-side forward/backward
-      compatibility, independent of which kotlinc built the input) — defer: this is a genuinely new,
-      unscoped research question with no existing mechanism to extend, and is NOT what the milestone brief
-      asks for ("Kettle's own build+derivation step succeeds and its existing test suite stays green" is the
-      stated bar)
-- [ ] Kotlin pre-release/EAP tracking — defer until a concrete, named user need arises; no ecosystem precedent
-      (KSP, detekt, kctfork) justifies doing this routinely
+- [ ] Recursing the same acceptance template onto a transitively-pulled dependency that itself needed
+      deriving (category-4 findings that aren't legitimately out-of-scope) — defer until the sweep itself
+      surfaces a real instance; don't pre-build machinery for a hypothetical.
+- [ ] Any engine-gap FIX work surfaced by category 1/2/3 findings — explicitly deferred to a dedicated
+      follow-up milestone per this milestone's own confirmed "measure first, fix second" scope decision,
+      the same sequencing v2.4's Arrow sweep → v2.5 fix milestone already established.
 
-## Feature Prioritization Matrix
+## Stamped Per-Library Acceptance Template (for the roadmapper)
 
-| Feature | User Value | Implementation Cost | Priority |
-|---------|------------|----------------------|----------|
-| 2D CI matrix generation | HIGH | MEDIUM | P1 |
-| Verified exact patch-version pins (1.9.x/2.0.x) | HIGH | LOW | P1 |
-| Per-Kotlin-line kctfork pinning | HIGH | HIGH | P1 |
-| Consumer-path skew mechanism extended to 3 versions | HIGH | LOW | P1 |
-| Each leg scoped to CI's existing `build` task (not blanket-gate.sh) | HIGH | LOW | P1 |
-| Documented compatibility table in `docs/` | MEDIUM | LOW | P1 |
-| Curated representative fixture set per construct category | MEDIUM | LOW-MEDIUM | P2 |
-| `kettle doctor` out-of-matrix version warning | MEDIUM | MEDIUM | P3 |
-| Derived-artifact stdlib-version-independence assertion | LOW (not asked for) | HIGH | P3 (future milestone) |
+For library **L**, with measured construct-category set **C** (subset of {sealed, data, enum, companion,
+generics, suspend, vararg, defaultArgs, valueClass}):
 
-**Priority key:**
-- P1: Must have — directly named in the milestone brief's "Target features"
-- P2: Should have — makes the P1 deliverable legible and well-organized, low incremental cost
-- P3: Nice to have / explicitly deferred — genuinely new scope beyond this milestone's stated goal
-
-## Comparable-Project Feature Analysis
-
-No direct "competitor" exists (Kettle's Kotlin→Scala-3-TASTY space is novel), so this compares against the
-closest real analogues: other Kotlin-compiler-ecosystem tools that face the exact same
-"Kotlin-compiler-internal-API-instability" constraint.
-
-| Concern | KSP (Google) | detekt | Kettle's v2.2 approach |
-|---------|---------------|--------|--------------------------|
-| Multi-Kotlin-version CI test matrix | **None** — pins exactly one Kotlin version per release, versions its own artifact in lockstep (e.g. `2.1.0-1.0.29` embeds the exact Kotlin version in the coordinate itself) | **None** — pins exactly one Kotlin version per release; publishes a static [compatibility table](https://detekt.dev/docs/introduction/compatibility) instead of testing a range | Real 3-line matrix (`1.9.x`/`2.0.x`/`2.4.x`) × 2 Scala legs — more ambitious than either reviewed precedent |
-| Compatibility communication | Version string itself IS the compatibility declaration | Public compatibility table; explicit "align your tool versions with the one listed" guidance; admits backward-compat is "attempted... not always trivial" | Planned `docs/version-configuration.md`/`COMPATIBILITY.md` table — same spirit as detekt, but backed by a real tested matrix rather than a single-pin "best effort" |
-| In-process compiler-API coupling | Same root constraint ("internal APIs of the Kotlin compiler often change between versions") — this is WHY KSP doesn't attempt a matrix at all | N/A in the same acute form (detekt's own plugin architecture is less tightly IR-coupled) | Same kctfork ceiling, confirmed directly from kctfork's own README; Kettle's compiler-plugin path inherits exactly the constraint that makes KSP's own one-version-per-release model the ecosystem norm |
-
-**Implication:** Kettle's user-confirmed 3-line matrix is **more ambitious than standard ecosystem practice**,
-not a catch-up to some existing norm. This is not a reason to abandon it (Kettle's architecture is
-sufficiently different — it is not itself distributed as a build-time compiler plugin consumers install per
-Kotlin version the way KSP/detekt are, so the "pin one version forever" escape hatch those projects use isn't
-available in the same way) — but it does mean there is no off-the-shelf playbook to copy wholesale, and the
-kctfork-pinning risk (table stakes item above) deserves a real spike before the roadmap locks phase scope.
+- **SC-L.1 (Derive):** Real `DerivedJarAssembler` run over the real, unmodified, Gradle-resolved `L` jar
+  completes without whole-jar abort; full report (skip list, diagnostics, `mapperUnsupported`) disclosed in
+  the phase's evidence file, non-empty skip list NOT treated as failure on its own.
+- **SC-L.2 (Smoke-test construction):** >= 2 representative objects constructed via `L`'s own real public
+  construction idiom, >= 1 through a companion/module-facade entry point; zero skip/refuse entries at these
+  specific call sites.
+- **SC-L.3 (Smoke-test calls):** >= 2 real method/extension calls per constructed object, plus one additional
+  assertion per category present in `C` (capped at 8-10 total); every assertion checks the real expected
+  value.
+- **SC-L.4 (Compile):** Real `scalac -Werror` compile of the Scala 3 fixture against the derived TASTY,
+  both Scala 3 matrix legs (LTS floor + latest).
+- **SC-L.5 (Execute):** Real JVM execution of every smoke assertion in SC-L.3, both Scala 3 matrix legs,
+  all assertions passing for a FULL PASS verdict; any individual failure categorized per the 4-way taxonomy
+  and disclosed, library-level verdict recorded as FULL PASS / PARTIAL / BLOCKED (never silently rounded).
 
 ## Sources
 
-- `/Users/bartlomiejkozak/IdeaProjects/kettle/.planning/PROJECT.md` (VERSCFG-01..04, CVALID-01/02 history;
-  Current Milestone v2.2 brief)
-- `/Users/bartlomiejkozak/IdeaProjects/kettle/gradle.properties` (VERSCFG-01/02 comments)
-- `/Users/bartlomiejkozak/IdeaProjects/kettle/.github/workflows/ci.yml` (existing Scala-matrix generation job,
-  anti-hardcode guard step, per-leg build/showcase steps)
-- `/Users/bartlomiejkozak/IdeaProjects/kettle/docs/version-configuration.md` (explicit kctfork
-  one-version-at-a-time ceiling, already documented in-repo)
-- `/Users/bartlomiejkozak/IdeaProjects/kettle/scripts/blanket-gate.sh` (HAND-RUN ONLY design decision)
-- `/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build.gradle.kts` (CVALID-02's real
-  `skewFixtureKt19Jar`/`JavaExec`-based out-of-process second-kotlinc mechanism, lines ~385-483)
-- [detekt Compatibility Table](https://detekt.dev/docs/introduction/compatibility) — MEDIUM confidence
-  (WebFetch-verified against live docs page), one-Kotlin-version-per-release policy, explicit
-  backward-compat-is-best-effort admission
-- [ZacSweers/kotlin-compile-testing (kctfork) README](https://github.com/ZacSweers/kotlin-compile-testing) —
-  HIGH confidence (WebFetch-verified direct quote): "Because the internal APIs of the Kotlin compiler often
-  change between versions, we can only support one `kotlin-compiler-embeddable` version at a time."
-- [Kotlin release history, kotlinlang.org](https://kotlinlang.org/docs/releases.html) — MEDIUM confidence
-  (WebSearch, cross-referenced): `1.9.25` final 1.9.x patch (2024-07-19), `2.0.21` final 2.0.x patch
-  (2024-10-10), both lines now EOL in JetBrains' own support sense
-- KSP (`google/ksp`) release-notes pattern (`<kotlin-version>-<ksp-version>` coordinate scheme) — MEDIUM
-  confidence (WebSearch, partially corroborated; exact version-to-version mapping not independently fetched)
+- `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowConsumerProofTest.kt` (project source,
+  read in full header/structure) — HIGH confidence, the shipped, currently-passing precedent for "non-empty
+  skip list is not a failure."
+- `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt` (project source,
+  read lines 1-150) — HIGH confidence, same precedent plus the `deriveRecording` evidence-capture pattern.
+- `.planning/RETROSPECTIVE.md` (project source, lines 230-300, 500-525, and the milestone-summary table) —
+  HIGH confidence, this project's own measured wall-clock costs for subprocess/build-heavy phases and
+  milestone-closing gates.
+- `.planning/PROJECT.md` (project source, v2.6 scope section plus full shipped-milestone history) — HIGH
+  confidence, the confirmed pass bar and the "measure first, fix second" sequencing precedent (v2.4 → v2.5).
+- `docs/FEATURE_PARITY.md` (project source, read in full) — HIGH confidence, the existing
+  Supported/Deferred/Out-of-scope framing this milestone's findings must slot into, and the historical
+  defect shapes (companion-surface backing, data object crash, runtime-vs-compile-time divergence) that
+  motivate the companion-facade and category-3 ("compiles but throws") emphasis above.
+- `.planning/milestones/v2.1-ROADMAP.md`/directory listing (project source) — MEDIUM confidence (phase/plan
+  counts inferred from file listing, not a full read of every plan file), the one existing multi-library
+  real-world-sweep precedent (Phase 72, 5 libraries, 6 plans, one honest non-tick outcome).
 
 ---
-*Feature research for: Kettle v2.2 Kotlin Version Matrix milestone*
-*Researched: 2026-10-08*
+*Feature research for: v2.6 Community Build per-library acceptance template*
+*Researched: 2026-10-18*
