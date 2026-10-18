@@ -908,6 +908,54 @@ val ktorClientCoreProbe =
         isCanBeConsumed = false
     }
 
+// Real published Kotlin/JVM libraries for the real-library consumer sweep, resolved (never built) from
+// Maven Central. Exact pins; do NOT float them.
+val kotlinxSerializationJsonProbe =
+    configurations.create("kotlinxSerializationJsonProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+val jacksonModuleKotlinProbe =
+    configurations.create("jacksonModuleKotlinProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+val moshiKotlinProbe =
+    configurations.create("moshiKotlinProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+val exposedCoreProbe =
+    configurations.create("exposedCoreProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+val kotlinxCollectionsImmutableProbe =
+    configurations.create("kotlinxCollectionsImmutableProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+val kotlinLoggingProbe =
+    configurations.create("kotlinLoggingProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+val kotlinxHtmlProbe =
+    configurations.create("kotlinxHtmlProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+val koinCoreProbe =
+    configurations.create("koinCoreProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+val kotlinxCoroutinesCoreProbe =
+    configurations.create("kotlinxCoroutinesCoreProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.query)
@@ -1003,6 +1051,25 @@ dependencies {
     "kotlinxSerializationCoreProbe"(kotlin("stdlib"))
     "ktorClientCoreProbe"("io.ktor:ktor-client-core-jvm:3.6.0")
     "ktorClientCoreProbe"(kotlin("stdlib"))
+    // The REAL published libraries for the real-library consumer sweep, resolved (never built).
+    "kotlinxSerializationJsonProbe"("org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0")
+    "kotlinxSerializationJsonProbe"(kotlin("stdlib"))
+    "jacksonModuleKotlinProbe"("com.fasterxml.jackson.module:jackson-module-kotlin:2.22.4")
+    "jacksonModuleKotlinProbe"(kotlin("stdlib"))
+    "moshiKotlinProbe"("com.squareup.moshi:moshi-kotlin:1.15.2")
+    "moshiKotlinProbe"(kotlin("stdlib"))
+    "exposedCoreProbe"("org.jetbrains.exposed:exposed-core:1.6.0")
+    "exposedCoreProbe"(kotlin("stdlib"))
+    "kotlinxCollectionsImmutableProbe"("org.jetbrains.kotlinx:kotlinx-collections-immutable-jvm:0.5.2")
+    "kotlinxCollectionsImmutableProbe"(kotlin("stdlib"))
+    "kotlinLoggingProbe"("io.github.oshai:kotlin-logging-jvm:8.0.4")
+    "kotlinLoggingProbe"(kotlin("stdlib"))
+    "kotlinxHtmlProbe"("org.jetbrains.kotlinx:kotlinx-html-jvm:0.12.0")
+    "kotlinxHtmlProbe"(kotlin("stdlib"))
+    "koinCoreProbe"("io.insert-koin:koin-core-jvm:4.2.2")
+    "koinCoreProbe"(kotlin("stdlib"))
+    "kotlinxCoroutinesCoreProbe"("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0")
+    "kotlinxCoroutinesCoreProbe"(kotlin("stdlib"))
     // The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO dev.kettle here.
     "arrowGlueFixtureImplementation"("io.arrow-kt:arrow-core:2.2.3")
     "arrowGlueFixtureImplementation"(kotlin("stdlib"))
@@ -1055,6 +1122,15 @@ tasks.test {
     inputs.files(atomicfuProbe).withPropertyName("atomicfuProbeFiles")
     inputs.files(kotlinxSerializationCoreProbe).withPropertyName("kotlinxSerializationCoreProbeFiles")
     inputs.files(ktorClientCoreProbe).withPropertyName("ktorClientCoreProbeFiles")
+    inputs.files(kotlinxSerializationJsonProbe).withPropertyName("kotlinxSerializationJsonProbeFiles")
+    inputs.files(jacksonModuleKotlinProbe).withPropertyName("jacksonModuleKotlinProbeFiles")
+    inputs.files(moshiKotlinProbe).withPropertyName("moshiKotlinProbeFiles")
+    inputs.files(exposedCoreProbe).withPropertyName("exposedCoreProbeFiles")
+    inputs.files(kotlinxCollectionsImmutableProbe).withPropertyName("kotlinxCollectionsImmutableProbeFiles")
+    inputs.files(kotlinLoggingProbe).withPropertyName("kotlinLoggingProbeFiles")
+    inputs.files(kotlinxHtmlProbe).withPropertyName("kotlinxHtmlProbeFiles")
+    inputs.files(koinCoreProbe).withPropertyName("koinCoreProbeFiles")
+    inputs.files(kotlinxCoroutinesCoreProbe).withPropertyName("kotlinxCoroutinesCoreProbeFiles")
     // Everything the argument provider below needs, captured at configuration time. A
     // CommandLineArgumentProvider is part of the task state the configuration cache serializes: reading a
     // script-level val from inside it drags the build-script object along, and dereferencing `rootProject`
@@ -1095,6 +1171,15 @@ tasks.test {
     val atomicfuProbeFiles = files(atomicfuProbe)
     val kotlinxSerializationCoreProbeFiles = files(kotlinxSerializationCoreProbe)
     val ktorClientCoreProbeFiles = files(ktorClientCoreProbe)
+    val kotlinxSerializationJsonProbeFiles = files(kotlinxSerializationJsonProbe)
+    val jacksonModuleKotlinProbeFiles = files(jacksonModuleKotlinProbe)
+    val moshiKotlinProbeFiles = files(moshiKotlinProbe)
+    val exposedCoreProbeFiles = files(exposedCoreProbe)
+    val kotlinxCollectionsImmutableProbeFiles = files(kotlinxCollectionsImmutableProbe)
+    val kotlinLoggingProbeFiles = files(kotlinLoggingProbe)
+    val kotlinxHtmlProbeFiles = files(kotlinxHtmlProbe)
+    val koinCoreProbeFiles = files(koinCoreProbe)
+    val kotlinxCoroutinesCoreProbeFiles = files(kotlinxCoroutinesCoreProbe)
     val evidenceRoot = rootProject.layout.projectDirectory
     val corruptEvidencePath =
         evidenceRoot.dir(".planning/phases/30-corrupted-classfile-root-cause-fix/evidence").asFile.absolutePath
@@ -1180,6 +1265,16 @@ tasks.test {
                 "-Dkettle.atomicfuJvm.files=${atomicfuProbeFiles.asPath}",
                 "-Dkettle.kotlinxSerializationCoreJvm.files=${kotlinxSerializationCoreProbeFiles.asPath}",
                 "-Dkettle.ktorClientCoreJvm.files=${ktorClientCoreProbeFiles.asPath}",
+                "-Dkettle.kotlinxSerializationJsonJvm.files=${kotlinxSerializationJsonProbeFiles.asPath}",
+                "-Dkettle.jacksonModuleKotlinJvm.files=${jacksonModuleKotlinProbeFiles.asPath}",
+                "-Dkettle.moshiKotlinJvm.files=${moshiKotlinProbeFiles.asPath}",
+                "-Dkettle.exposedCoreJvm.files=${exposedCoreProbeFiles.asPath}",
+                "-Dkettle.kotlinxCollectionsImmutableJvm.files=" +
+                    kotlinxCollectionsImmutableProbeFiles.asPath,
+                "-Dkettle.kotlinLoggingJvm.files=${kotlinLoggingProbeFiles.asPath}",
+                "-Dkettle.kotlinxHtmlJvm.files=${kotlinxHtmlProbeFiles.asPath}",
+                "-Dkettle.koinCoreJvm.files=${koinCoreProbeFiles.asPath}",
+                "-Dkettle.kotlinxCoroutinesCoreJvm.files=${kotlinxCoroutinesCoreProbeFiles.asPath}",
             )
         },
     )
