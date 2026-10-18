@@ -1,5 +1,11 @@
 # Phase 89: Foundation, Candidate Lock & Harness - Research
 
+> **Superseded by measurement (2026-10-18, at planning):** this file says `kotlinx-coroutines-core-jvm:1.11.0` is
+> "already in `kettle-testkit/build.gradle.kts`". It is not. `kettle-testkit` has no coroutines probe, and the only
+> repo pin is `gradle/libs.versions.toml` `kotlinxCoroutinesCore = "1.8.0"` (used by `kettle-coroutines-runtime`).
+> Plan 89-01 adds a new `kotlinxCoroutinesCoreProbe` pinned to `1.11.0` (current Central release). Phase 92 owns
+> reconciling the two pins. The plan objectives, not this file, are what executors follow.
+
 **Researched:** 2026-10-18
 **Domain:** Locking a 10-library real-world Kotlin/JVM sweep candidate list (with correct Maven Central
 coordinates) and a shared per-library acceptance template/harness mechanism, before any sweep-wave phase

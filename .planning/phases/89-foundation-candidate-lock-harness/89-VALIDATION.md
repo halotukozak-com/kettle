@@ -9,6 +9,12 @@ created: 2026-10-18
 
 # Phase 89 — Validation Strategy
 
+> **Superseded by measurement (2026-10-18, at planning):** this file says `kotlinx-coroutines-core-jvm:1.11.0` is
+> "already in `kettle-testkit/build.gradle.kts`". It is not. `kettle-testkit` has no coroutines probe, and the only
+> repo pin is `gradle/libs.versions.toml` `kotlinxCoroutinesCore = "1.8.0"` (used by `kettle-coroutines-runtime`).
+> Plan 89-01 adds a new `kotlinxCoroutinesCoreProbe` pinned to `1.11.0` (current Central release). Phase 92 owns
+> reconciling the two pins. The plan objectives, not this file, are what executors follow.
+
 > Per-phase validation contract for feedback sampling during execution.
 
 ---
@@ -33,7 +39,7 @@ write.
 
 - **After every task commit:** `./gradlew :kettle-testkit:dependencies --configuration <lib>Probe` for
   whichever candidate(s) got a new probe declaration that task.
-- **After every plan wave:** N/A — Phase 89 has no internal wave structure (single foundation phase).
+- **After every plan wave:** wave 1 = plan 89-01 (build script + spike), wave 2 = plan 89-02 (template + closing); 89-02 reads 89-01's evidence file.
 - **Before `/gsd:verify-work`:** A scoped `./gradlew :kettle-testkit:test --rerun` confirming the new probe
   declarations resolve and do not break the 7 already-existing real-library probes.
 - **Max feedback latency:** ~15 minutes (the module-scoped test run).
@@ -48,8 +54,11 @@ reserved full gate for this milestone.
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 89-01-01 | 01 | 1 | COMMUNITY-01 | integration (Gradle resolution spike) | `./gradlew :kettle-testkit:dependencies --configuration <lib>Probe` per candidate | ❌ W0 | ⬜ pending |
-| 89-01-02 | 01 | 1 | COMMUNITY-02 | documentation / inspection | `grep` against `ROADMAP.md` (override text), `.github/workflows/ci.yml` (429 mitigation), and the phase's own locked-template artifact | ✅ (override/mitigation already exist; template artifact is this phase's own deliverable) | ⬜ pending |
+| 89-01-01 | 01 | 1 | COMMUNITY-01 | integration (Gradle resolution) | `./gradlew :kettle-testkit:dependencies --configuration koinCoreProbe` (and `kotlinxCoroutinesCoreProbe`) | ❌ W0 (probes added by this task) | ⬜ pending |
+| 89-01-02 | 01 | 1 | COMMUNITY-01 | integration (10-probe resolution spike + scoped module test run) | init-script `printProbeFiles` task + `./gradlew :kettle-testkit:test --rerun`; grep 89-RESOLUTION-EVIDENCE.md for the 10 headline jar names | ❌ W0 (evidence file created by this task) | ⬜ pending |
+| 89-02-01 | 02 | 2 | COMMUNITY-02 | documentation / inspection | grep 89-ACCEPTANCE-TEMPLATE.md for its 11 headings, 10 coordinates, Koin/Exposed decisions | ❌ W0 (template created by this task) | ⬜ pending |
+| 89-02-02 | 02 | 2 | COMMUNITY-02 | documentation / inspection | `grep -nF` against `.github/workflows/ci.yml` (concurrency group, stagger, combined invocation) and ROADMAP.md (override + 3 scope notes); `CITE-429`/`CITE-OVERRIDE` lines | ✅ (both mechanisms exist at HEAD) | ⬜ pending |
+| 89-02-03 | 02 | 2 | COMMUNITY-01, COMMUNITY-02 | bookkeeping | grep REQUIREMENTS.md traceability rows, ROADMAP progress row, VALIDATION frontmatter | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
