@@ -411,7 +411,7 @@ and keeping it single-themed avoids conflating the two. This bounds the mileston
 phase closes a one-phase-per-library structure would cost, directly avoiding this project's single largest
 recurring fixed cost (the full blanket gate).
 
-- [ ] **Phase 89: Foundation, Candidate Lock & Harness** - Lock the final 10-library list, confirm each
+- [x] **Phase 89: Foundation, Candidate Lock & Harness** - Lock the final 10-library list, confirm each
   resolves to its correct `-jvm`/variant-selected Maven artifact, and lock the shared acceptance
   template/failure taxonomy before any sweep wave starts.
 - [ ] **Phase 90: Sweep Wave 1 — JSON & Reflective-Construction Diversity** - `kotlinx-serialization-json`,
@@ -454,8 +454,8 @@ before any sweep-wave phase starts.
 **Plans**: 2 plans
 
 Plans:
-- [ ] 89-01-PLAN.md — add the 9 missing candidate probes to kettle-testkit, run the 10-probe Gradle resolution spike, record the measured classpath manifest (89-RESOLUTION-EVIDENCE.md)
-- [ ] 89-02-PLAN.md — lock 89-ACCEPTANCE-TEMPLATE.md (coordinates, headline-jar-only scope decision, floor/scaling/taxonomy, Koin/Exposed decisions), cite the 429 mitigation and Rule-1/Rule-3 override, tick COMMUNITY-01/02
+- [x] 89-01-PLAN.md — add the 9 missing candidate probes to kettle-testkit, run the 10-probe Gradle resolution spike, record the measured classpath manifest (89-RESOLUTION-EVIDENCE.md)
+- [x] 89-02-PLAN.md — lock 89-ACCEPTANCE-TEMPLATE.md (coordinates, headline-jar-only scope decision, floor/scaling/taxonomy, Koin/Exposed decisions), cite the 429 mitigation and Rule-1/Rule-3 override, tick COMMUNITY-01/02
 
 ### Phase 90: Sweep Wave 1 — JSON & Reflective-Construction Diversity
 
@@ -555,7 +555,7 @@ gate reserved for this milestone confirms zero regression.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 89. Foundation, Candidate Lock & Harness | 0/2 | Planned | - |
+| 89. Foundation, Candidate Lock & Harness | 2/2 | Complete | 2026-10-18 |
 | 90. Sweep Wave 1 — JSON & Reflective-Construction Diversity | 0/TBD | Not started | - |
 | 91. Sweep Wave 2 — Collections, Logging, HTML DSL & Reified-Generics Boundary | 0/TBD | Not started | - |
 | 92. Sweep Wave 3 — Coroutines & Datetime Re-confirmation | 0/TBD | Not started | - |

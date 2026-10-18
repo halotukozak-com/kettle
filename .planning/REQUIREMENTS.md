@@ -24,12 +24,12 @@ measurement) — confirmed with the user via `AskUserQuestion` before this file 
 
 ### Foundation & Harness
 
-- [ ] **COMMUNITY-01**: The final 10-library candidate list is locked, cross-checked against every library
+- [x] **COMMUNITY-01**: The final 10-library candidate list is locked, cross-checked against every library
   Kettle has already real-library-validated (so no sweep slot is wasted on already-settled ground), and
   each candidate resolves to its correct `-jvm`/variant-selected Maven Central artifact via a real Gradle
   resolution spike (not a bare, unverified GAV — sbt/Ivy has no Gradle-style variant selection, and feeding
   it a bare popularity-ranked coordinate risks silently resolving the wrong, non-JVM artifact).
-- [ ] **COMMUNITY-02**: A single shared per-library acceptance template is locked before any sweep wave
+- [x] **COMMUNITY-02**: A single shared per-library acceptance template is locked before any sweep wave
   starts: the floor (real Gradle resolution, full derivation via the real production `DerivedJarAssembler`,
   ≥2 representative objects via the library's own real idiom with ≥1 through a companion/module-facade
   entry point, ≥2 real value-asserted method/extension calls per object on both Scala 3 matrix legs), the
@@ -38,7 +38,8 @@ measurement) — confirmed with the user via `AskUserQuestion` before this file 
   transitive-dependency failure). The Maven Central 429 mitigation already shipped (Phase 77's combined
   invocation + concurrency group + per-leg stagger) is reused verbatim, and an explicit written override
   disabling this project's standing Rule-1/Rule-3 executor auto-fix convention for any gap found in swept
-  library code is in place before the first wave's plans are drafted.
+  library code is in place before the first wave's plans are drafted. Locked in
+  .planning/phases/89-foundation-candidate-lock-harness/89-ACCEPTANCE-TEMPLATE.md.
 
 ### Sweep — genuinely new coverage
 
@@ -101,8 +102,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |--------------|-------|--------|
-| COMMUNITY-01 | Phase 89 | Pending |
-| COMMUNITY-02 | Phase 89 | Pending |
+| COMMUNITY-01 | Phase 89 | Complete |
+| COMMUNITY-02 | Phase 89 | Complete |
 | COMMUNITY-03 | Phase 90 | Pending |
 | COMMUNITY-04 | Phase 90 | Pending |
 | COMMUNITY-05 | Phase 90 | Pending |
@@ -122,5 +123,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-10-18*
-*Last updated: 2026-10-18 after initial definition, following the 4-parallel-researcher domain-research
-pass (`.planning/research/SUMMARY.md`) and a user-confirmed final candidate list.*
+*Last updated: 2026-10-18 after Phase 89 close.*
