@@ -318,14 +318,16 @@ object RuntimeBackingPass {
                                     backedFiles.add(moduleClassFile)
                                     skippedReasons += result.value.skippedMembers
 
-                                    // The facade class this branch just wrote EXTENDS
-                                    // spec.parentInternalName when the Kotlin `object` it backs is itself a
-                                    // sealed subtype (e.g. `None$ : arrow/core/Option`). If that real parent
-                                    // was compiled at JVM 17+, kotlinc's own PermittedSubclasses attribute on
-                                    // it lists only the REAL Kotlin subclass names -- never this facade --
-                                    // so the facade must be added to it, or the JVM verifier rejects loading
-                                    // the facade outright the moment anything touches it.
-                                    spec.parentInternalName?.let { parent ->
+                                    // The facade class this branch just wrote extends spec.parentInternalName
+                                    // and implements spec.interfaceInternalNames, mirroring the Kotlin
+                                    // `object` it backs (e.g. `None$ : arrow/core/Option`, `Dot$ : Shape2`
+                                    // for a sealed interface). Any of those compiled sealed at JVM 17+
+                                    // carries kotlinc's PermittedSubclasses listing only the real Kotlin
+                                    // subclass names, never this facade, so the facade must be added to each,
+                                    // or the JVM rejects defining the facade with IncompatibleClassChangeError.
+                                    val supertypes =
+                                        listOfNotNull(spec.parentInternalName) + spec.interfaceInternalNames
+                                    for (parent in supertypes.distinct()) {
                                         val parentClassFile = rootDir.resolve("$parent.class")
                                         if (Files.exists(parentClassFile)) {
                                             val patch = ClassFileEditor.addPermittedSubclass(

@@ -423,9 +423,9 @@ object ClassFileEditor {
      * `PermittedSubclasses` at all is not JVM-enforced, so there is nothing to patch (and adding one where
      * kotlinc chose not to would be a NEW restriction Kettle invented, not a fix).
      *
-     * [ModuleFacadeRuntimeBacking] synthesizes an ADDITIONAL class (e.g. `None$`) that also `extends` a
-     * real sealed parent (e.g. `arrow/core/Option`), to give a Kotlin `object` the `MODULE$`-bearing shape
-     * Scala 3's object convention needs. At JVM 17+, kotlinc's
+     * [ModuleFacadeRuntimeBacking] synthesizes an ADDITIONAL class (e.g. `None$`) that also `extends` or
+     * `implements` a real sealed parent (e.g. `arrow/core/Option`, or a `sealed interface`), to give a
+     * Kotlin `object` the `MODULE$`-bearing shape Scala 3's object convention needs. At JVM 17+, kotlinc's
      * own `PermittedSubclasses` on that parent lists only the REAL Kotlin subclass names it compiled itself
      * -- never Kettle's synthesized facade -- so the JVM's own class-loading verifier rejects the facade
      * outright (`IncompatibleClassChangeError`) the moment it is loaded, unconditionally. This function is
