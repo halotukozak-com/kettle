@@ -154,7 +154,51 @@ scope note, not a defect.
 
 ## 9. Inherited mechanisms (cited, not rebuilt)
 
-TODO-TASK-2
+### Maven Central 429 mitigation (reused verbatim)
+
+Three mechanisms, confirmed present at HEAD by direct grep against `.github/workflows/ci.yml`:
+
+1. **Concurrency group** — one in-flight run per ref. Measured line 12-13:
+   ```
+   12: concurrency:
+   13:   group: ${{ github.workflow }}-${{ github.ref }}
+   ```
+2. **Per-leg 45-second stagger** — offsets each Scala-leg job so cache-cold jobs don't hit Maven Central
+   with identical requests simultaneously. Measured line 68:
+   ```
+   68:         run: sleep $(( ${{ strategy.job-index }} * 45 ))
+   ```
+3. **Single combined `./gradlew build ... --continue` invocation** — `:kettle-testkit:test` runs as part of
+   this one combined task invocation, not a separate CI step. Measured line 141:
+   ```
+   141:        run: ./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 --continue -PscalaTestVersion=${{ matrix.scala3-version }}
+   ```
+
+The new probes resolve inside `:kettle-testkit:test`, which already runs in that same combined invocation,
+so no new CI step or mitigation exists or is needed.
+
+CITE-429: CONFIRMED at 1d796477
+
+### Rule-1/Rule-3 scope override (already written)
+
+ROADMAP.md's v2.6 overview paragraph (lines approximately 385-393) already contains the override text,
+confirmed present at HEAD by direct grep. Its key sentence, quoted verbatim:
+
+> "...are explicitly OVERRIDDEN for this milestone. Any real Kettle engine gap found while deriving,
+> compiling, or smoke-testing a swept library in Phases 90, 91, or 92 is NOT in scope to fix under Rule 1
+> or Rule 3..."
+
+(measured anchor: line 387 matches `it"; Rule 3, "a blocking issue gets an auto-fix") are explicitly
+OVERRIDDEN for this milestone. Any real`)
+
+Each of Phases 90, 91, and 92's own ROADMAP sections repeats a `**Scope note**: per this milestone's
+explicit, user-confirmed scope override...` paragraph, confirmed present at these measured lines: 467
+(Phase 90), 493 (Phase 91), 519 (Phase 92).
+
+Every planner, plan-checker, and executor prompt for Phases 90-92 must restate the override verbatim,
+because subagents do not inherit it (kettle-gsd-phase-workflow, "Sweep milestones: scope override").
+
+CITE-OVERRIDE: CONFIRMED at 1d796477
 
 ## 10. Per-wave evidence shape
 
