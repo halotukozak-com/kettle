@@ -17,6 +17,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import java.nio.file.Files
@@ -425,5 +427,68 @@ class RuntimeBackingPassTest {
         assertTrue(leftModuleFacts.methods.isNotEmpty(), $$"Either$Left$ has no methods")
         val rightModuleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Either$Right$.class"))
         assertTrue(rightModuleFacts.methods.isNotEmpty(), $$"Either$Right$ has no methods")
+    }
+
+    /** kotlinc-shaped JVM 17 `sealed interface`: an interface carrying [permitted] as its `PermittedSubclasses`. */
+    private fun sealedInterfaceBytes(internalName: String, permitted: List<String>): ByteArray {
+        val cw = ClassWriter(0)
+        cw.visit(
+            Opcodes.V17,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_INTERFACE or Opcodes.ACC_ABSTRACT,
+            internalName,
+            null,
+            "java/lang/Object",
+            null,
+        )
+        permitted.forEach { cw.visitPermittedSubclass(it) }
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    private fun permittedSubclassesOf(classFile: Path): List<String> {
+        val found = mutableListOf<String>()
+        ClassReader(Files.readAllBytes(classFile)).accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitPermittedSubclass(permittedSubclass: String) {
+                    found += permittedSubclass
+                }
+            },
+            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+        )
+        return found
+    }
+
+    @Test
+    fun `a MODULE_FACADE implementing a JVM-sealed interface is added to its PermittedSubclasses`(
+        @TempDir tmp: Path,
+    ) {
+        Files.createDirectories(tmp.resolve("kettle/sample"))
+        val dotSpec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = "kettle/sample/Dot",
+            moduleInternalName = $$"kettle/sample/Dot$",
+            simpleName = "Dot",
+            interfaceInternalNames = listOf("kettle/sample/Shape"),
+        )
+        Files.writeString(tmp.resolve("kettle/sample/Dot.kettle-backing"), RuntimeBackingSpec.render(dotSpec))
+        val shapeClassFile = tmp.resolve("kettle/sample/Shape.class")
+        Files.write(
+            shapeClassFile,
+            sealedInterfaceBytes("kettle/sample/Shape", listOf("kettle/sample/Dot", "kettle/sample/Line")),
+        )
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
+        assertEquals(
+            listOf("kettle/sample/Dot", "kettle/sample/Line", $$"kettle/sample/Dot$"),
+            permittedSubclassesOf(shapeClassFile),
+        )
+        assertTrue(shapeClassFile in report.backed, "the patched interface must be reported backed: $report")
+
+        // The JVM itself enforces PermittedSubclasses when it defines the implementing class.
+        java.net.URLClassLoader(arrayOf(tmp.toUri().toURL()), null).use { loader ->
+            Class.forName($$"kettle.sample.Dot$", false, loader)
+        }
     }
 }
