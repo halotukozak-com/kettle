@@ -414,7 +414,7 @@ recurring fixed cost (the full blanket gate).
 - [x] **Phase 89: Foundation, Candidate Lock & Harness** - Lock the final 10-library list, confirm each
   resolves to its correct `-jvm`/variant-selected Maven artifact, and lock the shared acceptance
   template/failure taxonomy before any sweep wave starts.
-- [ ] **Phase 90: Sweep Wave 1 — JSON & Reflective-Construction Diversity** - `kotlinx-serialization-json`,
+- [x] **Phase 90: Sweep Wave 1 — JSON & Reflective-Construction Diversity** - `kotlinx-serialization-json`,
   `jackson-module-kotlin`, `moshi-kotlin`, `exposed-core` each derive, compile, and smoke-test (or are
   honestly disclosed) on both Scala 3 matrix legs.
 - [ ] **Phase 91: Sweep Wave 2 — Collections, Logging, HTML DSL & the Reified-Generics Boundary** -
@@ -483,12 +483,12 @@ Rule-1/Rule-3 bug-in-scope, and must not be fixed inline.
 **Plans**: 6 plans
 
 Plans:
-- [ ] 90-01-PLAN.md — add the plain-kotlinc reflectiveTargetFixture (sealed Shape hierarchy, Widget/Gadget data classes with defaults), wire it into kettle-testkit, measure kotlin-reflect metadata compatibility
-- [ ] 90-02-PLAN.md — exposed-core: derive + value-asserted Scala DSL smoke test (Table/columns, eq, + operator, QueryBuilder receiver lambda); delegated-property DSL recorded as a scope note
-- [ ] 90-03-PLAN.md — kotlinx-serialization-json: derive + sealed polymorphic JSON via hand-written Scala KSerializers (no compiler plugin)
-- [ ] 90-04-PLAN.md — jackson-module-kotlin: derive + default-aware reflective construction via jacksonObjectMapper()/KotlinModule.Builder; reified readValue<T> family disclosed
-- [ ] 90-05-PLAN.md — moshi-kotlin: derive + KotlinJsonAdapterFactory (com.squareup.moshi.kotlin.reflect) reflective construction
-- [ ] 90-06-PLAN.md — cross-library collision check, kettle-testkit gate with attribution, 90-GATE-EVIDENCE.md, FEATURE_PARITY Known gaps, tick COMMUNITY-03..06
+- [x] 90-01-PLAN.md — add the plain-kotlinc reflectiveTargetFixture (sealed Shape hierarchy, Widget/Gadget data classes with defaults), wire it into kettle-testkit, measure kotlin-reflect metadata compatibility
+- [x] 90-02-PLAN.md — exposed-core: derive + value-asserted Scala DSL smoke test (Table/columns, eq, + operator, QueryBuilder receiver lambda); delegated-property DSL recorded as a scope note
+- [x] 90-03-PLAN.md — kotlinx-serialization-json: derive + sealed polymorphic JSON via hand-written Scala KSerializers (no compiler plugin)
+- [x] 90-04-PLAN.md — jackson-module-kotlin: derive + default-aware reflective construction via jacksonObjectMapper()/KotlinModule.Builder; reified readValue<T> family disclosed
+- [x] 90-05-PLAN.md — moshi-kotlin: derive + KotlinJsonAdapterFactory (com.squareup.moshi.kotlin.reflect) reflective construction
+- [x] 90-06-PLAN.md — cross-library collision check, kettle-testkit gate with attribution, 90-GATE-EVIDENCE.md, FEATURE_PARITY Known gaps, tick COMMUNITY-03..06
 
 ### Phase 91: Sweep Wave 2 — Collections, Logging, HTML DSL & the Reified-Generics Boundary
 
@@ -564,7 +564,7 @@ gate reserved for this milestone confirms zero regression.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 89. Foundation, Candidate Lock & Harness | 2/2 | Complete | 2026-10-18 |
-| 90. Sweep Wave 1 — JSON & Reflective-Construction Diversity | 0/6 | Planned | - |
+| 90. Sweep Wave 1 — JSON & Reflective-Construction Diversity | 6/6 | Complete | 2026-10-19 |
 | 91. Sweep Wave 2 — Collections, Logging, HTML DSL & Reified-Generics Boundary | 0/TBD | Not started | - |
 | 92. Sweep Wave 3 — Coroutines & Datetime Re-confirmation | 0/TBD | Not started | - |
 | 93. Closing — Disclosure, Full Collision Check & Blanket Gate | 0/TBD | Not started | - |

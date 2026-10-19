@@ -6,7 +6,46 @@ milestone_name: v2.6 Community Build -- started 2026-10-18 immediately after v2.
   popularity signal, 10+ libraries) and measure whether Kettle can derive TASTY for them and have a real
   Scala 3 consumer compile+smoke-test against them. Gaps found are disclosed as Known gaps, fixed in a
   follow-up milestone, not inline -- mirroring v2.4's Arrow sweep -> v2.5 fix-milestone pattern.
-status: "PHASE 89 COMPLETE 2026-10-18 -- Foundation, Candidate Lock & Harness, plan 2 of 2 (closing plan).
+status: "PHASE 90 COMPLETE 2026-10-19 -- Sweep Wave 1 (JSON & Reflective-Construction Diversity), plan 6 of
+  6 (closing plan). Aggregates the five prior plans' real, measured verdicts exactly as landed (none
+  rounded up): kotlinx-serialization-json PARTIAL (8/8 sealed polymorphic JSON value assertions pass; a
+  Json.Default name-collision gap and a JsonObject.get interface-delegation gap disclosed, neither blocking
+  the 8); jackson-module-kotlin PARTIAL (8/8 reflective default-aware construction assertions pass; the
+  entire reified readValue<T> family disclosed against the permanent REIFIED_TYPE_PARAMETER boundary);
+  moshi-kotlin BLOCKED (DerivedJarAssembler.assemble itself throws IllegalStateException --
+  \"RuntimeBackingPass would silently no-op\" -- before ever returning a report for this jar, a genuine
+  taxonomy-1 whole-jar abort, not a library-specific defect); exposed-core PARTIAL (only the QueryBuilder
+  receiver-lambda DSL call passes untouched, 1/9 planned assertions; any Scala subclass of the derived
+  Table and any upcast to ComparisonOp both fail to compile, two distinct dangling-TASTY-reference gaps,
+  both disclosed; the delegated-property DSL recorded as an out-of-scope note under the locked
+  no-transaction decision). Task 1 wrote JsonReflectiveLibrariesCollisionTest.kt (commit 078f7581): derived
+  exposed-core/kotlinx-serialization-json/jackson-module-kotlin into separate jars, found ZERO duplicate
+  .class/.tasty entries and ZERO Scala packages receiving a \$package facade from more than one jar across
+  those three, reproduced moshi-kotlin's identical pre-existing whole-jar abort (so it has no derived jar to
+  even participate), then compiled and ran one already-passing call per successfully-derived library on one
+  shared, de-duplicated classpath under -Werror with zero \"Toplevel definition\" package-merge errors and
+  the exact expected combined result (\"users.id|[1,2,3]|5\") -- PASSED on the first real run. Task 2 wrote
+  90-GATE-EVIDENCE.md (commit 3a8049c1): the four verdicts copied byte-for-byte from each library's own
+  evidence file, the collision result (COLLISION-CHECK: ZERO COLLISION), a clean module-scoped
+  :kettle-testkit:test --rerun gate (BUILD SUCCESSFUL in 3m 52s, 311 tests / 0 failures / 0 errors / 1
+  pre-existing skip -- both of this project's own standing-baseline flaky clusters, DataObjectFixtureTest
+  and RequestBodyFixtureTest, ran clean this time), and a zero-engine-fix confirmation across all 15 of this
+  phase's own commits (zero */src/main/* changes in every one; the sole *.gradle.kts change is 90-01's own
+  pre-authorized fixture source set) -- PHASE90-GATE: PASS. Task 3 added 6 new Known-gap bullets to
+  docs/FEATURE_PARITY.md (commit 056d7f2a: the two exposed-core compile-failure gaps, the two
+  kotlinx-serialization-json gaps, jackson-module-kotlin's reified family named against a real library for
+  the first time, and moshi-kotlin's whole-jar abort flagged as a generic risk for any future plain-class-only
+  candidate) -- confirmed zero fix landed for any of them, per this milestone's binding scope override.
+  COMMUNITY-03/04/05/06 all ticked Complete in REQUIREMENTS.md with their measured verdicts
+  (PARTIAL/PARTIAL/BLOCKED/PARTIAL); ROADMAP.md's Phase 90 checkbox, all six plan checkboxes, and Progress
+  row (6/6, Complete, 2026-10-19) hand-edited; 90-VALIDATION.md finalized (status: complete,
+  nyquist_compliant: true, wave_0_complete: true, all 13 Per-Task rows green, Scope Decision section added,
+  Sign-Off checked, approved 2026-10-19). Phase 90 is now CLOSED: 6/6 plans, COMMUNITY-03..06 all Complete.
+  NEXT STEP: verifier, then Phase 91 (Sweep Wave 2 -- Collections, Logging, HTML DSL & the Reified-Generics
+  Boundary) -- Phases 90, 91, and 92 are mutually independent, each depending only on Phase 89, which is
+  already closed.
+
+  Previously: \"PHASE 89 COMPLETE 2026-10-18 -- Foundation, Candidate Lock & Harness, plan 2 of 2 (closing plan).
   Wrote 89-ACCEPTANCE-TEMPLATE.md (the phase-owned, citable acceptance template Phases 90-92 must cite
   instead of re-deriving): locks the 10 exact candidate coordinates/probes/system properties (the 9 new
   probes from plan 89-01 -- kotlinxSerializationJsonProbe, jacksonModuleKotlinProbe, moshiKotlinProbe,
@@ -33,7 +72,7 @@ status: "PHASE 89 COMPLETE 2026-10-18 -- Foundation, Candidate Lock & Harness, p
   two further flagged items (exposed-core's transitive kotlinx-datetime-jvm 0.7.1-0.6.x-compat vs the
   directly-pinned 0.8.0, and the three -- not two -- Touchlab stately-*-jvm siblings under koin-core-jvm)
   are recorded in the template's Scope Decision section for Phase 90/91 to inherit as context. NEXT STEP:
-  /gsd:plan-phase 90 (Phases 90, 91, and 92 are mutually independent; each depends only on Phase 89).
+  /gsd:plan-phase 90 (Phases 90, 91, and 92 are mutually independent; each depends only on Phase 89).\"
 
   Previously: \"PHASE 89 PLAN 01 COMPLETE 2026-10-18 -- Foundation, Candidate Lock & Harness, plan 1 of 2. Added 9
   new resolvable *Probe Gradle Configurations to kettle-testkit/build.gradle.kts

@@ -43,17 +43,25 @@ measurement) — confirmed with the user via `AskUserQuestion` before this file 
 
 ### Sweep — genuinely new coverage
 
-- [ ] **COMMUNITY-03**: `kotlinx-serialization-json` (sealed-class polymorphic JSON serialization) derives
+- [x] **COMMUNITY-03**: `kotlinx-serialization-json` (sealed-class polymorphic JSON serialization) derives
   through the real production pipeline and a real, value-asserted JVM smoke test passes against the real
   published jar on both Scala 3 matrix legs — or is honestly disclosed as Partial/Blocked per the 4-way
-  failure taxonomy, not silently rounded up.
-- [ ] **COMMUNITY-04**: `jackson-module-kotlin` (reflection-driven, default-argument-aware data class
-  construction) derives and passes a real smoke test the same way, or is honestly disclosed.
-- [ ] **COMMUNITY-05**: `moshi-kotlin` (a second, independent reflective JSON construction strategy) derives
-  and passes a real smoke test the same way, or is honestly disclosed.
-- [ ] **COMMUNITY-06**: `exposed-core` (delegated-property DSL, receiver-lambda DSL, operator overloading,
+  failure taxonomy, not silently rounded up. — measured PARTIAL (Phase 90; 8/8 sealed polymorphic JSON
+  value assertions pass on a real JVM; a `Json.Default` name-collision and a `JsonObject.get`
+  interface-delegation gap disclosed, neither blocking the 8 core assertions).
+- [x] **COMMUNITY-04**: `jackson-module-kotlin` (reflection-driven, default-argument-aware data class
+  construction) derives and passes a real smoke test the same way, or is honestly disclosed. — measured
+  PARTIAL (Phase 90; 8/8 reflective default-aware construction assertions pass; the entire reified
+  `readValue<T>` family disclosed as the permanent `REIFIED_TYPE_PARAMETER` boundary, not among the 8).
+- [x] **COMMUNITY-05**: `moshi-kotlin` (a second, independent reflective JSON construction strategy) derives
+  and passes a real smoke test the same way, or is honestly disclosed. — measured BLOCKED (Phase 90;
+  `DerivedJarAssembler.assemble` itself throws before returning a report for this jar — a whole-jar
+  derivation abort disclosed as a Known gap, not a library-specific defect).
+- [x] **COMMUNITY-06**: `exposed-core` (delegated-property DSL, receiver-lambda DSL, operator overloading,
   no live-database dependency needed) derives and passes a real smoke test the same way, or is honestly
-  disclosed.
+  disclosed. — measured PARTIAL (Phase 90; only the `QueryBuilder` receiver-lambda DSL call passes
+  untouched; any `Table` subclass and any `ComparisonOp` upcast fail to compile, both disclosed; the
+  delegated-property DSL recorded as an out-of-scope scope note under the locked no-transaction decision).
 - [ ] **COMMUNITY-07**: `kotlinx-collections-immutable` (persistent-collection builder DSLs) derives and
   passes a real smoke test the same way, or is honestly disclosed.
 - [ ] **COMMUNITY-08**: `kotlin-logging` (a small, low-risk reified-inline-function boundary probe) derives
@@ -104,10 +112,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 |--------------|-------|--------|
 | COMMUNITY-01 | Phase 89 | Complete |
 | COMMUNITY-02 | Phase 89 | Complete |
-| COMMUNITY-03 | Phase 90 | Pending |
-| COMMUNITY-04 | Phase 90 | Pending |
-| COMMUNITY-05 | Phase 90 | Pending |
-| COMMUNITY-06 | Phase 90 | Pending |
+| COMMUNITY-03 | Phase 90 | Complete (PARTIAL) |
+| COMMUNITY-04 | Phase 90 | Complete (PARTIAL) |
+| COMMUNITY-05 | Phase 90 | Complete (BLOCKED) |
+| COMMUNITY-06 | Phase 90 | Complete (PARTIAL) |
 | COMMUNITY-07 | Phase 91 | Pending |
 | COMMUNITY-08 | Phase 91 | Pending |
 | COMMUNITY-09 | Phase 91 | Pending |
@@ -123,4 +131,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-10-18*
-*Last updated: 2026-10-18 after Phase 89 close.*
+*Last updated: 2026-10-19 after Phase 90 close.*
