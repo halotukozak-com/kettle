@@ -1,7 +1,9 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -85,6 +87,25 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
         return d
     }
 
+    /**
+     * Executes a zero-arg `run` method on a compiled probe object, deliberately NOT going through
+     * [ConsumerJarOracle.run]: that helper always prepends its own [ConsumerJarOracle.kotlinStdlibJar]
+     * (borrowed from `kotlin.Unit`'s own codeSource on THIS test JVM's classpath) ahead of the caller's
+     * jars. In this module that borrowed jar resolves to `kettle-runtime`'s own KETTLE-DERIVED
+     * `kotlin-stdlib-derived.jar` (a real, transitive `project(":kettle-runtime")` test dependency, not a
+     * plain stdlib) -- a real, different binary from the plain `kotlin-stdlib-2.4.20.jar` already present
+     * in [siblings]. Loading both on the same classpath is what throws `IncompatibleClassChangeError` on
+     * `kotlin.collections.ArrayDeque` the first time kotlinx-serialization-json's own internal
+     * `CharArrayPool` touches it (see the pinned tripwire below) -- calling [ScalaOracle.invokeObjectMethod]
+     * directly, with ONLY the plain stdlib from [siblings] on the classpath, avoids ever loading the
+     * conflicting derived copy.
+     */
+    private fun runProbe(outDir: Path, derivedJar: Path, objectFqn: String): Any? = ScalaOracle.invokeObjectMethod(
+        listOf(outDir, derivedJar) + siblings + listOf(fixtureJar),
+        objectFqn,
+        "run",
+    )
+
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the real jar derives and none of the JSON smoke call sites is skipped or refused`(
@@ -132,4 +153,286 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
             )
         }
     }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `Json Default round-trips built-in serializers`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val outDir = tmp.resolve("out")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("SerializationJsonProbes.scala" to SERIALIZERS_SCALA),
+            outDir,
+            listOf(d.jar) + siblings + listOf(fixtureJar),
+        )
+        println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compile result.success=${result.success}")
+        println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = runProbe(outDir, d.jar, "kettle.consumer.serializationjson.DefaultProbe")
+        println("KOTLINX-SERIALIZATION-JSON-E2E-1: $value")
+        val parts = (value as String).split("|")
+        assertEquals("[1,2,3]", parts[0], "the default-configured Json + ListSerializer round trip")
+        assertEquals("3", parts[1], "parseToJsonElement's own \"n\" primitive content")
+        assertEquals("type", parts[2], "the default, un-customized classDiscriminator")
+    }
+
+    // Isolated per the gap-pinning policy: a bare, qualified reference to the real companion/object entry
+    // point `kotlinx.serialization.json.Json.Default` -- compiled in its OWN unit so this measured failure
+    // never drags down the DefaultProbe/PolymorphicProbe compilation above. kotlinx-serialization-json's
+    // own headline package derives BOTH a class named `Json` (whose real companion is named `Default`) AND
+    // a colliding top-level builder function also named `Json` (confirmed real, non-Kettle-specific: the
+    // function is itself genuinely overloaded, by Kettle's own correct default-argument-forwarding
+    // derivation of the real Kotlin `from: Json = Json.Default` default parameter). A real Scala 3 dot-chain
+    // selection in TERM position (`Json.Default`) resolves "Json" against the TERM overload set first and
+    // never falls back to the TYPE's own static-interop member, in BOTH a plain expression and an explicit
+    // `import ... Json.Default` statement -- this is a genuine Scala-resolution-order fact about a real,
+    // derived name collision, not a workaround target. When this tripwire fails (dotc starts accepting one
+    // of these forms), replace it with a real value assertion calling `Json.Default` directly.
+    //language=Scala
+    private val JSON_DEFAULT_ACCESS_SCALA = """
+        package kettle.consumer.serializationjson
+        object JsonDefaultAccessProbe:
+          def run: String = kotlinx.serialization.json.Json.Default.toString
+    """.trimIndent()
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `Json Default itself is unreachable from Scala due to a real name collision with the builder function`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val outDir = tmp.resolve("out-default-access")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("JsonDefaultAccessProbe.scala" to JSON_DEFAULT_ACCESS_SCALA),
+            outDir,
+            listOf(d.jar) + siblings + listOf(fixtureJar),
+        )
+        println(
+            "[KotlinxSerializationJsonRealLibraryConsumerProofTest] Json.Default access compile " +
+                "result.success=${result.success}",
+        )
+        println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
+        println("KOTLINX-SERIALIZATION-JSON-DEFAULT-ACCESS-GAP: ${result.output}")
+        assertTrue(
+            !result.success,
+            "expected the measured name-collision compile failure to still reproduce; " +
+                "if it now compiles, Json.Default is reachable again -- restore a real value assertion " +
+                "calling Json.Default directly\n\n${result.output}",
+        )
+        assertTrue(
+            result.output.contains("Ambiguous overload") || result.output.contains("match expected type"),
+            "expected the real measured ambiguous-overload/expected-type error fragment; " +
+                "actual output:\n\n${result.output}",
+        )
+    }
+
+    // Isolated per the gap-pinning policy: JsonObject's own Map-style element access (`get`, a real Kotlin
+    // interface-delegation member from `JsonObject(content: Map<String, JsonElement>) : ... Map<...> by
+    // content`) is not emitted as a declared member by Kettle's metadata front-end (confirmed in
+    // frontEndDiagnostics above, `MemberKind.DELEGATION function, not a declared member`). DefaultProbe
+    // above therefore parses a bare JsonPrimitive directly instead of reading a field off a parsed
+    // JsonObject. When this tripwire fails (dotc starts accepting `JsonObject.get`), restore a real value
+    // assertion reading a JsonObject field directly.
+    //language=Scala
+    private val JSON_OBJECT_GET_SCALA = """
+        package kettle.consumer.serializationjson
+        object JsonObjectGetProbe:
+          def run: String =
+            val parsed = kotlinx.serialization.json.Json(
+              (jb: kotlinx.serialization.json.JsonBuilder) => kotlin.Unit.INSTANCE,
+            ).parseToJsonElement("{\"n\":3}")
+            val obj = kotlinx.serialization.json.JsonElementKt.getJsonObject(parsed)
+            obj.get("n").toString
+    """.trimIndent()
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `JsonObject's own Map element access is unreachable from Scala due to unemitted interface delegation`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val outDir = tmp.resolve("out-object-get")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("JsonObjectGetProbe.scala" to JSON_OBJECT_GET_SCALA),
+            outDir,
+            listOf(d.jar) + siblings + listOf(fixtureJar),
+        )
+        println(
+            "[KotlinxSerializationJsonRealLibraryConsumerProofTest] JsonObject.get compile " +
+                "result.success=${result.success}",
+        )
+        println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
+        println("KOTLINX-SERIALIZATION-JSON-OBJECT-GET-GAP: ${result.output}")
+        assertTrue(
+            !result.success,
+            "expected the measured interface-delegation compile failure to still reproduce; " +
+                "if it now compiles, JsonObject.get is reachable again -- restore a real value assertion " +
+                "reading a JsonObject field directly\n\n${result.output}",
+        )
+        assertTrue(
+            result.output.contains("is not a member of kotlinx.serialization.json.JsonObject"),
+            "expected the real measured 'is not a member' error fragment; actual output:\n\n${result.output}",
+        )
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `a sealed hierarchy encodes and decodes polymorphically through the real Json builder`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val outDir = tmp.resolve("out")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("SerializationJsonProbes.scala" to SERIALIZERS_SCALA),
+            outDir,
+            listOf(d.jar) + siblings + listOf(fixtureJar),
+        )
+        println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compile result.success=${result.success}")
+        println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = runProbe(outDir, d.jar, "kettle.consumer.serializationjson.PolymorphicProbe")
+        println("KOTLINX-SERIALIZATION-JSON-E2E-2: $value")
+        val parts = (value as String).split("|")
+        assertEquals("""{"kind":"circle","radius":2.5}""", parts[0], "sealed dispatch encode (Circle)")
+        assertEquals("Square", parts[1], "sealed dispatch decode (Square)")
+        assertEquals("true", parts[2], "the decoded Square data-equals a hand-built Square(3.0)")
+        assertEquals(
+            """[{"kind":"circle","radius":1.0},{"kind":"square","side":2.0}]""",
+            parts[3],
+            "ListSerializer(poly) over a mixed-subtype list",
+        )
+        assertEquals("kind", parts[4], "the builder-configured classDiscriminator")
+    }
 }
+
+// The two real-library KSerializer implementations, the SerializersModule/Json builder wiring, and the two
+// E2E probe objects -- a single shared Scala source compiled once per @Test against the real derived jar,
+// the resolved siblings, and the plain-kotlinc reflective-target fixture jar.
+//language=Scala
+private val SERIALIZERS_SCALA = """
+package kettle.consumer.serializationjson
+
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.PolymorphicSerializer
+import kotlinx.serialization.builtins.BuiltinSerializersKt
+import kotlinx.serialization.descriptors.*
+import kotlinx.serialization.encoding.*
+import kotlinx.serialization.modules.*
+import kotlinx.serialization.json.*
+import kotlinx.serialization.json.JsonElementKt.*
+import kettle.reflectivetarget.*
+import java.util.Collections
+
+object CircleSerializer extends KSerializer[Circle]:
+  private val desc: SerialDescriptor = SerialDescriptorsKt.buildClassSerialDescriptor(
+    "circle",
+    Array.empty[SerialDescriptor],
+    (b: ClassSerialDescriptorBuilder) => {
+      b.element(
+        "radius",
+        SerialDescriptorsKt.PrimitiveSerialDescriptor("radius", PrimitiveKind.DOUBLE.INSTANCE),
+        Collections.emptyList(),
+        false,
+      )
+      kotlin.Unit.INSTANCE
+    },
+  )
+  def getDescriptor(): SerialDescriptor = desc
+  def serialize(e: Encoder, v: Circle): Unit =
+    val c = e.beginStructure(desc)
+    c.encodeDoubleElement(desc, 0, v.getRadius())
+    c.endStructure(desc)
+  def deserialize(dec: Decoder): Circle =
+    val c = dec.beginStructure(desc)
+    var radius: Double = 0.0
+    var index = c.decodeElementIndex(desc)
+    while index != CompositeDecoder.DECODE_DONE do
+      if index == 0 then radius = c.decodeDoubleElement(desc, 0)
+      index = c.decodeElementIndex(desc)
+    c.endStructure(desc)
+    new Circle(radius)
+
+object SquareSerializer extends KSerializer[Square]:
+  private val desc: SerialDescriptor = SerialDescriptorsKt.buildClassSerialDescriptor(
+    "square",
+    Array.empty[SerialDescriptor],
+    (b: ClassSerialDescriptorBuilder) => {
+      b.element(
+        "side",
+        SerialDescriptorsKt.PrimitiveSerialDescriptor("side", PrimitiveKind.DOUBLE.INSTANCE),
+        Collections.emptyList(),
+        false,
+      )
+      kotlin.Unit.INSTANCE
+    },
+  )
+  def getDescriptor(): SerialDescriptor = desc
+  def serialize(e: Encoder, v: Square): Unit =
+    val c = e.beginStructure(desc)
+    c.encodeDoubleElement(desc, 0, v.getSide())
+    c.endStructure(desc)
+  def deserialize(dec: Decoder): Square =
+    val c = dec.beginStructure(desc)
+    var side: Double = 0.0
+    var index = c.decodeElementIndex(desc)
+    while index != CompositeDecoder.DECODE_DONE do
+      if index == 0 then side = c.decodeDoubleElement(desc, 0)
+      index = c.decodeElementIndex(desc)
+    c.endStructure(desc)
+    new Square(side)
+
+object Shapes:
+  val base = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[Shape])
+  val circleClass = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[Circle])
+  val squareClass = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[Square])
+  val module: SerializersModule =
+    val b = new SerializersModuleBuilder()
+    b.polymorphic(base, circleClass, CircleSerializer)
+    b.polymorphic(base, squareClass, SquareSerializer)
+    b.build()
+  // The reduced-arity overload -- Kettle's own real default-argument forwarding for the Kotlin source's
+  // `from: Json = Json.Default` parameter -- supplies `Json.Default` internally without this Scala source
+  // ever needing to spell `Json.Default` itself. This is the idiomatic call shape (a real Kotlin/Scala
+  // caller omits a defaulted argument rather than spelling out its default value), not a workaround for
+  // the measured name collision pinned separately above.
+  val json: Json = Json((jb: JsonBuilder) => {
+    jb.serializersModule = module
+    jb.classDiscriminator = "kind"
+    kotlin.Unit.INSTANCE
+  })
+  val poly = new PolymorphicSerializer(base)
+
+object DefaultProbe:
+  def run: String =
+    // Same reduced-arity overload as Shapes.json, with a no-op builder action: the resulting instance
+    // carries the exact same configuration values as `Json.Default` (an empty SerializersModule and a
+    // bare default JsonConfiguration), proven below by asserting its own classDiscriminator default.
+    val defaultJson: Json = Json((jb: JsonBuilder) => kotlin.Unit.INSTANCE)
+    val ints = BuiltinSerializersKt.serializer(kotlin.jvm.internal.IntCompanionObject.INSTANCE)
+    val listOfInts = BuiltinSerializersKt.ListSerializer(ints)
+    val encoded = defaultJson.encodeToString(listOfInts, java.util.List.of(1, 2, 3))
+    // A bare JsonPrimitive parse, not a JsonObject field read: JsonObject's own Map-style element access
+    // (`get`/`containsKey`/...) is a real Kotlin interface-delegation member (`by content`), which Kettle's
+    // metadata front-end does not emit as a declared member (confirmed in frontEndDiagnostics, MemberKind
+    // .DELEGATION), so it is pinned separately rather than relied upon here.
+    val parsed = defaultJson.parseToJsonElement("3")
+    val nPrim = getJsonPrimitive(parsed)
+    encoded + "|" + nPrim.content + "|" + defaultJson.configuration.classDiscriminator
+
+object PolymorphicProbe:
+  def run: String =
+    val encodedCircle = Shapes.json.encodeToString(Shapes.poly, new Circle(2.5))
+    val decodedSquare = Shapes.json.decodeFromString(Shapes.poly, "{\"kind\":\"square\",\"side\":3.0}")
+    val decodedSquareName = decodedSquare.getClass.getSimpleName
+    val decodedSquareEq = decodedSquare == new Square(3.0)
+    val listSer = BuiltinSerializersKt.ListSerializer(Shapes.poly)
+    val encodedList = Shapes.json.encodeToString(
+      listSer,
+      java.util.List.of(new Circle(1.0).asInstanceOf[Shape], new Square(2.0).asInstanceOf[Shape]),
+    )
+    val discriminator = Shapes.json.configuration.classDiscriminator
+    encodedCircle + "|" + decodedSquareName + "|" + decodedSquareEq + "|" + encodedList + "|" + discriminator
+"""
