@@ -514,7 +514,14 @@ must not be fixed inline.
      `REIFIED_TYPE_PARAMETER` boundary.
   5. A cross-library integration/collision check across this wave's four derived jars confirms zero
      package-namespace collision, or finds and discloses one.
-**Plans**: TBD
+**Plans**: 5 plans
+
+Plans:
+- [ ] 91-01-PLAN.md — kotlinx-collections-immutable: derive + value-asserted Scala smoke test (persistentListOf vararg, .builder()/.build(), .mutate{}, persistentMapOf/put)
+- [ ] 91-02-PLAN.md — kotlin-logging: derive + re-confirm the real jar's zero-reified surface + value-asserted Scala smoke test (KotlinLogging.logger(String)/logger{} lambda-class-name resolution)
+- [ ] 91-03-PLAN.md — kotlinx-html: derive + value-asserted Scala smoke test (createHTML().html { body { p { ... } } } receiver-lambda chain, classes:String?/createHTML default-argument forwarders)
+- [ ] 91-04-PLAN.md — koin-core: add the plain-kotlinc koinModuleFixture glue fixture (real single<T>{} DSL registration) + derive + value-asserted Scala smoke test of the non-reified startup/retrieval surface + pin all seven reified refusals by exact name
+- [ ] 91-05-PLAN.md — cross-library collision check, kettle-testkit gate with attribution, 91-GATE-EVIDENCE.md, FEATURE_PARITY Known gaps (including koin-core's seven refusals), tick COMMUNITY-07..10
 
 ### Phase 92: Sweep Wave 3 — Coroutines & Datetime Re-confirmation
 
