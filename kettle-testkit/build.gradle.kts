@@ -656,6 +656,26 @@ val varargFixtureElements =
     }
 artifacts.add(varargFixtureElements.name, varargFixtureJar)
 
+// Plain-kotlinc target types for the JSON/reflection real-library consumer proofs (`kettle.reflectivetarget.*`):
+// a sealed hierarchy for polymorphic serialization and two data classes whose defaulted constructor
+// parameter a reflective constructor must honour. Never derived; only placed on the consumer classpath.
+val reflectiveTargetFixture: SourceSet = sourceSets.create("reflectiveTargetFixture")
+
+val reflectiveTargetFixtureJar =
+    tasks.register<Jar>("reflectiveTargetFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc reflective-target fixture (kettle.reflectivetarget.*)."
+        archiveClassifier.set("reflective-target-fixture")
+        from(reflectiveTargetFixture.output)
+    }
+
+val reflectiveTargetFixtureElements =
+    configurations.create("reflectiveTargetFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(reflectiveTargetFixtureElements.name, reflectiveTargetFixtureJar)
+
 // kotlinPinnedCompiler/kotlinPinnedStdlib are declared above the skew section now (the pinned-line skew jar
 // also needs them, for its own real multiplatform kotlinc invocation).
 val actualTypeAliasFixtureCommonDir = file("src/actualTypeAliasFixture/common")
@@ -1015,6 +1035,7 @@ dependencies {
     "requestBodyFixtureImplementation"(kotlin("stdlib"))
     "multifileFixtureImplementation"(kotlin("stdlib"))
     "a1FixtureImplementation"(kotlin("stdlib"))
+    "reflectiveTargetFixtureImplementation"(kotlin("stdlib"))
 
     // The REAL older-line kotlinc binaries + their matching stdlibs (gradle.properties), resolved from
     // Maven Central, never built. K2JVMCompiler lives inside kotlin-compiler-embeddable; the Stdlib
@@ -1111,6 +1132,7 @@ tasks.test {
     inputs.files(companionFixtureJar).withPropertyName("companionFixtureJar")
     inputs.files(defaultBridgeFixtureJar).withPropertyName("defaultBridgeFixtureJar")
     inputs.files(varargFixtureJar).withPropertyName("varargFixtureJar")
+    inputs.files(reflectiveTargetFixtureJar).withPropertyName("reflectiveTargetFixtureJar")
     inputs.files(http4kProbe).withPropertyName("http4kProbeFiles")
     inputs.files(http4kFormatJacksonProbe).withPropertyName("http4kFormatJacksonProbeFiles")
     inputs.files(requestBodyFixtureJar).withPropertyName("requestBodyFixtureJar")
@@ -1166,6 +1188,7 @@ tasks.test {
     val companionFixtureJarFile = companionFixtureJar.flatMap { it.archiveFile }
     val defaultBridgeFixtureJarFile = defaultBridgeFixtureJar.flatMap { it.archiveFile }
     val varargFixtureJarFile = varargFixtureJar.flatMap { it.archiveFile }
+    val reflectiveTargetFixtureJarFile = reflectiveTargetFixtureJar.flatMap { it.archiveFile }
     val actualTypeAliasFixtureJarFile = actualTypeAliasFixtureJar.flatMap { it.archiveFile }
     val actualMonoAliasFixtureJarFile = actualMonoAliasFixtureJar.flatMap { it.archiveFile }
     val atomicfuProbeFiles = files(atomicfuProbe)
@@ -1256,6 +1279,8 @@ tasks.test {
                 "-Dkettle.defaultBridgeEvidence.dir=$defaultBridgeEvidencePath",
                 "-Dkettle.varargFixture.jar=" +
                     varargFixtureJarFile.get().asFile.absolutePath,
+                "-Dkettle.reflectiveTargetFixture.jar=" +
+                    reflectiveTargetFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.varargEvidence.dir=$varargEvidencePath",
                 "-Dkettle.actualTypeAliasFixture.jar=" +
                     actualTypeAliasFixtureJarFile.get().asFile.absolutePath,
