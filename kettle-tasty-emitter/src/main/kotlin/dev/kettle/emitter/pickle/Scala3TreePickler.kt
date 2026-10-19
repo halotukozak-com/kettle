@@ -645,17 +645,13 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * `data class` constructor accessor routes through [caseAccessor]'s `PARAM` tag instead, structurally
      * exempt (see [Scala3ValDef.isAbstract]'s own KDoc).
      *
-     * An ABSTRACT property whose real JVM getter name differs from this Kotlin-source name (e.g.
-     * `kotlin.coroutines.Continuation.context`, really compiled `getContext`) is NOT renamed here --
-     * measured directly (`scalac` against a real derived jar): a bare `@targetName` on this abstract
-     * declaration is not enough on its own, since dotc requires the IMPLEMENTING subclass's own override to
-     * carry the identical annotation too, which would mean every Kettle consumer overriding such a property
-     * needs its own manual `@targetName` -- exactly the per-consumer workaround this whole investigation
-     * exists to avoid. The real fix lives in [RuntimeBackingSpec]'s own root-direct
-     * [RuntimeBackingKind.DIRECT_BOX_BRIDGE] spec instead (reusing [DirectBoxBridgeRuntimeBacking]'s
-     * reverse-bridge mechanism, zero box/unbox needed here): the REAL, always-abstract `getContext()`
-     * becomes a DEFAULT method forwarding to this Kotlin-idiomatic `context` member, so a subclass needs to
-     * override only `context` -- its plain Scala name, no annotation required.
+     * [Scala3ValDef.targetName] is written verbatim; this writer never decides it. For an ABSTRACT property
+     * whose real JVM getter differs from its Kotlin name, dotc makes every Scala override repeat an
+     * inherited `@targetName` (E164), so the mapper leaves a fresh abstract property of a top-level class
+     * unaliased and [RuntimeBackingSpec]'s root-direct [RuntimeBackingKind.DIRECT_BOX_BRIDGE] spec instead
+     * turns the real, abstract getter (`getKindLike()`) into a concrete forwarder to the Kotlin-named member,
+     * so a Scala subclass overrides the plain name with no annotation. Interface-owned abstract properties
+     * (`Continuation.context`) and abstract overrides still carry the alias.
      */
     private fun valDef(value: Scala3ValDef, owner: Scala3ClassDef?): ByteArray = lengthFramed(
         TastyFormat.VALDEF(),

@@ -305,12 +305,17 @@ internal object DirectBoxBridgeRuntimeBacking {
      * `Continuation.resumeWith(Object)`) -- see [apply]'s own KDoc for why a plain forward-only bridge
      * leaves such a member permanently unsatisfiable by a Scala subclass that only overrides the new typed
      * method. Boxes the raw, erased argument(s) the OPPOSITE way [emitBody] unboxes them, then calls back
-     * into [bridge]'s own NEW typed method (`bridge.name`/`bridge.descriptor`) via `ALOAD 0` +
-     * `INVOKEINTERFACE` on [ownerInternalName] -- real dynamic dispatch, so it reaches whatever concrete
-     * override the ACTUAL runtime receiver provides, exactly the way the real abstract method's own
-     * dispatch always worked before this pass added a second, typed sibling.
+     * into [bridge]'s own NEW typed method (`bridge.name`/`bridge.descriptor`) via `ALOAD 0` + a virtual
+     * call on [ownerInternalName] -- `INVOKEINTERFACE` for an interface owner, `INVOKEVIRTUAL` for an
+     * abstract class (the JVM rejects either opcode against the other owner kind with an
+     * `IncompatibleClassChangeError`). Real dynamic dispatch, so it reaches whatever concrete override the
+     * ACTUAL runtime receiver provides.
      */
-    fun MethodVisitor.emitReverseBody(bridge: RuntimeBackingSpec.DirectBoxBridge, ownerInternalName: String) {
+    fun MethodVisitor.emitReverseBody(
+        bridge: RuntimeBackingSpec.DirectBoxBridge,
+        ownerInternalName: String,
+        ownerIsInterface: Boolean,
+    ) {
         visitVarInsn(Opcodes.ALOAD, 0)
         var slot = 1
         Type.getArgumentTypes(bridge.hostDescriptor).forEachIndexed { index, argType ->
@@ -320,7 +325,13 @@ internal object DirectBoxBridgeRuntimeBacking {
             }
             slot += argType.size
         }
-        visitMethodInsn(Opcodes.INVOKEINTERFACE, ownerInternalName, bridge.name, bridge.descriptor, true)
+        visitMethodInsn(
+            if (ownerIsInterface) Opcodes.INVOKEINTERFACE else Opcodes.INVOKEVIRTUAL,
+            ownerInternalName,
+            bridge.name,
+            bridge.descriptor,
+            ownerIsInterface,
+        )
         if (bridge.returnBridged) {
             visitMethodInsn(Opcodes.INVOKEVIRTUAL, RESULT_INTERNAL_NAME, "unbox-impl", UNBOX_IMPL_DESCRIPTOR, false)
         }
@@ -417,7 +428,7 @@ internal object DirectBoxBridgeRuntimeBacking {
             }
             reverseTargets.forEach { bridge ->
                 method(bridge.hostName, bridge.hostDescriptor) {
-                    this.emitReverseBody(bridge, spec.rootInternalName)
+                    this.emitReverseBody(bridge, spec.rootInternalName, hostIsInterface)
                 }
             }
         }
