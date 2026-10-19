@@ -703,30 +703,52 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `propertyNameBridges does NOT back an abstract CLASS's abstract property -- regression guard for AbstractList-size`() {
-        // Real, measured regression (this exact mechanism, applied without the isTrait restriction,
-        // reintroduced the java.lang.IncompatibleClassChangeError this file's own FIDELITY test above
-        // guards against): kotlin.collections.AbstractList's abstract `size` property
-        // (jvmGetterName="getSize") ALSO has a mismatched real getter name, exactly like
-        // Continuation.context -- but AbstractList is an ABSTRACT CLASS, not an interface. A brand-new
-        // `size()` method synthesized directly on AbstractList collides with the REAL, inherited, always-
-        // final `AbstractCollection.size()` Java-interop bridge kotlinc itself generates. A Java interface
-        // can never declare a `final` method, so this collision risk is structurally specific to classes;
-        // restricting propertyNameBridges to `classDef.isTrait` (real Kotlin interfaces only) is what
-        // keeps this case from getting a bridge at all.
+    fun `propertyNameBridges does NOT back an abstract CLASS's abstract override -- regression guard for AbstractList-size`() {
+        // Real, measured regression: kotlin.collections.AbstractList's `abstract override val size`
+        // (jvmGetterName="getSize") has a mismatched real getter name, exactly like Continuation.context,
+        // but a brand-new `size()` synthesized directly on AbstractList collides with the REAL, inherited,
+        // always-final `AbstractCollection.size()` Java-interop bridge kotlinc generates -- a
+        // java.lang.IncompatibleClassChangeError on class load. An override keeps its `targetName` from the
+        // mapper, and a class-owned property carrying one is never bridged.
         val abstractListLike = Scala3ClassDef(
             packageName = pkg,
             simpleName = "AbstractList",
             isTrait = false,
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
-            values = listOf(Scala3ValDef("size", Scala3TypeRef.INT, isAbstract = true, jvmGetterName = "getSize")),
+            values = listOf(
+                Scala3ValDef("size", Scala3TypeRef.INT, isAbstract = true, jvmGetterName = "getSize", targetName = "getSize"),
+            ),
         )
         val unit = Scala3SourceUnit(pkg, "AbstractList", abstractListLike, objectDef = null)
         assertNull(
             RuntimeBackingSpec.of(unit),
-            "an abstract class's abstract property must not get a propertyNameBridges DIRECT_BOX_BRIDGE spec",
+            "an abstract class's abstract override must not get a propertyNameBridges DIRECT_BOX_BRIDGE spec",
         )
+    }
+
+    @Test
+    fun `propertyNameBridges backs an abstract CLASS's fresh abstract property -- AbstractBody-kindLike shape`() {
+        // A fresh abstract property of a class carries no `targetName` (dotc would make every Scala override
+        // repeat it), so the class itself must expose `kindLike()` and route the real abstract
+        // `getKindLike()` back to it.
+        val abstractBodyLike = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = "AbstractBody",
+            isTrait = false,
+            classParent = Scala3TypeRef.OBJECT,
+            isAbstract = true,
+            values = listOf(
+                Scala3ValDef("kindLike", Scala3TypeRef.STRING, isAbstract = true, jvmGetterName = "getKindLike"),
+            ),
+        )
+        val unit = Scala3SourceUnit(pkg, "AbstractBody", abstractBodyLike, objectDef = null)
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        assertEquals(RuntimeBackingKind.DIRECT_BOX_BRIDGE, spec.kind)
+        val bridge = spec.directBoxBridges.single()
+        assertEquals("kindLike" to "getKindLike", bridge.name to bridge.hostName)
+        assertEquals("()Ljava/lang/String;", bridge.descriptor)
+        assertEquals(bridge.descriptor, bridge.hostDescriptor)
     }
 
     @Test

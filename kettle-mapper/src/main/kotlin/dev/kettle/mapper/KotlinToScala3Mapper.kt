@@ -912,6 +912,8 @@ class KotlinToScala3Mapper {
                         jvmOwnerIsStatic = false,
                         ownerIsValueClass = isValueClass,
                         eraseValueClass = !isValueClass,
+                        // Only a top-level class's own unit gets the emitter's property-name bridge.
+                        abstractAccessorBridged = !isTrait && !nested,
                     )
                 }
                 .toList()
@@ -1879,6 +1881,7 @@ class KotlinToScala3Mapper {
         jvmOwnerIsStatic: Boolean = true,
         ownerIsValueClass: Boolean = false,
         eraseValueClass: Boolean = false,
+        abstractAccessorBridged: Boolean = false,
     ): Scala3ValDef? = nullable {
         context(location) {
             // kotlinc erases a table-stakes value class at a class property's field and accessors.
@@ -1908,7 +1911,12 @@ class KotlinToScala3Mapper {
                 // (Arrow Either/Option, JvmStaticObjectMember, ValueClass, TypeAlias): a concrete property
                 // that overrides nothing has no real accessor name to match, so aliasing it to the naive
                 // getX convention creates a spurious duplicate/ambiguous overload instead.
-                targetName = if (isAbstract || isOverride) jvmGetterName else null,
+                // A fresh abstract property of a top-level class is the exception: dotc makes every Scala
+                // override repeat an inherited @targetName (E164), so it stays unaliased and the emitter
+                // patches a two-way name bridge onto the class instead (RuntimeBackingSpec's
+                // propertyNameBridges). An abstract OVERRIDE keeps the alias -- bridging it could shadow
+                // a final accessor kotlinc already generated higher up (AbstractList.size).
+                targetName = if ((isAbstract && !abstractAccessorBridged) || isOverride) jvmGetterName else null,
                 valueClassMemberBridge = valueClassMemberBridge,
             )
         }

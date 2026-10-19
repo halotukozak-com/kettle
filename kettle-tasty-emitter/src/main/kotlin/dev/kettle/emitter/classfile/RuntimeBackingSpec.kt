@@ -780,23 +780,20 @@ data class RuntimeBackingSpec(
             // DirectBoxBridgeRuntimeBacking's existing reverse-bridge mechanism with ZERO box/unbox
             // (`returnBridged = false`, no bridged params) -- a pure two-way name forwarder, the same shape
             // `resumeWith`'s own type-erasure case already needed, minus the box-impl/unbox-impl steps.
-            // Restricted to an INTERFACE host (classDef.isTrait, i.e. Kotlin's own KDeclKind.INTERFACE):
-            // real, measured regression guard. A Java interface can never declare a `final` method, so a
-            // brand-new method name introduced here can never collide with one -- safe by construction. An
-            // ABSTRACT CLASS has no such guarantee: `kotlin.collections.AbstractList`'s own abstract
-            // `size` property (`jvmGetterName="getSize"`, exposed name `size`) ALSO has `realGetterName !=
-            // value.name`, exactly like `Continuation.context` -- without this restriction this bridge
-            // synthesizes a brand-new, non-final `size()` directly on `AbstractList`, colliding with the
-            // REAL, inherited, always-final `AbstractCollection.size()` Java-interop bridge kotlinc itself
-            // generates -- a real, measured `java.lang.IncompatibleClassChangeError` the moment anything
-            // loads the class (confirmed via javap: AbstractList gained an own `size()` sibling to its
-            // inherited `getSize()`/`size()` pair).
+            // An INTERFACE host is always safe: a Java interface can never declare a `final` method, so a
+            // brand-new method name introduced here can never collide with one. A CLASS host is bridged
+            // only for a property the mapper left WITHOUT a `targetName` -- a fresh abstract declaration
+            // that overrides nothing. An abstract OVERRIDE keeps its `targetName` and is never bridged:
+            // `kotlin.collections.AbstractList`'s `abstract override val size` would otherwise gain a
+            // brand-new `size()` colliding with the inherited, always-final `AbstractCollection.size()`
+            // Java-interop bridge kotlinc generates -- a real, measured
+            // `java.lang.IncompatibleClassChangeError` the moment anything loads the class.
             val propertyNameBridges = classDef
-                ?.takeIf { it.isTrait }
                 ?.values
                 ?.mapNotNull { value ->
                     val realGetterName = value.jvmGetterName
-                    if (!value.isAbstract || realGetterName == null || realGetterName == value.name) {
+                    val bridgeable = classDef.isTrait || value.targetName == null
+                    if (!value.isAbstract || !bridgeable || realGetterName == null || realGetterName == value.name) {
                         null
                     } else {
                         val descriptor = runCatching {
