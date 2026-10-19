@@ -291,3 +291,81 @@ criterion 4's "delegated-property DSL" clause for `exposed-core` is honestly dis
 the locked no-transaction/no-`exposed-dao` scope, rather than silently skipped or wrongly claimed as
 exercised. `TransactionStore` itself is never constructed or called by either of this proof's two test
 classes' Scala sources.
+
+## Smoke results
+
+Four Scala probes were written (Table/columns, `eq`, `+`, the `QueryBuilder` receiver lambda). Measuring
+them with a real `scalac -Werror` compile against the derived jar surfaced two real, previously-undisclosed
+derivation defects that block three of the four probes outright. Each measured compile failure was
+re-confirmed with an ISOLATED `--tests` re-run (one method per Gradle invocation), so the result below is
+not an artifact of JVM-shared-state ordering within one combined test run.
+
+| # | Probe | Expected | Actual | Result |
+|---|---|---|---|---|
+| 1 | Table.tableName | `users` | compile fails: `Cannot resolve reference to type ... UuidVersion` | PINNED-GAP |
+| 2 | Column.name | `id` | compile fails (same root cause as #1 -- the `Table` subclass itself never compiles) | PINNED-GAP |
+| 3 | VarCharColumnType.colLength | `50` | compile fails (same root cause as #1) | PINNED-GAP |
+| 4 | `eq`'s runtime class | `EqOp` | compile fails: `Bad symbolic reference ... OpBoolean ... ComparisonOp.tasty` | PINNED-GAP |
+| 5 | ComparisonOp.expr1 identity | `true` | compile fails (same root cause as #4 -- upcasting to `ComparisonOp` itself never compiles) | PINNED-GAP |
+| 6 | QueryParameter.value | `5` | compile fails (same root cause as #4) | PINNED-GAP |
+| 7 | `+`'s runtime class | `PlusOp` | compile fails (same root cause as #1 -- the `Table` subclass itself never compiles) | PINNED-GAP |
+| 8 | CustomOperator.expr1 identity | `true` | compile fails (same root cause as #1) | PINNED-GAP |
+| 9 | QueryBuilder.invoke receiver-lambda append | `users.id` | `users.id` | PASS |
+
+Compiler output for the two distinct failing compiles (verbatim, from the isolated re-runs):
+
+```
+[TableProbe / PlusProbe -- subclassing Table itself]
+Cannot resolve reference to type (org.jetbrains.exposed.v1.core.Table : org.jetbrains.exposed.v1.core.Table.type).UuidVersion.
+The classfile defining the type might be missing from the classpath
+or the self type of (org.jetbrains.exposed.v1.core.Table : org.jetbrains.exposed.v1.core.Table.type) might not contain all transitive dependencies.
+1 error found
+```
+
+```
+[EqProbe -- upcasting to ComparisonOp]
+Bad symbolic reference. A signature in .../exposed-core-derived.jar(org/jetbrains/exposed/v1/core/ComparisonOp.tasty)
+refers to OpBoolean/T in object org.jetbrains.exposed.v1.core.Op which is not available.
+It may be completely missing from the current classpath, or the version on
+the classpath might be incompatible with the version used when compiling .../exposed-core-derived.jar(org/jetbrains/exposed/v1/core/ComparisonOp.tasty).
+1 error found
+```
+
+Three additional root-cause probes (reverted from the final test file; findings recorded here only) ruled
+out narrower hypotheses before pinning: a bare, empty-bodied `object BareUsers extends Table("users")`
+fails identically; a `class`-based subclass (`class UsersCls(n: String) extends Table(n)`) fails
+identically; so the gap is not specific to `object`/module declarations, to any particular member access
+(`tableName`, column factories, or none at all), or to omitting `integer`/`varchar`'s defaulted
+`checkConstraintName`/`collate` arguments. This plan's own default-argument-forwarder scaling-rule
+assertion (`defaultArgs` category) could not be measured at all as a result: the `Table` subclass that
+would exercise it never compiles.
+
+## Gaps found
+
+1. **Taxonomy 2 (derivation skip/refuse at a smoke-test call site).** Declaring ANY Scala subclass of the
+   real derived `org.jetbrains.exposed.v1.core.Table` -- `object` or `class`, with or without member
+   access -- fails to compile with `Cannot resolve reference to type (Table : Table.type).UuidVersion`.
+   Mechanism hypothesis: `Table.kt` declares a nested `enum class UuidVersion` in its own class body.
+   `mapperUnsupported` already names that enum as not representable (nested enum in a class body, only a
+   companion-nested one is). The Scala 3 compiler's own self-type completion for `Table` -- forced the
+   moment anything subclasses it -- still resolves a signature that references the dropped `UuidVersion`
+   type, leaving a dangling reference. This blocks the locked design decision's own primary call shape
+   (`object X : Table("...")`) outright, not merely one optional member.
+2. **Taxonomy 2 (derivation skip/refuse at a smoke-test call site), distinct from #1.** Upcasting a real
+   `Op<Boolean>` result to `org.jetbrains.exposed.v1.core.ComparisonOp` fails to compile with
+   `Bad symbolic reference ... refers to OpBoolean/T in object org.jetbrains.exposed.v1.core.Op which is
+   not available`, sourced from `ComparisonOp.tasty` itself. Mechanism hypothesis: `ComparisonOp implements
+   ... Op$OpBoolean` (a nested marker interface inside `Op`, confirmed by `javap`); the derived
+   `ComparisonOp.tasty` carries a reference to that nested interface's own type parameter that the Scala 3
+   TASTY reader cannot resolve, independent of the `Table`-subclassing gap above (reproduces even when
+   `Table` subclassing is not otherwise exercised in the same isolated compile).
+
+No fix was attempted for either gap, per this milestone's scope override.
+
+## Evidence row
+
+| Library | Verdict | Assertions planned/passed | Categories exercised | Library-wide skip count | Call-site skips | Taxonomy category per failure | Underived siblings |
+|---|---|---|---|---|---|---|---|
+| exposed-core | PARTIAL | 9/1 | companion/object factory (attempted, blocked), generics (attempted, blocked), defaultArgs (attempted, blocked) | 25 skipped, 76 mapperUnsupported | 0 (none of Task 1's 16 gated call-site declarations appears in `skipped`/`mapperUnsupported`; both pinned gaps are compile-time self-type/TASTY-resolution failures discovered only when the Scala *consumer* subclasses/upcasts, not entries in the derivation report itself) | 2 (both taxonomy 2 -- see Gaps found) | kotlin-reflect-2.3.20.jar (denylisted); kotlinx-datetime-jvm-0.7.1-0.6.x-compat.jar (Kotlin-metadata, already-covered-ground, classpath-only); kotlinx-coroutines-core-jvm-1.11.0.jar (Kotlin-metadata, already-covered-ground, classpath-only); slf4j-api-2.0.9.jar (plain Java); kotlin-stdlib-2.4.20.jar (denylisted); annotations-23.0.0.jar (plain Java) |
+
+EXPOSED-CORE-VERDICT: PARTIAL
