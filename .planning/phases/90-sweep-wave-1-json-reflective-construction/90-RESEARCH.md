@@ -1,5 +1,15 @@
 # Phase 90: Sweep Wave 1 — JSON & Reflective-Construction Diversity - Research
 
+> **Superseded by measurement (2026-10-19, planning-time `unzip -l`/`javap` on the cached jars; the plans,
+> not this file, are what executors follow):** (1) moshi-kotlin's factory is
+> `com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory`, not `com.squareup.moshi.kotlin.KotlinJsonAdapterFactory`
+> (a legacy `com.squareup.moshi.KotlinJsonAdapterFactory` also exists). (2) exposed-core 1.6.0's only public
+> `getValue/setValue(Object, KProperty)` pair is on `transactions.TransactionStore` (transaction-scoped), so the
+> delegated-property DSL is a scope note under the locked no-transaction decision; `Column<T>.check`/`Table.check`
+> take plain lambdas, and `QueryBuilder.invoke(QueryBuilder.() -> Unit)` is the receiver-lambda surface.
+> (3) The research's three-library fixture is planned as one shared `reflectiveTargetFixture` source set, a
+> recorded departure from 89-ACCEPTANCE-TEMPLATE.md §8's "a wave edits no build.gradle.kts" line.
+
 **Researched:** 2026-10-18
 **Domain:** Real-library Kotlin/JVM consumer-proof sweep (kotlinx-serialization-json, jackson-module-kotlin, moshi-kotlin, exposed-core) through Kettle's existing `DerivedJarAssembler` + `kettle-testkit` harness
 **Confidence:** MEDIUM-HIGH (coordinates/classpath/package-rename facts are HIGH, measured directly; the four per-library smoke-test *shapes* are MEDIUM — derived from official docs/source, not yet run through a real `scalac`/JVM round-trip)
