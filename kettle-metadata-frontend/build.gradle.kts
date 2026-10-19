@@ -176,3 +176,30 @@ tasks.test {
         },
     )
 }
+
+// A plain-kotlinc fixture compiled by this module itself (kettle.overridefixture.*): fresh abstract
+// properties next to inherited-and-still-abstract ones, overriding Kotlin, Java and stdlib supertypes. Its
+// classpaths are not among the four checkFrontendPurity scans, and the jar is read as a FILE in tests.
+val overrideFixture: SourceSet = sourceSets.create("overrideFixture")
+
+dependencies {
+    "overrideFixtureImplementation"(kotlin("stdlib"))
+}
+
+val overrideFixtureJar =
+    tasks.register<Jar>("overrideFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc property-override fixture (kettle.overridefixture.*)."
+        archiveClassifier.set("override-fixture")
+        from(overrideFixture.output)
+    }
+
+tasks.test {
+    inputs.files(overrideFixtureJar).withPropertyName("overrideFixtureJar")
+    val overrideFixtureJarFile = overrideFixtureJar.flatMap { it.archiveFile }
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf("-Dkettle.overrideFixture.jar=${overrideFixtureJarFile.get().asFile.absolutePath}")
+        },
+    )
+}
