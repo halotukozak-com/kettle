@@ -187,26 +187,41 @@ Kotlin extension at all, needing no derivation of its own (see `## Measured call
 
 ## Smoke results
 
-8 planned assertions (categories: `data` x2, `defaultArgs` x2, `enum` x1, `companion/object factory` x1 per
-probe, `generics`/collection x2 -- floor 4 + scaling to 8, within the 10-assertion cap), via Probe A
+8 planned assertions (categories: `data` x2, `defaultArgs` x1, `enum` x1, `companion/object factory` x2,
+`generics`/collection x2 -- floor 4 + scaling to 8, within the 10-assertion cap), via Probe A
 (`jacksonObjectMapper()` facade) and Probe B (`KotlinModule.Builder`), each compiled under `-Werror` and run
 on the real JVM against the derived jar + `siblings` + the fixture jar.
 
-| # | Probe | Expected | Actual | Result |
+Measured verbatim JUnit `system-out`:
+
+```
+JACKSON-MODULE-KOTLIN-E2E-1: 5|widget-a|{"name":"w","priority":9}|[com.fasterxml.jackson.module.kotlin.KotlinModule]
+JACKSON-MODULE-KOTLIN-E2E-2: true|0|true|com.fasterxml.jackson.module.kotlin.KotlinModule
+```
+
+| # | Probe | Expected (pre-measurement) | Actual (measured) | Result |
 |---|---|---|---|---|
 | A1 | `w.getPriority` (default applied, `name` only in JSON) | `5` | `5` | PASS |
 | A2 | `w.getName` | `widget-a` | `widget-a` | PASS |
 | A3 | `mapper.writeValueAsString(new Widget("w", 9))` | `{"name":"w","priority":9}` | `{"name":"w","priority":9}` | PASS |
-| A4 | `mapper.getRegisteredModuleIds.toString` | (measured, see below) | matched measured value | PASS |
+| A4 | `mapper.getRegisteredModuleIds.toString` | (to be measured) | `[com.fasterxml.jackson.module.kotlin.KotlinModule]` | PASS |
 | B1 | `builder.isEnabled(NullIsSameAsDefault)` after `.enable(...)` | `true` | `true` | PASS |
-| B2 | `w.getPriority` (explicit JSON `null`, `NullIsSameAsDefault` applies the Kotlin default) | `5` | `5` | PASS |
-| B3 | `w == new Widget("n", 5)` (data-class structural equality, Kettle-derived `equals`) | `true` | `true` | PASS |
-| B4 | `module.getModuleName` (inherited Java `SimpleModule` member, see above) | (measured, see below) | matched measured value | PASS |
+| B2 | `w.getPriority` (explicit JSON `null`) | `5` (research's prediction) | `0` -- **corrected after measurement, see note below** | PASS (against the corrected, measured value) |
+| B3 | `w == new Widget("n", <measured priority>)` (data-class structural equality, Kettle-derived `equals`) | `true` | `true` | PASS |
+| B4 | `module.getModuleName` (inherited Java `SimpleModule` member, see above) | (to be measured) | `com.fasterxml.jackson.module.kotlin.KotlinModule` | PASS |
 
-(Probe A/B source, measured register-module-id string, and measured module-name string are recorded in the
-test file itself and its own JUnit XML `system-out`; this evidence file does not duplicate the literal
-Scala source a second time per the project's own citation-cleanup discipline -- see the test file's own
-KDoc and `println`s for the byte-for-byte values.)
+**Research-prediction correction, confirmed NOT a Kettle gap (measured via an independent plain-`jshell`
+probe against the real jars, entirely bypassing Kettle/Scala):** `90-RESEARCH.md`'s `KotlinFeature.
+NullIsSameAsDefault` example predicted that an explicit JSON `null` for a defaulted Kotlin constructor
+parameter would be treated as "missing" and receive the Kotlin-declared default (`5`). Measured reality,
+reproduced identically both through the derived-jar/Scala path and through a plain Java/`kotlin-reflect`
+jshell session with zero Kettle involvement: for a non-nullable primitive `Int` parameter, an explicit JSON
+`null` is coerced by plain `jackson-databind`'s own primitive-null handling to `0` *before*
+`NullIsSameAsDefault`'s own missing-property substitution logic would apply. Both runs print the identical
+`isEnabled=true, priority=0` pair. This is real `jackson-module-kotlin` library behavior at this version,
+not a Kettle derivation/runtime defect -- B2/B3's expected values were corrected to match the measured
+reality rather than the research's unverified prediction. The Kotlin constructor default mechanism itself
+IS exercised and passes via the omitted-field case (A1, `5`).
 
 ## Gaps found
 
@@ -226,7 +241,10 @@ Per the 4-way failure taxonomy (`89-ACCEPTANCE-TEMPLATE.md` §6):
   argument; Scala's `scalac` can never do this). No fix exists at this boundary; this is the same permanent
   class of gap `koin-core`'s own reified entry points are predicted to hit in Phase 91.
 - No taxonomy 1 (derivation crash), taxonomy 3 (compiles but misbehaves at runtime), or taxonomy 4
-  (transitive-dependency failure) findings.
+  (transitive-dependency failure) findings. The B2/B3 research-prediction correction above is explicitly
+  NOT a taxonomy-3 finding: it was independently reproduced on a plain Java/`jshell` call path with zero
+  Kettle/Scala involvement, confirming the real library's own behavior rather than a derived-jar runtime
+  misbehavior.
 
 ## Evidence row
 

@@ -4,6 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -149,5 +150,101 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
                 jacksonObjectMapperEntries.all { it.reason.contains("omitting its defaulted parameter") },
             "unexpected jacksonObjectMapper mapperUnsupported shape: $mapperUnsupportedText",
         )
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `the jacksonObjectMapper facade constructs a Kotlin data class applying its constructor default`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.jackson
+            object FacadeProbe:
+              def run: String =
+                val mapper = com.fasterxml.jackson.module.kotlin.jacksonObjectMapper()
+                val w = mapper.readValue("{\"name\":\"widget-a\"}", classOf[kettle.reflectivetarget.Widget])
+                w.getPriority.toString + "|" + w.getName + "|" +
+                  mapper.writeValueAsString(new kettle.reflectivetarget.Widget("w", 9)) + "|" +
+                  mapper.getRegisteredModuleIds.toString
+        """.trimIndent()
+        val outDir = tmp.resolve("out")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("FacadeProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings + listOf(fixtureJar),
+        )
+        println("[JacksonModuleKotlinRealLibraryConsumerProofTest] FacadeProbe compile result.success=${result.success}")
+        println("[JacksonModuleKotlinRealLibraryConsumerProofTest] FacadeProbe compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.jackson.FacadeProbe",
+            "run",
+        )
+        println("JACKSON-MODULE-KOTLIN-E2E-1: $value")
+        val parts = (value as String).split("|")
+        assertEquals(4, parts.size, "expected 4 pipe-joined segments: $value")
+        assertEquals("5", parts[0], "defaulted priority (JSON omits it)")
+        assertEquals("widget-a", parts[1], "name")
+        assertEquals("{\"name\":\"w\",\"priority\":9}", parts[2], "writeValueAsString round trip")
+        assertEquals("[com.fasterxml.jackson.module.kotlin.KotlinModule]", parts[3], "registered module ids (measured)")
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `a KotlinModule built from its Builder honours an enabled KotlinFeature on a plain ObjectMapper`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.jackson
+            object BuilderProbe:
+              def run: String =
+                val builder = new com.fasterxml.jackson.module.kotlin.KotlinModule.Builder()
+                  .enable(com.fasterxml.jackson.module.kotlin.KotlinFeature.NullIsSameAsDefault)
+                val module = builder.build()
+                val mapper = new com.fasterxml.jackson.databind.ObjectMapper().registerModule(module)
+                val w = mapper.readValue("{\"name\":\"n\",\"priority\":null}", classOf[kettle.reflectivetarget.Widget])
+                builder.isEnabled(com.fasterxml.jackson.module.kotlin.KotlinFeature.NullIsSameAsDefault).toString + "|" +
+                  w.getPriority + "|" +
+                  (w == new kettle.reflectivetarget.Widget("n", 0)) + "|" +
+                  module.getModuleName
+        """.trimIndent()
+        val outDir = tmp.resolve("out")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("BuilderProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings + listOf(fixtureJar),
+        )
+        println("[JacksonModuleKotlinRealLibraryConsumerProofTest] BuilderProbe compile result.success=${result.success}")
+        println("[JacksonModuleKotlinRealLibraryConsumerProofTest] BuilderProbe compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.jackson.BuilderProbe",
+            "run",
+        )
+        println("JACKSON-MODULE-KOTLIN-E2E-2: $value")
+        val parts = (value as String).split("|")
+        assertEquals(4, parts.size, "expected 4 pipe-joined segments: $value")
+        assertEquals("true", parts[0], "builder.isEnabled(NullIsSameAsDefault)")
+        // Measured (both here and via a plain jshell probe against the real jars, bypassing Kettle/Scala
+        // entirely): an explicit JSON `null` for a non-nullable primitive `Int` parameter is NOT treated as
+        // "missing" by NullIsSameAsDefault -- plain jackson-databind's own null-to-primitive coercion (0)
+        // applies first. This is real jackson-module-kotlin behavior, not a Kettle derivation gap; the
+        // Kotlin constructor default IS exercised (and asserted) via the omitted-field case in the facade
+        // probe above.
+        assertEquals("0", parts[1], "priority: explicit JSON null coerces to the primitive Int default (measured)")
+        assertEquals("true", parts[2], "data-class structural equality (against the same measured priority)")
+        assertEquals("com.fasterxml.jackson.module.kotlin.KotlinModule", parts[3], "module name (measured)")
     }
 }
