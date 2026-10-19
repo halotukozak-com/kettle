@@ -480,7 +480,15 @@ Rule-1/Rule-3 bug-in-scope, and must not be fixed inline.
      the same real smoke-test bar with zero live-database dependency needed, or is disclosed the same way.
   5. A cross-library integration/collision check across this wave's four derived jars confirms zero
      package-namespace collision, or finds and discloses one.
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+- [ ] 90-01-PLAN.md — add the plain-kotlinc reflectiveTargetFixture (sealed Shape hierarchy, Widget/Gadget data classes with defaults), wire it into kettle-testkit, measure kotlin-reflect metadata compatibility
+- [ ] 90-02-PLAN.md — exposed-core: derive + value-asserted Scala DSL smoke test (Table/columns, eq, + operator, QueryBuilder receiver lambda); delegated-property DSL recorded as a scope note
+- [ ] 90-03-PLAN.md — kotlinx-serialization-json: derive + sealed polymorphic JSON via hand-written Scala KSerializers (no compiler plugin)
+- [ ] 90-04-PLAN.md — jackson-module-kotlin: derive + default-aware reflective construction via jacksonObjectMapper()/KotlinModule.Builder; reified readValue<T> family disclosed
+- [ ] 90-05-PLAN.md — moshi-kotlin: derive + KotlinJsonAdapterFactory (com.squareup.moshi.kotlin.reflect) reflective construction
+- [ ] 90-06-PLAN.md — cross-library collision check, kettle-testkit gate with attribution, 90-GATE-EVIDENCE.md, FEATURE_PARITY Known gaps, tick COMMUNITY-03..06
 
 ### Phase 91: Sweep Wave 2 — Collections, Logging, HTML DSL & the Reified-Generics Boundary
 
@@ -556,7 +564,7 @@ gate reserved for this milestone confirms zero regression.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 89. Foundation, Candidate Lock & Harness | 2/2 | Complete | 2026-10-18 |
-| 90. Sweep Wave 1 — JSON & Reflective-Construction Diversity | 0/TBD | Not started | - |
+| 90. Sweep Wave 1 — JSON & Reflective-Construction Diversity | 0/6 | Planned | - |
 | 91. Sweep Wave 2 — Collections, Logging, HTML DSL & Reified-Generics Boundary | 0/TBD | Not started | - |
 | 92. Sweep Wave 3 — Coroutines & Datetime Re-confirmation | 0/TBD | Not started | - |
 | 93. Closing — Disclosure, Full Collision Check & Blanket Gate | 0/TBD | Not started | - |
