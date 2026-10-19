@@ -222,6 +222,7 @@ class MetadataClassExtractor(
                 // The owning-class facts MetadataMemberExtractor's synthesized-member filter needs -- carried
                 // directly off this class's own already-computed isData/kind, never re-derived.
                 val ownerFacts = OwnerFacts(isData = kmClass.isData, kind = kind)
+                val inheritedProperties by lazy { InheritedPropertyNames.of(kmClass, index) }
 
                 val isSealed = kmClass.modality == Modality.SEALED
                 val sealedSubclasses = if (isSealed) {
@@ -323,6 +324,17 @@ class MetadataClassExtractor(
                             classFile.hasStaticOnlyGetter(getterName)
                         ) {
                             decl.copy(jvmGetterIsStatic = true)
+                        } else {
+                            decl
+                        }
+                    }.map { decl ->
+                        // Decided for abstract properties only -- there it chooses between the @targetName
+                        // alias and the emitter's name bridge. An unreadable supertype counts as an override,
+                        // the side that never patches a bridge over an inherited final accessor. A concrete
+                        // property keeps `false`: aliasing every concrete override would re-shape the TASTY
+                        // of each jar-derived one (e.g. IntRange.start, UIntArray.size), unverified here.
+                        if (decl.isAbstract) {
+                            decl.copy(isOverride = inheritedProperties.overrides(decl.name, decl.jvmGetterName) ?: true)
                         } else {
                             decl
                         }
