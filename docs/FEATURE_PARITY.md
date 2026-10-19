@@ -325,3 +325,76 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   declared ctor-param type. Never covered before — the earlier "nested chain ships" claim was measured only
   for direct-position function erasure. Fixed by the same root-type change as the nested+interface case
   (`ValueClassAcceptanceTest`'s plain-nested construction test).
+- **Any Scala subclass of exposed-core's derived `Table` fails to compile**
+  (`org.jetbrains.exposed:exposed-core:1.6.0`). Declaring `object X extends Table("...")` or any
+  class-based subclass of the real derived `org.jetbrains.exposed.v1.core.Table` — with or without member
+  access, even a bare empty body — is a derivation skip at the call site: `Table.kt` declares a nested
+  `enum class UuidVersion` in its own class body (already refused as a representability limit), and Scala
+  3's own self-type completion for `Table` — forced the moment anything subclasses it — still resolves a
+  signature that references the dropped type, leaving a dangling reference: `Cannot resolve reference to
+  type (... Table : Table.type).UuidVersion. The classfile defining the type might be missing from the
+  classpath...`. Blocks the library's own primary DSL-construction call shape (`object X : Table("...")`)
+  outright — every downstream column declaration, `eq`, and `+` call needs a `Table` subclass to reach it.
+  The one call shape needing no subclass (`QueryBuilder`'s receiver-lambda append) is unaffected. Measured,
+  not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExposedCoreRealLibraryConsumerProofTest.kt`)
+- **Upcasting a real exposed-core `Op<Boolean>` result to `ComparisonOp` fails to compile**
+  (`org.jetbrains.exposed:exposed-core:1.6.0`). `Users.id eq 5` derives and runs fine as an `Op<Boolean>`,
+  but reaching `ComparisonOp`'s own `expr1`/`expr2`/`opSign` members needs an upcast
+  (`.asInstanceOf[ComparisonOp]`), and that upcast alone is a derivation skip at the call site, surfaced
+  only when a Scala consumer forces `ComparisonOp.tasty` to complete: `Bad symbolic reference. A signature
+  in .../ComparisonOp.tasty refers to OpBoolean/T in object org.jetbrains.exposed.v1.core.Op which is not
+  available.` `ComparisonOp implements ... Op$OpBoolean`, a nested marker interface inside `Op`; the
+  derived `ComparisonOp.tasty` carries a dangling reference to that interface's own type parameter,
+  independent of the `Table`-subclassing gap above (reproduces even without a `Table` subclass in the same
+  isolated compile). Measured, not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExposedCoreRealLibraryConsumerProofTest.kt`)
+- **`kotlinx.serialization.json.Json.Default` is unreachable from Scala**
+  (`org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0`). A bare, qualified reference to the real
+  companion/object entry point — in both a plain expression and an explicit `import` statement — is a
+  derivation skip at the call site caused by a genuine derived-package name collision, not a defect in
+  either declaration alone. The headline package derives both class `Json` (companion `Default`) and a
+  colliding top-level builder function also named `Json`, itself legitimately overloaded by Kettle's own
+  correct default-argument forwarding of the real Kotlin `from: Json = Json.Default` parameter; Scala 3's
+  own dot-chain resolution in term position picks the term overload set first and never falls back to the
+  type's static-interop member, for either spelling: `Ambiguous overload. The overloaded alternatives of
+  method Json in package kotlinx.serialization.json...`. The idiomatic workaround — calling the derived,
+  reduced-arity `Json(builderAction)` overload with a no-op builder action — reaches the identical
+  configuration `Json.Default` itself would. Measured, not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxSerializationJsonRealLibraryConsumerProofTest.kt`)
+- **`JsonObject`'s own Map-style element access is unreachable from Scala**
+  (`org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0`). `obj.get("key")` (and
+  `containsKey`/`size`/...) is a derivation skip at the call site, because
+  `JsonObject(content: Map<String, JsonElement>) : JsonElement(), Map<String, JsonElement> by content` is
+  a Kotlin interface-delegation member, which Kettle's metadata front-end does not emit as a declared
+  member (`MemberKind.DELEGATION function, not a declared member`). The real JVM method physically exists
+  in the unattributed classfile, but the derived `JsonObject.tasty` is authoritative for Scala member
+  lookup and omits it: `value get is not a member of kotlinx.serialization.json.JsonObject`.
+  `JsonPrimitive.getContent()` is unaffected (genuinely declared, not delegated). Measured, not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxSerializationJsonRealLibraryConsumerProofTest.kt`)
+- **jackson-module-kotlin's entire reified-generics family is unreachable from Scala**
+  (`com.fasterxml.jackson.module:jackson-module-kotlin:2.22.4`). `readValue`/`readValues`/
+  `readValueTyped`/`readValuesTyped`/`treeToValue`/`convertValue`/`addMixIn`/`configOverride`/
+  `jacksonTypeRef` (19 located overloads) are all `inline fun <reified T>` extensions — a derivation skip
+  at the call site, hitting Kettle's permanent `REIFIED_TYPE_PARAMETER` boundary already named generically
+  elsewhere in this document (reification happens entirely by inlining the function's source at every call
+  site, a compiler-internal mechanism with no TASTY shape a Scala caller could ever trigger). This is its
+  first measured appearance against a real, popular library's own most commonly documented call shape. The
+  working, non-reified alternative is the plain Java `ObjectMapper.readValue(String, Class<T>)` overload,
+  inherited unmodified from `jackson-databind` — not a Kotlin extension at all, needing no derivation of
+  its own. Measured, not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JacksonModuleKotlinRealLibraryConsumerProofTest.kt`)
+- **A real published jar whose every class is a plain class aborts whole-jar derivation**
+  (`com.squareup.moshi:moshi-kotlin:1.15.2`). `DerivedJarAssembler.assemble` throws before ever returning a
+  report for this jar — a whole-jar derivation abort, blocking every call site at once:
+  `IllegalStateException: emitter wrote no runtime-backing sidecar into <work> -- RuntimeBackingPass would
+  silently no-op`. Both of this jar's two classes (`com.squareup.moshi.KotlinJsonAdapterFactory` and
+  `com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory`) map with zero `mapperUnsupported` entries
+  and each emit a valid, standalone `.tasty` with zero exceptions when driven directly through the
+  extractor/mapper/emitter, bypassing the production entrypoint — confirming the mapper itself has no
+  problem with this jar. The whole-jar guard that requires at least one `.kettle-backing` runtime-backing
+  sidecar to exist anywhere in the jar before proceeding cannot distinguish that legitimate zero (every
+  class here has no constructor property, companion, enum, or default/operator member, so zero sidecars is
+  the genuinely correct outcome) from a mapper that silently produced nothing. Any future real-library
+  candidate whose every class is this plain would hit the identical abort. Measured, not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MoshiKotlinRealLibraryConsumerProofTest.kt`)
