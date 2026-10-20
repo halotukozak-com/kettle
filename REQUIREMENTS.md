@@ -106,24 +106,24 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |--------------|-------|--------|
-| SERFIX-01 | TBD | Pending |
-| SERFIX-02 | TBD | Pending |
-| EXPOSED-01 | TBD | Pending |
-| EXPOSED-02 | TBD | Pending |
-| REFLECT-01 | TBD | Pending |
-| COLL-01 | TBD | Pending |
-| DI-01 | TBD | Pending |
-| LOGCRASH-01 | TBD | Pending |
-| HTMLDSL-01 | TBD | Pending |
-| HTMLDSL-02 | TBD | Pending |
-| TESTINFRA-01 | TBD | Pending |
-| STDLIB-01 | TBD | Pending |
+| SERFIX-01 | Phase 95 | Pending |
+| SERFIX-02 | Phase 96 | Pending |
+| EXPOSED-01 | Phase 97 | Pending |
+| EXPOSED-02 | Phase 97 | Pending |
+| REFLECT-01 | Phase 98 | Pending |
+| COLL-01 | Phase 99 | Pending |
+| DI-01 | Phase 100 | Pending |
+| LOGCRASH-01 | Phase 101 | Pending |
+| HTMLDSL-01 | Phase 102 | Pending |
+| HTMLDSL-02 | Phase 102 | Pending |
+| TESTINFRA-01 | Phase 94 | Pending |
+| STDLIB-01 | Phase 94 | Pending |
 
 **Coverage:**
 - v1 requirements: 12 total
-- Mapped to phases: 0 (awaiting roadmap creation)
-- Unmapped: 12 ⚠️ (expected before roadmap creation)
+- Mapped to phases: 12/12 ✓
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-10-20*
-*Last updated: 2026-10-20 after initial definition*
+*Last updated: 2026-10-20 after roadmap creation (12/12 requirements mapped to Phases 94-102, zero orphans)*

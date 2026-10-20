@@ -76,6 +76,7 @@ structured concurrency) explicitly deferred to v2.
 - ✅ **v2.6 Community Build** — Phases 89-93 (SHIPPED 2026-10-20) — see
   [`.planning/milestones/v2.6-ROADMAP.md`](milestones/v2.6-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
+- 🚧 **v2.7 Community Gap Closure** — Phases 94-102 (in progress)
 
 ## Phases
 
@@ -394,6 +395,286 @@ by design.
 
 </details>
 
+**🚧 v2.7 Community Gap Closure (Phases 94-102) — IN PROGRESS**
+
+Fix 12 real, disclosed Kettle engine gaps v2.6's Community Build sweep found (not fixed) in Phases 90-92 —
+`kotlinx-serialization-json`'s `Json.Default` name collision and `JsonObject` interface-delegation member
+invisibility; `exposed-core`'s `Table`-subclass and `ComparisonOp`-upcast compile failures; `moshi-kotlin`'s
+whole-jar derivation abort; `kotlinx-collections-immutable`'s `kotlin.collections.*`-supertype member
+invisibility; `kotlin-logging`'s `scalac`-internal-compiler-assertion crash; `kotlinx-html`'s package-facade
+toplevel-merge collision and hyphen-sanitization bug; `koin-core`'s `KoinJavaComponent` static-only-object
+runtime-backing gap; and the shared `kettle-testkit` test-infra mis-resolution plus the derived-stdlib
+`ArrayDeque`/`AbstractMutableList` self-inconsistency it revealed — mirroring v2.4's Arrow-sweep →
+v2.5 fix-milestone sequencing already established for this project. Two permanent-boundary items
+(`jackson-module-kotlin`'s reified family, `koin-core`'s 7 reified refusals) and one confirmed-not-a-
+Kettle-gap item (`kotlin.time.Instant`'s mangled-method reachability) are explicitly out of scope, per
+`REQUIREMENTS.md`'s Scope Note.
+
+**Grouping rationale:** Phase 94 is foundation-first and runs before every other phase: the
+`ConsumerJarOracle.kotlinStdlibJar` test-infra mis-resolution and the derived-stdlib
+`ArrayDeque`/`AbstractMutableList` self-inconsistency it reveals are cross-cutting — any later phase's own
+new real-library proof test could silently inherit either problem if it isn't closed first (already
+confirmed recurring: two separate v2.6 sweep-wave tests hit the same stdlib-pair crash independently).
+Phases 95-102 are each scoped to the narrowest genuine root-cause/mechanism boundary, verified against the
+real codebase rather than assumed from `docs/FEATURE_PARITY.md`'s prose alone, not by library convenience:
+`SERFIX-01` (a package-facade term-resolution name collision, mapper-level) and `SERFIX-02` (an
+interface-delegation member dropped by the metadata front-end's member classifier,
+`MetadataMemberExtractor.kt`'s `MemberKind.DELEGATION` filter) are confirmed to live in two different
+modules with two different mechanisms, despite sharing a library — kept as two separate phases, the same
+test this project already applied to `VARARG-02`/`ERASURE-02` in v2.5. `COLL-01`'s own mechanism
+(`MetadataClassExtractor.kt`'s "unresolved supertype classifier" member-dropping) is confirmed to be a third,
+independent code path from both `SERFIX-02`'s delegation filter and `REFLECT-01`'s assembler-level
+whole-jar-abort guard and `DI-01`'s runtime-backing instance-dispatch assumption — four structurally
+distinct single-mechanism findings, so `REFLECT-01`/`COLL-01`/`DI-01` each get their own single-themed
+phase, mirroring this project's v2.4 precedent (three independently-diagnosed bugs as three separate
+phases, not one combined fix). `EXPOSED-01`/`EXPOSED-02` are kept in ONE phase despite the research's own
+"reproduces even without a Table subclass" independence note, because both are shaped identically — a
+derived TASTY signature dangling-references a nested type (`UuidVersion`, `OpBoolean`) that Kettle's own
+representability check already refused elsewhere — and this phase's own research, not this ROADMAP, decides
+whether one shared fix or two independent ones actually closes both (the "measure before designing a fix"
+discipline this project applied to v2.5 Phases 86/87/88). `LOGCRASH-01` gets its own dedicated,
+research-heavy phase: the root cause (Kettle-side TASTY emission vs. an upstream `scalac`/Dotty
+compiler-phase-ordering bug) is genuinely unknown until measured, and an honest "disclosed as an upstream
+limitation, not fixed" outcome — mirroring how `BOUNDS-02` was handled project-wide — is an acceptable close
+for this phase if real measurement confirms it. `HTMLDSL-01`/`HTMLDSL-02` are kept together in one phase:
+both block the exact same library's own canonical DSL entry point and this phase's research will confirm
+whether they share a mechanism, but regardless, fixing one without the other still leaves the DSL unusable,
+so there is no value in splitting the close across two phases.
+
+- [ ] **Phase 94: Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency** - `ConsumerJarOracle.
+  kotlinStdlibJar` resolves the real `kotlin-stdlib` jar even inside `kettle-testkit` itself, and the derived
+  `ArrayDeque`/`AbstractMutableList` pair stops throwing `IncompatibleClassChangeError` — closed first since
+  later phases' own real-library proof tests may depend on it.
+- [ ] **Phase 95: kotlinx-serialization-json — Json.Default Name-Collision Fix** - `Json.Default` is
+  reachable from Scala (bare reference and `import`), resolving the derived-package name collision with the
+  builder function `Json(...)`, zero regression to its default-argument forwarding.
+- [ ] **Phase 96: kotlinx-serialization-json — Interface-Delegation Member Exposure** - `JsonObject`'s
+  Map-style members (`get`/`containsKey`/`size`), inherited via `by content` interface delegation, are
+  reachable from Scala.
+- [ ] **Phase 97: exposed-core — Dangling Nested-Type Reference Fixes** - A Scala `Table` subclass compiles
+  and an `Op<Boolean>` upcast to `ComparisonOp` compiles, resolving two dangling-nested-type-reference
+  failures whose shared-or-separate root cause this phase's own research determines before any fix is
+  written.
+- [ ] **Phase 98: moshi-kotlin — Whole-Jar Derivation Robustness** - A real published jar whose every class
+  is plain (zero runtime-backing sidecars is the genuinely correct outcome) derives successfully instead of
+  aborting whole-jar derivation.
+- [ ] **Phase 99: kotlinx-collections-immutable — Supertype-Classifier Member Visibility** - A member
+  inherited only through an unresolved `kotlin.collections.*` supertype classifier is visible from Scala,
+  matching the real JVM bytecode.
+- [ ] **Phase 100: koin-core — Static-Only Object Runtime-Backing Forwarder** - A Kotlin `object` whose
+  members compile static-only has a working runtime-backed forwarder, instead of `NoSuchMethodError`.
+- [ ] **Phase 101: kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure** - Research first
+  determines whether a mutable `var`-property assignment on a derived `object` crashing `scalac` itself is
+  Kettle-side (then fixed) or an upstream `scalac`/Dotty limitation (then precisely disclosed, an acceptable
+  honest outcome).
+- [ ] **Phase 102: kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization** - The
+  duplicate-toplevel-definition collision and the hyphenated-source-file sanitization bug are both fixed,
+  unblocking the library's own canonical receiver-lambda tag-builder DSL.
+
+### Phase 94: Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency
+
+**Goal**: `kettle-testkit`'s shared `ConsumerJarOracle.kotlinStdlibJar` helper resolves the real published
+`kotlin-stdlib` jar even inside a module whose own project dependency on `kettle-runtime` would otherwise
+shadow it, and the derived-stdlib `kotlin.collections.ArrayDeque`/`AbstractMutableList` pair it silently
+substituted is made internally consistent — closed first since this bug is cross-cutting and later phases'
+own new real-library proof tests may otherwise inherit it silently.
+**Depends on**: Nothing (first phase of the milestone)
+**Requirements**: TESTINFRA-01, STDLIB-01
+**Success Criteria** (what must be TRUE):
+  1. `ConsumerJarOracle.kotlinStdlibJar`, invoked from inside `kettle-testkit`'s own test JVM (where the
+     `kettle-runtime` project dependency previously shadowed it), resolves and returns the real published
+     `kotlin-stdlib` jar by sha256 identity, not `kettle-runtime`'s own derived copy — proven by a dedicated
+     regression test asserting the returned jar's hash matches the real Gradle-resolved artifact.
+  2. A real call path that constructs and mutates a derived `kotlin.collections.ArrayDeque` through its
+     `AbstractMutableList` supertype (e.g. `size`, add/remove) executes on a real JVM without
+     `IncompatibleClassChangeError`, on both Scala 3 matrix legs.
+  3. The real-library proof tests that previously worked around this bug locally (e.g. `koin-core`'s
+     `ThreadLocal<ArrayDeque<ParametersHolder>>` smoke test) no longer need their workaround — removing it
+     and re-running still passes.
+  4. A fresh, cache-cleared re-run of the affected `kettle-testkit` suite shows zero remaining
+     `ConsumerJarOracle`-shadowing or `ArrayDeque`/`AbstractMutableList` inconsistency anywhere in the suite.
+**Plans**: TBD
+
+### Phase 95: kotlinx-serialization-json — Json.Default Name-Collision Fix
+
+**Goal**: A bare, qualified reference to `kotlinx.serialization.json.Json.Default`, and an explicit `import`
+of it, both resolve from a real Scala 3 caller against the real published `kotlinx-serialization-json-jvm`
+jar, without disturbing the already-correct `Json(builderAction)` default-argument forwarding.
+**Depends on**: Phase 94; independent of Phases 96-102
+**Requirements**: SERFIX-01
+**Success Criteria** (what must be TRUE):
+  1. A real Scala 3 caller resolves a bare, qualified reference to `Json.Default` against the real published
+     `kotlinx-serialization-json-jvm:1.11.0` jar, compiling clean under `-Werror`.
+  2. The same real caller resolves an explicit `import kotlinx.serialization.json.Json.Default` (or
+     equivalent) without an `Ambiguous overload` error.
+  3. The existing derived `Json(builderAction)` top-level builder function's own default-argument forwarding
+     (`from: Json = Json.Default`) still compiles and executes correctly — zero regression to the
+     already-working overload.
+  4. A real, value-asserted JVM execution proof exercises both the qualified-reference and import call
+     shapes on both Scala 3 matrix legs
+     (`kettle-testkit/.../KotlinxSerializationJsonRealLibraryConsumerProofTest.kt`).
+**Plans**: TBD
+
+### Phase 96: kotlinx-serialization-json — Interface-Delegation Member Exposure
+
+**Goal**: `JsonObject`'s own Map-style element access, inherited via Kotlin interface delegation (`by
+content`), is reachable from a real Scala 3 caller against the real published jar — the metadata front-end's
+member classifier no longer drops a `MemberKind.DELEGATION` member outright.
+**Depends on**: Phase 94; independent of Phase 95 and Phases 97-102
+**Requirements**: SERFIX-02
+**Success Criteria** (what must be TRUE):
+  1. A real Scala 3 caller invokes `JsonObject.get("key")` against the real published
+     `kotlinx-serialization-json-jvm:1.11.0` jar and gets the correct `JsonElement?` value back on a real
+     JVM, both Scala matrix legs.
+  2. `containsKey`/`size` (and any other inherited Map-style member reached only via `by content` interface
+     delegation) are likewise visible and correctly dispatch at runtime.
+  3. `JsonPrimitive.getContent()` (a genuinely declared, non-delegated member) remains unaffected and
+     continues to compile/execute correctly — zero regression.
+  4. A bare regression fixture exercising a plain Kotlin `class X(...) : Interface by delegate` shape (not
+     just this one real library) confirms the fix generalizes to interface delegation broadly, not a one-off
+     patch for `JsonObject` alone.
+**Plans**: TBD
+
+### Phase 97: exposed-core — Dangling Nested-Type Reference Fixes
+
+**Goal**: Both of exposed-core's measured compile failures — a Scala `Table` subclass's self-type-completion
+failure (dangling reference to the refused nested `UuidVersion`) and a `ComparisonOp` upcast's failure
+(dangling reference to `Op`'s nested `OpBoolean` type parameter) — are resolved. This phase's own research,
+run before any fix is written, determines whether one shared fix (a general mechanism for patching/
+completing a derived TASTY signature's dangling reference to an already-refused nested type) closes both, or
+whether they genuinely need two independent fixes.
+**Depends on**: Phase 94; independent of Phases 95-96 and 98-102
+**Requirements**: EXPOSED-01, EXPOSED-02
+**Success Criteria** (what must be TRUE):
+  1. A real Scala 3 `object X extends Table("...")` (or any class-based subclass) compiles clean under
+     `-Werror` against the real published `exposed-core:1.6.0` jar, with zero dangling reference to
+     `Table`'s nested `UuidVersion`.
+  2. Declaring at least one column and performing a real `eq`/`+` DSL call on that `Table` subclass executes
+     correctly on a real JVM.
+  3. Upcasting a real `Op<Boolean>` result (e.g. `Users.id eq 5`) to `ComparisonOp` compiles clean and
+     `expr1`/`expr2`/`opSign` are readable at runtime, with zero dangling reference to `Op`'s nested
+     `OpBoolean` type parameter.
+  4. This phase's own research records, in writing, whether SC1/SC2 and SC3 ended up sharing one fix
+     mechanism or needed two independent ones — decided by measurement, not assumed here.
+  5. Both Scala 3 matrix legs pass a real, value-asserted JVM execution proof for both call shapes together
+     in the same compile unit, confirming zero interaction regression between the two fixes
+     (`kettle-testkit/.../ExposedCoreRealLibraryConsumerProofTest.kt`).
+**Plans**: TBD
+
+### Phase 98: moshi-kotlin — Whole-Jar Derivation Robustness
+
+**Goal**: A real published jar whose every class is plain (no constructor property, companion, enum, or
+default/operator member) derives successfully — `DerivedJarAssembler.assemble`'s whole-jar guard
+distinguishes "zero runtime-backing sidecars is the genuinely correct outcome" from "the mapper silently
+produced nothing" instead of aborting on the former.
+**Depends on**: Phase 94; independent of Phases 95-97 and 99-102
+**Requirements**: REFLECT-01
+**Success Criteria** (what must be TRUE):
+  1. Deriving the real published `moshi-kotlin:1.15.2` jar no longer throws `IllegalStateException: emitter
+     wrote no runtime-backing sidecar into <work> -- RuntimeBackingPass would silently no-op` —
+     `DerivedJarAssembler.assemble` returns a normal report.
+  2. The guard correctly distinguishes the two cases above — proven by a regression fixture for EACH (a
+     plain-only jar that should pass with zero sidecars, and a jar engineered to genuinely trigger the
+     mapper's silent-no-op failure mode, which must still be caught, not silently waved through).
+  3. Both of moshi-kotlin's two real classes derive a valid, loadable `.tasty` and are reachable and usable
+     from a real Scala 3 consumer (e.g. `KotlinJsonAdapterFactory`), compiling under `-Werror` and executing
+     on a real JVM, both Scala matrix legs
+     (`kettle-testkit/.../MoshiKotlinRealLibraryConsumerProofTest.kt`).
+**Plans**: TBD
+
+### Phase 99: kotlinx-collections-immutable — Supertype-Classifier Member Visibility
+
+**Goal**: A member a Kotlin interface inherits ONLY through an unresolved
+`kotlin.collections.{Collection,List,Map,Set,MutableList,MutableMap,MutableSet}` supertype classifier is
+visible to a real Scala 3 consumer, matching the real JVM bytecode which already implements the equivalent
+`java.util.*` interface directly — the metadata front-end's class extractor stops dropping it.
+**Depends on**: Phase 94; independent of Phases 95-98 and 100-102
+**Requirements**: COLL-01
+**Success Criteria** (what must be TRUE):
+  1. `PersistentList.Builder.add`, `PersistentList.size`, `PersistentMap.containsKey`, and
+     `PersistentMap.get` are all visible and correctly callable from a real Scala 3 consumer against the
+     real published `kotlinx-collections-immutable-jvm:0.5.2` jar, on a real JVM.
+  2. The fix generalizes across all six named `kotlin.collections.*` classifiers, not just the two this
+     library happens to exercise — proven by a bare regression fixture covering at least two classifiers
+     this real library does NOT itself exercise.
+  3. An explicitly, directly declared member on the same type (`PersistentList.add(E)`, `PersistentMap.put`)
+     remains unaffected — zero regression.
+  4. Both Scala 3 matrix legs pass a real, value-asserted JVM execution proof touching all four named call
+     sites (`kettle-testkit/.../KotlinxCollectionsImmutableRealLibraryConsumerProofTest.kt`).
+**Plans**: TBD
+
+### Phase 100: koin-core — Static-Only Object Runtime-Backing Forwarder
+
+**Goal**: A Kotlin `object` whose own members compile STATIC-ONLY, with zero instance-dispatchable form at
+any arity, gets a working runtime-backed forwarder — Kettle's object-member runtime-backing mechanism stops
+assuming an instance-dispatchable form always exists.
+**Depends on**: Phase 94; independent of Phases 95-99, 101-102
+**Requirements**: DI-01
+**Success Criteria** (what must be TRUE):
+  1. `KoinJavaComponent.get(Class)` (and its `getOrNull`/`inject`/`injectOrNull`/`getKoin` siblings, at every
+     arity) is callable from a real Scala 3 consumer against the real published `koin-core-jvm:4.2.2` jar
+     without `NoSuchMethodError`, on a real JVM.
+  2. The fix is a distinct, recognized runtime-backing case (static-only object members), not a one-off
+     patch for `KoinJavaComponent` alone — proven by a bare regression fixture for a purpose-built
+     static-only Kotlin `object`.
+  3. `GlobalContext`/`Koin.get(KClass, ...)` (the already-working, genuinely instance-dispatched alternative)
+     remains unaffected — zero regression.
+  4. Both Scala 3 matrix legs pass a real, value-asserted JVM execution proof
+     (`kettle-testkit/.../KoinCoreRealLibraryConsumerProofTest.kt`).
+**Plans**: TBD
+
+### Phase 101: kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure
+
+**Goal**: Research FIRST, before any fix is attempted, determines whether assigning a mutable `var` property
+on a Kettle-derived Kotlin `object` crashing `scalac` itself with an internal compiler assertion is rooted in
+Kettle's own TASTY emission (fixable) or in `scalac`/Dotty's own compiler-phase bookkeeping (not fixable from
+Kettle's side) — fixed if the former, precisely diagnosed and disclosed as an upstream limitation
+(mirroring how `BOUNDS-02` was handled project-wide) if the latter. An honest "disclosed, not fixed" outcome
+is an acceptable close for this phase if real measurement confirms it.
+**Depends on**: Phase 94; independent of Phases 95-100, 102
+**Requirements**: LOGCRASH-01
+**Success Criteria** (what must be TRUE):
+  1. A minimal, isolated regression fixture (not the full `kotlin-logging` library) reproduces the exact
+     `AssertionError: assertion failed: setter ..._= entered ... at undeclared phase getters` crash,
+     confirming it is general (any Kettle-derived `object`'s mutable `var` property), not specific to
+     `KotlinLoggingConfiguration`.
+  2. This phase's own research records, in writing and BEFORE any fix is attempted, whether the root cause
+     is located in Kettle's own TASTY emission or in `scalac`/Dotty's own compiler-phase bookkeeping — citing
+     the exact phase/file/assertion responsible either way.
+  3. If Kettle-side: assigning `KotlinLoggingConfiguration.loggerFactory = DirectLoggerFactory` against the
+     real published `kotlin-logging-jvm:8.0.4` jar compiles and executes correctly on a real JVM, both Scala
+     matrix legs, with zero regression to the already-working read path and to
+     `KotlinLogging.logger(...)`/`logger { }`.
+  4. If upstream: the limitation is precisely disclosed in `docs/FEATURE_PARITY.md` with the exact assertion
+     text, the located root-cause file/phase, and — if one exists — a real upstream issue-tracker reference;
+     `LOGCRASH-01` is left honestly Pending rather than forced
+     (`kettle-testkit/.../KotlinLoggingRealLibraryConsumerProofTest.kt`).
+**Plans**: TBD
+
+### Phase 102: kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization
+
+**Goal**: `kotlinx-html`'s own canonical receiver-lambda tag-builder DSL is reachable from Scala for its two
+in-scope disclosed causes — the duplicate-toplevel-definition merge refusal, and the hyphenated-source-file
+package-object name mismatch — without touching the already-tracked, explicitly out-of-scope `html`
+default-argument-overload collision (`FIDELITY-01`).
+**Depends on**: Phase 94; independent of Phases 95-101
+**Requirements**: HTMLDSL-01, HTMLDSL-02
+**Success Criteria** (what must be TRUE):
+  1. Referencing any of the nearly-universally-duplicated tag names (e.g. `body`, `div`, `p`) against the
+     real published `kotlinx-html-jvm:0.12.0` jar no longer triggers dotty's TASTY-unpickler toplevel-merge
+     refusal (`Toplevel definition ... is defined in ... and also in ...`).
+  2. The derived package-object backing class for a hyphenated Kotlin source file name is sanitized the same
+     way kotlinc sanitizes it (hyphen to underscore, e.g. `Gen_consumer_tagsKt`), not the literal
+     un-sanitized name, eliminating the `NoClassDefFoundError` at real JVM execution.
+  3. A real Scala 3 consumer exercises kotlinx-html's own canonical receiver-lambda tag-builder DSL
+     end-to-end (`createHTML().html { body { p { ... } } }`) against the real published jar, compiling under
+     `-Werror` and executing correctly on a real JVM, both Scala matrix legs.
+  4. The already-tracked, explicitly out-of-scope `html` default-argument-overload collision (`FIDELITY-01`)
+     is confirmed still present and still out of scope after this phase closes — not accidentally fixed
+     (scope creep) and not regressed
+     (`kettle-testkit/.../KotlinxHtmlRealLibraryConsumerProofTest.kt`).
+**Plans**: TBD
+
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
@@ -403,3 +684,12 @@ by design.
 | 91. Sweep Wave 2 — Collections, Logging, HTML DSL & Reified-Generics Boundary | 5/5 | Complete | 2026-10-20 |
 | 92. Sweep Wave 3 — Coroutines & Datetime Re-confirmation | 3/3 | Complete | 2026-10-20 |
 | 93. Closing — Disclosure, Full Collision Check & Blanket Gate | 2/2 | Complete | 2026-10-20 |
+| 94. Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency | 0/TBD | Not started | - |
+| 95. kotlinx-serialization-json — Json.Default Name-Collision Fix | 0/TBD | Not started | - |
+| 96. kotlinx-serialization-json — Interface-Delegation Member Exposure | 0/TBD | Not started | - |
+| 97. exposed-core — Dangling Nested-Type Reference Fixes | 0/TBD | Not started | - |
+| 98. moshi-kotlin — Whole-Jar Derivation Robustness | 0/TBD | Not started | - |
+| 99. kotlinx-collections-immutable — Supertype-Classifier Member Visibility | 0/TBD | Not started | - |
+| 100. koin-core — Static-Only Object Runtime-Backing Forwarder | 0/TBD | Not started | - |
+| 101. kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure | 0/TBD | Not started | - |
+| 102. kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization | 0/TBD | Not started | - |
