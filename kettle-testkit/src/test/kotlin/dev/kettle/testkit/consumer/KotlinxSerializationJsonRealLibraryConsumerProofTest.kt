@@ -2,6 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
+import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -87,25 +88,6 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
         return d
     }
 
-    /**
-     * Executes a zero-arg `run` method on a compiled probe object, deliberately NOT going through
-     * [ConsumerJarOracle.run]: that helper always prepends its own [ConsumerJarOracle.kotlinStdlibJar]
-     * (borrowed from `kotlin.Unit`'s own codeSource on THIS test JVM's classpath) ahead of the caller's
-     * jars. In this module that borrowed jar resolves to `kettle-runtime`'s own KETTLE-DERIVED
-     * `kotlin-stdlib-derived.jar` (a real, transitive `project(":kettle-runtime")` test dependency, not a
-     * plain stdlib) -- a real, different binary from the plain `kotlin-stdlib-2.4.20.jar` already present
-     * in [siblings]. Loading both on the same classpath is what throws `IncompatibleClassChangeError` on
-     * `kotlin.collections.ArrayDeque` the first time kotlinx-serialization-json's own internal
-     * `CharArrayPool` touches it (see the pinned tripwire below) -- calling [ScalaOracle.invokeObjectMethod]
-     * directly, with ONLY the plain stdlib from [siblings] on the classpath, avoids ever loading the
-     * conflicting derived copy.
-     */
-    private fun runProbe(outDir: Path, derivedJar: Path, objectFqn: String): Any? = ScalaOracle.invokeObjectMethod(
-        listOf(outDir, derivedJar) + siblings + listOf(fixtureJar),
-        objectFqn,
-        "run",
-    )
-
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the real jar derives and none of the JSON smoke call sites is skipped or refused`(
@@ -170,7 +152,12 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
         println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
         assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
 
-        val value = runProbe(outDir, d.jar, "kettle.consumer.serializationjson.DefaultProbe")
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.serializationjson.DefaultProbe",
+            "run",
+        )
         println("KOTLINX-SERIALIZATION-JSON-E2E-1: $value")
         val parts = (value as String).split("|")
         assertEquals("[1,2,3]", parts[0], "the default-configured Json + ListSerializer round trip")
@@ -293,7 +280,12 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
         println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
         assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
 
-        val value = runProbe(outDir, d.jar, "kettle.consumer.serializationjson.PolymorphicProbe")
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.serializationjson.PolymorphicProbe",
+            "run",
+        )
         println("KOTLINX-SERIALIZATION-JSON-E2E-2: $value")
         val parts = (value as String).split("|")
         assertEquals("""{"kind":"circle","radius":2.5}""", parts[0], "sealed dispatch encode (Circle)")
