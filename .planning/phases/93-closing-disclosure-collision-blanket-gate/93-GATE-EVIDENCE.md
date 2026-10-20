@@ -69,9 +69,9 @@ COLLISION-CHECK: ZERO COLLISION
 
 ## Blanket gate
 
-**Command:** `./gradlew build --continue --console=plain` (no `-PscalaTestVersion` flag -- single-leg,
-`kettleScalaLtsVersion` == `kettleScalaLatestVersion` == `3.9.0` confirmed via `grep -n "kettleScala"
-gradle.properties` immediately before launch). Run exactly once, from HEAD `adfe1067`, in the background
+**Command:** `./gradlew build --continue --console=plain` (no Scala-version-override property passed --
+single-leg, `kettleScalaLtsVersion` == `kettleScalaLatestVersion` == `3.9.0` confirmed via `grep -n
+"kettleScala" gradle.properties` immediately before launch). Run exactly once, from HEAD `adfe1067`, in the background
 with `run_in_background: true`, logged to the scratchpad, decided only from `grep -n '^BUILD'` on the log --
 this is the ONE reserved full blanket gate for the entire v2.6 milestone; no prior Phase 89-92 plan ran it
 (each only ran the narrower `:kettle-testkit:test`).
@@ -139,3 +139,77 @@ All 4 failing units reproduced the identical failure text recorded above. `git w
 --force <scratchpad>/p93-base` afterward; `git worktree list` showed only the main tree.
 
 BLANKET-GATE: 3 CORRECTED CLUSTERS, ZERO REGRESSION
+
+## Zero engine fix
+
+**Range:** `BASE89=b95c29455c8a45963051cb05e0391f037fa3f4c7` (the parent of Phase 89's own first commit) through
+current HEAD -- the WHOLE milestone range, not this plan's own phase-tagged commit range and not any single
+sweep wave's own narrower range, since both of those structurally cannot see commits that landed before Phase
+90 started. No `--grep='(9N-0'` phase-tag filter used anywhere in this check.
+
+```
+$ git diff --stat $BASE89..HEAD -- '*/src/main/*'
+ .../dev/kettle/mapper/KotlinToScala3Mapper.kt      |  10 +-
+ .../dev/kettle/metadata/InheritedPropertyNames.kt  | 141 +++++++++++++++++++++
+ .../dev/kettle/metadata/MetadataClassExtractor.kt  |  12 ++
+ .../kettle/emitter/classfile/ClassFileEditor.kt    |   6 +-
+ .../classfile/DirectBoxBridgeRuntimeBacking.kt     |  25 +++-
+ .../kettle/emitter/classfile/RuntimeBackingPass.kt |  18 +--
+ .../kettle/emitter/classfile/RuntimeBackingSpec.kt |  23 ++--
+ .../dev/kettle/emitter/pickle/Scala3TreePickler.kt |  18 +--
+ 8 files changed, 210 insertions(+), 43 deletions(-)
+```
+
+This diff stat is **NOT empty** -- 8 production files across 3 commits. This is correct and expected, not a
+problem: `93-RESEARCH.md`'s own independently-reproduced finding already established these 3 commits fix two
+pre-existing, pre-Phase-89 bugs (two of the OLD 5-cluster baseline `kettle-gradle-build-hygiene`'s SKILL.md
+still documents), not any Phase-90-92 sweep disclosure. A naive "is the diff empty" check would have wrongly
+reported this as a violation of success criterion #4; the correct check (performed below) traces each commit
+by hand.
+
+**Commits enumerated** (`git log --format='%h %ad %s' --date=format:'%Y-%m-%d %H:%M' $BASE89..HEAD -- '*/src/main/*'`):
+
+```
+0a8a5aff 2026-10-19 16:38 fix(mapper,emitter): bridge a fresh abstract class property instead of aliasing it
+864fe43c 2026-10-19 16:38 feat(metadata-frontend): tell inherited abstract properties from fresh ones on jar input
+6aa5b064 2026-10-18 19:11 fix(emitter): add object facades to sealed interfaces' PermittedSubclasses
+```
+
+Exactly 3 commits, zero others -- confirmed unchanged from `93-RESEARCH.md`'s own count even though 93-01 has
+since landed its own 3 commits on top of HEAD (`f7cd375e`, `d8767022`, `006ff7f2`): all 3 of 93-01's commits
+touch only `docs/FEATURE_PARITY.md`-adjacent `.planning/` artifacts and
+`kettle-testkit/src/test/kotlin/...AllLibrariesCollisionTest.kt` (a `*/src/test/*` path, not `*/src/main/*`),
+so they contribute zero rows to this diff by construction.
+
+**Per-commit attribution:**
+
+| Commit | Fixes | Pre-existing cluster closed | Timestamp vs. earliest Phase 90 finding (`c57464bc`, 2026-10-19 17:20) | `docs/FEATURE_PARITY.md` symptom-term match |
+|---|---|---|---|---|
+| `6aa5b064` | `kettle-tasty-emitter`'s `ClassFileEditor.kt`/`RuntimeBackingPass.kt` -- a Kotlin `object` implementing a sealed interface (`data object Dot : Shape2`) now patches `PermittedSubclasses` on every real supertype the facade declares, not just its superclass | `DataObjectFixtureTest > a data object case of a sealed interface participates in an exhaustive match` (OLD baseline cluster, `IncompatibleClassChangeError` on `Dot$`/`Shape2`) | Predates by ~22 hours (2026-10-18 19:11 vs. 2026-10-19 17:20) | `grep -cF "PermittedSubclasses" docs/FEATURE_PARITY.md` == 0 |
+| `864fe43c` | `kettle-metadata-frontend`'s new `InheritedPropertyNames.kt` + `MetadataClassExtractor.kt` -- tells an inherited-but-still-abstract property apart from a fresh one on jar input, since `@Metadata` carries no override flag | Paired with `0a8a5aff` below, together close `RequestBodyFixtureTest` (OLD baseline cluster) | Predates by ~42 min (2026-10-19 16:38 vs. 17:20) | `grep -cF "InheritedPropertyNames" docs/FEATURE_PARITY.md` == 0 |
+| `0a8a5aff` | `kettle-mapper`'s `KotlinToScala3Mapper.kt` + `kettle-tasty-emitter`'s `DirectBoxBridgeRuntimeBacking.kt`/`RuntimeBackingSpec.kt`/`Scala3TreePickler.kt` -- bridges a fresh abstract class property (e.g. `AbstractBody.kindLike`) instead of aliasing it, closing the `@targetName` mismatch `dotc` rejected | `RequestBodyFixtureTest > a Scala subclass implements only the genuinely abstract members` (OLD baseline cluster, missing `@targetName` on `kindLike`) | Predates by ~42 min (2026-10-19 16:38 vs. 17:20) | `grep -cF "kindLike" docs/FEATURE_PARITY.md` == 0, `grep -cF "@targetName" docs/FEATURE_PARITY.md` == 0 |
+
+All 3 commits land chronologically before `c57464bc` (2026-10-19 17:20), the earliest measured Phase 90
+sweep verdict (exposed-core's) -- a fix cannot disclose-and-then-secretly-fix a finding that did not exist
+yet. All 3 commits' own distinctive mechanism terms (`PermittedSubclasses`, `InheritedPropertyNames`,
+`kindLike`, `@targetName`) return zero matches anywhere in `docs/FEATURE_PARITY.md`'s Known-gaps section --
+none of the 10 libraries' own disclosed Known-gap text names these mechanisms. Together with the Blanket
+Gate section's own confirmation that `DataObjectFixtureTest`/`RequestBodyFixtureTest` both now pass clean
+(4/4, 6/6), this closes the loop: these 3 commits are exactly, and only, the fix for 2 of the OLD 5-cluster
+baseline, landed before the v2.6 sweep's own first finding, confirmed by both chronology and content.
+
+**Why this wide, unfiltered range is what previous per-phase checks structurally could not do:** Phase 90's
+own "Zero engine fix" check ran `git log 0a8a5aff..HEAD --grep='(90-0'` -- a range starting AFTER all 3 of
+these commits (excluding them from its own view by construction), filtered additionally by a phase-tag grep
+none of the 3 commits' messages match anyway. Phase 91 and 92's own equivalent checks used base commits
+(`cc61b4c2`, `661b646a`) chronologically after all 3 fix commits, so they could never have seen them either.
+This phase's `$BASE89..HEAD` range (Phase 89's own base, predating every sweep wave) with zero phase-tag
+filter is the first and only check in this milestone wide enough to surface them -- exactly the corrected
+finding `93-RESEARCH.md` established and this plan independently re-confirmed at HEAD `a6092fb9`.
+
+ZERO-ENGINE-FIX: CONFIRMED (3 pre-existing-bug fix commits, zero sweep-disclosure fix)
+
+PHASE93-GATE: PASS (blanket gate: exactly the 3 corrected pre-existing clusters, zero regression,
+`DataObjectFixtureTest`/`RequestBodyFixtureTest` re-confirmed clean; zero-engine-fix: exactly 3 pre-existing-
+bug fix commits across the whole, unfiltered milestone range, zero sweep-disclosure fix, zero symptom-term
+match against `docs/FEATURE_PARITY.md`)
