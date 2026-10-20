@@ -497,3 +497,23 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   file only, by selecting the real stdlib jar already resolved onto that test's own probe classpath and
   ordering it first; `ConsumerJarOracle.kt` itself is unmodified. Measured, not yet fixed.
   (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KoinCoreRealLibraryConsumerProofTest.kt`)
+- **`kotlinx-coroutines-core` and `kotlinx-datetime` were both re-measured at their current releases
+  (1.11.0 and 0.8.0) with zero new Kettle derivation gap found.** `kotlinx-coroutines-core`'s own existing
+  5-file, real-value-asserted Scala suite re-ran identically after the version-catalog pin moved from 1.8.0
+  to 1.11.0: same 15/15 tests passing, zero newly-skipped or newly-failing call site. One finding surfaced
+  while re-measuring `kotlinx-datetime`'s drifted `Instant`/`Clock` surface, but it is a Scala 3/dotty
+  codegen limitation on a real, underived `kotlin-stdlib` classfile, not a Kettle derivation gap, exactly
+  the same framing already used above for Arrow's cross-file `flatMap` package-merge limitation:
+  `kotlin.time.Instant`'s mangled, inline-value-class-parameter members (backtick-quoted
+  `` `plus-LRDsOJo` ``/`` `minus-LRDsOJo` ``, each taking/returning a `kotlin.time.Duration`) compile clean
+  under `-Werror` via backtick-quoted selection but throw `NoSuchMethodError` at real JVM link time,
+  because `scalac`'s own bytecode backend re-encodes the backtick-quoted hyphen to `$minus` at
+  code-generation time, producing a call to a JVM method name (`plus$minusLRDsOJo`) that does not exist on
+  the real classfile — a different name than the one its typer just matched. Neither `kotlin.time.Instant`
+  nor `kotlin.time.Duration` is ever derived by Kettle (both are real, underived `kotlin-stdlib` classes on
+  the classpath as-is); this is a "can a real Scala 3 consumer call this real stdlib classfile's own
+  operator-named member" question with no Kettle-specific derivation mechanism involved. The idiomatic,
+  working alternative — constructing via `Instant.Companion`/`Clock.System.INSTANCE.now()` rather than
+  calling the mangled arithmetic members directly — is unaffected and confirmed working end to end. Measured,
+  not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt`)
