@@ -6,7 +6,49 @@ milestone_name: v2.6 Community Build -- started 2026-10-18 immediately after v2.
   popularity signal, 10+ libraries) and measure whether Kettle can derive TASTY for them and have a real
   Scala 3 consumer compile+smoke-test against them. Gaps found are disclosed as Known gaps, fixed in a
   follow-up milestone, not inline -- mirroring v2.4's Arrow sweep -> v2.5 fix-milestone pattern.
-status: "PHASE 92 COMPLETE 2026-10-20 -- Sweep Wave 3 (Coroutines & Datetime Re-confirmation), plan 3 of
+status: "PHASE 93 COMPLETE 2026-10-20 -- Closing (Disclosure, Full Collision Check & Blanket Gate), plan 2 of
+  2 (closing plan). This is the final phase of the v2.6 Community Build milestone (Phases 89-93, all
+  now complete). Task 1 ran the one blanket gate reserved for this whole milestone
+  (`./gradlew build --continue --console=plain`, no prior Phase 89-92 plan ran it): BUILD FAILED in
+  51m 36s, 2563 JUnit-reported tests across 11 modules, 3 failures / 0 errors / 4 skips, plus one
+  module compile failure (`:kettle-runtime:compileTestScala`). Every failing unit was reproduced
+  fresh, byte-for-byte, on a disposable worktree at `b95c29455c8a45963051cb05e0391f037fa3f4c7` (the
+  parent of Phase 89's own first commit): exactly the 3 corrected pre-existing clusters this phase's
+  own research re-derived (`kettle-runtime:compileTestScala` Continuation SPI mismatch;
+  `KettleKmpGroundTruthDualTargetTest > record linuxX64 measurements` null-value crash;
+  `MillPluginArrowValidationTest`/`SbtPluginArrowValidationTest` kotlin-stdlib sha256 mismatch), zero
+  additional failure, zero regression. `DataObjectFixtureTest` (4/4) and `RequestBodyFixtureTest`
+  (6/6) both re-confirmed clean -- the two OLD 5-cluster-baseline failures this milestone's own
+  mid-milestone fix commits closed did not reappear. Recorded in `93-GATE-EVIDENCE.md`'s new
+  `## Blanket gate` section (commit `a6092fb9`). Task 2 ran the corrected, two-step zero-engine-fix
+  verification across the WHOLE milestone range (`b95c2945..HEAD`, no phase-tag filter, unlike Phase
+  90/91/92's own narrower per-wave checks which structurally could not see these commits): the
+  `*/src/main/*` diff is NOT empty (8 files, 3 commits, 210 insertions / 43 deletions), but every one
+  traces by hand to exactly 2 pre-existing, pre-Phase-89 bug fixes -- `6aa5b064` (sealed-interface
+  `PermittedSubclasses` patching, closes the `DataObjectFixtureTest` cluster) and `864fe43c` +
+  `0a8a5aff` (abstract-class-property bridging instead of aliasing, closes the `RequestBodyFixtureTest`
+  cluster) -- both landing before Phase 90's own earliest sweep finding (`c57464bc`) and matching zero
+  symptom-term in `docs/FEATURE_PARITY.md`'s Known-gaps section. Zero Phase-90-92 sweep-disclosure fix
+  found anywhere in the milestone's diff. `PHASE93-GATE: PASS`. Recorded in `93-GATE-EVIDENCE.md`'s new
+  `## Zero engine fix` section (commit `5b3c5786`). Task 3 ticked `COMMUNITY-13` Complete (CONFIRMED)
+  in REQUIREMENTS.md with its full measured outcome; hand-edited ROADMAP.md (Phase 93 checkbox, both
+  plan checkboxes, Progress row 2/2 Complete 2026-10-20, the v2.6 milestone-overview bullet's
+  `(in progress)` replaced with `(phases 89-93 complete, pending independent verification and
+  milestone archival)` -- explicitly NOT marked SHIPPED, no milestone archive file added, per this
+  plan's own explicit scope boundary); finalized `93-VALIDATION.md` (status: complete,
+  nyquist_compliant: true, wave_0_complete: true, all Per-Task rows green, Scope Decision section
+  added, Sign-Off checked, approved 2026-10-20). Phase 93 is now CLOSED: 2/2 plans, COMMUNITY-13
+  Complete (CONFIRMED). This closes v2.6 Community Build's entire phase work (89-93, 18/18 plans,
+  13/13 requirements all Complete). Milestone archival (ROADMAP/REQUIREMENTS/PROJECT/MILESTONES/
+  STATE, git tag) and the post-milestone audit are explicitly NOT done by this plan -- they are the
+  coordinator's own steps, after an independent verifier re-run. NEXT STEP: independent gsd-verifier
+  re-run of Phase 93's own claims (93-01 and 93-02 both), then the user's own v2.6
+  milestone-completion workflow (archival into the shipped-milestone shape every prior milestone v1.0
+  through v2.5 already shows, a git tag, then the Post-milestone audit three-pass sweep this
+  project's own kettle-gsd-phase-workflow skill requires for a minor-but-substantial milestone like
+  this one) -- this is the final phase of v2.6, there is no Phase 94 in this milestone.
+
+  Previously: \"PHASE 92 COMPLETE 2026-10-20 -- Sweep Wave 3 (Coroutines & Datetime Re-confirmation), plan 3 of
   3 (closing plan). Aggregates the two prior plans' real, measured verdicts -- the first sweep wave this
   milestone to land zero PARTIAL/BLOCKED: kotlinx-coroutines-core FULL PASS (92-01 reconciled the
   kettle-coroutines-runtime version-catalog pin from 1.8.0 to 1.11.0, matching kettle-testkit's own
@@ -1825,7 +1867,7 @@ status: "PHASE 92 COMPLETE 2026-10-20 -- Sweep Wave 3 (Coroutines & Datetime Re-
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\""
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
 stopped_at: v2.6 Community Build ROADMAP CREATED -- 5 phases (89-93) locked, 13/13 requirements mapped, zero orphans. Rule-1/Rule-3 scope override written into ROADMAP.md. NEXT STEP: /gsd:plan-phase 89.
 last_updated: "2026-10-18T00:00:00.000Z"  # v2.6 ROADMAP created
 last_activity: 2026-10-18 — v2.6 Community Build ROADMAP CREATED by gsd-roadmapper, immediately after the domain-research pass (.planning/research/SUMMARY.md) and REQUIREMENTS.md's 13-requirement v1 scope. 5 phases locked: 89 (Foundation, Candidate Lock & Harness -- COMMUNITY-01/02), 90 (Sweep Wave 1 -- kotlinx-serialization-json/jackson-module-kotlin/moshi-kotlin/exposed-core, COMMUNITY-03..06), 91 (Sweep Wave 2 -- kotlinx-collections-immutable/kotlin-logging/kotlinx-html/koin-core, COMMUNITY-07..10), 92 (Sweep Wave 3 -- kotlinx-coroutines-core/kotlinx-datetime re-confirmation, COMMUNITY-11/12), 93 (Closing -- disclosure + full cross-library collision check + one reserved blanket gate, COMMUNITY-13). Grouping rationale and an explicit Rule-1/Rule-3 executor-auto-fix scope override (disclose real engine gaps found while sweeping, don't fix inline) written directly into ROADMAP.md's v2.6 overview and into each sweep-wave phase's own scope note. REQUIREMENTS.md traceability table updated: 13/13 mapped, zero orphans. NEXT STEP: /gsd:plan-phase 89.

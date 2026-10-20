@@ -73,7 +73,8 @@ structured concurrency) explicitly deferred to v2.
 - ✅ **v2.5 Fidelity Gap Closure** — Phases 83-88 (SHIPPED 2026-10-18) — see
   [`.planning/milestones/v2.5-ROADMAP.md`](milestones/v2.5-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
-- 🚧 **v2.6 Community Build** — Phases 89-93 (in progress)
+- 🚧 **v2.6 Community Build** — Phases 89-93 (phases 89-93 complete, pending independent verification and
+  milestone archival)
 
 ## Phases
 
@@ -422,7 +423,7 @@ recurring fixed cost (the full blanket gate).
   smoke-test (or are honestly disclosed), with `koin-core`'s expected Partial precisely named.
 - [x] **Phase 92: Sweep Wave 3 — Coroutines & Datetime Re-confirmation** - `kotlinx-coroutines-core` and
   `kotlinx-datetime` are re-measured under the harsher v2.6 bar against their current releases.
-- [ ] **Phase 93: Closing — Disclosure, Full Collision Check & Blanket Gate** - Every per-library finding is
+- [x] **Phase 93: Closing — Disclosure, Full Collision Check & Blanket Gate** - Every per-library finding is
   disclosed in `docs/FEATURE_PARITY.md`, a full 10-library cross-collision check runs, and the one reserved
   full blanket gate confirms zero regression.
 
@@ -572,8 +573,8 @@ gate reserved for this milestone confirms zero regression.
 **Plans**: 2 plans
 
 Plans:
-- [ ] 93-01-PLAN.md — disclosure re-confirmation (FEATURE_PARITY.md completeness cross-check against Phases 90-92's own evidence) + AllLibrariesCollisionTest.kt (all 9 non-aborting derivable libraries on one shared classpath)
-- [ ] 93-02-PLAN.md — full blanket gate (./gradlew build --continue), corrected two-step zero-engine-fix verification across the whole milestone range, tick COMMUNITY-13, close the phase
+- [x] 93-01-PLAN.md — disclosure re-confirmation (FEATURE_PARITY.md completeness cross-check against Phases 90-92's own evidence) + AllLibrariesCollisionTest.kt (all 9 non-aborting derivable libraries on one shared classpath)
+- [x] 93-02-PLAN.md — full blanket gate (./gradlew build --continue), corrected two-step zero-engine-fix verification across the whole milestone range, tick COMMUNITY-13, close the phase
 
 ## Progress
 
@@ -583,4 +584,4 @@ Plans:
 | 90. Sweep Wave 1 — JSON & Reflective-Construction Diversity | 6/6 | Complete | 2026-10-19 |
 | 91. Sweep Wave 2 — Collections, Logging, HTML DSL & Reified-Generics Boundary | 5/5 | Complete | 2026-10-20 |
 | 92. Sweep Wave 3 — Coroutines & Datetime Re-confirmation | 3/3 | Complete | 2026-10-20 |
-| 93. Closing — Disclosure, Full Collision Check & Blanket Gate | 0/2 | Not started | - |
+| 93. Closing — Disclosure, Full Collision Check & Blanket Gate | 2/2 | Complete | 2026-10-20 |

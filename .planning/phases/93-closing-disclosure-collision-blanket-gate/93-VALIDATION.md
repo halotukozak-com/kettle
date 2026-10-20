@@ -1,9 +1,9 @@
 ---
 phase: 93
 slug: closing-disclosure-collision-blanket-gate
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-10-20
 ---
 
@@ -59,11 +59,11 @@ whole milestone, matching every prior phase's (89-92) deliberate avoidance of it
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 93-01-01 | 01 | 1 | COMMUNITY-13 | bookkeeping / re-confirmation | `grep -E "^DISCLOSURE-RECONFIRMATION: CLEAN" .../93-GATE-EVIDENCE.md` and a 12-row table count | ✅ | ⬜ pending |
-| 93-01-02 | 01 | 1 | COMMUNITY-13 | integration (9-library real derivation + combined `-Werror` compile + JVM) | `./gradlew :kettle-testkit:test --tests "*AllLibrariesCollisionTest*" --rerun --console=plain` (expects `ALL-LIBRARIES-DERIVED-JARS:`, `ALL-LIBRARIES-DUPLICATE-ENTRIES:`, `ALL-LIBRARIES-SHARED-FACADE-PACKAGES:`, `ALL-LIBRARIES-UNION-SIBLINGS:`, `ALL-LIBRARIES-COMBINED-E2E:` lines) | ✅ | ⬜ pending |
-| 93-02-01 | 02 | 2 | COMMUNITY-13 | full-repo blanket gate + worktree reproduction | `./gradlew build --continue` (fresh, full repo) + a disposable-worktree reproduction at `b95c29455c8a45963051cb05e0391f037fa3f4c7` for every failing test class; `grep -F "## Blanket gate"` + attribution-row count on `93-GATE-EVIDENCE.md` | ✅ | ⬜ pending |
-| 93-02-02 | 02 | 2 | COMMUNITY-13 | zero-engine-fix verification (whole milestone range, no phase-tag filter) | `git diff --stat b95c29455c8a45963051cb05e0391f037fa3f4c7..HEAD -- '*/src/main/*'` + per-commit attribution via `git show`/`git log`; `grep -E "^PHASE93-GATE: "` and `grep -cE "6aa5b064\|864fe43c\|0a8a5aff"` on `93-GATE-EVIDENCE.md` | ✅ | ⬜ pending |
-| 93-02-03 | 02 | 2 | COMMUNITY-13 | bookkeeping / docs | `grep -F "[x] **COMMUNITY-13**"` + traceability row on REQUIREMENTS.md; `grep -F "[x] **Phase 93:"` on ROADMAP.md; `grep -E "^status: complete"` on this file | ✅ | ⬜ pending |
+| 93-01-01 | 01 | 1 | COMMUNITY-13 | bookkeeping / re-confirmation | `grep -E "^DISCLOSURE-RECONFIRMATION: CLEAN" .../93-GATE-EVIDENCE.md` and a 12-row table count | ✅ | ✅ green |
+| 93-01-02 | 01 | 1 | COMMUNITY-13 | integration (9-library real derivation + combined `-Werror` compile + JVM) | `./gradlew :kettle-testkit:test --tests "*AllLibrariesCollisionTest*" --rerun --console=plain` (expects `ALL-LIBRARIES-DERIVED-JARS:`, `ALL-LIBRARIES-DUPLICATE-ENTRIES:`, `ALL-LIBRARIES-SHARED-FACADE-PACKAGES:`, `ALL-LIBRARIES-UNION-SIBLINGS:`, `ALL-LIBRARIES-COMBINED-E2E:` lines) | ✅ | ✅ green |
+| 93-02-01 | 02 | 2 | COMMUNITY-13 | full-repo blanket gate + worktree reproduction | `./gradlew build --continue` (fresh, full repo) + a disposable-worktree reproduction at `b95c29455c8a45963051cb05e0391f037fa3f4c7` for every failing test class; `grep -F "## Blanket gate"` + attribution-row count on `93-GATE-EVIDENCE.md` | ✅ | ✅ green |
+| 93-02-02 | 02 | 2 | COMMUNITY-13 | zero-engine-fix verification (whole milestone range, no phase-tag filter) | `git diff --stat b95c29455c8a45963051cb05e0391f037fa3f4c7..HEAD -- '*/src/main/*'` + per-commit attribution via `git show`/`git log`; `grep -E "^PHASE93-GATE: "` and `grep -cE "6aa5b064\|864fe43c\|0a8a5aff"` on `93-GATE-EVIDENCE.md` | ✅ | ✅ green |
+| 93-02-03 | 02 | 2 | COMMUNITY-13 | bookkeeping / docs | `grep -F "[x] **COMMUNITY-13**"` + traceability row on REQUIREMENTS.md; `grep -F "[x] **Phase 93:"` on ROADMAP.md; `grep -E "^status: complete"` on this file | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -71,9 +71,9 @@ whole milestone, matching every prior phase's (89-92) deliberate avoidance of it
 
 ## Wave 0 Requirements
 
-- [ ] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/AllLibrariesCollisionTest.kt` — ROADMAP
+- [x] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/AllLibrariesCollisionTest.kt` — ROADMAP
   success criterion 2 (the full 10-library, 9-derivable cross-sweep collision check) — COMMUNITY-13
-- [ ] `.planning/phases/93-closing-disclosure-collision-blanket-gate/93-GATE-EVIDENCE.md` — all four sections
+- [x] `.planning/phases/93-closing-disclosure-collision-blanket-gate/93-GATE-EVIDENCE.md` — all four sections
   (disclosure re-confirmation, collision check, blanket gate, zero engine fix) and the `PHASE93-GATE:` verdict
   — COMMUNITY-13
 
@@ -111,21 +111,26 @@ Scope Decisions locked by `93-RESEARCH.md` and this plan, to be confirmed as app
 
 **To be confirmed as applied** (93-02 Task 3 finalization, after execution):
 
-- [ ] `moshi-kotlin`'s exclusion confirmed as applied (zero `kettle.moshiKotlinJvm.files` reference in the new
-  test file).
-- [ ] No milestone-archival file (`PROJECT.md`, `MILESTONES.md`, a git tag) was touched by either plan.
-- [ ] The `docs/FEATURE_PARITY.md` polish item was flagged in SUMMARY, not fixed.
-- [ ] The zero-engine-fix verification used the whole-range, non-phase-tag-filtered diff, and found exactly
-  the 3 named commits.
+- [x] `moshi-kotlin`'s exclusion confirmed as applied (zero `kettle.moshiKotlinJvm.files` reference in the new
+  test file -- confirmed by 93-01-SUMMARY.md's own grep check).
+- [x] No milestone-archival file (`PROJECT.md`, `MILESTONES.md`, a git tag) was touched by either plan --
+  `git diff --stat HEAD~5 HEAD -- .planning/PROJECT.md .planning/MILESTONES.md` is empty across every
+  93-01/93-02 commit, and zero `git tag` command was run.
+- [x] The `docs/FEATURE_PARITY.md` polish item was flagged in 93-02-SUMMARY.md as a candidate line item for
+  the post-milestone audit, not fixed here -- `docs/FEATURE_PARITY.md` was never touched by either plan
+  (`git diff --stat HEAD~5 HEAD -- docs/FEATURE_PARITY.md` is empty).
+- [x] The zero-engine-fix verification used the whole-range, non-phase-tag-filtered diff
+  (`b95c29455c8a45963051cb05e0391f037fa3f4c7..HEAD`), and found exactly the 3 named commits
+  (`6aa5b064`, `864fe43c`, `0a8a5aff`), zero others.
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references (the collision test, the gate-evidence file)
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 2 hours (bounded by the full blanket gate -- the slowest single command this
-  milestone runs, by deliberate, documented design)
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references (the collision test, the gate-evidence file)
+- [x] No watch-mode flags
+- [x] Feedback latency < 2 hours (bounded by the full blanket gate -- the slowest single command this
+  milestone runs, by deliberate, documented design; measured at 51m 36s, within budget)
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending -- finalize after 93-02 execution completes (status: draft until then).
+**Approval:** approved 2026-10-20.
