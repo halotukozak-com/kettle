@@ -1,12 +1,33 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.6
-milestone_name: v2.6 Community Build -- started 2026-10-18 immediately after v2.5's archival, per the
-  user's own 2026-10-17 confirmation. Download popular real-world Kotlin libraries (Maven Central
-  popularity signal, 10+ libraries) and measure whether Kettle can derive TASTY for them and have a real
-  Scala 3 consumer compile+smoke-test against them. Gaps found are disclosed as Known gaps, fixed in a
-  follow-up milestone, not inline -- mirroring v2.4's Arrow sweep -> v2.5 fix-milestone pattern.
-status: "PHASE 93 COMPLETE 2026-10-20 -- Closing (Disclosure, Full Collision Check & Blanket Gate), plan 2 of
+milestone_name: v2.6 Community Build -- SHIPPED 2026-10-20. 13/13 requirements across 5/5 phases (89-93):
+  swept 10 real, published Kotlin/JVM libraries (8 genuinely new, 2 deliberate re-confirmations) through
+  derive -> real scalac compile -> real JVM execution, landing 2 FULL PASS / 7 honest PARTIAL / 1 BLOCKED,
+  none rounded up, and precisely disclosed 12 real engine gaps in docs/FEATURE_PARITY.md -- see
+  .planning/milestones/v2.6-REQUIREMENTS.md. Archived to .planning/milestones/v2.6-*. Next milestone
+  (a dedicated fix milestone scoped from the disclosed gap pool) not yet started.
+status: "MILESTONE v2.6 COMPLETE AND ARCHIVED 2026-10-20 -- Community Build. Milestone audit
+  (.planning/milestones/v2.6-MILESTONE-AUDIT.md) returned status passed: 13/13 requirements satisfied across
+  the 3-source cross-reference, 5/5 phases independently goal-backward verified, zero critical cross-phase
+  gaps, Nyquist-compliant. A milestone-wide, 2-source-independent zero-engine-fix check across the whole
+  `b95c2945..HEAD` range (81 commits) confirmed the binding Rule-1/Rule-3 scope override held with zero
+  exceptions -- exactly 3 pre-existing-bug-fix commits, zero sweep-disclosure fixes. Milestone archived
+  entirely by hand (never gsd-tools milestone complete, per this project's standing tooling-hazard rule):
+  .planning/milestones/v2.6-ROADMAP.md and .planning/milestones/v2.6-REQUIREMENTS.md created with full
+  phase/requirement detail; .planning/v2.6-MILESTONE-AUDIT.md moved to
+  .planning/milestones/v2.6-MILESTONE-AUDIT.md; ROADMAP.md's v2.6 section collapsed to a one-line summary +
+  <details> (matching v1.0-v2.5's own precedent); REQUIREMENTS.md deleted (fresh one awaits the next
+  milestone's scoping); PROJECT.md given its full evolution review (accomplishment sentences in both
+  \"What This Is\" and \"Core Value\", Current Milestone replaced with Current State, 13 new Validated
+  requirement lines, a new Active bullet list naming all 12 disclosed gaps, 6 new Key Decisions rows,
+  Context section's milestone-stats + audit entries); RETROSPECTIVE.md got a new v2.6 section plus new
+  Process Evolution / Cumulative Quality rows. NEXT STEP: offer /gsd:new-milestone for a dedicated fix
+  milestone scoped from the project_kettle_v2_6_community_build_gap_candidates memory and
+  docs/FEATURE_PARITY.md's 12 disclosed gaps, per the standing full-autonomy instruction -- its own internal
+  scoping/questioning phase still runs as normal.
+
+  Previously: \"PHASE 93 COMPLETE 2026-10-20 -- Closing (Disclosure, Full Collision Check & Blanket Gate), plan 2 of
   2 (closing plan). This is the final phase of the v2.6 Community Build milestone (Phases 89-93, all
   now complete). Task 1 ran the one blanket gate reserved for this whole milestone
   (`./gradlew build --continue --console=plain`, no prior Phase 89-92 plan ran it): BUILD FAILED in
@@ -1867,10 +1888,10 @@ status: "PHASE 93 COMPLETE 2026-10-20 -- Closing (Disclosure, Full Collision Che
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
-stopped_at: v2.6 Community Build ROADMAP CREATED -- 5 phases (89-93) locked, 13/13 requirements mapped, zero orphans. Rule-1/Rule-3 scope override written into ROADMAP.md. NEXT STEP: /gsd:plan-phase 89.
-last_updated: "2026-10-18T00:00:00.000Z"  # v2.6 ROADMAP created
-last_activity: 2026-10-18 — v2.6 Community Build ROADMAP CREATED by gsd-roadmapper, immediately after the domain-research pass (.planning/research/SUMMARY.md) and REQUIREMENTS.md's 13-requirement v1 scope. 5 phases locked: 89 (Foundation, Candidate Lock & Harness -- COMMUNITY-01/02), 90 (Sweep Wave 1 -- kotlinx-serialization-json/jackson-module-kotlin/moshi-kotlin/exposed-core, COMMUNITY-03..06), 91 (Sweep Wave 2 -- kotlinx-collections-immutable/kotlin-logging/kotlinx-html/koin-core, COMMUNITY-07..10), 92 (Sweep Wave 3 -- kotlinx-coroutines-core/kotlinx-datetime re-confirmation, COMMUNITY-11/12), 93 (Closing -- disclosure + full cross-library collision check + one reserved blanket gate, COMMUNITY-13). Grouping rationale and an explicit Rule-1/Rule-3 executor-auto-fix scope override (disclose real engine gaps found while sweeping, don't fix inline) written directly into ROADMAP.md's v2.6 overview and into each sweep-wave phase's own scope note. REQUIREMENTS.md traceability table updated: 13/13 mapped, zero orphans. NEXT STEP: /gsd:plan-phase 89.
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
+stopped_at: v2.6 Community Build milestone COMPLETE and ARCHIVED -- all 5/5 phases (89-93) closed, 13/13 requirements satisfied, milestone audit passed, archived to .planning/milestones/v2.6-*. NEXT STEP: offer /gsd:new-milestone for a dedicated fix milestone scoped from the disclosed gap pool.
+last_updated: "2026-10-20T00:00:00.000Z"  # v2.6 milestone complete + archived
+last_activity: 2026-10-20 — v2.6 Community Build milestone CLOSED and ARCHIVED. All 5 phases (89-93, 18 plans) complete, 13/13 requirements (COMMUNITY-01..13) satisfied. Milestone audit (.planning/v2.6-MILESTONE-AUDIT.md, written before archival) returned status passed: 13/13 requirements across the 3-source cross-reference, 5/5 phases independently goal-backward verified, zero critical cross-phase gaps, Nyquist-compliant. A milestone-wide, 2-source-independent zero-engine-fix check across the whole b95c2945..HEAD range (81 commits) confirmed the binding Rule-1/Rule-3 scope override held with zero exceptions. Archived entirely by hand (gsd-tools milestone complete never invoked, per this project's standing tooling-hazard rule): .planning/milestones/v2.6-ROADMAP.md and v2.6-REQUIREMENTS.md written with full phase/requirement detail; v2.6-MILESTONE-AUDIT.md moved into milestones/; ROADMAP.md's v2.6 section collapsed to a one-line summary + <details>; REQUIREMENTS.md deleted (fresh for the next milestone); PROJECT.md given its full evolution review; RETROSPECTIVE.md got a new v2.6 section plus new Process Evolution/Cumulative Quality rows. NEXT STEP: offer /gsd:new-milestone for a dedicated fix milestone scoped from the project_kettle_v2_6_community_build_gap_candidates memory and docs/FEATURE_PARITY.md's 12 disclosed gaps, per the standing full-autonomy instruction -- its own internal scoping/questioning phase still runs as normal.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
@@ -1980,28 +2001,61 @@ progress:
   # v2.6 COMMUNITY BUILD STARTED 2026-10-18 -- reset to the new milestone's own scope, per this field's
   # own established per-milestone-reset convention. total_phases/total_plans/completed_phases/
   # completed_plans all reset to 0 (no roadmap yet -- awaits research + requirements + roadmap creation).
-  total_phases: 0
-  completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  # Phases 89-93 CLOSED 2026-10-18 through 2026-10-20: Phase 89 (2/2 plans, COMMUNITY-01/02), Phase 90
+  # (6/6 plans, COMMUNITY-03/04/05/06), Phase 91 (5/5 plans, COMMUNITY-07/08/09/10), Phase 92 (3/3 plans,
+  # COMMUNITY-11/12), Phase 93 (2/2 plans, COMMUNITY-13). total_plans 0 -> 18 (2+6+5+3+2). completed_phases
+  # 0 -> 5, completed_plans 0 -> 18 (all 18 plans across all 5 phases complete). percent recomputed
+  # (5/5 = 100%).
+  # v2.6 MILESTONE COMPLETE AND ARCHIVED 2026-10-20 -- 5/5 phases, 18/18 plans, 13/13 requirements
+  # satisfied, milestone audit passed, archived to .planning/milestones/v2.6-*. This progress block now
+  # awaits reset to the next milestone's own scope once /gsd:new-milestone runs for the fix-milestone
+  # effort, per this field's own established per-milestone-reset convention.
+  total_phases: 5
+  completed_phases: 5
+  total_plans: 18
+  completed_plans: 18
+  percent: 100
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-10-13, full evolution review after v2.4 shipped — "Current
-  Milestone" replaced with "Current State", 3 new Validated requirements, 5 new Active tech-debt items
-  plus the confirmed v2.5 candidate scope, 4 new Key Decisions rows)
+See: .planning/PROJECT.md (updated 2026-10-20, full evolution review after v2.6 shipped — "Current
+  Milestone" replaced with "Current State", 13 new Validated requirements, a new Active bullet list naming
+  all 12 disclosed engine gaps, 6 new Key Decisions rows, accomplishment sentences added to both "What This
+  Is" and "Core Value")
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** v2.5 Fidelity Gap Closure — Phase 83 (Value-Class Position Reach) CLOSED 2026-10-16, all
-  3 plans complete, VALCLASS-09 and VALCLASS-11 both Complete, independently verified (gsd-verifier,
-  status passed, 4/4 SC1-SC4). The user asked to stop at the end of this phase rather than auto-advancing;
-  Phase 84 (Value-Class Member/Property/Ctor-Param Reach, VALCLASS-13) has not yet had its own
-  discuss-phase/research/plan steps run.
+**Current focus:** No milestone in progress. v2.6 Community Build shipped 2026-10-20 (see below); the
+  user's standing intent is a dedicated fix milestone scoped from the 12 disclosed engine gaps
+  (`docs/FEATURE_PARITY.md`, tracked in the `project_kettle_v2_6_community_build_gap_candidates` memory),
+  not yet started.
+
+**v2.6 (Community Build) shipped 2026-10-20** — all 5 phases CLOSED (89-93), 18/18 plans, 13/13
+  requirements satisfied (2 FULL PASS, 7 honest PARTIAL, 1 BLOCKED, none rounded up). Swept 10 real,
+  published Kotlin/JVM libraries (8 genuinely new: `kotlinx-serialization-json`, `jackson-module-kotlin`,
+  `moshi-kotlin`, `exposed-core`, `kotlinx-collections-immutable`, `kotlin-logging`, `kotlinx-html`,
+  `koin-core`; 2 deliberate re-confirmations: `kotlinx-coroutines-core`, `kotlinx-datetime`) through
+  derive → real `scalac` compile → real JVM execution, under a binding Rule-1/Rule-3 scope override
+  (disclose real engine gaps found, never fix inline) — precisely disclosed 12 real engine gaps in
+  `docs/FEATURE_PARITY.md`, zero engine `src/main` fixes anywhere in the milestone's diff, confirmed by a
+  milestone-wide, 2-source-independent zero-engine-fix check across all 81 commits. Milestone audit
+  `passed` (13/13 satisfied, zero critical cross-phase gaps, Nyquist-compliant). See
+  `.planning/MILESTONES.md` and `.planning/milestones/v2.6-ROADMAP.md`/`v2.6-REQUIREMENTS.md`/
+  `v2.6-MILESTONE-AUDIT.md` for the full archived record.
+
+**v2.5 (Fidelity Gap Closure) shipped 2026-10-18** — all 6 phases CLOSED (83-88), 18/18 plans, 8/8
+  requirements Validated. Closed deferred fidelity/erasure gaps: value-class position/member/property/
+  ctor-param reach (VALCLASS-09/11/13), bounded vararg element erasure (VARARG-02), `Nothing`→`Void` host
+  erasure (ERASURE-02), arbitrary-subset default-argument omission (DEFARG-06), and Arrow's `Raise` DSL plus
+  `kotlin.Result`-direct-position reach (RAISE-01/VALCLASS-12). Scope corrected from 16/12 to 8/6 before any
+  phase started, via direct code verification. Milestone audit `passed` (8/8 Validated, zero critical
+  cross-phase gaps; a fresh, cache-cleared re-derivation of real Arrow with all six phases' fixes together
+  passed 22/22 `ArrowConsumerProofTest` methods). See `.planning/MILESTONES.md` and
+  `.planning/milestones/v2.5-ROADMAP.md`/`v2.5-REQUIREMENTS.md`/`v2.5-MILESTONE-AUDIT.md` for the full
+  archived record.
 
 **v2.4 (Engine Bug Fixes) shipped 2026-10-13** — all 3 phases CLOSED (80-82), 11/11 plans, 3/3
   requirements Complete. `org.http4k.lens.Path.of(...)`'s `NoSuchMethodError` (PATHOF-01, Phase 80),
