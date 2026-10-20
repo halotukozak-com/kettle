@@ -66,3 +66,76 @@ of the literal string `Toplevel definition`. The combined JVM execution returned
 of all 9 libraries' own already-passing calls.
 
 COLLISION-CHECK: ZERO COLLISION
+
+## Blanket gate
+
+**Command:** `./gradlew build --continue --console=plain` (no `-PscalaTestVersion` flag -- single-leg,
+`kettleScalaLtsVersion` == `kettleScalaLatestVersion` == `3.9.0` confirmed via `grep -n "kettleScala"
+gradle.properties` immediately before launch). Run exactly once, from HEAD `adfe1067`, in the background
+with `run_in_background: true`, logged to the scratchpad, decided only from `grep -n '^BUILD'` on the log --
+this is the ONE reserved full blanket gate for the entire v2.6 milestone; no prior Phase 89-92 plan ran it
+(each only ran the narrower `:kettle-testkit:test`).
+
+**Result:** `BUILD FAILED in 51m 36s`.
+
+**Per-module pass/fail/skip counts** (tallied from each module's own fresh `build/test-results/test/*.xml`,
+not from console output alone, per `kettle-gradle-build-hygiene`'s own "Confirm counts from the JUnit XML"
+rule):
+
+| Module | Tests | Failures | Errors | Skipped |
+|---|---|---|---|---|
+| kettle-gradle-plugin | 84 | 3 | 0 | 3 |
+| kettle-model | 144 | 0 | 0 | 0 |
+| kettle-metadata-frontend | 127 | 0 | 0 | 0 |
+| kettle-consumer | 40 | 0 | 0 | 0 |
+| kettle-compiler-plugin | 640 | 0 | 0 | 0 |
+| kettle-coroutines-runtime | 15 | 0 | 0 | 0 |
+| kettle-testkit | 337 | 0 | 0 | 1 |
+| kettle-runtime | 28 | 0 | 0 | 0 |
+| kettle-mapper | 388 | 0 | 0 | 0 |
+| kettle-tasty-emitter | 731 | 0 | 0 | 0 |
+| kettle-consumer-support | 29 | 0 | 0 | 0 |
+| **Total** | **2563** | **3** | **0** | **4** |
+
+Plus one module-level compile failure outside the JUnit-XML-reported test tree:
+`:kettle-runtime:compileTestScala FAILED` (the test task itself never ran, so it contributes zero rows to
+any JUnit XML -- it is its own, 4th failing unit, attributed below as cluster 1).
+
+The 4 skipped rows: 3 are `KettleKmpGroundTruthDualTargetTest`'s own downstream-of-the-failure linuxX64
+sub-skips (`kettle attaches only to the jvm compilation of a jvm plus linuxX64 module`, `adding a linuxX64
+target does not change the tasty kettle derives for the jvm compilation`, `the linuxX64 compilation still
+compiles and carries no kettle output`), 1 is `kettle-testkit`'s own standing-baseline
+`ContextReuseCanaryTest > wall clock` wall-clock canary spike (named in every prior wave's own gate section
+as the "same standing-baseline" skip) -- neither is a new finding, both pre-exist this phase's own fresh run.
+
+**`DataObjectFixtureTest`/`RequestBodyFixtureTest` re-confirmed clean**: both test classes ran to completion
+with every sub-test `PASSED` (`DataObjectFixtureTest`: 4/4 PASSED including `a data object case of a sealed
+interface participates in an exhaustive match`; `RequestBodyFixtureTest`: 6/6 PASSED including `a Scala
+subclass implements only the genuinely abstract members`) -- the two OLD 5-cluster-baseline failures this
+milestone's own fix commits (`6aa5b064`, `864fe43c` + `0a8a5aff`) closed did NOT reappear.
+
+**Attribution table** (every failing test class in this fresh gate run, each reproduced fresh on a disposable
+worktree at `b95c29455c8a45963051cb05e0391f037fa3f4c7`, `git worktree add --detach
+<scratchpad>/p93-base b95c2945`, same targeted `--tests`/module filter with `--rerun`, error text diffed
+byte-for-byte against both this run's own output and `87-GATE-EVIDENCE.md`'s own recorded text, then
+`git worktree remove --force --force <scratchpad>/p93-base`):
+
+| Test | Module | Reproduces on b95c2945? | Classification |
+|---|---|---|---|
+| `:kettle-runtime:compileTestScala` (compile failure, 3 `scalac` errors: `Continuation.context` missing `@targetName(getContext)`, `resumeWith(Object)` vs `resumeWith(kotlin.Result[Any])` signature mismatch, overriding-signature mismatch) | kettle-runtime | YES -- byte-for-byte identical 3-error text, `BUILD FAILED in 25s` | Corrected cluster 1 (`kettle-runtime:compileTestScala` Continuation SPI mismatch) |
+| `KettleKmpGroundTruthDualTargetTest > record linuxX64 measurements` (`java.lang.IllegalArgumentException: Required value was null.` at `KettleKmpGroundTruthDualTargetTest.kt:287`) | kettle-gradle-plugin | YES -- byte-for-byte identical exception text, `BUILD FAILED in 1m 42s` | Corrected cluster 2 (linuxX64 null-value crash) |
+| `MillPluginArrowValidationTest > real published Arrow consumed through only the KettleModule mixin compiles and executes on a real JVM` (`kotlin-stdlib-2.4.0.jar` sha256 `expected: <2226de463d...>` vs `was: <ccb14ff83f...>`) | kettle-gradle-plugin | YES -- byte-for-byte identical sha256 pair, `BUILD FAILED in 5m 42s` (ran with SbtPluginArrowValidationTest in the same invocation) | Corrected cluster 3 (Mill/Sbt `kotlin-stdlib` jar sha256 mismatch) |
+| `SbtPluginArrowValidationTest > real published Arrow consumed through only the new sbt plugin compiles and executes on a real JVM` (same sha256 pair) | kettle-gradle-plugin | YES -- byte-for-byte identical sha256 pair, same run as above | Corrected cluster 3 (Mill/Sbt `kotlin-stdlib` jar sha256 mismatch) |
+
+Zero rows fall outside the 3 corrected clusters. Zero `REGRESSION` classification fired.
+
+**Reproduction method:** `git worktree add --detach
+<scratchpad>/p93-base b95c29455c8a45963051cb05e0391f037fa3f4c7`, then in sequence (same working tree, to
+avoid concurrent-Gradle-daemon `build/` contention, per `kettle-gradle-build-hygiene`'s "Parallel builds"):
+`./gradlew :kettle-runtime:compileTestScala --rerun --console=plain`; `./gradlew :kettle-gradle-plugin:test
+--tests "*KettleKmpGroundTruthDualTargetTest*" --rerun --console=plain`; `./gradlew :kettle-gradle-plugin:test
+--tests "*MillPluginArrowValidationTest*" --tests "*SbtPluginArrowValidationTest*" --rerun --console=plain`.
+All 4 failing units reproduced the identical failure text recorded above. `git worktree remove --force
+--force <scratchpad>/p93-base` afterward; `git worktree list` showed only the main tree.
+
+BLANKET-GATE: 3 CORRECTED CLUSTERS, ZERO REGRESSION
