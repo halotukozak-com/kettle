@@ -6,7 +6,56 @@ milestone_name: v2.6 Community Build -- started 2026-10-18 immediately after v2.
   popularity signal, 10+ libraries) and measure whether Kettle can derive TASTY for them and have a real
   Scala 3 consumer compile+smoke-test against them. Gaps found are disclosed as Known gaps, fixed in a
   follow-up milestone, not inline -- mirroring v2.4's Arrow sweep -> v2.5 fix-milestone pattern.
-status: "PHASE 90 COMPLETE 2026-10-19 -- Sweep Wave 1 (JSON & Reflective-Construction Diversity), plan 6 of
+status: "PHASE 91 COMPLETE 2026-10-20 -- Sweep Wave 2 (Collections, Logging, HTML DSL & the
+  Reified-Generics Boundary), plan 5 of 5 (closing plan). Aggregates the four prior plans' real, measured
+  verdicts exactly as landed (none rounded up, all four PARTIAL): kotlinx-collections-immutable PARTIAL
+  (4/8 planned assertions pass -- persistentListOf vararg + PersistentList's own immutable add, and
+  mutate{} batch mutation; the other 4 trace to one systemic root cause, a newly-found gap: any member
+  inherited ONLY via an unresolved kotlin.collections.* supertype classifier is invisible to a Scala
+  consumer even though the real bytecode already implements the equivalent java.util.* interface
+  directly); kotlin-logging PARTIAL (6/6 planned assertions pass -- the ROADMAP's own
+  \"reified-inline-function boundary probe\" framing was stale and corrected by direct re-measurement,
+  zero reified declarations exist in this jar's public API as of 8.0.4; the PARTIAL verdict is driven by
+  one unrelated, incidentally-found gap -- assigning a derived Kotlin object's mutable var property from
+  Scala 3 crashes scalac with an internal compiler assertion); kotlinx-html PARTIAL (2/6 planned
+  assertions pass by bypassing the library's own canonical receiver-lambda tag-builder DSL entirely --
+  that DSL, the entire reason this library was swept, is unreachable from Scala for three independent,
+  precisely measured reasons: a cross-package duplicate-toplevel-definition collision, an html-overload
+  loss, and a hyphenated-source-file package-object name with no sanitized backing class); koin-core
+  PARTIAL (the expected, correct outcome -- all seven reified refusals confirmed by exact name:
+  KoinComponent.get/.inject, Scope.get/.getOrNull/.inject [no-KClass overloads], Module.single/.factory;
+  4/4 floor assertions pass via the real non-reified GlobalContext.startKoin/.get/.stopKoin +
+  Koin.get(KClass,...) path; two further gaps found and disclosed, neither fixed -- KoinJavaComponent's
+  own object members compile static-only, and a shared kettle-testkit infrastructure gap,
+  ConsumerJarOracle.kotlinStdlibJar resolving the wrong stdlib jar inside kettle-testkit's own test JVM).
+  Task 1 wrote CollectionsLoggingHtmlKoinCollisionTest.kt (commit ab06c2c8): derived all four headline
+  jars into separate jars, found ZERO duplicate .class/.tasty entries and ZERO Scala packages receiving a
+  \$package facade from more than one jar across those four, then compiled and ran one already-passing
+  call per library on one shared, de-duplicated classpath under -Werror with zero \"Toplevel definition\"
+  package-merge errors and the exact expected combined result (\"[1, 2, 3]|[1, 2, 3, 4]|kettle.wave2.named|true|true|true|hello
+  from koin\") -- PASSED on the first real run. Task 2 wrote 91-GATE-EVIDENCE.md (commit bd39ce13): the
+  four verdicts copied byte-for-byte from each library's own evidence file, the collision result
+  (COLLISION-CHECK: ZERO COLLISION), a clean module-scoped :kettle-testkit:test --rerun gate (BUILD
+  SUCCESSFUL in 4m 41s, 333 tests / 0 failures / 0 errors / 1 pre-existing skip -- the same
+  standing-baseline ContextReuseCanaryTest wall-clock canary spike), and a zero-engine-fix confirmation
+  across all 13 of this phase's own commits (zero */src/main/* changes in every one; the sole
+  *.gradle.kts change is 91-04's own pre-authorized koinModuleFixture wiring) -- PHASE91-GATE: PASS. Task
+  3 added 6 new Known-gap bullets to docs/FEATURE_PARITY.md (commit 5218ccad: the
+  kotlinx-collections-immutable unresolved-supertype-classifier gap, the kotlin-logging scalac
+  setter-crash gap, the kotlinx-html three-cause DSL-unreachability gap, koin-core's seven named reified
+  refusals, koin-core's newly-found KoinJavaComponent static-only-object gap, and the shared
+  ConsumerJarOracle.kotlinStdlibJar mis-resolution flagged as cross-cutting test-infra, confirmed-recurring
+  since 90-03 already independently hit the same root cause) -- confirmed zero fix landed for any of
+  them, per this milestone's binding scope override. COMMUNITY-07/08/09/10 all ticked Complete in
+  REQUIREMENTS.md with their measured verdicts (all PARTIAL); ROADMAP.md's Phase 91 checkbox, all five
+  plan checkboxes, and Progress row (5/5, Complete, 2026-10-20) hand-edited; 91-VALIDATION.md finalized
+  (status: complete, nyquist_compliant: true, wave_0_complete: true, all Per-Task rows green, Scope
+  Decision section added, Sign-Off checked, approved 2026-10-20). Phase 91 is now CLOSED: 5/5 plans,
+  COMMUNITY-07..10 all Complete (PARTIAL). NEXT STEP: verifier, then Phase 92 (Sweep Wave 3 -- Coroutines
+  & Datetime Re-confirmation) -- Phases 90, 91, and 92 are mutually independent, each depending only on
+  Phase 89, which is already closed.
+
+  Previously: \"PHASE 90 COMPLETE 2026-10-19 -- Sweep Wave 1 (JSON & Reflective-Construction Diversity), plan 6 of
   6 (closing plan). Aggregates the five prior plans' real, measured verdicts exactly as landed (none
   rounded up): kotlinx-serialization-json PARTIAL (8/8 sealed polymorphic JSON value assertions pass; a
   Json.Default name-collision gap and a JsonObject.get interface-delegation gap disclosed, neither blocking
@@ -1728,7 +1777,7 @@ status: "PHASE 90 COMPLETE 2026-10-19 -- Sweep Wave 1 (JSON & Reflective-Constru
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\""
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\""
 stopped_at: v2.6 Community Build ROADMAP CREATED -- 5 phases (89-93) locked, 13/13 requirements mapped, zero orphans. Rule-1/Rule-3 scope override written into ROADMAP.md. NEXT STEP: /gsd:plan-phase 89.
 last_updated: "2026-10-18T00:00:00.000Z"  # v2.6 ROADMAP created
 last_activity: 2026-10-18 — v2.6 Community Build ROADMAP CREATED by gsd-roadmapper, immediately after the domain-research pass (.planning/research/SUMMARY.md) and REQUIREMENTS.md's 13-requirement v1 scope. 5 phases locked: 89 (Foundation, Candidate Lock & Harness -- COMMUNITY-01/02), 90 (Sweep Wave 1 -- kotlinx-serialization-json/jackson-module-kotlin/moshi-kotlin/exposed-core, COMMUNITY-03..06), 91 (Sweep Wave 2 -- kotlinx-collections-immutable/kotlin-logging/kotlinx-html/koin-core, COMMUNITY-07..10), 92 (Sweep Wave 3 -- kotlinx-coroutines-core/kotlinx-datetime re-confirmation, COMMUNITY-11/12), 93 (Closing -- disclosure + full cross-library collision check + one reserved blanket gate, COMMUNITY-13). Grouping rationale and an explicit Rule-1/Rule-3 executor-auto-fix scope override (disclose real engine gaps found while sweeping, don't fix inline) written directly into ROADMAP.md's v2.6 overview and into each sweep-wave phase's own scope note. REQUIREMENTS.md traceability table updated: 13/13 mapped, zero orphans. NEXT STEP: /gsd:plan-phase 89.

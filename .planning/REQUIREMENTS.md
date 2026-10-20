@@ -62,16 +62,32 @@ measurement) — confirmed with the user via `AskUserQuestion` before this file 
   disclosed. — measured PARTIAL (Phase 90; only the `QueryBuilder` receiver-lambda DSL call passes
   untouched; any `Table` subclass and any `ComparisonOp` upcast fail to compile, both disclosed; the
   delegated-property DSL recorded as an out-of-scope scope note under the locked no-transaction decision).
-- [ ] **COMMUNITY-07**: `kotlinx-collections-immutable` (persistent-collection builder DSLs) derives and
-  passes a real smoke test the same way, or is honestly disclosed.
-- [ ] **COMMUNITY-08**: `kotlin-logging` (a small, low-risk reified-inline-function boundary probe) derives
-  and passes a real smoke test the same way, or is honestly disclosed.
-- [ ] **COMMUNITY-09**: `kotlinx-html` (the canonical receiver-lambda DSL teaching example) derives and
-  passes a real smoke test the same way, or is honestly disclosed.
-- [ ] **COMMUNITY-10**: `koin-core` (the highest reified-generics density of any candidate, deliberately
+- [x] **COMMUNITY-07**: `kotlinx-collections-immutable` (persistent-collection builder DSLs) derives and
+  passes a real smoke test the same way, or is honestly disclosed. — measured PARTIAL (Phase 91; 4/8
+  planned assertions pass on a real Scala 3/JVM round trip — `persistentListOf` vararg + `PersistentList`'s
+  own immutable `add`, and `mutate{}` batch mutation; the other 4 trace to one systemic root cause — any
+  member inherited ONLY via an unresolved `kotlin.collections.*` supertype classifier is invisible to a
+  Scala consumer, disclosed, not fixed).
+- [x] **COMMUNITY-08**: `kotlin-logging` (a small, low-risk reified-inline-function boundary probe) derives
+  and passes a real smoke test the same way, or is honestly disclosed. — measured PARTIAL (Phase 91; 6/6
+  planned assertions pass — the ROADMAP's own "reified-inline-function boundary probe" framing was stale
+  and corrected by direct re-measurement, zero reified declarations exist in this jar's public API as of
+  8.0.4; the PARTIAL verdict is instead driven by one unrelated, incidentally-found gap — assigning a
+  derived Kotlin `object`'s mutable `var` property from Scala 3 crashes `scalac` with an internal compiler
+  assertion — disclosed, not fixed).
+- [x] **COMMUNITY-09**: `kotlinx-html` (the canonical receiver-lambda DSL teaching example) derives and
+  passes a real smoke test the same way, or is honestly disclosed. — measured PARTIAL (Phase 91; 2/6
+  planned assertions pass by bypassing the library's own canonical receiver-lambda tag-builder DSL
+  entirely; that DSL — the entire reason this library was swept — is unreachable from Scala for three
+  independent, precisely measured reasons, all disclosed, none fixed).
+- [x] **COMMUNITY-10**: `koin-core` (the highest reified-generics density of any candidate, deliberately
   included to produce a clean, honest disclosure against Kettle's permanent `REIFIED_TYPE_PARAMETER`
   boundary) is measured and its outcome — expected Partial/refused, not a clean Pass — is disclosed
-  precisely, with the exact refused call sites named.
+  precisely, with the exact refused call sites named. — measured PARTIAL (Phase 91; the expected, correct
+  outcome — all seven reified refusals confirmed by exact name (`KoinComponent.get`/`.inject`, `Scope.get`/
+  `.getOrNull`/`.inject` [no-`KClass` overloads], `Module.single`/`.factory`), 4/4 floor assertions pass via
+  the real non-reified `GlobalContext.startKoin`/`.get`/`.stopKoin` + `Koin.get(KClass, ...)` path; two
+  further gaps found and disclosed along the way, neither fixed).
 
 ### Sweep — deliberate re-confirmation under the v2.6 bar
 
@@ -116,10 +132,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | COMMUNITY-04 | Phase 90 | Complete (PARTIAL) |
 | COMMUNITY-05 | Phase 90 | Complete (BLOCKED) |
 | COMMUNITY-06 | Phase 90 | Complete (PARTIAL) |
-| COMMUNITY-07 | Phase 91 | Pending |
-| COMMUNITY-08 | Phase 91 | Pending |
-| COMMUNITY-09 | Phase 91 | Pending |
-| COMMUNITY-10 | Phase 91 | Pending |
+| COMMUNITY-07 | Phase 91 | Complete (PARTIAL) |
+| COMMUNITY-08 | Phase 91 | Complete (PARTIAL) |
+| COMMUNITY-09 | Phase 91 | Complete (PARTIAL) |
+| COMMUNITY-10 | Phase 91 | Complete (PARTIAL) |
 | COMMUNITY-11 | Phase 92 | Pending |
 | COMMUNITY-12 | Phase 92 | Pending |
 | COMMUNITY-13 | Phase 93 | Pending |
@@ -131,4 +147,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-10-18*
-*Last updated: 2026-10-19 after Phase 90 close.*
+*Last updated: 2026-10-20 after Phase 91 close.*

@@ -417,7 +417,7 @@ recurring fixed cost (the full blanket gate).
 - [x] **Phase 90: Sweep Wave 1 — JSON & Reflective-Construction Diversity** - `kotlinx-serialization-json`,
   `jackson-module-kotlin`, `moshi-kotlin`, `exposed-core` each derive, compile, and smoke-test (or are
   honestly disclosed) on both Scala 3 matrix legs.
-- [ ] **Phase 91: Sweep Wave 2 — Collections, Logging, HTML DSL & the Reified-Generics Boundary** -
+- [x] **Phase 91: Sweep Wave 2 — Collections, Logging, HTML DSL & the Reified-Generics Boundary** -
   `kotlinx-collections-immutable`, `kotlin-logging`, `kotlinx-html`, `koin-core` each derive, compile, and
   smoke-test (or are honestly disclosed), with `koin-core`'s expected Partial precisely named.
 - [ ] **Phase 92: Sweep Wave 3 — Coroutines & Datetime Re-confirmation** - `kotlinx-coroutines-core` and
@@ -517,11 +517,11 @@ must not be fixed inline.
 **Plans**: 5 plans
 
 Plans:
-- [ ] 91-01-PLAN.md — kotlinx-collections-immutable: derive + value-asserted Scala smoke test (persistentListOf vararg, .builder()/.build(), .mutate{}, persistentMapOf/put)
-- [ ] 91-02-PLAN.md — kotlin-logging: derive + re-confirm the real jar's zero-reified surface + value-asserted Scala smoke test (KotlinLogging.logger(String)/logger{} lambda-class-name resolution)
-- [ ] 91-03-PLAN.md — kotlinx-html: derive + value-asserted Scala smoke test (createHTML().html { body { p { ... } } } receiver-lambda chain, classes:String?/createHTML default-argument forwarders)
-- [ ] 91-04-PLAN.md — koin-core: add the plain-kotlinc koinModuleFixture glue fixture (real single<T>{} DSL registration) + derive + value-asserted Scala smoke test of the non-reified startup/retrieval surface + pin all seven reified refusals by exact name
-- [ ] 91-05-PLAN.md — cross-library collision check, kettle-testkit gate with attribution, 91-GATE-EVIDENCE.md, FEATURE_PARITY Known gaps (including koin-core's seven refusals), tick COMMUNITY-07..10
+- [x] 91-01-PLAN.md — kotlinx-collections-immutable: derive + value-asserted Scala smoke test (persistentListOf vararg, .builder()/.build(), .mutate{}, persistentMapOf/put)
+- [x] 91-02-PLAN.md — kotlin-logging: derive + re-confirm the real jar's zero-reified surface + value-asserted Scala smoke test (KotlinLogging.logger(String)/logger{} lambda-class-name resolution)
+- [x] 91-03-PLAN.md — kotlinx-html: derive + value-asserted Scala smoke test (createHTML().html { body { p { ... } } } receiver-lambda chain, classes:String?/createHTML default-argument forwarders)
+- [x] 91-04-PLAN.md — koin-core: add the plain-kotlinc koinModuleFixture glue fixture (real single<T>{} DSL registration) + derive + value-asserted Scala smoke test of the non-reified startup/retrieval surface + pin all seven reified refusals by exact name
+- [x] 91-05-PLAN.md — cross-library collision check, kettle-testkit gate with attribution, 91-GATE-EVIDENCE.md, FEATURE_PARITY Known gaps (including koin-core's seven refusals), tick COMMUNITY-07..10
 
 ### Phase 92: Sweep Wave 3 — Coroutines & Datetime Re-confirmation
 
@@ -572,6 +572,6 @@ gate reserved for this milestone confirms zero regression.
 |-------|----------------|--------|-----------|
 | 89. Foundation, Candidate Lock & Harness | 2/2 | Complete | 2026-10-18 |
 | 90. Sweep Wave 1 — JSON & Reflective-Construction Diversity | 6/6 | Complete | 2026-10-19 |
-| 91. Sweep Wave 2 — Collections, Logging, HTML DSL & Reified-Generics Boundary | 0/TBD | Not started | - |
+| 91. Sweep Wave 2 — Collections, Logging, HTML DSL & Reified-Generics Boundary | 5/5 | Complete | 2026-10-20 |
 | 92. Sweep Wave 3 — Coroutines & Datetime Re-confirmation | 0/TBD | Not started | - |
 | 93. Closing — Disclosure, Full Collision Check & Blanket Gate | 0/TBD | Not started | - |

@@ -1,9 +1,9 @@
 ---
 phase: 91
 slug: sweep-wave-2-collections-logging-html-reified
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-10-19
 ---
 
@@ -56,18 +56,18 @@ milestone's grouping rationale reserves that one run for Phase 93.
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 91-01-01 | 01 | 1 | COMMUNITY-07 | integration (real derivation, report printed before assertions) | `./gradlew :kettle-testkit:test --tests "*KotlinxCollectionsImmutableRealLibraryConsumerProofTest*" --rerun --console=plain` | ❌ | ⬜ pending |
-| 91-01-02 | 01 | 1 | COMMUNITY-07 | integration (real derivation + `scalac -Werror` + JVM) | same `--tests` run + JUnit XML counts + `grep -E "^KOTLINX-COLLECTIONS-IMMUTABLE-VERDICT: (FULL PASS\|PARTIAL\|BLOCKED)$"` on `91-EVIDENCE-kotlinx-collections-immutable.md` | ❌ | ⬜ pending |
-| 91-02-01 | 02 | 1 | COMMUNITY-08 | integration (real derivation, reified-absence re-confirmed) | `./gradlew :kettle-testkit:test --tests "*KotlinLoggingRealLibraryConsumerProofTest*" --rerun --console=plain` | ❌ | ⬜ pending |
-| 91-02-02 | 02 | 1 | COMMUNITY-08 | integration (real derivation + `scalac -Werror` + JVM) | same `--tests` run + JUnit XML counts + `grep -E "^KOTLIN-LOGGING-VERDICT: (FULL PASS\|PARTIAL\|BLOCKED)$"` on `91-EVIDENCE-kotlin-logging.md` | ❌ | ⬜ pending |
-| 91-03-01 | 03 | 1 | COMMUNITY-09 | integration (real derivation, report printed before assertions) | `./gradlew :kettle-testkit:test --tests "*KotlinxHtmlRealLibraryConsumerProofTest*" --rerun --console=plain` | ❌ | ⬜ pending |
-| 91-03-02 | 03 | 1 | COMMUNITY-09 | integration (real derivation + `scalac -Werror` + JVM) | same `--tests` run + JUnit XML counts + `grep -E "^KOTLINX-HTML-VERDICT: (FULL PASS\|PARTIAL\|BLOCKED)$"` on `91-EVIDENCE-kotlinx-html.md` | ❌ | ⬜ pending |
-| 91-04-01 | 04 | 1 | COMMUNITY-10 | build (fixture source set + 3-spot wiring) | `./gradlew :kettle-testkit:koinModuleFixtureJar` + `unzip -l` for `kettle/koinglue/Greeter.class` + `grep -cF` for the `-Dkettle.koinModuleFixture.jar=` and `inputs.files(koinModuleFixtureJar)` wiring | ❌ | ⬜ pending |
-| 91-04-02 | 04 | 1 | COMMUNITY-10 | integration (real derivation, seven reified refusals confirmed by exact name) | `./gradlew :kettle-testkit:test --tests "*KoinCoreRealLibraryConsumerProofTest*" --rerun --console=plain` (expects `KOIN-CORE-REIFIED-REFUSALS-CONFIRMED: 7 of 7`) | ❌ | ⬜ pending |
-| 91-04-03 | 04 | 1 | COMMUNITY-10 | integration (real derivation + `scalac -Werror` + JVM) | same `--tests` run + JUnit XML counts + `grep -E "^KOIN-CORE-VERDICT: PARTIAL$"` on `91-EVIDENCE-koin-core.md` | ❌ | ⬜ pending |
-| 91-05-01 | 05 | 2 | COMMUNITY-07, COMMUNITY-08, COMMUNITY-09, COMMUNITY-10 | integration (cross-library collision check) | `./gradlew :kettle-testkit:test --tests "*CollectionsLoggingHtmlKoinCollisionTest*" --rerun --console=plain` (expects `WAVE2-DUPLICATE-ENTRIES:`, `WAVE2-SHARED-FACADE-PACKAGES:`, `WAVE2-COMBINED-E2E:` lines) | ❌ | ⬜ pending |
-| 91-05-02 | 05 | 2 | COMMUNITY-07, COMMUNITY-08, COMMUNITY-09, COMMUNITY-10 | module gate + evidence | `./gradlew :kettle-testkit:test --rerun --console=plain` (failures attributed against the phase base); `grep -E "^PHASE91-GATE: "`, `grep -E "^COLLISION-CHECK: "`, `grep -c "VERDICT: "` on `91-GATE-EVIDENCE.md` | ❌ | ⬜ pending |
-| 91-05-03 | 05 | 2 | COMMUNITY-07, COMMUNITY-08, COMMUNITY-09, COMMUNITY-10 | bookkeeping / docs | grep REQUIREMENTS.md ticks + traceability rows (both `4`), ROADMAP `[x] **Phase 91:`, a koin-core reified-family fragment in `docs/FEATURE_PARITY.md`, `^status: complete` in this file | ❌ | ⬜ pending |
+| 91-01-01 | 01 | 1 | COMMUNITY-07 | integration (real derivation, report printed before assertions) | `./gradlew :kettle-testkit:test --tests "*KotlinxCollectionsImmutableRealLibraryConsumerProofTest*" --rerun --console=plain` | ✅ | ✅ green |
+| 91-01-02 | 01 | 1 | COMMUNITY-07 | integration (real derivation + `scalac -Werror` + JVM) | same `--tests` run + JUnit XML counts + `grep -E "^KOTLINX-COLLECTIONS-IMMUTABLE-VERDICT: (FULL PASS\|PARTIAL\|BLOCKED)$"` on `91-EVIDENCE-kotlinx-collections-immutable.md` | ✅ | ✅ green |
+| 91-02-01 | 02 | 1 | COMMUNITY-08 | integration (real derivation, reified-absence re-confirmed) | `./gradlew :kettle-testkit:test --tests "*KotlinLoggingRealLibraryConsumerProofTest*" --rerun --console=plain` | ✅ | ✅ green |
+| 91-02-02 | 02 | 1 | COMMUNITY-08 | integration (real derivation + `scalac -Werror` + JVM) | same `--tests` run + JUnit XML counts + `grep -E "^KOTLIN-LOGGING-VERDICT: (FULL PASS\|PARTIAL\|BLOCKED)$"` on `91-EVIDENCE-kotlin-logging.md` | ✅ | ✅ green |
+| 91-03-01 | 03 | 1 | COMMUNITY-09 | integration (real derivation, report printed before assertions) | `./gradlew :kettle-testkit:test --tests "*KotlinxHtmlRealLibraryConsumerProofTest*" --rerun --console=plain` | ✅ | ✅ green |
+| 91-03-02 | 03 | 1 | COMMUNITY-09 | integration (real derivation + `scalac -Werror` + JVM) | same `--tests` run + JUnit XML counts + `grep -E "^KOTLINX-HTML-VERDICT: (FULL PASS\|PARTIAL\|BLOCKED)$"` on `91-EVIDENCE-kotlinx-html.md` | ✅ | ✅ green |
+| 91-04-01 | 04 | 1 | COMMUNITY-10 | build (fixture source set + 3-spot wiring) | `./gradlew :kettle-testkit:koinModuleFixtureJar` + `unzip -l` for `kettle/koinglue/Greeter.class` + `grep -cF` for the `-Dkettle.koinModuleFixture.jar=` and `inputs.files(koinModuleFixtureJar)` wiring | ✅ | ✅ green |
+| 91-04-02 | 04 | 1 | COMMUNITY-10 | integration (real derivation, seven reified refusals confirmed by exact name) | `./gradlew :kettle-testkit:test --tests "*KoinCoreRealLibraryConsumerProofTest*" --rerun --console=plain` (expects `KOIN-CORE-REIFIED-REFUSALS-CONFIRMED: 7 of 7`) | ✅ | ✅ green |
+| 91-04-03 | 04 | 1 | COMMUNITY-10 | integration (real derivation + `scalac -Werror` + JVM) | same `--tests` run + JUnit XML counts + `grep -E "^KOIN-CORE-VERDICT: PARTIAL$"` on `91-EVIDENCE-koin-core.md` | ✅ | ✅ green |
+| 91-05-01 | 05 | 2 | COMMUNITY-07, COMMUNITY-08, COMMUNITY-09, COMMUNITY-10 | integration (cross-library collision check) | `./gradlew :kettle-testkit:test --tests "*CollectionsLoggingHtmlKoinCollisionTest*" --rerun --console=plain` (expects `WAVE2-DUPLICATE-ENTRIES:`, `WAVE2-SHARED-FACADE-PACKAGES:`, `WAVE2-COMBINED-E2E:` lines) | ✅ | ✅ green |
+| 91-05-02 | 05 | 2 | COMMUNITY-07, COMMUNITY-08, COMMUNITY-09, COMMUNITY-10 | module gate + evidence | `./gradlew :kettle-testkit:test --rerun --console=plain` (failures attributed against the phase base); `grep -E "^PHASE91-GATE: "`, `grep -E "^COLLISION-CHECK: "`, `grep -c "VERDICT: "` on `91-GATE-EVIDENCE.md` | ✅ | ✅ green |
+| 91-05-03 | 05 | 2 | COMMUNITY-07, COMMUNITY-08, COMMUNITY-09, COMMUNITY-10 | bookkeeping / docs | grep REQUIREMENTS.md ticks + traceability rows (both `4`), ROADMAP `[x] **Phase 91:`, a koin-core reified-family fragment in `docs/FEATURE_PARITY.md`, `^status: complete` in this file | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -75,15 +75,15 @@ milestone's grouping rationale reserves that one run for Phase 93.
 
 ## Wave 0 Requirements
 
-- [ ] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxCollectionsImmutableRealLibraryConsumerProofTest.kt` — COMMUNITY-07
-- [ ] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinLoggingRealLibraryConsumerProofTest.kt` — COMMUNITY-08
-- [ ] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxHtmlRealLibraryConsumerProofTest.kt` — COMMUNITY-09
-- [ ] `kettle-testkit/build.gradle.kts` — one new `koinModuleFixture` plain-`kotlinc` source set + `Jar` task +
+- [x] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxCollectionsImmutableRealLibraryConsumerProofTest.kt` — COMMUNITY-07
+- [x] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinLoggingRealLibraryConsumerProofTest.kt` — COMMUNITY-08
+- [x] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxHtmlRealLibraryConsumerProofTest.kt` — COMMUNITY-09
+- [x] `kettle-testkit/build.gradle.kts` — one new `koinModuleFixture` plain-`kotlinc` source set + `Jar` task +
   `*Elements` configuration + 3-spot `tasks.test` wiring (`-Dkettle.koinModuleFixture.jar=`), supplying
   `kettle.koinglue.Greeter` and a real `Module` built via the reified `single<T>{}` DSL. Same mechanism as the
   existing `arrowGlueFixture` precedent; the sole Gradle-touching change in this wave, scoped to 91-04 only.
-- [ ] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KoinCoreRealLibraryConsumerProofTest.kt` — COMMUNITY-10
-- [ ] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CollectionsLoggingHtmlKoinCollisionTest.kt` — ROADMAP success criterion 5 (cross-library collision check)
+- [x] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KoinCoreRealLibraryConsumerProofTest.kt` — COMMUNITY-10
+- [x] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CollectionsLoggingHtmlKoinCollisionTest.kt` — ROADMAP success criterion 5 (cross-library collision check)
 
 No test framework install needed — `kettle-testkit:test` and JUnit 5 are already fully configured, and three
 of the four probe Configurations need zero further Gradle wiring (already locked and wired by Phase 89);
@@ -101,30 +101,49 @@ only `koin-core`'s own new glue fixture (91-04) adds anything to `build.gradle.k
 
 ## Scope Decision
 
-Scope Decisions locked by `91-RESEARCH.md`/`89-ACCEPTANCE-TEMPLATE.md`, to be confirmed as applied (not
-re-derived) once execution completes:
+Scope Decisions locked by `91-RESEARCH.md`/`89-ACCEPTANCE-TEMPLATE.md`, confirmed as applied by execution
+(not re-derived):
 
-- **koin-core's module-registration glue fixture, if built, is itself out of scope for derivation/smoke-testing.**
-  Classpath-only Kotlin bytecode exactly like `arrowGlueFixture`; Kettle never derives it.
-- **koin-core's three Touchlab `stately-*-jvm` siblings are out of scope for independent derivation/smoke-testing.**
-- **kotlin-logging's SLF4J/Logback/JUL bridge classes are out of scope** — none are on this probe's resolved classpath.
-- **kotlinx-html's non-`stream` rendering backends (DOM-building `kotlinx.html.dom`, JS-target-only API) are out of scope.**
-- **kotlinx-collections-immutable's read-only `Immutable*` adapter family is not the headline mechanism** — assertions target the `Persistent*` builder-DSL family the ROADMAP names.
-- **No Phase 92 datetime/exposed-core reconciliation work is pulled into this phase.**
+- **koin-core's module-registration glue fixture is itself out of scope for derivation/smoke-testing —
+  confirmed applied.** `koinModuleFixture` is classpath-only Kotlin bytecode exactly like
+  `arrowGlueFixture`/`reflectiveTargetFixture`; Kettle never derived it (`DerivedJarAssembler.assemble` was
+  only ever called with `koin-core-jvm-4.2.2.jar` as `plainJar`, never the fixture jar).
+- **koin-core's three Touchlab `stately-*-jvm` siblings are out of scope for independent
+  derivation/smoke-testing — confirmed applied.** All three (`stately-concurrency-jvm`,
+  `stately-concurrent-collections-jvm`, `stately-strict-jvm`, 2.1.0) stayed classpath-only siblings, never
+  passed as `plainJar`.
+- **kotlin-logging's SLF4J/Logback/JUL bridge classes are out of scope — confirmed applied.** None are on
+  this probe's resolved classpath (zero SLF4J/Logback/JUL transitive dependency); the library's own
+  no-backend `DirectLoggerFactory` fallback is the surface actually exercised.
+- **kotlinx-html's non-`stream` rendering backends (DOM-building `kotlinx.html.dom`, JS-target-only API)
+  are out of scope — confirmed applied.** Only the JVM `stream`-package `createHTML`/tag-builder surface
+  was exercised.
+- **kotlinx-collections-immutable's read-only `Immutable*` adapter family is not the headline mechanism —
+  confirmed applied.** Assertions targeted the `Persistent*` builder-DSL family the ROADMAP names; the
+  `Immutable*` family received no dedicated assertion.
+- **No Phase 92 datetime/exposed-core reconciliation work was pulled into this phase — confirmed applied.**
+  Zero `*/src/main/*` changes landed in any of this phase's 13 commits (see `91-GATE-EVIDENCE.md`'s own
+  "Zero engine fix" section); nothing from Phase 92's own scope was touched.
 - **The ROADMAP's own "reified-inline-function boundary probe" framing for kotlin-logging is corrected by
-  direct re-measurement** (91-02) to a non-reified finding, if the re-measurement confirms it — record the
-  actual outcome here once known, do not assume it.
-
-(This section is filled in with "confirmed as applied" language by 91-05 Task 3's finalization — left here as
-the planned content, per the Phase 90 precedent where the closing plan edits this section in place.)
+  direct re-measurement (91-02) to a non-reified finding.** `javap -p` against every public class and `*Kt`
+  facade in the real `kotlin-logging-jvm-8.0.4.jar` found zero `inline fun <reified T>` declarations
+  anywhere in its public API as of this version; the library's own PARTIAL verdict is instead driven
+  entirely by one unrelated, incidentally-found gap (the `scalac` setter-assignment internal-compiler-
+  assertion crash on `KotlinLoggingConfiguration.loggerFactory`), confirmed and disclosed, not a reified
+  refusal.
+- **koin-core's expected and accepted PARTIAL verdict is the correct outcome, not a defect — confirmed.**
+  All seven reified refusals were confirmed by exact name; the real non-reified companion/module-facade
+  surface (`GlobalContext.startKoin`/`.get`/`.stopKoin` plus `Koin.get(KClass, ...)`) is fully usable and
+  value-asserted working end to end. Neither this plan nor the closing plan attempted to "fix" the reified
+  refusals.
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references (the koin-core fixture source set, the four proof tests, the collision test)
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 25 min
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references (the koin-core fixture source set, the four proof tests, the collision test)
+- [x] No watch-mode flags
+- [x] Feedback latency < 25 min
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending — finalized by 91-05 Task 3 after execution
+**Approval:** approved 2026-10-20
