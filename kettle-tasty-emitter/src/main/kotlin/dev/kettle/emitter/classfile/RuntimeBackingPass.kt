@@ -85,7 +85,15 @@ object RuntimeBackingPass {
 
                         RuntimeBackingKind.PLAIN_ACCESSORS -> {
                             when (
-                                val result = PlainAccessorRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                                val result = PlainAccessorRuntimeBacking.apply(
+                                    spec,
+                                    Files.readAllBytes(rootClassFile),
+                                ) { host ->
+                                    rootDir
+                                        .resolve("$host.class")
+                                        .takeIf(Files::exists)
+                                        ?.let(Files::readAllBytes)
+                                }
                             ) {
                                 is BackingResult.Backed -> {
                                     Files.write(rootClassFile, result.value)
