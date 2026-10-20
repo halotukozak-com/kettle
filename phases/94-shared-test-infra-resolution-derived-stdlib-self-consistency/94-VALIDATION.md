@@ -11,26 +11,41 @@ created: 2026-10-20
 
 > Per-phase validation contract for feedback sampling during execution.
 
+> **Planning-time corrections (2026-10-20, superseding parts of the research-derived draft):**
+> 1. The STDLIB-01 consumer proof lives in **kettle-testkit** (`DerivedStdlibSelfConsistencyTest`), not
+>    kettle-runtime: `:kettle-runtime:compileTestScala` is a standing pre-existing compile failure (Continuation
+>    SPI mismatch, reproduced byte-for-byte in the v2.6 closing gate), so no kettle-runtime test task runs. The
+>    draft's `./gradlew :kettle-runtime:test --tests "*ArrayDeque*"` command is superseded.
+> 2. Measured at planning time: a whole-jar load scan of the current `kotlin-stdlib-derived.jar` (with
+>    scala-library 3.9.0 on the loader) fails on exactly 1 of 1251 classes —
+>    `IncompatibleClassChangeError: class kotlin.collections.ArrayDeque overrides final method
+>    kotlin.collections.AbstractMutableList.size()I`; the real `kotlin-stdlib-2.4.20.jar` loads 994/994. This
+>    scan is the generality probe (it covers every stdlib class, not one pair).
+> 3. 18 kettle-testkit test files carry private copies of the same `Unit::class.java.protectionDomain` stdlib
+>    lookup (same shadowing bug, outside `ConsumerJarOracle`); plan 94-01 routes them through the fixed helper
+>    to satisfy SC4's "anywhere in the suite".
+> 4. Plans run sequentially (01 → 02 → 03): all three run heavy kettle-testkit Gradle work in one tree.
+
 ---
 
 ## Test Infrastructure
 
 | Property | Value |
 |----------|-------|
-| **Framework** | JUnit 5 (`org.junit.jupiter`) via Gradle, with Scala 3 compiled consumer-proof sources (`ScalaCompile`) |
-| **Config file** | No dedicated JUnit config file; wired via each module's own `build.gradle.kts` (`tasks.test { useJUnitPlatform() }`) |
-| **Quick run command** | `./gradlew :kettle-testkit:test --tests "*ConsumerJarOracle*"` (TESTINFRA-01) / `./gradlew :kettle-runtime:test --tests "*ArrayDeque*"` (STDLIB-01) |
-| **Full suite command** | `./gradlew :kettle-testkit:test --rerun` and `./gradlew :kettle-runtime:test --rerun` (both modules touched) |
-| **Estimated runtime** | ~5-10 minutes (both modules, with `--rerun-tasks` on `:kettle-runtime:deriveStdlibJar` to avoid stale-cache false negatives) |
+| **Framework** | JUnit 5 (`org.junit.jupiter`) via Gradle; Scala 3 consumers compiled in-process by `ScalaOracle` (dotc 3.9.0) |
+| **Config file** | None dedicated; each module's `build.gradle.kts` (`tasks.test { useJUnitPlatform() }`) |
+| **Quick run command** | `./gradlew :kettle-testkit:test --tests "*ConsumerJarOracleKotlinStdlibJarTest*" --rerun` (TESTINFRA-01) / `./gradlew :kettle-tasty-emitter:test --tests "*RuntimeBackingPassTest*" --rerun` + `./gradlew :kettle-testkit:test --tests "*DerivedStdlibSelfConsistencyTest*" --rerun` (STDLIB-01) |
+| **Full suite command** | one module per invocation, each `--rerun --continue`: `:kettle-testkit:test`, `:kettle-tasty-emitter:test`, `:kettle-consumer:test`, `:kettle-compiler-plugin:test`, `:kettle-gradle-plugin:test` |
+| **Estimated runtime** | quick: ~1-3 min each; full set: ~60+ min (run in background, decide from the log's `^BUILD` line and JUnit XML) |
 
 ---
 
 ## Sampling Rate
 
-- **After every task commit:** Run the quick run command for whichever requirement that task's own commit touches
-- **After every plan wave:** Run both full suite commands above, with `--rerun-tasks` on `:kettle-runtime:deriveStdlibJar` specifically (stale-cache hazard, see Pitfall 3 in 94-RESEARCH.md) and `~/.kettle/consumer-cache` cleared
-- **Before `/gsd:verify-work`:** Both full suites green, PLUS a fresh (`--rerun-tasks`) re-derivation of the whole stdlib jar with zero new `IncompatibleClassChangeError`-shaped entries in `kettle-runtime/build/kettle-derived/derivation-report.txt`
-- **Max feedback latency:** ~600 seconds (10 minutes) — both modules' full suites
+- **After every task commit:** the quick run command for the requirement that task touches
+- **After every plan:** that plan's own module run(s) — 94-01: full `:kettle-testkit:test --rerun`; 94-02: full `:kettle-tasty-emitter:test --rerun` + `DerivedStdlibSelfConsistencyTest` after `:kettle-runtime:deriveStdlibJar --rerun-tasks`
+- **Before `/gsd:verify-work`:** `rm -rf ~/.kettle/consumer-cache`, `./gradlew :kettle-runtime:deriveStdlibJar --rerun-tasks` (must show the task executed, not `UP-TO-DATE`), then all five full module runs; zero `IncompatibleClassChangeError`/`overrides final method` in any JUnit XML; every failure reproduced on base `820ddc50`
+- **Max feedback latency:** ~180 s per quick command
 
 ---
 
@@ -38,21 +53,26 @@ created: 2026-10-20
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 94-01-01 | 01 | 1 | TESTINFRA-01 | unit/integration | `./gradlew :kettle-testkit:test --tests "*ConsumerJarOracleKotlinStdlibJarTest*"` | ❌ W0 | ⬜ pending |
-| 94-01-02 | 01 | 1 | STDLIB-01 | integration (real re-derivation + real JVM execution) | `./gradlew :kettle-runtime:test --tests "*ArrayDeque*"` (or planner's chosen class name) | ❌ W0 | ⬜ pending |
-| 94-01-03 | 01 | 1 | TESTINFRA-01 (SC3) | regression | `./gradlew :kettle-testkit:test --tests "*KoinCoreRealLibraryConsumerProofTest*" --rerun` | ✅ exists today | ⬜ pending |
+| 94-01-01 | 01 | 1 | TESTINFRA-01 | unit (RED) | `./gradlew :kettle-testkit:test --tests "*ConsumerJarOracleKotlinStdlibJarTest*" --rerun` | ❌ W0 (created by this task) | ⬜ pending |
+| 94-01-02 | 01 | 1 | TESTINFRA-01 | unit (GREEN) | `./gradlew :kettle-testkit:test --tests "*ConsumerJarOracleKotlinStdlibJarTest*" --tests "*ConsumerJarOracleSmokeTest*" --rerun` | ✅ after 94-01-01 | ⬜ pending |
+| 94-01-03 | 01 | 1 | TESTINFRA-01 (SC4 suite-wide) | regression (full module) | `grep -rln "Unit::class.java.protectionDomain" kettle-testkit/src` (empty) + `./gradlew :kettle-testkit:test --rerun --continue` | ✅ | ⬜ pending |
+| 94-02-01 | 02 | 2 | STDLIB-01 | unit + integration (RED) | `./gradlew :kettle-tasty-emitter:test --tests "*RuntimeBackingPassTest*" --rerun` ; `./gradlew :kettle-testkit:test --tests "*DerivedStdlibSelfConsistencyTest*" --rerun` | ❌ W0 (created by this task) | ⬜ pending |
+| 94-02-02 | 02 | 2 | STDLIB-01 | unit + integration (GREEN, fresh derivation) | `./gradlew :kettle-tasty-emitter:test --rerun` ; `rm -rf ~/.kettle/consumer-cache && ./gradlew :kettle-runtime:deriveStdlibJar --rerun-tasks` ; `./gradlew :kettle-testkit:test --tests "*DerivedStdlibSelfConsistencyTest*" --rerun` ; sorted diff of pre/post `derivation-report.txt` | ✅ after 94-02-01 | ⬜ pending |
+| 94-02-03 | 02 | 2 | STDLIB-01 (generality beyond stdlib) | measurement (throwaway, not committed) | `git status --short -- kettle-testkit/src` (empty after the throwaway probe is deleted) | n/a | ⬜ pending |
+| 94-03-01 | 03 | 3 | TESTINFRA-01 + STDLIB-01 (SC3) | regression | `./gradlew :kettle-testkit:test --tests "*KoinCoreRealLibraryConsumerProofTest*" --rerun` ; `./gradlew :kettle-testkit:test --tests "*KotlinxSerializationJsonRealLibraryConsumerProofTest*" --rerun` | ✅ | ⬜ pending |
+| 94-03-02 | 03 | 3 | TESTINFRA-01 + STDLIB-01 (SC4) | fresh cache-cleared module runs | five full module runs (see Full suite command) + `grep -rlE "IncompatibleClassChangeError\|overrides final method" */build/test-results` | ✅ | ⬜ pending |
+| 94-03-03 | 03 | 3 | TESTINFRA-01 + STDLIB-01 (closure) | doc/bookkeeping greps | `git show HEAD:.planning/REQUIREMENTS.md \| grep -F "[x] **STDLIB-01**"` | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
-
-*(Exact task IDs/plan numbers above are provisional — the planner assigns real ones; this map's requirement/command/file-exists columns are the binding contract.)*
 
 ---
 
 ## Wave 0 Requirements
 
-- [ ] A new regression test file asserting `ConsumerJarOracle.kotlinStdlibJar`'s returned path's sha256 matches the real Gradle-resolved `kotlin-stdlib` artifact's sha256, run from inside `kettle-testkit`'s own test JVM (satisfies ROADMAP SC1) — covers TESTINFRA-01
-- [ ] A new regression test (location per planner's choice — `kettle-runtime` vs `kettle-testkit`, see 94-RESEARCH.md Open Question 2) deriving the real stdlib jar fresh and executing a real JVM call path through `ArrayDeque`'s `AbstractMutableList`-typed supertype (`size`, add/remove) (satisfies ROADMAP SC2) — covers STDLIB-01
-- [ ] No new test framework/config needed — both modules already have working JUnit 5 + Gradle test wiring
+- [ ] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/ConsumerJarOracleKotlinStdlibJarTest.kt` — sha256 identity of `ConsumerJarOracle.kotlinStdlibJar` vs the Gradle-resolved real stdlib, inside kettle-testkit's own test JVM (SC1) — created RED by 94-01-01
+- [ ] New `RuntimeBackingPassTest` cases (synthetic Base/Mid/Leaf class chains through the real `RuntimeBackingPass`) — created RED by 94-02-01
+- [ ] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedStdlibSelfConsistencyTest.kt` — whole-jar load scan + `ArrayDeque`-through-`AbstractMutableList` Scala consumer (SC2) — created RED by 94-02-01
+- [ ] No new framework/config needed
 
 ---
 
@@ -68,7 +88,7 @@ All phase behaviors have automated verification.
 - [ ] Sampling continuity: no 3 consecutive tasks without automated verify
 - [ ] Wave 0 covers all MISSING references
 - [ ] No watch-mode flags
-- [ ] Feedback latency < 600s
+- [ ] Feedback latency < 600s per quick command
 - [ ] `nyquist_compliant: true` set in frontmatter
 
 **Approval:** pending
