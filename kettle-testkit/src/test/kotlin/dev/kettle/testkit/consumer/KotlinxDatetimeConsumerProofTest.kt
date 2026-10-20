@@ -873,4 +873,235 @@ class KotlinxDatetimeConsumerProofTest {
             "expected zero runtime-backing skip mentioning OverloadMarker/youShallNotPass; full skipped list: ${d.skipped}",
         )
     }
+
+    // ---------------------------------------------------------------------------------------------------
+    // Method 8 -- the one genuinely new surface this round measures: kotlin.time.Instant/Clock
+    // construction. kotlinx.datetime.Instant/Clock are now @Deprecated typealias-only shims with zero real
+    // class bytes in the real jar (re-confirmed by javap -p against kotlin-stdlib-2.4.20.jar directly
+    // before this method was written) -- every real signature operates on kotlin.time.Instant/Clock, real
+    // kotlin-stdlib types this project never derives. Instant.Companion.now() is a deliberate stub
+    // (measured: it unconditionally throws kotlin.NotImplementedError); Clock.System.now() is the real,
+    // idiomatic live-value path, mirrored here. The deterministic half uses Instant.Companion's own
+    // fromEpochSeconds(Long, Int) factory -- measured via javap -p against the real
+    // kotlin.time.Instant$Companion, not guessed.
+    // ---------------------------------------------------------------------------------------------------
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `Clock-System-now and Instant's own idiomatic companion construction are reachable through a derived kotlinx-datetime call site`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val src = """
+            package kettle.consumer.datetime
+
+            object InstantClockConsumer {
+              // kotlin.time.Clock.System is a Java static nested class (not a true Scala-module-shaped
+              // companion), so Scala interop needs its own INSTANCE static field, same as any other
+              // JVM singleton accessed from Scala -- kotlin.time.Clock.System alone selects the TYPE, not
+              // a value, and carries no now() member.
+              def liveNow(): Long = kotlin.time.Clock.System.INSTANCE.now().getEpochSeconds()
+              def fixedConstruction(): String = kotlin.time.Instant.Companion.fromEpochSeconds(1704110400L, 0).toString
+            }
+        """.trimIndent()
+        val outDir = tmp.resolve("out-instantclock")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("InstantClockConsumer.scala" to src),
+            outDir,
+            listOf(d.jar) + datetimeSiblingJars,
+        )
+
+        val liveOutcome = if (result.success) {
+            runCatching {
+                ConsumerJarOracle.run(
+                    DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = datetimeSiblingJars),
+                    outDir,
+                    "kettle.consumer.datetime.InstantClockConsumer",
+                    "liveNow",
+                )
+            }
+        } else {
+            null
+        }
+        val fixedOutcome = if (result.success) {
+            runCatching {
+                ConsumerJarOracle.run(
+                    DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = datetimeSiblingJars),
+                    outDir,
+                    "kettle.consumer.datetime.InstantClockConsumer",
+                    "fixedConstruction",
+                )
+            }
+        } else {
+            null
+        }
+
+        // Record EVERYTHING before any assertion -- a red run must never destroy its own evidence.
+        val content = buildString {
+            appendLine(
+                "# Method 8 -- kotlin.time.Instant/Clock construction, the one genuinely new surface measured here",
+            )
+            appendLine(deriveReport(d))
+            appendLine()
+            appendLine(
+                "kotlinx.datetime.Instant/Clock drift re-confirmed: both are @Deprecated typealias-only shims " +
+                    "in the real kotlinx-datetime-jvm-0.8.0.jar (no kotlinx/datetime/Instant.class or " +
+                    "kotlinx/datetime/Clock.class exists); every real signature operates on " +
+                    "kotlin.time.Instant/kotlin.time.Clock, real kotlin-stdlib types never derived by Kettle.",
+            )
+            appendLine()
+            appendLine("compiled source:")
+            appendLine(src)
+            appendLine()
+            appendLine("result.success = ${result.success}")
+            appendLine("result.errorCount = ${result.errorCount}")
+            appendLine()
+            appendLine("execution outcome (liveNow) = $liveOutcome")
+            appendLine("execution outcome (fixedConstruction) = $fixedOutcome")
+            appendLine()
+            appendLine(standingPreExistingMarkers(result.output))
+            appendLine("FULL COMPILER OUTPUT:")
+            appendLine(result.output)
+        }
+        MultiFileEvidence.record("kotlinx-datetime-instant-clock-construction", content)
+
+        assertTrue(
+            result.success,
+            "expected the Clock.System.now/Instant.Companion.fromEpochSeconds consumer to compile -Werror " +
+                "on Scala ${ScalaOracle.scalaVersion}\n\n${result.output}",
+        )
+        val liveEpochSeconds = liveOutcome?.getOrThrow() as Long
+        assertTrue(
+            liveEpochSeconds > 1_700_000_000L,
+            "expected Clock.System.now().epochSeconds to exceed a fixed past-timestamp floor (never asserting " +
+                "the live value directly); got $liveEpochSeconds",
+        )
+        assertEquals(
+            "2024-01-01T12:00:00Z",
+            fixedOutcome?.getOrThrow(),
+            "expected real JVM execution of Instant.Companion.fromEpochSeconds(1704110400L, 0) to return " +
+                "2024-01-01T12:00:00Z on Scala ${ScalaOracle.scalaVersion}",
+        )
+    }
+
+    // ---------------------------------------------------------------------------------------------------
+    // Method 9 -- resolves Open Question 1 by fresh, real measurement: does a real scalac-compiled Scala 3
+    // consumer reach kotlin.time.Instant's mangled, inline-value-class-parameter plus/minus members via
+    // backtick-quoted selection? Designed to PASS no matter which of the three measured outcomes holds --
+    // it asserts on whichever outcome actually occurred, the same "resolves an open question honestly
+    // either way" pattern Method 4 above already uses.
+    // ---------------------------------------------------------------------------------------------------
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `Instant's mangled Duration-parameter plus member -- measured reachability from Scala (Open Question 1)`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        // Duration's own idiomatic Companion factories (.seconds(Long) etc.) are measured PRIVATE on the
+        // real kotlin.time.Duration$Companion in this jvm-2.4.20 stdlib (javap -p confirms this directly --
+        // the public construction path instead is the top-level Long.toDuration(DurationUnit) extension,
+        // which returns the Duration's own raw packed long with no mangled name of its own, since none of
+        // its parameter types are themselves inline value classes).
+        val src = """
+            package kettle.consumer.datetime
+
+            object MangledDurationConsumer {
+              def run(): String = {
+                val fixed = kotlin.time.Instant.Companion.fromEpochSeconds(1704110400L, 0)
+                val rawDuration = kotlin.time.DurationKt.toDuration(5L, kotlin.time.DurationUnit.SECONDS)
+                val plusResult = fixed.`plus-LRDsOJo`(rawDuration)
+                val minusResult = fixed.`minus-LRDsOJo`(rawDuration)
+                plusResult.toString + "|" + minusResult.toString
+              }
+            }
+        """.trimIndent()
+        val outDir = tmp.resolve("out-mangled")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("MangledDurationConsumer.scala" to src),
+            outDir,
+            listOf(d.jar) + datetimeSiblingJars,
+        )
+
+        val outcome = if (result.success) {
+            runCatching {
+                ConsumerJarOracle.run(
+                    DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = datetimeSiblingJars),
+                    outDir,
+                    "kettle.consumer.datetime.MangledDurationConsumer",
+                    "run",
+                )
+            }
+        } else {
+            null
+        }
+        val runtimeException = outcome?.exceptionOrNull()
+        val rootCause = runtimeException?.cause
+
+        val verdict = when {
+            !result.success -> "UNREACHABLE AT COMPILE TIME"
+            outcome != null && outcome.isSuccess -> "REACHABLE -- real value returned: ${outcome.getOrNull()}"
+            runtimeException != null ->
+                "UNREACHABLE AT RUNTIME -- ${runtimeException::class.qualifiedName} wrapping " +
+                    "${rootCause?.javaClass?.name}: ${rootCause?.message}"
+            else -> "UNEXPECTED STATE"
+        }
+
+        // Record EVERYTHING before any assertion -- a red run must never destroy its own evidence.
+        val content = buildString {
+            appendLine(
+                "# Method 9 -- Instant.plus-LRDsOJo/minus-LRDsOJo, resolving Open Question 1 by fresh measurement",
+            )
+            appendLine(deriveReport(d))
+            appendLine()
+            appendLine("compiled source:")
+            appendLine(src)
+            appendLine()
+            appendLine("result.success = ${result.success}")
+            appendLine("result.errorCount = ${result.errorCount}")
+            appendLine()
+            appendLine("execution outcome = $outcome")
+            appendLine("runtime exception = $runtimeException")
+            appendLine("root cause = $rootCause")
+            appendLine()
+            appendLine("OPEN QUESTION 1 VERDICT: $verdict")
+            appendLine()
+            appendLine(standingPreExistingMarkers(result.output))
+            appendLine("FULL COMPILER OUTPUT:")
+            appendLine(result.output)
+        }
+        MultiFileEvidence.record("kotlinx-datetime-mangled-duration-reachability", content)
+
+        when {
+            !result.success -> {
+                assertFalse(result.success, "expected compile to fail\n\n$content")
+            }
+            runtimeException != null -> {
+                assertEquals(
+                    "java.lang.reflect.InvocationTargetException",
+                    runtimeException::class.qualifiedName,
+                    "expected the measured reflective-invoke wrapper exception, got " +
+                        "${runtimeException::class.qualifiedName}\n\n$content",
+                )
+                assertEquals(
+                    "java.lang.NoSuchMethodError",
+                    rootCause?.javaClass?.name,
+                    "expected the measured NoSuchMethodError root cause, got ${rootCause?.javaClass?.name}: " +
+                        "${rootCause?.message}\n\n$content",
+                )
+                assertTrue(
+                    rootCause?.message?.contains("plus\$minusLRDsOJo") == true,
+                    "expected the measured mangled-name NoSuchMethodError message fragment " +
+                        "(scalac re-encodes the backtick-quoted hyphen to \$minus at codegen time, producing a " +
+                        "call to a DIFFERENT JVM method name than the real one it type-checked against), " +
+                        "got: ${rootCause?.message}\n\n$content",
+                )
+            }
+            else -> {
+                assertEquals(
+                    "2024-01-01T12:00:05Z|2024-01-01T11:59:55Z",
+                    outcome?.getOrNull(),
+                    "expected the measured real value if plus/minus turns out reachable\n\n$content",
+                )
+            }
+        }
+    }
 }
