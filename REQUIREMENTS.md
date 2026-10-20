@@ -91,12 +91,18 @@ measurement) — confirmed with the user via `AskUserQuestion` before this file 
 
 ### Sweep — deliberate re-confirmation under the v2.6 bar
 
-- [ ] **COMMUNITY-11**: `kotlinx-coroutines-core` is re-measured under v2.6's harsher smoke-test bar (a
+- [x] **COMMUNITY-11**: `kotlinx-coroutines-core` is re-measured under v2.6's harsher smoke-test bar (a
   real, value-asserted JVM call through `kettle-coroutines-runtime`, not just a derivation-succeeds check),
-  confirming the existing coroutines bridge still makes it meaningfully consumable.
-- [ ] **COMMUNITY-12**: `kotlinx-datetime` is re-measured against its current, API-drifted release (its
+  confirming the existing coroutines bridge still makes it meaningfully consumable. — measured FULL PASS
+  (Phase 92; the version-catalog pin reconciled from 1.8.0 to 1.11.0 and the existing 5-file, 15-test
+  real-value-asserted suite re-ran identically before and after, zero new skip/refuse/runtime-failure).
+- [x] **COMMUNITY-12**: `kotlinx-datetime` is re-measured against its current, API-drifted release (its
   `Instant`/`Clock` surface has moved toward `kotlin.time` since Kettle's last measurement at v1.4/v1.5),
-  confirming the already-shipped coverage still holds or disclosing precisely what has drifted.
+  confirming the already-shipped coverage still holds or disclosing precisely what has drifted. — measured
+  FULL PASS (Phase 92; the drifted `kotlin.time.Instant`/`Clock` surface construction round trip passes
+  cleanly end to end, and the one incidentally-resolved open question — mangled `Instant.plus`/`minus`
+  reachability — is a disclosed Scala 3/dotty codegen limitation, not a Kettle derivation gap, so it does
+  not force a lower verdict).
 
 ### Closing
 
@@ -136,8 +142,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | COMMUNITY-08 | Phase 91 | Complete (PARTIAL) |
 | COMMUNITY-09 | Phase 91 | Complete (PARTIAL) |
 | COMMUNITY-10 | Phase 91 | Complete (PARTIAL) |
-| COMMUNITY-11 | Phase 92 | Pending |
-| COMMUNITY-12 | Phase 92 | Pending |
+| COMMUNITY-11 | Phase 92 | Complete (FULL PASS) |
+| COMMUNITY-12 | Phase 92 | Complete (FULL PASS) |
 | COMMUNITY-13 | Phase 93 | Pending |
 
 **Coverage:**
@@ -147,4 +153,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-10-18*
-*Last updated: 2026-10-20 after Phase 91 close.*
+*Last updated: 2026-10-20 after Phase 92 close.*

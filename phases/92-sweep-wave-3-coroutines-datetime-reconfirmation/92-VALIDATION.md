@@ -1,9 +1,9 @@
 ---
 phase: 92
 slug: sweep-wave-3-coroutines-datetime-reconfirmation
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-10-20
 ---
 
@@ -55,13 +55,13 @@ milestone's grouping rationale reserves that one run for Phase 93.
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 92-01-01 | 01 | 1 | COMMUNITY-11 | integration (baseline + post-bump re-run of the existing 5-file real-value-asserted suite) | `./gradlew :kettle-coroutines-runtime:test --rerun --console=plain` | ❌ | ⬜ pending |
-| 92-01-02 | 01 | 1 | COMMUNITY-11 | bookkeeping / evidence | `grep -E "^KOTLINX-COROUTINES-CORE-VERDICT: (FULL PASS\|PARTIAL\|BLOCKED)$"` on `92-EVIDENCE-kotlinx-coroutines-core.md` | ❌ | ⬜ pending |
-| 92-02-01 | 02 | 1 | COMMUNITY-12 | integration (real derivation + `scalac -Werror` + JVM, extending the existing file with 2 new methods) | `./gradlew :kettle-testkit:test --tests "*KotlinxDatetimeConsumerProofTest*" --rerun --console=plain` | ❌ | ⬜ pending |
-| 92-02-02 | 02 | 1 | COMMUNITY-12 | bookkeeping / evidence | `grep -E "^KOTLINX-DATETIME-VERDICT: (FULL PASS\|PARTIAL\|BLOCKED)$"` on `92-EVIDENCE-kotlinx-datetime.md` | ❌ | ⬜ pending |
-| 92-03-01 | 03 | 2 | COMMUNITY-11, COMMUNITY-12 | integration (cross-library collision check) | `./gradlew :kettle-testkit:test --tests "*CoroutinesDatetimeCollisionTest*" --rerun --console=plain` (expects `WAVE3-DUPLICATE-ENTRIES:`, `WAVE3-SHARED-FACADE-PACKAGES:`, `WAVE3-COMBINED-E2E:` lines) | ❌ | ⬜ pending |
-| 92-03-02 | 03 | 2 | COMMUNITY-11, COMMUNITY-12 | dual module gate + evidence | `./gradlew :kettle-testkit:test --rerun --console=plain` AND `./gradlew :kettle-coroutines-runtime:test --rerun --console=plain` (failures attributed against the phase base); `grep -E "^PHASE92-GATE: "`, `grep -E "^COLLISION-CHECK: "`, `grep -c "VERDICT: "` on `92-GATE-EVIDENCE.md` | ❌ | ⬜ pending |
-| 92-03-03 | 03 | 2 | COMMUNITY-11, COMMUNITY-12 | bookkeeping / docs | grep REQUIREMENTS.md ticks + traceability rows (both `2`), ROADMAP `[x] **Phase 92:`, `docs/FEATURE_PARITY.md` disclosure or no-new-gaps statement, `^status: complete` in this file | ❌ | ⬜ pending |
+| 92-01-01 | 01 | 1 | COMMUNITY-11 | integration (baseline + post-bump re-run of the existing 5-file real-value-asserted suite) | `./gradlew :kettle-coroutines-runtime:test --rerun --console=plain` | ✅ | ✅ green |
+| 92-01-02 | 01 | 1 | COMMUNITY-11 | bookkeeping / evidence | `grep -E "^KOTLINX-COROUTINES-CORE-VERDICT: (FULL PASS\|PARTIAL\|BLOCKED)$"` on `92-EVIDENCE-kotlinx-coroutines-core.md` | ✅ | ✅ green |
+| 92-02-01 | 02 | 1 | COMMUNITY-12 | integration (real derivation + `scalac -Werror` + JVM, extending the existing file with 2 new methods) | `./gradlew :kettle-testkit:test --tests "*KotlinxDatetimeConsumerProofTest*" --rerun --console=plain` | ✅ | ✅ green |
+| 92-02-02 | 02 | 1 | COMMUNITY-12 | bookkeeping / evidence | `grep -E "^KOTLINX-DATETIME-VERDICT: (FULL PASS\|PARTIAL\|BLOCKED)$"` on `92-EVIDENCE-kotlinx-datetime.md` | ✅ | ✅ green |
+| 92-03-01 | 03 | 2 | COMMUNITY-11, COMMUNITY-12 | integration (cross-library collision check) | `./gradlew :kettle-testkit:test --tests "*CoroutinesDatetimeCollisionTest*" --rerun --console=plain` (expects `WAVE3-DUPLICATE-ENTRIES:`, `WAVE3-SHARED-FACADE-PACKAGES:`, `WAVE3-COMBINED-E2E:` lines) | ✅ | ✅ green |
+| 92-03-02 | 03 | 2 | COMMUNITY-11, COMMUNITY-12 | dual module gate + evidence | `./gradlew :kettle-testkit:test --rerun --console=plain` AND `./gradlew :kettle-coroutines-runtime:test --rerun --console=plain` (failures attributed against the phase base); `grep -E "^PHASE92-GATE: "`, `grep -E "^COLLISION-CHECK: "`, `grep -c "VERDICT: "` on `92-GATE-EVIDENCE.md` | ✅ | ✅ green |
+| 92-03-03 | 03 | 2 | COMMUNITY-11, COMMUNITY-12 | bookkeeping / docs | grep REQUIREMENTS.md ticks + traceability rows (both `2`), ROADMAP `[x] **Phase 92:`, `docs/FEATURE_PARITY.md` disclosure or no-new-gaps statement, `^status: complete` in this file | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -69,11 +69,11 @@ milestone's grouping rationale reserves that one run for Phase 93.
 
 ## Wave 0 Requirements
 
-- [ ] `gradle/libs.versions.toml` — one-line `kotlinxCoroutinesCore` pin bump (1.8.0 → 1.11.0), the sole
+- [x] `gradle/libs.versions.toml` — one-line `kotlinxCoroutinesCore` pin bump (1.8.0 → 1.11.0), the sole
   Gradle-touching change in this phase, scoped to 92-01 only — COMMUNITY-11
-- [ ] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt` — 2 new
+- [x] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt` — 2 new
   methods extending the existing 7, exercising `kotlin.time.Instant`/`Clock` — COMMUNITY-12
-- [ ] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CoroutinesDatetimeCollisionTest.kt` — ROADMAP
+- [x] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CoroutinesDatetimeCollisionTest.kt` — ROADMAP
   success criterion 3 (cross-library collision check)
 
 No test framework install needed — `kettle-testkit:test`, `kettle-coroutines-runtime:test`, and JUnit 5 are
@@ -117,16 +117,34 @@ re-derived) once execution completes:
   test's own typecheck-only, never-execute design; it does not reopen this pre-existing, already-disclosed
   defect.
 
-(This section is filled in with "confirmed as applied" language by 92-03 Task 3's finalization — left here
-as the planned content, per the Phase 90/91 precedent where the closing plan edits this section in place.)
+**Confirmed as applied** (92-03 Task 3 finalization, 2026-10-20):
+
+- `exposed-core`'s own classpath-only `kotlinx-datetime-jvm:0.7.1-0.6.x-compat` sibling (divergence (a)) was
+  not re-derived or re-smoke-tested by this phase -- confirmed closed by 92-02's own "Divergence (a) closed"
+  section: the sibling remains Phase 90's own already-closed classpath-only entry, and `kotlinxDatetimeProbe`'s
+  independent `0.8.0` pin is the only version this phase derives/smoke-tests as "kotlinx-datetime."
+- `koin-core`'s three Touchlab `stately-*-jvm` siblings (divergence (c)) were not touched -- neither of this
+  phase's two libraries interacts with `koin-core`, already fully resolved by Phase 91.
+- `kotlin.time.Duration`'s own full public surface was not exhaustively swept -- 92-02 measured exactly one
+  representative `kotlin.time.Instant`/`Clock` round trip (Method 8) plus the one mangled-member reachability
+  probe (Method 9), not every `kotlin.time` type.
+- No new, never-before-measured `kotlinx-coroutines-core` API surface strictly between `1.8.0` and `1.11.0`
+  was given a brand-new assertion -- the re-run surfaced zero regression, so no new characterization was
+  required.
+- `ConsumerJarOracle.kotlinStdlibJar`'s own shared-infrastructure bug was not fixed -- 92-02 confirmed it did
+  NOT recur on this call site (a third confirmed-absent check, after `90-03`/`d13aa809` and `91-04`/`981a26fb`).
+- `scope.coroutineContext`'s known `IncompatibleClassChangeError` (already disclosed, cited in
+  `CoroutineTypesTest.scala`'s own test name, referencing `65-GATE-EVIDENCE.md`) was not re-investigated --
+  92-01 re-confirmed the existing suite passes as a whole, including this test's own typecheck-only,
+  never-execute design, without reopening the pre-existing, already-disclosed defect.
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references (the version-catalog bump, the extended datetime proof test, the collision test)
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 25 min
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references (the version-catalog bump, the extended datetime proof test, the collision test)
+- [x] No watch-mode flags
+- [x] Feedback latency < 25 min
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending — finalized by 92-03 Task 3 after execution
+**Approval:** approved 2026-10-20

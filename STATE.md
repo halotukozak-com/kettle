@@ -6,7 +6,55 @@ milestone_name: v2.6 Community Build -- started 2026-10-18 immediately after v2.
   popularity signal, 10+ libraries) and measure whether Kettle can derive TASTY for them and have a real
   Scala 3 consumer compile+smoke-test against them. Gaps found are disclosed as Known gaps, fixed in a
   follow-up milestone, not inline -- mirroring v2.4's Arrow sweep -> v2.5 fix-milestone pattern.
-status: "PHASE 91 COMPLETE 2026-10-20 -- Sweep Wave 2 (Collections, Logging, HTML DSL & the
+status: "PHASE 92 COMPLETE 2026-10-20 -- Sweep Wave 3 (Coroutines & Datetime Re-confirmation), plan 3 of
+  3 (closing plan). Aggregates the two prior plans' real, measured verdicts -- the first sweep wave this
+  milestone to land zero PARTIAL/BLOCKED: kotlinx-coroutines-core FULL PASS (92-01 reconciled the
+  kettle-coroutines-runtime version-catalog pin from 1.8.0 to 1.11.0, matching kettle-testkit's own
+  independently-pinned probe, then re-ran the existing 5-file, 15-test real-value-asserted Scala suite
+  before and after the bump: identical 15/0/0/0 both times, zero new skip/refuse/runtime-failure);
+  kotlinx-datetime FULL PASS (92-02 confirmed via javap that kotlinx.datetime.Instant/Clock are now
+  zero-byte @Deprecated typealias shims over the real kotlin.time.Instant/Clock surface, added 2 new test
+  methods to the existing 7-method KotlinxDatetimeConsumerProofTest.kt -- now 9/9 passing -- one
+  confirming real Clock.System.INSTANCE.now()/Instant.Companion.fromEpochSeconds construction, one
+  measuring and disclosing a genuine finding: kotlin.time.Instant's mangled, backtick-quoted
+  plus-LRDsOJo/minus-LRDsOJo members compile clean under -Werror but throw NoSuchMethodError at real JVM
+  link time, because scalac's own bytecode backend re-encodes the backtick-quoted hyphen to $minus at
+  codegen time -- root-caused as a scalac/JVM-interop limitation, NOT a Kettle derivation gap, since
+  neither kotlin.time.Instant nor kotlin.time.Duration is ever derived by Kettle). Task 1 wrote
+  CoroutinesDatetimeCollisionTest.kt (commit 60c3ba53): derived both headline jars independently inside
+  kettle-testkit, found ZERO duplicate .class/.tasty entries and ZERO Scala packages receiving a $package
+  facade from both jars, then compiled and ran one already-passing call per library (LocalDate common+jvm
+  round trip; CompletableDeferred(\"done\") round trip, reproduced as a plain JVM call against the derived
+  coroutines jar directly, not through kettle-coroutines-runtime's own bridge) on one shared,
+  de-duplicated classpath plus kettle-runtime's own jar (needed to resolve the derived coroutines jar's
+  CoroutineSuspended-marker reference) under -Werror with zero \"Toplevel definition\" package-merge
+  errors and the exact expected combined result (\"2024-01-01|2024-01-01|true|done\") -- PASSED on the
+  first real run after one fix (adding kettleRuntimeJar to the combined classpath, the same mechanism
+  ArrowConsumerProofTest already names for an unrelated library). Task 2 wrote 92-GATE-EVIDENCE.md (commit
+  f242db98): both verdicts copied byte-for-byte from each library's own evidence file, the collision
+  result (COLLISION-CHECK: ZERO COLLISION), two clean module-scoped gates
+  (:kettle-testkit:test --rerun: BUILD SUCCESSFUL in 5m 23s, 336 tests / 0 failures / 0 errors / 1
+  pre-existing skip -- the same standing-baseline ContextReuseCanaryTest wall-clock canary spike;
+  :kettle-coroutines-runtime:test --rerun: BUILD SUCCESSFUL in 57s, 15 tests / 0 failures / 0 errors / 0
+  skipped), and a zero-engine-fix confirmation across all 7 of this phase's own commits (zero
+  */src/main/* changes in every one; the sole Gradle-catalog change is 92-01's own pre-authorized
+  gradle/libs.versions.toml version bump, not a *.gradle.kts script) -- PHASE92-GATE: PASS. Task 3 added
+  one new Known-gap bullet to docs/FEATURE_PARITY.md (commit 5d7b9b72: the kotlin.time.Instant mangled
+  plus-LRDsOJo/minus-LRDsOJo reachability finding, framed explicitly as a Scala 3/dotty codegen limitation
+  on a real, underived kotlin-stdlib classfile -- not a Kettle derivation gap, mirroring the existing
+  Arrow flatMap bullet's framing -- plus a plain statement that kotlinx-coroutines-core found zero new
+  gap) -- confirmed zero fix landed for it, per this milestone's binding scope override. COMMUNITY-11/12
+  both ticked Complete in REQUIREMENTS.md with their measured FULL PASS verdicts; ROADMAP.md's Phase 92
+  checkbox, all three plan checkboxes, and Progress row (3/3, Complete, 2026-10-20) hand-edited;
+  92-VALIDATION.md finalized (status: complete, nyquist_compliant: true, wave_0_complete: true, all
+  Per-Task rows green, Scope Decision section added, Sign-Off checked, approved 2026-10-20). Phase 92 is
+  now CLOSED: 3/3 plans, COMMUNITY-11/12 both Complete (FULL PASS). NEXT STEP: verifier, then Phase 93
+  (Closing -- Disclosure, Full Collision Check & Blanket Gate), the milestone's final closing phase --
+  every per-library finding from Phases 90-92 lands in docs/FEATURE_PARITY.md, a full 10-library
+  cross-sweep collision check runs, and the one blanket gate reserved for this milestone confirms zero
+  regression.
+
+  Previously: \"PHASE 91 COMPLETE 2026-10-20 -- Sweep Wave 2 (Collections, Logging, HTML DSL & the
   Reified-Generics Boundary), plan 5 of 5 (closing plan). Aggregates the four prior plans' real, measured
   verdicts exactly as landed (none rounded up, all four PARTIAL): kotlinx-collections-immutable PARTIAL
   (4/8 planned assertions pass -- persistentListOf vararg + PersistentList's own immutable add, and
@@ -1777,7 +1825,7 @@ status: "PHASE 91 COMPLETE 2026-10-20 -- Sweep Wave 2 (Collections, Logging, HTM
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\""
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\""
 stopped_at: v2.6 Community Build ROADMAP CREATED -- 5 phases (89-93) locked, 13/13 requirements mapped, zero orphans. Rule-1/Rule-3 scope override written into ROADMAP.md. NEXT STEP: /gsd:plan-phase 89.
 last_updated: "2026-10-18T00:00:00.000Z"  # v2.6 ROADMAP created
 last_activity: 2026-10-18 — v2.6 Community Build ROADMAP CREATED by gsd-roadmapper, immediately after the domain-research pass (.planning/research/SUMMARY.md) and REQUIREMENTS.md's 13-requirement v1 scope. 5 phases locked: 89 (Foundation, Candidate Lock & Harness -- COMMUNITY-01/02), 90 (Sweep Wave 1 -- kotlinx-serialization-json/jackson-module-kotlin/moshi-kotlin/exposed-core, COMMUNITY-03..06), 91 (Sweep Wave 2 -- kotlinx-collections-immutable/kotlin-logging/kotlinx-html/koin-core, COMMUNITY-07..10), 92 (Sweep Wave 3 -- kotlinx-coroutines-core/kotlinx-datetime re-confirmation, COMMUNITY-11/12), 93 (Closing -- disclosure + full cross-library collision check + one reserved blanket gate, COMMUNITY-13). Grouping rationale and an explicit Rule-1/Rule-3 executor-auto-fix scope override (disclose real engine gaps found while sweeping, don't fix inline) written directly into ROADMAP.md's v2.6 overview and into each sweep-wave phase's own scope note. REQUIREMENTS.md traceability table updated: 13/13 mapped, zero orphans. NEXT STEP: /gsd:plan-phase 89.

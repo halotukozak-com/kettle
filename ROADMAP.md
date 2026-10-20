@@ -420,7 +420,7 @@ recurring fixed cost (the full blanket gate).
 - [x] **Phase 91: Sweep Wave 2 — Collections, Logging, HTML DSL & the Reified-Generics Boundary** -
   `kotlinx-collections-immutable`, `kotlin-logging`, `kotlinx-html`, `koin-core` each derive, compile, and
   smoke-test (or are honestly disclosed), with `koin-core`'s expected Partial precisely named.
-- [ ] **Phase 92: Sweep Wave 3 — Coroutines & Datetime Re-confirmation** - `kotlinx-coroutines-core` and
+- [x] **Phase 92: Sweep Wave 3 — Coroutines & Datetime Re-confirmation** - `kotlinx-coroutines-core` and
   `kotlinx-datetime` are re-measured under the harsher v2.6 bar against their current releases.
 - [ ] **Phase 93: Closing — Disclosure, Full Collision Check & Blanket Gate** - Every per-library finding is
   disclosed in `docs/FEATURE_PARITY.md`, a full 10-library cross-collision check runs, and the one reserved
@@ -547,9 +547,9 @@ bug-in-scope, and must not be fixed inline.
 **Plans**: 3 plans
 
 Plans:
-- [ ] 92-01-PLAN.md — kotlinx-coroutines-core: reconcile the kotlinxCoroutinesCore version-catalog pin to 1.11.0 and re-confirm kettle-coroutines-runtime's existing 5-file real-value-asserted suite with zero regression
-- [ ] 92-02-PLAN.md — kotlinx-datetime: extend KotlinxDatetimeConsumerProofTest.kt with a real, value-asserted kotlin.time.Instant/Clock construction round trip, resolving the mangled-method reachability open question
-- [ ] 92-03-PLAN.md — cross-library collision check, dual kettle-testkit/kettle-coroutines-runtime gate with attribution, 92-GATE-EVIDENCE.md, FEATURE_PARITY Known gaps, tick COMMUNITY-11..12
+- [x] 92-01-PLAN.md — kotlinx-coroutines-core: reconcile the kotlinxCoroutinesCore version-catalog pin to 1.11.0 and re-confirm kettle-coroutines-runtime's existing 5-file real-value-asserted suite with zero regression
+- [x] 92-02-PLAN.md — kotlinx-datetime: extend KotlinxDatetimeConsumerProofTest.kt with a real, value-asserted kotlin.time.Instant/Clock construction round trip, resolving the mangled-method reachability open question
+- [x] 92-03-PLAN.md — cross-library collision check, dual kettle-testkit/kettle-coroutines-runtime gate with attribution, 92-GATE-EVIDENCE.md, FEATURE_PARITY Known gaps, tick COMMUNITY-11..12
 
 ### Phase 93: Closing — Disclosure, Full Collision Check & Blanket Gate
 
@@ -578,5 +578,5 @@ gate reserved for this milestone confirms zero regression.
 | 89. Foundation, Candidate Lock & Harness | 2/2 | Complete | 2026-10-18 |
 | 90. Sweep Wave 1 — JSON & Reflective-Construction Diversity | 6/6 | Complete | 2026-10-19 |
 | 91. Sweep Wave 2 — Collections, Logging, HTML DSL & Reified-Generics Boundary | 5/5 | Complete | 2026-10-20 |
-| 92. Sweep Wave 3 — Coroutines & Datetime Re-confirmation | 0/TBD | Not started | - |
+| 92. Sweep Wave 3 — Coroutines & Datetime Re-confirmation | 3/3 | Complete | 2026-10-20 |
 | 93. Closing — Disclosure, Full Collision Check & Blanket Gate | 0/TBD | Not started | - |
