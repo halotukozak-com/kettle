@@ -493,7 +493,12 @@ own new real-library proof tests may otherwise inherit it silently.
      and re-running still passes.
   4. A fresh, cache-cleared re-run of the affected `kettle-testkit` suite shows zero remaining
      `ConsumerJarOracle`-shadowing or `ArrayDeque`/`AbstractMutableList` inconsistency anywhere in the suite.
-**Plans**: TBD
+**Plans**: 3 plans (sequential: 01 → 02 → 03)
+
+Plans:
+- [ ] 94-01-PLAN.md — TESTINFRA-01: `ConsumerJarOracle.kotlinStdlibJar` resolves the real stdlib jar by filename shape from the JVM classpath (sha256-identity RED/GREEN test), and the 18 private `Unit::class.java.protectionDomain` stdlib lookups in kettle-testkit route through it
+- [ ] 94-02-PLAN.md — STDLIB-01: `PlainAccessorRuntimeBacking` skips any accessor an ancestor already declares final (superclass walk via `RuntimeBackingPass`'s `hostClassBytes` reader); RED/GREEN via synthetic class chains, a whole-derived-stdlib load scan, and a Scala `ArrayDeque`-through-`AbstractMutableList` consumer; fresh `--rerun-tasks` re-derivation + report diff; generality measurement on derived real-library jars
+- [ ] 94-03-PLAN.md — Closing: remove the koin-core and kotlinx-serialization-json local stdlib workarounds (SC3), fresh cache-cleared module runs with base attribution (SC4, 94-GATE-EVIDENCE.md), FEATURE_PARITY disclosure, VALIDATION finalize, hand-ticked bookkeeping
 
 ### Phase 95: kotlinx-serialization-json — Json.Default Name-Collision Fix
 
@@ -684,7 +689,7 @@ default-argument-overload collision (`FIDELITY-01`).
 | 91. Sweep Wave 2 — Collections, Logging, HTML DSL & Reified-Generics Boundary | 5/5 | Complete | 2026-10-20 |
 | 92. Sweep Wave 3 — Coroutines & Datetime Re-confirmation | 3/3 | Complete | 2026-10-20 |
 | 93. Closing — Disclosure, Full Collision Check & Blanket Gate | 2/2 | Complete | 2026-10-20 |
-| 94. Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency | 0/TBD | Not started | - |
+| 94. Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency | 0/3 | Planned | - |
 | 95. kotlinx-serialization-json — Json.Default Name-Collision Fix | 0/TBD | Not started | - |
 | 96. kotlinx-serialization-json — Interface-Delegation Member Exposure | 0/TBD | Not started | - |
 | 97. exposed-core — Dangling Nested-Type Reference Fixes | 0/TBD | Not started | - |

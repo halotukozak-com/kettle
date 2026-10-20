@@ -1,5 +1,17 @@
 # Phase 94: Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency - Research
 
+> **Planning-time notes (2026-10-20) -- the PLAN files, not this research, are what executors follow:**
+> - Superseded by measurement: Open Question 2 / Validation Architecture's `:kettle-runtime:test --tests "*ArrayDeque*"`.
+>   `:kettle-runtime:compileTestScala` is a standing pre-existing compile failure, so no kettle-runtime test runs;
+>   the STDLIB-01 proof lives in kettle-testkit (`DerivedStdlibSelfConsistencyTest`).
+> - Fix-shape step 3 ("skip both getter and setter") is narrowed to a per-method name+descriptor check: Kettle's
+>   setter is `<name>_$eq`, which no kotlinc bridge uses, so `ArrayDeque` keeps its working `size_$eq` setter.
+> - Generality probe measured at planning time: loading every class of the current derived stdlib jar
+>   (scala-library 3.9.0 on the loader) fails on exactly 1/1251 classes (ArrayDeque); the real stdlib loads 994/994.
+> - Not found by this research: 18 kettle-testkit test files carry private copies of the same
+>   `Unit::class.java.protectionDomain` stdlib lookup; plan 94-01 routes them through the fixed helper. Both
+>   real-library workarounds (koin-core `runReal`, kotlinx-serialization-json `runProbe`) are removed by 94-03.
+
 **Researched:** 2026-10-20
 **Domain:** Gradle multi-project classpath resolution (artifact-set shadowing) + Kettle's own runtime-backing
 bytecode-patching engine (`kettle-tasty-emitter`)
