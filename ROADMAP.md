@@ -544,7 +544,12 @@ bug-in-scope, and must not be fixed inline.
      still holds or disclosing precisely what has drifted.
   3. A cross-library integration/collision check across this wave's two derived jars confirms zero
      package-namespace collision, or finds and discloses one.
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 92-01-PLAN.md — kotlinx-coroutines-core: reconcile the kotlinxCoroutinesCore version-catalog pin to 1.11.0 and re-confirm kettle-coroutines-runtime's existing 5-file real-value-asserted suite with zero regression
+- [ ] 92-02-PLAN.md — kotlinx-datetime: extend KotlinxDatetimeConsumerProofTest.kt with a real, value-asserted kotlin.time.Instant/Clock construction round trip, resolving the mangled-method reachability open question
+- [ ] 92-03-PLAN.md — cross-library collision check, dual kettle-testkit/kettle-coroutines-runtime gate with attribution, 92-GATE-EVIDENCE.md, FEATURE_PARITY Known gaps, tick COMMUNITY-11..12
 
 ### Phase 93: Closing — Disclosure, Full Collision Check & Blanket Gate
 
