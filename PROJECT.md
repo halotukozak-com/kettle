@@ -91,15 +91,41 @@ future milestone rather than chasing them inline mid-sweep. A fresh, milestone-w
 zero-engine-fix check (an independent `gsd-verifier` re-derived it, not just the executor's own claim)
 confirmed that override held with zero exceptions across all 81 commits.
 
-## Current State
+## Current Milestone: v2.7 Community Gap Closure
 
-v2.6 "Community Build" shipped 2026-10-20: 13/13 requirements, 5/5 phases, milestone audit `passed` (13/13
-requirements satisfied across the 3-source cross-reference, 5/5 phases independently goal-backward
-verified, zero cross-phase integration gaps). Full detail: `.planning/MILESTONES.md` and
-[`.planning/milestones/v2.6-ROADMAP.md`](milestones/v2.6-ROADMAP.md). No next milestone scoped yet — the
-user's own standing intent (confirmed during v2.5's close) is a dedicated fix milestone scoped from this
-sweep's own 12 disclosed gaps (tracked in the `project_kettle_v2_6_community_build_gap_candidates` memory);
-run `/gsd:new-milestone` to start it.
+**Goal:** Fix the real, disclosed Kettle engine gaps v2.6's "Community Build" sweep found in Phases 90-92 —
+disclosed, not fixed, per that milestone's own binding scope override — mirroring the v2.4-sweep →
+v2.5-fix-milestone sequencing already established.
+
+**Target features (fixable engine gaps, scoped from `docs/FEATURE_PARITY.md`'s "Known gaps" section):**
+- `kotlinx-serialization-json`'s `Json.Default` name collision and `JsonObject` interface-delegation member
+  invisibility (SERFIX-01/02)
+- `exposed-core`'s derived `Table` subclass compile failure and `ComparisonOp` upcast compile failure
+  (EXPOSED-01/02)
+- `moshi-kotlin`'s whole-jar derivation abort for all-plain-class jars (REFLECT-01)
+- `kotlinx-collections-immutable`'s `kotlin.collections.*`-supertype-inherited-member invisibility (COLL-01)
+- `kotlin-logging`'s `scalac`-internal-compiler-assertion crash on a derived object's mutable `var` setter
+  (LOGCRASH-01 — may turn out to be an upstream `scalac`/Dotty limitation rather than a Kettle-side fix,
+  per this phase's own research)
+- `kotlinx-html`'s duplicate-toplevel-definition collision and its package-object hyphen-sanitization bug
+  (HTMLDSL-01/02 — its third cause, the default-argument-overload collision, is the already-tracked
+  FIDELITY-01 category, explicitly out of scope here)
+- `koin-core`'s `KoinJavaComponent` static-only-object runtime-backing gap (DI-01)
+- The shared `kettle-testkit` `ConsumerJarOracle.kotlinStdlibJar` test-infra mis-resolution, and the real
+  derived-stdlib `ArrayDeque`/`AbstractMutableList` self-inconsistency it revealed (TESTINFRA-01/STDLIB-01
+  — likely the single highest-value item in this pool, per the v2.6 gap-candidates memory)
+
+**Explicitly out of scope** (confirmed not fixable or not new scope):
+- `jackson-module-kotlin`'s reified-generics family and `koin-core`'s 7 reified refusals — both hit
+  Kettle's permanent `REIFIED_TYPE_PARAMETER` architectural boundary, not a bug to fix
+- `kotlin.time.Instant`'s mangled-method reachability — confirmed a Scala 3/Dotty codegen limitation, not a
+  Kettle gap
+- Pre-existing, pre-v2.6 known issues (sbt/Mill `kotlin-stdlib` jar-identity probe mismatch, sbt-plugin
+  cache-key/version-drift risk, Zinc-granularity cache-invalidation) — not part of this sweep's own
+  disclosure pool
+
+Full detail on every gap: `docs/FEATURE_PARITY.md`'s "Known gaps and limitations found along the way"
+section and the `project_kettle_v2_6_community_build_gap_candidates` memory.
 
 ## Core Value
 
