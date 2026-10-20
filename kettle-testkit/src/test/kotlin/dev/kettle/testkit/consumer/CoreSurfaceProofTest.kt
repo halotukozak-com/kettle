@@ -26,11 +26,7 @@ class CoreSurfaceProofTest {
         System.getProperty("kettle.coreFixture.jar") ?: error("kettle.coreFixture.jar is not set"),
     )
 
-    // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it.
-    private val kotlinStdlibJar: Path = Path.of(
-        Unit::class.java.protectionDomain.codeSource.location
-            .toURI(),
-    )
+    private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
     /** Drives the real metadata front-end over the plain [coreFixtureJar], then assembles a derived jar
      * from its extracted [dev.kettle.model.intermediate.KModule] with the unchanged shipped

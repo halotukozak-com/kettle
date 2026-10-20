@@ -33,10 +33,7 @@ class InnerClassConsumerProofTest {
             ?: error("kettle.reachFixture.jar is not set -- the test task must inject the fixture jar"),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(
-        Unit::class.java.protectionDomain.codeSource.location
-            .toURI(),
-    )
+    private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = reachFixtureJar,

@@ -34,12 +34,7 @@ class FidelityReachProofTest {
             ?: error("kettle.reachFixture.jar is not set -- the test task must inject the fixture jar"),
     )
 
-    // "Borrow a real class's own jar": kotlin.Unit's class file lives inside the real kotlin-stdlib jar
-    // already on this module's runtime classpath.
-    private val kotlinStdlibJar: Path = Path.of(
-        Unit::class.java.protectionDomain.codeSource.location
-            .toURI(),
-    )
+    private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = reachFixtureJar,

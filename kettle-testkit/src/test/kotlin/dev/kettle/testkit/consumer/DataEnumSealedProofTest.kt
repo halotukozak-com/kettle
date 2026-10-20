@@ -26,11 +26,7 @@ class DataEnumSealedProofTest {
             ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
     )
 
-    // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it.
-    private val kotlinStdlibJar: Path = Path.of(
-        Unit::class.java.protectionDomain.codeSource.location
-            .toURI(),
-    )
+    private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
     /**
      * Drives the real `kettle-consumer` [DerivedJarAssembler] -- never the `kettle-testkit`-local
