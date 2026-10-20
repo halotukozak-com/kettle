@@ -123,3 +123,79 @@ classes -- never referenced by this probe's own call sites -- which is why the g
 file rather than matching the bare term name everywhere in the jar.)
 
 Result: **every planned call site passes the gate uncontested.** Zero pinned gaps were needed for Task 1.
+
+## Smoke results
+
+8 planned assertions, mapped 1:1 onto the plan's own original 3+2+3 breakdown. 4 pass on a real Scala
+3/JVM round trip; 4 are pinned gaps (all one measured root cause, split across two interfaces).
+
+| Probe | Expected | Actual | Result (PASS / PINNED-GAP) |
+|---|---|---|---|
+| A1 `BuilderProbe` -- `base` unchanged after growing a copy | `[1, 2, 3]` | `[1, 2, 3]` | PASS (alternate path -- see Gaps found) |
+| A2 `BuilderProbe` -- the grown copy contains the added element | `[1, 2, 3, 4]` | `[1, 2, 3, 4]` | PASS (alternate path -- see Gaps found) |
+| A3 `BuilderProbe` -- `grown.size()` (the planned, dedicated Phase-40 generic-array-vararg confirmation, reached via `builder().add(4).build()`) | `4` | compile error | PINNED-GAP |
+| B1 `MutateProbe` -- `base2` unchanged after `mutate{}` | `[a, b]` | `[a, b]` | PASS |
+| B2 `MutateProbe` -- `mutated` reflects both the add and the removeAt in one batch | `[b, c]` | `[b, c]` | PASS |
+| C1 `MapProbe` -- `m.containsKey("y")` before `put` | `false` | compile error | PINNED-GAP |
+| C2 `MapProbe` -- `m2.get("x")` (unchanged key survives `put`) | `1` | compile error | PINNED-GAP |
+| C3 `MapProbe` -- `m2.get("y")` (the newly `put` key) | `2` | compile error | PINNED-GAP |
+
+Separately confirmed, not counted among the 8 rows above (cited for completeness, measured in an earlier
+scratch compile+run against the same derived jar before the final isolated gap tests were written):
+`PersistentMap.put` itself compiles and runs correctly -- `m.toString() == "{x=1}"` before, `m2.toString() ==
+"{x=1, y=2}"` after `m.put("y", 2)`.
+
+## Gaps found
+
+**1. [Taxonomy 2] `PersistentList.Builder.add` and `PersistentList.size` are unreachable from Scala**
+- Exact call sites: `kotlinx.collections.immutable.PersistentList$Builder<E>.add(E)` (inherited solely from
+  the Kotlin-level `kotlin.collections.MutableList<E>` supertype) and `kotlinx.collections.immutable.PersistentList<E>.size()`
+  (inherited solely from the Kotlin-level `kotlin.collections.Collection<E>` supertype).
+- Verbatim `scalac` errors (measured):
+  ```
+  value add is not a member of kotlinx.collections.immutable.PersistentList.Builder[Int]
+  value size is not a member of kotlinx.collections.immutable.PersistentList[Int]
+  ```
+- Mechanism hypothesis: `MetadataModuleExtractor` records `kotlin/collections/MutableList` and
+  `kotlin/collections/Collection` as "unresolved supertype classifier on the classpath" for `ImmutableList.kt`
+  (see the Derivation report above -- these are 2 of the 6 own-scoped `frontEndDiagnostics` Task 1's gate
+  already surfaced, non-fatally, before any assertion ran). Kettle appears to drop every member sourced ONLY
+  from an unresolved Kotlin-level supertype, rather than falling back to the real JVM-level supertype the
+  bytecode already carries (`javap -p` confirms `PersistentList$Builder` really does `implements
+  java.util.List, ...` and `PersistentList` really does (via `ImmutableList`) `implements java.util.List`
+  directly at the class-file level) -- so a member that is ONLY inherited, never redeclared, becomes entirely
+  invisible to the derived TASTY even though the real class already satisfies it at the JVM level.
+- No fix attempted, per this milestone's binding scope override.
+
+**2. [Taxonomy 2] `PersistentMap.containsKey` and `PersistentMap.get` are unreachable from Scala, same root cause**
+- Exact call sites: `kotlinx.collections.immutable.PersistentMap<K,V>.containsKey(K)` and `.get(K)`, both
+  inherited solely from the Kotlin-level `kotlin.collections.Map<K,V>` supertype (`ImmutableMap.kt`'s own
+  "unresolved supertype classifier" diagnostic, confirmed in the Derivation report above).
+- Verbatim `scalac` errors (measured):
+  ```
+  value containsKey is not a member of kotlinx.collections.immutable.PersistentMap[String, Integer]
+  value get is not a member of kotlinx.collections.immutable.PersistentMap[String, Integer]
+  ```
+- Mechanism hypothesis: identical to Gap 1 -- `kotlin/collections/Map` is an unresolved supertype classifier
+  on `ImmutableMap.kt`, so every member sourced only from it (not redeclared directly on `PersistentMap`) is
+  dropped, even though the real bytecode already `implements java.util.Map` directly.
+- `PersistentMap.put(K,V)` is UNAFFECTED (explicitly, directly declared on `PersistentMap` itself, not
+  inherited) -- confirmed reachable and correct (see "Separately confirmed" note above).
+- No fix attempted, per this milestone's binding scope override.
+
+Both gaps share one systemic root cause worth stating plainly: for `kotlinx-collections-immutable` (and
+likely any library whose Kotlin source implements `kotlin.collections.{Collection,List,Map,Set,MutableList,
+MutableMap,MutableSet}` directly rather than redeclaring every member locally), essentially the ENTIRE
+`java.util.Collection`/`List`/`Map` surface (`size`, `get`, `isEmpty`, `contains`, `add`/`remove` on mutable
+variants, iteration, etc.) is invisible to a Scala consumer of the derived jar -- only members a type
+explicitly, locally redeclares in its own Kotlin source survive derivation. This is a substantially larger
+and more consequential finding than the ROADMAP's own framing of this library as a low-risk, "cleanest
+candidate" sweep target.
+
+## Evidence row
+
+| Library | Verdict | Assertions planned/passed | Categories exercised | Library-wide skip count | Call-site skips | Taxonomy category per failure | Underived siblings |
+|---|---|---|---|---|---|---|---|
+| `kotlinx-collections-immutable-jvm` | PARTIAL | 8/4 | vararg, generics, companion/object factory | 0 | 0 (all 4 gaps are front-end "unresolved supertype classifier" notes, not runtime-backing skips) | 2 (both category 2 -- derivation skip/refuse at a smoke-test call site) | `kotlin-stdlib-2.4.20.jar`, `annotations-13.0.jar` |
+
+KOTLINX-COLLECTIONS-IMMUTABLE-VERDICT: PARTIAL
