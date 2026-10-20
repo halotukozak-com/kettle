@@ -106,12 +106,17 @@ measurement) — confirmed with the user via `AskUserQuestion` before this file 
 
 ### Closing
 
-- [ ] **COMMUNITY-13**: Every per-library finding from COMMUNITY-03 through COMMUNITY-12 — every skip,
+- [x] **COMMUNITY-13**: Every per-library finding from COMMUNITY-03 through COMMUNITY-12 — every skip,
   Partial, or Blocked outcome — is disclosed in `docs/FEATURE_PARITY.md` as a Known gap, not fixed inline;
   a dedicated cross-library integration/collision check confirms (or finds and discloses) package-namespace
   collisions across this milestone's own derived libraries (Arrow's `Either.kt`/`Result.kt` and http4k's
   two routing modules already proved this is a real, repeatable failure mode even at a 2-library scale);
   and one full blanket-gate run (reserved for this phase only, not run per-wave) confirms zero regression.
+  — confirmed (Phase 93; all 12 Phase 90-92 disclosures re-confirmed present in `docs/FEATURE_PARITY.md`;
+  `AllLibrariesCollisionTest.kt` found zero package-namespace collision across all 9 derivable libraries;
+  the one reserved full blanket gate held at exactly the 3 corrected pre-existing failure clusters with
+  zero regression; the two-step zero-engine-fix verification across the whole milestone range found exactly
+  3 pre-existing-bug fix commits and zero sweep-disclosure fix).
 
 ## Out of Scope
 
@@ -144,7 +149,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | COMMUNITY-10 | Phase 91 | Complete (PARTIAL) |
 | COMMUNITY-11 | Phase 92 | Complete (FULL PASS) |
 | COMMUNITY-12 | Phase 92 | Complete (FULL PASS) |
-| COMMUNITY-13 | Phase 93 | Pending |
+| COMMUNITY-13 | Phase 93 | Complete (CONFIRMED) |
 
 **Coverage:**
 - v1 requirements: 13 total
@@ -153,4 +158,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-10-18*
-*Last updated: 2026-10-20 after Phase 92 close.*
+*Last updated: 2026-10-20 after Phase 93 close.*
