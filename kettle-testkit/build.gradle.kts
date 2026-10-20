@@ -349,6 +349,27 @@ val arrowGlueFixtureElements =
     }
 artifacts.add(arrowGlueFixtureElements.name, arrowGlueFixtureJar)
 
+// Plain-kotlinc glue fixture for koin-core: builds a real Module via the real, reified `single<T>{}`
+// registration DSL (`kettle.koinglue.*`) -- never derived, never Kettle. koin-core's own registration
+// surface has no non-reified public twin, so something has to build at least one real binding without
+// going through Scala's call into those reified members.
+val koinModuleFixture: SourceSet = sourceSets.create("koinModuleFixture")
+
+val koinModuleFixtureJar =
+    tasks.register<Jar>("koinModuleFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc koin-core glue fixture (kettle.koinglue.*)."
+        archiveClassifier.set("koin-module-fixture")
+        from(koinModuleFixture.output)
+    }
+
+val koinModuleFixtureElements =
+    configurations.create("koinModuleFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(koinModuleFixtureElements.name, koinModuleFixtureJar)
+
 // The ZINC-BUMP fixture. Two PARALLEL plain-kotlinc source sets, same
 // package (kettle.zincbump), built into two SEPARATE jars -- V1 and V2 differ in exactly one class
 // (Greeting), letting the Zinc recompile-set probe publish them as com.example:kettle-zincbump-fixture:1.0
@@ -1094,6 +1115,8 @@ dependencies {
     // The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO dev.kettle here.
     "arrowGlueFixtureImplementation"("io.arrow-kt:arrow-core:2.2.3")
     "arrowGlueFixtureImplementation"(kotlin("stdlib"))
+    "koinModuleFixtureImplementation"("io.insert-koin:koin-core-jvm:4.2.2")
+    "koinModuleFixtureImplementation"(kotlin("stdlib"))
     "zincBumpFixtureV1Implementation"(kotlin("stdlib"))
     "zincBumpFixtureV2Implementation"(kotlin("stdlib"))
 }
@@ -1122,6 +1145,7 @@ tasks.test {
     inputs.files(nestedClassifierFixtureJar).withPropertyName("nestedClassifierFixtureJar")
     inputs.files(arrowCoreProbe).withPropertyName("arrowCoreProbeFiles")
     inputs.files(arrowGlueFixtureJar).withPropertyName("arrowGlueFixtureJar")
+    inputs.files(koinModuleFixtureJar).withPropertyName("koinModuleFixtureJar")
     inputs.files(skewFixtureKt24Jar).withPropertyName("skewFixtureKt24Jar")
     inputs.files(skewFixtureKt20Jar).withPropertyName("skewFixtureKt20Jar")
     inputs.files(skewFixtureKt19Jar).withPropertyName("skewFixtureKt19Jar")
@@ -1172,6 +1196,7 @@ tasks.test {
     val nestedClassifierFixtureJarFile = nestedClassifierFixtureJar.flatMap { it.archiveFile }
     val arrowCoreProbeFiles = files(arrowCoreProbe)
     val arrowGlueFixtureJarFile = arrowGlueFixtureJar.flatMap { it.archiveFile }
+    val koinModuleFixtureJarFile = koinModuleFixtureJar.flatMap { it.archiveFile }
     val skewFixtureKt24JarFile = skewFixtureKt24Jar.flatMap { it.archiveFile }
     val skewFixtureKt20JarFile = skewFixtureKt20Jar.flatMap { it.archiveFile }
     val skewFixtureKt19JarFile = skewFixtureKt19Jar.flatMap { it.archiveFile }
@@ -1244,6 +1269,8 @@ tasks.test {
                 "-Dkettle.arrowCore.files=${arrowCoreProbeFiles.asPath}",
                 "-Dkettle.arrowGlueFixture.jar=" +
                     arrowGlueFixtureJarFile.get().asFile.absolutePath,
+                "-Dkettle.koinModuleFixture.jar=" +
+                    koinModuleFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.skewFixture.kt24.jar=" +
                     skewFixtureKt24JarFile.get().asFile.absolutePath,
                 "-Dkettle.skewFixture.kt20.jar=" +
