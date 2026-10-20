@@ -3,6 +3,7 @@ package dev.kettle.testkit.consumer
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.testkit.ConsumerJarOracle
+import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -82,32 +83,6 @@ class KoinCoreRealLibraryConsumerProofTest {
             },
         )
         return d
-    }
-
-    /**
-     * [ConsumerJarOracle.run]'s own `kotlinStdlibJar` (derived by inspecting `kotlin.Unit`'s own code
-     * source at THIS JVM's runtime) resolves, inside `kettle-testkit`'s own test JVM specifically, to
-     * `kettle-runtime`'s DERIVED `kotlin-stdlib-derived.jar` rather than the real published
-     * `kotlin-stdlib` jar -- `kettle-testkit:test`'s own project dependency on `kettle-runtime` shadows it.
-     * Measured directly: that derived jar's own `kotlin.collections.ArrayDeque`/`AbstractMutableList` pair
-     * is internally inconsistent (`ArrayDeque` overrides a method the derivation marked `final` on
-     * `AbstractMutableList`), and koin-core's `Scope` class is the first real-library call path in this
-     * whole sweep milestone to actually touch that pair at runtime (via
-     * `ThreadLocal<ArrayDeque<ParametersHolder>>`), surfacing a real, previously-unknown, pre-existing
-     * `kettle-testkit` test-infrastructure gap unrelated to koin-core's own derivation. Per the milestone's
-     * scope override this is disclosed, not fixed: this helper works around it, IN THIS TEST FILE ONLY, by
-     * selecting the real `kotlin-stdlib` jar already resolved onto `koinCoreProbe`'s own classpath (never
-     * touching [ConsumerJarOracle] itself) and calling [ScalaOracle.invokeObjectMethod] directly with it
-     * ordered ahead of every other jar.
-     */
-    private fun runReal(derived: DerivedJarAssembler.DerivedJar, outDir: Path, objectFqn: String, methodName: String): Any? {
-        val stdlibJarShape = Regex("^kotlin-stdlib-[0-9]+\\.[0-9]+\\.[0-9]+\\.jar$")
-        val realStdlib = siblings.single { stdlibJarShape.matches(it.fileName.toString()) }
-        return ScalaOracle.invokeObjectMethod(
-            listOf(outDir, derived.jar, realStdlib) + siblings.filterNot { it == realStdlib } + listOf(fixtureJar),
-            objectFqn,
-            methodName,
-        )
     }
 
     @Test
@@ -216,7 +191,12 @@ class KoinCoreRealLibraryConsumerProofTest {
         assertTrue(result.success, "expected -Werror compile to succeed (the TASTY signature itself is fine)\n\n${result.output}")
 
         val outcome = runCatching {
-            runReal(d, outDir, "kettle.consumer.koin.gap.KoinJavaComponentGapProbe", "run")
+            ConsumerJarOracle.run(
+                DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
+                outDir,
+                "kettle.consumer.koin.gap.KoinJavaComponentGapProbe",
+                "run",
+            )
         }
         val thrown = outcome.exceptionOrNull()
         println("KOIN-CORE-KOINJAVACOMPONENT-GAP-THROWN: $thrown")
@@ -266,7 +246,12 @@ class KoinCoreRealLibraryConsumerProofTest {
         println("[KoinCoreRealLibraryConsumerProofTest] DefaultProbe compiler output:\n${result.output}")
         assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
 
-        val value = runReal(d, outDir, "kettle.consumer.koin.default.DefaultProbe", "run")
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.koin.default.DefaultProbe",
+            "run",
+        )
         println("KOIN-CORE-E2E-1: $value")
         assertEquals("hello from koin", value, "the fixture's default (unqualified) Greeter binding")
     }
@@ -308,7 +293,12 @@ class KoinCoreRealLibraryConsumerProofTest {
         println("[KoinCoreRealLibraryConsumerProofTest] QualifierProbe compiler output:\n${result.output}")
         assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
 
-        val value = runReal(d, outDir, "kettle.consumer.koin.qualifier.QualifierProbe", "run")
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.koin.qualifier.QualifierProbe",
+            "run",
+        )
         println("KOIN-CORE-E2E-2: $value")
         assertEquals("alt hello", value, "the fixture's named(\"alt\")-qualified Greeter binding")
     }
@@ -350,7 +340,12 @@ class KoinCoreRealLibraryConsumerProofTest {
         println("[KoinCoreRealLibraryConsumerProofTest] OmitDefaultProbe compiler output:\n${result.output}")
         assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
 
-        val value = runReal(d, outDir, "kettle.consumer.koin.omitdefault.OmitDefaultProbe", "run")
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.koin.omitdefault.OmitDefaultProbe",
+            "run",
+        )
         println("KOIN-CORE-E2E-3: $value")
         val parts = (value as String).split("|")
         assertEquals(2, parts.size, "expected 2 pipe-joined segments: $value")
