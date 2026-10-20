@@ -491,4 +491,452 @@ class RuntimeBackingPassTest {
             Class.forName($$"kettle.sample.Dot$", false, loader)
         }
     }
+
+    // ---- inherited-final accessor collisions: a subclass may not re-declare a method its own
+    // ---- superclass chain already declares ACC_FINAL, or the JVM refuses to link it at all. ----
+
+    /** One field declaration for [buildClass]. */
+    private data class FieldSpec(val access: Int, val name: String, val descriptor: String)
+
+    /** One method declaration for [buildClass]: a null [body] declares the method ABSTRACT (no Code
+     *  attribute at all); otherwise [body] emits instructions onto the bound [org.objectweb.asm.MethodVisitor]
+     *  receiver between a `visitCode()`/`visitMaxs(0, 0)` pair. */
+    private data class MethodSpec(
+        val access: Int,
+        val name: String,
+        val descriptor: String,
+        val body: (org.objectweb.asm.MethodVisitor.() -> Unit)? = null,
+    )
+
+    /** Builds a minimal class from [internalName]/[superName]/[access] plus [fields] and [methods], in the
+     *  same `COMPUTE_FRAMES`/`COMPUTE_MAXS`/`Opcodes.V1_8` style as [stubPointBytes]. */
+    private fun buildClass(
+        internalName: String,
+        superName: String,
+        access: Int = Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+        fields: List<FieldSpec> = emptyList(),
+        methods: List<MethodSpec> = emptyList(),
+    ): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, access, internalName, null, superName, null)
+        for (field in fields) cw.visitField(field.access, field.name, field.descriptor, null, null)
+        for (methodSpec in methods) {
+            val mv = cw.visitMethod(methodSpec.access, methodSpec.name, methodSpec.descriptor, null, null)
+            if (methodSpec.body == null) {
+                mv.visitEnd()
+            } else {
+                mv.visitCode()
+                methodSpec.body.invoke(mv)
+                mv.visitMaxs(0, 0)
+                mv.visitEnd()
+            }
+        }
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /** `<init>()V` calling [superInternalName]'s own no-arg `<init>()V`. */
+    private fun noArgCtorCalling(superInternalName: String): MethodSpec = MethodSpec(Opcodes.ACC_PUBLIC, "<init>", "()V") {
+        visitVarInsn(Opcodes.ALOAD, 0)
+        visitMethodInsn(Opcodes.INVOKESPECIAL, superInternalName, "<init>", "()V", false)
+        visitInsn(Opcodes.RETURN)
+    }
+
+    /** `<init>(I)V` calling [superInternalName]'s own no-arg `<init>()V`, then storing the single `int`
+     *  argument into [internalName]'s own `size:I` field — the shape kotlinc compiles for a constructor
+     *  `val size: Int` property. */
+    private fun intFieldCtorCalling(internalName: String, superInternalName: String): MethodSpec =
+        MethodSpec(Opcodes.ACC_PUBLIC, "<init>", "(I)V") {
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, superInternalName, "<init>", "()V", false)
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitVarInsn(Opcodes.ILOAD, 1)
+            visitFieldInsn(Opcodes.PUTFIELD, internalName, "size", "I")
+            visitInsn(Opcodes.RETURN)
+        }
+
+    /** `public getSize()I` returning [internalName]'s own `size:I` field — the real JVM accessor a
+     *  kotlinc-compiled `val size: Int` property gets, which [PlainAccessorRuntimeBacking] then wraps with
+     *  a bare `size()I` Scala-callable accessor, UNLESS an ancestor already bridges that exact name and
+     *  descriptor as `final` -- the collision this whole test group pins. */
+    private fun getSizeReturningField(internalName: String): MethodSpec = MethodSpec(Opcodes.ACC_PUBLIC, "getSize", "()I") {
+        visitVarInsn(Opcodes.ALOAD, 0)
+        visitFieldInsn(Opcodes.GETFIELD, internalName, "size", "I")
+        visitInsn(Opcodes.IRETURN)
+    }
+
+    /** A Java-interop bridge method `size()I` that dispatches virtually to `getSize()I` -- kotlinc's own
+     *  real compiled shape for a class exposing a `getSize`-backed property as the plain JavaBean `size()`
+     *  name too (the measured real-world case: `kotlin.collections.AbstractMutableList.size()I` calling its
+     *  own abstract `getSize()I`). [final] controls whether the JVM forbids a subclass from re-declaring
+     *  this exact name+descriptor; [private] controls whether a subclass re-declaring it is even a
+     *  collision in the first place (a private method is never inherited, so never blocks a subclass). */
+    private fun sizeBridge(declaringInternalName: String, final: Boolean, private: Boolean = false): MethodSpec {
+        var access = Opcodes.ACC_PUBLIC
+        if (final) access = access or Opcodes.ACC_FINAL
+        if (private) access = (access and Opcodes.ACC_PUBLIC.inv()) or Opcodes.ACC_PRIVATE
+        return MethodSpec(access, "size", "()I") {
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKEVIRTUAL, declaringInternalName, "getSize", "()I", false)
+            visitInsn(Opcodes.IRETURN)
+        }
+    }
+
+    private fun declaresMethod(classFile: Path, name: String, descriptor: String): Boolean =
+        ClassFileFacts.read(classFile).hasMethod(name, descriptor)
+
+    private fun writeClass(tmp: Path, internalName: String, bytes: ByteArray) {
+        val path = tmp.resolve("$internalName.class")
+        Files.createDirectories(path.parent)
+        Files.write(path, bytes)
+    }
+
+    private fun writeSidecar(tmp: Path, spec: RuntimeBackingSpec) {
+        val path = tmp.resolve("${spec.rootInternalName}.kettle-backing")
+        Files.createDirectories(path.parent)
+        Files.writeString(path, RuntimeBackingSpec.render(spec))
+    }
+
+    /** Constructs `kettle.sample.Leaf` with [arg] via reflection in an isolated classloader over [tmp], and
+     *  invokes its `size()` method reflectively — proving the inherited `final` bridge really dispatches, at
+     *  real JVM link and call time, to the subclass's own `getSize()` override. */
+    private fun loadLeafAndInvokeSize(tmp: Path, arg: Int): Int {
+        java.net.URLClassLoader(arrayOf(tmp.toUri().toURL()), ClassLoader.getPlatformClassLoader()).use { loader ->
+            val leafClass = Class.forName("kettle.sample.Leaf", true, loader)
+            val instance = leafClass.getConstructor(Int::class.javaPrimitiveType).newInstance(arg)
+            return leafClass.getMethod("size").invoke(instance) as Int
+        }
+    }
+
+    private fun leafAccessorSpec(isMutable: Boolean = false) = RuntimeBackingSpec(
+        kind = RuntimeBackingKind.PLAIN_ACCESSORS,
+        rootInternalName = "kettle/sample/Leaf",
+        moduleInternalName = "",
+        simpleName = "Leaf",
+        accessors = listOf(RuntimeBackingSpec.Accessor("size", "I", isMutable = isMutable)),
+    )
+
+    @Test
+    fun `an accessor already bridged final by the direct superclass is not re-declared and the class still loads`(
+        @TempDir tmp: Path,
+    ) {
+        writeClass(
+            tmp,
+            "kettle/sample/Base",
+            buildClass(
+                "kettle/sample/Base",
+                "java/lang/Object",
+                access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
+                methods = listOf(
+                    noArgCtorCalling("java/lang/Object"),
+                    MethodSpec(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getSize", "()I"),
+                    sizeBridge("kettle/sample/Base", final = true),
+                ),
+            ),
+        )
+        writeClass(
+            tmp,
+            "kettle/sample/Leaf",
+            buildClass(
+                "kettle/sample/Leaf",
+                "kettle/sample/Base",
+                fields = listOf(FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")),
+                methods = listOf(
+                    intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Base"),
+                    getSizeReturningField("kettle/sample/Leaf"),
+                ),
+            ),
+        )
+        writeSidecar(tmp, leafAccessorSpec())
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
+        assertFalse(
+            declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I"),
+            "Leaf must not re-declare the ancestor's final size()I bridge",
+        )
+        assertEquals(7, loadLeafAndInvokeSize(tmp, 7))
+    }
+
+    @Test
+    fun `a final bridge two superclasses up is also honoured`(
+        @TempDir tmp: Path,
+    ) {
+        writeClass(
+            tmp,
+            "kettle/sample/Root",
+            buildClass(
+                "kettle/sample/Root",
+                "java/lang/Object",
+                access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
+                methods = listOf(
+                    noArgCtorCalling("java/lang/Object"),
+                    MethodSpec(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getSize", "()I"),
+                    sizeBridge("kettle/sample/Root", final = true),
+                ),
+            ),
+        )
+        writeClass(
+            tmp,
+            "kettle/sample/Mid",
+            buildClass(
+                "kettle/sample/Mid",
+                "kettle/sample/Root",
+                access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
+                methods = listOf(noArgCtorCalling("kettle/sample/Root")),
+            ),
+        )
+        writeClass(
+            tmp,
+            "kettle/sample/Leaf",
+            buildClass(
+                "kettle/sample/Leaf",
+                "kettle/sample/Mid",
+                fields = listOf(FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")),
+                methods = listOf(
+                    intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Mid"),
+                    getSizeReturningField("kettle/sample/Leaf"),
+                ),
+            ),
+        )
+        writeSidecar(tmp, leafAccessorSpec())
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
+        assertFalse(
+            declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I"),
+            "Leaf must not re-declare a final size()I bridge two superclasses up",
+        )
+        assertEquals(7, loadLeafAndInvokeSize(tmp, 7))
+    }
+
+    @Test
+    fun `a non-final inherited method of the same name still gets the accessor`(
+        @TempDir tmp: Path,
+    ) {
+        writeClass(
+            tmp,
+            "kettle/sample/Base",
+            buildClass(
+                "kettle/sample/Base",
+                "java/lang/Object",
+                access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
+                methods = listOf(
+                    noArgCtorCalling("java/lang/Object"),
+                    MethodSpec(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getSize", "()I"),
+                    sizeBridge("kettle/sample/Base", final = false),
+                ),
+            ),
+        )
+        writeClass(
+            tmp,
+            "kettle/sample/Leaf",
+            buildClass(
+                "kettle/sample/Leaf",
+                "kettle/sample/Base",
+                fields = listOf(FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")),
+                methods = listOf(
+                    intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Base"),
+                    getSizeReturningField("kettle/sample/Leaf"),
+                ),
+            ),
+        )
+        writeSidecar(tmp, leafAccessorSpec())
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
+        assertTrue(
+            declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I"),
+            "a non-final same-name ancestor method is not a real collision; Leaf keeps its own accessor",
+        )
+    }
+
+    @Test
+    fun `a private final inherited method does not block the accessor`(
+        @TempDir tmp: Path,
+    ) {
+        writeClass(
+            tmp,
+            "kettle/sample/Base",
+            buildClass(
+                "kettle/sample/Base",
+                "java/lang/Object",
+                access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+                methods = listOf(
+                    noArgCtorCalling("java/lang/Object"),
+                    MethodSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "()I") {
+                        visitLdcInsn(0)
+                        visitInsn(Opcodes.IRETURN)
+                    },
+                ),
+            ),
+        )
+        writeClass(
+            tmp,
+            "kettle/sample/Leaf",
+            buildClass(
+                "kettle/sample/Leaf",
+                "kettle/sample/Base",
+                fields = listOf(FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")),
+                methods = listOf(intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Base")),
+            ),
+        )
+        writeSidecar(tmp, leafAccessorSpec())
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
+        assertTrue(
+            declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I"),
+            "a private ancestor method is never inherited, so it never blocks the accessor",
+        )
+    }
+
+    @Test
+    fun `only the bridged accessor is dropped when a class has several`(
+        @TempDir tmp: Path,
+    ) {
+        writeClass(
+            tmp,
+            "kettle/sample/Base",
+            buildClass(
+                "kettle/sample/Base",
+                "java/lang/Object",
+                access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
+                methods = listOf(
+                    noArgCtorCalling("java/lang/Object"),
+                    MethodSpec(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getSize", "()I"),
+                    sizeBridge("kettle/sample/Base", final = true),
+                ),
+            ),
+        )
+        writeClass(
+            tmp,
+            "kettle/sample/Leaf",
+            buildClass(
+                "kettle/sample/Leaf",
+                "kettle/sample/Base",
+                fields = listOf(
+                    FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I"),
+                    FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "label", "Ljava/lang/String;"),
+                ),
+                methods = listOf(
+                    MethodSpec(Opcodes.ACC_PUBLIC, "<init>", "(ILjava/lang/String;)V") {
+                        visitVarInsn(Opcodes.ALOAD, 0)
+                        visitMethodInsn(Opcodes.INVOKESPECIAL, "kettle/sample/Base", "<init>", "()V", false)
+                        visitVarInsn(Opcodes.ALOAD, 0)
+                        visitVarInsn(Opcodes.ILOAD, 1)
+                        visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Leaf", "size", "I")
+                        visitVarInsn(Opcodes.ALOAD, 0)
+                        visitVarInsn(Opcodes.ALOAD, 2)
+                        visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Leaf", "label", "Ljava/lang/String;")
+                        visitInsn(Opcodes.RETURN)
+                    },
+                    getSizeReturningField("kettle/sample/Leaf"),
+                    MethodSpec(Opcodes.ACC_PUBLIC, "getLabel", "()Ljava/lang/String;") {
+                        visitVarInsn(Opcodes.ALOAD, 0)
+                        visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/Leaf", "label", "Ljava/lang/String;")
+                        visitInsn(Opcodes.ARETURN)
+                    },
+                ),
+            ),
+        )
+        writeSidecar(
+            tmp,
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.PLAIN_ACCESSORS,
+                rootInternalName = "kettle/sample/Leaf",
+                moduleInternalName = "",
+                simpleName = "Leaf",
+                accessors = listOf(
+                    RuntimeBackingSpec.Accessor("size", "I"),
+                    RuntimeBackingSpec.Accessor("label", "Ljava/lang/String;"),
+                ),
+            ),
+        )
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
+        val leafClassFile = tmp.resolve("kettle/sample/Leaf.class")
+        assertTrue(declaresMethod(leafClassFile, "label", "()Ljava/lang/String;"), "label()Ljava/lang/String; must still be backed")
+        assertFalse(declaresMethod(leafClassFile, "size", "()I"), "size()I must be dropped, the other accessor must not be")
+    }
+
+    @Test
+    fun `a mutable bridged property keeps its Scala setter`(
+        @TempDir tmp: Path,
+    ) {
+        writeClass(
+            tmp,
+            "kettle/sample/Base",
+            buildClass(
+                "kettle/sample/Base",
+                "java/lang/Object",
+                access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
+                methods = listOf(
+                    noArgCtorCalling("java/lang/Object"),
+                    MethodSpec(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getSize", "()I"),
+                    sizeBridge("kettle/sample/Base", final = true),
+                ),
+            ),
+        )
+        writeClass(
+            tmp,
+            "kettle/sample/Leaf",
+            buildClass(
+                "kettle/sample/Leaf",
+                "kettle/sample/Base",
+                fields = listOf(FieldSpec(Opcodes.ACC_PRIVATE, "size", "I")),
+                methods = listOf(
+                    intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Base"),
+                    getSizeReturningField("kettle/sample/Leaf"),
+                ),
+            ),
+        )
+        writeSidecar(tmp, leafAccessorSpec(isMutable = true))
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
+        val leafClassFile = tmp.resolve("kettle/sample/Leaf.class")
+        assertTrue(declaresMethod(leafClassFile, "size_\$eq", "(I)V"), $$"the mutable setter size_$eq(I)V must still be backed")
+        assertFalse(declaresMethod(leafClassFile, "size", "()I"), "size()I must still be dropped")
+
+        java.net.URLClassLoader(arrayOf(tmp.toUri().toURL()), ClassLoader.getPlatformClassLoader()).use { loader ->
+            Class.forName("kettle.sample.Leaf", true, loader)
+        }
+    }
+
+    @Test
+    fun `an unreadable superclass leaves today's behaviour unchanged`(
+        @TempDir tmp: Path,
+    ) {
+        // deliberately do not write kettle/sample/Missing.class
+        writeClass(
+            tmp,
+            "kettle/sample/Leaf",
+            buildClass(
+                "kettle/sample/Leaf",
+                "kettle/sample/Missing",
+                fields = listOf(FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")),
+                methods = listOf(
+                    intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Missing"),
+                    getSizeReturningField("kettle/sample/Leaf"),
+                ),
+            ),
+        )
+        writeSidecar(tmp, leafAccessorSpec())
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
+        assertTrue(
+            declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I"),
+            "an unreadable ancestor cannot be proven to collide, so today's behaviour (write the accessor) stays",
+        )
+    }
 }
