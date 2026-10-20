@@ -2,6 +2,7 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinGetterName
 import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinSetterName
+import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 
@@ -60,6 +61,26 @@ internal object PlainAccessorRuntimeBacking {
     private fun startsWithIsPrefix(name: String): Boolean =
         name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
 
+    private const val OBJECT_INTERNAL_NAME = "java/lang/Object"
+    private const val MAX_SUPERCLASS_CHAIN_HOPS = 16
+
+    /** Final, non-private instance methods declared anywhere up [rootClassBytes]' superclass chain, as far
+     *  as [hostClassBytes] can read it. A subclass that re-declares one of these fails to load with
+     *  IncompatibleClassChangeError, and kotlinc's own final Java-interop bridges (`size()` over
+     *  `getSize()`) already dispatch virtually to the subclass's getter, so no accessor is needed there. */
+    private fun inheritedFinalMethods(rootClassBytes: ByteArray, hostClassBytes: (String) -> ByteArray?): Set<String> {
+        val result = mutableSetOf<String>()
+        var current: String? = ClassReader(rootClassBytes).superName
+        var hops = 0
+        while (current != null && current != OBJECT_INTERNAL_NAME && hops < MAX_SUPERCLASS_CHAIN_HOPS) {
+            val bytes = hostClassBytes(current) ?: break
+            result += ClassMemberTable.read(bytes).finalInstanceMethods
+            current = ClassReader(bytes).superName
+            hops++
+        }
+        return result
+    }
+
     /** Where a resolved accessor's real value comes from — a same-named field (the common case,
      *  `GETFIELD`), or a JavaBean-style getter method when no same-named field exists (a
      *  delegated property, or any other body property whose getter does real work). */
@@ -103,9 +124,15 @@ internal object PlainAccessorRuntimeBacking {
      * DESCRIPTOR SAFETY RULE either way: an accessor resolving to neither a matching field NOR a matching
      * getter method is SKIPPED (not emitted as bytecode that lies), and only the accessors that resolve
      * cleanly are backed — a single unrepresentable property does not sacrifice every other property on the
-     * same class.
+     * same class. An accessor whose exact name+descriptor an ancestor already declares final (readable via
+     * [hostClassBytes]) is not written either — the JVM forbids re-declaring it, and the inherited final
+     * bridge already dispatches virtually to this class's own getter.
      */
-    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<ByteArray> {
+    fun apply(
+        spec: RuntimeBackingSpec,
+        rootClassBytes: ByteArray,
+        hostClassBytes: (String) -> ByteArray? = { null },
+    ): BackingResult<ByteArray> {
         require(spec.kind == RuntimeBackingKind.PLAIN_ACCESSORS) {
             "PlainAccessorRuntimeBacking.apply called with kind=${spec.kind} -- not a PLAIN_ACCESSORS spec"
         }
@@ -152,8 +179,13 @@ internal object PlainAccessorRuntimeBacking {
             )
         }
 
+        val inheritedFinal = inheritedFinalMethods(rootClassBytes, hostClassBytes)
+        val accessorsToWrite = realAccessors.filterNot { "${it.name}()${it.descriptor}" in inheritedFinal }
+        val settersToWrite = realSetters.filterNot { "${it.name}_\$eq(${it.descriptor})V" in inheritedFinal }
+        if (accessorsToWrite.isEmpty() && settersToWrite.isEmpty()) return BackingResult.Backed(rootClassBytes)
+
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
-            for (accessor in realAccessors) {
+            for (accessor in accessorsToWrite) {
                 method(accessor.name, "()${accessor.descriptor}") {
                     visitVarInsn(Opcodes.ALOAD, 0)
                     when (accessor) {
@@ -174,7 +206,7 @@ internal object PlainAccessorRuntimeBacking {
                     visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcodes.IRETURN))
                 }
             }
-            for (setter in realSetters) {
+            for (setter in settersToWrite) {
                 // NameTransformer encoding: TASTY's own
                 // setter name stays the bare `x_=` (Scala3TreePickler.mutableSetterDefDef's own name,
                 // matching real dotc's own TASTY spelling, measured by MutablePropertyGroundTruthTest),
