@@ -138,3 +138,65 @@ rendered `d.mapperUnsupported`, or `d.frontEndDiagnostics` -- the last one scope
 OWNER/location, excluding the out-of-scope SLF4J/Logback/JUL bridge files (Slf4jMarker's own delegated
 `getName`, forwarding to `org.slf4j.Marker`, shares the bare term `getName` with `KLogger.getName`
 without being the same declaration; its `location` field, `Slf4jMarker.kt`, disambiguates it). PASSED.
+
+## Smoke results
+
+Both representative objects go through the real `KotlinLogging` object -- a real Kotlin `object`
+(confirmed `public static final KotlinLogging INSTANCE`), satisfying the floor's companion/module-facade
+entry-point item. Category exercised: `companion/object factory`. Each probe's `|`-joined Scala return
+value is split into one labelled `assertEquals` per segment, 6 total, under the scaling-rule cap of 10.
+
+A real, independent, Kettle-free measurement (plain `javac`/`java` against the same two cached jars, zero
+Scala/Kettle involvement) first found that calling `KotlinLogging.logger(...)` crashes with
+`java.lang.NoClassDefFoundError: org/slf4j/LoggerFactory`: this probe's resolved classpath carries zero
+SLF4J/Logback/JUL provider (confirmed in `89-RESOLUTION-EVIDENCE.md`), but the library's own internal
+`KotlinLoggingConfiguration.detectLogger()` auto-detection logic unconditionally selects
+`Slf4jLoggerFactory` whenever no override is set, rather than verifying the real `org.slf4j.Logger` class
+is actually present -- a genuine real-library behavior, independent of Kettle, not a Kettle derivation
+issue. Both probes below force the library's own documented `kotlin-logging-to-direct` JVM system
+property (confirmed via `javap -c` on `KotlinLoggingConfiguration.detectLogger()`) before calling
+`KotlinLogging.logger(...)`, routing through the no-backend `DirectLoggerFactory` fallback that
+`89-RESEARCH.md`/this plan's own scope note calls the correct in-scope surface -- confirmed via the same
+independent plain-Java measurement before being trusted in a value assertion.
+
+| Probe | Expected | Actual | Result (PASS / PINNED-GAP) |
+|---|---|---|---|
+| NamedProbe segment 1 (`log.name`) | `kettle.wave2.named` | `kettle.wave2.named` | PASS |
+| NamedProbe segment 2 (`!log.name.isBlank`) | `true` | `true` | PASS |
+| NamedProbe segment 3 (`log.isInfoEnabled(null)`) | `true` (measured via independent plain-Java probe against the real jar, no-backend direct path) | `true` | PASS |
+| LambdaProbe segment 1 (`log2.name`) | `kettle.consumer.kotlinlogging.LambdaProbe` (the lambda's own enclosing compiled Scala object, measured, not predicted) | `kettle.consumer.kotlinlogging.LambdaProbe` | PASS |
+| LambdaProbe segment 2 (`log2.name != log1.name`) | `true` | `true` | PASS |
+| LambdaProbe segment 3 (`!log2.name.isBlank`) | `true` | `true` | PASS |
+
+6/6 planned assertions pass. `KOTLIN-LOGGING-E2E-NAMED: kettle.wave2.named|true|true`.
+`KOTLIN-LOGGING-E2E-LAMBDA: kettle.consumer.kotlinlogging.LambdaProbe|true|true`.
+
+## Gaps found
+
+- **Found incidentally while building the two probes above, not one of this plan's own planned call
+  sites.** `io.github.oshai.kotlinlogging.KotlinLoggingConfiguration` is a real Kotlin `object` exposing a
+  mutable `var loggerFactory: KLoggerFactory`. Reading it (`KotlinLoggingConfiguration.loggerFactory`)
+  compiles and runs cleanly against the real derived jar. ASSIGNING it
+  (`KotlinLoggingConfiguration.loggerFactory = DirectLoggerFactory`) from a real Scala 3 consumer crashes
+  `scalac` itself with an internal compiler assertion --
+  `java.lang.AssertionError: assertion failed: setter loggerFactory_= entered in object
+  KotlinLoggingConfiguration at undeclared phase getters`, wrapped in a
+  `java.lang.reflect.InvocationTargetException` -- escaping straight out of compilation, never surfacing as
+  a plain `-Werror` diagnostic. Pinned as `SetterGapProbe` (`assertThrows` on the exact exception class and
+  the exact measured message fragment), per this milestone's scope override: disclosed, not fixed. Neither
+  smoke probe above needs this setter at all -- both use the library's own `kotlin-logging-to-direct`
+  system property instead, so this gap does not block either planned assertion.
+
+## Evidence row
+
+| Library | Verdict | Assertions planned/passed | Categories exercised | Library-wide skip count | Call-site skips | Taxonomy category per failure | Underived siblings |
+|---|---|---|---|---|---|---|---|
+| kotlin-logging-jvm 8.0.4 | PARTIAL | 6/6 | companion/object factory | 2 | 0 | n/a (no failure at any planned call site) | `kotlin-stdlib-2.4.20.jar`, `annotations-13.0.jar` |
+
+The one incidentally-found gap (a `scalac` internal-compiler-assertion crash assigning
+`KotlinLoggingConfiguration.loggerFactory`, taxonomy 3 -- "compiles but throws/misbehaves," here at
+compile time rather than runtime) is outside this plan's own 6 planned assertions and does not touch
+either smoke probe's own call site; it is recorded here, pinned as `SetterGapProbe`, and disclosed to
+`docs/FEATURE_PARITY.md` by the closing plan rather than fixed inline.
+
+KOTLIN-LOGGING-VERDICT: PARTIAL
