@@ -1,13 +1,27 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.6
-milestone_name: v2.6 Community Build -- SHIPPED 2026-10-20. 13/13 requirements across 5/5 phases (89-93):
-  swept 10 real, published Kotlin/JVM libraries (8 genuinely new, 2 deliberate re-confirmations) through
-  derive -> real scalac compile -> real JVM execution, landing 2 FULL PASS / 7 honest PARTIAL / 1 BLOCKED,
-  none rounded up, and precisely disclosed 12 real engine gaps in docs/FEATURE_PARITY.md -- see
-  .planning/milestones/v2.6-REQUIREMENTS.md. Archived to .planning/milestones/v2.6-*. Next milestone
-  (a dedicated fix milestone scoped from the disclosed gap pool) not yet started.
-status: "MILESTONE v2.6 COMPLETE AND ARCHIVED 2026-10-20 -- Community Build. Milestone audit
+milestone: v2.7
+milestone_name: v2.7 Community Gap Closure -- started 2026-10-20 immediately after v2.6's archival, per the
+  user's own standing confirmed intent. Fix the real, disclosed Kettle engine gaps v2.6's Community Build
+  sweep found in Phases 90-92 (docs/FEATURE_PARITY.md's "Known gaps" section,
+  project_kettle_v2_6_community_build_gap_candidates memory): Json.Default/JsonObject-delegation
+  (kotlinx-serialization-json), Table-subclass/ComparisonOp-upcast (exposed-core), whole-jar derivation
+  abort (moshi-kotlin), kotlin.collections.*-supertype invisibility (kotlinx-collections-immutable),
+  scalac var-setter crash (kotlin-logging), DSL toplevel-collision + hyphen-sanitization bug
+  (kotlinx-html), KoinJavaComponent static-only object (koin-core), and the shared
+  ConsumerJarOracle.kotlinStdlibJar mis-resolution plus the derived-stdlib ArrayDeque/AbstractMutableList
+  self-inconsistency it reveals. Explicitly excludes the two permanent REIFIED_TYPE_PARAMETER boundary
+  items (jackson-module-kotlin's reified family, koin-core's 7 reified refusals) and the confirmed-not-a-
+  Kettle-gap kotlin.time.Instant mangled-method item -- mirrors v2.4's Arrow sweep -> v2.5 fix-milestone
+  pattern.
+status: "MILESTONE v2.7 STARTED 2026-10-20 -- Community Gap Closure. Immediately follows v2.6's archival
+  (commit c1132756), per the user's own standing full-autonomy instruction (don't pause across milestone
+  boundaries) and their explicitly confirmed intent to scope this exact fix milestone from v2.6's 12
+  disclosed gaps. PROJECT.md's \"Current State\" section replaced with \"Current Milestone: v2.7 Community
+  Gap Closure\" (Goal/Target features/Explicitly-out-of-scope bullets). NEXT STEP: define REQUIREMENTS.md
+  from the gap list, then spawn gsd-roadmapper to create the phased roadmap.
+
+  Previously: \"MILESTONE v2.6 COMPLETE AND ARCHIVED 2026-10-20 -- Community Build. Milestone audit
   (.planning/milestones/v2.6-MILESTONE-AUDIT.md) returned status passed: 13/13 requirements satisfied across
   the 3-source cross-reference, 5/5 phases independently goal-backward verified, zero critical cross-phase
   gaps, Nyquist-compliant. A milestone-wide, 2-source-independent zero-engine-fix check across the whole
@@ -1888,10 +1902,10 @@ status: "MILESTONE v2.6 COMPLETE AND ARCHIVED 2026-10-20 -- Community Build. Mil
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
-stopped_at: v2.6 Community Build milestone COMPLETE and ARCHIVED -- all 5/5 phases (89-93) closed, 13/13 requirements satisfied, milestone audit passed, archived to .planning/milestones/v2.6-*. NEXT STEP: offer /gsd:new-milestone for a dedicated fix milestone scoped from the disclosed gap pool.
-last_updated: "2026-10-20T00:00:00.000Z"  # v2.6 milestone complete + archived
-last_activity: 2026-10-20 — v2.6 Community Build milestone CLOSED and ARCHIVED. All 5 phases (89-93, 18 plans) complete, 13/13 requirements (COMMUNITY-01..13) satisfied. Milestone audit (.planning/v2.6-MILESTONE-AUDIT.md, written before archival) returned status passed: 13/13 requirements across the 3-source cross-reference, 5/5 phases independently goal-backward verified, zero critical cross-phase gaps, Nyquist-compliant. A milestone-wide, 2-source-independent zero-engine-fix check across the whole b95c2945..HEAD range (81 commits) confirmed the binding Rule-1/Rule-3 scope override held with zero exceptions. Archived entirely by hand (gsd-tools milestone complete never invoked, per this project's standing tooling-hazard rule): .planning/milestones/v2.6-ROADMAP.md and v2.6-REQUIREMENTS.md written with full phase/requirement detail; v2.6-MILESTONE-AUDIT.md moved into milestones/; ROADMAP.md's v2.6 section collapsed to a one-line summary + <details>; REQUIREMENTS.md deleted (fresh for the next milestone); PROJECT.md given its full evolution review; RETROSPECTIVE.md got a new v2.6 section plus new Process Evolution/Cumulative Quality rows. NEXT STEP: offer /gsd:new-milestone for a dedicated fix milestone scoped from the project_kettle_v2_6_community_build_gap_candidates memory and docs/FEATURE_PARITY.md's 12 disclosed gaps, per the standing full-autonomy instruction -- its own internal scoping/questioning phase still runs as normal.
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
+stopped_at: v2.7 Community Gap Closure STARTED -- PROJECT.md's Current Milestone section written, defining REQUIREMENTS.md next. NEXT STEP: write v1 requirements from the gap list, then spawn gsd-roadmapper.
+last_updated: "2026-10-20T00:00:00.000Z"  # v2.7 milestone started
+last_activity: 2026-10-20 — v2.7 Community Gap Closure STARTED immediately after v2.6's archival (commit c1132756), per the user's own standing full-autonomy instruction and their explicitly confirmed intent (during v2.5's own close) to scope this exact fix milestone from v2.6's 12 disclosed gaps once v2.6 shipped. PROJECT.md's "Current State" section replaced with "Current Milestone: v2.7 Community Gap Closure" (Goal, 8 target-feature bullets scoped from docs/FEATURE_PARITY.md's "Known gaps" section, 3 explicitly-out-of-scope bullets: the two permanent REIFIED_TYPE_PARAMETER boundary items and the confirmed-not-a-Kettle-gap kotlin.time.Instant item). Research skipped — these are already-measured internal engine bugs, not new domain features needing ecosystem research. NEXT STEP: define REQUIREMENTS.md (12 requirements across 6 categories), then spawn gsd-roadmapper to create the phased roadmap continuing numbering from Phase 94.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
