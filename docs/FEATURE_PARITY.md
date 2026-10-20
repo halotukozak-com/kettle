@@ -398,3 +398,102 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   the genuinely correct outcome) from a mapper that silently produced nothing. Any future real-library
   candidate whose every class is this plain would hit the identical abort. Measured, not yet fixed.
   (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MoshiKotlinRealLibraryConsumerProofTest.kt`)
+- **Any member a Kotlin interface inherits ONLY through an unresolved `kotlin.collections.*` supertype
+  classifier is invisible to a Scala consumer, even when the real JVM bytecode already implements the
+  equivalent `java.util.*` interface directly**
+  (`org.jetbrains.kotlinx:kotlinx-collections-immutable-jvm:0.5.2`). `PersistentList.Builder.add`,
+  `PersistentList.size` (both inherited solely from `kotlin.collections.MutableList`/`Collection`), and
+  `PersistentMap.containsKey`/`.get` (inherited solely from `kotlin.collections.Map`) are all a derivation
+  skip at the call site: the metadata front-end records each of those three Kotlin-level supertypes as an
+  "unresolved supertype classifier on the classpath" for this library's own interfaces, and every member
+  sourced ONLY from one of them — never redeclared locally — is dropped, even though `javap -p` confirms the
+  real class file already `implements java.util.List`/`Map`/`Collection` directly. The exact measured
+  failures: `value add is not a member of kotlinx.collections.immutable.PersistentList.Builder`; `value size
+  is not a member of kotlinx.collections.immutable.PersistentList`; `value containsKey is not a member of
+  kotlinx.collections.immutable.PersistentMap`; `value get is not a member of
+  kotlinx.collections.immutable.PersistentMap`. An explicitly, directly declared member on the same type
+  (`PersistentList.add(E)`, `PersistentMap.put`) is unaffected. Likely a general risk for any library whose
+  Kotlin source implements `kotlin.collections.{Collection,List,Map,Set,MutableList,MutableMap,MutableSet}`
+  directly rather than redeclaring every member locally, not unique to this one library. Measured, not yet
+  fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxCollectionsImmutableRealLibraryConsumerProofTest.kt`)
+- **Assigning a mutable `var` property on a Kettle-derived Kotlin `object` from Scala 3 crashes `scalac`
+  itself with an internal compiler assertion, rather than surfacing a plain diagnostic**
+  (`io.github.oshai:kotlin-logging-jvm:8.0.4`). Reading
+  `KotlinLoggingConfiguration.loggerFactory` compiles and runs cleanly against the real derived jar;
+  assigning it (`KotlinLoggingConfiguration.loggerFactory = DirectLoggerFactory`) escapes straight out of
+  compilation with `java.lang.AssertionError: assertion failed: setter loggerFactory_= entered in object
+  KotlinLoggingConfiguration at undeclared phase getters`, wrapped in a
+  `java.lang.reflect.InvocationTargetException` — never a plain `-Werror` diagnostic. Found incidentally
+  while building this library's own logger-factory smoke test, not at one of its planned call sites; the
+  library's own `KotlinLogging.logger(String)`/`logger { }` overloads are both unaffected and work
+  correctly. Likely a general risk for any derived Kotlin `object`'s own mutable `var` property, not unique
+  to this one property. Measured, not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinLoggingRealLibraryConsumerProofTest.kt`)
+- **kotlinx-html's own canonical receiver-lambda tag-builder DSL — the library's entire headline mechanism
+  — is unreachable from Scala, for three independent, separately measured reasons**
+  (`org.jetbrains.kotlinx:kotlinx-html-jvm:0.12.0`). (1) Nearly every generated tag name (`body`, `div`,
+  `p`, ...) is declared BOTH generically (bound to any `TagConsumer`, in one derived package facade) AND
+  again, separately, in a per-container/per-letter facade bound to a concrete container type; dotty's own
+  TASTY unpickler refuses to merge the two same-named top-level declarations from the two separate
+  `$package` units the instant either name is referenced at all: `Toplevel definition body is defined in
+  ... and also in ... One of these files should be removed from the classpath.` (2) `html` itself has no
+  duplicate sibling, but has two overloads sharing the same leading defaulted `classes` parameter; a Scala
+  call supplying a block — with `classes` present, omitted, or the block entirely empty — always resolves
+  against the non-block `(String,String)` sibling instead, under every tested call shape, reporting `Found:
+  HTML => Unit; Required: String` — the same default-argument-overload-collision mechanism already named
+  elsewhere in this document for a different library, now confirmed against a second real one. (3) The ONE
+  `html` overload Scala can still select compiles cleanly under `-Werror` but throws
+  `NoClassDefFoundError: kotlinx/html/Gen$minusconsumer$minustags$package$` at real JVM execution: its
+  derived package-object backing class name comes from the Kotlin source file's own un-sanitized,
+  literally-hyphenated file name, rather than Kotlin's own hyphen-to-underscore file-name sanitization rule
+  (the real JVM facade class is `Gen_consumer_tagsKt`) — likely a general risk for any Kotlin source file
+  with a hyphenated name, not unique to this one file. `createHTML`'s own Boolean defaults and
+  `TagConsumer`'s plain interface members are unaffected and work correctly by calling them directly,
+  bypassing the broken extension-function sugar entirely. Measured, not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxHtmlRealLibraryConsumerProofTest.kt`)
+- **koin-core's entire registration/retrieval reified-generics family is unreachable from Scala, with no
+  non-reified public twin for registration at all** (`io.insert-koin:koin-core-jvm:4.2.2`). Seven call
+  sites are refused against Kettle's permanent `REIFIED_TYPE_PARAMETER` boundary, confirmed by exact
+  declaration name: `KoinComponent.get`, `KoinComponent.inject`, `Scope.get` (no-`KClass` overload),
+  `Scope.getOrNull` (no-`KClass` overload), `Scope.inject`, `Module.single`, `Module.factory`. Working
+  non-reified alternatives exist for retrieval — `Koin.get(KClass, ...)`/`Scope.get(KClass, ...)`, both
+  confirmed working end to end through a real derived jar — but `Module.single`/`Module.factory`
+  (registration) has no non-reified public twin at all; any real `Module` built via this DSL must be
+  compiled by real `kotlinc`, never derived. Measured, not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KoinCoreRealLibraryConsumerProofTest.kt`)
+- **A Kotlin `object` whose own members compile STATIC-ONLY, with zero instance-dispatchable form at any
+  arity, has no working runtime-backed forwarder** (`io.insert-koin:koin-core-jvm:4.2.2`,
+  `org.koin.java.KoinJavaComponent`). The TASTY signature for `KoinJavaComponent.get(Class)` (and its
+  `getOrNull`/`inject`/`injectOrNull`/`getKoin` siblings, at every arity) emits fine and compiles cleanly
+  under `-Werror`, but invoking it from a real Scala consumer throws
+  `java.lang.NoSuchMethodError: 'java.lang.Object org.koin.java.KoinJavaComponent$.get(java.lang.Class)'`
+  (wrapped in a `java.lang.reflect.InvocationTargetException`) — Kettle's object-member runtime backing
+  always expects an instance-dispatchable form, which this real Kotlin `object` genuinely does not have
+  (confirmed via `javap -p`: only its private no-arg constructor is non-static). Not one of koin-core's
+  seven already-known reified refusals above — an independent finding on the library's REAL non-reified
+  surface. The working alternative is `GlobalContext`/`Koin.get(KClass, ...)` (a real Kotlin `object` with
+  genuinely instance-dispatched members, confirmed working end to end). Likely a general risk for any
+  multiplatform `expect`/`actual`-style Kotlin `object` compiled the same static-only way, not unique to
+  this one class. Measured, not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KoinCoreRealLibraryConsumerProofTest.kt`)
+- **A shared `kettle-testkit` test-infrastructure helper resolves the wrong `kotlin-stdlib` jar inside a
+  module whose own project dependency shadows it — a cross-cutting test-infrastructure gap, not a
+  per-library engine gap.** `ConsumerJarOracle.kotlinStdlibJar`'s own documented assumption ("the real
+  published `kotlin-stdlib` jar already carries `kotlin.Unit`'s own class file on this module's runtime
+  classpath") is false specifically inside `kettle-testkit`'s own test JVM: `kettle-testkit:test`'s project
+  dependency on `kettle-runtime` shadows the real stdlib jar for `kotlin.Unit::class.java`'s own code
+  source, so this helper silently substitutes `kettle-runtime`'s own DERIVED `kotlin-stdlib-derived.jar`
+  instead. That derived jar's own `kotlin.collections.ArrayDeque`/`AbstractMutableList` pair is internally
+  inconsistent (`ArrayDeque` overrides a method the derivation pass marked `final` on
+  `AbstractMutableList`), producing `java.lang.IncompatibleClassChangeError: class
+  kotlin.collections.ArrayDeque overrides final method kotlin.collections.AbstractMutableList.size()I` the
+  first time a real call path actually touches that pair at runtime. This is confirmed-recurring, not a
+  first sighting: an earlier real-library proof test independently hit and worked around the same root
+  cause before a `koin-core` smoke test (whose `Scope` class touches the pair via a
+  `ThreadLocal<ArrayDeque<ParametersHolder>>` field) surfaced it a second time — it likely silently affects
+  every other real-library proof test in this suite that has not yet exercised a stdlib class where the
+  derived jar's own internal inconsistency happens to break. Worked around locally, in each affected test
+  file only, by selecting the real stdlib jar already resolved onto that test's own probe classpath and
+  ordering it first; `ConsumerJarOracle.kt` itself is unmodified. Measured, not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KoinCoreRealLibraryConsumerProofTest.kt`)
