@@ -1,5 +1,6 @@
 package dev.kettle.testkit
 
+import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -53,19 +54,23 @@ object ConsumerJarOracle {
         options: List<String> = listOf("-Werror"),
     ): ScalaCompileResult = ScalaOracle.compile(sources, outDir, classpath, options)
 
-    // The derived jar's untouched, kotlinc-compiled .class files still call into kotlin-stdlib runtime
-    // helpers (kotlin.jvm.internal.Intrinsics) at execution time, even though a Scala 3 consumer resolves
-    // everything through TASTY at compile time and never itself references kotlin-stdlib -- so the runtime
-    // classpath needs a real kotlin-stdlib jar. Borrow a real class's own jar rather than resolve one:
-    // kotlin.Unit's own class file already lives inside the real kotlin-stdlib jar on this module's own
-    // runtime classpath. Also needed at COMPILE time whenever a derived signature references a real
-    // kotlin-stdlib class such as `kotlin.Pair` -- [compileAgainst]'s own classpath contract stays
-    // caller-supplied-only, so a caller that needs it adds this explicitly.
+    private val REAL_KOTLIN_STDLIB_JAR = Regex("^kotlin-stdlib-[0-9]+\\.[0-9]+\\.[0-9]+\\.jar$")
+
+    // The derived jar's untouched kotlinc-compiled .class files call kotlin-stdlib runtime helpers
+    // (kotlin.jvm.internal.Intrinsics) at execution time, and a derived signature can reference a real stdlib
+    // class such as kotlin.Pair at compile time, so callers need the real published kotlin-stdlib jar. It is
+    // selected by filename from the JVM classpath, never from kotlin.Unit's own code source: a project
+    // dependency on kettle-runtime also puts its derived kotlin-stdlib-derived.jar on the classpath, and
+    // whichever copy the classloader reaches first would win.
     val kotlinStdlibJar: Path by lazy {
-        Path.of(
-            Unit::class.java.protectionDomain.codeSource.location
-                .toURI(),
-        )
+        val candidates = System.getProperty("java.class.path").orEmpty()
+            .split(File.pathSeparator)
+            .filter { it.isNotBlank() }
+            .map { Path.of(it) }
+            .filter { REAL_KOTLIN_STDLIB_JAR.matches(it.fileName.toString()) }
+            .distinct()
+        candidates.singleOrNull()
+            ?: error("expected exactly one real kotlin-stdlib-X.Y.Z.jar on java.class.path, found $candidates")
     }
 
     fun run(
