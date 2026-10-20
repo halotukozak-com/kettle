@@ -81,30 +81,25 @@ ctor-param reach, bounded vararg element erasure, `Nothing`→`Void` host-descri
 default-argument omission, and Arrow's `Raise` DSL plus its `kotlin.Result`-direct-position call sites —
 each phase independently root-caused against real Arrow (`arrow-core-jvm:2.2.3`), with a final fresh,
 cache-cleared re-derivation confirming the real Arrow skip list is EMPTY (all 8 pre-milestone skip entries
-gone) and 22/22 `ArrowConsumerProofTest` methods passing together.
+gone) and 22/22 `ArrowConsumerProofTest` methods passing together. **v2.6** swept 10 real, published,
+popular Kotlin/JVM libraries beyond Arrow/http4k (8 genuinely new, 2 deliberate re-confirmations) through
+the full derive → real-`scalac`-compile → real-JVM-execution bar, landing 2 FULL PASS, 7 honest PARTIAL,
+and 1 BLOCKED verdict — none rounded up — and precisely disclosed 12 real engine gaps this measurement
+found along the way (several flagged as likely general risks, not one-off library quirks) in
+`docs/FEATURE_PARITY.md`, per an explicit, user-confirmed scope override deferring every fix to a dedicated
+future milestone rather than chasing them inline mid-sweep. A fresh, milestone-wide, 2-source-independent
+zero-engine-fix check (an independent `gsd-verifier` re-derived it, not just the executor's own claim)
+confirmed that override held with zero exceptions across all 81 commits.
 
-## Current Milestone: v2.6 Community Build
+## Current State
 
-**Goal:** Download popular real-world Kotlin libraries (by Maven Central download/popularity ranking) and
-measure whether Kettle can derive TASTY for them and have a real Scala 3 consumer compile and run against
-them — a systematic sweep beyond the hand-written fixtures and the two libraries (Arrow, http4k) already
-used for targeted validation.
-
-**Scope confirmed with the user 2026-10-18:**
-- **Selection signal:** Maven Central popularity/download ranking (not GitHub stars, not a hand-curated
-  list) — an objective, usage-based signal for "real-world."
-- **Breadth:** 10+ libraries swept this milestone.
-- **Pass bar per library:** real `scalac` compile against Kettle-derived TASTY, plus a real JVM smoke
-  test calling a handful of the library's own representative APIs — not a full port of the library's
-  original test suite (too much work per library at this breadth) and not compile-only (too weak a signal,
-  consistent with this project's own standing "Rung-3/real execution" bar).
-- **Gap handling:** any real engine gap this sweep finds gets disclosed as a Known gap in
-  `docs/FEATURE_PARITY.md`, NOT fixed inline — fixes become their own dedicated follow-up milestone, the
-  same "measure first, fix second" pattern v2.4's Arrow sweep → v2.5 fix milestone already established.
-
-(Previously: v2.5 shipped 2026-10-18, 8/8 requirements, 6/6 phases — see `.planning/MILESTONES.md` for the
-full shipped history and [`.planning/milestones/v2.5-ROADMAP.md`](milestones/v2.5-ROADMAP.md) for full
-phase details.)
+v2.6 "Community Build" shipped 2026-10-20: 13/13 requirements, 5/5 phases, milestone audit `passed` (13/13
+requirements satisfied across the 3-source cross-reference, 5/5 phases independently goal-backward
+verified, zero cross-phase integration gaps). Full detail: `.planning/MILESTONES.md` and
+[`.planning/milestones/v2.6-ROADMAP.md`](milestones/v2.6-ROADMAP.md). No next milestone scoped yet — the
+user's own standing intent (confirmed during v2.5's close) is a dedicated fix milestone scoped from this
+sweep's own 12 disclosed gaps (tracked in the `project_kettle_v2_6_community_build_gap_candidates` memory);
+run `/gsd:new-milestone` to start it.
 
 ## Core Value
 
@@ -160,6 +155,12 @@ consumer constructing `org.http4k.lens.Path.of(...)`, calling `Jackson.json(WsMe
 calling Arrow's `MemoizedDeepRecursiveFunction` through its reduced-arity default overload now all resolve
 and execute on a real JVM where they previously crashed — 3/3 requirements satisfied, zero forced ticks,
 confirmed with zero regression across a combined real-JVM acceptance run spanning all three fix areas.
+**v2.6** extended the bar to the broader Kotlin/JVM library ecosystem beyond Arrow/http4k: 10 real, published,
+popular libraries (8 genuinely new, 2 deliberate re-confirmations) were swept through the same real-derive →
+real-compile → real-JVM-execution bar, landing 2 FULL PASS, 7 honest PARTIAL, and 1 BLOCKED verdict — none
+rounded up — and precisely disclosing 12 real engine gaps per the milestone's binding diagnostic-only scope
+override (find and disclose, not fix in-milestone); a milestone-wide, 2-source-independent zero-engine-fix
+check confirmed that override held with zero exceptions across all 81 commits.
 
 <details>
 <summary>Previous milestone: v1.1 Extended Kotlin Fidelity (shipped 2026-09-04)</summary>
@@ -1018,6 +1019,53 @@ See `.planning/milestones/v2.1-ROADMAP.md`, `.planning/milestones/v2.1-REQUIREME
   direct box bridge (`RuntimeBackingSpec.buildDirectBoxBridge`) now covers a function's context parameters
   and extension receiver via a new `Scala3DefDef.directBridgeReceiver` marker, not only its own
   parameters/return
+- ✓ The final 10-library v2.6 sweep candidate list is locked, cross-checked against every library already
+  real-library-validated, each resolving to its correct `-jvm`/variant-selected artifact via a real Gradle
+  resolution spike — v2.6 (Phase 89, COMMUNITY-01)
+- ✓ A single shared per-library acceptance template (floor + construct-category scaling + 4-way failure
+  taxonomy) is locked before any sweep wave starts, with the Rule-1/Rule-3 auto-fix override in place —
+  v2.6 (Phase 89, COMMUNITY-02) — `89-ACCEPTANCE-TEMPLATE.md`
+- ✓ `kotlinx-serialization-json` real-derives and passes 8/8 sealed-polymorphic-JSON value assertions, both
+  Scala matrix legs — v2.6 (Phase 90, COMMUNITY-03) — measured PARTIAL: a `Json.Default` name collision and
+  a `JsonObject.get` interface-delegation gap disclosed, neither blocking the 8 core assertions
+- ✓ `jackson-module-kotlin` real-derives and passes 8/8 reflective default-aware construction assertions —
+  v2.6 (Phase 90, COMMUNITY-04) — measured PARTIAL: the entire reified `readValue<T>` family disclosed as
+  the permanent `REIFIED_TYPE_PARAMETER` boundary
+- ✓ `moshi-kotlin`'s outcome is measured and honestly disclosed per the 4-way failure taxonomy — v2.6
+  (Phase 90, COMMUNITY-05) — measured BLOCKED: `DerivedJarAssembler.assemble` itself throws before
+  returning a report for this jar, a whole-jar derivation abort disclosed as a Known gap
+- ✓ `exposed-core`'s delegated-property/receiver-lambda/operator-overloading DSL is measured and honestly
+  disclosed — v2.6 (Phase 90, COMMUNITY-06) — measured PARTIAL: only the `QueryBuilder` receiver-lambda DSL
+  call passes untouched; any `Table` subclass and any `ComparisonOp` upcast fail to compile, both disclosed
+- ✓ `kotlinx-collections-immutable`'s persistent-collection builder DSLs are measured and honestly
+  disclosed — v2.6 (Phase 91, COMMUNITY-07) — measured PARTIAL: 4/8 assertions pass; the other 4 trace to
+  one systemic root cause (any member inherited ONLY via an unresolved `kotlin.collections.*` supertype
+  classifier is invisible to a Scala consumer), disclosed, not fixed
+- ✓ `kotlin-logging`'s reified-inline-function boundary is re-measured and honestly disclosed — v2.6
+  (Phase 91, COMMUNITY-08) — measured PARTIAL: 6/6 planned assertions pass (the stale "reified" framing
+  corrected — zero reified declarations exist in this jar's public API as of 8.0.4); the PARTIAL verdict is
+  driven by one incidentally-found gap instead — assigning a derived `object`'s mutable `var` property from
+  Scala 3 crashes `scalac` with an internal compiler assertion, disclosed, not fixed
+- ✓ `kotlinx-html`'s canonical receiver-lambda DSL is measured and honestly disclosed — v2.6 (Phase 91,
+  COMMUNITY-09) — measured PARTIAL: only 2/6 assertions pass by bypassing the library's own DSL entirely;
+  that DSL is unreachable from Scala for three independent, precisely measured reasons, all disclosed
+- ✓ `koin-core`'s expected reified-refusal outcome is measured and disclosed with exact refused call sites
+  named — v2.6 (Phase 91, COMMUNITY-10) — measured PARTIAL: all seven expected reified refusals confirmed
+  by name, 4/4 floor assertions pass via the real non-reified path; two further gaps found and disclosed
+- ✓ `kotlinx-coroutines-core` re-measured under v2.6's harsher real-value-asserted bar through
+  `kettle-coroutines-runtime` — v2.6 (Phase 92, COMMUNITY-11) — measured FULL PASS: version-catalog pin
+  reconciled 1.8.0 → 1.11.0, existing 5-file/15-test suite re-ran identically, zero new skip/refuse/failure
+- ✓ `kotlinx-datetime` re-measured against its current, API-drifted (`kotlin.time`-based) release — v2.6
+  (Phase 92, COMMUNITY-12) — measured FULL PASS: the drifted `Instant`/`Clock` construction round trip
+  passes cleanly; the one open question (mangled `Instant.plus`/`minus` reachability) is a disclosed
+  Scala 3/dotty codegen limitation, not a Kettle gap
+- ✓ Every COMMUNITY-03..12 finding disclosed in `docs/FEATURE_PARITY.md` as a Known gap, not fixed inline;
+  a dedicated cross-library collision check and one reserved full blanket-gate run both confirm zero
+  regression — v2.6 (Phase 93, COMMUNITY-13) — confirmed: all 12 disclosures re-confirmed present,
+  `AllLibrariesCollisionTest.kt` found zero package-namespace collision across all 9 derivable libraries,
+  the blanket gate held at exactly the 3 corrected pre-existing failure clusters, and a two-step
+  zero-engine-fix verification across the whole milestone range found exactly 3 pre-existing-bug-fix
+  commits and zero sweep-disclosure fixes
 
 ### Active
 
@@ -1134,6 +1182,38 @@ what was already shipped vs. genuinely new: [`.planning/milestones/v2.5-REQUIREM
   Arrow's `MemoizedDeepRecursiveFunction`) — flagged by the v2.4 milestone audit's integration check;
   non-trivial to add today without routing around the `http4k-format-jackson`/`http4k-realtime-core`
   package-merge collision above
+
+**Not yet scoped to any milestone** — disclosed by v2.6's own sweep (Phases 90-92), explicitly NOT fixed
+in-milestone per the binding Rule-1/Rule-3 scope override; candidate pool for the next (fix) milestone's
+scoping (full detail: `docs/FEATURE_PARITY.md`; tracked for scoping in the
+`project_kettle_v2_6_community_build_gap_candidates` memory):
+- [ ] `exposed-core`: any Scala subclass of the derived `Table` fails to compile (dangling `UuidVersion`
+  reference), and upcasting `Op<Boolean>` to `ComparisonOp` fails (dangling `OpBoolean/T` reference) —
+  two independent compile failures blocking the library's primary DSL-construction shape
+- [ ] `kotlinx-serialization-json`: `Json.Default` unreachable (companion/top-level-builder name collision,
+  workaround exists); `JsonObject.get`/`containsKey`/`size` unreachable (interface-delegation members not
+  emitted as declared members by the metadata front-end)
+- [ ] `jackson-module-kotlin`: the entire reified-generics family (19 overloads) unreachable — first
+  real-library confirmation of the already-known `REIFIED_TYPE_PARAMETER` boundary
+- [ ] `moshi-kotlin`: whole-jar derivation ABORTS for any real jar whose every class is plain (no ctor
+  property/companion/enum/default-or-operator member) — general risk for any similarly plain candidate
+- [ ] `kotlinx-collections-immutable`: any interface member inherited ONLY through an unresolved
+  `kotlin.collections.*` supertype classifier is invisible to a Scala consumer — general risk for any
+  library implementing `kotlin.collections.*` directly
+- [ ] `kotlin-logging`: assigning a derived `object`'s mutable `var` property from Scala 3 crashes `scalac`
+  itself with an internal compiler assertion — general risk, not specific to this one property
+- [ ] `kotlinx-html`: the headline receiver-lambda DSL is unreachable for three independent reasons at
+  once (toplevel-definition collision across two `$package` units; the known FIDELITY-01 default-argument
+  collision against a second real library; a package-object name derived from the source file's own
+  un-sanitized hyphenated filename)
+- [ ] `koin-core`: `KoinJavaComponent`'s object members compile STATIC-ONLY with zero instance-dispatchable
+  form at any arity — general risk for any multiplatform `expect`/`actual`-style static-only object
+- [ ] Shared test-infra, cross-cutting: `ConsumerJarOracle.kotlinStdlibJar` mis-resolves to
+  `kettle-runtime`'s own derived stdlib copy, revealing a real derived-stdlib self-inconsistency
+  (`kotlin.collections.ArrayDeque`/`AbstractMutableList` `IncompatibleClassChangeError`) — confirmed
+  recurring across two independent sweep waves
+- [ ] `kotlin.time.Instant` mangled-method reachability — a disclosed Scala/dotty codegen limitation, NOT a
+  Kettle gap, documented for completeness only
 
 ### Deferred beyond v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights; v2.0 resolved most of
 this section, see each item)
@@ -1449,6 +1529,26 @@ this section, see each item)
   "zero runtime-backing skips" assertion. Two disclosed test-coverage gaps (vararg+Nothing combo untested;
   suspend+Result+Nothing combo untested — both confirmed structurally independent by code inspection, not
   bugs) — neither blocking, Nyquist-compliant across all 6 phases.
+- **v2.6 shipped 2026-10-20** — 5 phases (89-93), 18 plans; 81 commits since v2.5 (2026-10-18 → 2026-10-20).
+  No new production module and, by binding scope override, zero engine fixes — a purely diagnostic
+  milestone. Swept 10 real, published Kotlin/JVM libraries beyond Arrow/http4k (8 genuinely new:
+  `kotlinx-serialization-json`, `jackson-module-kotlin`, `moshi-kotlin`, `exposed-core`,
+  `kotlinx-collections-immutable`, `kotlin-logging`, `kotlinx-html`, `koin-core`; 2 deliberate
+  re-confirmations: `kotlinx-coroutines-core`, `kotlinx-datetime`) through the same real-derive →
+  real-compile → real-JVM-execution bar, landing 2 FULL PASS / 7 honest PARTIAL / 1 BLOCKED verdict, none
+  rounded up, and precisely disclosing 12 real engine gaps in `docs/FEATURE_PARITY.md`. A milestone-wide,
+  2-source-independent zero-engine-fix check (`git log` across the whole `b95c2945..HEAD` range plus an
+  independent integration-checker pass) confirmed the override held with zero exceptions. See
+  `.planning/MILESTONES.md` for the full shipped summary and `.planning/milestones/v2.6-ROADMAP.md`/
+  `v2.6-REQUIREMENTS.md`/`v2.6-MILESTONE-AUDIT.md` for the archived record.
+- **v2.6 milestone audit** (`.planning/milestones/v2.6-MILESTONE-AUDIT.md`): status `passed` — 13/13
+  requirements Validated across the 3-source cross-reference, 5/5 phases independently goal-backward
+  verified, zero critical cross-phase gaps (template consistency confirmed across 3 spot-checked
+  libraries from 3 different phases; the 3 per-wave collision tests and the final all-libraries collision
+  test confirmed consistent and non-contradictory; `docs/FEATURE_PARITY.md` internally consistent — 13
+  bullets reconciling to 12 distinct logical gaps; all Gradle probes and fixture source sets correctly
+  consumed, zero orphaned wiring). Zero tech debt beyond the milestone's own 12 Known-gap disclosures
+  (by design — finding and disclosing them WAS the deliverable), Nyquist-compliant across all 5 phases.
 
 ## Constraints
 
@@ -1578,9 +1678,25 @@ this section, see each item)
 | `ResultKt.flatMap`'s Scala 3/Dotty cross-file toplevel-name collision (Arrow's `Either.kt` and `Result.kt` both declaring a top-level `flatMap` in package `arrow.core`) accepted as a disclosed Known gap rather than chased further (Phase 88) | The collision is a genuine Dotty package-merge limitation exposed BY the VALCLASS-12 fix, not caused by it, and `flatMap` isn't named in VALCLASS-12's own literal wording — `flatMap` is confirmed genuinely runtime-backed (not skipped), just not independently callable | ✓ Good — disclosed in `docs/FEATURE_PARITY.md` Known gaps and the milestone audit; does not block VALCLASS-12's tick |
 | v2.5's own requirements rescoped from 16/12 to 8/6 BEFORE any phase started, via direct code verification rather than trusting the originating project memory (2026-10-13) | The memory and `docs/FEATURE_PARITY.md`'s Deferred table it was built from were substantially stale — 6 items already shipped in v2.0, 1 (`BOUNDS-02`) blocked on an upstream fix not a Kettle defect, 1 not an engine gap at all; building fix phases for already-shipped or non-existent gaps would have been pure waste | ✓ Good — caught before any phase was planned, zero wasted phase-level work; the correction itself documented in `REQUIREMENTS.md`'s own Scope Note for future reference |
 | v2.5's milestone archival performed entirely via hand-edit (ROADMAP/REQUIREMENTS/PROJECT/STATE/RETROSPECTIVE), never `gsd-tools milestone complete`, reconfirming the v1.5/v2.4-established precedent | Same standing corruption risk; never exercised differently regardless of milestone size | ✓ Good — `git diff --stat` confirmed only intended files changed, zero corrupted content committed |
+| v2.6's binding Rule-1/Rule-3 scope override: any real Kettle engine gap found while sweeping real-world libraries is disclosed in `docs/FEATURE_PARITY.md`, NOT fixed inline, confirmed with the user before Phase 90 started (2026-10-18) | This milestone's entire purpose was finding and precisely disclosing gaps at 10-library breadth, not fixing them one at a time as found — fixing in-band would have turned a diagnostic sweep into an unbounded, unplannable fix milestone | ✓ Good — a milestone-wide, 2-source-independent zero-engine-fix check across the whole `b95c2945..HEAD` range (81 commits) found exactly 3 pre-existing-bug-fix commits and zero sweep-disclosure fixes |
+| 10-library candidate split: 8 genuinely new libraries + 2 deliberate re-confirmations (`kotlinx-coroutines-core`, `kotlinx-datetime`) rather than 10 all-new libraries (Phase 89 lock) | `kotlinx-datetime`'s `Instant`/`Clock` surface had visibly drifted toward `kotlin.time` since Kettle's last measurement at v1.4/v1.5; re-confirming already-shipped coverage under v2.6's harsher real-value-asserted bar was worth a sweep slot, not wasted ground | ✓ Good — both re-confirmations landed FULL PASS; the coroutines-core reconfirmation also caught and fixed a stale version-catalog pin (1.8.0 → 1.11.0) with zero behavioral regression |
+| Sweep waves (Phases 90-92) closed sequentially, each with its own independent `gsd-verifier` pass, rather than parallelizing all three waves at once | A phase's closing plan (collision test + FEATURE_PARITY disclosure + requirement ticks) depends on that wave's own findings being final; parallelizing waves risked a later wave's disclosure contradicting an earlier wave's already-closed one | ✓ Good — zero cross-wave disclosure contradiction found by Phase 93's own closing integration check |
+| moshi-kotlin's whole-jar derivation abort (COMMUNITY-05) accepted as a measured BLOCKED verdict and disclosed as a Known gap, rather than chased to a fix within the sweep | Per the binding scope override, even a derivation-crash-level finding stays diagnostic-only in this milestone — the guard's "zero sidecars could mean either nothing-to-derive or a silent mapper failure" ambiguity is a real, non-trivial engine question, not a quick patch | ✓ Good — disclosed precisely (not a library-specific defect, a general risk for any similarly all-plain-class jar), zero scope creep into a fix |
+| v2.6's milestone archival performed entirely via hand-edit (ROADMAP/REQUIREMENTS/PROJECT/STATE/RETROSPECTIVE), never `gsd-tools milestone complete`, reconfirming the v1.5/v2.4/v2.5-established precedent | Same standing corruption risk; never exercised differently regardless of milestone size or diagnostic-only scope | ✓ Good — `git diff --stat` confirmed only intended files changed at every checkpoint, zero corrupted content committed |
 
 ---
-*Last updated: 2026-10-18 — v2.5 Fidelity Gap Closure shipped: 8/8 requirements Validated, milestone audit
+*Last updated: 2026-10-20 — v2.6 Community Build shipped: 13/13 requirements satisfied, milestone audit
+`passed` (zero cross-phase integration gaps, 5/5 phases independently goal-backward verified,
+Nyquist-compliant), archived to `.planning/milestones/v2.6-*`. "What This Is" and "Core Value" both
+extended with the v2.6 accomplishment sentence; "Current Milestone" section replaced with "Current State"
+(v2.6 closed, next milestone not yet scoped); 13 new ✓ Validated requirement lines added (COMMUNITY-01
+through 13, including the honest PARTIAL/BLOCKED verdicts, none rounded up); a new "Not yet scoped to any
+milestone — disclosed by v2.6's own sweep" Active bullet list added naming all 12 disclosed engine gaps
+(full detail in `docs/FEATURE_PARITY.md`, tracked for next-milestone scoping in the
+`project_kettle_v2_6_community_build_gap_candidates` memory); 6 new Key Decisions rows added. No next
+milestone scoped yet — the user's standing intent is a dedicated fix milestone scoped from the disclosed
+gap pool, via `/gsd:new-milestone` whenever the user is ready.
+Previously: 2026-10-18 — v2.5 Fidelity Gap Closure shipped: 8/8 requirements Validated, milestone audit
 `passed` (8/8 integration links wired across the 3-source cross-reference, 6/6 phases independently
 goal-backward verified, zero critical cross-phase gaps, Nyquist-compliant), archived to
 `.planning/milestones/v2.5-*`. "What This Is" extended with the v2.5 accomplishment sentence; "Current

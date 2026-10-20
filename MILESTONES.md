@@ -1,5 +1,46 @@
 # Milestones
 
+## v2.6 Community Build (Shipped: 2026-10-20)
+
+**Phases completed:** 5 phases (89-93), 18 plans
+**Timeline:** 2026-10-18 → 2026-10-20 (3 days)
+**Scale:** 104 files changed, +20,514/-152 lines over the milestone's git range; 81 commits.
+
+**Delivered:** Swept 10 real, published, Maven-Central-popularity-selected Kotlin/JVM libraries (8
+genuinely new, 2 deliberate re-confirmations) through Kettle's real production `DerivedJarAssembler`, each
+proven with a real `scalac` compile and a real, value-asserted JVM smoke test on both Scala 3 matrix legs —
+or honestly disclosed Partial/Blocked per a 4-way failure taxonomy — under a binding, user-confirmed scope
+override: any real engine gap found is disclosed, never fixed inline, mirroring v2.4's Arrow sweep → v2.5
+fix-milestone sequencing at 10-library breadth instead of 1-library depth.
+
+**Key accomplishments:**
+- A locked, measurement-confirmed 10-library candidate list (8 genuinely new + 2 deliberate
+  re-confirmations), each resolved to its correct `-jvm`/variant-selected Maven Central artifact via a real
+  Gradle resolution spike, plus one shared acceptance template (floor + construct-category scaling + 4-way
+  failure taxonomy) governing every later wave without re-derivation (COMMUNITY-01/02, Phase 89)
+- `kotlinx-serialization-json`, `jackson-module-kotlin`, and `exposed-core` each real-derive and pass their
+  floor assertions with precisely disclosed PARTIAL residuals (a `Json.Default` name collision, the
+  permanent `REIFIED_TYPE_PARAMETER` boundary, and `Table`/`ComparisonOp` compile failures respectively);
+  `moshi-kotlin` hits a whole-jar derivation abort, measured and disclosed as BLOCKED rather than chased to
+  a fix (COMMUNITY-03..06, Phase 90)
+- `kotlinx-collections-immutable`, `kotlin-logging`, `kotlinx-html`, and `koin-core` each measured the same
+  way — `koin-core`'s seven expected reified refusals confirmed by exact name, plus two further
+  incidentally-found gaps disclosed (`KoinJavaComponent`'s static-only object members, and a cross-cutting
+  shared test-infra mis-resolution revealing a real derived-stdlib self-inconsistency) (COMMUNITY-07..10,
+  Phase 91)
+- `kotlinx-coroutines-core` (version-catalog pin reconciled 1.8.0 → 1.11.0, zero regression against the
+  existing 15-test suite) and `kotlinx-datetime` (drifted `kotlin.time.Instant`/`Clock` surface construction
+  round trip) both re-confirmed FULL PASS under the harsher v2.6 bar (COMMUNITY-11/12, Phase 92)
+- Every one of the 12 disclosed findings re-confirmed present in `docs/FEATURE_PARITY.md`, a full
+  10-library cross-collision check (`AllLibrariesCollisionTest.kt`) finding zero package-namespace
+  collision, and one reserved full blanket gate holding at exactly the pre-existing failure clusters with
+  zero regression (COMMUNITY-13, Phase 93)
+- A milestone-wide, 2-source-independent zero-engine-fix check across the whole `b95c2945..HEAD` range (81
+  commits) confirmed the binding Rule-1/Rule-3 scope override held with zero exceptions — exactly 3
+  pre-existing-bug-fix commits, zero sweep-disclosure fixes
+- Milestone audit: `passed` — 13/13 requirements, 5/5 phases, zero critical cross-phase gaps,
+  Nyquist-compliant; 2 FULL PASS / 7 honest PARTIAL / 1 BLOCKED verdict, none rounded up
+
 ## v2.5 Fidelity Gap Closure (Shipped: 2026-10-18)
 
 **Phases completed:** 6 phases (83-88), 18 plans
