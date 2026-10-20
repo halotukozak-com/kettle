@@ -22,3 +22,47 @@ research file's own stale line-anchor numbers.
 | 12 | kotlinx-coroutines-core / kotlinx-datetime re-confirmation (one disclosed non-Kettle `Instant.plus`/`minus` limitation) | `plus-LRDsOJo` | yes | "`kotlinx-coroutines-core` and `kotlinx-datetime` were both re-measured at their current releases... with zero new Kettle derivation gap found" bullet, citing the backtick-quoted `` `plus-LRDsOJo` ``/`` `minus-LRDsOJo` `` mangled members |
 
 DISCLOSURE-RECONFIRMATION: CLEAN (12/12 already disclosed, 0 restored)
+
+## Cross-library collision check (all 9 derivable libraries)
+
+`AllLibrariesCollisionTest` (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/AllLibrariesCollisionTest.kt`)
+derives `exposed-core`, `kotlinx-serialization-json`, `jackson-module-kotlin`, `kotlinx-collections-immutable`,
+`kotlin-logging`, `kotlinx-html`, `koin-core`, `kotlinx-coroutines-core`, and `kotlinx-datetime` together on one
+shared classpath (`moshi-kotlin` deliberately excluded -- its whole-jar derivation abort is the already-disclosed
+gap #6 above, not re-attempted here).
+
+Run via `./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.AllLibrariesCollisionTest" --rerun
+--console=plain`: `BUILD SUCCESSFUL`, `AllLibrariesCollisionTest > ... PASSED`, zero `FAILED`. Measured wall-clock:
+test body itself 22.72s, full Gradle invocation 27-33s across three runs (`@Timeout(90, MINUTES)` left unchanged --
+no need to raise it; this is two orders of magnitude under budget). One prior invocation with the exact same
+`--tests "*AllLibrariesCollisionTest*"` wildcard pattern reported `No tests found for given includes` despite the
+class compiling successfully in that same invocation (`kettle-testkit:compileTestKotlin` ran and produced fresh
+`.class` output, confirmed by file inspection) -- a one-time Gradle test-filter/first-compile ordering quirk on
+the very first build to see a brand-new test class matched by a wildcard pattern, not a real "no tests" condition;
+every subsequent run of the identical wildcard command passed cleanly. Recorded as an environment note, not a test
+or code defect.
+
+The `ALL-LIBRARIES-*` lines (from the JUnit XML's `system-out`, since this project's default `testLogging` does not
+echo passing-test stdout to the Gradle console):
+
+```
+ALL-LIBRARIES-DERIVED-JARS: [exposed-core-derived.jar, kotlinx-serialization-json-derived.jar, jackson-module-kotlin-derived.jar, kotlinx-collections-immutable-derived.jar, kotlin-logging-derived.jar, kotlinx-html-derived.jar, koin-core-derived.jar, kotlinx-coroutines-core-jvm-derived.jar, kotlinx-datetime-jvm-derived.jar]
+ALL-LIBRARIES-DUPLICATE-ENTRIES: []
+ALL-LIBRARIES-SHARED-FACADE-PACKAGES: []
+ALL-LIBRARIES-UNION-SIBLINGS: [kotlin-reflect-2.3.20.jar, kotlinx-datetime-jvm-0.7.1-0.6.x-compat.jar, kotlinx-coroutines-core-jvm-1.11.0.jar, kotlin-stdlib-2.4.20.jar, slf4j-api-2.0.9.jar, annotations-23.0.0.jar, kotlinx-serialization-core-jvm-1.11.0.jar, jackson-databind-2.22.4.jar, jackson-core-2.22.4.jar, jackson-annotations-2.22.jar, stately-concurrent-collections-jvm-2.1.0.jar, stately-concurrency-jvm-2.1.0.jar, stately-strict-jvm-2.1.0.jar]
+ALL-LIBRARIES-COMBINED-E2E: users.id|[1,2,3]|5|[1, 2, 3]|[1, 2, 3, 4]|kettle.allwave.named|true|true|true|hello from koin|2024-01-01|2024-01-01|true|done
+```
+
+Union-siblings inspection note: the union includes `kotlinx-datetime-jvm-0.7.1-0.6.x-compat.jar` alongside
+`kotlinx-datetime-jvm-0.8.0.jar` being the headline library being derived in its own right -- exposed-core drags
+in an older `kotlinx-datetime` compat release as a transitive sibling, exactly the already-known risk named at
+lock time (`kettle-gsd-phase-workflow` skill's "Sibling Kotlin jars" note). `dedupeByHighestVersion` keeps the
+highest-version jar per artifact by construction, and the combined run executed and returned the exact expected
+value with this union in place -- no runtime failure traces to this sibling-version choice (a taxonomy-4 scope
+note, not a collision finding). No other new sibling-version surprise beyond what waves 1/2 already resolved.
+
+The combined `-Werror` compile succeeded (`result.success=true`) and the compiler output contains zero occurrences
+of the literal string `Toplevel definition`. The combined JVM execution returned the exact expected concatenation
+of all 9 libraries' own already-passing calls.
+
+COLLISION-CHECK: ZERO COLLISION
