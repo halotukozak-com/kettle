@@ -20,10 +20,7 @@ class NestedPlainAccessorConsumerProofTest {
             ?: error("kettle.nestedClassifierFixture.jar is not set -- the test task must inject the fixture jar"),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(
-        Unit::class.java.protectionDomain.codeSource.location
-            .toURI(),
-    )
+    private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
     private fun derived(tmp: Path): DerivedJarResult {
         val d = DerivedJarAssembler.assemble(

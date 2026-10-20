@@ -51,12 +51,7 @@ class ExtensionContextParamProofTest {
             ?: error("kettle.extContextFixture.jar is not set -- the test task must inject the fixture jar"),
     )
 
-    // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
-    // same "borrow a real class's own jar" trick this project's other rung-3 proof tests already use.
-    private val kotlinStdlibJar: Path = Path.of(
-        Unit::class.java.protectionDomain.codeSource.location
-            .toURI(),
-    )
+    private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
     /**
      * Drives the REAL `kettle-consumer` [DerivedJarAssembler] over [extContextFixtureJar], adapting its own

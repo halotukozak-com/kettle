@@ -36,10 +36,7 @@ class MultiReleaseJarAssemblerProofTest {
             ?: error("kettle.mrjarFixture.jar is not set -- the test task must inject the MRJAR fixture jar"),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(
-        Unit::class.java.protectionDomain.codeSource.location
-            .toURI(),
-    )
+    private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
     private val baseEntry = "kettle/mrjar/Coupon.class"
     private val versionedEntry = "META-INF/versions/9/kettle/mrjar/Coupon.class"

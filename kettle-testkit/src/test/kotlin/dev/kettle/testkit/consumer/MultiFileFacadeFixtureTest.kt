@@ -112,12 +112,7 @@ class MultiFileFacadeFixtureTest {
             ),
     )
 
-    // "Borrow a real class's own jar" -- the same trick every other rung-3 consumer proof test in this
-    // module uses (CoreSurfaceProofTest, RequestBodyFixtureTest, MultiFileClassGroundTruthTest, ...).
-    private val kotlinStdlibJar: Path = Path.of(
-        Unit::class.java.protectionDomain.codeSource.location
-            .toURI(),
-    )
+    private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
     // ---------------------------------------------------------------------------------------------
     // Method 1 -- anti-vacuity guard over the FIXTURE's own compiled shape. GREEN before AND after

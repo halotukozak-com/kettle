@@ -71,12 +71,7 @@ class VersionSkewConsumerProofTest {
         else -> error("unknown skew-jar label: $label")
     }
 
-    // "Borrow a real class's own jar": kotlin.Unit's class file lives inside the real kotlin-stdlib jar
-    // already on this module's runtime classpath (the same trick every rung-3 test in this suite uses).
-    private val kotlinStdlibJar: Path = Path.of(
-        Unit::class.java.protectionDomain.codeSource.location
-            .toURI(),
-    )
+    private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
     /**
      * A real Scala 3 consumer exercising every construct in the skew fixture: the `Pair2` data class

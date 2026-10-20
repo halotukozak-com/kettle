@@ -2,6 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.metadata.MetadataExtractionResult
 import dev.kettle.metadata.MetadataModuleExtractor
+import dev.kettle.testkit.ConsumerJarOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -123,12 +124,7 @@ class MultiFileClassGroundTruthTest {
         System.getProperty("kettle.coreFixture.jar") ?: error("kettle.coreFixture.jar is not set"),
     )
 
-    // A real, already-on-the-test-classpath stdlib jar -- the same "borrow a real class's own jar" trick
-    // CoreSurfaceProofTest/MetadataModuleExtractionTest already use.
-    private val kotlinStdlibJar: Path = Path.of(
-        Unit::class.java.protectionDomain.codeSource.location
-            .toURI(),
-    )
+    private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
     /**
      * The real jar's full `@Metadata` shape: kinds, `xs`/`d1`, `SourceFile`s, classfile-level annotations,

@@ -41,12 +41,7 @@ class MirrorFormalValidationTest {
             ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
     )
 
-    // Borrow a real class's own jar -- kotlin.Unit's class file lives inside the real kotlin-stdlib jar
-    // already on this module's own runtime classpath (same trick other tests in this suite use).
-    private val kotlinStdlibJar: Path = Path.of(
-        Unit::class.java.protectionDomain.codeSource.location
-            .toURI(),
-    )
+    private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
     /**
      * Independent copy of [DataEnumSealedProofTest]'s `derived(tmp)` helper *shape* -- the SAME

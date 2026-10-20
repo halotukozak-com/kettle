@@ -33,10 +33,7 @@ class SignedJarAssemblerProofTest {
             ),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(
-        Unit::class.java.protectionDomain.codeSource.location
-            .toURI(),
-    )
+    private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
     private val signatureEntry = Regex("""^META-INF/[^/]+\.(SF|RSA|DSA|EC)$""")
 

@@ -38,10 +38,7 @@ class ExtensionOperatorAliasProofTest {
             ?: error("kettle.extContextFixture.jar is not set -- the test task must inject the fixture jar"),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(
-        Unit::class.java.protectionDomain.codeSource.location
-            .toURI(),
-    )
+    private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
     /** Reused verbatim from `ExtensionContextParamProofTest` (22-01) -- see that file's own KDoc. */
     private fun derived(tmp: Path): DerivedJarResult {
