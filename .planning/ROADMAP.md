@@ -569,7 +569,11 @@ gate reserved for this milestone confirms zero regression.
      across the whole milestone's diff.
   4. Zero Kettle engine fix exists anywhere in this milestone's diff for any gap found during Phases
      90-92 — every finding is disclosure-only, confirmed by inspection of the milestone's own commit range.
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 93-01-PLAN.md — disclosure re-confirmation (FEATURE_PARITY.md completeness cross-check against Phases 90-92's own evidence) + AllLibrariesCollisionTest.kt (all 9 non-aborting derivable libraries on one shared classpath)
+- [ ] 93-02-PLAN.md — full blanket gate (./gradlew build --continue), corrected two-step zero-engine-fix verification across the whole milestone range, tick COMMUNITY-13, close the phase
 
 ## Progress
 
@@ -579,4 +583,4 @@ gate reserved for this milestone confirms zero regression.
 | 90. Sweep Wave 1 — JSON & Reflective-Construction Diversity | 6/6 | Complete | 2026-10-19 |
 | 91. Sweep Wave 2 — Collections, Logging, HTML DSL & Reified-Generics Boundary | 5/5 | Complete | 2026-10-20 |
 | 92. Sweep Wave 3 — Coroutines & Datetime Re-confirmation | 3/3 | Complete | 2026-10-20 |
-| 93. Closing — Disclosure, Full Collision Check & Blanket Gate | 0/TBD | Not started | - |
+| 93. Closing — Disclosure, Full Collision Check & Blanket Gate | 0/2 | Not started | - |
