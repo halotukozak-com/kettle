@@ -66,10 +66,10 @@ internal object DefaultForwarderRuntimeBacking {
      */
     fun verify(forwarder: RuntimeBackingSpec.DefaultForwarder, hostClassBytes: ByteArray?): String? = reason {
         assume(hostClassBytes != null) {
-            $$"kettle: $${forwarder.name}$default forwarder targets $${forwarder.hostInternalName}, " +
+            $$"kettle: $${forwarder.hostName}$default forwarder targets $${forwarder.hostInternalName}, " +
                 "which has no compiled class file; skipped"
         }
-        val key = $$"$${forwarder.name}$default$${forwarder.defaultMethodDescriptor}"
+        val key = $$"$${forwarder.hostName}$default$${forwarder.defaultMethodDescriptor}"
         when (readStaticMembers(hostClassBytes)[key]) {
             null -> {
                 abort {
@@ -190,7 +190,7 @@ internal object DefaultForwarderRuntimeBacking {
         visitMethodInsn(
             Opcodes.INVOKESTATIC,
             forwarder.hostInternalName,
-            $$"$${forwarder.name}$default",
+            $$"$${forwarder.hostName}$default",
             forwarder.defaultMethodDescriptor,
             hostIsInterface,
         )
