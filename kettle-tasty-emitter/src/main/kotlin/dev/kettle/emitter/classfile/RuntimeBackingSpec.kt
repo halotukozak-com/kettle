@@ -321,7 +321,7 @@ data class RuntimeBackingSpec(
      * ORIGINAL Kotlin function is an instance member) is obtained, never what this new method's own kind is.
      */
     data class DefaultForwarder(
-        /** The Scala-visible name of BOTH this new method and the real function it forwards to (they always match — unlike [Forwarder.hostName], no getter-style renaming ever applies to a `fun`). */
+        /** Scala-visible name of this new method. */
         val name: String,
         /** This new method's OWN descriptor, exactly as declared on the target class — its params are the SUPPLIED leading parameters only (no receiver: every new method is an instance method reached the same way this spec's other members are). */
         val descriptor: String,
@@ -342,6 +342,10 @@ data class RuntimeBackingSpec(
         val companionOuterInternalName: String? = null,
         /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [Forwarder.companionFieldName]. */
         val companionFieldName: String? = null,
+        /** Real compiled name whose `<hostName>$default` static the body calls; differs from [name] when
+         *  the Scala member was re-homed under another name (a relocated companion `apply`) or the Kotlin
+         *  function carries `@JvmName`. */
+        val hostName: String = name,
     )
 
     /**
@@ -1644,6 +1648,9 @@ data class RuntimeBackingSpec(
                     droppedParamDescriptors = forward.droppedParams.map { JvmDescriptors.descriptorOf(it.type) },
                     companionOuterInternalName = companionOuterInternalName,
                     companionFieldName = companionFieldName,
+                    // A value-class-mangled `$default` target is left on the Kotlin name, same as today --
+                    // that shape is unmeasured against this divergence and stays out of scope here.
+                    hostName = if (def.valueClassMangledHost) def.name else def.jvmMethodName ?: def.name,
                 )
             }.getOrNull()
         }
@@ -1959,21 +1966,25 @@ data class RuntimeBackingSpec(
             // One line per trailing-default-suffix overload (default-value half). Descriptors
             // never contain a space, and droppedParamDescriptors is comma-joined (a JVM descriptor never
             // contains a comma either), so this splits by space exactly like `forwarder` does.
-            for ((name, descriptor, hostInternalName, defaultMethodDescriptor, receiverSource, mask, droppedParamDescriptors, companionOuterInternalName, companionFieldName) in spec.defaultForwarders) {
-                val receiverText = when (receiverSource) {
+            for (forwarder in spec.defaultForwarders) {
+                val receiverText = when (forwarder.receiverSource) {
                     DefaultReceiverSource.NONE -> RECEIVER_NONE
                     DefaultReceiverSource.ALOAD_THIS -> RECEIVER_ALOAD_THIS
                     DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
                     DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
                     DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
                 }
-                val companionSuffix = if (companionOuterInternalName != null && companionFieldName != null) {
-                    " companion $companionOuterInternalName $companionFieldName"
+                val companionSuffix = if (forwarder.companionOuterInternalName != null && forwarder.companionFieldName != null) {
+                    " companion ${forwarder.companionOuterInternalName} ${forwarder.companionFieldName}"
                 } else {
                     ""
                 }
-                lines += "defaultforward $name $descriptor $hostInternalName $defaultMethodDescriptor " +
-                    "$mask $receiverText ${droppedParamDescriptors.joinToString(",")}" + companionSuffix
+                // Omitted whenever hostName == name (every pre-existing forwarder, and still every forwarder
+                // with no real-host divergence): keeps the line 7/10-part shape byte-identical to before.
+                val hostSuffix = if (forwarder.hostName != forwarder.name) " host ${forwarder.hostName}" else ""
+                lines += "defaultforward ${forwarder.name} ${forwarder.descriptor} ${forwarder.hostInternalName} " +
+                    "${forwarder.defaultMethodDescriptor} ${forwarder.mask} $receiverText " +
+                    forwarder.droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix
             }
             // One line per synthesized partial-`copy` overload, carrying the
             // supplied ctor-parameter indices comma-joined. The literal `-` is the empty-list sentinel: an
@@ -2154,7 +2165,14 @@ data class RuntimeBackingSpec(
 
                     line.startsWith("defaultforward ") -> {
                         val parts = line.removePrefix("defaultforward ").split(" ")
-                        require(parts.size == 7 || parts.size == 10) { "malformed defaultforward line '$line'" }
+                        // 7 (bare), 9 (+ host), 10 (+ companion) or 12 (+ companion + host) parts. The
+                        // trailing `host <name>` pair is always LAST — after any companion triple — so its
+                        // position is read off the END, independent of whether a companion suffix is present.
+                        require(parts.size in setOf(7, 9, 10, 12)) { "malformed defaultforward line '$line'" }
+                        val hasHost = parts.size == 9 || parts.size == 12
+                        require(!hasHost || parts[parts.size - 2] == "host") { "malformed defaultforward line '$line'" }
+                        val hasCompanion = parts.size == 10 || parts.size == 12
+                        require(!hasCompanion || parts[7] == "companion") { "malformed defaultforward line '$line'" }
                         val receiverSource = when (parts[5]) {
                             RECEIVER_NONE -> DefaultReceiverSource.NONE
 
@@ -2164,7 +2182,7 @@ data class RuntimeBackingSpec(
 
                             // RECEIVER_GETSTATIC_INSTANCE shares its literal text with RECEIVER_NONE's
                             // sibling constant HOST_INSTANCE, not with any other defaultforward token,
-                            // so this branch is unambiguous within this line's own 7/10-part shape.
+                            // so this branch is unambiguous within this line's own 7/9/10/12-part shape.
                             RECEIVER_GETSTATIC_INSTANCE -> DefaultReceiverSource.GETSTATIC_INSTANCE
 
                             RECEIVER_LOAD_LEADING_PARAM -> DefaultReceiverSource.LOAD_LEADING_PARAM
@@ -2172,14 +2190,14 @@ data class RuntimeBackingSpec(
                             else -> throw IllegalArgumentException("malformed defaultforward line '$line'")
                         }
                         val droppedParamDescriptors = if (parts[6].isEmpty()) emptyList() else parts[6].split(",")
-                        val (companionOuter, companionField) = if (parts.size == 10) {
-                            require(parts[7] == "companion") { "malformed defaultforward line '$line'" }
+                        val (companionOuter, companionField) = if (hasCompanion) {
                             parts[8] to parts[9]
                         } else {
                             null to null
                         }
+                        val name = parts[0]
                         defaultForwarders += DefaultForwarder(
-                            name = parts[0],
+                            name = name,
                             descriptor = parts[1],
                             hostInternalName = parts[2],
                             defaultMethodDescriptor = parts[3],
@@ -2188,6 +2206,7 @@ data class RuntimeBackingSpec(
                             droppedParamDescriptors = droppedParamDescriptors,
                             companionOuterInternalName = companionOuter,
                             companionFieldName = companionField,
+                            hostName = if (hasHost) parts.last() else name,
                         )
                     }
 

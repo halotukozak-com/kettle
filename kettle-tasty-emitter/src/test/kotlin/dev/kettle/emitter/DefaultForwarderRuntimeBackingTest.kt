@@ -10,6 +10,8 @@ import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.testkit.ClassFileFacts
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
@@ -379,5 +381,133 @@ class DefaultForwarderRuntimeBackingTest {
 
         val itf = invokestaticItf(backed.value.rootBytes, "bar", "()Ljava/lang/String;", "bar\$default")
         assertEquals(false, itf, "a class host's INVOKESTATIC must never be interface-flagged")
+    }
+
+    /** owner+name of the single INVOKESTATIC inside [inMethod], or null when [inMethod] has none. */
+    private fun singleInvokestaticTarget(
+        classBytes: ByteArray,
+        inMethod: String,
+        inDescriptor: String,
+    ): Pair<String, String>? {
+        var found: Pair<String, String>? = null
+        ClassReader(classBytes).accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor? {
+                    if (name != inMethod || descriptor != inDescriptor) return null
+                    return object : MethodVisitor(Opcodes.ASM9) {
+                        override fun visitMethodInsn(
+                            opcode: Int,
+                            owner: String,
+                            insnName: String,
+                            insnDescriptor: String,
+                            isInterface: Boolean,
+                        ) {
+                            if (opcode == Opcodes.INVOKESTATIC) {
+                                found = owner to insnName
+                            }
+                        }
+                    }
+                }
+            },
+            0,
+        )
+        return found
+    }
+
+    /** A plain class declaring one public static method under [methodName]/[descriptor] -- the minimal
+     *  real-bytes host [DefaultForwarderRuntimeBacking.verify]/[DefaultForwarderRuntimeBacking.apply] read. */
+    private fun classWithStaticMethod(internalName: String, methodName: String, descriptor: String): ByteArray {
+        val cw = ClassWriter(0)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+        val ctor = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
+        ctor.visitCode()
+        ctor.visitVarInsn(Opcodes.ALOAD, 0)
+        ctor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        ctor.visitInsn(Opcodes.RETURN)
+        ctor.visitMaxs(1, 1)
+        ctor.visitEnd()
+        val method = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, methodName, descriptor, null, null)
+        method.visitCode()
+        method.visitInsn(Opcodes.ACONST_NULL)
+        method.visitInsn(Opcodes.ARETURN)
+        method.visitMaxs(1, 4)
+        method.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    @Test
+    fun `the default call targets hostName while the method keeps its own name`() {
+        // The relocated-apply shape: the emitted method must stay named "apply" (the Scala-visible identity
+        // the mapper gave it), while its body must INVOKESTATIC the REAL host's "Cfg$default", never an
+        // "apply$default" that kotlinc never compiles.
+        val root = "kettle/sample/CfgFactoryKt"
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.DEFAULT_FORWARD,
+            rootInternalName = root,
+            moduleInternalName = "",
+            simpleName = "Cfg",
+            defaultForwarders = listOf(
+                RuntimeBackingSpec.DefaultForwarder(
+                    name = "apply",
+                    hostName = "Cfg",
+                    descriptor = "(I)Lkettle/sample/Cfg;",
+                    hostInternalName = root,
+                    defaultMethodDescriptor = "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
+                    receiverSource = DefaultReceiverSource.NONE,
+                    mask = 1,
+                    droppedParamDescriptors = listOf("Lkettle/sample/Cfg;"),
+                ),
+            ),
+        )
+        val rootBytes = classWithStaticMethod(
+            root,
+            $$"Cfg$default",
+            "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
+        )
+        val result = DefaultForwarderRuntimeBacking.apply(spec, rootBytes)
+        val backed = result as? BackingResult.Backed ?: error("expected Backed, got $result")
+
+        val facts = ClassFileFacts.read(backed.value.rootBytes)
+        val applyMethod = facts.methods.single { it.name == "apply" && it.descriptor == "(I)Lkettle/sample/Cfg;" }
+        assertTrue(applyMethod.access and Opcodes.ACC_PUBLIC != 0, "expected ACC_PUBLIC")
+
+        val target = singleInvokestaticTarget(backed.value.rootBytes, "apply", "(I)Lkettle/sample/Cfg;")
+        assertEquals(root to $$"Cfg$default", target)
+    }
+
+    @Test
+    fun `verify looks up hostName's default, not name's`() {
+        val forwarder = RuntimeBackingSpec.DefaultForwarder(
+            name = "apply",
+            hostName = "Cfg",
+            descriptor = "(I)Lkettle/sample/Cfg;",
+            hostInternalName = "kettle/sample/CfgFactoryKt",
+            defaultMethodDescriptor = "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
+            receiverSource = DefaultReceiverSource.NONE,
+            mask = 1,
+            droppedParamDescriptors = listOf("Lkettle/sample/Cfg;"),
+        )
+        val correctHostBytes = classWithStaticMethod(
+            "kettle/sample/CfgFactoryKt",
+            $$"Cfg$default",
+            "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
+        )
+        assertNull(DefaultForwarderRuntimeBacking.verify(forwarder, correctHostBytes))
+
+        val wrongHostBytes = classWithStaticMethod(
+            "kettle/sample/CfgFactoryKt",
+            $$"apply$default",
+            "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
+        )
+        val reason = DefaultForwarderRuntimeBacking.verify(forwarder, wrongHostBytes)
+        assertNotNull(reason)
+        assertTrue(reason!!.contains($$"Cfg$default"), "reason was: $reason")
     }
 }
