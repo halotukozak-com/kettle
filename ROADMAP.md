@@ -441,7 +441,7 @@ both block the exact same library's own canonical DSL entry point and this phase
 whether they share a mechanism, but regardless, fixing one without the other still leaves the DSL unusable,
 so there is no value in splitting the close across two phases.
 
-- [ ] **Phase 94: Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency** - `ConsumerJarOracle.
+- [x] **Phase 94: Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency** - `ConsumerJarOracle.
   kotlinStdlibJar` resolves the real `kotlin-stdlib` jar even inside `kettle-testkit` itself, and the derived
   `ArrayDeque`/`AbstractMutableList` pair stops throwing `IncompatibleClassChangeError` — closed first since
   later phases' own real-library proof tests may depend on it.
@@ -487,7 +487,8 @@ own new real-library proof tests may otherwise inherit it silently.
      regression test asserting the returned jar's hash matches the real Gradle-resolved artifact.
   2. A real call path that constructs and mutates a derived `kotlin.collections.ArrayDeque` through its
      `AbstractMutableList` supertype (e.g. `size`, add/remove) executes on a real JVM without
-     `IncompatibleClassChangeError`, on both Scala 3 matrix legs.
+     `IncompatibleClassChangeError`, on both Scala 3 matrix legs. (2026-10-20: single leg --
+     `kettleScalaLtsVersion` and `kettleScalaLatestVersion` are both 3.9.0.)
   3. The real-library proof tests that previously worked around this bug locally (e.g. `koin-core`'s
      `ThreadLocal<ArrayDeque<ParametersHolder>>` smoke test) no longer need their workaround — removing it
      and re-running still passes.
@@ -496,9 +497,9 @@ own new real-library proof tests may otherwise inherit it silently.
 **Plans**: 3 plans (sequential: 01 → 02 → 03)
 
 Plans:
-- [ ] 94-01-PLAN.md — TESTINFRA-01: `ConsumerJarOracle.kotlinStdlibJar` resolves the real stdlib jar by filename shape from the JVM classpath (sha256-identity RED/GREEN test), and the 18 private `Unit::class.java.protectionDomain` stdlib lookups in kettle-testkit route through it
-- [ ] 94-02-PLAN.md — STDLIB-01: `PlainAccessorRuntimeBacking` skips any accessor an ancestor already declares final (superclass walk via `RuntimeBackingPass`'s `hostClassBytes` reader); RED/GREEN via synthetic class chains, a whole-derived-stdlib load scan, and a Scala `ArrayDeque`-through-`AbstractMutableList` consumer; fresh `--rerun-tasks` re-derivation + report diff; generality measurement on derived real-library jars
-- [ ] 94-03-PLAN.md — Closing: remove the koin-core and kotlinx-serialization-json local stdlib workarounds (SC3), fresh cache-cleared module runs with base attribution (SC4, 94-GATE-EVIDENCE.md), FEATURE_PARITY disclosure, VALIDATION finalize, hand-ticked bookkeeping
+- [x] 94-01-PLAN.md — TESTINFRA-01: `ConsumerJarOracle.kotlinStdlibJar` resolves the real stdlib jar by filename shape from the JVM classpath (sha256-identity RED/GREEN test), and the 18 private `Unit::class.java.protectionDomain` stdlib lookups in kettle-testkit route through it
+- [x] 94-02-PLAN.md — STDLIB-01: `PlainAccessorRuntimeBacking` skips any accessor an ancestor already declares final (superclass walk via `RuntimeBackingPass`'s `hostClassBytes` reader); RED/GREEN via synthetic class chains, a whole-derived-stdlib load scan, and a Scala `ArrayDeque`-through-`AbstractMutableList` consumer; fresh `--rerun-tasks` re-derivation + report diff; generality measurement on derived real-library jars
+- [x] 94-03-PLAN.md — Closing: remove the koin-core and kotlinx-serialization-json local stdlib workarounds (SC3), fresh cache-cleared module runs with base attribution (SC4, 94-GATE-EVIDENCE.md), FEATURE_PARITY disclosure, VALIDATION finalize, hand-ticked bookkeeping
 
 ### Phase 95: kotlinx-serialization-json — Json.Default Name-Collision Fix
 
@@ -689,7 +690,7 @@ default-argument-overload collision (`FIDELITY-01`).
 | 91. Sweep Wave 2 — Collections, Logging, HTML DSL & Reified-Generics Boundary | 5/5 | Complete | 2026-10-20 |
 | 92. Sweep Wave 3 — Coroutines & Datetime Re-confirmation | 3/3 | Complete | 2026-10-20 |
 | 93. Closing — Disclosure, Full Collision Check & Blanket Gate | 2/2 | Complete | 2026-10-20 |
-| 94. Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency | 0/3 | Planned | - |
+| 94. Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency | 3/3 | Complete | 2026-10-21 |
 | 95. kotlinx-serialization-json — Json.Default Name-Collision Fix | 0/TBD | Not started | - |
 | 96. kotlinx-serialization-json — Interface-Delegation Member Exposure | 0/TBD | Not started | - |
 | 97. exposed-core — Dangling Nested-Type Reference Fixes | 0/TBD | Not started | - |

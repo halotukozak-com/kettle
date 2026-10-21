@@ -14,7 +14,26 @@ milestone_name: v2.7 Community Gap Closure -- started 2026-10-20 immediately aft
   items (jackson-module-kotlin's reified family, koin-core's 7 reified refusals) and the confirmed-not-a-
   Kettle-gap kotlin.time.Instant mangled-method item -- mirrors v2.4's Arrow sweep -> v2.5 fix-milestone
   pattern.
-status: "ROADMAP CREATED 2026-10-20 -- v2.7 Community Gap Closure. gsd-roadmapper locked the phase
+status: "PHASE 94 COMPLETE 2026-10-21 -- Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency.
+  3/3 plans closed (94-01 TESTINFRA-01, 94-02 STDLIB-01, 94-03 closing). TESTINFRA-01:
+  ConsumerJarOracle.kotlinStdlibJar now resolves the real published kotlin-stdlib jar by filename shape from
+  java.class.path, independent of classloader order, fixing the shadowing inside kettle-testkit's own test
+  JVM. STDLIB-01: PlainAccessorRuntimeBacking now walks the real superclass chain and skips any accessor an
+  ancestor already declares final, so the derived kotlin-stdlib jar's kotlin.collections.ArrayDeque/
+  AbstractMutableList pair no longer throws IncompatibleClassChangeError. 94-03 removed both real-library
+  proof tests' local stdlib-ordering workarounds (zero outcome change, 10/10 methods identical before/after)
+  and ran a fresh, cache-cleared re-confirmation across all six touched modules (kettle-testkit,
+  kettle-tasty-emitter, kettle-consumer, kettle-compiler-plugin, kettle-gradle-plugin,
+  kettle-coroutines-runtime; 1859 tests total) plus :kettle-runtime:compileTestScala's normalised error set:
+  zero linkage error anywhere, the only 3 test failures and 1 standing compile failure all reproduced
+  byte-for-byte on the pre-phase base 820ddc50 via disposable worktrees, confirmed pre-existing and unrelated.
+  94-GATE-EVIDENCE.md: PHASE94-GATE: PASS. No adjacent gap disclosed -- 94-02's generality sweep of 3 derived
+  real-library jars (kotlinx-collections-immutable, koin-core, kotlinx-serialization-json) measured zero
+  inherited-final collisions beyond the fixed stdlib case. docs/FEATURE_PARITY.md's old Known-gap bullet
+  removed and replaced with a row in the Engine fidelity and interop fixes table. REQUIREMENTS.md/ROADMAP.md
+  hand-ticked. NEXT STEP: /gsd:plan-phase 95.
+
+  Previously: \"ROADMAP CREATED 2026-10-20 -- v2.7 Community Gap Closure. gsd-roadmapper locked the phase
   structure: 9 phases (94-102), starting from 94 (v2.6's last phase was 93). Phase 94 (Shared Test-Infra
   Resolution & Derived-Stdlib Self-Consistency) covers TESTINFRA-01/STDLIB-01, foundation-first since later
   phases' own real-library proof tests may depend on it being closed first. Phases 95 (kotlinx-
@@ -1932,7 +1951,7 @@ status: "ROADMAP CREATED 2026-10-20 -- v2.7 Community Gap Closure. gsd-roadmappe
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
 stopped_at: v2.7 Community Gap Closure ROADMAP CREATED -- 9 phases (94-102) locked, 12/12 requirements mapped, zero orphans. NEXT STEP: /gsd:plan-phase 94.
 last_updated: "2026-10-20T00:00:00.000Z"  # v2.7 ROADMAP created
 last_activity: 2026-10-20 — v2.7 Community Gap Closure ROADMAP CREATED by gsd-roadmapper, immediately after REQUIREMENTS.md's 12-requirement v1 scope (no domain research needed -- these are already-measured internal engine bugs, not new domain features). 9 phases locked, starting from 94 (v2.6's last phase was 93): 94 (Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency -- TESTINFRA-01/STDLIB-01, foundation-first, no dependencies), 95 (kotlinx-serialization-json Json.Default name-collision fix -- SERFIX-01), 96 (kotlinx-serialization-json interface-delegation member exposure -- SERFIX-02, kept separate from 95 after confirming two different root-cause modules in the real codebase), 97 (exposed-core dangling nested-type reference fixes -- EXPOSED-01/02, combined into one phase pending that phase's own shared-vs-separate-mechanism research), 98 (moshi-kotlin whole-jar derivation robustness -- REFLECT-01), 99 (kotlinx-collections-immutable supertype-classifier member visibility -- COLL-01), 100 (koin-core static-only object runtime-backing forwarder -- DI-01, 98/99/100 confirmed three structurally distinct single-themed phases mirroring the v2.4 precedent), 101 (kotlin-logging scalac compiler-crash research & fix/disclosure -- LOGCRASH-01, explicitly research-first, a disclosed-not-fixed outcome acceptable if scalac/Dotty itself owns the root cause), 102 (kotlinx-html package-facade merge collision & hyphen sanitization -- HTMLDSL-01/02, combined since both block the same DSL entry point). Grouping rationale written directly into ROADMAP.md's v2.7 overview, verified against the real codebase (MetadataMemberExtractor.kt, MetadataClassExtractor.kt, DerivedJarAssembler.kt locations cited) rather than assumed from docs/FEATURE_PARITY.md's prose alone. REQUIREMENTS.md traceability table updated: 12/12 mapped, zero orphans. NEXT STEP: /gsd:plan-phase 94.
