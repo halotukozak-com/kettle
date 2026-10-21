@@ -307,6 +307,188 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    fun `a relocated companion apply's default forwarder targets the real host name, not apply`() {
+        // A top-level `fun Cfg(from: Cfg = ..., width: Int)` re-homed onto Cfg's own companion as `apply`:
+        // the full-arity overload's forwarder already targets its real host (jvmMethodName = "Cfg") via the
+        // pre-existing Forwarder.hostName path -- the reduced-arity overload's DefaultForwarder must target
+        // that SAME real host for its `$default` call, not the Scala-visible method name `apply`.
+        val cfg = Scala3TypeRef(pkg, "Cfg")
+        val full = Scala3DefDef(
+            name = "apply",
+            returnType = cfg,
+            params = listOf(Scala3Param("from", cfg), Scala3Param("width", Scala3TypeRef.INT)),
+            jvmMethodName = "Cfg",
+            jvmOwnerInternalName = "kettle/sample/CfgFactoryKt",
+            jvmOwnerIsStatic = true,
+        )
+        val reduced = full.copy(
+            params = listOf(Scala3Param("width", Scala3TypeRef.INT)),
+            defaultForward = Scala3DefaultForward(droppedParams = listOf(Scala3Param("from", cfg)), mask = 1),
+        )
+        val classDef = Scala3ClassDef(pkg, "Cfg", classParent = Scala3TypeRef.OBJECT, isAbstract = true)
+        val objectDef = Scala3ObjectDef(pkg, "Cfg", methods = listOf(full, reduced))
+        val unit = Scala3SourceUnit(pkg, "Cfg", classDef, objectDef)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        assertEquals(RuntimeBackingKind.MODULE_FACADE, spec.kind)
+
+        val defaultForwarder = spec.defaultForwarders.single()
+        assertEquals("apply", defaultForwarder.name)
+        assertEquals("Cfg", defaultForwarder.hostName)
+        assertEquals("kettle/sample/CfgFactoryKt", defaultForwarder.hostInternalName)
+        assertEquals(DefaultReceiverSource.NONE, defaultForwarder.receiverSource)
+        assertEquals(
+            "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
+            defaultForwarder.defaultMethodDescriptor,
+        )
+
+        // Pins the already-working full-arity path as the reference this new field must match.
+        val fullArityForwarder = spec.forwarders.single { it.name == "apply" }
+        assertEquals("Cfg", fullArityForwarder.hostName)
+        assertTrue(fullArityForwarder.hostIsStatic)
+    }
+
+    @Test
+    fun `a default forwarder whose host name equals its name renders byte-identically to before`() {
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = $$"kettle/sample/Greet$package",
+            moduleInternalName = $$"kettle/sample/Greet$package$",
+            simpleName = "Greet",
+            defaultForwarders = listOf(
+                RuntimeBackingSpec.DefaultForwarder(
+                    name = "greet",
+                    descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
+                    hostInternalName = "kettle/sample/GreetKt",
+                    defaultMethodDescriptor = $$"(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;",
+                    receiverSource = DefaultReceiverSource.NONE,
+                    mask = 1,
+                    droppedParamDescriptors = listOf("Ljava/lang/String;"),
+                ),
+            ),
+        )
+        val rendered = RuntimeBackingSpec.render(spec)
+        val line = rendered.lines().single { it.startsWith("defaultforward ") }
+        assertEquals(
+            $$"defaultforward greet (Ljava/lang/String;)Ljava/lang/String; kettle/sample/GreetKt " +
+                "(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String; 1 none Ljava/lang/String;",
+            line,
+        )
+        assertEquals(spec, RuntimeBackingSpec.parse(rendered))
+    }
+
+    @Test
+    fun `a diverging default-forwarder host name survives render and parse`() {
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = $$"kettle/sample/Cfg$package",
+            moduleInternalName = $$"kettle/sample/Cfg$package$",
+            simpleName = "Cfg",
+            defaultForwarders = listOf(
+                RuntimeBackingSpec.DefaultForwarder(
+                    name = "apply",
+                    hostName = "Cfg",
+                    descriptor = "(I)Lkettle/sample/Cfg;",
+                    hostInternalName = "kettle/sample/CfgFactoryKt",
+                    defaultMethodDescriptor = "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
+                    receiverSource = DefaultReceiverSource.NONE,
+                    mask = 1,
+                    droppedParamDescriptors = listOf("Lkettle/sample/Cfg;"),
+                ),
+                RuntimeBackingSpec.DefaultForwarder(
+                    name = "apply",
+                    hostName = "make",
+                    descriptor = "()Lkettle/sample/Widget;",
+                    hostInternalName = $$"kettle/sample/Widget$Companion",
+                    defaultMethodDescriptor = $$"(Lkettle/sample/Widget$Companion;ILjava/lang/Object;)Lkettle/sample/Widget;",
+                    receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
+                    mask = 1,
+                    droppedParamDescriptors = listOf("I"),
+                    companionOuterInternalName = "kettle/sample/Widget",
+                    companionFieldName = "Companion",
+                ),
+            ),
+        )
+        val rendered = RuntimeBackingSpec.render(spec)
+        val lines = rendered.lines().filter { it.startsWith("defaultforward ") }
+        assertEquals(2, lines.size)
+        assertTrue(lines[0].endsWith(" host Cfg"), "rendered was: ${lines[0]}")
+        assertTrue(lines[1].endsWith(" host make"), "rendered was: ${lines[1]}")
+        assertEquals(spec, RuntimeBackingSpec.parse(rendered))
+    }
+
+    @Test
+    fun `a legacy defaultforward line without a host token parses with hostName equal to name`() {
+        // A sidecar written before this field existed never carried a host token -- the diverging-name
+        // shape above (the `Json`-relocation fix) is precisely what the token was added for.
+        val legacyText = listOf(
+            "kettle-backing 1",
+            "kind facade",
+            "root kettle/sample/Greet",
+            $$"module kettle/sample/Greet$",
+            "simple Greet",
+            $$"defaultforward greet (Ljava/lang/String;)Ljava/lang/String; kettle/sample/GreetKt " +
+                "(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String; 1 none Ljava/lang/String;",
+        ).joinToString("\n", postfix = "\n")
+        val parsed = RuntimeBackingSpec.parse(legacyText)
+        val forwarder = parsed.defaultForwarders.single()
+        assertEquals("greet", forwarder.name)
+        assertEquals("greet", forwarder.hostName)
+    }
+
+    @Test
+    fun `a value-class-mangled default forwarder keeps targeting its Kotlin name`() {
+        val cfg = Scala3TypeRef(pkg, "Cfg")
+        val full = Scala3DefDef(
+            name = "apply",
+            returnType = cfg,
+            params = listOf(Scala3Param("from", cfg), Scala3Param("width", Scala3TypeRef.INT)),
+            jvmMethodName = $$"Cfg-abc123",
+            jvmOwnerInternalName = "kettle/sample/CfgFactoryKt",
+            jvmOwnerIsStatic = true,
+            valueClassMangledHost = true,
+        )
+        val reduced = full.copy(
+            params = listOf(Scala3Param("width", Scala3TypeRef.INT)),
+            defaultForward = Scala3DefaultForward(droppedParams = listOf(Scala3Param("from", cfg)), mask = 1),
+        )
+        val classDef = Scala3ClassDef(pkg, "Cfg", classParent = Scala3TypeRef.OBJECT, isAbstract = true)
+        val objectDef = Scala3ObjectDef(pkg, "Cfg", methods = listOf(full, reduced))
+        val unit = Scala3SourceUnit(pkg, "Cfg", classDef, objectDef)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        val defaultForwarder = spec.defaultForwarders.single()
+        assertEquals("apply", defaultForwarder.name)
+        assertEquals("apply", defaultForwarder.hostName)
+    }
+
+    @Test
+    fun `an @JvmName-renamed top-level function's default forwarder targets the JVM name`() {
+        val reduced = Scala3DefDef(
+            name = "greet",
+            returnType = Scala3TypeRef.UNIT,
+            jvmMethodName = "hello",
+            defaultForward = Scala3DefaultForward(
+                droppedParams = listOf(Scala3Param("title", Scala3TypeRef.STRING)),
+                mask = 1,
+            ),
+        )
+        val facade = Scala3ObjectDef(
+            packageName = pkg,
+            simpleName = $$"Tops$package",
+            isSynthetic = true,
+            jvmFacadeInternalName = "kettle/sample/TopsKt",
+            methods = listOf(reduced),
+        )
+        val unit = Scala3SourceUnit(pkg, $$"Tops$package", objectDef = facade)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        val defaultForwarder = spec.defaultForwarders.single()
+        assertEquals("greet", defaultForwarder.name)
+        assertEquals("hello", defaultForwarder.hostName)
+    }
+
+    @Test
     fun `parse rejects text whose first line is not the format header`() {
         val ex = assertThrows(IllegalArgumentException::class.java) {
             RuntimeBackingSpec.parse("not-a-header\nkind case\n")
