@@ -144,8 +144,137 @@ class KotlinToScala3Mapper {
     internal fun KModule.mapModule(): MappedModule {
         unsupported.clear()
         topLevelDeclsByFullName = files.flatMap { it.classes }.associateBy { it.fullName }
-        val units = files.flatMap { it.map() }
+        val perFile = files.map { file -> file to file.map() }
+        val units = relocateCompanionNamedFactories(perFile)
         return MappedModule(units, unsupported.toList())
+    }
+
+    /**
+     * Scala cannot have a package-level term and a companion object sharing one name: Scala source rejects
+     * that pair outright, and when both arrive separately as pre-pickled TASTY, Dotty unions the package
+     * facade's own member with the companion module's member into one overloaded term, so a selection like
+     * `X.Member` fails to resolve against either side alone. Scala's own idiom for "a factory named like its
+     * type" is a companion `apply`, so a same-package top-level function sharing a class's name is re-homed
+     * there instead of staying on the file facade. Enum companions are excluded on purpose: the ENUM
+     * runtime-backing spec builds no forwarders for its companion, so a relocated `apply` there would
+     * compile but have nothing behind it at runtime. A shape that cannot become an ordinary `apply` (an
+     * extension receiver, context parameters, suspend, an operator alias, or a value-class-mangled default)
+     * is left exactly where it is and reported, rather than risk emitting a broken companion member.
+     */
+    private fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<MappedUnit>>>): List<MappedUnit> {
+        val flat = perFile.flatMap { (file, units) -> units.map { file to it } }
+        val result = flat.map { it.second }.toMutableList()
+
+        val companionIndex = mutableMapOf<String, Int>()
+        flat.forEachIndexed { i, (_, mappedUnit) ->
+            val unit = mappedUnit.unit
+            val classDef = unit.classDef
+            if (classDef != null && unit.objectDef != null && !classDef.isEnum) {
+                companionIndex[unit.fullName] = i
+            }
+        }
+
+        val removedIndices = mutableSetOf<Int>()
+        flat.forEachIndexed { i, (file, mappedUnit) ->
+            val unit = mappedUnit.unit
+            val facade = unit.objectDef
+            val isFacade = unit.classDef == null && facade != null && facade.isSynthetic &&
+                facade.simpleName.endsWith("\$package")
+            if (!isFacade || facade == null) {
+                return@forEachIndexed
+            }
+
+            context(KSourceLocation(file.fileName, 0)) {
+                val pkg = facade.packageName
+                val keptMethods = mutableListOf<Scala3DefDef>()
+                for (m in facade.methods) {
+                    val targetIndex = companionIndex["$pkg.${m.name}"]
+                    if (targetIndex == null) {
+                        keptMethods += m
+                        continue
+                    }
+
+                    val eligible = m.receiverParam == null &&
+                        m.contextParams.isEmpty() &&
+                        !m.isSuspend &&
+                        m.operatorAlias == null &&
+                        m.copyOverload == null &&
+                        !(m.valueClassMangledHost && m.defaultForward != null)
+                    if (!eligible) {
+                        val reason = when {
+                            m.receiverParam != null -> "extension receiver"
+                            m.contextParams.isNotEmpty() -> "context parameters"
+                            m.isSuspend -> "suspend"
+                            m.operatorAlias != null -> "operator alias"
+                            m.valueClassMangledHost && m.defaultForward != null -> "value-class mangled default"
+                            else -> "synthesized copy overload"
+                        }
+                        keptMethods += m
+                        refuse(
+                            UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                            "function",
+                            "$pkg.${facade.simpleName}.${m.name}",
+                            "shares its name with companion object ${m.name} but cannot be re-homed there as " +
+                                "apply ($reason); it stays a package-level member, so selections through " +
+                                "${m.name} may not resolve from Scala",
+                        )
+                        continue
+                    }
+
+                    val moved = m.copy(
+                        name = "apply",
+                        jvmMethodName = m.jvmMethodName ?: m.name,
+                        jvmOwnerInternalName = m.jvmOwnerInternalName.ifEmpty { facade.jvmFacadeInternalName },
+                        jvmOwnerIsStatic = true,
+                    )
+                    val key = JvmErasure.overloadKey(moved)
+                    val targetUnit = result[targetIndex].unit
+                    val targetObjectDef = targetUnit.objectDef!!
+                    if (targetObjectDef.methods.any { JvmErasure.overloadKey(it) == key }) {
+                        refuse(
+                            UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                            "function",
+                            "$pkg.${facade.simpleName}.${m.name}",
+                            "re-homing it onto companion object ${m.name} as apply would produce the JVM " +
+                                "signature $key, which an existing apply already occupies; this overload is " +
+                                "skipped",
+                        )
+                        continue
+                    }
+
+                    result[targetIndex] = result[targetIndex].copy(
+                        unit = targetUnit.copy(
+                            objectDef = targetObjectDef.copy(methods = targetObjectDef.methods + moved),
+                        ),
+                    )
+                }
+
+                val keptValues = mutableListOf<Scala3ValDef>()
+                for (v in facade.values) {
+                    val targetIndex = companionIndex["$pkg.${v.name}"]
+                    if (targetIndex == null) {
+                        keptValues += v
+                        continue
+                    }
+                    keptValues += v
+                    refuse(
+                        UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                        "property",
+                        "$pkg.${facade.simpleName}.${v.name}",
+                        "a top-level property shares its name with companion object ${v.name}; it stays a " +
+                            "package-level member, so selections through ${v.name} may not resolve from Scala",
+                    )
+                }
+
+                val reducedFacade = facade.copy(methods = keptMethods, values = keptValues)
+                result[i] = result[i].copy(unit = unit.copy(objectDef = reducedFacade))
+                if (reducedFacade.methods.isEmpty() && reducedFacade.values.isEmpty() && reducedFacade.typeAliases.isEmpty()) {
+                    removedIndices += i
+                }
+            }
+        }
+
+        return result.filterIndexed { index, _ -> index !in removedIndices }
     }
 
     private fun KFileDecl.map(): List<MappedUnit> = nullable {
