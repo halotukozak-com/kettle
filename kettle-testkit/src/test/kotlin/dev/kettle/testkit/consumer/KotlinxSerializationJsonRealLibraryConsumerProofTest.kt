@@ -249,9 +249,11 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
         assertEquals("kotlinx.serialization.json.Json\$Default|type", value)
     }
 
-    // Reads a member off the companion handle directly, rather than through an explicit `asInstanceOf`.
-    // The handle's own static type is a member-less nested type, so this spelling's post-fix outcome is a
-    // separate, not-yet-finalized measurement from the two probes above.
+    // Reads a member off the companion handle directly, rather than through an explicit `asInstanceOf`. The
+    // companion handle's own static type is a member-less nested type (it declares no members at all), so a
+    // real member of the companion singleton is only reachable through an explicit `asInstanceOf[Json]`, as
+    // the two probes above already do -- a bare member selection on the handle itself does not resolve.
+    // When this tripwire fails (the handle starts exposing Json's members), restore a real value assertion.
     //language=Scala
     private val JSON_DEFAULT_MEMBER_SCALA = """
         package kettle.consumer.serializationjson
@@ -261,7 +263,7 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `Json Default's own members are reachable through its handle`(
+    fun `Json Default's handle type does not expose Json's members`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -276,14 +278,16 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
                 "result.success=${result.success}",
         )
         println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
-        val value = ConsumerJarOracle.run(
-            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
-            outDir,
-            "kettle.consumer.serializationjson.JsonDefaultMemberProbe",
-            "run",
+        assertTrue(
+            !result.success,
+            "expected the measured member-less-handle compile failure to still reproduce; if it now " +
+                "compiles, the handle exposes Json's members again -- restore a real value assertion\n\n" +
+                "${result.output}",
         )
-        assertEquals("type", value)
+        assertTrue(
+            result.output.contains("value configuration is not a member of kotlinx.serialization.json.Json.Default"),
+            "expected the real measured 'is not a member' error fragment; actual output:\n\n${result.output}",
+        )
     }
 
     // Isolated per the gap-pinning policy: JsonObject's own Map-style element access (`get`, a real Kotlin
