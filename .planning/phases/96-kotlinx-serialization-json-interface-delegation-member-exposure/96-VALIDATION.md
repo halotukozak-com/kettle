@@ -38,13 +38,21 @@ created: 2026-10-21
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 96-01-01 | 01 | TBD | SERFIX-02 (unit: keep DELEGATION, isOverride, box flag) | unit | `./gradlew :kettle-metadata-frontend:test --tests "*MetadataMemberExtraction*" --rerun` | ✅ file exists, add cases | ⬜ pending |
-| 96-01-02 | 01 | TBD | SERFIX-02 (SC4 bare fixture + IR parity) | integration (kctfork → derive → scalac → JVM) + differential | `./gradlew :kettle-compiler-plugin:test --tests "*InterfaceDelegationMetadataPath*" --tests "*FidelityReachDifferentialTest*" --rerun` | ❌ W0 (acceptance test); ✅ differential test exists, add 2 assertions | ⬜ pending |
-| 96-01-03 | 01 | TBD | SERFIX-02 (SC1-SC3, no hidden drop) | real-library consumer proof + regression | `./gradlew :kettle-testkit:test --tests "*KotlinxSerializationJsonRealLibraryConsumerProofTest*" --tests "*FidelityReachProofTest*" --rerun` | ✅ files exist, tripwire must flip | ⬜ pending |
+| 96-01-01 | 01 | 1 | SERFIX-02 (shared plain-fixture-jar helper; 3 migrated tests stay green) | refactor regression | `./gradlew :kettle-compiler-plugin:test --tests "*NothingErasureAcceptanceTest*" --tests "*KReflectTypeAcceptanceTest*" --tests "*JvmStaticObjectMemberAcceptanceTest*" --rerun` | ✅ tests exist; ❌ W0 helper `support/PlainFixtureJar.kt` | ⬜ pending |
+| 96-01-02 | 01 | 1 | SERFIX-02 (SC4 bare fixture, RED-first + GREEN controls) | integration (kctfork → derive → scalac -Werror → JVM) | `./gradlew :kettle-compiler-plugin:test --tests "*InterfaceDelegationMetadataPath*" --rerun` | ❌ W0 | ⬜ pending |
+| 96-01-03 | 01 | 1 | SERFIX-02 (unit: keep / isOverride / own-box flag + negative controls; IR parity CachingRepo/IntRepo) | unit + differential | `./gradlew :kettle-metadata-frontend:test --tests "*MetadataMemberExtraction*" --rerun` ; `./gradlew :kettle-compiler-plugin:test --tests "*FidelityReachDifferentialTest*" --rerun` | ✅ files exist, add cases | ⬜ pending |
+| 96-02-01 | 02 | 1 | SERFIX-02 (SC1, SC2 real-jar JsonObject/JsonArray values; SC3 DefaultProbe unchanged) | real-library consumer proof | `./gradlew :kettle-testkit:test --tests "*KotlinxSerializationJsonRealLibraryConsumerProofTest*" --rerun` | ✅ file exists, tripwire flips to value assertion | ⬜ pending |
+| 96-02-02 | 02 | 1 | SERFIX-02 (no hidden DELEGATION drop on reach fixture) | regression | `./gradlew :kettle-testkit:test --tests "*FidelityReachProofTest*" --tests "*KotlinLoggingRealLibraryConsumerProofTest*" --rerun` | ✅ tighten to isEmpty() | ⬜ pending |
+| 96-03-01 | 03 | 2 | SERFIX-02 (fix parts 1+2: keep DELEGATION, isOverride) | unit + integration | `./gradlew :kettle-metadata-frontend:test --rerun` ; `./gradlew :kettle-compiler-plugin:test --tests "*InterfaceDelegationMetadataPath*" --rerun` | ✅ (from wave 1) | ⬜ pending |
+| 96-03-02 | 03 | 2 | SERFIX-02 (fix part 3: own-box descriptor flag) | unit + integration + differential | `./gradlew :kettle-metadata-frontend:test --rerun` ; `./gradlew :kettle-compiler-plugin:test --tests "*InterfaceDelegationMetadataPath*" --tests "*FidelityReachDifferentialTest*" --rerun` | ✅ | ⬜ pending |
+| 96-03-03 | 03 | 2 | SERFIX-02 (ListIterator built-in cleanup; cross-module GREEN confirmation) | real-library + regression | `./gradlew :kettle-testkit:test --tests "*KotlinxSerializationJsonRealLibraryConsumerProofTest*" --tests "*FidelityReachProofTest*" --tests "*KotlinLoggingRealLibraryConsumerProofTest*" --rerun` | ✅ | ⬜ pending |
+| 96-04-01 | 04 | 3 | SERFIX-02 (phase gate, final fix shape, base attribution) | full suite | `./gradlew :kettle-metadata-frontend:test :kettle-mapper:test :kettle-tasty-emitter:test :kettle-consumer:test :kettle-compiler-plugin:test :kettle-testkit:test :kettle-coroutines-runtime:test :kettle-gradle-plugin:test --rerun-tasks --continue` | ✅ | ⬜ pending |
+| 96-04-02 | 04 | 3 | SERFIX-02 (docs disclosure) | doc grep | `grep -c "own Map-style element access is unreachable" docs/FEATURE_PARITY.md` (expect 0) | ✅ | ⬜ pending |
+| 96-04-03 | 04 | 3 | SERFIX-02 (bookkeeping) | doc grep | `grep -F "[x] **SERFIX-02**" .planning/REQUIREMENTS.md` | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
-*(Exact task IDs/plan numbers above are provisional — the planner assigns real ones; this map's requirement/command/file-exists columns are the binding contract.)*
+*(Task IDs assigned by the planner: 4 plans, waves 1 (01, 02 — disjoint files; run in separate detached worktrees or sequentially), 2 (03, the fix), 3 (04, closing). The full-suite gate adds `:kettle-gradle-plugin:test` beyond research's sweep.)*
 
 ---
 
