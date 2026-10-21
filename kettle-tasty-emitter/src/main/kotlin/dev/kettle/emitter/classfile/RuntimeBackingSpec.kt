@@ -1975,13 +1975,13 @@ data class RuntimeBackingSpec(
                     DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
                 }
                 val companionSuffix = if (forwarder.companionOuterInternalName != null && forwarder.companionFieldName != null) {
-                    " companion ${forwarder.companionOuterInternalName} ${forwarder.companionFieldName}"
+                    " ${SidecarSuffixTag.COMPANION.token} ${forwarder.companionOuterInternalName} ${forwarder.companionFieldName}"
                 } else {
                     ""
                 }
                 // Omitted whenever hostName == name (every pre-existing forwarder, and still every forwarder
                 // with no real-host divergence): keeps the line 7/10-part shape byte-identical to before.
-                val hostSuffix = if (forwarder.hostName != forwarder.name) " host ${forwarder.hostName}" else ""
+                val hostSuffix = if (forwarder.hostName != forwarder.name) " ${SidecarSuffixTag.HOST.token} ${forwarder.hostName}" else ""
                 lines += "defaultforward ${forwarder.name} ${forwarder.descriptor} ${forwarder.hostInternalName} " +
                     "${forwarder.defaultMethodDescriptor} ${forwarder.mask} $receiverText " +
                     forwarder.droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix
@@ -2005,7 +2005,7 @@ data class RuntimeBackingSpec(
                     DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
                 }
                 val companionSuffix = if (companionOuterInternalName != null && companionFieldName != null) {
-                    " companion $companionOuterInternalName $companionFieldName"
+                    " ${SidecarSuffixTag.COMPANION.token} $companionOuterInternalName $companionFieldName"
                 } else {
                     ""
                 }
@@ -2165,14 +2165,12 @@ data class RuntimeBackingSpec(
 
                     line.startsWith("defaultforward ") -> {
                         val parts = line.removePrefix("defaultforward ").split(" ")
-                        // 7 (bare), 9 (+ host), 10 (+ companion) or 12 (+ companion + host) parts. The
-                        // trailing `host <name>` pair is always LAST — after any companion triple — so its
-                        // position is read off the END, independent of whether a companion suffix is present.
-                        require(parts.size in setOf(7, 9, 10, 12)) { "malformed defaultforward line '$line'" }
-                        val hasHost = parts.size == 9 || parts.size == 12
-                        require(!hasHost || parts[parts.size - 2] == "host") { "malformed defaultforward line '$line'" }
-                        val hasCompanion = parts.size == 10 || parts.size == 12
-                        require(!hasCompanion || parts[7] == "companion") { "malformed defaultforward line '$line'" }
+                        // Fixed 7-token prefix: name, descriptor, hostInternalName, defaultMethodDescriptor,
+                        // mask, receiver, droppedParamDescriptors. Everything after that is an optional
+                        // "companion <outer> <field>" and/or "host <name>" tagged suffix -- see
+                        // SidecarSuffixTag -- in any combination, scanned left to right.
+                        require(parts.size >= 7) { "malformed defaultforward line '$line'" }
+                        val suffixes = parseSidecarSuffixes(parts, from = 7, originalLine = line)
                         val receiverSource = when (parts[5]) {
                             RECEIVER_NONE -> DefaultReceiverSource.NONE
 
@@ -2190,11 +2188,8 @@ data class RuntimeBackingSpec(
                             else -> throw IllegalArgumentException("malformed defaultforward line '$line'")
                         }
                         val droppedParamDescriptors = if (parts[6].isEmpty()) emptyList() else parts[6].split(",")
-                        val (companionOuter, companionField) = if (hasCompanion) {
-                            parts[8] to parts[9]
-                        } else {
-                            null to null
-                        }
+                        val (companionOuter, companionField) = suffixes[SidecarSuffixTag.COMPANION]
+                            ?.let { it[0] to it[1] } ?: (null to null)
                         val name = parts[0]
                         defaultForwarders += DefaultForwarder(
                             name = name,
@@ -2206,7 +2201,7 @@ data class RuntimeBackingSpec(
                             droppedParamDescriptors = droppedParamDescriptors,
                             companionOuterInternalName = companionOuter,
                             companionFieldName = companionField,
-                            hostName = if (hasHost) parts.last() else name,
+                            hostName = suffixes[SidecarSuffixTag.HOST]?.single() ?: name,
                         )
                     }
 
@@ -2219,7 +2214,10 @@ data class RuntimeBackingSpec(
 
                     line.startsWith("operatoralias ") -> {
                         val parts = line.removePrefix("operatoralias ").split(" ")
-                        require(parts.size == 5 || parts.size == 8) { "malformed operatoralias line '$line'" }
+                        // Fixed 5-token prefix: name, descriptor, hostInternalName, realMethodName, receiver.
+                        // An optional trailing "companion <outer> <field>" suffix follows -- see SidecarSuffixTag.
+                        require(parts.size >= 5) { "malformed operatoralias line '$line'" }
+                        val suffixes = parseSidecarSuffixes(parts, from = 5, originalLine = line)
                         val receiverSource = when (parts[4]) {
                             RECEIVER_NONE -> DefaultReceiverSource.NONE
 
@@ -2235,12 +2233,8 @@ data class RuntimeBackingSpec(
 
                             else -> throw IllegalArgumentException("malformed operatoralias line '$line'")
                         }
-                        val (companionOuter, companionField) = if (parts.size == 8) {
-                            require(parts[5] == "companion") { "malformed operatoralias line '$line'" }
-                            parts[6] to parts[7]
-                        } else {
-                            null to null
-                        }
+                        val (companionOuter, companionField) = suffixes[SidecarSuffixTag.COMPANION]
+                            ?.let { it[0] to it[1] } ?: (null to null)
                         operatorAliases += OperatorAlias(
                             name = parts[0],
                             descriptor = parts[1],

@@ -57,6 +57,41 @@ internal const val RECEIVER_GETSTATIC_INSTANCE = "instance"
 internal const val RECEIVER_GETSTATIC_COMPANION_FIELD = "companion"
 internal const val RECEIVER_LOAD_LEADING_PARAM = "leading_param"
 
+/**
+ * An optional, tagged, fixed-width trailing group shared by the `defaultforward` and `operatoralias`
+ * sidecar lines (e.g. `"companion <outer> <field>"`, `"host <name>"`). [arity] is how many tokens
+ * follow the tag itself, so [parseSidecarSuffixes] can scan a line's tail left-to-right without any
+ * per-call-site index arithmetic keyed to which combination of suffixes is present.
+ */
+internal enum class SidecarSuffixTag(val token: String, val arity: Int) {
+    COMPANION("companion", arity = 2),
+    HOST("host", arity = 1),
+    ;
+
+    companion object {
+        fun of(token: String, originalLine: String): SidecarSuffixTag =
+            entries.firstOrNull { it.token == token }
+                ?: throw IllegalArgumentException("malformed sidecar line '$originalLine'")
+    }
+}
+
+/**
+ * Reads every `<tag> <value...>` group in [parts] from index [from] to the end, keyed by
+ * [SidecarSuffixTag]. Each tag's own [SidecarSuffixTag.arity] tells the scan where the next tag
+ * starts, so callers add or drop suffixes without touching any other suffix's parsing.
+ */
+internal fun parseSidecarSuffixes(parts: List<String>, from: Int, originalLine: String): Map<SidecarSuffixTag, List<String>> {
+    val result = mutableMapOf<SidecarSuffixTag, List<String>>()
+    var i = from
+    while (i < parts.size) {
+        val tag = SidecarSuffixTag.of(parts[i], originalLine)
+        require(i + 1 + tag.arity <= parts.size) { "malformed sidecar line '$originalLine'" }
+        result[tag] = parts.subList(i + 1, i + 1 + tag.arity)
+        i += 1 + tag.arity
+    }
+    return result
+}
+
 internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
     val (name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, hostNameResolution) = forwarder
     val companionSuffix = if (companionOuterInternalName != null && companionFieldName != null) {
