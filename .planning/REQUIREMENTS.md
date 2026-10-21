@@ -25,7 +25,7 @@ turn out to be an upstream `scalac`/Dotty limitation rather than something Kettl
 
 ### Serialization fixes
 
-- [ ] **SERFIX-01**: `kotlinx.serialization.json.Json.Default` is reachable from a real Scala 3 caller (a
+- [x] **SERFIX-01**: `kotlinx.serialization.json.Json.Default` is reachable from a real Scala 3 caller (a
   bare, qualified reference and an explicit `import`), resolving the derived-package name collision between
   class `Json` (companion `Default`) and the colliding top-level `Json(...)` builder function, without
   breaking the builder function's own existing default-argument forwarding.
@@ -109,7 +109,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |--------------|-------|--------|
-| SERFIX-01 | Phase 95 | Pending |
+| SERFIX-01 | Phase 95 | Complete |
 | SERFIX-02 | Phase 96 | Pending |
 | EXPOSED-01 | Phase 97 | Pending |
 | EXPOSED-02 | Phase 97 | Pending |

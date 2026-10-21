@@ -14,7 +14,39 @@ milestone_name: v2.7 Community Gap Closure -- started 2026-10-20 immediately aft
   items (jackson-module-kotlin's reified family, koin-core's 7 reified refusals) and the confirmed-not-a-
   Kettle-gap kotlin.time.Instant mangled-method item -- mirrors v2.4's Arrow sweep -> v2.5 fix-milestone
   pattern.
-status: "PHASE 94 COMPLETE 2026-10-21 -- Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency.
+status: "PHASE 95 COMPLETE 2026-10-22 -- kotlinx-serialization-json: Json.Default Name-Collision Fix.
+  4/4 plans closed (95-01 RED-first contracts, 95-02 DefaultForwarder.hostName runtime backing, 95-03 mapper
+  post-pass, 95-04 closing). SERFIX-01: a Kotlin top-level function named like a class that has a companion
+  object (e.g. `kotlinx.serialization.json.Json`'s builder function, same-named as the class whose companion
+  is `Default`) used to be emitted beside that companion in the package facade -- a pairing Scala 3 forbids
+  (rejected from source, merged into one overloaded term from TASTY), so `Json.Default` and
+  `import ...Json.Default` failed with an overload-resolution error. `KotlinToScala3Mapper`'s new
+  `relocateCompanionNamedFactories` post-pass re-homes such a function onto its companion as an `apply`
+  overload (JVM-erasure collision guard, located diagnostics for enum/extension/ineligible shapes, empty
+  facades dropped), and `DefaultForwarder.hostName` (kept separate from the emitted method's own name) makes
+  the relocated reduced-arity overload's `$default` forwarder target the real host method instead of a
+  non-existent one. `Json.Default` (bare reference, import) now resolves and returns the real singleton on a
+  real JVM against the real published jar; `Json(builderAction)`/`Json(from, builderAction)` keep working
+  unchanged; the same mechanism also fixes `JsonPrimitive.serializer()` (same jar), `kotlin.random.Random.
+  Default` (derived stdlib) and `kotlinx.coroutines.Job.Key`, all measured. Gate verdict (95-GATE-EVIDENCE.md):
+  PHASE95-GATE: PASS. Measured deviations/residuals, all disclosed in docs/FEATURE_PARITY.md, none gating:
+  (1) `JsonPrimitive`'s 4 value-class-mangled factory overloads lose runtime backing after relocation (95-03
+  finding, a `kettle-tasty-emitter` host-name-resolution gap, no committed test exercises it); (2) the same
+  mechanism newly found in http4k-core's `PriorityList` vararg factory (95-04's own regression sweep, same
+  emitter gap, different host-resolution branch); (3) a positive side effect -- three http4k companion
+  `@JvmName`-mismatched default forwarders (`Body`/`Request`/`Response`) that were silently skipped are now
+  correctly backed; (4) zero kotlinx-datetime pin flips across all 9 `KotlinxDatetimeConsumerProofTest`
+  methods and all 4 "Toplevel definition" markers; (5) two `kettle-gradle-plugin` test failures
+  (`ScalaCliExportMillTest`/`ScalaCliExportSbtTest`) are an environment-level network stall against an
+  external host (`repo.scala-lang.org`), independently root-caused via a direct TCP/TLS probe, unrelated to
+  any file this phase touches; every other gate failure (`KettleKmpGroundTruthDualTargetTest`'s linuxX64
+  measurement, `MillPluginArrowValidationTest`, `SbtPluginArrowValidationTest`,
+  `:kettle-runtime:compileTestScala`'s 3 Continuation SPI errors) reproduces byte-for-byte on the pre-phase
+  base `79209c60`. docs/FEATURE_PARITY.md's old Known-gap bullet removed, replaced with a fix row in the
+  Engine fidelity table plus the 4 disclosed residual bullets above. REQUIREMENTS.md/ROADMAP.md hand-ticked.
+  NEXT STEP: /gsd:plan-phase 96.
+
+  Previously: \"PHASE 94 COMPLETE 2026-10-21 -- Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency.
   3/3 plans closed (94-01 TESTINFRA-01, 94-02 STDLIB-01, 94-03 closing). TESTINFRA-01:
   ConsumerJarOracle.kotlinStdlibJar now resolves the real published kotlin-stdlib jar by filename shape from
   java.class.path, independent of classloader order, fixing the shadowing inside kettle-testkit's own test
@@ -1951,7 +1983,7 @@ status: "PHASE 94 COMPLETE 2026-10-21 -- Shared Test-Infra Resolution & Derived-
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
 stopped_at: v2.7 Community Gap Closure ROADMAP CREATED -- 9 phases (94-102) locked, 12/12 requirements mapped, zero orphans. NEXT STEP: /gsd:plan-phase 94.
 last_updated: "2026-10-20T00:00:00.000Z"  # v2.7 ROADMAP created
 last_activity: 2026-10-20 — v2.7 Community Gap Closure ROADMAP CREATED by gsd-roadmapper, immediately after REQUIREMENTS.md's 12-requirement v1 scope (no domain research needed -- these are already-measured internal engine bugs, not new domain features). 9 phases locked, starting from 94 (v2.6's last phase was 93): 94 (Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency -- TESTINFRA-01/STDLIB-01, foundation-first, no dependencies), 95 (kotlinx-serialization-json Json.Default name-collision fix -- SERFIX-01), 96 (kotlinx-serialization-json interface-delegation member exposure -- SERFIX-02, kept separate from 95 after confirming two different root-cause modules in the real codebase), 97 (exposed-core dangling nested-type reference fixes -- EXPOSED-01/02, combined into one phase pending that phase's own shared-vs-separate-mechanism research), 98 (moshi-kotlin whole-jar derivation robustness -- REFLECT-01), 99 (kotlinx-collections-immutable supertype-classifier member visibility -- COLL-01), 100 (koin-core static-only object runtime-backing forwarder -- DI-01, 98/99/100 confirmed three structurally distinct single-themed phases mirroring the v2.4 precedent), 101 (kotlin-logging scalac compiler-crash research & fix/disclosure -- LOGCRASH-01, explicitly research-first, a disclosed-not-fixed outcome acceptable if scalac/Dotty itself owns the root cause), 102 (kotlinx-html package-facade merge collision & hyphen sanitization -- HTMLDSL-01/02, combined since both block the same DSL entry point). Grouping rationale written directly into ROADMAP.md's v2.7 overview, verified against the real codebase (MetadataMemberExtractor.kt, MetadataClassExtractor.kt, DerivedJarAssembler.kt locations cited) rather than assumed from docs/FEATURE_PARITY.md's prose alone. REQUIREMENTS.md traceability table updated: 12/12 mapped, zero orphans. NEXT STEP: /gsd:plan-phase 94.
@@ -2213,7 +2245,21 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.7 Community Gap Closure: ROADMAP CREATED 2026-10-20, ready to plan Phase 94.** gsd-roadmapper locked 9
+**v2.7 Community Gap Closure: Phase 95 (kotlinx-serialization-json — Json.Default Name-Collision Fix)
+COMPLETE 2026-10-22, ready to plan Phase 96.** 4/4 plans closed. SERFIX-01 delivered: `KotlinToScala3Mapper`'s
+new `relocateCompanionNamedFactories` post-pass re-homes a same-named top-level factory function onto its
+class's non-enum companion as `apply`, and `DefaultForwarder.hostName` makes the relocated reduced-arity
+overload's `$default` forwarder target the real host method. `kotlinx.serialization.json.Json.Default`
+(bare reference and `import`) now resolves and returns the real singleton against the real published jar,
+with zero regression to `Json(builderAction)`/`Json(from, builderAction)`. Measured generality beyond `Json`:
+also fixes `JsonPrimitive.serializer()`, `kotlin.random.Random.Default`, `kotlinx.coroutines.Job.Key`. Four
+disclosed, non-gating residuals recorded in `docs/FEATURE_PARITY.md` (two `kettle-tasty-emitter`
+host-resolution gaps for relocated value-class-mangled/vararg factories, a positive side effect for three
+http4k companion default forwarders, and an environment-level network stall in two unrelated
+`kettle-gradle-plugin` tests). `95-GATE-EVIDENCE.md`: `PHASE95-GATE: PASS`. Full detail in
+`ROADMAP.md`'s `### Phase 95` section and `95-04-SUMMARY.md`. **NEXT STEP:** `/gsd:plan-phase 96`.
+
+**Previously — v2.7 Community Gap Closure: ROADMAP CREATED 2026-10-20, ready to plan Phase 94.** gsd-roadmapper locked 9
 phases (94-102) from REQUIREMENTS.md's 12 v1 requirements (SERFIX-01/02, EXPOSED-01/02, REFLECT-01, COLL-01,
 DI-01, LOGCRASH-01, HTMLDSL-01/02, TESTINFRA-01, STDLIB-01), starting phase numbering at 94 (v2.6's last
 phase was 93). Phase 94 (Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency: TESTINFRA-01/
