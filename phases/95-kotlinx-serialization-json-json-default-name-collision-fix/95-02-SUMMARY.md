@@ -214,3 +214,12 @@ No blockers.
 *Phase: 95-kotlinx-serialization-json-json-default-name-collision-fix*
 *Plan: 02*
 *Completed: 2026-10-21*
+
+## Self-Check: PASSED
+
+- FOUND: `.planning/phases/95-kotlinx-serialization-json-json-default-name-collision-fix/95-02-SUMMARY.md`
+- FOUND: `76cda21d` (Task 1, test commit)
+- FOUND: `8571c974` (Task 2, fix commit)
+- FOUND: `a483ecde` (pre-plan base)
+- `git status --short` clean after all commits; final HEAD in this worktree is the SUMMARY doc commit
+  (created after the two code commits above, so it is not separately listed as a "task commit").
