@@ -445,9 +445,9 @@ so there is no value in splitting the close across two phases.
   kotlinStdlibJar` resolves the real `kotlin-stdlib` jar even inside `kettle-testkit` itself, and the derived
   `ArrayDeque`/`AbstractMutableList` pair stops throwing `IncompatibleClassChangeError` — closed first since
   later phases' own real-library proof tests may depend on it.
-- [ ] **Phase 95: kotlinx-serialization-json — Json.Default Name-Collision Fix** - `Json.Default` is
-  reachable from Scala (bare reference and `import`), resolving the derived-package name collision with the
-  builder function `Json(...)`, zero regression to its default-argument forwarding.
+- [x] **Phase 95: kotlinx-serialization-json — Json.Default Name-Collision Fix** (completed 2026-10-22) -
+  `Json.Default` is reachable from Scala (bare reference and `import`), resolving the derived-package name
+  collision with the builder function `Json(...)`, zero regression to its default-argument forwarding.
 - [ ] **Phase 96: kotlinx-serialization-json — Interface-Delegation Member Exposure** - `JsonObject`'s
   Map-style members (`get`/`containsKey`/`size`), inherited via `by content` interface delegation, are
   reachable from Scala.
@@ -529,10 +529,10 @@ jar, without disturbing the already-correct `Json(builderAction)` default-argume
 **Plans**: 4 plans (01 and 02 in parallel in wave 1, then 03, then 04)
 
 Plans:
-- [ ] 95-01-PLAN.md — RED-first end-to-end contract: a synthetic compiler-plugin fixture (a companion named `Default` plus a same-named defaulted factory across files, with enum and no-companion controls) and the real-library proof test (`Json.Default` tripwire flipped to value assertions, import, both builder arities, `JsonPrimitive` generality, dead forbidden entry fixed); zero production change
-- [ ] 95-02-PLAN.md — Runtime backing: `DefaultForwarder.hostName` (the `$default` target can differ from the emitted method name), populated from `jvmMethodName`, used by verify/emitBody, with a render/parse sidecar round trip; byte-identical when the names match
-- [ ] 95-03-PLAN.md — Mapper: a module-wide post-pass re-homes same-named facade functions onto a non-enum companion as `apply` (JVM-erasure collision guard, located diagnostics for ineligible shapes, empty facades dropped); unit tests RED then GREEN; 95-01's tests to GREEN on the real jar plus javap of `Json$`
-- [ ] 95-04-PLAN.md — Closing: RED proof at base `79209c60`, half-revert proof, regression surface (kotlinx-datetime pins table, skip-line diffs on every touched real library, stdlib/coroutines generality measured), fresh module gate with attribution, FEATURE_PARITY disclosure, VALIDATION finalize, hand-ticked bookkeeping
+- [x] 95-01-PLAN.md — RED-first end-to-end contract: a synthetic compiler-plugin fixture (a companion named `Default` plus a same-named defaulted factory across files, with enum and no-companion controls) and the real-library proof test (`Json.Default` tripwire flipped to value assertions, import, both builder arities, `JsonPrimitive` generality, dead forbidden entry fixed); zero production change
+- [x] 95-02-PLAN.md — Runtime backing: `DefaultForwarder.hostName` (the `$default` target can differ from the emitted method name), populated from `jvmMethodName`, used by verify/emitBody, with a render/parse sidecar round trip; byte-identical when the names match
+- [x] 95-03-PLAN.md — Mapper: a module-wide post-pass re-homes same-named facade functions onto a non-enum companion as `apply` (JVM-erasure collision guard, located diagnostics for ineligible shapes, empty facades dropped); unit tests RED then GREEN; 95-01's tests to GREEN on the real jar plus javap of `Json$`
+- [x] 95-04-PLAN.md — Closing: RED proof at base `79209c60`, half-revert proof, regression surface (kotlinx-datetime pins table, skip-line diffs on every touched real library, stdlib/coroutines generality measured), fresh module gate with attribution, FEATURE_PARITY disclosure, VALIDATION finalize, hand-ticked bookkeeping
 
 ### Phase 96: kotlinx-serialization-json — Interface-Delegation Member Exposure
 
@@ -710,7 +710,7 @@ default-argument-overload collision (`FIDELITY-01`).
 | 92. Sweep Wave 3 — Coroutines & Datetime Re-confirmation | 3/3 | Complete | 2026-10-20 |
 | 93. Closing — Disclosure, Full Collision Check & Blanket Gate | 2/2 | Complete | 2026-10-20 |
 | 94. Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency | 3/3 | Complete | 2026-10-21 |
-| 95. kotlinx-serialization-json — Json.Default Name-Collision Fix | 0/4 | Planned | - |
+| 95. kotlinx-serialization-json — Json.Default Name-Collision Fix | 4/4 | Complete | 2026-10-22 |
 | 96. kotlinx-serialization-json — Interface-Delegation Member Exposure | 0/4 | Planned | - |
 | 97. exposed-core — Dangling Nested-Type Reference Fixes | 0/TBD | Not started | - |
 | 98. moshi-kotlin — Whole-Jar Derivation Robustness | 0/TBD | Not started | - |
