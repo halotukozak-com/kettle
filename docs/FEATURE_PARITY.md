@@ -210,6 +210,7 @@ third-party library rather than a synthetic fixture alone.
 | Scala 3 LTS and latest matrix legs                                                                                    | Every construct above is proven on both the Scala 3 LTS floor and the latest release, never a single leg (`gradle.properties` — `kettleScalaLtsVersion`/`kettleScalaLatestVersion`)                                                                                                                                                                                                                 |
 | `suspend fun` ABI (plain and class/interface members, with or without a receiver)                                     | Derived as a trailing `using Continuation[T]` clause plus a `T \| CoroutineSuspended` return type, matching the real post-CPS-lowering JVM shape (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendAbiConstructionAcceptanceTest.kt`, `SuspendClassMemberRuntimeRoundTripTest.kt`, `SuspendExtensionRuntimeRoundTripTest.kt`, `SuspendMilestoneAcceptanceTest.kt`)                  |
 | `kotlinx-coroutines-core` (`Job`/`CoroutineScope`/`Deferred`/`Dispatchers`, `launch`/`async`, `Flow`/`FlowCollector`) | The real, unmodified jar derives and runs end-to-end — `kettle-runtime`'s `Future.fromSuspend`/`suspend[T,R]` bridge a Scala caller into real suspend call sites, including `FlowKt.onEach`'s raw CPS action parameter with no caller-side cast (`kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/SuspendFlowBridgeTest.scala`, `CoroutineTypesTest.scala`, `DispatchersTest.scala`) |
+| A top-level function sharing its name with a same-package class's companion (e.g. `kotlinx.serialization.json.Json.Default`) | A Kotlin top-level function named like a class that has a companion object used to be emitted as a package-level member beside that companion — a pairing Scala itself forbids (it is rejected outright from source, and the two merge into one overloaded term when read back from TASTY), so a bare reference or an `import` of the companion failed with an overload-resolution error. The function is now re-homed onto the companion as an `apply` overload that forwards to the real, unmodified static method, including its own default-argument overloads, so the original call shape (`Json(builderAction)`, `Json(from, builderAction)`) keeps working unchanged. General, not specific to one library: also fixes `JsonPrimitive.serializer()` in the same jar, `kotlin.random.Random.Default` in the derived stdlib, and `kotlinx.coroutines.Job.Key` (`kettle-mapper/src/test/kotlin/dev/kettle/mapper/CompanionFactoryRelocationTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/CompanionFactoryRelocationAcceptanceTest.kt`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxSerializationJsonRealLibraryConsumerProofTest.kt`) |
 
 ## Unsupported, deferred, and out-of-scope constructs
 
@@ -350,19 +351,6 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   independent of the `Table`-subclassing gap above (reproduces even without a `Table` subclass in the same
   isolated compile). Measured, not yet fixed.
   (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExposedCoreRealLibraryConsumerProofTest.kt`)
-- **`kotlinx.serialization.json.Json.Default` is unreachable from Scala**
-  (`org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0`). A bare, qualified reference to the real
-  companion/object entry point — in both a plain expression and an explicit `import` statement — is a
-  derivation skip at the call site caused by a genuine derived-package name collision, not a defect in
-  either declaration alone. The headline package derives both class `Json` (companion `Default`) and a
-  colliding top-level builder function also named `Json`, itself legitimately overloaded by Kettle's own
-  correct default-argument forwarding of the real Kotlin `from: Json = Json.Default` parameter; Scala 3's
-  own dot-chain resolution in term position picks the term overload set first and never falls back to the
-  type's static-interop member, for either spelling: `Ambiguous overload. The overloaded alternatives of
-  method Json in package kotlinx.serialization.json...`. The idiomatic workaround — calling the derived,
-  reduced-arity `Json(builderAction)` overload with a no-op builder action — reaches the identical
-  configuration `Json.Default` itself would. Measured, not yet fixed.
-  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxSerializationJsonRealLibraryConsumerProofTest.kt`)
 - **`JsonObject`'s own Map-style element access is unreachable from Scala**
   (`org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0`). `obj.get("key")` (and
   `containsKey`/`size`/...) is a derivation skip at the call site, because
@@ -373,6 +361,35 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   lookup and omits it: `value get is not a member of kotlinx.serialization.json.JsonObject`.
   `JsonPrimitive.getContent()` is unaffected (genuinely declared, not delegated). Measured, not yet fixed.
   (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxSerializationJsonRealLibraryConsumerProofTest.kt`)
+- **An enum with a same-named top-level factory still collides** (e.g. kotlinx-datetime's `DayOfWeek`/
+  `Month`). The companion-relocation fix above does not reach an enum: an enum's own companion carries no
+  forwarder backing of any kind, so relocating a same-named factory onto it would compile but crash at
+  runtime. The colliding top-level factory is left exactly where it was, unreached. Measured, not fixed by
+  design (`kettle-mapper/src/test/kotlin/dev/kettle/mapper/CompanionFactoryRelocationTest.kt`).
+- **A same-named extension function, top-level property, or suspend/context-parameter function still
+  collides with its class's companion.** Only a plain, non-extension, non-suspend, non-context-parameter
+  top-level function is eligible for relocation onto a companion; any of these other shapes sharing a name
+  with a companion-bearing class stays package-level and is refused with a located diagnostic naming the
+  specific reason, rather than silently risking a meaning change. Measured, not fixed by design
+  (`kettle-mapper/src/test/kotlin/dev/kettle/mapper/CompanionFactoryRelocationTest.kt`).
+- **A companion handle's own static type exposes none of the companion's members.** `Json.Default` (and the
+  equivalent handle for any other relocated companion) now resolves and returns the real singleton, but its
+  static type is a member-less nested type synthesized purely to carry the handle's identity — so a direct
+  member selection on it (`Json.Default.configuration`) fails to typecheck; the singleton's members are only
+  reachable through an explicit cast (`Json.Default.asInstanceOf[Json].configuration`). A pre-existing,
+  separate mechanism from the name-collision fix itself. Measured, not yet fixed
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxSerializationJsonRealLibraryConsumerProofTest.kt`).
+- **A value-class-mangled or vararg top-level factory relocated onto a companion can lose its runtime
+  backing.** The companion-relocation fix is general, but two of the emitter's own special-cased
+  host-resolution branches still key off the relocated member's new emitted name (`apply`) instead of its
+  real Kotlin name, so they fail to find the real host method once relocated: (1) 4 of `JsonPrimitive`'s 8
+  factory overloads (`Byte`/`Short`/`Int`/`Long`, each value-class-mangled) compile against the derived TASTY
+  but their companion `apply` is silently skipped at derivation time; (2) http4k-core's
+  `org.http4k.core.PriorityList`'s own vararg factory is relocated onto its companion and silently skipped
+  there too, because the vararg Seq-to-array forwarding mechanism is scoped to module/package-facade hosts
+  only, not a relocated companion-object host. Both are `kettle-tasty-emitter` defects (the mangled-name and
+  vararg host-resolution scans), not a `kettle-mapper` defect, and neither is exercised by a committed test.
+  Measured, not yet fixed.
 - **jackson-module-kotlin's entire reified-generics family is unreachable from Scala**
   (`com.fasterxml.jackson.module:jackson-module-kotlin:2.22.4`). `readValue`/`readValues`/
   `readValueTyped`/`readValuesTyped`/`treeToValue`/`convertValue`/`addMixIn`/`configOverride`/
