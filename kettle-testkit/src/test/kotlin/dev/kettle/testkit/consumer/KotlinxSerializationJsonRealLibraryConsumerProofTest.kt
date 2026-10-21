@@ -105,11 +105,12 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
             "kotlinx/serialization/json/Json.parseToJsonElement",
             "kotlinx/serialization/json/Json.getConfiguration",
             "kotlinx/serialization/json/JsonConfiguration.getClassDiscriminator",
-            $$"kotlinx/serialization/json/JsonKt$package$.Json",
+            $$"kotlinx/serialization/json/Json$package$.Json",
+            $$"kotlinx/serialization/json/Json$.apply",
             "kotlinx/serialization/json/JsonBuilder.setSerializersModule",
             "kotlinx/serialization/json/JsonBuilder.setClassDiscriminator",
-            $$"kotlinx/serialization/json/JsonElementKt$package$.getJsonObject",
-            $$"kotlinx/serialization/json/JsonElementKt$package$.getJsonPrimitive",
+            $$"kotlinx/serialization/json/JsonElement$package$.getJsonObject",
+            $$"kotlinx/serialization/json/JsonElement$package$.getJsonPrimitive",
             "kotlinx/serialization/json/JsonPrimitive.getContent",
             "kotlinx/serialization/json/JsonObject.get",
         )
@@ -165,54 +166,124 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
         assertEquals("type", parts[2], "the default, un-customized classDiscriminator")
     }
 
-    // Isolated per the gap-pinning policy: a bare, qualified reference to the real companion/object entry
-    // point `kotlinx.serialization.json.Json.Default` -- compiled in its OWN unit so this measured failure
-    // never drags down the DefaultProbe/PolymorphicProbe compilation above. kotlinx-serialization-json's
-    // own headline package derives BOTH a class named `Json` (whose real companion is named `Default`) AND
-    // a colliding top-level builder function also named `Json` (confirmed real, non-Kettle-specific: the
-    // function is itself genuinely overloaded, by Kettle's own correct default-argument-forwarding
-    // derivation of the real Kotlin `from: Json = Json.Default` default parameter). A real Scala 3 dot-chain
-    // selection in TERM position (`Json.Default`) resolves "Json" against the TERM overload set first and
-    // never falls back to the TYPE's own static-interop member, in BOTH a plain expression and an explicit
-    // `import ... Json.Default` statement -- this is a genuine Scala-resolution-order fact about a real,
-    // derived name collision, not a workaround target. When this tripwire fails (dotc starts accepting one
-    // of these forms), replace it with a real value assertion calling `Json.Default` directly.
+    // A bare, qualified reference to the real companion/object entry point
+    // `kotlinx.serialization.json.Json.Default` -- compiled in its OWN unit so a failure here never drags
+    // down the DefaultProbe/PolymorphicProbe compilation above. The companion handle `Json.Default` erases
+    // to the real `GETSTATIC Json.Default`, so identity against that same field proves the real singleton
+    // came back, not a copy. The handle's own static type is not `Json` (it is a member-less nested type),
+    // so its members are read through an explicit `asInstanceOf[Json]`.
     //language=Scala
-    private val JSON_DEFAULT_ACCESS_SCALA = """
+    private val JSON_DEFAULT_QUALIFIED_SCALA = """
         package kettle.consumer.serializationjson
-        object JsonDefaultAccessProbe:
-          def run: String = kotlinx.serialization.json.Json.Default.toString
+        object JsonDefaultQualifiedProbe:
+          def run: String =
+            val d: AnyRef = kotlinx.serialization.json.Json.Default
+            d.getClass.getName + "|" +
+              (d eq classOf[kotlinx.serialization.json.Json].getField("Default").get(null)) + "|" +
+              d.asInstanceOf[kotlinx.serialization.json.Json].configuration.classDiscriminator
     """.trimIndent()
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `Json Default itself is unreachable from Scala due to a real name collision with the builder function`(
+    fun `a bare qualified reference to Json Default resolves and returns the real singleton`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val outDir = tmp.resolve("out-default-access")
+        val outDir = tmp.resolve("out-default-qualified")
         val result = ConsumerJarOracle.compileAgainst(
-            mapOf("JsonDefaultAccessProbe.scala" to JSON_DEFAULT_ACCESS_SCALA),
+            mapOf("JsonDefaultQualifiedProbe.scala" to JSON_DEFAULT_QUALIFIED_SCALA),
             outDir,
             listOf(d.jar) + siblings + listOf(fixtureJar),
         )
         println(
-            "[KotlinxSerializationJsonRealLibraryConsumerProofTest] Json.Default access compile " +
+            "[KotlinxSerializationJsonRealLibraryConsumerProofTest] Json.Default qualified compile " +
                 "result.success=${result.success}",
         )
         println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
-        println("KOTLINX-SERIALIZATION-JSON-DEFAULT-ACCESS-GAP: ${result.output}")
-        assertTrue(
-            !result.success,
-            "expected the measured name-collision compile failure to still reproduce; " +
-                "if it now compiles, Json.Default is reachable again -- restore a real value assertion " +
-                "calling Json.Default directly\n\n${result.output}",
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.serializationjson.JsonDefaultQualifiedProbe",
+            "run",
         )
-        assertTrue(
-            result.output.contains("Ambiguous overload") || result.output.contains("match expected type"),
-            "expected the real measured ambiguous-overload/expected-type error fragment; " +
-                "actual output:\n\n${result.output}",
+        assertEquals("kotlinx.serialization.json.Json\$Default|true|type", value)
+    }
+
+    // The explicit-import sibling of the qualified-reference probe above -- a real Scala 3 `import` of a
+    // term that a package-level builder function of the same name would otherwise make ambiguous.
+    //language=Scala
+    private val JSON_DEFAULT_IMPORT_SCALA = """
+        package kettle.consumer.serializationjson
+        import kotlinx.serialization.json.Json.Default
+        object JsonDefaultImportProbe:
+          def run: String =
+            val d: AnyRef = Default
+            d.getClass.getName + "|" + d.asInstanceOf[kotlinx.serialization.json.Json].configuration.classDiscriminator
+    """.trimIndent()
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `an explicit import of Json Default resolves`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val outDir = tmp.resolve("out-default-import")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("JsonDefaultImportProbe.scala" to JSON_DEFAULT_IMPORT_SCALA),
+            outDir,
+            listOf(d.jar) + siblings + listOf(fixtureJar),
         )
+        println(
+            "[KotlinxSerializationJsonRealLibraryConsumerProofTest] Json.Default import compile " +
+                "result.success=${result.success}",
+        )
+        println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.serializationjson.JsonDefaultImportProbe",
+            "run",
+        )
+        assertEquals("kotlinx.serialization.json.Json\$Default|type", value)
+    }
+
+    // Reads a member off the companion handle directly, rather than through an explicit `asInstanceOf`.
+    // The handle's own static type is a member-less nested type, so this spelling's post-fix outcome is a
+    // separate, not-yet-finalized measurement from the two probes above.
+    //language=Scala
+    private val JSON_DEFAULT_MEMBER_SCALA = """
+        package kettle.consumer.serializationjson
+        object JsonDefaultMemberProbe:
+          def run: String = kotlinx.serialization.json.Json.Default.configuration.classDiscriminator
+    """.trimIndent()
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `Json Default's own members are reachable through its handle`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val outDir = tmp.resolve("out-default-member")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("JsonDefaultMemberProbe.scala" to JSON_DEFAULT_MEMBER_SCALA),
+            outDir,
+            listOf(d.jar) + siblings + listOf(fixtureJar),
+        )
+        println(
+            "[KotlinxSerializationJsonRealLibraryConsumerProofTest] Json.Default member-access compile " +
+                "result.success=${result.success}",
+        )
+        println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.serializationjson.JsonDefaultMemberProbe",
+            "run",
+        )
+        assertEquals("type", value)
     }
 
     // Isolated per the gap-pinning policy: JsonObject's own Map-style element access (`get`, a real Kotlin
@@ -297,6 +368,121 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
             "ListSerializer(poly) over a mixed-subtype list",
         )
         assertEquals("kind", parts[4], "the builder-configured classDiscriminator")
+    }
+
+    // Both arities of the real `Json(...)` builder, spelled out explicitly rather than via default-argument
+    // forwarding -- the full-arity overload is fed the reduced-arity overload's own result, so neither
+    // overload is exercised through the other's defaults.
+    //language=Scala
+    private val JSON_BUILDER_BOTH_ARITIES_SCALA = """
+        package kettle.consumer.serializationjson
+        import kotlinx.serialization.json.*
+        object JsonBuilderBothAritiesProbe:
+          def run: String =
+            val j: Json = Json((jb: JsonBuilder) => kotlin.Unit.INSTANCE)
+            val j2: Json = Json(j, (jb: JsonBuilder) => { jb.classDiscriminator = "kind"; kotlin.Unit.INSTANCE })
+            j.configuration.classDiscriminator + "|" + j2.configuration.classDiscriminator
+    """.trimIndent()
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `both arities of the Json builder still forward their default`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val outDir = tmp.resolve("out-builder-both-arities")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("JsonBuilderBothAritiesProbe.scala" to JSON_BUILDER_BOTH_ARITIES_SCALA),
+            outDir,
+            listOf(d.jar) + siblings + listOf(fixtureJar),
+        )
+        println(
+            "[KotlinxSerializationJsonRealLibraryConsumerProofTest] builder both-arities compile " +
+                "result.success=${result.success}",
+        )
+        println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.serializationjson.JsonBuilderBothAritiesProbe",
+            "run",
+        )
+        assertEquals("type|kind", value)
+    }
+
+    // The same-library generality probe for the fix: `JsonPrimitive` (declared in `JsonElement.kt`) has its
+    // own companion named `Companion`, plus a same-named package-level factory with eight overloads. A
+    // qualified call through the companion's own `serializer()` collides exactly like `Json.Default` does.
+    //language=Scala
+    private val JSON_PRIMITIVE_SERIALIZER_SCALA = """
+        package kettle.consumer.serializationjson
+        object JsonPrimitiveSerializerProbe:
+          def run: String = kotlinx.serialization.json.JsonPrimitive.serializer().getDescriptor().getSerialName()
+    """.trimIndent()
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `JsonPrimitive's companion serializer is reachable`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val outDir = tmp.resolve("out-jsonprimitive-serializer")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("JsonPrimitiveSerializerProbe.scala" to JSON_PRIMITIVE_SERIALIZER_SCALA),
+            outDir,
+            listOf(d.jar) + siblings + listOf(fixtureJar),
+        )
+        println(
+            "[KotlinxSerializationJsonRealLibraryConsumerProofTest] JsonPrimitive.serializer() compile " +
+                "result.success=${result.success}",
+        )
+        println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.serializationjson.JsonPrimitiveSerializerProbe",
+            "run",
+        )
+        assertEquals("kotlinx.serialization.json.JsonPrimitive", value)
+    }
+
+    // The same-library factory sibling of the probe above: `JsonPrimitive("abc")` is a plain application,
+    // not a selection, of the overloaded package-level/companion term -- the regression guard the fix must
+    // not break.
+    //language=Scala
+    private val JSON_PRIMITIVE_FACTORY_SCALA = """
+        package kettle.consumer.serializationjson
+        object JsonPrimitiveFactoryProbe:
+          def run: String = kotlinx.serialization.json.JsonPrimitive("abc").content
+    """.trimIndent()
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `the JsonPrimitive factory still builds a primitive`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val outDir = tmp.resolve("out-jsonprimitive-factory")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("JsonPrimitiveFactoryProbe.scala" to JSON_PRIMITIVE_FACTORY_SCALA),
+            outDir,
+            listOf(d.jar) + siblings + listOf(fixtureJar),
+        )
+        println(
+            "[KotlinxSerializationJsonRealLibraryConsumerProofTest] JsonPrimitive factory compile " +
+                "result.success=${result.success}",
+        )
+        println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.serializationjson.JsonPrimitiveFactoryProbe",
+            "run",
+        )
+        assertEquals("abc", value)
     }
 }
 
@@ -387,9 +573,8 @@ object Shapes:
     b.build()
   // The reduced-arity overload -- Kettle's own real default-argument forwarding for the Kotlin source's
   // `from: Json = Json.Default` parameter -- supplies `Json.Default` internally without this Scala source
-  // ever needing to spell `Json.Default` itself. This is the idiomatic call shape (a real Kotlin/Scala
-  // caller omits a defaulted argument rather than spelling out its default value), not a workaround for
-  // the measured name collision pinned separately above.
+  // ever needing to spell `Json.Default` itself. This is the idiomatic call shape: a real Kotlin/Scala
+  // caller usually omits a defaulted argument rather than spelling out its default value.
   val json: Json = Json((jb: JsonBuilder) => {
     jb.serializersModule = module
     jb.classDiscriminator = "kind"
@@ -399,7 +584,7 @@ object Shapes:
 
 object DefaultProbe:
   def run: String =
-    // Same reduced-arity overload as Shapes.json, with a no-op builder action: the resulting instance
+    // The same reduced-arity overload as Shapes.json, with a no-op builder action: the resulting instance
     // carries the exact same configuration values as `Json.Default` (an empty SerializersModule and a
     // bare default JsonConfiguration), proven below by asserting its own classDiscriminator default.
     val defaultJson: Json = Json((jb: JsonBuilder) => kotlin.Unit.INSTANCE)
