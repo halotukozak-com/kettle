@@ -29,7 +29,7 @@ created: 2026-10-21
 
 - **After every task commit:** the module's quick command (mapper or emitter unit tests). For the real-library proof, the single test class with `--rerun`.
 - **After every plan wave:** the full suite command above with `--continue` (never without it — a gate without `--continue` stops at the first pre-existing failure), with `~/.kettle/consumer-cache` cleared before any Gradle-plugin-based run.
-- **Before `/gsd:verify-work`:** full suite green (or pre-existing failures attributed to base `820ddc50`/the phase's own start commit), a cache-cleared fresh derivation of `kotlinx-serialization-json-jvm-1.11.0`, `javap -c` showing `Json$.apply` bodies INVOKESTATIC `JsonKt.Json`/`JsonKt.Json$default`, and an end-to-end RED proof by checking out the fix files at `FIX_SHA~1`.
+- **Before `/gsd:verify-work`:** full suite green (or pre-existing failures attributed to the pre-phase base `79209c60`), a cache-cleared fresh derivation of `kotlinx-serialization-json-jvm-1.11.0`, `javap -c` showing `Json$.apply` bodies INVOKESTATIC `JsonKt.Json`/`JsonKt.Json$default`, and an end-to-end RED proof by checking out the fix files at `FIX_SHA~1`.
 - **Max feedback latency:** full suite run, estimated well under 600s per module batch.
 
 ---
@@ -38,14 +38,54 @@ created: 2026-10-21
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 95-01-01 | 01 | TBD | SERFIX-01 (mapper post-pass) | unit | `./gradlew :kettle-mapper:test --tests "*CompanionFactoryRelocation*"` | ❌ W0 | ⬜ pending |
-| 95-01-02 | 01 | TBD | SERFIX-01 (backing) | unit | `./gradlew :kettle-tasty-emitter:test --tests "*RuntimeBackingSpecTest*" --tests "*DefaultForwarderRuntimeBackingTest*"` | ✅ files exist, new cases needed | ⬜ pending |
-| 95-01-03 | 01 | TBD | SERFIX-01 (fixture) | compiler-plugin acceptance | `./gradlew :kettle-compiler-plugin:test --tests "*CompanionFactoryRelocationAcceptanceTest*"` | ❌ W0 | ⬜ pending |
-| 95-01-04 | 01 | TBD | SERFIX-01 (SC1-SC4, generality, regression) | real-library integration | `./gradlew :kettle-testkit:test --tests "*KotlinxSerializationJsonRealLibraryConsumerProofTest*" --tests "*KotlinxDatetime*" --tests "*Coroutines*" --tests "*AllLibrariesCollision*" --tests "*DerivedStdlibSelfConsistency*" --rerun` | ✅ files exist | ⬜ pending |
+| 95-01-01 | 01 | 1 | SERFIX-01 (synthetic fixture, RED probes + GREEN controls) | compiler-plugin acceptance | `./gradlew :kettle-compiler-plugin:test --tests "*CompanionFactoryRelocationAcceptanceTest*" --rerun` | ❌ W0 (created by this task) | ⬜ pending |
+| 95-01-02 | 01 | 1 | SERFIX-01 (SC1/SC2 RED, SC3 GREEN, JsonPrimitive generality, dead forbidden entry) | real-library integration | `./gradlew :kettle-testkit:test --tests "*KotlinxSerializationJsonRealLibraryConsumerProofTest*" --rerun` | ✅ file exists | ⬜ pending |
+| 95-02-01 | 02 | 1 | SERFIX-01 (backing, RED) | unit | `./gradlew :kettle-tasty-emitter:test --tests "*RuntimeBackingSpecTest*" --tests "*DefaultForwarderRuntimeBackingTest*" --rerun` | ✅ files exist, new cases | ⬜ pending |
+| 95-02-02 | 02 | 1 | SERFIX-01 (backing, GREEN: `DefaultForwarder.hostName` + sidecar round trip) | unit + real-pipeline guard | `./gradlew :kettle-tasty-emitter:test --rerun` ; `./gradlew :kettle-compiler-plugin:test --tests "*DefaultArgument*" --rerun` | ✅ | ⬜ pending |
+| 95-03-01 | 03 | 2 | SERFIX-01 (mapper post-pass, RED) | unit | `./gradlew :kettle-mapper:test --tests "*CompanionFactoryRelocationTest*" --rerun` | ❌ W0 (created by this task) | ⬜ pending |
+| 95-03-02 | 03 | 2 | SERFIX-01 (mapper post-pass, GREEN) | unit | `./gradlew :kettle-mapper:test --rerun` | ✅ after 95-03-01 | ⬜ pending |
+| 95-03-03 | 03 | 2 | SERFIX-01 (SC1-SC4 end to end GREEN, javap, member-access measurement) | real-library + acceptance | `rm -rf ~/.kettle/consumer-cache && ./gradlew :kettle-compiler-plugin:test --tests "*CompanionFactoryRelocationAcceptanceTest*" --rerun ; ./gradlew :kettle-testkit:test --tests "*KotlinxSerializationJsonRealLibraryConsumerProofTest*" --rerun` | ✅ after 95-01 | ⬜ pending |
+| 95-04-01 | 04 | 3 | SERFIX-01 (RED proof at base, half-revert, regression surface incl. kotlinx-datetime pins, skip-line diffs) | real-library regression | `./gradlew :kettle-testkit:test --tests "*KotlinxDatetimeConsumerProofTest*" --rerun` (and one invocation each for `*CoroutinesDatetimeCollisionTest*`, `*AllLibrariesCollisionTest*`, `*JsonReflectiveLibrariesCollisionTest*`, `*Http4kConsumerProofTest*`, `*RequestBodyConsumerProofTest*`, `*KotlinxHtmlRealLibraryConsumerProofTest*`, `*DerivedStdlibSelfConsistencyTest*`) on HEAD and base `79209c60` | ✅ | ⬜ pending |
+| 95-04-02 | 04 | 3 | SERFIX-01 (fresh module gate + attribution) | full suites | one module per invocation, `--rerun --continue`: `:kettle-mapper:test`, `:kettle-tasty-emitter:test`, `:kettle-consumer:test`, `:kettle-compiler-plugin:test`, `:kettle-testkit:test`, `:kettle-coroutines-runtime:test`, `:kettle-gradle-plugin:test`; `:kettle-runtime:compileTestScala` | ✅ | ⬜ pending |
+| 95-04-03 | 04 | 3 | SERFIX-01 (disclosure + bookkeeping) | docs/grep | `grep -cF "[x] **SERFIX-01**" .planning/REQUIREMENTS.md` | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
-*(Exact task IDs/plan numbers above are provisional — the planner assigns real ones; this map's requirement/command/file-exists columns are the binding contract.)*
+---
+
+## Premise note (planner, 2026-10-21, from a source read -- not yet measured)
+
+95-RESEARCH.md's SC1 probe `Json.Default.configuration.classDiscriminator` assumes `Default: Json`, as in its
+pure-Scala prototype. Kettle's companion handle (`KotlinToScala3Mapper.withCompanionHandle`) is a MEMBER-LESS
+nested class extending `java.lang.Object`. After the fix, `Json.Default` should resolve, but its static type may
+not expose `Json`'s members. The plans therefore assert SERFIX-01 reachability through `getClass`, identity
+(`eq` against the real static `Json.Default` field) and `.asInstanceOf[Json].configuration`. The
+member-access spelling is a separate test, and 95-03 Task 3 finalizes it from measurement: it stays a value
+assertion if it compiles, and is pinned with the measured fragment if it does not. The handle's type is a
+different mechanism and is out of scope here.
+
+---
+
+## Scope Decision (draft; finalized by 95-04)
+
+The mapper post-pass is general: it fires on any same-named facade function plus non-enum companion, never on
+`Json` alone. SERFIX-01 is gated on `Json` only. The same-library `JsonPrimitive` probe is a committed
+generality test. These adjacent items are out of scope, and every plan's scope guard forbids fixing them:
+- Enum companions with a same-named top-level factory (kotlinx-datetime `DayOfWeek`/`Month`). They are excluded
+  because the ENUM backing has no forwarders, and they stay as today with no new diagnostic.
+- Same-named extension functions, top-level properties, and suspend, context-parameter, operator-alias or
+  value-class-mangled-default functions. These stay package-level and get a located `MEMBER_NAME_COLLISION`
+  diagnostic.
+- A top-level `object Foo` plus `fun Foo(...)`. This pairing is not covered.
+- The cross-facade "Toplevel definition" package-merge limit with no companion (Arrow `flatMap`). This is a
+  different mechanism.
+- The companion handle's member-less type (see Premise note).
+- `kotlin.random.Random.Default` (stdlib) and `kotlinx.coroutines.Job.Key`. The general pass changes them, and
+  95-04 measures them as generality evidence, but they are not gating. Gating is
+  `DerivedStdlibSelfConsistencyTest` staying green.
+- `JsonObject` Map-style access (a separate phase). That phase also edits
+  `KotlinxSerializationJsonRealLibraryConsumerProofTest.kt`, so the two phases run one after the other, and the
+  second one reads the file fresh.
 
 ---
 
