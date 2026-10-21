@@ -206,6 +206,7 @@ third-party library rather than a synthetic fixture alone.
 | Kotlin default parameters on the consumer path                                                                        | The internal default-parameter convention is bridged into a Scala-callable form (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DefaultBridgeFixtureTest.kt`)                                                                                                                                                                                                                          |
 | Generic-array `vararg` (`vararg x: T`)                                                                                | Consumable from Scala with real `T*` varargs syntax through disambiguated overloads (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt`)                                                                                                                                                                                                                             |
 | `object X : SomeGenericSuperclass(...)`                                                                               | The module facade carries the real supertype instead of `java.lang.Object`, removing a real `VerifyError` at first use (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt`)                                                                                                                                                                                    |
+| A property backed by an inherited final Java-interop bridge (`kotlin.collections.ArrayDeque.size`)                   | Plain-class accessor backing walks the real superclass chain and does not re-declare an accessor an ancestor already declares final (kotlinc's own `size()` bridge over `getSize()` already dispatches to the subclass), so the whole derived `kotlin-stdlib` jar links and `ArrayDeque` works through `AbstractMutableList` from Scala (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedStdlibSelfConsistencyTest.kt`, `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingPassTest.kt`)                                                                                                                                                                                                                                                                              |
 | Scala 3 LTS and latest matrix legs                                                                                    | Every construct above is proven on both the Scala 3 LTS floor and the latest release, never a single leg (`gradle.properties` — `kettleScalaLtsVersion`/`kettleScalaLatestVersion`)                                                                                                                                                                                                                 |
 | `suspend fun` ABI (plain and class/interface members, with or without a receiver)                                     | Derived as a trailing `using Continuation[T]` clause plus a `T \| CoroutineSuspended` return type, matching the real post-CPS-lowering JVM shape (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendAbiConstructionAcceptanceTest.kt`, `SuspendClassMemberRuntimeRoundTripTest.kt`, `SuspendExtensionRuntimeRoundTripTest.kt`, `SuspendMilestoneAcceptanceTest.kt`)                  |
 | `kotlinx-coroutines-core` (`Job`/`CoroutineScope`/`Deferred`/`Dispatchers`, `launch`/`async`, `Flow`/`FlowCollector`) | The real, unmodified jar derives and runs end-to-end — `kettle-runtime`'s `Future.fromSuspend`/`suspend[T,R]` bridge a Scala caller into real suspend call sites, including `FlowKt.onEach`'s raw CPS action parameter with no caller-side cast (`kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/SuspendFlowBridgeTest.scala`, `CoroutineTypesTest.scala`, `DispatchersTest.scala`) |
@@ -476,26 +477,6 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   genuinely instance-dispatched members, confirmed working end to end). Likely a general risk for any
   multiplatform `expect`/`actual`-style Kotlin `object` compiled the same static-only way, not unique to
   this one class. Measured, not yet fixed.
-  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KoinCoreRealLibraryConsumerProofTest.kt`)
-- **A shared `kettle-testkit` test-infrastructure helper resolves the wrong `kotlin-stdlib` jar inside a
-  module whose own project dependency shadows it — a cross-cutting test-infrastructure gap, not a
-  per-library engine gap.** `ConsumerJarOracle.kotlinStdlibJar`'s own documented assumption ("the real
-  published `kotlin-stdlib` jar already carries `kotlin.Unit`'s own class file on this module's runtime
-  classpath") is false specifically inside `kettle-testkit`'s own test JVM: `kettle-testkit:test`'s project
-  dependency on `kettle-runtime` shadows the real stdlib jar for `kotlin.Unit::class.java`'s own code
-  source, so this helper silently substitutes `kettle-runtime`'s own DERIVED `kotlin-stdlib-derived.jar`
-  instead. That derived jar's own `kotlin.collections.ArrayDeque`/`AbstractMutableList` pair is internally
-  inconsistent (`ArrayDeque` overrides a method the derivation pass marked `final` on
-  `AbstractMutableList`), producing `java.lang.IncompatibleClassChangeError: class
-  kotlin.collections.ArrayDeque overrides final method kotlin.collections.AbstractMutableList.size()I` the
-  first time a real call path actually touches that pair at runtime. This is confirmed-recurring, not a
-  first sighting: an earlier real-library proof test independently hit and worked around the same root
-  cause before a `koin-core` smoke test (whose `Scope` class touches the pair via a
-  `ThreadLocal<ArrayDeque<ParametersHolder>>` field) surfaced it a second time — it likely silently affects
-  every other real-library proof test in this suite that has not yet exercised a stdlib class where the
-  derived jar's own internal inconsistency happens to break. Worked around locally, in each affected test
-  file only, by selecting the real stdlib jar already resolved onto that test's own probe classpath and
-  ordering it first; `ConsumerJarOracle.kt` itself is unmodified. Measured, not yet fixed.
   (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KoinCoreRealLibraryConsumerProofTest.kt`)
 - **`kotlinx-coroutines-core` and `kotlinx-datetime` were both re-measured at their current releases
   (1.11.0 and 0.8.0) with zero new Kettle derivation gap found.** `kotlinx-coroutines-core`'s own existing
