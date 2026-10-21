@@ -77,16 +77,19 @@ turn out to be an upstream `scalac`/Dotty limitation rather than something Kettl
 
 ### Shared-infrastructure & stdlib self-consistency fixes
 
-- [ ] **TESTINFRA-01**: `kettle-testkit`'s shared `ConsumerJarOracle.kotlinStdlibJar` helper resolves the
+- [x] **TESTINFRA-01**: `kettle-testkit`'s shared `ConsumerJarOracle.kotlinStdlibJar` helper resolves the
   real published `kotlin-stdlib` jar even inside a module (like `kettle-testkit` itself) whose own project
   dependency on `kettle-runtime` would otherwise shadow it, instead of silently substituting
-  `kettle-runtime`'s own derived stdlib copy.
-- [ ] **STDLIB-01**: `kettle-runtime`'s own derived-stdlib `kotlin.collections.ArrayDeque`/
+  `kettle-runtime`'s own derived stdlib copy. Delivered via filename-shape classpath resolution over
+  `java.class.path`, independent of classloader order.
+- [x] **STDLIB-01**: `kettle-runtime`'s own derived-stdlib `kotlin.collections.ArrayDeque`/
   `AbstractMutableList` pair is internally consistent — `ArrayDeque` no longer overrides a method the
   derivation pass marked `final` on `AbstractMutableList` — so a real call path touching that pair at
   runtime no longer throws `IncompatibleClassChangeError`. Confirmed recurring (hit independently by two
   separate v2.6 sweep-wave tests before this milestone), likely the highest-value fix in this pool since it
-  affects any other test exercising the same stdlib pair.
+  affects any other test exercising the same stdlib pair. Delivered via ancestor-final-aware accessor
+  backing: a superclass-chain walk skips any accessor/setter whose exact name+descriptor an ancestor already
+  declares final.
 
 ## Out of Scope
 
@@ -116,8 +119,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LOGCRASH-01 | Phase 101 | Pending |
 | HTMLDSL-01 | Phase 102 | Pending |
 | HTMLDSL-02 | Phase 102 | Pending |
-| TESTINFRA-01 | Phase 94 | Pending |
-| STDLIB-01 | Phase 94 | Pending |
+| TESTINFRA-01 | Phase 94 | Complete |
+| STDLIB-01 | Phase 94 | Complete |
 
 **Coverage:**
 - v1 requirements: 12 total
