@@ -5,13 +5,17 @@ import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KValueParam
+import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
 import kotlin.metadata.KmProperty
+import kotlin.metadata.KmType
 import kotlin.metadata.MemberKind
 import kotlin.metadata.Modality
+import kotlin.metadata.isNullable
 import kotlin.metadata.isOperator
 import kotlin.metadata.isSuspend
 import kotlin.metadata.isVar
+import kotlin.metadata.jvm.getterSignature
 import kotlin.metadata.kind
 import kotlin.metadata.modality
 import kotlin.metadata.visibility
@@ -96,9 +100,16 @@ class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val
                     // first-class fields) -- unlike IR's flat `parameters` list, no `IrParameterKind` partition is
                     // needed, so `skippedParameterKinds` stays empty (trivial, as today).
                     val takenNames = fn.valueParameters.map { it.name } + fn.contextParameters.map { it.name }
+                    val returnType = fn.returnType.toKotlin().let { rt ->
+                        if (fn.kind == MemberKind.DELEGATION && returnsOwnBox(fn.returnType, fn.erasedDescriptor())) {
+                            rt.copy(overridesPrimitiveGenericSupertypeMember = true)
+                        } else {
+                            rt
+                        }
+                    }
                     KFunctionDecl(
                         name = fn.name,
-                        returnType = fn.returnType.toKotlin(),
+                        returnType = returnType,
                         typeParameters = fn.typeParameters.map { it.toKotlin() },
                         valueParameters = fn.valueParameters.map { it.toKotlin() },
                         extensionReceiver = fn.receiverParameterType?.let { receiverType ->
@@ -169,9 +180,15 @@ class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val
             }
 
             else -> {
+                val getterDescriptor = property.getterSignature?.descriptor
+                val boxedReturn =
+                    property.kind == MemberKind.DELEGATION && returnsOwnBox(property.returnType, getterDescriptor)
+                val type = property.returnType.toKotlin().let { t ->
+                    if (boxedReturn) t.copy(overridesPrimitiveGenericSupertypeMember = true) else t
+                }
                 KPropertyDecl(
                     name = property.name,
-                    type = property.returnType.toKotlin(),
+                    type = type,
                     isMutable = property.isVar,
                     isAbstract = property.modality == Modality.ABSTRACT,
                     visibility = property.visibility.toKotlin(),
@@ -195,6 +212,17 @@ class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val
         generateSequence(RECEIVER_BASE_NAME) { it + "_" }.first {
             it !in takenNames
         }
+
+    /** True when [descriptor]'s return is the JVM box of [type]'s own non-null primitive classifier (`kotlin/Int`
+     *  returned as `Ljava/lang/Integer;`): kotlinc boxes a delegated member that overrides a generic `T` return,
+     *  and the metadata descriptor is what it actually compiled -- including for classfile-less built-in
+     *  supertypes (`List`, `Function1`) where no interface signature can be read. */
+    private fun returnsOwnBox(type: KmType, descriptor: String?): Boolean {
+        if (descriptor == null || type.isNullable) return false
+        val classifier = (type.classifier as? KmClassifier.Class)?.name ?: return false
+        val box = PRIMITIVE_BOX_DESCRIPTORS[classifier] ?: return false
+        return descriptor.substringAfterLast(')') == box
+    }
 
     /**
      * Filter decision: kind-based. A data class's own `copy`/`componentN`/`equals`/`hashCode`/`toString`
