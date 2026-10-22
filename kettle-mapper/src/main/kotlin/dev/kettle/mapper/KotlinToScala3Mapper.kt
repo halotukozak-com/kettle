@@ -526,15 +526,15 @@ class KotlinToScala3Mapper {
                     .asSequence()
                     .filterNot { it.isCompanion }
                     // Kotlin's `internal` visibility has no JVM-level representation for a TYPE itself
-                    // (only member names are mangled) -- a nested interface/class is always JVM-public
-                    // bytecode and must be admitted the same way a Kotlin-public one is. A nested
-                    // object/enum class stays excluded here for the OTHER, orthogonal reason handled
-                    // below (the structural NESTED_CLASS representability limit), unaffected by
-                    // visibility.
+                    // (only member names are mangled) -- a nested interface/class with `internal`
+                    // visibility is always JVM-public bytecode and must be admitted the same way a
+                    // Kotlin-public one is. A genuinely JVM-private/protected nested class/interface stays
+                    // excluded, as does a nested object/enum class, for the OTHER, orthogonal reason
+                    // handled below (the structural NESTED_CLASS representability limit).
                     .filter {
                         it.visibility == KVisibility.PUBLIC ||
-                            it.kind == KDeclKind.CLASS ||
-                            it.kind == KDeclKind.INTERFACE
+                            (it.visibility == KVisibility.INTERNAL &&
+                                (it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE))
                     }
                     // An inner class of a generic outer is promoted here, BEFORE the refusal pass below --
                     // the outer's own type parameters become genuinely the inner's own, so a promoted
