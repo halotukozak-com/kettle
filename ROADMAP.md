@@ -451,10 +451,10 @@ so there is no value in splitting the close across two phases.
 - [x] **Phase 96: kotlinx-serialization-json — Interface-Delegation Member Exposure** (completed 2026-10-22) -
   `JsonObject`'s Map-style members (`get`/`containsKey`/`size`), inherited via `by content` interface
   delegation, are reachable from Scala.
-- [ ] **Phase 97: exposed-core — Dangling Nested-Type Reference Fixes** - A Scala `Table` subclass compiles
-  and an `Op<Boolean>` upcast to `ComparisonOp` compiles, resolving two dangling-nested-type-reference
-  failures whose shared-or-separate root cause this phase's own research determines before any fix is
-  written.
+- [x] **Phase 97: exposed-core — Dangling Nested-Type Reference Fixes** (completed 2026-10-22) - A Scala
+  `Table` subclass compiles and an `Op<Boolean>` upcast to `ComparisonOp` compiles, resolving two
+  dangling-nested-type-reference failures confirmed by research to be two independent fixes, not one shared
+  mechanism.
 - [ ] **Phase 98: moshi-kotlin — Whole-Jar Derivation Robustness** - A real published jar whose every class
   is plain (zero runtime-backing sidecars is the genuinely correct outcome) derives successfully instead of
   aborting whole-jar derivation.
@@ -572,6 +572,11 @@ failure (dangling reference to the refused nested `UuidVersion`) and a `Comparis
 run before any fix is written, determines whether one shared fix (a general mechanism for patching/
 completing a derived TASTY signature's dangling reference to an already-refused nested type) closes both, or
 whether they genuinely need two independent fixes.
+(2026-10-22 premise correction: `OpBoolean` has zero type parameters, in both Kotlin metadata and real
+bytecode. The actual mechanism is a visibility-based silent exclusion from mapping candidacy — `Op.OpBoolean`
+is a Kotlin-`internal` nested interface, JVM-public bytecode — not a type-parameter TASTY encoding bug. dotc's
+own `"refers to OpBoolean/T"` error fragment is its own unpickler-failure rendering, not evidence of an
+applied type reference.)
 **Depends on**: Phase 94; independent of Phases 95-96 and 98-102
 **Requirements**: EXPOSED-01, EXPOSED-02
 **Success Criteria** (what must be TRUE):
@@ -583,19 +588,28 @@ whether they genuinely need two independent fixes.
   3. Upcasting a real `Op<Boolean>` result (e.g. `Users.id eq 5`) to `ComparisonOp` compiles clean and
      `expr1`/`expr2`/`opSign` are readable at runtime, with zero dangling reference to `Op`'s nested
      `OpBoolean` type parameter.
+     (2026-10-22 premise correction: `OpBoolean` has zero type parameters in both Kotlin metadata and real
+     bytecode — see the Goal's own dated correction above for the measured mechanism.)
   4. This phase's own research records, in writing, whether SC1/SC2 and SC3 ended up sharing one fix
      mechanism or needed two independent ones — decided by measurement, not assumed here.
+     (Measured answer: two independent fixes — see `97-GATE-EVIDENCE.md`'s SC4 section.)
   5. Both Scala 3 matrix legs pass a real, value-asserted JVM execution proof for both call shapes together
      in the same compile unit, confirming zero interaction regression between the two fixes
      (`kettle-testkit/.../ExposedCoreRealLibraryConsumerProofTest.kt`).
-**Plans**: 5 plans (01 and 02 parallel in wave 1 → 03 → 04 → 05)
+     (2026-10-22 premise correction: single Scala leg only — `kettleScalaLtsVersion` and
+     `kettleScalaLatestVersion` are both `3.9.0` per `gradle.properties`. No `-PscalaTestVersion` override was
+     run or needed.)
+**Plans**: 7 plans (01 and 02 parallel in wave 1 → 03 → 04 → 05 → 06 → 07; 06 and 07 were unplanned
+regression-fix/closing plans added after 05's gate found two regressions)
 
 Plans:
-- [ ] 97-01-PLAN.md — RED-first unit contract for Fix 1 (NestedTypeReferenceRefusalAcceptanceTest: same-class and cross-class refusal-propagation, ordinary-nested-class-reference control), hand-built KClassDecl/KModule fixtures
-- [ ] 97-02-PLAN.md — RED-first unit contract for Fix 2 (InternalNestedInterfaceAcceptanceTest: internal nested interface admission, internal nested OBJECT negative control, public nested interface true control)
-- [ ] 97-03-PLAN.md — The fix in kettle-mapper/KotlinToScala3Mapper.kt: (1) a refused-nested-type registry consulted by refuseAndAbortIfUnrepresentable, (2) a narrowed nestedDecls visibility filter admitting internal CLASS/INTERFACE
-- [ ] 97-04-PLAN.md — Flip ExposedCoreRealLibraryConsumerProofTest.kt's three pinned-gap tests to real value assertions against a fresh, cache-cleared real-jar derivation
-- [ ] 97-05-PLAN.md — Closing: fresh full-suite gate with base attribution (97-GATE-EVIDENCE.md), FEATURE_PARITY disclosure incl. the ForUpdateOption/delegated-property-DSL/other-NESTED_CLASS residuals, ROADMAP premise corrections (EXPOSED-02's wrong "type parameter" wording, single Scala leg), VALIDATION finalize, EXPOSED-01/EXPOSED-02 tick
+- [x] 97-01-PLAN.md — RED-first unit contract for Fix 1 (NestedTypeReferenceRefusalAcceptanceTest: same-class and cross-class refusal-propagation, ordinary-nested-class-reference control), hand-built KClassDecl/KModule fixtures
+- [x] 97-02-PLAN.md — RED-first unit contract for Fix 2 (InternalNestedInterfaceAcceptanceTest: internal nested interface admission, internal nested OBJECT negative control, public nested interface true control)
+- [x] 97-03-PLAN.md — The fix in kettle-mapper/KotlinToScala3Mapper.kt: (1) a refused-nested-type registry consulted by refuseAndAbortIfUnrepresentable, (2) a narrowed nestedDecls visibility filter admitting internal CLASS/INTERFACE
+- [x] 97-04-PLAN.md — Flip ExposedCoreRealLibraryConsumerProofTest.kt's three pinned-gap tests to real value assertions against a fresh, cache-cleared real-jar derivation
+- [x] 97-05-PLAN.md — Closing attempt: fresh full-suite gate with base attribution (97-GATE-EVIDENCE.md), FEATURE_PARITY disclosure incl. the ForUpdateOption/delegated-property-DSL/other-NESTED_CLASS residuals; found `PHASE97-GATE: FAIL` (two regressions), left EXPOSED-01/EXPOSED-02 Pending per its own FAIL-branch instruction
+- [x] 97-06-PLAN.md — Fixed Regression 1 (`SealedHierarchyAcceptanceTest`): corrected `nestedDecls`'s boolean-precedence bug (admit PUBLIC, or INTERNAL CLASS/INTERFACE only — never PRIVATE/PROTECTED). Investigated and reattributed Regression 2 (`Http4kConsumerProofTest`) to a pre-existing test-oracle defect, not this filter
+- [x] 97-07-PLAN.md — Corrected `Http4kConsumerProofTest`'s false `ParamMeta`-sealed-hierarchy premise (it is an ordinary `open class`, confirmed via `javap`); re-ran the fresh full-suite gate (`PHASE97-GATE: PASS`); closed the phase — ROADMAP premise corrections, EXPOSED-01/EXPOSED-02 tick
 
 ### Phase 98: moshi-kotlin — Whole-Jar Derivation Robustness
 
@@ -723,7 +737,7 @@ default-argument-overload collision (`FIDELITY-01`).
 | 94. Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency | 3/3 | Complete | 2026-10-21 |
 | 95. kotlinx-serialization-json — Json.Default Name-Collision Fix | 4/4 | Complete | 2026-10-22 |
 | 96. kotlinx-serialization-json — Interface-Delegation Member Exposure | 4/4 | Complete | 2026-10-22 |
-| 97. exposed-core — Dangling Nested-Type Reference Fixes | 0/5 | Not started | - |
+| 97. exposed-core — Dangling Nested-Type Reference Fixes | 7/7 | Complete | 2026-10-22 |
 | 98. moshi-kotlin — Whole-Jar Derivation Robustness | 0/TBD | Not started | - |
 | 99. kotlinx-collections-immutable — Supertype-Classifier Member Visibility | 0/TBD | Not started | - |
 | 100. koin-core — Static-Only Object Runtime-Backing Forwarder | 0/TBD | Not started | - |

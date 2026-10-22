@@ -14,19 +14,47 @@ milestone_name: v2.7 Community Gap Closure -- started 2026-10-20 immediately aft
   items (jackson-module-kotlin's reified family, koin-core's 7 reified refusals) and the confirmed-not-a-
   Kettle-gap kotlin.time.Instant mangled-method item -- mirrors v2.4's Arrow sweep -> v2.5 fix-milestone
   pattern.
-status: "PHASE 96 COMPLETE 2026-10-22 -- kotlinx-serialization-json: Interface-Delegation Member Exposure.
-  4/4 plans closed (96-01 RED-first contract tests, 96-02 RED-first kettle-testkit value assertions, 96-03
-  the fix, 96-04 closing). SERFIX-02: kotlinc writes every interface-delegation forwarder (`class X(d: I) :
-  I by d`) into metadata as `MemberKind.DELEGATION`, but `MetadataMemberExtractor` dropped it outright on a
-  since-disproven premise that the metadata-level member list was already declared-only. The fix keeps a
-  DELEGATION member as an ordinary declared member, marks a delegated property `isOverride` (fixing a Scala
-  overload-ambiguity compile error on a delegated `var`), and flags a delegated member's own return/property
-  type when its real compiled JVM descriptor is the box of its declared Kotlin primitive classifier, read
-  directly from the descriptor rather than guessed from a resolved supertype -- so it still works when the
-  supertype itself has no classfile (`Map`, `List`, `CharSequence`, `Function1`). `JsonObject.get`/
-  `containsKey`/`size`/`isEmpty()`/`keys` and `JsonArray.get`/`size`/`contains` now return real values on a
-  real JVM against the real published jar; `JsonPrimitive.content` (genuinely declared, not delegated) is
-  unaffected. A bare 12-shape generality fixture
+status: "PHASE 97 COMPLETE 2026-10-22 -- exposed-core: Dangling Nested-Type Reference Fixes. 7/7 plans closed
+  (97-01/02 RED-first contracts, 97-03 the fix, 97-04 flip the real-library proof to value assertions, 97-05
+  a first closing attempt -- PHASE97-GATE: FAIL with two regressions, 97-06 fixed one regression and
+  reattributed the other to a pre-existing test-oracle defect, 97-07 corrected that defect and re-closed with
+  PHASE97-GATE: PASS). EXPOSED-01/EXPOSED-02: two genuinely independent fixes in `KotlinToScala3Mapper.kt`
+  (confirmed by research, not assumed) -- (1) a new `refusedNestedTypeNames` registry threaded into
+  `refuseAndAbortIfUnrepresentable` propagates a refusal to any declaration dangling-referencing an
+  already-refused nested type, closing `Table`'s `UuidVersion` dangling reference; (2) a corrected
+  `nestedDecls` visibility filter admits a nested `CLASS`/`INTERFACE` when `PUBLIC` or `INTERNAL` only, never
+  `PRIVATE`/`PROTECTED`, closing `Op`'s `OpBoolean` dangling reference (`OpBoolean` has zero type parameters,
+  a wrong premise in the original ROADMAP wording, now dated-corrected). A real Scala 3
+  `object Users extends Table(...)` compiles under `-Werror` and executes `eq`/`+` DSL calls against the real
+  `exposed-core:1.6.0` jar (`ExposedCoreRealLibraryConsumerProofTest` 5/5 green). 97-05's first closing
+  attempt found two regressions in the same filter change: `SealedHierarchyAcceptanceTest` (a genuine
+  boolean-precedence bug, fixed by 97-06) and `Http4kConsumerProofTest` (NOT a mapper regression -- its own
+  premise that `org.http4k.lens.ParamMeta` is a sealed data-object hierarchy was always false, confirmed via
+  `javap` against the real jar; 97-03's own correct `declarationName`-qualification fix merely unmasked a
+  pre-existing test-oracle defect that had let the test pass vacuously before; 97-07 corrected the test, not
+  the mapper). Gate verdict (`97-GATE-EVIDENCE.md`, rewritten by 97-07, superseding 97-05's FAIL record):
+  PHASE97-GATE: PASS -- 2432 tests, only the 3 standing pre-existing baseline failures
+  (`KettleKmpGroundTruthDualTargetTest`/`MillPluginArrowValidationTest`/`SbtPluginArrowValidationTest`), all
+  reproduced byte-for-byte on the pre-phase base via a disposable detached worktree; every real-library proof
+  suite, including `Http4kConsumerProofTest`, is 100% green. Disclosed, non-gating residuals in
+  `docs/FEATURE_PARITY.md`: `ForUpdateOption`'s unemittable nested children, the delegated-property DSL (out
+  of scope since Phase 90), and other `NESTED_CLASS`-refused `OBJECT`/`ENUM_CLASS` declarations with no other
+  live carrier. REQUIREMENTS.md/ROADMAP.md hand-ticked, including dated premise corrections for EXPOSED-02's
+  wrong \"type parameter\" wording and the single-Scala-leg wording. NEXT STEP: /gsd:plan-phase 98.
+
+  Previously: \"PHASE 96 COMPLETE 2026-10-22 -- kotlinx-serialization-json: Interface-Delegation Member
+  Exposure. 4/4 plans closed (96-01 RED-first contract tests, 96-02 RED-first kettle-testkit value
+  assertions, 96-03 the fix, 96-04 closing). SERFIX-02: kotlinc writes every interface-delegation forwarder
+  (`class X(d: I) : I by d`) into metadata as `MemberKind.DELEGATION`, but `MetadataMemberExtractor` dropped
+  it outright on a since-disproven premise that the metadata-level member list was already declared-only.
+  The fix keeps a DELEGATION member as an ordinary declared member, marks a delegated property `isOverride`
+  (fixing a Scala overload-ambiguity compile error on a delegated `var`), and flags a delegated member's own
+  return/property type when its real compiled JVM descriptor is the box of its declared Kotlin primitive
+  classifier, read directly from the descriptor rather than guessed from a resolved supertype -- so it still
+  works when the supertype itself has no classfile (`Map`, `List`, `CharSequence`, `Function1`).
+  `JsonObject.get`/`containsKey`/`size`/`isEmpty()`/`keys` and `JsonArray.get`/`size`/`contains` now return
+  real values on a real JVM against the real published jar; `JsonPrimitive.content` (genuinely declared, not
+  delegated) is unaffected. A bare 12-shape generality fixture
   (`InterfaceDelegationMetadataPathAcceptanceTest`) proves the fix generalizes beyond `JsonObject` to user
   interfaces, `Map`/`List`/`CharSequence`/`Function1` built-ins, and primitive-bound generics. Gate verdict
   (`96-GATE-EVIDENCE.md`): PHASE96-GATE: PASS -- every module this fix touches is 100% green (2342/2342
@@ -2274,24 +2302,53 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.7 Community Gap Closure: Phase 96 (kotlinx-serialization-json — Interface-Delegation Member Exposure)
-COMPLETE 2026-10-22, ready to plan Phase 97.** 4/4 plans closed. SERFIX-02 delivered: `MetadataMemberExtractor`
-no longer drops kotlinc's real `MemberKind.DELEGATION` forwarders -- it keeps them as declared members, marks
-a delegated property `isOverride` (so the mapper aliases it to its real JVM getter, fixing a Scala
-overload-ambiguity error on a delegated `var`), and flags a delegated member's own return/property type when
-its real compiled descriptor is the box of its declared Kotlin primitive classifier, decided directly from
-the descriptor so it still works when the supertype itself has no classfile. `JsonObject.get`/`containsKey`/
-`size`/`isEmpty()`/`keys` and `JsonArray.get`/`size`/`contains` now return real values on a real JVM against
-the real published jar, with zero regression to `JsonPrimitive.content`. A bare 12-shape generality fixture
-(`InterfaceDelegationMetadataPathAcceptanceTest`) proves the fix generalizes to user interfaces, `Map`/
-`List`/`CharSequence`/`Function1` built-ins, and primitive-bound generics -- not a one-off `JsonObject` patch.
-Three disclosed, non-gating residuals recorded in `docs/FEATURE_PARITY.md` (the still-dropped
-`java.util.*`/`CharSequence`/`Function1` upcast, owned by Phase 99; `IntCellDeleg`'s delegated-`var` setter
-boxing gap, pinned as a tripwire; the unmeasured declared-override generalization of the own-box rule).
-`96-GATE-EVIDENCE.md`: `PHASE96-GATE: PASS` -- every module this fix touches is 100% green (2342/2342 tests);
-the only gate failures are the standing baseline cluster plus one non-deterministic network stall, both
-reproduced/attributed. Full detail in `ROADMAP.md`'s `### Phase 96` section and `96-04-SUMMARY.md`.
-**NEXT STEP:** `/gsd:plan-phase 97`.
+**v2.7 Community Gap Closure: Phase 97 (exposed-core — Dangling Nested-Type Reference Fixes) COMPLETE
+2026-10-22, ready to plan Phase 98.** 7/7 plans closed (01/02 RED-first contracts → 03 the fix → 04 flip the
+real-library proof to value assertions → 05 a first closing attempt that found `PHASE97-GATE: FAIL` with two
+regressions → 06 fixed one regression and reattributed the other to a pre-existing test-oracle defect → 07
+corrected that defect and re-closed with `PHASE97-GATE: PASS`). EXPOSED-01/EXPOSED-02 delivered via two
+genuinely independent fixes in `KotlinToScala3Mapper.kt` (confirmed by research, not assumed): (1) a new
+`refusedNestedTypeNames` registry threaded into `refuseAndAbortIfUnrepresentable` propagates a refusal to any
+declaration dangling-referencing an already-refused nested type (closes `Table`'s `UuidVersion` dangling
+reference -- EXPOSED-01); (2) a corrected `nestedDecls` visibility filter admits a nested `CLASS`/`INTERFACE`
+when `PUBLIC` or (after 97-06's boolean-precedence fix) `INTERNAL` only, never `PRIVATE`/`PROTECTED` (closes
+`Op`'s `OpBoolean` dangling reference -- EXPOSED-02; `OpBoolean` has zero type parameters, a wrong premise in
+the original ROADMAP wording now dated-corrected). A real Scala 3 `object Users extends Table(...)` compiles
+under `-Werror` and executes `eq`/`+` DSL calls against the real `exposed-core:1.6.0` jar
+(`EXPOSED-CORE-E2E-1/2/3/4`, `ExposedCoreRealLibraryConsumerProofTest` 5/5 green). 97-05's first closing
+attempt found two regressions in the same filter change: `SealedHierarchyAcceptanceTest` (a genuine
+boolean-precedence bug, fixed by 97-06) and `Http4kConsumerProofTest` (NOT a mapper regression at all -- its
+own premise that `org.http4k.lens.ParamMeta` is a sealed data-object hierarchy was always false, confirmed
+via `javap` against the real jar; 97-03's own correct `declarationName`-qualification fix merely unmasked a
+pre-existing test-oracle defect that had let the test pass vacuously before; 97-07 corrected the test, not the
+mapper). `97-GATE-EVIDENCE.md` (rewritten by 97-07, superseding 97-05's FAIL record): `PHASE97-GATE: PASS` --
+2432 tests, only the 3 standing pre-existing baseline failures (`KettleKmpGroundTruthDualTargetTest`,
+`MillPluginArrowValidationTest`, `SbtPluginArrowValidationTest`), all reproduced byte-for-byte on the
+pre-phase base via a disposable detached worktree; every real-library proof suite, including
+`Http4kConsumerProofTest`, is 100% green. Disclosed, non-gating residuals in `docs/FEATURE_PARITY.md`:
+`ForUpdateOption`'s unemittable nested children, the delegated-property DSL (`var name by Users.name`,
+out of scope since Phase 90), and other `NESTED_CLASS`-refused `OBJECT`/`ENUM_CLASS` declarations with no
+other live carrier. Full detail in `ROADMAP.md`'s `### Phase 97` section and `97-07-SUMMARY.md`.
+**NEXT STEP:** `/gsd:plan-phase 98`.
+
+**Previously — v2.7 Community Gap Closure: Phase 96 (kotlinx-serialization-json — Interface-Delegation Member
+Exposure) COMPLETE 2026-10-22, ready to plan Phase 97.** 4/4 plans closed. SERFIX-02 delivered:
+`MetadataMemberExtractor` no longer drops kotlinc's real `MemberKind.DELEGATION` forwarders -- it keeps them
+as declared members, marks a delegated property `isOverride` (so the mapper aliases it to its real JVM
+getter, fixing a Scala overload-ambiguity error on a delegated `var`), and flags a delegated member's own
+return/property type when its real compiled descriptor is the box of its declared Kotlin primitive
+classifier, decided directly from the descriptor so it still works when the supertype itself has no
+classfile. `JsonObject.get`/`containsKey`/`size`/`isEmpty()`/`keys` and `JsonArray.get`/`size`/`contains` now
+return real values on a real JVM against the real published jar, with zero regression to
+`JsonPrimitive.content`. A bare 12-shape generality fixture (`InterfaceDelegationMetadataPathAcceptanceTest`)
+proves the fix generalizes to user interfaces, `Map`/`List`/`CharSequence`/`Function1` built-ins, and
+primitive-bound generics -- not a one-off `JsonObject` patch. Three disclosed, non-gating residuals recorded
+in `docs/FEATURE_PARITY.md` (the still-dropped `java.util.*`/`CharSequence`/`Function1` upcast, owned by
+Phase 99; `IntCellDeleg`'s delegated-`var` setter boxing gap, pinned as a tripwire; the unmeasured
+declared-override generalization of the own-box rule). `96-GATE-EVIDENCE.md`: `PHASE96-GATE: PASS` -- every
+module this fix touches is 100% green (2342/2342 tests); the only gate failures are the standing baseline
+cluster plus one non-deterministic network stall, both reproduced/attributed. Full detail in `ROADMAP.md`'s
+`### Phase 96` section and `96-04-SUMMARY.md`.
 
 **Previously — v2.7 Community Gap Closure: Phase 95 (kotlinx-serialization-json — Json.Default Name-Collision
 Fix) COMPLETE 2026-10-22, ready to plan Phase 96.** 4/4 plans closed. SERFIX-01 delivered:
