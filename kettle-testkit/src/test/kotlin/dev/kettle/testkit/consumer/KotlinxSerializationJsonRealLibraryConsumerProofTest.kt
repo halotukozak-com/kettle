@@ -113,6 +113,12 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
             $$"kotlinx/serialization/json/JsonElement$package$.getJsonPrimitive",
             "kotlinx/serialization/json/JsonPrimitive.getContent",
             "kotlinx/serialization/json/JsonObject.get",
+            "kotlinx/serialization/json/JsonObject.containsKey",
+            "kotlinx/serialization/json/JsonObject.getSize",
+            "kotlinx/serialization/json/JsonObject.isEmpty",
+            "kotlinx/serialization/json/JsonObject.getKeys",
+            "kotlinx/serialization/json/JsonArray.get",
+            "kotlinx/serialization/json/JsonArray.getSize",
         )
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         println("KOTLINX-SERIALIZATION-JSON-SKIPPED: ${d.skipped.size}")
@@ -290,53 +296,98 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
         )
     }
 
-    // Isolated per the gap-pinning policy: JsonObject's own Map-style element access (`get`, a real Kotlin
-    // interface-delegation member from `JsonObject(content: Map<String, JsonElement>) : ... Map<...> by
-    // content`) is not emitted as a declared member by Kettle's metadata front-end (confirmed in
-    // frontEndDiagnostics above, `MemberKind.DELEGATION function, not a declared member`). DefaultProbe
-    // above therefore parses a bare JsonPrimitive directly instead of reading a field off a parsed
-    // JsonObject. When this tripwire fails (dotc starts accepting `JsonObject.get`), restore a real value
-    // assertion reading a JsonObject field directly.
+    // `JsonObject`/`JsonArray` get their Map/List members through Kotlin interface delegation (`by
+    // content`). Each probe is compiled in its own unit, so a failure in one cannot hide the other or break
+    // the DefaultProbe/PolymorphicProbe compile.
     //language=Scala
-    private val JSON_OBJECT_GET_SCALA = """
+    private val JSON_OBJECT_MAP_ACCESS_SCALA = """
         package kettle.consumer.serializationjson
-        object JsonObjectGetProbe:
+        object JsonObjectMapAccessProbe:
           def run: String =
             val parsed = kotlinx.serialization.json.Json(
               (jb: kotlinx.serialization.json.JsonBuilder) => kotlin.Unit.INSTANCE,
-            ).parseToJsonElement("{\"n\":3}")
+            ).parseToJsonElement("{\"n\":3,\"m\":4}")
             val obj = kotlinx.serialization.json.JsonElementKt.getJsonObject(parsed)
-            obj.get("n").toString
+            obj.get("n").toString + "|" + obj.containsKey("n") + "|" + obj.containsKey("zz") + "|" + obj.size +
+              "|" + obj.isEmpty() + "|" + obj.keys.size
+    """.trimIndent()
+
+    //language=Scala
+    private val JSON_ARRAY_LIST_ACCESS_SCALA = """
+        package kettle.consumer.serializationjson
+        object JsonArrayListAccessProbe:
+          def run: String =
+            val parsed = kotlinx.serialization.json.Json(
+              (jb: kotlinx.serialization.json.JsonBuilder) => kotlin.Unit.INSTANCE,
+            ).parseToJsonElement("[7,8]")
+            val arr = kotlinx.serialization.json.JsonElementKt.getJsonArray(parsed)
+            arr.get(1).toString + "|" + arr.size + "|" + arr.contains(arr.get(0))
     """.trimIndent()
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `JsonObject's own Map element access is unreachable from Scala due to unemitted interface delegation`(
+    fun `JsonObject's Map-style element access reached through interface delegation returns real values`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val outDir = tmp.resolve("out-object-get")
+        val outDir = tmp.resolve("out-object-map-access")
         val result = ConsumerJarOracle.compileAgainst(
-            mapOf("JsonObjectGetProbe.scala" to JSON_OBJECT_GET_SCALA),
+            mapOf("JsonObjectMapAccessProbe.scala" to JSON_OBJECT_MAP_ACCESS_SCALA),
             outDir,
             listOf(d.jar) + siblings + listOf(fixtureJar),
         )
         println(
-            "[KotlinxSerializationJsonRealLibraryConsumerProofTest] JsonObject.get compile " +
+            "[KotlinxSerializationJsonRealLibraryConsumerProofTest] JsonObject map-access compile " +
                 "result.success=${result.success}",
         )
         println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
-        println("KOTLINX-SERIALIZATION-JSON-OBJECT-GET-GAP: ${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.serializationjson.JsonObjectMapAccessProbe",
+            "run",
+        )
+        println("KOTLINX-SERIALIZATION-JSON-OBJECT-MAP-ACCESS: $value")
+        assertEquals("3|true|false|2|false|2", value)
         assertTrue(
-            !result.success,
-            "expected the measured interface-delegation compile failure to still reproduce; " +
-                "if it now compiles, JsonObject.get is reachable again -- restore a real value assertion " +
-                "reading a JsonObject field directly\n\n${result.output}",
+            d.frontEndDiagnostics.none { it.reason.contains("MemberKind.DELEGATION") },
+            "expected zero DELEGATION-member front-end diagnostics: ${d.frontEndDiagnostics}",
         )
         assertTrue(
-            result.output.contains("is not a member of kotlinx.serialization.json.JsonObject"),
-            "expected the real measured 'is not a member' error fragment; actual output:\n\n${result.output}",
+            d.frontEndDiagnostics.none { it.subject.contains("ListIterator") || it.reason.contains("ListIterator") },
+            "expected zero ListIterator-mentioning front-end diagnostics: ${d.frontEndDiagnostics}",
         )
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `JsonArray's List-style element access reached through interface delegation returns real values`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val outDir = tmp.resolve("out-array-list-access")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("JsonArrayListAccessProbe.scala" to JSON_ARRAY_LIST_ACCESS_SCALA),
+            outDir,
+            listOf(d.jar) + siblings + listOf(fixtureJar),
+        )
+        println(
+            "[KotlinxSerializationJsonRealLibraryConsumerProofTest] JsonArray list-access compile " +
+                "result.success=${result.success}",
+        )
+        println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.serializationjson.JsonArrayListAccessProbe",
+            "run",
+        )
+        println("KOTLINX-SERIALIZATION-JSON-ARRAY-LIST-ACCESS: $value")
+        assertEquals("8|2|true", value)
     }
 
     @Test
@@ -595,10 +646,9 @@ object DefaultProbe:
     val ints = BuiltinSerializersKt.serializer(kotlin.jvm.internal.IntCompanionObject.INSTANCE)
     val listOfInts = BuiltinSerializersKt.ListSerializer(ints)
     val encoded = defaultJson.encodeToString(listOfInts, java.util.List.of(1, 2, 3))
-    // A bare JsonPrimitive parse, not a JsonObject field read: JsonObject's own Map-style element access
-    // (`get`/`containsKey`/...) is a real Kotlin interface-delegation member (`by content`), which Kettle's
-    // metadata front-end does not emit as a declared member (confirmed in frontEndDiagnostics, MemberKind
-    // .DELEGATION), so it is pinned separately rather than relied upon here.
+    // A bare JsonPrimitive parse keeps this probe a direct check of a genuinely declared, non-delegated
+    // member (`JsonPrimitive.content`), kept separate from the delegated JsonObject/JsonArray Map/List
+    // access probes pinned above.
     val parsed = defaultJson.parseToJsonElement("3")
     val nPrim = getJsonPrimitive(parsed)
     encoded + "|" + nPrim.content + "|" + defaultJson.configuration.classDiscriminator
