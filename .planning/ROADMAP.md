@@ -448,9 +448,9 @@ so there is no value in splitting the close across two phases.
 - [x] **Phase 95: kotlinx-serialization-json — Json.Default Name-Collision Fix** (completed 2026-10-22) -
   `Json.Default` is reachable from Scala (bare reference and `import`), resolving the derived-package name
   collision with the builder function `Json(...)`, zero regression to its default-argument forwarding.
-- [ ] **Phase 96: kotlinx-serialization-json — Interface-Delegation Member Exposure** - `JsonObject`'s
-  Map-style members (`get`/`containsKey`/`size`), inherited via `by content` interface delegation, are
-  reachable from Scala.
+- [x] **Phase 96: kotlinx-serialization-json — Interface-Delegation Member Exposure** (completed 2026-10-22) -
+  `JsonObject`'s Map-style members (`get`/`containsKey`/`size`), inherited via `by content` interface
+  delegation, are reachable from Scala.
 - [ ] **Phase 97: exposed-core — Dangling Nested-Type Reference Fixes** - A Scala `Table` subclass compiles
   and an `Op<Boolean>` upcast to `ComparisonOp` compiles, resolving two dangling-nested-type-reference
   failures whose shared-or-separate root cause this phase's own research determines before any fix is
@@ -545,20 +545,24 @@ member classifier no longer drops a `MemberKind.DELEGATION` member outright.
   1. A real Scala 3 caller invokes `JsonObject.get("key")` against the real published
      `kotlinx-serialization-json-jvm:1.11.0` jar and gets the correct `JsonElement?` value back on a real
      JVM, both Scala matrix legs.
+     (2026-10-21 premise correction: single Scala leg -- kettleScalaLtsVersion and kettleScalaLatestVersion
+     are both 3.9.0.)
   2. `containsKey`/`size` (and any other inherited Map-style member reached only via `by content` interface
      delegation) are likewise visible and correctly dispatch at runtime.
   3. `JsonPrimitive.getContent()` (a genuinely declared, non-delegated member) remains unaffected and
      continues to compile/execute correctly — zero regression.
+     (2026-10-21 premise correction: from Scala this member is spelled `prim.content`; `getContent()` is
+     "not a member" there -- the proof asserts `.content`, measured.)
   4. A bare regression fixture exercising a plain Kotlin `class X(...) : Interface by delegate` shape (not
      just this one real library) confirms the fix generalizes to interface delegation broadly, not a one-off
      patch for `JsonObject` alone.
 **Plans**: 4 plans (01 and 02 parallel in wave 1 → 03 → 04)
 
 Plans:
-- [ ] 96-01-PLAN.md — RED-first contract tests in kettle-compiler-plugin/kettle-metadata-frontend: shared `compilePlainFixtureJar` helper, bare `InterfaceDelegationMetadataPathAcceptanceTest` (Map/List/List<Int>/CharSequence/Function1/delegated var/Box<Int>/Cell<Int> + Comparator/generic-user-iface controls), DELEGATION unit cases with negative controls, CachingRepo/IntRepo IR-parity differential
-- [ ] 96-02-PLAN.md — RED-first kettle-testkit tests: JsonObject tripwire flipped to a real-JVM value assertion (+ JsonArray), FidelityReachProofTest DELEGATION slack tightened to isEmpty(), stale benign-drop comments (shares the kotlinx-serialization-json proof file with Phase 95 — sequential only)
-- [ ] 96-03-PLAN.md — The fix in kettle-metadata-frontend: (1) stop skipping MemberKind.DELEGATION, (2) isOverride on delegated properties, (3) own-box descriptor flag for primitive-bound generic returns, plus ListIterator built-in cleanup
-- [ ] 96-04-PLAN.md — Closing: fresh full-suite gate with base attribution (96-GATE-EVIDENCE.md), FEATURE_PARITY disclosure incl. the Phase 99 java.util.* upcast residual, ROADMAP premise corrections, VALIDATION finalize, SERFIX-02 tick
+- [x] 96-01-PLAN.md — RED-first contract tests in kettle-compiler-plugin/kettle-metadata-frontend: shared `compilePlainFixtureJar` helper, bare `InterfaceDelegationMetadataPathAcceptanceTest` (Map/List/List<Int>/CharSequence/Function1/delegated var/Box<Int>/Cell<Int> + Comparator/generic-user-iface controls), DELEGATION unit cases with negative controls, CachingRepo/IntRepo IR-parity differential
+- [x] 96-02-PLAN.md — RED-first kettle-testkit tests: JsonObject tripwire flipped to a real-JVM value assertion (+ JsonArray), FidelityReachProofTest DELEGATION slack tightened to isEmpty(), stale benign-drop comments (shares the kotlinx-serialization-json proof file with Phase 95 — sequential only)
+- [x] 96-03-PLAN.md — The fix in kettle-metadata-frontend: (1) stop skipping MemberKind.DELEGATION, (2) isOverride on delegated properties, (3) own-box descriptor flag for primitive-bound generic returns, plus ListIterator built-in cleanup
+- [x] 96-04-PLAN.md — Closing: fresh full-suite gate with base attribution (96-GATE-EVIDENCE.md), FEATURE_PARITY disclosure incl. the Phase 99 java.util.* upcast residual, ROADMAP premise corrections, VALIDATION finalize, SERFIX-02 tick
 
 ### Phase 97: exposed-core — Dangling Nested-Type Reference Fixes
 
@@ -711,7 +715,7 @@ default-argument-overload collision (`FIDELITY-01`).
 | 93. Closing — Disclosure, Full Collision Check & Blanket Gate | 2/2 | Complete | 2026-10-20 |
 | 94. Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency | 3/3 | Complete | 2026-10-21 |
 | 95. kotlinx-serialization-json — Json.Default Name-Collision Fix | 4/4 | Complete | 2026-10-22 |
-| 96. kotlinx-serialization-json — Interface-Delegation Member Exposure | 0/4 | Planned | - |
+| 96. kotlinx-serialization-json — Interface-Delegation Member Exposure | 4/4 | Complete | 2026-10-22 |
 | 97. exposed-core — Dangling Nested-Type Reference Fixes | 0/TBD | Not started | - |
 | 98. moshi-kotlin — Whole-Jar Derivation Robustness | 0/TBD | Not started | - |
 | 99. kotlinx-collections-immutable — Supertype-Classifier Member Visibility | 0/TBD | Not started | - |

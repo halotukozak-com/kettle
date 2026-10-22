@@ -14,7 +14,36 @@ milestone_name: v2.7 Community Gap Closure -- started 2026-10-20 immediately aft
   items (jackson-module-kotlin's reified family, koin-core's 7 reified refusals) and the confirmed-not-a-
   Kettle-gap kotlin.time.Instant mangled-method item -- mirrors v2.4's Arrow sweep -> v2.5 fix-milestone
   pattern.
-status: "PHASE 95 COMPLETE 2026-10-22 -- kotlinx-serialization-json: Json.Default Name-Collision Fix.
+status: "PHASE 96 COMPLETE 2026-10-22 -- kotlinx-serialization-json: Interface-Delegation Member Exposure.
+  4/4 plans closed (96-01 RED-first contract tests, 96-02 RED-first kettle-testkit value assertions, 96-03
+  the fix, 96-04 closing). SERFIX-02: kotlinc writes every interface-delegation forwarder (`class X(d: I) :
+  I by d`) into metadata as `MemberKind.DELEGATION`, but `MetadataMemberExtractor` dropped it outright on a
+  since-disproven premise that the metadata-level member list was already declared-only. The fix keeps a
+  DELEGATION member as an ordinary declared member, marks a delegated property `isOverride` (fixing a Scala
+  overload-ambiguity compile error on a delegated `var`), and flags a delegated member's own return/property
+  type when its real compiled JVM descriptor is the box of its declared Kotlin primitive classifier, read
+  directly from the descriptor rather than guessed from a resolved supertype -- so it still works when the
+  supertype itself has no classfile (`Map`, `List`, `CharSequence`, `Function1`). `JsonObject.get`/
+  `containsKey`/`size`/`isEmpty()`/`keys` and `JsonArray.get`/`size`/`contains` now return real values on a
+  real JVM against the real published jar; `JsonPrimitive.content` (genuinely declared, not delegated) is
+  unaffected. A bare 12-shape generality fixture
+  (`InterfaceDelegationMetadataPathAcceptanceTest`) proves the fix generalizes beyond `JsonObject` to user
+  interfaces, `Map`/`List`/`CharSequence`/`Function1` built-ins, and primitive-bound generics. Gate verdict
+  (`96-GATE-EVIDENCE.md`): PHASE96-GATE: PASS -- every module this fix touches is 100% green (2342/2342
+  tests); the only 4 gate failures are in `kettle-gradle-plugin`, 3 reproducing byte-for-byte on the
+  pre-phase base `cdf1e233` (the standing kotlin-stdlib jar-identity cluster) and 1 a non-deterministic
+  network stall against `repo.scala-lang.org` (its sibling test passed on this same run). Three disclosed,
+  non-gating residuals in `docs/FEATURE_PARITY.md`: (1) the delegated members' own supertype classifier
+  (`java.util.Map`/`List`/`CharSequence`/`Function1`) is still dropped, so the upcast to it stays broken --
+  Phase 99's own mechanism (COLL-01); (2) `IntCellDeleg`, a delegated primitive-bound generic `var`'s setter,
+  throws `NoSuchMethodError` because `KPropertyDecl` has one shared `type` field for both the boxed getter
+  and the unboxed setter -- pinned as a tripwire, needs a future `kettle-model` field split; (3) the
+  descriptor-based own-box boxing rule stays scoped to delegated members only, a declared-override
+  generalization is unmeasured. docs/FEATURE_PARITY.md's old Known-gap bullet removed, replaced with a fix
+  row in the Engine fidelity table plus the three residual bullets above. REQUIREMENTS.md/ROADMAP.md
+  hand-ticked. NEXT STEP: /gsd:plan-phase 97.
+
+  Previously: \"PHASE 95 COMPLETE 2026-10-22 -- kotlinx-serialization-json: Json.Default Name-Collision Fix.
   4/4 plans closed (95-01 RED-first contracts, 95-02 DefaultForwarder.hostName runtime backing, 95-03 mapper
   post-pass, 95-04 closing). SERFIX-01: a Kotlin top-level function named like a class that has a companion
   object (e.g. `kotlinx.serialization.json.Json`'s builder function, same-named as the class whose companion
@@ -1983,7 +2012,7 @@ status: "PHASE 95 COMPLETE 2026-10-22 -- kotlinx-serialization-json: Json.Defaul
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
 stopped_at: v2.7 Community Gap Closure ROADMAP CREATED -- 9 phases (94-102) locked, 12/12 requirements mapped, zero orphans. NEXT STEP: /gsd:plan-phase 94.
 last_updated: "2026-10-20T00:00:00.000Z"  # v2.7 ROADMAP created
 last_activity: 2026-10-20 — v2.7 Community Gap Closure ROADMAP CREATED by gsd-roadmapper, immediately after REQUIREMENTS.md's 12-requirement v1 scope (no domain research needed -- these are already-measured internal engine bugs, not new domain features). 9 phases locked, starting from 94 (v2.6's last phase was 93): 94 (Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency -- TESTINFRA-01/STDLIB-01, foundation-first, no dependencies), 95 (kotlinx-serialization-json Json.Default name-collision fix -- SERFIX-01), 96 (kotlinx-serialization-json interface-delegation member exposure -- SERFIX-02, kept separate from 95 after confirming two different root-cause modules in the real codebase), 97 (exposed-core dangling nested-type reference fixes -- EXPOSED-01/02, combined into one phase pending that phase's own shared-vs-separate-mechanism research), 98 (moshi-kotlin whole-jar derivation robustness -- REFLECT-01), 99 (kotlinx-collections-immutable supertype-classifier member visibility -- COLL-01), 100 (koin-core static-only object runtime-backing forwarder -- DI-01, 98/99/100 confirmed three structurally distinct single-themed phases mirroring the v2.4 precedent), 101 (kotlin-logging scalac compiler-crash research & fix/disclosure -- LOGCRASH-01, explicitly research-first, a disclosed-not-fixed outcome acceptable if scalac/Dotty itself owns the root cause), 102 (kotlinx-html package-facade merge collision & hyphen sanitization -- HTMLDSL-01/02, combined since both block the same DSL entry point). Grouping rationale written directly into ROADMAP.md's v2.7 overview, verified against the real codebase (MetadataMemberExtractor.kt, MetadataClassExtractor.kt, DerivedJarAssembler.kt locations cited) rather than assumed from docs/FEATURE_PARITY.md's prose alone. REQUIREMENTS.md traceability table updated: 12/12 mapped, zero orphans. NEXT STEP: /gsd:plan-phase 94.
@@ -2245,19 +2274,38 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.7 Community Gap Closure: Phase 95 (kotlinx-serialization-json — Json.Default Name-Collision Fix)
-COMPLETE 2026-10-22, ready to plan Phase 96.** 4/4 plans closed. SERFIX-01 delivered: `KotlinToScala3Mapper`'s
-new `relocateCompanionNamedFactories` post-pass re-homes a same-named top-level factory function onto its
-class's non-enum companion as `apply`, and `DefaultForwarder.hostName` makes the relocated reduced-arity
-overload's `$default` forwarder target the real host method. `kotlinx.serialization.json.Json.Default`
-(bare reference and `import`) now resolves and returns the real singleton against the real published jar,
-with zero regression to `Json(builderAction)`/`Json(from, builderAction)`. Measured generality beyond `Json`:
-also fixes `JsonPrimitive.serializer()`, `kotlin.random.Random.Default`, `kotlinx.coroutines.Job.Key`. Four
-disclosed, non-gating residuals recorded in `docs/FEATURE_PARITY.md` (two `kettle-tasty-emitter`
-host-resolution gaps for relocated value-class-mangled/vararg factories, a positive side effect for three
-http4k companion default forwarders, and an environment-level network stall in two unrelated
-`kettle-gradle-plugin` tests). `95-GATE-EVIDENCE.md`: `PHASE95-GATE: PASS`. Full detail in
-`ROADMAP.md`'s `### Phase 95` section and `95-04-SUMMARY.md`. **NEXT STEP:** `/gsd:plan-phase 96`.
+**v2.7 Community Gap Closure: Phase 96 (kotlinx-serialization-json — Interface-Delegation Member Exposure)
+COMPLETE 2026-10-22, ready to plan Phase 97.** 4/4 plans closed. SERFIX-02 delivered: `MetadataMemberExtractor`
+no longer drops kotlinc's real `MemberKind.DELEGATION` forwarders -- it keeps them as declared members, marks
+a delegated property `isOverride` (so the mapper aliases it to its real JVM getter, fixing a Scala
+overload-ambiguity error on a delegated `var`), and flags a delegated member's own return/property type when
+its real compiled descriptor is the box of its declared Kotlin primitive classifier, decided directly from
+the descriptor so it still works when the supertype itself has no classfile. `JsonObject.get`/`containsKey`/
+`size`/`isEmpty()`/`keys` and `JsonArray.get`/`size`/`contains` now return real values on a real JVM against
+the real published jar, with zero regression to `JsonPrimitive.content`. A bare 12-shape generality fixture
+(`InterfaceDelegationMetadataPathAcceptanceTest`) proves the fix generalizes to user interfaces, `Map`/
+`List`/`CharSequence`/`Function1` built-ins, and primitive-bound generics -- not a one-off `JsonObject` patch.
+Three disclosed, non-gating residuals recorded in `docs/FEATURE_PARITY.md` (the still-dropped
+`java.util.*`/`CharSequence`/`Function1` upcast, owned by Phase 99; `IntCellDeleg`'s delegated-`var` setter
+boxing gap, pinned as a tripwire; the unmeasured declared-override generalization of the own-box rule).
+`96-GATE-EVIDENCE.md`: `PHASE96-GATE: PASS` -- every module this fix touches is 100% green (2342/2342 tests);
+the only gate failures are the standing baseline cluster plus one non-deterministic network stall, both
+reproduced/attributed. Full detail in `ROADMAP.md`'s `### Phase 96` section and `96-04-SUMMARY.md`.
+**NEXT STEP:** `/gsd:plan-phase 97`.
+
+**Previously — v2.7 Community Gap Closure: Phase 95 (kotlinx-serialization-json — Json.Default Name-Collision
+Fix) COMPLETE 2026-10-22, ready to plan Phase 96.** 4/4 plans closed. SERFIX-01 delivered:
+`KotlinToScala3Mapper`'s new `relocateCompanionNamedFactories` post-pass re-homes a same-named top-level
+factory function onto its class's non-enum companion as `apply`, and `DefaultForwarder.hostName` makes the
+relocated reduced-arity overload's `$default` forwarder target the real host method.
+`kotlinx.serialization.json.Json.Default` (bare reference and `import`) now resolves and returns the real
+singleton against the real published jar, with zero regression to `Json(builderAction)`/
+`Json(from, builderAction)`. Measured generality beyond `Json`: also fixes `JsonPrimitive.serializer()`,
+`kotlin.random.Random.Default`, `kotlinx.coroutines.Job.Key`. Four disclosed, non-gating residuals recorded
+in `docs/FEATURE_PARITY.md` (two `kettle-tasty-emitter` host-resolution gaps for relocated
+value-class-mangled/vararg factories, a positive side effect for three http4k companion default forwarders,
+and an environment-level network stall in two unrelated `kettle-gradle-plugin` tests). `95-GATE-EVIDENCE.md`:
+`PHASE95-GATE: PASS`. Full detail in `ROADMAP.md`'s `### Phase 95` section and `95-04-SUMMARY.md`.
 
 **Previously — v2.7 Community Gap Closure: ROADMAP CREATED 2026-10-20, ready to plan Phase 94.** gsd-roadmapper locked 9
 phases (94-102) from REQUIREMENTS.md's 12 v1 requirements (SERFIX-01/02, EXPOSED-01/02, REFLECT-01, COLL-01,
