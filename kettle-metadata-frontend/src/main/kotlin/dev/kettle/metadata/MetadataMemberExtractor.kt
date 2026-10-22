@@ -46,8 +46,10 @@ data class OwnerFacts(val isData: Boolean, val kind: KDeclKind) {
  *   members.
  * - **Property accessors**: no filter needed — accessors are never separate entries in `KmClass.functions`;
  *   they live on `KmProperty.getter`/`.setter` instead, so there is nothing to double-count.
- * - **`MemberKind.FAKE_OVERRIDE`/`DELEGATION`**: skipped defensively even though the metadata-level list is
- *   already declared-only.
+ * - **`MemberKind.FAKE_OVERRIDE`**: skipped (never present in `KmClass.functions`/`.properties` in practice).
+ * - **`MemberKind.DELEGATION`**: kotlinc's real interface-delegation forwarders, compiled with bodies on the
+ *   delegating class. They are extracted like declarations, and a delegated property is marked
+ *   `isOverride`, as on the IR path.
  * - **Kotlin's synthesized data-class members**: filtered by [isSynthesizedMember], purely by
  *   `MemberKind`: every Kotlin-generated data-class member (`copy`/`component1`/`component2`/`equals`/
  *   `hashCode`/`toString`) reads `MemberKind.SYNTHESIZED`, while a user-overridden `toString` reads
@@ -74,7 +76,7 @@ class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val
         owner: OwnerFacts = OwnerFacts.NONE,
     ): KFunctionDecl? = types.run {
         when (fn.kind) {
-            MemberKind.FAKE_OVERRIDE, MemberKind.DELEGATION -> {
+            MemberKind.FAKE_OVERRIDE -> {
                 diagnostics.skip(fn.name, "MemberKind.${fn.kind} function, not a declared member")
             }
 
@@ -154,7 +156,7 @@ class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val
                 )
             }
 
-            property.kind == MemberKind.FAKE_OVERRIDE || property.kind == MemberKind.DELEGATION -> {
+            property.kind == MemberKind.FAKE_OVERRIDE -> {
                 diagnostics.skip(property.name, "MemberKind.${property.kind} property, not a declared member")
             }
 
@@ -177,6 +179,7 @@ class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val
                     jvmOwnerInternalName = ownerInternalName,
                     jvmGetterName = property.getterName(),
                     jvmFieldName = property.fieldName(),
+                    isOverride = property.kind == MemberKind.DELEGATION,
                 )
             }
         }
