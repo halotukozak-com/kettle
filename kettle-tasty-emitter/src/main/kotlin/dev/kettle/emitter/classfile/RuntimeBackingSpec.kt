@@ -3,9 +3,13 @@ package dev.kettle.emitter.classfile
 import dev.kettle.emitter.VarargOverloadDisambiguation
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.OPERATOR_CHAR_ENCODINGS
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.buildDefaultForwarder
+import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.buildDirectBoxBridge
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.buildOperatorAlias
+import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.buildValueClassMemberBridge
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.facadeForwarders
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.nestedSpecsFor
+import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.plainAccessorsSpec
+import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.resolveVarargDescriptorCollisions
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.scalaJvmOperatorName
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.standaloneNestedModuleSpecsFor
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
@@ -546,7 +550,8 @@ data class RuntimeBackingSpec(
     ) {
         init {
             val directBridged = directBridgeReturn || directBridgeParamIndices.isNotEmpty()
-            val nothingVoidDivergence = descriptor.replace("Lscala/runtime/Nothing\$;", "Ljava/lang/Void;") == hostDescriptor
+            val nothingVoidDivergence =
+                descriptor.replace("Lscala/runtime/Nothing$;", "Ljava/lang/Void;") == hostDescriptor
             require(
                 hostDescriptor == descriptor || varargElementInternalName != null || directBridged ||
                     nothingVoidDivergence,
@@ -698,8 +703,9 @@ data class RuntimeBackingSpec(
                 // accessor can back, see plainAccessorsSpec's own KDoc) must not trigger a spurious
                 // empty-accessors spec here. An interface's own abstract property has no root-class
                 // method body to forward to; a NON-abstract one (a default-bodied trait member) does.
-                classDef.values.any { !it.isAbstract && !it.valueClassMemberBridge } ->
+                classDef.values.any { !it.isAbstract && !it.valueClassMemberBridge } -> {
                     plainAccessorsSpec(rootInternalName, unit.rootName, classDef.values)
+                }
 
                 else -> {
                     null
@@ -815,8 +821,7 @@ data class RuntimeBackingSpec(
                             )
                         }
                     }
-                }
-                .orEmpty()
+                }.orEmpty()
 
             val directBoxBridgeSpec = (
                 classDef
@@ -829,9 +834,8 @@ data class RuntimeBackingSpec(
                             host = rootInternalName,
                             receiverSource = DefaultReceiverSource.ALOAD_THIS,
                         )
-                    }
-                    .orEmpty() + propertyNameBridges
-                ).takeIf { it.isNotEmpty() }
+                    }.orEmpty() + propertyNameBridges
+            ).takeIf { it.isNotEmpty() }
                 ?.let { entries ->
                     RuntimeBackingSpec(
                         kind = RuntimeBackingKind.DIRECT_BOX_BRIDGE,
@@ -857,11 +861,23 @@ data class RuntimeBackingSpec(
                         (
                             cd.methods
                                 .asSequence()
-                                .mapNotNull { def -> buildValueClassMemberBridge(def, host = rootInternalName, underlying.name) } +
+                                .mapNotNull { def ->
+                                    buildValueClassMemberBridge(
+                                        def,
+                                        host = rootInternalName,
+                                        underlying.name,
+                                    )
+                                } +
                                 cd.values
                                     .asSequence()
-                                    .mapNotNull { value -> buildValueClassMemberBridge(value, host = rootInternalName, underlying.name) }
-                            ).toList()
+                                    .mapNotNull { value ->
+                                        buildValueClassMemberBridge(
+                                            value,
+                                            host = rootInternalName,
+                                            underlying.name,
+                                        )
+                                    }
+                        ).toList()
                     }
                 }?.takeIf { it.isNotEmpty() }
                 ?.let { entries ->
@@ -897,8 +913,7 @@ data class RuntimeBackingSpec(
                     d.valueClassMangledHost && !d.valueClassMemberBridge && !d.isAbstract && !d.isSuspend &&
                         d.name != CONSTRUCTOR_NAME && d.defaultForward == null && d.operatorAlias == null &&
                         d.receiverParam == null && d.contextParams.isEmpty()
-                }
-                ?.mapNotNull { d ->
+                }?.mapNotNull { d ->
                     runCatching {
                         ValueClassErasureForwarder(
                             d.name,
@@ -909,8 +924,16 @@ data class RuntimeBackingSpec(
                     }.getOrNull()
                 }.orEmpty()
             val erasedCtorDescriptor = classDef
-                ?.takeIf { !it.isValueClass && !it.isTrait && it.valueClassErasedCtor && !it.isAbstract && !it.isSealed }
-                ?.let { cd -> runCatching { JvmDescriptors.methodDescriptor(cd.ctorParams.map { it.type }, Scala3TypeRef.UNIT) }.getOrNull() }
+                ?.takeIf {
+                    !it.isValueClass && !it.isTrait && it.valueClassErasedCtor && !it.isAbstract && !it.isSealed
+                }?.let { cd ->
+                    runCatching {
+                        JvmDescriptors.methodDescriptor(
+                            cd.ctorParams.map { it.type },
+                            Scala3TypeRef.UNIT,
+                        )
+                    }.getOrNull()
+                }
             val valueClassErasureBridgeSpec = classDef
                 ?.takeIf { !it.isValueClass && !it.isTrait }
                 ?.takeIf { valueClassErasureForwarderEntries.isNotEmpty() || erasedCtorDescriptor != null }
@@ -1124,7 +1147,8 @@ data class RuntimeBackingSpec(
             rootInternalName = rootInternalName,
             moduleInternalName = "",
             simpleName = simpleName,
-            accessors = values.filterNot { it.isAbstract || it.valueClassMemberBridge }
+            accessors = values
+                .filterNot { it.isAbstract || it.valueClassMemberBridge }
                 .map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type), isMutable = it.isMutable) },
         )
 
@@ -1142,28 +1166,33 @@ data class RuntimeBackingSpec(
                 val nestedRef = Scala3TypeRef("", cls.simpleName, owner = requireNotNull(cls.owner))
                 val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
                 val ownSpecs = when {
-                    cls.isCase -> listOf(
-                        RuntimeBackingSpec(
-                            kind = RuntimeBackingKind.CASE_CLASS,
-                            rootInternalName = nestedRootInternalName,
-                            moduleInternalName = "$nestedRootInternalName$",
-                            simpleName = cls.simpleName,
-                            accessors = cls.caseAccessors.map {
-                                Accessor(it.name, JvmDescriptors.descriptorOf(it.type))
-                            },
-                            // Partial `copy` is TOP-LEVEL-data-class only (see
-                            // CaseClassSynthesis.classMembers' `synthesizePartialCopy` KDoc) -- a nested case
-                            // class never carries a Scala3DefDef.copyOverload, so no entry is produced here.
-                            copyOverloads = cls.methods.mapNotNull { m ->
-                                m.copyOverload?.let { CopyOverload(it.suppliedIndices) }
-                            },
-                        ),
-                    )
+                    cls.isCase -> {
+                        listOf(
+                            RuntimeBackingSpec(
+                                kind = RuntimeBackingKind.CASE_CLASS,
+                                rootInternalName = nestedRootInternalName,
+                                moduleInternalName = "$nestedRootInternalName$",
+                                simpleName = cls.simpleName,
+                                accessors = cls.caseAccessors.map {
+                                    Accessor(it.name, JvmDescriptors.descriptorOf(it.type))
+                                },
+                                // Partial `copy` is TOP-LEVEL-data-class only (see
+                                // CaseClassSynthesis.classMembers' `synthesizePartialCopy` KDoc) -- a nested case
+                                // class never carries a Scala3DefDef.copyOverload, so no entry is produced here.
+                                copyOverloads = cls.methods.mapNotNull { m ->
+                                    m.copyOverload?.let { CopyOverload(it.suppliedIndices) }
+                                },
+                            ),
+                        )
+                    }
 
-                    !cls.isEnum && !cls.isTrait && cls.values.any { !it.isAbstract && !it.valueClassMemberBridge } ->
+                    !cls.isEnum && !cls.isTrait && cls.values.any { !it.isAbstract && !it.valueClassMemberBridge } -> {
                         listOf(plainAccessorsSpec(nestedRootInternalName, cls.simpleName, cls.values))
+                    }
 
-                    else -> emptyList()
+                    else -> {
+                        emptyList()
+                    }
                 }
                 val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
                 ownSpecs + (nestedCompanion?.let { nestedSpecsFor(it) }.orEmpty())
@@ -1297,7 +1326,9 @@ data class RuntimeBackingSpec(
                     // whether buildDirectBoxBridge ACTUALLY builds for this exact def -- a def whose bridge
                     // fails to build (a real, measured divergence) keeps its ordinary forwarder here, so its
                     // own located skip still surfaces rather than going silent.
-                    if (def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() || def.directBridgeReceiver) {
+                    if (def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() ||
+                        def.directBridgeReceiver
+                    ) {
                         val bridgeReceiverSource = when {
                             def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
                             companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
@@ -1377,7 +1408,8 @@ data class RuntimeBackingSpec(
                     // never a descriptor one.
                     val leadingCount = def.contextParams.size + (if (def.receiverParam != null) 1 else 0)
                     val bridgedParamIndices = def.directBridgeParamIndices.map { it + leadingCount }.toSet()
-                    val hostDescriptor = DirectBoxBridgeRuntimeBacking.substituteObjectAt(descriptors.host, bridgedParamIndices)
+                    val hostDescriptor =
+                        DirectBoxBridgeRuntimeBacking.substituteObjectAt(descriptors.host, bridgedParamIndices)
                     Forwarder(
                         name = varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name,
                         descriptor = descriptors.facade,
@@ -1513,7 +1545,9 @@ data class RuntimeBackingSpec(
                         def.defaultForward == null && def.operatorAlias == null && !def.isSuspend &&
                             !def.isValueClassConstructor,
                     )
-                    assume(def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() || def.directBridgeReceiver)
+                    assume(
+                        def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() || def.directBridgeReceiver,
+                    )
                     val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                     assume(host.isNotEmpty())
                     val receiverSource = when {
@@ -1622,7 +1656,9 @@ data class RuntimeBackingSpec(
                     }
                 }
                 val totalCount = def.params.size + forward.droppedParams.size
-                require(Integer.bitCount(forward.mask) == forward.droppedParams.size && forward.mask ushr totalCount == 0) {
+                require(
+                    Integer.bitCount(forward.mask) == forward.droppedParams.size && forward.mask ushr totalCount == 0,
+                ) {
                     "${def.name}: mask ${forward.mask} does not describe ${forward.droppedParams.size} dropped of $totalCount params"
                 }
                 var suppliedIdx = 0
@@ -1710,20 +1746,19 @@ data class RuntimeBackingSpec(
             def: Scala3DefDef,
             host: String,
             underlyingFieldName: String,
-        ): ValueClassMemberBridge? =
-            if (!def.valueClassMemberBridge) {
-                null
-            } else {
-                runCatching {
-                    ValueClassMemberBridge(
-                        name = def.name,
-                        descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType),
-                        hostInternalName = host,
-                        hostName = def.name,
-                        underlyingFieldName = underlyingFieldName,
-                    )
-                }.getOrNull()
-            }
+        ): ValueClassMemberBridge? = if (!def.valueClassMemberBridge) {
+            null
+        } else {
+            runCatching {
+                ValueClassMemberBridge(
+                    name = def.name,
+                    descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType),
+                    hostInternalName = host,
+                    hostName = def.name,
+                    underlyingFieldName = underlyingFieldName,
+                )
+            }.getOrNull()
+        }
 
         /**
          * [buildValueClassMemberBridge]'s property-getter sibling: a zero-arg bridge for [value]
@@ -1741,20 +1776,19 @@ data class RuntimeBackingSpec(
             value: Scala3ValDef,
             host: String,
             underlyingFieldName: String,
-        ): ValueClassMemberBridge? =
-            if (!value.valueClassMemberBridge) {
-                null
-            } else {
-                runCatching {
-                    ValueClassMemberBridge(
-                        name = value.name,
-                        descriptor = JvmDescriptors.methodDescriptor(emptyList(), value.type),
-                        hostInternalName = host,
-                        hostName = kotlinGetterName(value.name),
-                        underlyingFieldName = underlyingFieldName,
-                    )
-                }.getOrNull()
-            }
+        ): ValueClassMemberBridge? = if (!value.valueClassMemberBridge) {
+            null
+        } else {
+            runCatching {
+                ValueClassMemberBridge(
+                    name = value.name,
+                    descriptor = JvmDescriptors.methodDescriptor(emptyList(), value.type),
+                    hostInternalName = host,
+                    hostName = kotlinGetterName(value.name),
+                    underlyingFieldName = underlyingFieldName,
+                )
+            }.getOrNull()
+        }
 
         /**
          * Builds one [DirectBoxBridge] for [def] (`def.directBridgeReturn` and/or
@@ -1776,7 +1810,11 @@ data class RuntimeBackingSpec(
             companionOuterInternalName: String? = null,
             companionFieldName: String? = null,
         ): DirectBoxBridge? {
-            if (!def.directBridgeReturn && def.directBridgeParamIndices.isEmpty() && !def.directBridgeReceiver) return null
+            if (!def.directBridgeReturn && def.directBridgeParamIndices.isEmpty() &&
+                !def.directBridgeReceiver
+            ) {
+                return null
+            }
             return runCatching {
                 val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
                 val all = leading + def.params.map { it.type } + listOfNotNull(def.trailingUsingParam?.type)
@@ -1855,12 +1893,11 @@ data class RuntimeBackingSpec(
         /** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName]. A
          *  name already shaped like `isValid` (its 3rd char not lowercase) keeps its own name verbatim --
          *  kotlinc never double-prefixes it to `getIsValid`. */
-        private fun kotlinGetterName(propertyName: String): String =
-            if (startsWithIsPrefix(propertyName)) {
-                propertyName
-            } else {
-                "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
-            }
+        private fun kotlinGetterName(propertyName: String): String = if (startsWithIsPrefix(propertyName)) {
+            propertyName
+        } else {
+            "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
+        }
 
         private fun startsWithIsPrefix(name: String): Boolean =
             name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
@@ -1911,6 +1948,7 @@ data class RuntimeBackingSpec(
         /** Renders one [Forwarder] line under [directive] (`"forwarder"` or `"suspendforwarder"`) --
          *  shared by [spec.forwarders] and [spec.suspendForwarders], which carry the identical [Forwarder]
          *  shape and only ever differ by which directive names them in the sidecar. */
+
         /** Renders [spec] as the deterministic `.kettle-backing` sidecar text, ending in a newline. */
         fun render(spec: RuntimeBackingSpec): String {
             val lines = mutableListOf<String>()
@@ -1966,25 +2004,33 @@ data class RuntimeBackingSpec(
             // One line per trailing-default-suffix overload (default-value half). Descriptors
             // never contain a space, and droppedParamDescriptors is comma-joined (a JVM descriptor never
             // contains a comma either), so this splits by space exactly like `forwarder` does.
-            for (forwarder in spec.defaultForwarders) {
-                val receiverText = when (forwarder.receiverSource) {
+            for ((name, descriptor, hostInternalName, defaultMethodDescriptor, receiverSource, mask, droppedParamDescriptors, companionOuterInternalName, companionFieldName, hostName) in spec.defaultForwarders) {
+                val receiverText = when (receiverSource) {
                     DefaultReceiverSource.NONE -> RECEIVER_NONE
                     DefaultReceiverSource.ALOAD_THIS -> RECEIVER_ALOAD_THIS
                     DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
                     DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
                     DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
                 }
-                val companionSuffix = if (forwarder.companionOuterInternalName != null && forwarder.companionFieldName != null) {
-                    " ${SidecarSuffixTag.COMPANION.token} ${forwarder.companionOuterInternalName} ${forwarder.companionFieldName}"
-                } else {
-                    ""
-                }
+                val companionSuffix =
+                    if (companionOuterInternalName != null && companionFieldName != null) {
+                        " ${SidecarSuffixTag.COMPANION.token} $companionOuterInternalName $companionFieldName"
+                    } else {
+                        ""
+                    }
                 // Omitted whenever hostName == name (every pre-existing forwarder, and still every forwarder
                 // with no real-host divergence): keeps the line 7/10-part shape byte-identical to before.
-                val hostSuffix = if (forwarder.hostName != forwarder.name) " ${SidecarSuffixTag.HOST.token} ${forwarder.hostName}" else ""
-                lines += "defaultforward ${forwarder.name} ${forwarder.descriptor} ${forwarder.hostInternalName} " +
-                    "${forwarder.defaultMethodDescriptor} ${forwarder.mask} $receiverText " +
-                    forwarder.droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix
+                val hostSuffix =
+                    if (hostName !=
+                        name
+                    ) {
+                        " ${SidecarSuffixTag.HOST.token} $hostName"
+                    } else {
+                        ""
+                    }
+                lines += "defaultforward $name $descriptor $hostInternalName " +
+                    "$defaultMethodDescriptor $mask $receiverText " +
+                    droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix
             }
             // One line per synthesized partial-`copy` overload, carrying the
             // supplied ctor-parameter indices comma-joined. The literal `-` is the empty-list sentinel: an
@@ -2015,26 +2061,27 @@ data class RuntimeBackingSpec(
             // One line per direct-position kotlin.Result box/unbox bridge. paramBridgedIndices is
             // comma-joined (ascending) with `-` as the empty-set sentinel, same convention as
             // `copyoverload`/`defaultforward`; returnBridged is a bare `0`/`1` flag.
-            for (bridge in spec.directBoxBridges) {
-                val receiverText = when (bridge.receiverSource) {
+            for ((name, descriptor, hostInternalName, hostName, hostDescriptor, returnBridged, paramBridgedIndices, receiverSource, companionOuterInternalName, companionFieldName) in spec.directBoxBridges) {
+                val receiverText = when (receiverSource) {
                     DefaultReceiverSource.NONE -> RECEIVER_NONE
                     DefaultReceiverSource.ALOAD_THIS -> RECEIVER_ALOAD_THIS
                     DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
                     DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
                     DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
                 }
-                val companionSuffix = if (bridge.companionOuterInternalName != null && bridge.companionFieldName != null) {
-                    " companion ${bridge.companionOuterInternalName} ${bridge.companionFieldName}"
-                } else {
-                    ""
-                }
-                val paramIndicesText = if (bridge.paramBridgedIndices.isEmpty()) {
+                val companionSuffix =
+                    if (companionOuterInternalName != null && companionFieldName != null) {
+                        " companion $companionOuterInternalName $companionFieldName"
+                    } else {
+                        ""
+                    }
+                val paramIndicesText = if (paramBridgedIndices.isEmpty()) {
                     "-"
                 } else {
-                    bridge.paramBridgedIndices.sorted().joinToString(",")
+                    paramBridgedIndices.sorted().joinToString(",")
                 }
-                lines += "directboxbridge ${bridge.name} ${bridge.descriptor} ${bridge.hostInternalName} " +
-                    "${bridge.hostName} ${bridge.hostDescriptor} ${if (bridge.returnBridged) 1 else 0} " +
+                lines += "directboxbridge $name $descriptor $hostInternalName " +
+                    "$hostName $hostDescriptor ${if (returnBridged) 1 else 0} " +
                     "$paramIndicesText $receiverText" + companionSuffix
             }
             // One line per reduced-arity constructor overload. Descriptors never
@@ -2052,15 +2099,15 @@ data class RuntimeBackingSpec(
                     )
             }
             // One line per value-class member bridge. Descriptors never contain a space.
-            for (bridge in spec.valueClassMemberBridges) {
-                lines += "valueclassmemberbridge ${bridge.name} ${bridge.descriptor} ${bridge.hostInternalName} " +
-                    "${bridge.hostName} ${bridge.underlyingFieldName}"
+            for ((name, descriptor, hostInternalName, hostName, underlyingFieldName) in spec.valueClassMemberBridges) {
+                lines += "valueclassmemberbridge $name $descriptor $hostInternalName " +
+                    "$hostName $underlyingFieldName"
             }
             // One line per value-class erasure forwarder (an ORDINARY class's own member, never a value
             // class's own -- see valueclassmemberbridge above). Descriptors never contain a space.
-            for (forwarder in spec.valueClassErasureForwarders) {
-                lines += "valueclasserasureforwarder ${forwarder.name} ${forwarder.descriptor} " +
-                    "${forwarder.hostInternalName} ${forwarder.hostName}"
+            for ((name, descriptor, hostInternalName, hostName) in spec.valueClassErasureForwarders) {
+                lines += "valueclasserasureforwarder $name $descriptor " +
+                    "$hostInternalName $hostName"
             }
             // The erased-constructor access-widening descriptor, when this class's own primary constructor
             // erased a value-class parameter. Never contains a space.

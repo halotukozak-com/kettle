@@ -42,21 +42,19 @@ internal object PlainAccessorRuntimeBacking {
      *  deliberate duplicate of [RuntimeBackingSpec]'s own private `kotlinGetterName`, per this file set's
      *  established small-helper-duplication convention (see this file's own class KDoc). A name already
      *  shaped like `isValid` (its 3rd char not lowercase) keeps its own name verbatim, no `get` prefix. */
-    private fun kotlinGetterName(propertyName: String): String =
-        if (startsWithIsPrefix(propertyName)) {
-            propertyName
-        } else {
-            "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
-        }
+    private fun kotlinGetterName(propertyName: String): String = if (startsWithIsPrefix(propertyName)) {
+        propertyName
+    } else {
+        "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
+    }
 
     /** Kotlin's own JavaBean-style SETTER-method convention for a property named [propertyName] -- the
      *  write-side mirror of [kotlinGetterName]. `isValid`'s setter is `setValid`, dropping the `is`. */
-    private fun kotlinSetterName(propertyName: String): String =
-        "set" + if (startsWithIsPrefix(propertyName)) {
-            propertyName.substring(2)
-        } else {
-            propertyName.replaceFirstChar { it.uppercaseChar() }
-        }
+    private fun kotlinSetterName(propertyName: String): String = "set" + if (startsWithIsPrefix(propertyName)) {
+        propertyName.substring(2)
+    } else {
+        propertyName.replaceFirstChar { it.uppercaseChar() }
+    }
 
     private fun startsWithIsPrefix(name: String): Boolean =
         name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
@@ -181,7 +179,7 @@ internal object PlainAccessorRuntimeBacking {
 
         val inheritedFinal = inheritedFinalMethods(rootClassBytes, hostClassBytes)
         val accessorsToWrite = realAccessors.filterNot { "${it.name}()${it.descriptor}" in inheritedFinal }
-        val settersToWrite = realSetters.filterNot { "${it.name}_\$eq(${it.descriptor})V" in inheritedFinal }
+        val settersToWrite = realSetters.filterNot { $$"$${it.name}_$eq($${it.descriptor})V" in inheritedFinal }
         if (accessorsToWrite.isEmpty() && settersToWrite.isEmpty()) return BackingResult.Backed(rootClassBytes)
 
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
@@ -216,7 +214,7 @@ internal object PlainAccessorRuntimeBacking {
                 // The suffix is always exactly "_=" (never a general operator name), so a fixed
                 // substitution suffices -- no need for RuntimeBackingSpec's own general per-character
                 // scalaJvmOperatorName encoder.
-                method("${setter.name}_\$eq", "(${setter.descriptor})V") {
+                method($$"$${setter.name}_$eq", "(${setter.descriptor})V") {
                     visitVarInsn(Opcodes.ALOAD, 0)
                     visitVarInsn(Type.getType(setter.descriptor).getOpcode(Opcodes.ILOAD), 1)
                     when (setter) {
