@@ -1,10 +1,8 @@
 package dev.kettle.plugin
 
-import com.tschuchort.compiletesting.KotlinCompilation
-import com.tschuchort.compiletesting.SourceFile
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import dev.kettle.plugin.support.applyStdlibClasspathOverride
+import dev.kettle.plugin.support.compilePlainFixtureJar
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -15,15 +13,10 @@ import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
-import java.io.BufferedOutputStream
-import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
-import kotlin.io.path.outputStream
 
 /**
  * Real-JVM acceptance evidence that a plain Kotlin `object`'s `@JvmStatic val` (a bare static getter with
@@ -70,46 +63,8 @@ class JvmStaticObjectMemberAcceptanceTest {
             """
     }
 
-    /** Compiles [FIXTURE] with a plain kctfork `KotlinCompilation` -- no `KettlePluginRegistrar` attached --
-     *  and re-jars the output deterministically (sorted entries, `ZipEntry.time = 0L`), mirroring
-     *  `PerUnitEmissionRobustnessTest.compileFixtureJar`'s idiom. This is the input the metadata/derived-jar
-     *  path derives from, exactly as a real published Kotlin jar would be. */
-    private fun compilePlainFixtureJar(tmp: Path): Path {
-        val compilation = KotlinCompilation().apply {
-            sources = listOf(SourceFile.kotlin("Registry.kt", FIXTURE.trimIndent()))
-            compilerPluginRegistrars = emptyList()
-            applyStdlibClasspathOverride()
-            messageOutputStream = ByteArrayOutputStream()
-            workingDir = Files.createDirectories(tmp.resolve("kctfork")).toFile()
-            jvmTarget = "21"
-        }
-        val result = compilation.compile()
-        check(result.exitCode == KotlinCompilation.ExitCode.OK) {
-            "JvmStatic object-member fixture did not compile: ${result.messages}"
-        }
-        val classesDir = result.outputDirectory.toPath()
-        val out = tmp.resolve("jvmstatic-fixture.jar")
-        val names = Files.walk(classesDir).use { s ->
-            s
-                .filter { Files.isRegularFile(it) }
-                .map { classesDir.relativize(it).toString().replace('\\', '/') }
-                .sorted()
-                .toList()
-        }
-        ZipOutputStream(BufferedOutputStream(out.outputStream())).use { zos ->
-            for (name in names) {
-                val entry = ZipEntry(name)
-                entry.time = 0L
-                zos.putNextEntry(entry)
-                zos.write(Files.readAllBytes(classesDir.resolve(name)))
-                zos.closeEntry()
-            }
-        }
-        return out
-    }
-
     private fun deriveRegistryJar(tmp: Path): DerivedJarAssembler.DerivedJar {
-        val plainJar = compilePlainFixtureJar(tmp)
+        val plainJar = compilePlainFixtureJar(tmp, "Registry.kt", FIXTURE, jarName = "jvmstatic-fixture.jar")
         val derived = DerivedJarAssembler.assemble(
             plainJar = plainJar,
             classpath = listOf(kotlinStdlibJar),
