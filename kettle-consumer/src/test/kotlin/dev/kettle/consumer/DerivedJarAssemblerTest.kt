@@ -22,6 +22,11 @@ class DerivedJarAssemblerTest {
             ?: error("kettle.dataEnumSealedFixture.jar is not set"),
     )
 
+    private val plainOnlyFixtureJar: Path = Path.of(
+        System.getProperty("kettle.plainOnlyFixture.jar")
+            ?: error("kettle.plainOnlyFixture.jar is not set"),
+    )
+
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
     // same "borrow a real class's own jar" trick other tests in this module already use.
     private val kotlinStdlibJar: Path = Path.of(
@@ -176,5 +181,34 @@ class DerivedJarAssemblerTest {
             result.frontEndDiagnostics.isEmpty(),
             "expected zero front-end diagnostics on the clean fixture (21-02 measured), got: ${result.frontEndDiagnostics}",
         )
+    }
+
+    @Test
+    fun `a genuinely all-plain jar derives with zero exception and zero runtime-backing skips`(
+        @TempDir tmp: Path,
+    ) {
+        val result = DerivedJarAssembler.assemble(
+            plainJar = plainOnlyFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
+        assertTrue(result.skipped.isEmpty(), "expected no skips on an all-plain jar, got: ${result.skipped}")
+    }
+
+    @Test
+    fun `the derived jar for a genuinely all-plain jar still carries at least one tasty entry`(
+        @TempDir tmp: Path,
+    ) {
+        val result = DerivedJarAssembler.assemble(
+            plainJar = plainOnlyFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
+        val outputNames = ZipFile(result.jar.toFile()).use { zip ->
+            zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toSet()
+        }
+        assertTrue(outputNames.any { it.endsWith(".tasty") }, "expected at least one .tasty entry in the derived jar")
     }
 }
