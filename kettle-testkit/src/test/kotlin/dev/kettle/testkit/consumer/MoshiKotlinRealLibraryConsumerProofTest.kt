@@ -4,6 +4,8 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.mapper.map
 import dev.kettle.metadata.MetadataModuleExtractor
+import dev.kettle.testkit.ConsumerJarOracle
+import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -23,10 +25,12 @@ import java.util.concurrent.TimeUnit
  * the JSON omits the field, plus the factory's own direct `create(Type, Set, Moshi)` dispatch for a Kotlin
  * class (adapter produced) versus a non-Kotlin class (null).
  *
- * Measured directly (not predicted): [DerivedJarAssembler.assemble] itself throws for this jar, before ever
- * returning a report, let alone a derived jar -- every planned smoke assertion below is therefore
- * unreachable, and each one pins the SAME measured whole-jar abort rather than its own call-site skip. The
- * owning evidence file names the exact mechanism.
+ * Both of this jar's two units are plain, zero-constructor-property, companion-less classes, so the
+ * emitter writes zero `RuntimeBackingSpec` sidecars for the whole jar -- a legitimate outcome for a jar
+ * with no case/enum/property-backed/companion construct at all. [DerivedJarAssembler.assemble] now gates
+ * its whole-jar guard on the mapper's own positive sidecar-expectation count rather than mere
+ * presence-on-disk, so this jar derives cleanly instead of aborting, and every probe below compiles and
+ * executes against the real derived jar.
  */
 class MoshiKotlinRealLibraryConsumerProofTest {
     private val files: List<Path> = (
@@ -94,53 +98,52 @@ class MoshiKotlinRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `the real jar's derivation is pinned to the exact measured whole-jar abort`(
+    fun `the real jar derives cleanly with zero exception, zero skips, and both units carry a tasty entry`(
         @TempDir tmp: Path,
     ) {
-        // Mechanism (measured directly, not fixed): every one of this jar's two units (both
-        // KotlinJsonAdapterFactory classes) is a plain, zero-constructor-property, companion-less class, so
-        // the emitter writes zero RuntimeBackingSpec sidecars for the whole jar -- a legitimate outcome for
-        // a jar with no case/enum/property-backed/companion construct at all. DerivedJarAssembler's own
-        // whole-jar guard cannot distinguish that legitimate zero from a mapper that silently produced
-        // nothing, and throws before ever returning a report or a derived jar. When this tripwire fails the
-        // gap is fixed: replace it with the normal derive(tmp) call-site gate (see the sibling real-library
-        // suites for the shape) and restore every pinned assertion below to its real value check.
-        val thrown = assertThrows(IllegalStateException::class.java) { derive(tmp) }
-        println("MOSHI-KOTLIN-DERIVATION-ABORT: ${thrown.message}")
+        // Mechanism (fixed, not merely pinned): both of this jar's two units (both KotlinJsonAdapterFactory
+        // classes) are plain, zero-constructor-property, companion-less classes, so the emitter legitimately
+        // writes zero RuntimeBackingSpec sidecars for the whole jar. DerivedJarAssembler's whole-jar guard is
+        // now gated on the mapper's own positive sidecar-expectation count (RuntimeBackingSpec.allFor summed
+        // over mapped.units) rather than mere presence-on-disk, so a legitimate zero no longer aborts the
+        // derivation.
+        val d = derive(tmp)
+        assertTrue(d.skipped.isEmpty(), "expected no runtime-backing skips, got: ${d.skipped}")
+        val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
         assertTrue(
-            thrown.message?.contains("RuntimeBackingPass would silently no-op") == true,
-            "expected the exact measured whole-jar guard failure; actual message: ${thrown.message}",
+            tastyKeys.any { it.contains("KotlinJsonAdapterFactory") },
+            "expected at least one KotlinJsonAdapterFactory .tasty entry, got: $tastyKeys",
         )
     }
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `AdapterProbe -- the reflective Kotlin adapter would construct a data class applying its constructor default`(
+    fun `AdapterProbe -- the reflective Kotlin adapter constructs a data class applying its constructor default`(
         @TempDir tmp: Path,
     ) {
-        // Isolated into its own test/call site per the gap-pinning policy: this probe would value-assert
-        // `adapter.fromJson("""{"label":"g"}""").getWeight`/`getLabel`/`adapter.toJson(new Gadget("g", 3))`/
-        // equality against `new Gadget("g", 7)` (measured once directly against the real jars via jshell:
-        // `7|g|{"label":"g","weight":3}|true`), but the same whole-jar abort below makes every one of those
-        // 4 assertions unreachable. When this tripwire fails the gap is fixed: restore the value assertion
-        // `"7|g|{\"label\":\"g\",\"weight\":3}|true"`.
+        val d = derive(tmp)
         //language=Scala
-        val adapterProbeSrc = """
-            $moshiSetupSrc
+        val adapterProbeSrc = moshiSetupSrc + "\n" + """
             object AdapterProbe:
               def run: String =
                 val g = MoshiSetup.adapter.fromJson(${'"'}${'"'}${'"'}{"label":"g"}${'"'}${'"'}${'"'})
                 g.getWeight.toString + "|" + g.getLabel + "|" +
                   MoshiSetup.adapter.toJson(new Gadget("g", 3)) + "|" + (g == new Gadget("g", 7))
         """.trimIndent()
-        assertTrue(adapterProbeSrc.contains("classOf[Gadget]"), "probe source must reference the real fixture target")
-
-        val thrown = assertThrows(IllegalStateException::class.java) { derive(tmp) }
-        println("MOSHI-KOTLIN-DERIVATION-ABORT (AdapterProbe call site): ${thrown.message}")
-        assertTrue(
-            thrown.message?.contains("RuntimeBackingPass would silently no-op") == true,
-            "expected the exact measured whole-jar guard failure; actual message: ${thrown.message}",
+        val outDir = tmp.resolve("out")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("AdapterProbe.scala" to adapterProbeSrc),
+            outDir,
+            listOf(d.jar, fixtureJar) + siblings,
         )
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.moshi.AdapterProbe",
+            "run",
+        )
+        assertEquals("7|g|{\"label\":\"g\",\"weight\":3}|true", value, "weight|label|toJson|equals(g, Gadget(g,7))")
     }
 
     @Test
