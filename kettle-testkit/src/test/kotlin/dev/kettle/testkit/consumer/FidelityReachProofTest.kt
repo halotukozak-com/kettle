@@ -251,9 +251,9 @@ class FidelityReachProofTest {
     ) {
         val d = derive(tmp)
         // "Zero production code" for interface delegation means: no mapper refusal, no runtime-backing skip.
-        // kotlinc's DELEGATED_MEMBER forwarder (`get`) is tagged `MemberKind.DELEGATION` in metadata and the
-        // front-end drops it with a LOCATED, benign diagnostic -- the forwarder is recovered through the
-        // `Repo` supertype (proven by the execution below), so this is not a gap.
+        // kotlinc's forwarder (`get`) is tagged `MemberKind.DELEGATION` in metadata, and it is extracted as
+        // an ordinary declared member, so the derived `CachingRepo` declares it directly as well as
+        // inheriting it from `Repo`.
         val delegSkips = d.skipped.filter { it.contains("CachingRepo") || it.contains("Repo") }
         val mapperRefusals = d.mapperUnsupported.filter {
             it.declarationName.contains("CachingRepo") ||
@@ -273,11 +273,11 @@ class FidelityReachProofTest {
         )
         val delegationMemberDiag = d.frontEndDiagnostics.filter { it.reason.contains("MemberKind.DELEGATION") }
         assertTrue(
-            delegationMemberDiag.all { it.location.fileName != "<unknown>" },
-            "the DELEGATION-member front-end diagnostic must be located: $delegationMemberDiag",
+            delegationMemberDiag.isEmpty(),
+            "kotlinc's interface-delegation forwarders must be extracted as declared members, not dropped: $delegationMemberDiag",
         )
         println(
-            "[FidelityReachProofTest] CachingRepo DELEGATION-member diagnostics (benign, located): $delegationMemberDiag",
+            "[FidelityReachProofTest] CachingRepo DELEGATION-member diagnostics: $delegationMemberDiag",
         )
 
         val src = """
