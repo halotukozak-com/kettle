@@ -35,10 +35,10 @@ turn out to be an upstream `scalac`/Dotty limitation rather than something Kettl
 
 ### Exposed-core DSL fixes
 
-- [ ] **EXPOSED-01**: A Scala subclass of exposed-core's derived `Table` (`object X extends Table("...")` or
+- [x] **EXPOSED-01**: A Scala subclass of exposed-core's derived `Table` (`object X extends Table("...")` or
   any class-based subclass) compiles, resolving the dangling reference to `Table`'s own refused nested
   `enum class UuidVersion` that currently blocks Scala 3's self-type completion for any `Table` subclass.
-- [ ] **EXPOSED-02**: Upcasting a real exposed-core `Op<Boolean>` result to `ComparisonOp` compiles,
+- [x] **EXPOSED-02**: Upcasting a real exposed-core `Op<Boolean>` result to `ComparisonOp` compiles,
   resolving the dangling reference to `Op`'s nested `OpBoolean` marker-interface type parameter in the
   derived `ComparisonOp.tasty`.
 
@@ -111,8 +111,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 |--------------|-------|--------|
 | SERFIX-01 | Phase 95 | Complete |
 | SERFIX-02 | Phase 96 | Complete |
-| EXPOSED-01 | Phase 97 | Pending |
-| EXPOSED-02 | Phase 97 | Pending |
+| EXPOSED-01 | Phase 97 | Complete |
+| EXPOSED-02 | Phase 97 | Complete |
 | REFLECT-01 | Phase 98 | Pending |
 | COLL-01 | Phase 99 | Pending |
 | DI-01 | Phase 100 | Pending |

@@ -1,10 +1,11 @@
 ---
 phase: 97
 slug: exposed-core-dangling-nested-type-reference-fixes
-status: blocked
+status: closed
 nyquist_compliant: true
 wave_0_complete: true
 created: 2026-10-22
+closed: 2026-10-22
 ---
 
 # Phase 97 — Validation Strategy
@@ -76,22 +77,28 @@ disclosed in `docs/FEATURE_PARITY.md`'s "Known gaps" section:
 - `REIFIED_TYPE_PARAMETER`/`BOUNDS-02` residuals already present in exposed-core's own `mapperUnsupported`
   list — pre-existing, already out of this milestone's scope per `REQUIREMENTS.md`.
 
-## Gate Verdict — BLOCKED, not closed
+## Gate Verdict — PASS, phase closed
 
-`97-GATE-EVIDENCE.md`'s fresh, cache-cleared full-suite gate reads `PHASE97-GATE: FAIL`: two confirmed
-regressions (`SealedHierarchyAcceptanceTest`, `Http4kConsumerProofTest`), neither reproducing on the
-pre-phase base, both traced to `KotlinToScala3Mapper.kt`'s widened `nestedDecls` visibility filter (97-03's
-Fix 2). Every row in the Per-Task Verification Map above — the phase's own literal EXPOSED-01/EXPOSED-02
-scope (SC1/SC2/SC3/SC5 against the real `exposed-core:1.6.0` jar) — is green; the regressions are outside
-this phase's own measured call shapes but inside the same production function this phase's fix touches, so
-the phase cannot close on a red blanket gate per `kettle-gsd-phase-workflow`'s own rule ("a red blanket gate
-does not block a tick when every success criterion passes and each gate failure reproduces on the pre-phase
-commit" — these two do NOT reproduce on the pre-phase commit, so that exception does not apply).
+`97-GATE-EVIDENCE.md`'s first fresh, cache-cleared full-suite gate (97-05) read `PHASE97-GATE: FAIL`: two
+confirmed regressions (`SealedHierarchyAcceptanceTest`, `Http4kConsumerProofTest`), neither reproducing on
+the pre-phase base, both traced to `KotlinToScala3Mapper.kt`'s widened `nestedDecls` visibility filter
+(97-03's Fix 2). 97-06 fixed Regression 1 (a genuine boolean-precedence bug in that filter) and investigated
+Regression 2, finding it was never caused by the filter at all: `Http4kConsumerProofTest`'s own premise that
+`org.http4k.lens.ParamMeta` is a sealed data-object hierarchy was always false (confirmed via `javap` against
+the real jar — `ParamMeta` is an ordinary `open class`), a pre-existing test-oracle defect unmasked, not
+introduced, by 97-03's own correct `declarationName`-qualification fix. 97-07 corrected the test (dropping
+`ParamMeta` from its assertion's named set) and re-ran the fresh, cache-cleared full-suite gate: `97-
+GATE-EVIDENCE.md` (rewritten by 97-07, superseding the FAIL record) now reads `PHASE97-GATE: PASS`. Every row
+in the Per-Task Verification Map above — the phase's own literal EXPOSED-01/EXPOSED-02 scope (SC1/SC2/SC3/
+SC4/SC5 against the real `exposed-core:1.6.0` jar) — is green; both `SealedHierarchyAcceptanceTest` and
+`Http4kConsumerProofTest` are now green too; the only 3 remaining gate failures
+(`KettleKmpGroundTruthDualTargetTest`/`MillPluginArrowValidationTest`/`SbtPluginArrowValidationTest`)
+reproduce byte-for-byte on the pre-phase base, confirmed via a fresh disposable detached worktree in 97-07 —
+the standing, pre-existing baseline cluster already disclosed by every gate since Phase 93.
 
-Per the closing plan's own explicit instruction for this case, EXPOSED-01/EXPOSED-02 stay `Pending` in
-`REQUIREMENTS.md` (unticked by this plan), and ROADMAP.md's Phase 97 checkboxes/Progress row and STATE.md's
-"complete" framing are likewise NOT written by this plan — a dedicated fix plan for the two regressions
-(and a re-run gate) must land first.
+Per the closing plan's own explicit instruction, EXPOSED-01/EXPOSED-02 are ticked `[x]` in
+`REQUIREMENTS.md`, and `ROADMAP.md`'s Phase 97 checkboxes/Progress row and `STATE.md`'s "complete" framing
+are written by 97-07.
 
 ---
 
@@ -103,8 +110,11 @@ Per the closing plan's own explicit instruction for this case, EXPOSED-01/EXPOSE
 - [x] No watch-mode flags
 - [x] Feedback latency < 900s
 - [x] `nyquist_compliant: true` set in frontmatter
+- [x] `PHASE97-GATE: PASS` confirmed in `97-GATE-EVIDENCE.md` (97-07's fresh, cache-cleared re-run)
+- [x] EXPOSED-01/EXPOSED-02 ticked in `REQUIREMENTS.md`, traceability rows `Complete`
 
-**Approval:** NOT approved — blocked 2026-10-22 on two confirmed regressions (see "Gate Verdict" above);
-`97-GATE-EVIDENCE.md` is the primary evidence. The phase's own literal success criteria are measured green;
-closure is blocked only by the out-of-scope regression this phase's fix caused elsewhere, which must be
-fixed and re-gated before approval.
+**Approval:** APPROVED 2026-10-22 — `97-GATE-EVIDENCE.md` (97-07's fresh, cache-cleared re-run) is the
+primary evidence: `PHASE97-GATE: PASS`. The phase's own literal success criteria are measured green, the two
+regressions 97-05's gate found are both resolved (one genuinely fixed by 97-06, the other reattributed to a
+pre-existing test-oracle defect and corrected by 97-07), and only the standing pre-existing baseline cluster
+remains red, confirmed non-reproducing-as-new via a disposable detached worktree.
