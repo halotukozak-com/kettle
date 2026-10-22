@@ -8,7 +8,6 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -148,52 +147,46 @@ class MoshiKotlinRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `FactoryProbe -- the factory itself would produce an adapter only for Kotlin classes`(
+    fun `FactoryProbe -- the factory itself produces an adapter only for Kotlin classes`(
         @TempDir tmp: Path,
     ) {
-        // Isolated into its own test/call site: this probe would value-assert
-        // `factory.create(classOf[Gadget], empty, moshi)` versus `factory.create(classOf[String], empty,
-        // moshi)` (measured once directly via jshell: the Kotlin-class call produces
-        // `KotlinJsonAdapter(kettle.reflectivetarget.Gadget).nullSafe()`, the non-Kotlin-class call produces
-        // `null`), but the same whole-jar abort below makes both assertions unreachable. When this tripwire
-        // fails the gap is fixed: restore the value assertion
-        // `"KotlinJsonAdapter(kettle.reflectivetarget.Gadget).nullSafe()|null"`.
+        val d = derive(tmp)
         //language=Scala
-        val factoryProbeSrc = """
-            $moshiSetupSrc
+        val factoryProbeSrc = moshiSetupSrc + "\n" + """
             object FactoryProbe:
               def run: String =
                 val empty = java.util.Collections.emptySet[java.lang.annotation.Annotation]()
                 String.valueOf(MoshiSetup.factory.create(classOf[Gadget], empty, MoshiSetup.moshi)) + "|" +
                   String.valueOf(MoshiSetup.factory.create(classOf[String], empty, MoshiSetup.moshi))
         """.trimIndent()
-        assertTrue(
-            factoryProbeSrc.contains("com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory") ||
-                moshiSetupSrc.contains("com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory"),
-            "probe source must reference the real, measured factory package",
+        val outDir = tmp.resolve("out")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("FactoryProbe.scala" to factoryProbeSrc),
+            outDir,
+            listOf(d.jar, fixtureJar) + siblings,
         )
-
-        val thrown = assertThrows(IllegalStateException::class.java) { derive(tmp) }
-        println("MOSHI-KOTLIN-DERIVATION-ABORT (FactoryProbe call site): ${thrown.message}")
-        assertTrue(
-            thrown.message?.contains("RuntimeBackingPass would silently no-op") == true,
-            "expected the exact measured whole-jar guard failure; actual message: ${thrown.message}",
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.moshi.FactoryProbe",
+            "run",
+        )
+        assertEquals(
+            "KotlinJsonAdapter(kettle.reflectivetarget.Gadget).nullSafe()|null",
+            value,
+            "factory.create for a Kotlin class vs. a non-Kotlin class",
         )
     }
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `MissingProbe -- a missing required property would be reported by the reflective adapter`(
+    fun `MissingProbe -- a missing required property is reported by the reflective adapter`(
         @TempDir tmp: Path,
     ) {
-        // Isolated into its own test/call site: this probe would value-assert the exact message a
-        // JsonDataException carries when `label` is omitted entirely (measured once directly via jshell:
-        // `Required value 'label' missing at $`), but the same whole-jar abort below makes that assertion
-        // unreachable. When this tripwire fails the gap is fixed: restore the value assertion
-        // `"Required value 'label' missing at $"`.
+        val d = derive(tmp)
         //language=Scala
-        val missingProbeSrc = """
-            $moshiSetupSrc
+        val missingProbeSrc = moshiSetupSrc + "\n" + """
             object MissingProbe:
               def run: String =
                 try
@@ -202,14 +195,20 @@ class MoshiKotlinRealLibraryConsumerProofTest {
                 catch
                   case e: com.squareup.moshi.JsonDataException => e.getMessage
         """.trimIndent()
-        assertTrue(missingProbeSrc.contains("JsonDataException"), "probe source must reference the real exception type")
-
-        val thrown = assertThrows(IllegalStateException::class.java) { derive(tmp) }
-        println("MOSHI-KOTLIN-DERIVATION-ABORT (MissingProbe call site): ${thrown.message}")
-        assertTrue(
-            thrown.message?.contains("RuntimeBackingPass would silently no-op") == true,
-            "expected the exact measured whole-jar guard failure; actual message: ${thrown.message}",
+        val outDir = tmp.resolve("out")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("MissingProbe.scala" to missingProbeSrc),
+            outDir,
+            listOf(d.jar, fixtureJar) + siblings,
         )
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.moshi.MissingProbe",
+            "run",
+        )
+        assertEquals("Required value 'label' missing at $", value, "JsonDataException message when 'label' is omitted")
     }
 
     @Test
