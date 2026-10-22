@@ -212,6 +212,7 @@ third-party library rather than a synthetic fixture alone.
 | `kotlinx-coroutines-core` (`Job`/`CoroutineScope`/`Deferred`/`Dispatchers`, `launch`/`async`, `Flow`/`FlowCollector`) | The real, unmodified jar derives and runs end-to-end — `kettle-runtime`'s `Future.fromSuspend`/`suspend[T,R]` bridge a Scala caller into real suspend call sites, including `FlowKt.onEach`'s raw CPS action parameter with no caller-side cast (`kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/SuspendFlowBridgeTest.scala`, `CoroutineTypesTest.scala`, `DispatchersTest.scala`) |
 | A top-level function sharing its name with a same-package class's companion (e.g. `kotlinx.serialization.json.Json.Default`) | A Kotlin top-level function named like a class that has a companion object used to be emitted as a package-level member beside that companion — a pairing Scala itself forbids (it is rejected outright from source, and the two merge into one overloaded term when read back from TASTY), so a bare reference or an `import` of the companion failed with an overload-resolution error. The function is now re-homed onto the companion as an `apply` overload that forwards to the real, unmodified static method, including its own default-argument overloads, so the original call shape (`Json(builderAction)`, `Json(from, builderAction)`) keeps working unchanged. General, not specific to one library: also fixes `JsonPrimitive.serializer()` in the same jar, `kotlin.random.Random.Default` in the derived stdlib, and `kotlinx.coroutines.Job.Key` (`kettle-mapper/src/test/kotlin/dev/kettle/mapper/CompanionFactoryRelocationTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/CompanionFactoryRelocationAcceptanceTest.kt`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxSerializationJsonRealLibraryConsumerProofTest.kt`) |
 | Interface-delegation forwarders on the derived-jar path (`class X(d: I) : I by d`, e.g. kotlinx-serialization-json's `JsonObject`/`JsonArray`) | kotlinc's own delegated-member forwarders (tagged `MemberKind.DELEGATION` in metadata) used to be dropped outright by the metadata front-end on the assumption that the metadata-level member list was already declared-only — a premise that turned out false: the forwarder is the member's only declaration there. The extractor now keeps a `DELEGATION` member as an ordinary declared member, marks a delegated property `isOverride` so it aliases its real JVM getter name (closing a Scala overload-ambiguity compile error on a delegated `var`), and flags a delegated member's own return/property type when its real compiled JVM descriptor is the box of its declared Kotlin primitive classifier, read directly off the descriptor rather than guessed from a resolved supertype (so it still works when the supertype itself has no classfile). As a result, `Map`/`List`/`CharSequence`/function-type delegations and delegated `var`s all link and run from Scala (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationMetadataPathAcceptanceTest.kt`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxSerializationJsonRealLibraryConsumerProofTest.kt`) |
+| A type reference to a structurally-refused nested `enum class`/`object`, and an internal-visibility nested `class`/`interface` implemented by a public sibling class (exposed-core's `Table`/`UuidVersion` and `Op`/`OpBoolean`/`ComparisonOp`) | A declaration referencing an already-refused nested enum/object is now refused too, instead of silently carrying a dangling TASTY reference to a type that was never emitted; and a nested interface/class declared Kotlin-`internal` is admitted into mapping the same way a public one is, since its real compiled bytecode is JVM-public regardless of Kotlin-level visibility. As a result, a Scala subclass of `Table` compiles and resolves its column/operator DSL, and upcasting a real `Op<Boolean>` to `ComparisonOp` compiles and reads `expr1`/`expr2`/`opSign` correctly (`kettle-mapper/src/test/kotlin/dev/kettle/mapper/NestedTypeReferenceRefusalAcceptanceTest.kt`, `kettle-mapper/src/test/kotlin/dev/kettle/mapper/InternalNestedInterfaceAcceptanceTest.kt`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExposedCoreRealLibraryConsumerProofTest.kt`) |
 
 ## Unsupported, deferred, and out-of-scope constructs
 
@@ -328,30 +329,22 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   declared ctor-param type. Never covered before — the earlier "nested chain ships" claim was measured only
   for direct-position function erasure. Fixed by the same root-type change as the nested+interface case
   (`ValueClassAcceptanceTest`'s plain-nested construction test).
-- **Any Scala subclass of exposed-core's derived `Table` fails to compile**
-  (`org.jetbrains.exposed:exposed-core:1.6.0`). Declaring `object X extends Table("...")` or any
-  class-based subclass of the real derived `org.jetbrains.exposed.v1.core.Table` — with or without member
-  access, even a bare empty body — is a derivation skip at the call site: `Table.kt` declares a nested
-  `enum class UuidVersion` in its own class body (already refused as a representability limit), and Scala
-  3's own self-type completion for `Table` — forced the moment anything subclasses it — still resolves a
-  signature that references the dropped type, leaving a dangling reference: `Cannot resolve reference to
-  type (... Table : Table.type).UuidVersion. The classfile defining the type might be missing from the
-  classpath...`. Blocks the library's own primary DSL-construction call shape (`object X : Table("...")`)
-  outright — every downstream column declaration, `eq`, and `+` call needs a `Table` subclass to reach it.
-  The one call shape needing no subclass (`QueryBuilder`'s receiver-lambda append) is unaffected. Measured,
-  not yet fixed.
-  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExposedCoreRealLibraryConsumerProofTest.kt`)
-- **Upcasting a real exposed-core `Op<Boolean>` result to `ComparisonOp` fails to compile**
-  (`org.jetbrains.exposed:exposed-core:1.6.0`). `Users.id eq 5` derives and runs fine as an `Op<Boolean>`,
-  but reaching `ComparisonOp`'s own `expr1`/`expr2`/`opSign` members needs an upcast
-  (`.asInstanceOf[ComparisonOp]`), and that upcast alone is a derivation skip at the call site, surfaced
-  only when a Scala consumer forces `ComparisonOp.tasty` to complete: `Bad symbolic reference. A signature
-  in .../ComparisonOp.tasty refers to OpBoolean/T in object org.jetbrains.exposed.v1.core.Op which is not
-  available.` `ComparisonOp implements ... Op$OpBoolean`, a nested marker interface inside `Op`; the
-  derived `ComparisonOp.tasty` carries a dangling reference to that interface's own type parameter,
-  independent of the `Table`-subclassing gap above (reproduces even without a `Table` subclass in the same
-  isolated compile). Measured, not yet fixed.
-  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExposedCoreRealLibraryConsumerProofTest.kt`)
+- **`ForUpdateOption`'s sealed hierarchy has unemittable nested children, exposed-core**
+  (`org.jetbrains.exposed:exposed-core:1.6.0`). A different "nested type inside a class body" shape than
+  the `UuidVersion`/`OpBoolean` fix above — sealed subclasses of this enum-like hierarchy are not emittable
+  by the current representability check, and no OTHER live member references them the way `Table.autoGenerate`
+  referenced `UuidVersion`. Measured, disclosed, not fixed.
+- **The delegated-property DSL is unreachable, exposed-core** (`org.jetbrains.exposed:exposed-core:1.6.0`).
+  `var name by Users.name` needs `exposed-dao`'s own live-transaction machinery, which Kettle's derivation
+  does not model. An explicit, locked-scope exclusion, not a surprise finding.
+- **Several other `NESTED_CLASS`-refused `OBJECT`/`ENUM_CLASS` declarations on `Table`/`Op`/vendor classes
+  have no other live carrier, exposed-core** (`org.jetbrains.exposed:exposed-core:1.6.0`). `TableEngine`,
+  `Dual`, `CharsetOption`, `TRUE`, `FALSE`, `MySQL`, `MariaDB`, `PostgreSQL`, `Oracle`, `H2MajorVersion`, and
+  `H2CompatibilityMode` are all still refused with a diagnostic, the same representability limit
+  `UuidVersion` hit. The refusal-propagation fix above is general, but none of these is referenced by any
+  OTHER public member's signature the way `UuidVersion` was referenced by `Table.autoGenerate`, so the fix
+  has no second live carrier to prove itself against within this library's measured smoke surface. Measured,
+  disclosed, not fixed.
 - **An enum with a same-named top-level factory still collides** (e.g. kotlinx-datetime's `DayOfWeek`/
   `Month`). The companion-relocation fix above does not reach an enum: an enum's own companion carries no
   forwarder backing of any kind, so relocating a same-named factory onto it would compile but crash at
