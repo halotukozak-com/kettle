@@ -30,12 +30,19 @@ import kotlin.metadata.visibility
  * supported; `isOuterGeneric` is a located skip (the frozen mapper refuses it, same as the IR path). */
 private const val OUTER_BASE_NAME = "outer"
 
-/** Kotlin's 8 JVM-primitive-backed builtins, in metadata's slash-joined `ClassName` form -- the same set
- *  `IrModuleExtractor`'s sibling detection and `Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES` key on. */
-private val PRIMITIVE_BACKED_CLASS_NAMES: Set<ClassName> = setOf(
-    "kotlin/Int", "kotlin/Long", "kotlin/Short", "kotlin/Byte",
-    "kotlin/Boolean", "kotlin/Char", "kotlin/Float", "kotlin/Double",
+/** Kotlin's 8 JVM-primitive-backed builtins, in metadata's slash-joined `ClassName` form, each mapped to the
+ *  descriptor of its own JVM box -- what kotlinc compiles a member returning it as when that member overrides
+ *  a generic `T` return. */
+internal val PRIMITIVE_BOX_DESCRIPTORS: Map<ClassName, String> = mapOf(
+    "kotlin/Int" to "Ljava/lang/Integer;", "kotlin/Long" to "Ljava/lang/Long;",
+    "kotlin/Short" to "Ljava/lang/Short;", "kotlin/Byte" to "Ljava/lang/Byte;",
+    "kotlin/Boolean" to "Ljava/lang/Boolean;", "kotlin/Char" to "Ljava/lang/Character;",
+    "kotlin/Float" to "Ljava/lang/Float;", "kotlin/Double" to "Ljava/lang/Double;",
 )
+
+/** The same set as [PRIMITIVE_BOX_DESCRIPTORS]'s keys -- the same 8 names `IrModuleExtractor`'s sibling
+ *  detection and `Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES` key on. */
+private val PRIMITIVE_BACKED_CLASS_NAMES: Set<ClassName> = PRIMITIVE_BOX_DESCRIPTORS.keys
 
 /**
  * `KmClass` -> `KClassDecl`, mirroring `IrModuleExtractor.extractClass` structurally, with the metadata
