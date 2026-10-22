@@ -25,9 +25,9 @@ import java.nio.file.Path
  * output directory, and diffs the two `kettle-model` trees -- a differential test from construct one.
  *
  * A divergence is treated as a front-end bug by default; a mapper/emitter-shaped divergence stops and gets
- * recorded separately. The metadata path's benign `MemberKind.DELEGATION` member drops (kotlinc's own
- * DELEGATED_MEMBER forwarders, recovered through the `Repo` supertype) are the one expected structural
- * difference in member lists -- see the per-construct test, which compares only the non-delegated surface.
+ * recorded separately. kotlinc's own interface-delegation forwarders (`MemberKind.DELEGATION` -- the
+ * `Repo`/`GRepo` supertype's `get`/`of`) are compared like any other member, with no whitelist -- see the
+ * dedicated `CachingRepo`/`IntRepo` test below.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FidelityReachDifferentialTest {
@@ -58,7 +58,7 @@ class FidelityReachDifferentialTest {
     }
 
     @Test
-    fun `per-construct attribution -- every non-delegation reach construct matches the IR oracle independently`() {
+    fun `per-construct attribution -- every reach construct matches the IR oracle independently`() {
         // Nullable-typed plain class.
         assertClassesEqual("NullableHolder")
         // Monomorphic typealias + alias-to-nested-type: the sealed Tree hierarchy and both aliases.
@@ -81,20 +81,23 @@ class FidelityReachDifferentialTest {
     }
 
     @Test
+    fun `interface delegation forwarders match the IR oracle -- CachingRepo and IntRepo`() {
+        assertClassesEqual("CachingRepo")
+        assertClassesEqual("IntRepo")
+    }
+
+    @Test
     fun `the metadata path reports only located, benign diagnostics on the clean reach fixture`() {
         assertTrue(
             metadata.diagnostics.all { it.location.fileName != "<unknown>" },
             "every metadata-path diagnostic must be located: ${metadata.diagnostics}",
         )
-        // Expected, benign, located diagnostics only:
-        //  - kotlinc's DELEGATED_MEMBER forwarders (`get`, `of`) -- MemberKind.DELEGATION, recovered through
-        //    the interface supertype;
-        //  - the `@JvmInline value class` DECLARATION skip (24-06: `UserId` / `Slug` in `InnerAndValue.kt`)
-        //    -- the front-end's out-of-scope guard, mirroring `IrModuleExtractor`'s own value-class
-        //    early-return (which emits nothing at all); the value-class TYPE positions still map + ship.
+        // Expected, benign, located diagnostics only: the `@JvmInline value class` DECLARATION skip
+        // (24-06: `UserId` / `Slug` in `InnerAndValue.kt`) -- the front-end's out-of-scope guard, mirroring
+        // `IrModuleExtractor`'s own value-class early-return (which emits nothing at all); the value-class
+        // TYPE positions still map + ship.
         val unexpected = metadata.diagnostics.filterNot {
-            it.reason.contains("MemberKind.DELEGATION") ||
-                (it.reason.contains("out of scope") && it.reason.contains("value class"))
+            it.reason.contains("out of scope") && it.reason.contains("value class")
         }
         assertTrue(unexpected.isEmpty(), "unexpected metadata-path diagnostics on the clean fixture: $unexpected")
     }
