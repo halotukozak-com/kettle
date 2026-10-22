@@ -215,6 +215,16 @@ class Http4kConsumerProofTest {
 
         // (a) the jar deriving is NOT the same as the hierarchy surviving (Pitfall 1) -- no NESTED_CLASS /
         // SEALED_HIERARCHY_NOT_EMITTABLE refusal may name http4k's own data-object sealed hierarchies.
+        //
+        // 2026-10-22 premise correction: `org.http4k.lens.ParamMeta` is an ordinary Kotlin `open class`, not
+        // `sealed class` -- confirmed via `javap` against the real jar (`public class`, public constructor,
+        // vs. `BodyMode`'s `public abstract class`). Its nested `object`s are correctly, intentionally
+        // refused by Kettle's long-standing "an object nested in a class body is not representable"
+        // structural limit (unrelated to this phase). This assertion's premise was wrong from whenever this
+        // line was first written; it only surfaced as a visible failure once Phase 97's own EXPOSED-01 fix
+        // (`83e2d647`) qualified the refusal's `declarationName`, giving the `startsWith` check below
+        // something real to match for the first time. Dropped from the named set below; `BodyMode`
+        // (genuinely sealed) and `ServerConfig` (zero offending entries either way) remain.
         val namedHierarchyRefusals = d.mapperUnsupported.filter { feature ->
             (
                 feature.construct == UnsupportedConstruct.NESTED_CLASS ||
@@ -222,13 +232,12 @@ class Http4kConsumerProofTest {
             ) &&
                 (
                     feature.declarationName.startsWith("org.http4k.core.BodyMode") ||
-                        feature.declarationName.startsWith("org.http4k.lens.ParamMeta") ||
                         feature.declarationName.startsWith("org.http4k.server.ServerConfig")
                 )
         }
         assertTrue(
             namedHierarchyRefusals.isEmpty(),
-            "the http4k data-object sealed hierarchies (BodyMode/ParamMeta/ServerConfig) must survive " +
+            "the http4k sealed data-object hierarchies (BodyMode/ServerConfig) must survive " +
                 "mapping intact -- no NESTED_CLASS/SEALED_HIERARCHY_NOT_EMITTABLE refusal may name them. " +
                 "Offending entries: ${namedHierarchyRefusals.map { it.render() }}",
         )
