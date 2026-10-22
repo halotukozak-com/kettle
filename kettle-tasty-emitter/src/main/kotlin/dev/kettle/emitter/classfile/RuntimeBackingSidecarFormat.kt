@@ -69,9 +69,8 @@ internal enum class SidecarSuffixTag(val token: String, val arity: Int) {
     ;
 
     companion object {
-        fun of(token: String, originalLine: String): SidecarSuffixTag =
-            entries.firstOrNull { it.token == token }
-                ?: throw IllegalArgumentException("malformed sidecar line '$originalLine'")
+        fun of(token: String, originalLine: String): SidecarSuffixTag = entries.firstOrNull { it.token == token }
+            ?: throw IllegalArgumentException("malformed sidecar line '$originalLine'")
     }
 }
 
@@ -80,7 +79,11 @@ internal enum class SidecarSuffixTag(val token: String, val arity: Int) {
  * [SidecarSuffixTag]. Each tag's own [SidecarSuffixTag.arity] tells the scan where the next tag
  * starts, so callers add or drop suffixes without touching any other suffix's parsing.
  */
-internal fun parseSidecarSuffixes(parts: List<String>, from: Int, originalLine: String): Map<SidecarSuffixTag, List<String>> {
+internal fun parseSidecarSuffixes(
+    parts: List<String>,
+    from: Int,
+    originalLine: String,
+): Map<SidecarSuffixTag, List<String>> {
     val result = mutableMapOf<SidecarSuffixTag, List<String>>()
     var i = from
     while (i < parts.size) {
