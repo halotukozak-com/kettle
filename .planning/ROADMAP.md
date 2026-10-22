@@ -588,7 +588,14 @@ whether they genuinely need two independent fixes.
   5. Both Scala 3 matrix legs pass a real, value-asserted JVM execution proof for both call shapes together
      in the same compile unit, confirming zero interaction regression between the two fixes
      (`kettle-testkit/.../ExposedCoreRealLibraryConsumerProofTest.kt`).
-**Plans**: TBD
+**Plans**: 5 plans (01 and 02 parallel in wave 1 → 03 → 04 → 05)
+
+Plans:
+- [ ] 97-01-PLAN.md — RED-first unit contract for Fix 1 (NestedTypeReferenceRefusalAcceptanceTest: same-class and cross-class refusal-propagation, ordinary-nested-class-reference control), hand-built KClassDecl/KModule fixtures
+- [ ] 97-02-PLAN.md — RED-first unit contract for Fix 2 (InternalNestedInterfaceAcceptanceTest: internal nested interface admission, internal nested OBJECT negative control, public nested interface true control)
+- [ ] 97-03-PLAN.md — The fix in kettle-mapper/KotlinToScala3Mapper.kt: (1) a refused-nested-type registry consulted by refuseAndAbortIfUnrepresentable, (2) a narrowed nestedDecls visibility filter admitting internal CLASS/INTERFACE
+- [ ] 97-04-PLAN.md — Flip ExposedCoreRealLibraryConsumerProofTest.kt's three pinned-gap tests to real value assertions against a fresh, cache-cleared real-jar derivation
+- [ ] 97-05-PLAN.md — Closing: fresh full-suite gate with base attribution (97-GATE-EVIDENCE.md), FEATURE_PARITY disclosure incl. the ForUpdateOption/delegated-property-DSL/other-NESTED_CLASS residuals, ROADMAP premise corrections (EXPOSED-02's wrong "type parameter" wording, single Scala leg), VALIDATION finalize, EXPOSED-01/EXPOSED-02 tick
 
 ### Phase 98: moshi-kotlin — Whole-Jar Derivation Robustness
 
@@ -716,7 +723,7 @@ default-argument-overload collision (`FIDELITY-01`).
 | 94. Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency | 3/3 | Complete | 2026-10-21 |
 | 95. kotlinx-serialization-json — Json.Default Name-Collision Fix | 4/4 | Complete | 2026-10-22 |
 | 96. kotlinx-serialization-json — Interface-Delegation Member Exposure | 4/4 | Complete | 2026-10-22 |
-| 97. exposed-core — Dangling Nested-Type Reference Fixes | 0/TBD | Not started | - |
+| 97. exposed-core — Dangling Nested-Type Reference Fixes | 0/5 | Not started | - |
 | 98. moshi-kotlin — Whole-Jar Derivation Robustness | 0/TBD | Not started | - |
 | 99. kotlinx-collections-immutable — Supertype-Classifier Member Visibility | 0/TBD | Not started | - |
 | 100. koin-core — Static-Only Object Runtime-Backing Forwarder | 0/TBD | Not started | - |
