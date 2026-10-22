@@ -116,10 +116,9 @@ class KotlinLoggingRealLibraryConsumerProofTest {
                 "an unsupported entry's own declaration is named '$term': $mapperUnsupportedText",
             )
             // frontEndDiagnostics entries are matched by their OWN `subject` field, excluding the
-            // out-of-scope SLF4J/Logback bridge classes (per the milestone's locked Scope Decision): a
-            // DELEGATION-member diagnostic on Slf4jMarker's own `getName` (forwarding to org.slf4j.Marker)
-            // shares the bare name "getName" with KLogger's own accessor without being the same
-            // declaration -- the location field disambiguates them.
+            // out-of-scope SLF4J/Logback bridge classes (per the milestone's locked Scope Decision): those
+            // bridge classes' own members can share a bare name with KLogger's accessors (e.g.
+            // `Slf4jMarker.getName`), so the location field tells them apart.
             assertTrue(
                 d.frontEndDiagnostics.none { diag ->
                     diag.subject == term &&
