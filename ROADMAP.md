@@ -455,9 +455,9 @@ so there is no value in splitting the close across two phases.
   `Table` subclass compiles and an `Op<Boolean>` upcast to `ComparisonOp` compiles, resolving two
   dangling-nested-type-reference failures confirmed by research to be two independent fixes, not one shared
   mechanism.
-- [ ] **Phase 98: moshi-kotlin — Whole-Jar Derivation Robustness** - A real published jar whose every class
-  is plain (zero runtime-backing sidecars is the genuinely correct outcome) derives successfully instead of
-  aborting whole-jar derivation.
+- [x] **Phase 98: moshi-kotlin — Whole-Jar Derivation Robustness** (completed 2026-10-23) - A real published
+  jar whose every class is plain (zero runtime-backing sidecars is the genuinely correct outcome) derives
+  successfully instead of aborting whole-jar derivation.
 - [ ] **Phase 99: kotlinx-collections-immutable — Supertype-Classifier Member Visibility** - A member
   inherited only through an unresolved `kotlin.collections.*` supertype classifier is visible from Scala,
   matching the real JVM bytecode.
@@ -633,10 +633,10 @@ produced nothing" instead of aborting on the former.
 **Plans**: 4 plans (sequential: 01 -> 02 -> 03 -> 04)
 
 Plans:
-- [ ] 98-01-PLAN.md — Wave 0: wire the plainOnlyFixture jar end-to-end, add Fixture A's RED proof (DerivedJarAssembler still aborts on a genuinely all-plain jar), and measure RuntimeBackingSpec.allFor over moshi-kotlin's real units at exactly 0 (closes Open Question 1)
-- [ ] 98-02-PLAN.md — The fix in kettle-consumer/DerivedJarAssembler.kt: gate the whole-jar guard on RuntimeBackingSpec.allFor's own positive signal, extracted into a directly unit-testable function; Fixture B's positive/negative regression controls
-- [ ] 98-03-PLAN.md — Flip MoshiKotlinRealLibraryConsumerProofTest.kt's 4 pinned-gap tests to real value assertions wired through ConsumerJarOracle/ScalaOracle (SC1, SC3)
-- [ ] 98-04-PLAN.md — Closing: fresh cache-cleared full-suite gate with attribution (98-GATE-EVIDENCE.md), FEATURE_PARITY disclosure, VALIDATION finalize, REFLECT-01 tick
+- [x] 98-01-PLAN.md — Wave 0: wire the plainOnlyFixture jar end-to-end, add Fixture A's RED proof (DerivedJarAssembler still aborts on a genuinely all-plain jar), and measure RuntimeBackingSpec.allFor over moshi-kotlin's real units at exactly 0 (closes Open Question 1)
+- [x] 98-02-PLAN.md — The fix in kettle-consumer/DerivedJarAssembler.kt: gate the whole-jar guard on RuntimeBackingSpec.allFor's own positive signal, extracted into a directly unit-testable function; Fixture B's positive/negative regression controls
+- [x] 98-03-PLAN.md — Flip MoshiKotlinRealLibraryConsumerProofTest.kt's 4 pinned-gap tests to real value assertions wired through ConsumerJarOracle/ScalaOracle (SC1, SC3)
+- [x] 98-04-PLAN.md — Closing: fresh cache-cleared full-suite gate with attribution (98-GATE-EVIDENCE.md), FEATURE_PARITY disclosure, VALIDATION finalize, REFLECT-01 tick
 
 ### Phase 99: kotlinx-collections-immutable — Supertype-Classifier Member Visibility
 
@@ -744,7 +744,7 @@ default-argument-overload collision (`FIDELITY-01`).
 | 95. kotlinx-serialization-json — Json.Default Name-Collision Fix | 4/4 | Complete | 2026-10-22 |
 | 96. kotlinx-serialization-json — Interface-Delegation Member Exposure | 4/4 | Complete | 2026-10-22 |
 | 97. exposed-core — Dangling Nested-Type Reference Fixes | 7/7 | Complete | 2026-10-22 |
-| 98. moshi-kotlin — Whole-Jar Derivation Robustness | 0/4 | Not started | - |
+| 98. moshi-kotlin — Whole-Jar Derivation Robustness | 4/4 | Complete | 2026-10-23 |
 | 99. kotlinx-collections-immutable — Supertype-Classifier Member Visibility | 0/TBD | Not started | - |
 | 100. koin-core — Static-Only Object Runtime-Backing Forwarder | 0/TBD | Not started | - |
 | 101. kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure | 0/TBD | Not started | - |
