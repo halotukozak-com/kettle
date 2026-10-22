@@ -1,23 +1,16 @@
 package dev.kettle.plugin
 
-import com.tschuchort.compiletesting.KotlinCompilation
-import com.tschuchort.compiletesting.SourceFile
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import dev.kettle.plugin.support.applyStdlibClasspathOverride
+import dev.kettle.plugin.support.compilePlainFixtureJar
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.io.BufferedOutputStream
-import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
-import kotlin.io.path.outputStream
 
 /**
  * Kotlin reflection-typed members (KFunctionN, KPropertyN, KMutablePropertyN, KClass, KCallable) of a
@@ -123,44 +116,6 @@ class KReflectTypeAcceptanceTest {
                 p0.getName + "|" + p0.get() + "|" + m0.get() + "|" + p1.get(box) + "|" + (p2 == null) + "|" +
                   (m2 == null) + "|" + k.getSimpleName + "|" + k.isInstance(box) + "|" + c.getName
             """
-    }
-
-    /** Compiles [source] with a plain kctfork `KotlinCompilation` -- no `KettlePluginRegistrar` attached --
-     *  and re-jars the output deterministically, mirroring
-     *  `JvmStaticObjectMemberAcceptanceTest.compilePlainFixtureJar`. This is the input the metadata/derived-jar
-     *  path derives from, exactly as a real published Kotlin jar would be. */
-    private fun compilePlainFixtureJar(tmp: Path, fileName: String, source: String): Path {
-        val compilation = KotlinCompilation().apply {
-            sources = listOf(SourceFile.kotlin(fileName, source.trimIndent()))
-            compilerPluginRegistrars = emptyList()
-            applyStdlibClasspathOverride()
-            messageOutputStream = ByteArrayOutputStream()
-            workingDir = Files.createDirectories(tmp.resolve("kctfork")).toFile()
-            jvmTarget = "21"
-        }
-        val result = compilation.compile()
-        check(result.exitCode == KotlinCompilation.ExitCode.OK) {
-            "kreflect fixture $fileName did not compile: ${result.messages}"
-        }
-        val classesDir = result.outputDirectory.toPath()
-        val out = tmp.resolve("plain-fixture.jar")
-        val names = Files.walk(classesDir).use { s ->
-            s
-                .filter { Files.isRegularFile(it) }
-                .map { classesDir.relativize(it).toString().replace('\\', '/') }
-                .sorted()
-                .toList()
-        }
-        ZipOutputStream(BufferedOutputStream(out.outputStream())).use { zos ->
-            for (name in names) {
-                val entry = ZipEntry(name)
-                entry.time = 0L
-                zos.putNextEntry(entry)
-                zos.write(Files.readAllBytes(classesDir.resolve(name)))
-                zos.closeEntry()
-            }
-        }
-        return out
     }
 
     /** IR-plugin path: compiles [fixture] with Kettle's registrar attached, asserts zero Kettle warnings and
