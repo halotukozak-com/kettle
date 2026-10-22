@@ -44,10 +44,12 @@ turn out to be an upstream `scalac`/Dotty limitation rather than something Kettl
 
 ### Reflective-construction robustness
 
-- [ ] **REFLECT-01**: A real published jar whose every class is plain (no constructor property, companion,
+- [x] **REFLECT-01**: A real published jar whose every class is plain (no constructor property, companion,
   enum, or default/operator member — e.g. `moshi-kotlin`) derives successfully instead of aborting
   whole-jar derivation; the guard distinguishes "zero runtime-backing sidecars is the genuinely correct
-  outcome" from "the mapper silently produced nothing."
+  outcome" from "the mapper silently produced nothing." Delivered by gating the whole-jar guard on
+  `RuntimeBackingSpec.allFor`'s own positive signal summed over every mapped unit, instead of mere
+  presence-on-disk.
 
 ### Collections & DI fixes
 
@@ -113,7 +115,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SERFIX-02 | Phase 96 | Complete |
 | EXPOSED-01 | Phase 97 | Complete |
 | EXPOSED-02 | Phase 97 | Complete |
-| REFLECT-01 | Phase 98 | Pending |
+| REFLECT-01 | Phase 98 | Complete |
 | COLL-01 | Phase 99 | Pending |
 | DI-01 | Phase 100 | Pending |
 | LOGCRASH-01 | Phase 101 | Pending |

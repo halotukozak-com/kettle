@@ -14,7 +14,35 @@ milestone_name: v2.7 Community Gap Closure -- started 2026-10-20 immediately aft
   items (jackson-module-kotlin's reified family, koin-core's 7 reified refusals) and the confirmed-not-a-
   Kettle-gap kotlin.time.Instant mangled-method item -- mirrors v2.4's Arrow sweep -> v2.5 fix-milestone
   pattern.
-status: "PHASE 97 COMPLETE 2026-10-22 -- exposed-core: Dangling Nested-Type Reference Fixes. 7/7 plans closed
+status: "PHASE 98 COMPLETE 2026-10-23 -- moshi-kotlin: Whole-Jar Derivation Robustness. 4/4 plans closed
+  (98-01 wired the plainOnlyFixture jar end-to-end, added Fixture A's RED proof that
+  `DerivedJarAssembler.assemble` still aborts on a genuinely all-plain jar, and measured
+  `RuntimeBackingSpec.allFor` summed over moshi-kotlin's own two real units at exactly 0; 98-02 the fix --
+  gated the whole-jar runtime-backing guard on that positive signal, extracted into
+  `internal fun checkRuntimeBackingSidecarExpectation`, plus Fixture B's positive/negative regression
+  controls in `WholeJarSidecarGuardTest.kt`; 98-03 flipped `MoshiKotlinRealLibraryConsumerProofTest`'s 4
+  pinned-gap tests from `assertThrows` tripwires to real value assertions wired through
+  `ConsumerJarOracle`/`ScalaOracle`; 98-04 this closing plan). REFLECT-01: the whole-jar guard that used to
+  require at least one `.kettle-backing` sidecar to exist anywhere on disk before proceeding now computes
+  `expectedSidecarCount = mapped.units.sumOf { RuntimeBackingSpec.allFor(it.unit).size }` -- the same
+  function the emitter itself consults -- and only enforces the original check when that count is positive,
+  so a jar whose every class is plain (zero constructor property/companion/enum/default-operator member)
+  derives cleanly instead of throwing `IllegalStateException: emitter wrote no runtime-backing sidecar ...
+  RuntimeBackingPass would silently no-op`. Both of moshi-kotlin's real classes (`KotlinJsonAdapterFactory`,
+  `com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory`) derive a loadable `.tasty` and are
+  reachable/usable from a real Scala 3 consumer (`AdapterProbe`/`FactoryProbe`/`MissingProbe`), compiling
+  under `-Werror` and executing on a real JVM, single Scala leg (`kettleScalaLtsVersion` ==
+  `kettleScalaLatestVersion` == `3.9.0`). Gate verdict (`98-GATE-EVIDENCE.md`): PHASE98-GATE: PASS -- a
+  fresh, cache-cleared run of all 7 touched modules (kettle-model/kettle-metadata-frontend/kettle-mapper/
+  kettle-tasty-emitter/kettle-consumer/kettle-compiler-plugin/kettle-testkit) is 2482 tests, 0 failures, 0
+  errors, only the single standing pre-existing `ContextReuseCanaryTest` skip; the 3 standing baseline
+  failures named in Phase 97's own gate evidence (`KettleKmpGroundTruthDualTargetTest`/
+  `MillPluginArrowValidationTest`/`SbtPluginArrowValidationTest`) live outside this phase's own 7-module
+  scope and are non-gating. `docs/FEATURE_PARITY.md`'s moshi-kotlin Known-gap bullet replaced with a fix row
+  in the Engine fidelity and interop fixes table. REQUIREMENTS.md/ROADMAP.md hand-ticked. NEXT STEP:
+  /gsd:plan-phase 99.
+
+  Previously: \"PHASE 97 COMPLETE 2026-10-22 -- exposed-core: Dangling Nested-Type Reference Fixes. 7/7 plans closed
   (97-01/02 RED-first contracts, 97-03 the fix, 97-04 flip the real-library proof to value assertions, 97-05
   a first closing attempt -- PHASE97-GATE: FAIL with two regressions, 97-06 fixed one regression and
   reattributed the other to a pre-existing test-oracle defect, 97-07 corrected that defect and re-closed with
