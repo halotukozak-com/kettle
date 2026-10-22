@@ -1,6 +1,7 @@
 package dev.kettle.consumer
 
 import dev.kettle.emitter.Scala3TastyEmitter
+import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.mapper.KotlinToScala3Mapper
 import dev.kettle.mapper.map
@@ -138,11 +139,12 @@ object DerivedJarAssembler {
             }
         }
 
-        // Guard: the emitter must have written at least one runtime-backing sidecar, or
-        // RuntimeBackingPass would silently no-op.
-        check(
-            Files.walk(work).use { s -> s.anyMatch { it.toString().endsWith(".kettle-backing") } },
-        ) { "emitter wrote no runtime-backing sidecar into $work -- RuntimeBackingPass would silently no-op" }
+        // Positive signal: how many RuntimeBackingSpec sidecars the mapper's own output says this module NEEDS --
+        // the same function Scala3TastyEmitter.writeTo itself calls to decide what to write
+        // (Scala3TastyEmitter.kt:111). Zero is a legitimate outcome for a jar whose every class is plain (no
+        // constructor property, companion, enum, or default/operator member).
+        val expectedSidecarCount = mapped.units.sumOf { RuntimeBackingSpec.allFor(it.unit).size }
+        checkRuntimeBackingSidecarExpectation(work, expectedSidecarCount)
 
         // Runs RuntimeBackingPass.run(work) first, then attributes every .tasty's sibling .class with the
         // TASTY/Scala attributes.
@@ -185,4 +187,20 @@ object DerivedJarAssembler {
             }
         }
     }
+}
+
+/**
+ * The guard: when at least one [RuntimeBackingSpec] sidecar was expected, the emitter must have actually
+ * written one into [work], or RuntimeBackingPass would silently no-op over a mapper/emission regression
+ * that dropped backing it should have produced. Skipped when [expectedSidecarCount] is zero -- a jar whose
+ * every class is plain legitimately needs no sidecar at all, and that is not a sign anything went wrong.
+ * Extracted as its own function (no behavior change from the pre-existing inline check) so the guard's own
+ * decision boundary -- both the "nothing expected, nothing required" case and the "something expected but
+ * absent" case -- is directly unit-testable without a full real-jar derivation.
+ */
+internal fun checkRuntimeBackingSidecarExpectation(work: Path, expectedSidecarCount: Int) {
+    if (expectedSidecarCount <= 0) return
+    check(
+        Files.walk(work).use { s -> s.anyMatch { it.toString().endsWith(".kettle-backing") } },
+    ) { "emitter wrote no runtime-backing sidecar into $work -- RuntimeBackingPass would silently no-op" }
 }
