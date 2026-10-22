@@ -9,16 +9,27 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
+import kotlin.metadata.KmFunction
 import kotlin.metadata.KmProperty
 import kotlin.metadata.KmType
 import kotlin.metadata.KmTypeProjection
 import kotlin.metadata.KmValueParameter
 import kotlin.metadata.KmVariance
+import kotlin.metadata.MemberKind
+import kotlin.metadata.Modality
+import kotlin.metadata.isVar
+import kotlin.metadata.jvm.JvmMethodSignature
+import kotlin.metadata.jvm.getterSignature
+import kotlin.metadata.jvm.setterSignature
+import kotlin.metadata.jvm.signature
+import kotlin.metadata.kind
+import kotlin.metadata.modality
 
 /**
  * Proves `MetadataMemberExtractor` against the real core fixture jar — functions and properties map onto
  * `kettle-model` with IR-parity eligibility, correct `jvmOwnerInternalName`, and a legal, degraded (line-0)
- * `KSourceLocation`.
+ * `KSourceLocation`. kotlinc's interface-delegation forwarders are real members in
+ * `KmClass.functions`/`.properties`, tagged `MemberKind.DELEGATION`.
  */
 class MetadataMemberExtractionTest {
     private val index = ClasspathIndex.of(listOf(coreFixtureJar, kotlinStdlibJar))
@@ -27,6 +38,15 @@ class MetadataMemberExtractionTest {
     private val extractor = MetadataMemberExtractor(types, diagnostics)
 
     private fun intType(): KmType = KmType().apply { classifier = KmClassifier.Class("kotlin/Int") }
+
+    /** A fresh `ClasspathIndex`/`MetadataDiagnostics`/`MetadataTypeMapper`/`MetadataMemberExtractor` set,
+     *  over the real `kettle.reach` package's DELEGATION fixtures, so one test's diagnostics never leak
+     *  into another's assertion. */
+    private class ReachHarness {
+        val index: ClasspathIndex = ClasspathIndex.of(listOf(reachFixtureJar, kotlinStdlibJar))
+        val diagnostics: MetadataDiagnostics = MetadataDiagnostics()
+        val extractor: MetadataMemberExtractor = MetadataMemberExtractor(MetadataTypeMapper(index, diagnostics), diagnostics)
+    }
 
     @Test
     fun `Point sum extracts with an empty parameter list, kotlin Int return, PUBLIC, not abstract`() {
@@ -168,5 +188,163 @@ class MetadataMemberExtractionTest {
         }
 
         assertNull(mapped.varargElementType)
+    }
+
+    @Test
+    fun `a real DELEGATION forwarder function is kept as a declared member, with no box flag on an unboxed descriptor`() {
+        val h = ReachHarness()
+        val cachingRepo = h.index.kmClassOf("kettle/reach/CachingRepo")!!
+        val get = cachingRepo.functions.single { it.name == "get" }
+        assertEquals(
+            MemberKind.DELEGATION,
+            get.kind,
+            "fixture premise: kettle/reach/CachingRepo.get must be a real kotlinc DELEGATION forwarder",
+        )
+
+        val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            h.extractor.extractFunction(get, "kettle/reach/CachingRepo")
+        }
+
+        assertEquals("get", decl?.name)
+        assertTrue(
+            h.diagnostics.all.isEmpty(),
+            "expected no diagnostic for a kept DELEGATION function; got: ${h.diagnostics.all}",
+        )
+        assertFalse(
+            decl!!.returnType.overridesPrimitiveGenericSupertypeMember,
+            "CachingRepo.get's real descriptor (Ljava/lang/String;)I returns unboxed I -- expected no box flag",
+        )
+    }
+
+    @Test
+    fun `a real DELEGATION function with a boxed descriptor return is flagged on its own box`() {
+        val h = ReachHarness()
+        val intRepo = h.index.kmClassOf("kettle/reach/IntRepo")!!
+        val of = intRepo.functions.single { it.name == "of" }
+        assertEquals(MemberKind.DELEGATION, of.kind)
+        assertEquals(
+            "()Ljava/lang/Integer;",
+            of.signature?.descriptor,
+            "fixture premise: kettle/reach/IntRepo.of must compile with a boxed Integer return",
+        )
+
+        val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            h.extractor.extractFunction(of, "kettle/reach/IntRepo")
+        }
+
+        assertTrue(
+            decl?.returnType?.overridesPrimitiveGenericSupertypeMember == true,
+            "IntRepo.of's real descriptor ()Ljava/lang/Integer; is this member's own boxed Int -- expected the flag",
+        )
+    }
+
+    @Test
+    fun `a hand-built DELEGATION var property is kept with isOverride set, and an unboxed getter is not flagged`() {
+        val h = ReachHarness()
+        val uses = KmProperty("uses").apply {
+            kind = MemberKind.DELEGATION
+            isVar = true
+            modality = Modality.OPEN
+            returnType = intType()
+            getterSignature = JvmMethodSignature("getUses", "()I")
+            setterSignature = JvmMethodSignature("setUses", "(I)V")
+        }
+
+        val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            h.extractor.extractProperty(uses, "kettle/deleg/LoudGreeter")
+        }
+
+        assertEquals("uses", decl?.name)
+        assertTrue(
+            decl?.isOverride == true,
+            "a DELEGATION property forwarder overrides the interface member it forwards -- expected isOverride",
+        )
+        assertTrue(decl?.isMutable == true)
+        assertEquals("getUses", decl?.jvmGetterName)
+        assertFalse(
+            decl!!.type.overridesPrimitiveGenericSupertypeMember,
+            "getUses()I returns unboxed I -- expected no box flag",
+        )
+    }
+
+    @Test
+    fun `a hand-built DELEGATION property with a boxed getter descriptor is flagged on its own box`() {
+        val h = ReachHarness()
+        val v = KmProperty("v").apply {
+            kind = MemberKind.DELEGATION
+            modality = Modality.OPEN
+            returnType = intType()
+            getterSignature = JvmMethodSignature("getV", "()Ljava/lang/Integer;")
+        }
+
+        val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            h.extractor.extractProperty(v, "kettle/deleg/IntBox")
+        }
+
+        assertEquals("v", decl?.name)
+        assertTrue(decl?.isOverride == true)
+        assertTrue(
+            decl?.type?.overridesPrimitiveGenericSupertypeMember == true,
+            "getV()Ljava/lang/Integer; boxes this property's own declared Int return -- expected the flag",
+        )
+    }
+
+    @Test
+    fun `a DELEGATION function whose descriptor boxes a DIFFERENT primitive is not flagged -- own-box precision`() {
+        val h = ReachHarness()
+        val f = KmFunction("f").apply {
+            kind = MemberKind.DELEGATION
+            returnType = intType()
+            signature = JvmMethodSignature("f", "()Ljava/lang/Long;")
+        }
+
+        val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            h.extractor.extractFunction(f, "kettle/deleg/Whatever")
+        }
+
+        assertEquals("f", decl?.name)
+        assertFalse(
+            decl!!.returnType.overridesPrimitiveGenericSupertypeMember,
+            "the declared return is kotlin/Int but the real descriptor boxes Long, not Int -- a box of a " +
+                "different primitive is not this member's own box, expected no flag",
+        )
+    }
+
+    @Test
+    fun `a DECLARATION property with a boxed getter descriptor is NOT flagged -- the box rule is DELEGATION-scoped`() {
+        val h = ReachHarness()
+        val w = KmProperty("w").apply {
+            kind = MemberKind.DECLARATION
+            modality = Modality.OPEN
+            returnType = intType()
+            getterSignature = JvmMethodSignature("getW", "()Ljava/lang/Integer;")
+        }
+
+        val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            h.extractor.extractProperty(w, "kettle/deleg/Whatever")
+        }
+
+        assertFalse(
+            decl!!.type.overridesPrimitiveGenericSupertypeMember,
+            "a non-DELEGATION (DECLARATION) member must not pick up the DELEGATION-scoped box rule",
+        )
+        assertFalse(decl.isOverride)
+    }
+
+    @Test
+    fun `a FAKE_OVERRIDE function is still skipped with a recorded diagnostic`() {
+        val h = ReachHarness()
+        val g = KmFunction("g").apply {
+            kind = MemberKind.FAKE_OVERRIDE
+            returnType = intType()
+        }
+
+        val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            h.extractor.extractFunction(g, "kettle/deleg/Whatever")
+        }
+
+        assertNull(decl)
+        assertEquals(1, h.diagnostics.all.size)
+        assertTrue(h.diagnostics.all.single().reason.contains("FAKE_OVERRIDE"))
     }
 }
