@@ -136,6 +136,13 @@ class KotlinToScala3Mapper {
 
     private val unsupported = mutableListOf<UnsupportedFeature>()
 
+    /** Dot-qualified names (e.g. `"pkg.Outer.E"`) of nested `object`/`enum class` declarations already
+     * refused as structurally unrepresentable, populated as a side effect of that refusal loop below.
+     * Consulted by [refuseAndAbortIfUnrepresentable] so any OTHER declaration referencing an already-refused
+     * nested type is refused too, instead of silently carrying a dangling reference to a type that was never
+     * written anywhere. */
+    private val refusedNestedTypeNames = mutableSetOf<String>()
+
     /** Every top-level class in the module being mapped, keyed by [KClassDecl.fullName] — built once per
      * [mapModule] call so [sealedChildMappingFailureReason] can look up a sealed subclass's own declaration,
      * which may live in a different file than its sealed parent. */
@@ -573,12 +580,19 @@ class KotlinToScala3Mapper {
                     .filter { it.kind == KDeclKind.OBJECT || it.kind == KDeclKind.ENUM_CLASS }
                     .filterNot { it in nestedSealedChildObjects }
                     .forEach { bad ->
+                        // `bad.fullName` is bare (a nested KClassDecl's own packageName/simpleName never
+                        // carry the outer class's segment) -- the outer-qualified form is built here once
+                        // and used both for the refusal's own declarationName and as the registry key
+                        // below, so a referencing KTypeRef's dottedName (which IS already outer-qualified)
+                        // can match it directly.
+                        val qualifiedName = "${this.fullName}.${bad.simpleName}"
+                        refusedNestedTypeNames += qualifiedName
                         context(bad.location) {
                             val kindLabel = if (bad.kind == KDeclKind.OBJECT) "object" else "enum class"
                             refuse(
                                 UnsupportedConstruct.NESTED_CLASS,
                                 kindLabel,
-                                bad.fullName,
+                                qualifiedName,
                                 "a Kotlin $kindLabel nested in a class body is not representable; only a nested " +
                                     "(non-inner) class/interface is, via the outer's companion object",
                             )
@@ -2225,6 +2239,14 @@ class KotlinToScala3Mapper {
         if (reason != null) {
             val construct = Scala3TypeMapping.unrepresentableConstruct(this) ?: fallbackConstruct
             refuseAndAbort(construct!!, kind, fullName, reason)
+        } else if (dottedName in refusedNestedTypeNames) {
+            refuseAndAbort(
+                UnsupportedConstruct.NESTED_TYPE_REFERENCE,
+                kind,
+                fullName,
+                "references $dottedName, a nested enum class/object Kettle already refused as not " +
+                    "representable; the reference cannot be emitted either",
+            )
         }
     }
 }
