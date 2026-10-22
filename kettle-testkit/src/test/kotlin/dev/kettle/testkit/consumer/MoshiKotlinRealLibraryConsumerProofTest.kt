@@ -1,7 +1,11 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.mapper.map
+import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.testkit.ScalaOracle
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -202,6 +206,20 @@ class MoshiKotlinRealLibraryConsumerProofTest {
         assertTrue(
             thrown.message?.contains("RuntimeBackingPass would silently no-op") == true,
             "expected the exact measured whole-jar guard failure; actual message: ${thrown.message}",
+        )
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `moshi-kotlin's own two real units need zero RuntimeBackingSpec sidecars -- the guard's positive signal, measured directly`() {
+        val extracted = MetadataModuleExtractor.extractFrom(libJar, siblings)
+        val mapped = extracted.module.map()
+        val expectedSidecarCount = mapped.units.sumOf { RuntimeBackingSpec.allFor(it.unit).size }
+        println("MOSHI-KOTLIN-EXPECTED-SIDECAR-COUNT: $expectedSidecarCount")
+        assertEquals(
+            0,
+            expectedSidecarCount,
+            "expected zero RuntimeBackingSpec sidecars for moshi-kotlin's own two plain classes",
         )
     }
 }
