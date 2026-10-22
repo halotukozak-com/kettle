@@ -88,6 +88,18 @@ dependencies {
     )
 }
 
+// A FIFTH resolvable/non-consumable/non-transitive configuration, mirroring the four above,
+// pointing at kettle-testkit's plainOnlyFixtureElements (the genuinely all-plain fixture). Added
+// ALONGSIDE the existing configurations, never replacing them.
+val plainOnlyFixture = detachedJarProbe("plainOnlyFixture")
+
+dependencies {
+    add(
+        "plainOnlyFixture",
+        project(mapOf("path" to ":kettle-testkit", "configuration" to "plainOnlyFixtureElements")),
+    )
+}
+
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "4g" // kctfork runs a full kotlinc in-process
@@ -95,6 +107,7 @@ tasks.test {
     inputs.files(extContextFixture).withPropertyName("extContextFixtureJar")
     inputs.files(signedFixture).withPropertyName("signedFixtureSignedJar")
     inputs.files(mrjarFixture).withPropertyName("mrjarFixtureMultiReleaseJar")
+    inputs.files(plainOnlyFixture).withPropertyName("plainOnlyFixtureJar")
     // Captured at configuration time as FileCollections: a CommandLineArgumentProvider is part of the task
     // state the configuration cache serializes, and reading script-level vals from inside it drags the
     // build-script object along (and a raw Configuration is itself unserializable). Every `.asPath` below
@@ -103,6 +116,7 @@ tasks.test {
     val extContextFixtureFiles = files(extContextFixture)
     val signedFixtureFiles = files(signedFixture)
     val mrjarFixtureFiles = files(mrjarFixture)
+    val plainOnlyFixtureFiles = files(plainOnlyFixture)
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -110,6 +124,7 @@ tasks.test {
                 "-Dkettle.extContextFixture.jar=${extContextFixtureFiles.asPath}",
                 "-Dkettle.signedFixture.signedJar.jar=${signedFixtureFiles.asPath}",
                 "-Dkettle.mrjarFixture.jar=${mrjarFixtureFiles.asPath}",
+                "-Dkettle.plainOnlyFixture.jar=${plainOnlyFixtureFiles.asPath}",
             )
         },
     )
