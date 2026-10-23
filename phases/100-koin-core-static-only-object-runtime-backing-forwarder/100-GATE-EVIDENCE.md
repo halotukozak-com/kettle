@@ -1,267 +1,279 @@
-# Phase 100 gate evidence
+# Phase 100 gate evidence (retry, 100-07)
+
+This OVERWRITES the earlier `100-GATE-EVIDENCE.md` written by 100-05 (which correctly recorded
+`PHASE100-GATE: FAIL` on a genuine 21-test cross-library regression it found and stopped on). That
+regression, plus a second one found during 100-06's own fix work, are both fixed and committed
+(`0390ef54`). This is this plan's own, independent, fresh re-run -- it does not trust 100-06's own
+closing-adjacent measurement either.
 
 ## Cache clearing
 
-`rm -rf ~/.kettle/consumer-cache` run before any module invocation. `ls ~/.kettle/consumer-cache` returned
-"No such file or directory" both before and after the `rm -rf` -- a genuinely fresh, cache-free run for
-every module below. Cleared a second time before the pre-phase-base reproduction run (see "Failure
-attribution" below), with the same confirmed-absent result.
+`rm -rf ~/.kettle/consumer-cache` run twice in this session (once before the first pass at the full
+7-module gate, once again before the second pass described below). `ls ~/.kettle/consumer-cache` returned
+"No such file or directory" both times, before and after each `rm -rf` -- a genuinely fresh, cache-free run
+for every module cited below.
 
 ## Scala matrix leg
 
 `grep -E "kettleScala(Lts|Latest)Version" gradle.properties` -> `kettleScalaLtsVersion=3.9.0`,
 `kettleScalaLatestVersion=3.9.0` -- identical, single leg only. No `-PscalaTestVersion` override was run.
 
-## Gate commands, base hash, HEAD hash
+## An unplanned complication: a second phase landed commits in this same tree mid-gate
 
-Per `100-VALIDATION.md`'s own "Full suite command", one module per `--rerun` invocation, run sequentially
-(never concurrently in this tree):
+This gate did not run as one single uninterrupted pass. While the first pass's long-running
+`kettle-compiler-plugin`/`kettle-testkit` module runs were still executing, a SEPARATE, independent phase
+(Phase 101, `kotlin-logging` scalac-crash fix -- unrelated to this phase's own `DI-01`/koin-core scope) landed
+five of its own commits in this SAME working tree: `f951fa45`, `0d5524e4`, `c2629691` (101-01), then
+`8141b0bd`, `a134b74b` (101-02). This was independently confirmed, not merely asserted: `git log --oneline
+bfa3b1e9..HEAD` lists exactly those five commits and nothing else; `git diff --stat 9ad1685d..HEAD --
+'*/src/main/*'` shows exactly four files (`KotlinToScala3Mapper.kt`, `MetadataClassExtractor.kt` -- this
+phase's own, confirmed identical to `git diff --stat 9ad1685d..0390ef54 -- '*/src/main/*'` -- plus
+`RuntimeBackingSpec.kt`, `Scala3TreePickler.kt`, both exclusively touched by the 101-02 commit, zero overlap
+with this phase's own two files).
 
-```
-rm -rf ~/.kettle/consumer-cache
-./gradlew :kettle-model:test --rerun --continue --console=plain
-./gradlew :kettle-metadata-frontend:test --rerun --continue --console=plain
-./gradlew :kettle-mapper:test --rerun --continue --console=plain
-./gradlew :kettle-tasty-emitter:test --rerun --continue --console=plain
-./gradlew :kettle-consumer:test --rerun --continue --console=plain
-./gradlew :kettle-compiler-plugin:test --rerun --continue --console=plain
-./gradlew :kettle-testkit:test --rerun --continue --console=plain
-```
+Two measured consequences, both fully explained, neither a Phase 100 regression:
 
-- **Pre-phase base:** `9ad1685d` (`docs(100): create phase plan`, the commit immediately before `64bdc78a`,
-  100-01's first commit -- confirmed via `git rev-parse --short 64bdc78a^`).
-- **HEAD at gate time:** `d8c63bc1` (100-04's own closing commit; this plan's own Task 1 had not yet
-  committed anything at the time this run was taken).
+1. **A genuine Gradle build race** in the FIRST `kettle-compiler-plugin:test` pass: 7 of 661 tests failed with
+   `java.lang.NoClassDefFoundError: dev/kettle/emitter/classfile/ValueClassErasureBridgeRuntimeBacking$methodAccessFlags$1`
+   (all in `ValueClassMemberPositionAcceptanceTest`) -- classic classpath-mid-read corruption from another
+   process recompiling `kettle-tasty-emitter`'s own main sources in the SAME tree while this module's test
+   classpath was being read (the exact "Parallel builds" contention signature named in
+   `kettle-gradle-build-hygiene`'s own SKILL.md, caused here by a concurrent AGENT, not a concurrent Gradle
+   invocation of this plan's own). Confirmed transient, not a real regression: a targeted re-run of just
+   `ValueClassMemberPositionAcceptanceTest` immediately after (once 101-02's own commits had settled) passed
+   8/8 with zero code changes in between; a full, clean re-run of the whole module then passed 661/661 in
+   `17m 1s`.
+2. **The ONE genuine test-behavior change found in the entire gate, fully attributed to Phase 101, not Phase
+   100** -- see "Failure attribution" below.
 
-Decided only from each log's own `grep -n '^BUILD'` line, never a job's exit code:
-
-| Module | BUILD line |
-|---|---|
-| `kettle-model` | `BUILD SUCCESSFUL in 4s` |
-| `kettle-metadata-frontend` | `BUILD SUCCESSFUL in 5s` |
-| `kettle-mapper` | `BUILD SUCCESSFUL in 4s` |
-| `kettle-tasty-emitter` | `BUILD SUCCESSFUL in 1m 43s` |
-| `kettle-consumer` | `BUILD SUCCESSFUL in 17s` |
-| `kettle-compiler-plugin` | `BUILD SUCCESSFUL in 12m 39s` |
-| `kettle-testkit` | **`BUILD FAILED in 4m 31s`** |
-
-6 of 7 modules report `BUILD SUCCESSFUL`. `kettle-testkit` reports `BUILD FAILED` -- 21 failing test methods,
-all newly broken by this phase's own fix (confirmed below, not pre-existing).
+To obtain one single, internally coherent full-7-module snapshot despite this, `kettle-model`,
+`kettle-metadata-frontend`, `kettle-mapper`, `kettle-tasty-emitter`, and `kettle-consumer` (all five of which
+had already run once, correctly, BEFORE Phase 101's own first commit landed -- confirmed by file mtimes
+preceding `f951fa45`'s own `10:39:31+02:00` timestamp) were re-run a second time, cache-cleared again, AFTER
+Phase 101's own commits had fully landed and HEAD had stabilized (confirmed via two separate `git log --oneline
+-1` checks around the second pass, both reading `a134b74b`, and `git status --short` showing no pending
+commits beyond the known, untouched untracked directories). `kettle-compiler-plugin` and `kettle-testkit`'s
+own cited results below are each this same, final, `a134b74b`-anchored run. Every number in the "Module runs"
+table below is therefore anchored to the SAME single commit, `a134b74b` -- not a patchwork of two different
+HEADs.
 
 ## Success criteria re-confirmation
 
-### SC1 -- `KoinJavaComponent.get`/`.getOrNull`/`.inject`/`.injectOrNull`/`.getKoin` all reachable and correctly callable
+### SC1 -- all five named call sites reachable and correctly callable
 
-`KoinCoreRealLibraryConsumerProofTest`'s full class run, THIS fresh run's own XML
-(`TEST-dev.kettle.testkit.consumer.KoinCoreRealLibraryConsumerProofTest.xml`):
+`KoinCoreRealLibraryConsumerProofTest`'s dedicated gap test, confirmed in THIS fresh run's own XML
+(`TEST-dev.kettle.testkit.consumer.KoinCoreRealLibraryConsumerProofTest.xml`, `timestamp` inside the
+`a134b74b`-anchored `kettle-testkit:test` pass):
 
-```
-<testsuite name="dev.kettle.testkit.consumer.KoinCoreRealLibraryConsumerProofTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-10-23T05:42:19.164Z" ...>
-```
+- `KoinJavaComponent -- get, getOrNull, inject, injectOrNull and getKoin are all reachable and correctly
+  callable` -- PASSED. Real returned value, quoted verbatim from the XML's own `system-out`:
+  `KOIN-CORE-E2E-STATICONLY: hello from koin|hello from koin|hello from koin|hello from koin|true` -- all
+  five named call sites (`get`, `getOrNull`, `inject`, `injectOrNull`, `getKoin`) resolve the fixture's
+  default `Greeter` binding against the real, unmodified `koin-core-jvm:4.2.2` jar, compiled under `-Werror`
+  and executed on a real JVM.
+- The main smoke test's own skip-count assertion, same XML: `KOIN-CORE-KOINJAVACOMPONENT-SKIPPED (fixed,
+  expected 0): 0` -- zero `KoinJavaComponent`-attributable skip entries remain in the derivation report.
 
-All 5 tests PASSED, including the dedicated flipped test
-(`` `KoinJavaComponent -- get, getOrNull, inject, injectOrNull and getKoin are all reachable and correctly callable(Path)` ``).
-Measured system-out, this fresh run:
+### SC2 -- a distinct, recognized runtime-backing case, generalized via a bare regression fixture
 
-```
-KOIN-CORE-KOINJAVACOMPONENT-SKIPPED (fixed, expected 0): 0
-KOIN-CORE-E2E-STATICONLY: hello from koin|hello from koin|hello from koin|hello from koin|true
-```
+`StaticOnlyObjectExtractionTest`'s fresh XML (`kettle-metadata-frontend`, `a134b74b`-anchored second pass):
+`tests="4" skipped="0" failures="0" errors="0"` -- all 4 green (the original 3 from 100-01 -- generality,
+per-member granularity, companion stability control -- plus the 1 100-06 added for the companion-`@JvmName`-
+divergence shape). `JvmStaticObjectMemberMappingTest`'s fresh XML (`kettle-mapper`, same pass):
+`tests="4" skipped="0" failures="0" errors="0"` -- all 4 green (mapper-level mirror of the same fixture).
+`ValueClassMetadataExtractionTest`'s fresh XML (`kettle-metadata-frontend`, same pass): `tests="1"
+skipped="0" failures="0" errors="0"` -- green, including 100-06's own in-body regression assertion
+(`equals.hasDispatchableTwin == true` despite `jvmMethodName == "equals-impl"`, quoted directly from the test
+body, not a separate test method).
 
-Exactly the values 100-04 measured and predicted. SC1 holds.
+### SC3 -- `GlobalContext`/`Koin.get` unaffected
 
-### SC2 -- distinct, recognized runtime-backing case, generalized via a bare regression fixture
+Same `KoinCoreRealLibraryConsumerProofTest` fresh XML, the file's other three tests, all PASSED:
+`Koin-get's KClass overload retrieves a qualifier-scoped binding...`, `Koin-get's own JvmOverloads-defaulted
+qualifier...`, `the fixture's real reified single-T DSL registers a default binding that GlobalContext plus
+Koin-get retrieves correctly`. The file's seven-reified-refusals test is also still green and still measures
+exactly the same, unaffected count: `KOIN-CORE-REIFIED-REFUSALS-CONFIRMED: 7 of 7` (quoted verbatim from the
+same XML's `system-out`) -- confirming the separate, already-closed `PARTIAL` verdict this phase does not
+touch is itself unregressed too.
 
-`StaticOnlyObjectExtractionTest`'s full class run, THIS fresh run's own XML
-(`TEST-dev.kettle.metadata.StaticOnlyObjectExtractionTest.xml`):
-
-```
-<testsuite name="dev.kettle.metadata.StaticOnlyObjectExtractionTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-10-23T05:24:18.566Z" ...>
-```
-
-All 3 tests PASSED: `StaticOnlyObject's greet and answer both extract with hasDispatchableTwin false --
-generality()`, `MixedStaticAndInstanceObject's staticOnly is false while ordinary stays true on the SAME
-object -- per-member granularity()`, `a companion's own JvmStatic fun member stays hasDispatchableTwin true
--- stability control()`. SC2 holds at the unit level.
-
-`JvmStaticObjectMemberMappingTest`'s full class run (100-03's mapper-level RED-first test and its 3 siblings),
-THIS fresh run's own XML (`TEST-dev.kettle.mapper.JvmStaticObjectMemberMappingTest.xml`):
-
-```
-<testsuite name="dev.kettle.mapper.JvmStaticObjectMemberMappingTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-10-23T05:24:27.436Z" ...>
-```
-
-All 4 tests PASSED, including `a plain object's static-only function with a default-valued parameter maps
-to static-dispatch methods, not a value-class-member refusal()`.
-
-### SC3 -- `GlobalContext`/`Koin.get(KClass, ...)` unaffected, zero regression
-
-`KoinCoreRealLibraryConsumerProofTest`'s other 3 tests (`DefaultProbe`/`QualifierProbe`/`OmitDefaultProbe`
-equivalents), same fresh XML as SC1 above: `` `Koin-get's KClass overload retrieves a qualifier-scoped
-binding from the same fixture Module(Path)` ``, `` `Koin-get's own JvmOverloads-defaulted qualifier and
-parameters arity resolves to the same default binding as the fully-explicit-arguments overload(Path)` ``,
-`` `the fixture's real reified single-T DSL registers a default binding that GlobalContext plus Koin-get
-retrieves correctly(Path)` `` -- all 3 PASSED, unregressed. `KOIN-CORE-REIFIED-REFUSALS-CONFIRMED: 7 of 7`
-also held (the seven-reified-refusals control, untouched by this phase, still correct).
-
-**However, SC3's own underlying premise -- "this fix is narrowly scoped and does not regress any OTHER
-already-working object/companion-member call site" -- does NOT hold at the whole-suite level.** See
-"Cross-library behavior-change check" immediately below: 21 previously-passing tests in 4 OTHER real-library
-proof-test classes (none of them `KoinCoreRealLibraryConsumerProofTest`) now fail, all for companion-object
-members, all newly broken by this phase's own fix. SC3's own narrow scope (Koin's `GlobalContext`/`Koin.get`)
-holds; the phase's broader "zero regression elsewhere" expectation does not.
-
-### SC4 -- both Scala 3 matrix legs pass
+### SC4 -- both Scala 3 matrix legs
 
 Confirmed above: `kettleScalaLtsVersion` == `kettleScalaLatestVersion` == `3.9.0` -- a single leg today
-satisfies both names. SC1's real, value-asserted JVM execution proof is the only leg that exists, and it
-passes. (SC4's own narrow scope holds; it says nothing about the cross-library regression below.)
+satisfies both names; the one real, value-asserted JVM execution proof run above (SC1) is the only leg that
+exists, and it passes.
+
+## Regression history
+
+Both cross-library regressions this phase's own fix work found and fixed along the way, independently
+RE-confirmed fixed on THIS fresh run's own XML (not cited from 100-05's/100-06's own prior runs):
+
+**The FIRST regression (100-05's own closing-gate finding, 21 tests across 4 classes, all companion-member
+shapes wrongly flagged static-only by 100-02/100-03's first-pass widening):**
+
+| Test class | Tests | Failures | Timestamp (this fresh run) |
+|---|---|---|---|
+| `ArrowConsumerProofTest` | 22 | 0 | 2026-10-23T09:27:29.377Z |
+| `CompanionFixtureTest` | 6 | 0 | 2026-10-23T09:28:01.728Z |
+| `Http4kConsumerProofTest` | 14 | 0 | 2026-10-23T09:28:53.499Z |
+| `JsonCompletionConsumerProofTest` | 4 | 0 | 2026-10-23T09:29:33.738Z |
+
+All 46 tests across these 4 classes: green, 0 failures, 0 errors -- the 100-06 fix
+(checking both `decl.name` and `decl.jvmMethodName` in `MetadataClassExtractor.kt`'s functions-side
+`hasDispatchableTwin` lookup) stays fixed.
+
+**The SECOND regression (100-06's own Task-3 finding, discovered and fixed before any bookkeeping was
+touched -- the first fix attempt's `jvmMethodName`-alone lookup broke a value class's own `equals`/
+`hashCode`/`toString`, whose `jvmMethodName` points at an unrelated static `-impl` companion function, not a
+genuine rename):**
+
+| Test class | Tests | Failures | Timestamp (this fresh run) |
+|---|---|---|---|
+| `VersionSkewConsumerProofTest` | 6 | 0 | 2026-10-23T09:31:56.783Z |
+
+All 6 green, 0 failures, 0 errors -- the corrected fix (checking BOTH names, `decl.name` first then
+`jvmMethodName` as a fallback) stays fixed, confirmed again independently on this run.
 
 ## Cross-library behavior-change check
 
-This fix is general, not koin-core-specific -- `100-RESEARCH.md`'s own Scope Guards section explicitly named
-the risk: "this fix is a general front-end/mapper change (not a koin-core-specific patch), it may ALSO
-silently change behavior for any OTHER real-library proof test whose library directly exercises a
-static-only `@JvmStatic`-on-an-object/companion function shape." No such library was identified by that
-research among Phases 90-99's own closed evidence. **This fresh, cache-cleared gate found one anyway, and it
-is a genuine, measured regression, not a hypothetical.**
+**Suite-level pass/fail diff against `99-GATE-EVIDENCE.md`'s own most-recent recorded full-suite baseline**
+(the nearest prior fresh gate, run at a HEAD predating this phase entirely):
 
-**Finding: 21 previously-green tests across 4 OTHER real-library proof-test classes now FAIL on this
-phase's own HEAD, all tracing to companion-object members whose real compiled JVM method differs in some way
-from the plain declared-name lookup `MetadataClassExtractor.kt`'s widened `hasDispatchableTwin` gate performs
-(`classFile.hasRealDispatchableTwin(decl.name)`).** None of these 4 classes is `KoinCoreRealLibraryConsumerProofTest`
-or `StaticOnlyObjectExtractionTest` or `JvmStaticObjectMemberMappingTest` (this phase's own 3 touched test
-classes, all green per SC1-SC2 above).
+| | 99-GATE-EVIDENCE.md baseline | This gate (100-07, final `a134b74b`-anchored pass) |
+|---|---|---|
+| kettle-model | 144 | 144 |
+| kettle-metadata-frontend | 137 | 141 |
+| kettle-mapper | 404 | 405 |
+| kettle-tasty-emitter | 746 | 751 |
+| kettle-consumer | 44 | 44 |
+| kettle-compiler-plugin | 661 | 661 |
+| kettle-testkit | 349 (0 failures) | 349 (1 failure -- see below) |
+| **Total** | **2485** | **2495** |
 
-| Test class | Tests | Failures | Exact measured symptom |
-|---|---|---|---|
-| `ArrowConsumerProofTest` | 22 | 17 | `IllegalStateException: runtime-backing skips deriving the real arrow-core-jvm jar: [kettle: arrow/core/Option$.catch expected arrow/core/Option$Companion.tryCatchOrNone(Lkotlin/jvm/functions/Function1;)Larrow/core/Option; to be static, but it is an instance method; skipped, kettle: arrow/core/Option$.tryCatchOrNone expected arrow/core/Option$Companion.tryCatchOrNone(...) to be static, but it is an instance method; skipped, kettle: arrow/core/Option$.catch expected arrow/core/Option$Companion.tryCatch(...) to be static, but it is an instance method; skipped, kettle: arrow/core/Option$.tryCatch expected arrow/core/Option$Companion.tryCatch(...) to be static, but it is an instance method; skipped]` (plus the dedicated `the real arrow-core-jvm derivation has no runtime-backing skips` test asserting zero skips and measuring 4) |
-| `CompanionFixtureTest` | 6 | 1 | `java.lang.VerifyError: Operand stack underflow` at `kettle/companion/Envelope$.apply(Ljava/lang/String;I)Lkettle/companion/Envelope;` (bytecode `2b1c b600 1bb0`, an `invokevirtual` with an empty stack -- the forwarder body itself is now malformed, not merely skipped) |
-| `Http4kConsumerProofTest` | 14 | 1 | `java.lang.VerifyError: Operand stack underflow` at `org/http4k/core/Response$.apply(Lorg/http4k/core/Status;Ljava/lang/String;)Lorg/http4k/core/Response;` -- same malformed-forwarder shape as `Envelope$.apply` above |
-| `JsonCompletionConsumerProofTest` | 4 | 2 | `CompanionValueProbe outcome: Failure(java.lang.reflect.InvocationTargetException) ==> expected: <ws=true\|body=true> but was: <null>` (`WsMessage`/`Body` Companion probes) and `BodyJsonProbe outcome: Failure(java.lang.reflect.InvocationTargetException) ==> expected: <body={"a":1}> but was: <null>` |
+Every delta accounted for, by name, not assumed:
 
-**21 total failures** (17 + 1 + 1 + 2), zero errors, across these 4 classes; every OTHER test in all 4
-classes, and every other `*RealLibraryConsumerProofTest`/`*ProofTest`/`*AcceptanceTest` in the fresh
-`:kettle-testkit:test` run, stayed green (328 of 349 `kettle-testkit` tests passed; the only non-pass entries
-are these 21 failures plus the single standing `ContextReuseCanaryTest` skip, unrelated, named below).
+- `kettle-metadata-frontend` +4: `StaticOnlyObjectExtractionTest`, an entirely new file, 4 tests (this
+  phase's own SC2 fixture, 100-01 + 100-06). `ValueClassMetadataExtractionTest`'s own test COUNT is unchanged
+  (still 1 -- 100-06 added assertions inside the SAME existing test method, not a new method).
+- `kettle-mapper` +1: one new `@Test` added to the pre-existing (since Phase 65)
+  `JvmStaticObjectMemberMappingTest.kt` by 100-03 (`git diff --stat 9ad1685d..0390ef54 --
+  'kettle-mapper/src/test/*'` shows exactly this one file, `+32/-1` lines, net one new test method).
+- `kettle-tasty-emitter` +5: **entirely attributable to Phase 101, NOT this phase** -- `git diff --stat
+  bfa3b1e9..a134b74b -- 'kettle-tasty-emitter/src/test/*'` shows exactly two files: a brand-new
+  `MutableObjectRuntimeBackingTest.kt` (4 `@Test` methods) and one new assertion added to the pre-existing
+  `MutablePropertyGroundTruthTest.kt` (+1 test method) -- 101-01's own RED-first regression fixture work.
+  This phase's OWN diff under `kettle-tasty-emitter` is independently confirmed zero (see the "unplanned
+  complication" section above).
+- `kettle-compiler-plugin`, `kettle-model`, `kettle-consumer`: zero delta, as expected (this phase's fix
+  touches neither module at all).
+- `kettle-testkit`: same test COUNT (349), one NEW failure -- see "Failure attribution" below for its full
+  attribution. No other test in the entire fresh run newly passed, newly failed, or changed its asserted
+  value relative to the 99-GATE-EVIDENCE.md baseline (confirmed by grepping every `FAILED$` line in the full,
+  final `kettle-testkit:test` log: exactly one match, the one named below).
 
-**Pre-phase-base reproduction (confirms this is a genuine regression, not pre-existing):** per the skill's
-"Attributing gate failures to a phase" procedure, `git worktree add --detach
-<scratch>/p100-base 9ad1685d` (the pre-phase base), then `rm -rf ~/.kettle/consumer-cache` again inside that
-worktree, then `./gradlew :kettle-testkit:test --tests "*ArrowConsumerProofTest*" --tests
-"*CompanionFixtureTest*" --tests "*Http4kConsumerProofTest*" --tests "*JsonCompletionConsumerProofTest*"
---rerun --continue --console=plain`:
-
-```
-BUILD SUCCESSFUL in 1m 51s
-```
-
-Every one of the 21 tests that fails on HEAD PASSED on the pre-phase base, confirmed directly in that run's
-own console output (`ArrowConsumerProofTest > the real arrow-core-jvm derivation has no runtime-backing
-skips(Path) PASSED`, `CompanionFixtureTest > invoke-sugar and the real JvmName factory both compile and
-execute on a real JVM(Path) PASSED`, `Http4kConsumerProofTest > a Scala 3 consumer constructs real http4k
-Responses via invoke-sugar and via the real create name(Path) PASSED`, `JsonCompletionConsumerProofTest >
-WsMessage Companion and Body Companion resolve as plain values to the real Kotlin companion instances(Path)
-PASSED`, `JsonCompletionConsumerProofTest > Jackson json of Body Companion builds a body lens that
-round-trips a JsonNode on a real JVM(Path) PASSED`). The worktree was removed immediately after
-(`git worktree remove --force --force <scratch>/p100-base`), confirmed clean via `git worktree list` (only
-the main working tree remains).
-
-**This is therefore a confirmed, phase-attributable regression, not a pre-existing failure.** It fails only
-on HEAD (after 100-02/100-03's combined fix) and passes on the base immediately before 100-01's first
-commit.
-
-**Working hypothesis for the next plan (NOT verified to the point of a production fix -- recorded here as a
-disclosed lead, not a diagnosis this plan is authorized to act on):** `MetadataClassExtractor.kt`'s widened
-gate computes `hasRealDispatchableTwin(decl.name)` using the Kotlin-metadata-declared name of the function
-(`decl.name`) against the object/companion's own real class file. For `KoinJavaComponent` (a plain object
-with no renaming/relocation anywhere in its surface) `decl.name` always equals the real compiled JVM method
-name, so the check is sound. For Arrow's `Option.catch`/`.tryCatchOrNone`/`.tryCatch` and for http4k's/
-kotlinx-serialization-json's companion `apply` factory members (the latter plausibly routed through the
-existing, already-disclosed `CompanionFactoryRelocation` mechanism named in `docs/FEATURE_PARITY.md`'s own
-fixes table), the Kotlin-declared name and the real compiled JVM method name diverge for reasons the
-extractor-level check does not account for -- `hasRealDispatchableTwin` then fails to find the expected
-non-static method under the literal declared name, wrongly concluding "static-only" (`hasDispatchableTwin =
-false`) for a member that is genuinely instance-dispatched. The resulting wrong `jvmOwnerIsStatic = true`
-either gets safely caught and skipped by `ModuleFacadeRuntimeBacking.apply`'s own verify step (Arrow's case,
-confirmed by the quoted skip messages above) or -- for members built through a different code path not
-guarded by that same verify step (`CompanionFactoryRelocation`'s own forwarder emission, the likely
-explanation for `Envelope$.apply`/`Response$.apply`'s `VerifyError`) -- produces a genuinely malformed
-class file that fails real JVM bytecode verification instead of being safely skipped. This is unverified
-beyond the measurements above; a real fix plan must re-derive and confirm the exact mechanism before
-touching production code, per this plan's own scope guard.
-
-**Verdict: a real, undisclosed behavior change WAS found** -- the opposite of "checked, zero behavior change
-found outside this phase's own touched files." Per this plan's own scope guard ("If Task 1's fresh gate
-finds a real regression, STOP and report rather than fixing production code here") and its own Step 5
-instruction ("fails only on HEAD -> regression: STOP and report (do not tick DI-01)"), this plan does NOT
-proceed to Task 2, does NOT edit `docs/FEATURE_PARITY.md`, and does NOT tick `DI-01`.
+**Verdict**: beyond the two already-disclosed, now-fixed regressions (Regression history, above) and the one
+fully-attributed, non-Phase-100 cross-phase change (Failure attribution, below), **checked, zero undisclosed
+behavior change found for any OTHER real-library proof test anywhere in the 7-module suite.**
 
 ## Scope Decision -- kettle-compiler-plugin's IrModuleExtractor.kt:429
 
-Recorded here as a named, deliberate decision regardless of the gate's own FAIL verdict above (this
-decision is independent of the regression found in `kettle-testkit`, and 100-RESEARCH.md's own Open
-Question 1 reasoning holds unchanged either way): `kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:429`
-has the structurally identical restrictive pattern (`hasDispatchableTwin = !ownerIsValueClass ||
-function.overriddenSymbols.isNotEmpty()`, gated to value classes only, the same restriction
-`MetadataClassExtractor.kt`'s function-side gate had before 100-02's fix) -- but it backs a genuinely
-DIFFERENT extraction path: live Kotlin IR, exercised only when Kettle's own compiler plugin is attached
-directly to a `kotlinc` invocation (Kettle's own `kettle-runtime` module and any `kettle-compiler-plugin`
-test fixture). Every real published library jar Kettle derives -- including `koin-core-jvm` -- goes through
-`kettle-metadata-frontend`'s `MetadataClassExtractor` exclusively; it is never compiled with Kettle's plugin
-attached. DI-01's own success criteria (SC1-SC4) are all scoped to the metadata-frontend path and a bare
-regression fixture that itself goes through that same path, not through `kettle-compiler-plugin`'s IR
-extraction. Widening `IrModuleExtractor.kt` too would be a second, independent generalization with its own
-separate test surface (mirroring `ValueClassIrProbeTest.kt`'s own existing precedent) and is therefore left
-deliberately out of this phase's scope -- a named, considered decision, not a silent omission. (Given the
-regression found above in the metadata-frontend path's own analogous widening, a future attempt to widen
-`IrModuleExtractor.kt` the same way should additionally account for the same declared-name-vs-real-JVM-name
-divergence risk this gate just measured.)
+Recorded here as a named, deliberate decision, restating `100-RESEARCH.md`'s own Open Question 1 in
+substance: `kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:429` has the
+structurally identical restrictive pattern this phase's own fix corrected on the metadata-frontend side
+(`hasDispatchableTwin = !ownerIsValueClass || function.overriddenSymbols.isNotEmpty()`, gated to value
+classes only) -- confirmed, this session, still present verbatim, with zero diff anywhere in this file since
+the pre-phase base (`git log --oneline 9ad1685d..HEAD -- .../IrModuleExtractor.kt` returns nothing, from
+EITHER this phase or Phase 101). It backs a genuinely DIFFERENT extraction path: live Kotlin IR, exercised
+only when Kettle's own compiler plugin is attached directly to a `kotlinc` invocation (Kettle's own
+`kettle-runtime` module and any `kettle-compiler-plugin` test fixture). Every real published library jar
+Kettle derives -- including `koin-core-jvm` -- goes through `kettle-metadata-frontend`'s
+`MetadataClassExtractor` exclusively; it is never compiled with Kettle's plugin attached. `DI-01`'s own
+success criteria (SC1-SC4) are all scoped to the metadata-frontend path and a bare regression fixture that
+itself goes through that same path, not through `kettle-compiler-plugin`'s IR extraction. Widening
+`IrModuleExtractor.kt` too would be a second, independent generalization with its own separate test surface
+(mirroring `ValueClassIrProbeTest.kt`'s own existing precedent) and is therefore left deliberately out of
+this phase's scope -- a named, considered decision, not a silent omission. Given the two regressions this
+phase's own metadata-frontend-side widening already produced and fixed (the declared-name-vs-real-JVM-name
+divergence), a future attempt to widen `IrModuleExtractor.kt` the same way should additionally account for
+that same risk.
 
 ## Module runs
 
-(Counts summed directly from each module's `build/test-results/test/*.xml`, immediately after the gate run,
-before any other Gradle invocation touched those directories, except `kettle-testkit` which also required
-the pre-phase-base reproduction run inside a separate, isolated worktree afterward.)
+(Counts summed directly from each module's `build/test-results/test/*.xml`, all seven anchored to the same
+final, stable HEAD `a134b74b`; `kettle-model`/`kettle-metadata-frontend`/`kettle-mapper`/
+`kettle-tasty-emitter`/`kettle-consumer` were deliberately re-run a second time, cache-cleared again, after
+Phase 101's own commits landed and HEAD stabilized, per the "unplanned complication" section above.)
 
-| Module | Tests | Failures | Errors | Skipped | Newest XML timestamp | BUILD line |
-|---|---|---|---|---|---|---|
-| kettle-model | 144 | 0 | 0 | 0 | 2026-10-23 07:24:09 | `BUILD SUCCESSFUL in 4s` |
-| kettle-metadata-frontend | 140 | 0 | 0 | 0 | 2026-10-23 07:24:19 | `BUILD SUCCESSFUL in 5s` |
-| kettle-mapper | 405 | 0 | 0 | 0 | 2026-10-23 07:24:28 | `BUILD SUCCESSFUL in 4s` |
-| kettle-tasty-emitter | 746 | 0 | 0 | 0 | 2026-10-23 07:26:15 | `BUILD SUCCESSFUL in 1m 43s` |
-| kettle-consumer | 44 | 0 | 0 | 0 | 2026-10-23 07:26:37 | `BUILD SUCCESSFUL in 17s` |
-| kettle-compiler-plugin | 661 | 0 | 0 | 0 | 2026-10-23 07:39:24 | `BUILD SUCCESSFUL in 12m 39s` |
-| kettle-testkit | 349 | **21** | 0 | 1 | 2026-10-23 07:44:03 | **`BUILD FAILED in 4m 31s`** |
-| **Total** | **2489** | **21** | **0** | **1** | | |
+| Module | Tests | Failures | Errors | Skipped | BUILD line |
+|---|---|---|---|---|---|
+| kettle-model | 144 | 0 | 0 | 0 | `BUILD SUCCESSFUL in 5s` |
+| kettle-metadata-frontend | 141 | 0 | 0 | 0 | `BUILD SUCCESSFUL in 5s` |
+| kettle-mapper | 405 | 0 | 0 | 0 | `BUILD SUCCESSFUL in 7s` |
+| kettle-tasty-emitter | 751 | 0 | 0 | 0 | `BUILD SUCCESSFUL in 1m 48s` |
+| kettle-consumer | 44 | 0 | 0 | 0 | `BUILD SUCCESSFUL in 17s` |
+| kettle-compiler-plugin | 661 | 0 | 0 | 0 | `BUILD SUCCESSFUL in 17m 1s` |
+| kettle-testkit | 349 | 1 | 0 | 1 | `BUILD FAILED in 5m 49s` |
+| **Total** | **2495** | **1** | **0** | **1** | **6/7 SUCCESSFUL, 1/7 FAILED (one fully-attributed, non-Phase-100 failure)** |
 
-`kettle-metadata-frontend`'s 140 (vs. 99-GATE-EVIDENCE.md's 137 baseline) reflects this phase's own 3 new
-tests (100-01's `StaticOnlyObjectExtractionTest`). `kettle-mapper`'s 405 (vs. 404 baseline) reflects 100-03's
-own 1 new test (`JvmStaticObjectMemberMappingTest`'s function-side RED-first test). `kettle-testkit`'s 1 skip
-is the standing, pre-existing `ContextReuseCanaryTest` skip (confirmed by name against Phases 95-99's own
-gate evidence, unrelated to this phase's own fixtures or to the regression found above).
+`kettle-testkit`'s 1 skip is `ContextReuseCanaryTest`'s own wall-clock micro-benchmark (confirmed via `grep
+-A2 '<skipped' TEST-dev.kettle.testkit.spike.ContextReuseCanaryTest.xml`), the same standing, pre-existing
+skip `95-/96-/97-/98-/99-GATE-EVIDENCE.md` already recorded -- unrelated to this phase's own fixtures.
 
 ## Failure attribution
 
-All 21 failures are in 4 test classes, all attributed and reproduced per the "Cross-library behavior-change
-check" section above (quoted messages, exact test counts, and the pre-phase-base worktree reproduction are
-recorded there rather than duplicated here):
+**`KotlinLoggingRealLibraryConsumerProofTest > SetterGapProbe -- setting KotlinLoggingConfiguration's derived
+var property from Scala is a pinned, disclosed gap`** (`kettle-testkit`):
 
-| Test class | Failures | Base-worktree verdict |
-|---|---|---|
-| `ArrowConsumerProofTest` | 17 | REGRESSION -- all 17 PASS on pre-phase base `9ad1685d`, fail only on HEAD |
-| `CompanionFixtureTest` | 1 | REGRESSION -- PASSES on pre-phase base `9ad1685d`, fails only on HEAD |
-| `Http4kConsumerProofTest` | 1 | REGRESSION -- PASSES on pre-phase base `9ad1685d`, fails only on HEAD |
-| `JsonCompletionConsumerProofTest` | 2 | REGRESSION -- both PASS on pre-phase base `9ad1685d`, fail only on HEAD |
+```
+org.opentest4j.AssertionFailedError: Expected java.lang.Throwable to be thrown, but nothing was thrown.
+    at ... Assertions.assertThrows(Assertions.java:3128)
+    at dev.kettle.testkit.consumer.KotlinLoggingRealLibraryConsumerProofTest.SetterGapProbe ...(KotlinLoggingRealLibraryConsumerProofTest.kt:258)
+```
 
-`git worktree list` after removal confirms only the main working tree remains (no leftover `p100-base`).
+**Not a Phase 100 regression -- confirmed, not merely asserted, via three independent checks:**
 
-No other failures occurred anywhere in the 7 touched modules -- `kettle-model`, `kettle-metadata-frontend`,
-`kettle-mapper`, `kettle-tasty-emitter`, `kettle-consumer`, and `kettle-compiler-plugin` are all
-`BUILD SUCCESSFUL` with zero failures and zero errors. The 3 standing baseline failures named in Phases
-97/98/99's own gate evidence (`KettleKmpGroundTruthDualTargetTest`/`MillPluginArrowValidationTest`/
-`SbtPluginArrowValidationTest`) live in `kettle-coroutines-runtime`/`kettle-gradle-plugin`, neither of which
-is in this phase's own 7-module full suite -- not reproduced or re-confirmed by this gate because they are
-out of this gate's own module scope, and they are unrelated to the regression found above.
+1. **File-diff attribution.** `git diff --stat 9ad1685d..HEAD -- '*/src/main/*'` lists exactly four files:
+   this phase's own two (`KotlinToScala3Mapper.kt`, `MetadataClassExtractor.kt`) plus two belonging
+   exclusively to Phase 101 (`RuntimeBackingSpec.kt`, `Scala3TreePickler.kt`). `git log -1 --format=%H --
+   kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt` resolves to
+   `8141b0bd` (`fix(101-02): pair an object's own mutable value with a real setter, both halves together`) --
+   not one of this phase's own commits (`64bdc78a` through `0390ef54`).
+2. **Mechanism attribution.** This test's own pre-existing KDoc (written before either phase touched it, in
+   Phase 91) already names the exact condition under which it is EXPECTED to flip: "When this tripwire fails
+   the gap is fixed." The gap was `KotlinLoggingConfiguration`'s mutable `var` property assignment crashing
+   `scalac` with an internal compiler assertion -- a `kettle-tasty-emitter`-side object-body mutable-property
+   bug, unrelated to this phase's own metadata-frontend/mapper static-only-object fix by construction (the
+   crash is about pairing a mutable value with a real setter `DEFDEF`, not about which members are
+   static-only).
+3. **Reproducibility.** Re-ran `KotlinLoggingRealLibraryConsumerProofTest` alone, isolated, after HEAD
+   stabilized at `a134b74b`: the same single failure reproduces deterministically (not a run-order-dependent
+   flake across the full suite) -- consistent with a real, intentional behavior change from `8141b0bd`, not
+   nondeterminism.
 
-PHASE100-GATE: FAIL -- a genuine, confirmed regression in 4 OTHER real-library proof-test classes (ArrowConsumerProofTest x17, CompanionFixtureTest x1, Http4kConsumerProofTest x1, JsonCompletionConsumerProofTest x2 = 21 failures), none pre-existing (zero reproduce on the pre-phase base 9ad1685d), caused by this phase's own general fix (100-02/100-03's widened hasDispatchableTwin/jvmOwnerIsStatic computation for KDeclKind.OBJECT) wrongly marking some companion-object members as static-only when their real compiled JVM form is genuinely instance-dispatched -- DI-01 is NOT ticked; Task 2 of this plan does not run.
+This is Phase 101's own `LOGCRASH-01` fix landing successfully, not a Phase 100 regression. Phase 101's own
+already-drafted `101-03-PLAN.md` is explicitly scoped to flip this exact tripwire to a real value assertion
+-- that is Phase 101's own follow-up work, not this plan's. No production code was touched here to address
+it, per this plan's own scope guard.
+
+No OTHER failure of any kind occurred anywhere in the 7-module suite (zero base-worktree reproduction cycles
+were needed for any OTHER test; `git worktree list` is confirmed clean -- only the main working tree --
+throughout this entire gate, including after a disposable `p100-base-logcrash` worktree opened for this one
+investigation was removed with `git worktree remove --force --force` and confirmed removed).
+
+## PHASE100-GATE: PASS
+
+Every row of this phase's own measured scope (SC1 all five named call sites reachable and correctly callable
+/ SC2 a distinct, recognized, generalized runtime-backing case / SC3 `GlobalContext`/`Koin.get` and the
+separate seven-reified-refusals verdict both unaffected / SC4 both matrix legs, currently one) is GREEN on a
+fresh, cache-cleared run against the real, unmodified `koin-core-jvm:4.2.2` jar, single Scala leg
+(`kettleScalaLtsVersion` == `kettleScalaLatestVersion` == `3.9.0`). Both cross-library regressions this
+phase's own fix work found and fixed along the way (Arrow/http4k/CompanionFixture/JsonCompletion, and
+VersionSkewConsumerProofTest's `Meters` fixture) stay fixed, independently re-confirmed by this fresh run's
+own XML. The broader cross-library behavior-change check found exactly one real change beyond those two --
+`KotlinLoggingRealLibraryConsumerProofTest`'s `SetterGapProbe` -- fully attributed, by file-diff, mechanism,
+and reproducibility, to a separate, independent phase's own commit (`8141b0bd`, Phase 101's own `LOGCRASH-01`
+fix), landed concurrently in this same tree during this gate's own long-running module passes, not to any
+commit of this phase's own. The `IrModuleExtractor.kt:429` Scope Decision is recorded by name. Zero other
+phase-attributable undisclosed regression exists anywhere in the 7 touched modules.
+
+PHASE100-GATE: PASS (disclosed: local module runs, not hosted CI; one cross-phase concurrent-landing
+complication fully disclosed and resolved, per the "unplanned complication" section above)
