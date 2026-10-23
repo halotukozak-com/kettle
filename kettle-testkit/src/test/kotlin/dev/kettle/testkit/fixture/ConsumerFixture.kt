@@ -44,6 +44,13 @@ data class ConsumerFixtureSpec(
     /** Required only when [library] resolves to a `kettle.<library>.files` list rather than a single
      *  `kettle.<library>.jar` property -- picks which resolved file is the main jar to derive. */
     val mainJar: String?,
+    /** When set, [library] is derived first (the "primary"), and its derived jar plus siblings become
+     *  extra classpath for deriving this fixture -- always resolved via a singular
+     *  `kettle.<secondaryLibrary>.jar` property, since every observed secondary stage is a synthetic,
+     *  hand-built glue fixture over the primary's real jar (e.g. `arrowGlueFixture` over `arrowCore`).
+     *  The secondary's own derived jar becomes the actual compile/run target; the primary's derived jar
+     *  plus its siblings become extra runtime classpath. */
+    val secondaryLibrary: String?,
     val entryPointFqn: String,
     val entryPointMethod: String,
     val expect: Expect,
@@ -71,7 +78,8 @@ data class ConsumerFixtureSpec(
          *  when `library` resolves to a `kettle.<library>.files` list rather than a single
          *  `kettle.<library>.jar` property. Optional: `scalaOptions` (space-separated, defaults to
          *  `-Werror`), `extraJarProperties` (comma-separated system property names), `includeKotlinStdlib`
-         *  (`true`/`false`, defaults false), `description` (free text). */
+         *  (`true`/`false`, defaults false), `secondaryLibrary` (two-stage derive, see its own property
+         *  KDoc), `description` (free text). */
         fun parse(setupFile: Path): ConsumerFixtureSpec {
             val props = Properties()
             Files.newBufferedReader(setupFile).use(props::load)
@@ -86,6 +94,7 @@ data class ConsumerFixtureSpec(
             return ConsumerFixtureSpec(
                 library = require("library"),
                 mainJar = props.getProperty("mainJar")?.trim()?.ifBlank { null },
+                secondaryLibrary = props.getProperty("secondaryLibrary")?.trim()?.ifBlank { null },
                 entryPointFqn = entryPoint.substring(0, lastDot),
                 entryPointMethod = entryPoint.substring(lastDot + 1),
                 extraJarProperties = props.getProperty("extraJarProperties")?.trim()?.split(",")
@@ -166,14 +175,39 @@ object ConsumerFixtureRunner {
         val derived = DerivedJarAssembler.assemble(
             plainJar = libJar,
             classpath = siblings,
-            workRoot = tmp.resolve("work"),
-            outJar = tmp.resolve("derived.jar"),
+            workRoot = tmp.resolve(if (spec.secondaryLibrary != null) "primary-work" else "work"),
+            outJar = tmp.resolve(if (spec.secondaryLibrary != null) "primary-derived.jar" else "derived.jar"),
         )
         log("[${dir.name}] derived jar: ${derived.jar}")
         log("[${dir.name}] skipped (${derived.skipped.size}): ${derived.skipped}")
         log("[${dir.name}] mapperUnsupported (${derived.mapperUnsupported.size}): ${derived.mapperUnsupported.map { it.render() }}")
 
-        val derivedResult = DerivedJarResult(derived.jar, derived.skipped, extraRuntimeJars = siblings)
+        // Two-stage derive: the primary's derived jar plus its siblings become extra classpath for
+        // deriving the secondary (always a singular-jar synthetic glue fixture); the secondary's own
+        // derived jar becomes the actual compile/run target.
+        val (finalDerivedJar, finalSkipped, finalSiblings) = spec.secondaryLibrary?.let { secondaryLibrary ->
+            val secondaryJarProperty = "kettle.$secondaryLibrary.jar"
+            val secondaryJar = Path.of(
+                System.getProperty(secondaryJarProperty)
+                    ?: error("$secondaryJarProperty is not set -- the test task must inject it"),
+            )
+            val secondarySiblings = listOf(derived.jar) + siblings
+            val secondary = DerivedJarAssembler.assemble(
+                plainJar = secondaryJar,
+                classpath = secondarySiblings,
+                workRoot = tmp.resolve("secondary-work"),
+                outJar = tmp.resolve("derived.jar"),
+            )
+            log("[${dir.name}] secondary derived jar: ${secondary.jar}")
+            log("[${dir.name}] secondary skipped (${secondary.skipped.size}): ${secondary.skipped}")
+            log(
+                "[${dir.name}] secondary mapperUnsupported (${secondary.mapperUnsupported.size}): " +
+                    secondary.mapperUnsupported.map { it.render() }.toString(),
+            )
+            Triple(secondary.jar, secondary.skipped, secondarySiblings)
+        } ?: Triple(derived.jar, derived.skipped, siblings)
+
+        val derivedResult = DerivedJarResult(finalDerivedJar, finalSkipped, extraRuntimeJars = finalSiblings)
         val outDir = tmp.resolve("out")
 
         fun fail(message: String) = ConsumerFixtureResult(false, message, diagnostics.toString())
@@ -184,7 +218,7 @@ object ConsumerFixtureRunner {
                 val compileResult = ConsumerJarOracle.compileAgainst(
                     scalaSources,
                     outDir,
-                    listOf(derived.jar) + siblings,
+                    listOf(finalDerivedJar) + finalSiblings,
                     spec.scalaOptions,
                 )
                 log("[${dir.name}] compile success=${compileResult.success}")
@@ -211,7 +245,7 @@ object ConsumerFixtureRunner {
                 val compileResult = ConsumerJarOracle.compileAgainst(
                     scalaSources,
                     outDir,
-                    listOf(derived.jar) + siblings,
+                    listOf(finalDerivedJar) + finalSiblings,
                     spec.scalaOptions,
                 )
                 log("[${dir.name}] compile success=${compileResult.success}")
@@ -234,7 +268,7 @@ object ConsumerFixtureRunner {
                     ConsumerJarOracle.compileAgainst(
                         scalaSources,
                         outDir,
-                        listOf(derived.jar) + siblings,
+                        listOf(finalDerivedJar) + finalSiblings,
                         spec.scalaOptions,
                     )
                 }.exceptionOrNull()
@@ -257,7 +291,7 @@ object ConsumerFixtureRunner {
                 val compileResult = ConsumerJarOracle.compileAgainst(
                     scalaSources,
                     outDir,
-                    listOf(derived.jar) + siblings,
+                    listOf(finalDerivedJar) + finalSiblings,
                     spec.scalaOptions,
                 )
                 log("[${dir.name}] compile success=${compileResult.success}")
