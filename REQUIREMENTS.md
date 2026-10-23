@@ -60,9 +60,12 @@ turn out to be an upstream `scalac`/Dotty limitation rather than something Kettl
   which already implements the equivalent `java.util.*` interface directly. Delivered by admitting the
   `kotlin.collections.*` built-in-interface family into the metadata front-end's supertype-candidate loop by
   name alone, reusing the already-correct `KOTLIN_BUILTIN_INTERFACES` table one level up.
-- [ ] **DI-01**: A Kotlin `object` whose own members compile STATIC-ONLY with zero instance-dispatchable
+- [x] **DI-01**: A Kotlin `object` whose own members compile STATIC-ONLY with zero instance-dispatchable
   form at any arity (e.g. `koin-core`'s `KoinJavaComponent`) has a working runtime-backed forwarder callable
-  from a real Scala 3 consumer, instead of throwing `NoSuchMethodError`.
+  from a real Scala 3 consumer, instead of throwing `NoSuchMethodError`. Delivered by widening the metadata
+  front-end's `hasDispatchableTwin` computation to also cover a plain/companion object's own member (checking
+  both the declared and the real compiled method name), and threading that corrected fact into the mapper's
+  object-member runtime-backing receiver shape.
 
 ### Compiler-crash & DSL fixes
 
@@ -119,7 +122,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | EXPOSED-02 | Phase 97 | Complete |
 | REFLECT-01 | Phase 98 | Complete |
 | COLL-01 | Phase 99 | Complete |
-| DI-01 | Phase 100 | Pending |
+| DI-01 | Phase 100 | Complete |
 | LOGCRASH-01 | Phase 101 | Pending |
 | HTMLDSL-01 | Phase 102 | Pending |
 | HTMLDSL-02 | Phase 102 | Pending |
