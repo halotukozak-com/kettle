@@ -461,8 +461,9 @@ so there is no value in splitting the close across two phases.
 - [x] **Phase 99: kotlinx-collections-immutable — Supertype-Classifier Member Visibility** (completed
   2026-10-23) - A member inherited only through an unresolved `kotlin.collections.*` supertype classifier is
   visible from Scala, matching the real JVM bytecode.
-- [ ] **Phase 100: koin-core — Static-Only Object Runtime-Backing Forwarder** - A Kotlin `object` whose
-  members compile static-only has a working runtime-backed forwarder, instead of `NoSuchMethodError`.
+- [x] **Phase 100: koin-core — Static-Only Object Runtime-Backing Forwarder** (completed 2026-10-23) - A
+  Kotlin `object` whose members compile static-only has a working runtime-backed forwarder, instead of
+  `NoSuchMethodError`.
 - [ ] **Phase 101: kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure** - Research first
   determines whether a mutable `var`-property assignment on a derived `object` crashing `scalac` itself is
   Kettle-side (then fixed) or an upstream `scalac`/Dotty limitation (then precisely disclosed, an acceptable
@@ -686,13 +687,13 @@ assuming an instance-dispatchable form always exists.
 **Plans**: 7 plans (sequential: 01 -> 02 -> 03 -> 04 -> 05 -> 06 -> 07)
 
 Plans:
-- [ ] 100-01-PLAN.md — RED-first regression fixture (StaticOnlyObject/MixedStaticAndInstanceObject, new local staticOnlyObjectFixture source set) + companion stability control, measured RED/GREEN on current HEAD
-- [ ] 100-02-PLAN.md — The fix (part 1): widen MetadataClassExtractor.kt's hasDispatchableTwin gate to kmClass.isValue || kind == KDeclKind.OBJECT; KotlinToScala3Mapper.kt's mapObjectDef reads jvmOwnerIsStatic = !it.hasDispatchableTwin instead of hardcoded false
-- [ ] 100-03-PLAN.md — The fix (part 2, discovered mid-phase): KotlinToScala3Mapper.kt's KFunctionDecl.map had an unguarded VALUE_CLASS_MEMBER_BRIDGE refusal gate (missing the ownerIsValueClass check its two siblings already have) that 100-02's widened fact-collection newly exposed, wrongly refusing KoinJavaComponent.get/.getOrNull/.inject/.injectOrNull's default-valued-parameter shape; scoped the gate to ownerIsValueClass && !hasDispatchableTwin, matching its siblings
-- [ ] 100-04-PLAN.md — Flip KoinCoreRealLibraryConsumerProofTest.kt's dedicated gap test (get/getOrNull/inject/injectOrNull/getKoin) and the main smoke test's koinJavaComponentSkips assertion to real value assertions against a fresh real-jar derivation
-- [ ] 100-05-PLAN.md — Closing attempt: fresh cache-cleared full-suite gate found a genuine 21-test cross-library regression (ArrowConsumerProofTest/CompanionFixtureTest/Http4kConsumerProofTest/JsonCompletionConsumerProofTest, all companion-@JvmName-renamed-function shapes) and correctly BLOCKED — DI-01 not ticked, bookkeeping untouched; 100-GATE-EVIDENCE.md records the full diagnosis and pre-phase-base reproduction
-- [ ] 100-06-PLAN.md — The fix (part 3, discovered by 100-05's own gate): MetadataClassExtractor.kt's functions-side hasDispatchableTwin lookup checked only the bare declared name (decl.name), missing a real @JvmName divergence (Arrow/http4k companion renames) — first fix attempt (checking jvmMethodName alone) introduced a SECOND regression (VersionSkewConsumerProofTest's Meters fixture, whose equals/hashCode/toString have jvmMethodName pointing at an unrelated static "-impl" companion, not a genuine rename); corrected to check BOTH names (decl.name first, then jvmMethodName as fallback), confirmed via a fresh full 7-module gate (2490 tests, 0 failures)
-- [ ] 100-07-PLAN.md — Closing (retry): own fresh cache-cleared full-suite gate re-confirming both cross-library regressions stay fixed, the IrModuleExtractor.kt:429 Scope Decision, FEATURE_PARITY disclosure preserving the seven-reified-refusals bullet, VALIDATION finalize, DI-01 tick
+- [x] 100-01-PLAN.md — RED-first regression fixture (StaticOnlyObject/MixedStaticAndInstanceObject, new local staticOnlyObjectFixture source set) + companion stability control, measured RED/GREEN on current HEAD
+- [x] 100-02-PLAN.md — The fix (part 1): widen MetadataClassExtractor.kt's hasDispatchableTwin gate to kmClass.isValue || kind == KDeclKind.OBJECT; KotlinToScala3Mapper.kt's mapObjectDef reads jvmOwnerIsStatic = !it.hasDispatchableTwin instead of hardcoded false
+- [x] 100-03-PLAN.md — The fix (part 2, discovered mid-phase): KotlinToScala3Mapper.kt's KFunctionDecl.map had an unguarded VALUE_CLASS_MEMBER_BRIDGE refusal gate (missing the ownerIsValueClass check its two siblings already have) that 100-02's widened fact-collection newly exposed, wrongly refusing KoinJavaComponent.get/.getOrNull/.inject/.injectOrNull's default-valued-parameter shape; scoped the gate to ownerIsValueClass && !hasDispatchableTwin, matching its siblings
+- [x] 100-04-PLAN.md — Flip KoinCoreRealLibraryConsumerProofTest.kt's dedicated gap test (get/getOrNull/inject/injectOrNull/getKoin) and the main smoke test's koinJavaComponentSkips assertion to real value assertions against a fresh real-jar derivation
+- [x] 100-05-PLAN.md — Closing attempt: fresh cache-cleared full-suite gate found a genuine 21-test cross-library regression (ArrowConsumerProofTest/CompanionFixtureTest/Http4kConsumerProofTest/JsonCompletionConsumerProofTest, all companion-@JvmName-renamed-function shapes) and correctly BLOCKED — DI-01 not ticked, bookkeeping untouched; 100-GATE-EVIDENCE.md records the full diagnosis and pre-phase-base reproduction
+- [x] 100-06-PLAN.md — The fix (part 3, discovered by 100-05's own gate): MetadataClassExtractor.kt's functions-side hasDispatchableTwin lookup checked only the bare declared name (decl.name), missing a real @JvmName divergence (Arrow/http4k companion renames) — first fix attempt (checking jvmMethodName alone) introduced a SECOND regression (VersionSkewConsumerProofTest's Meters fixture, whose equals/hashCode/toString have jvmMethodName pointing at an unrelated static "-impl" companion, not a genuine rename); corrected to check BOTH names (decl.name first, then jvmMethodName as fallback), confirmed via a fresh full 7-module gate (2490 tests, 0 failures)
+- [x] 100-07-PLAN.md — Closing (retry): own fresh cache-cleared full-suite gate re-confirming both cross-library regressions stay fixed, the IrModuleExtractor.kt:429 Scope Decision, FEATURE_PARITY disclosure preserving the seven-reified-refusals bullet, VALIDATION finalize, DI-01 tick
 
 ### Phase 101: kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure
 
@@ -767,6 +768,6 @@ default-argument-overload collision (`FIDELITY-01`).
 | 97. exposed-core — Dangling Nested-Type Reference Fixes | 7/7 | Complete | 2026-10-22 |
 | 98. moshi-kotlin — Whole-Jar Derivation Robustness | 4/4 | Complete | 2026-10-23 |
 | 99. kotlinx-collections-immutable — Supertype-Classifier Member Visibility | 4/4 | Complete | 2026-10-23 |
-| 100. koin-core — Static-Only Object Runtime-Backing Forwarder | 0/4 | Not started | - |
+| 100. koin-core — Static-Only Object Runtime-Backing Forwarder | 7/7 | Complete | 2026-10-23 |
 | 101. kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure | 0/TBD | Not started | - |
 | 102. kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization | 0/TBD | Not started | - |
