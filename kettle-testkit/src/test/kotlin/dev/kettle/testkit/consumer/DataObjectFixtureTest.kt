@@ -28,6 +28,11 @@ import java.util.zip.ZipFile
  * nested-sealed case, since the refusal also downgrades the hierarchy via `SealedHierarchySynthesis`).
  * Without either fix, extraction fails outright with `IllegalArgumentException: <Name> is a data class
  * but has no primary-constructor parameters` from `KClassDecl.<init>`.
+ *
+ * The bare-singleton and sealed-sibling round-trip proofs live as `consumerFixtures/data-object-*` folders
+ * (see `ConsumerFixtureFactoryTest`); this class keeps the ASM bytecode-shape guard (no fixture folder
+ * inspects raw `.class` bytes) and the nested-sealed case, whose `mapperUnsupported`-filtering guard
+ * against a silently degraded hierarchy the folder-based `ConsumerFixture` format cannot express.
  */
 class DataObjectFixtureTest {
     private val dataObjectFixtureJar: Path = Path.of(
@@ -136,100 +141,6 @@ class DataObjectFixtureTest {
         assertFalse(
             node.methods.any { it.name == "copy" },
             "a `data object` must have NO copy method; methods=$methodSummary",
-        )
-    }
-
-    @Test
-    fun `a bare data object derives and executes as a Scala 3 singleton`(
-        @TempDir tmp: Path,
-    ) {
-        val d = deriveRecording(tmp, "31-01-fixture-bare")
-        val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
-        assertTrue(
-            "kettle/dataobj/BareSingleton.tasty" in tastyKeys,
-            "expected kettle/dataobj/BareSingleton.tasty among derived entries; actual: ${tastyKeys.sorted()}",
-        )
-
-        val src = """
-            package kettle.consumer.dataobj
-
-            object BareSingletonConsumer {
-              def run(): String = kettle.dataobj.BareSingleton.greet()
-            }
-        """.trimIndent()
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("BareSingletonConsumer.scala" to src),
-            tmp.resolve("out-bare"),
-            listOf(d.jar),
-        )
-        DataObjectEvidence.record(
-            "31-01-fixture-bare-consumer",
-            "Scala ${ScalaOracle.scalaVersion}\nsuccess=${result.success} errorCount=${result.errorCount}\n\n${result.output}",
-        )
-        assertTrue(
-            result.success,
-            "expected the bare `data object` consumer to compile -Werror on Scala ${ScalaOracle.scalaVersion}\n\n${result.output}",
-        )
-        assertEquals(
-            "hi from BareSingleton",
-            ConsumerJarOracle.run(
-                DerivedJarResult(d.jar, d.skipped),
-                tmp.resolve("out-bare"),
-                "kettle.consumer.dataobj.BareSingletonConsumer",
-                "run",
-            ),
-            "expected real JVM execution of BareSingleton.greet() to return \"hi from BareSingleton\"",
-        )
-    }
-
-    @Test
-    fun `a data object case of a sealed interface participates in an exhaustive match`(
-        @TempDir tmp: Path,
-    ) {
-        val d = deriveRecording(tmp, "31-01-fixture-sealed-sibling")
-        val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
-        assertTrue(
-            listOf("kettle/dataobj/Shape2.tasty", "kettle/dataobj/Dot.tasty", "kettle/dataobj/Line.tasty")
-                .all { it in tastyKeys },
-            "expected Shape2/Dot/Line .tasty among derived entries; actual: ${tastyKeys.sorted()}",
-        )
-
-        val src = """
-            package kettle.consumer.dataobj
-
-            import kettle.dataobj.{Shape2, Dot, Line}
-
-            object Shape2Consumer {
-              private def describe(s: Shape2): String = s match {
-                case Dot     => "dot"
-                case Line(n) => s"line(${'$'}n)"
-              }
-              def run(): String = describe(Dot) + "|" + describe(Line(3))
-            }
-        """.trimIndent()
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("Shape2Consumer.scala" to src),
-            tmp.resolve("out-sealed-sibling"),
-            listOf(d.jar),
-        )
-        DataObjectEvidence.record(
-            "31-01-fixture-sealed-sibling-consumer",
-            "Scala ${ScalaOracle.scalaVersion}\nsuccess=${result.success} errorCount=${result.errorCount}\n\n${result.output}",
-        )
-        assertTrue(
-            result.success,
-            "expected the sealed-sibling exhaustive match to compile -Werror (a non-exhaustiveness WARNING " +
-                "must fail the compile) on Scala ${ScalaOracle.scalaVersion}\n\n${result.output}",
-        )
-        assertEquals(
-            "dot|line(3)",
-            ConsumerJarOracle.run(
-                DerivedJarResult(d.jar, d.skipped),
-                tmp.resolve("out-sealed-sibling"),
-                "kettle.consumer.dataobj.Shape2Consumer",
-                "run",
-            ),
-            "expected real JVM execution of the Shape2 match to return \"dot|line(3)\"",
         )
     }
 
