@@ -43,5 +43,14 @@ class ValueClassMetadataExtractionTest {
             plus.hasDispatchableTwin,
             "plus (an ordinary arithmetic member) must carry hasDispatchableTwin=false",
         )
+
+        val equals = decl.functions.single { it.name == "equals" }
+        assertTrue(
+            equals.hasDispatchableTwin,
+            "equals' real jvmMethodName points at its own unrelated static \"-impl\" companion " +
+                "function (measured: \"equals-impl\"), which is itself static -- hasDispatchableTwin must " +
+                "still resolve true by also checking the bare declared name, under which the real " +
+                "instance equals(Object) genuinely exists; jvmMethodName=${equals.jvmMethodName}",
+        )
     }
 }

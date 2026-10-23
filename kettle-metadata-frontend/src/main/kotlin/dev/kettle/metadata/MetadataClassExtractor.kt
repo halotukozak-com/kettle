@@ -322,15 +322,22 @@ class MetadataClassExtractor(
                         // kotlinc entirely, and an ordinary @JvmStatic companion member still compiles a
                         // real, non-static instance method on Companion's own class) -- hasRealDispatchableTwin
                         // returns true for it by construction, mirroring hasStaticOnlyGetter's identical
-                        // reasoning for the sibling property case below. The REAL compiled method name
-                        // (decl.jvmMethodName, when an @JvmName divergence exists -- e.g. a companion's
-                        // @JvmName-renamed factory/operator function) must be checked, never the bare
-                        // declared name alone: checking only decl.name wrongly reports "no dispatchable
-                        // twin" for a renamed member that genuinely has one, mirroring the sibling
-                        // property-side jvmGetterName fallback two blocks below.
+                        // reasoning for the sibling property case below. BOTH the declared name and the
+                        // real compiled name (decl.jvmMethodName, when it diverges) must be checked, never
+                        // either alone: a companion's genuine @JvmName-renamed instance member (e.g.
+                        // Arrow's Option.Companion.catch compiling to tryCatchOrNone) only resolves under
+                        // jvmMethodName, while a value class's own Any-override (equals/hashCode/toString)
+                        // has jvmMethodName pointing at its UNRELATED static "-impl" companion function
+                        // (measured: equals's jvmMethodName is "equals-impl", a static method, even though
+                        // the real instance "equals" exists under the bare declared name) and only
+                        // resolves under decl.name. Checking decl.name first (cheap, correct for the
+                        // overwhelming majority of cases) and falling back to jvmMethodName covers both
+                        // shapes without needing to tell them apart.
                         if (kmClass.isValue || kind == KDeclKind.OBJECT) {
+                            val realName = decl.jvmMethodName
                             decl.copy(
-                                hasDispatchableTwin = classFile.hasRealDispatchableTwin(decl.jvmMethodName ?: decl.name),
+                                hasDispatchableTwin = classFile.hasRealDispatchableTwin(decl.name) ||
+                                    (realName != null && classFile.hasRealDispatchableTwin(realName)),
                             )
                         } else {
                             decl
