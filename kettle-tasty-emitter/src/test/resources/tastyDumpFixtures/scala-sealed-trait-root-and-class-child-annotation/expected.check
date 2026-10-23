@@ -1,0 +1,43 @@
+PACKAGE(128) len=82
+  TERMREFpkg(64) name="kettle.ref"
+  TYPEDEF(131) len=78 name="Shape"
+    TEMPLATE(156) len=13
+      TYPEREF(117) name="Object"
+        TERMREFpkg(64) name="java.lang"
+      DEFDEF(130) len=7 name="<init>"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+        STABLE(32)
+    SEALED(11)
+    TRAIT(20)
+    ANNOTATION(173) len=16
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=10
+        SELECTin(176) len=6 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61) name="Circle"
+          SHAREDtype(61) name="Circle"
+        STRINGconst(74) name="Shape.scala"
+    ANNOTATION(173) len=20
+      TYPEREF(117) name="Child"
+        SHAREDtype(61) name="Comments"
+      APPLY(136) len=14
+        TYPEAPPLY(137) len=12
+          SELECTin(176) len=6 name="<init>[Signed(<ref127>):scala.annotation.internal.Child]"
+            NEW(95)
+              SHAREDtype(61)
+            SHAREDtype(61)
+          TYPEREF(117) name="Square"
+            TERMREFpkg(64) name="kettle.ref"
+    ANNOTATION(173) len=18
+      SHAREDtype(61)
+      APPLY(136) len=14
+        TYPEAPPLY(137) len=12
+          SELECTin(176) len=6 name="<init>[Signed(<ref127>):scala.annotation.internal.Child]"
+            NEW(95)
+              SHAREDtype(61)
+            SHAREDtype(61)
+          TYPEREF(117) name="Circle"
+            SHAREDtype(61)

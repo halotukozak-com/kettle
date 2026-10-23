@@ -1,0 +1,53 @@
+PACKAGE(128) len=99
+  TERMREFpkg(64) name="kettle.ref"
+  VALDEF(129) len=18 name="Solo"
+    IDENTtpt(111) name="Solo$"
+      TYPEREFsymbol(116) name="scala.runtime.ModuleSerializationProxy"
+        TERMREFpkg(64) name="kettle.ref"
+    APPLY(136) len=8
+      SELECTin(176) len=6 name="<init>[Signed():kettle.ref.Solo$]"
+        NEW(95)
+          SHAREDterm(60) name="kettle.ref.Solo"
+        SHAREDtype(61) name="<init>[Signed():kettle.ref.Solo$]"
+    OBJECT(19)
+  TYPEDEF(131) len=75 name="Solo$"
+    TEMPLATE(156) len=53
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="java.lang.String"
+      SELFDEF(118) name="_"
+        SINGLETONtpt(101)
+          TERMREFsymbol(114) name="Solo"
+            SHAREDtype(61) name="lang"
+      DEFDEF(130) len=7 name="<init>"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+        STABLE(32)
+      DEFDEF(130) len=23 name="writeReplace"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="AnyRef"
+          SHAREDtype(61)
+        APPLY(136) len=13
+          SELECTin(176) len=8 name="<init>[Signed(java.lang.Class):scala.runtime.ModuleSerializationProxy]"
+            NEW(95)
+              TYPEREF(117) name="ModuleSerializationProxy"
+                TERMREFpkg(64) name="scala.runtime"
+            SHAREDtype(61)
+          CLASSconst(92)
+            SHAREDtype(61)
+        PRIVATE(6)
+        SYNTHETIC(23)
+    OBJECT(19)
+    ANNOTATION(173) len=16
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=10
+        SELECTin(176) len=6 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Solo.scala"
