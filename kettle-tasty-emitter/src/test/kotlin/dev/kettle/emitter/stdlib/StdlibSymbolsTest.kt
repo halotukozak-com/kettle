@@ -4,7 +4,6 @@ import dev.kettle.emitter.model.QualifiedRef
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -91,11 +90,7 @@ class StdlibSymbolsTest {
     }
 
     @Test
-    fun `the oracle version under test is one of the two matrix legs`() {
-        assertNotEquals("", ScalaOracle.scalaVersion)
-        assertTrue(
-            ScalaOracle.scalaVersion == "3.3.8" || ScalaOracle.scalaVersion == "3.9.0",
-            "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion,
-        )
+    fun `the oracle version under test is the single matrix leg`() {
+        assertEquals("3.9.0", ScalaOracle.scalaVersion, "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion)
     }
 }

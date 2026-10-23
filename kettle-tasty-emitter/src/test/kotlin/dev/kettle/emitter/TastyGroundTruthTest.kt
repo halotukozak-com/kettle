@@ -4,7 +4,6 @@ import dev.kettle.emitter.support.JavaClassStub
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -48,12 +47,8 @@ class TastyGroundTruthTest {
     fun `scalac stamps its own tasty minor version, which is why the emitter must hardcode its target`() {
         val layout = TastyDump.parse(referenceTasty)
         assertEquals(28, layout.majorVersion)
-        val expectedMinor = when (ScalaOracle.scalaVersion) {
-            "3.3.8" -> 3
-            "3.9.0" -> 9
-            else -> error("unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion)
-        }
-        assertEquals(expectedMinor, layout.minorVersion, "tooling was " + layout.toolingVersion)
+        check(ScalaOracle.scalaVersion == "3.9.0") { "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion }
+        assertEquals(9, layout.minorVersion, "tooling was " + layout.toolingVersion)
         assertEquals(0, layout.experimentalVersion)
         assertTrue(layout.toolingVersion.startsWith("Scala "), "tooling was " + layout.toolingVersion)
     }
@@ -61,16 +56,9 @@ class TastyGroundTruthTest {
     @Test
     fun `section layout starts ASTs then Positions then Comments, and name index 0 is ASTs`() {
         val layout = TastyDump.parse(referenceTasty)
-        // scalac 3.3.8 emits exactly [ASTs, Positions, Comments]. Re-measured against real scalac 3.9.0
-        // (the current matrix's "latest" leg, replacing 3.8.4): it too emits a trailing "Attributes"
-        // section, identical to what 3.8.4 previously measured — confirmed by real test execution, not
-        // inherited or assumed.
-        val expectedSections = when (ScalaOracle.scalaVersion) {
-            "3.3.8" -> listOf("ASTs", "Positions", "Comments")
-            "3.9.0" -> listOf("ASTs", "Positions", "Comments", "Attributes")
-            else -> error("unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion)
-        }
-        assertEquals(expectedSections, layout.sectionNames)
+        check(ScalaOracle.scalaVersion == "3.9.0") { "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion }
+        // Measured against real scalac 3.9.0: a trailing "Attributes" section follows ASTs/Positions/Comments.
+        assertEquals(listOf("ASTs", "Positions", "Comments", "Attributes"), layout.sectionNames)
         assertEquals("ASTs", layout.names[0])
         assertEquals(0, layout.sections[0].nameRef)
     }
@@ -108,35 +96,16 @@ class TastyGroundTruthTest {
             outDir = tmp.resolve("consumer"),
             extraClasspath = listOf(dep),
         )
-        when (ScalaOracle.scalaVersion) {
-            "3.3.8" -> {
-                // Empirically confirmed: on the 3.3.8 LTS floor, a bare .tasty with no companion .class is
-                // invisible — scalac's classpath scanner only considers a package member present when a
-                // .class file backs it, so it never even attempts to read the .tasty.
-                assertFalse(result.success, "a bare .tasty must not be resolvable on 3.3.8:\n" + result.output)
-                assertTrue(result.errorCount >= 1)
-                assertTrue(
-                    result.output.contains("is not a member of"),
-                    "unexpected error text:\n" + result.output,
-                )
-            }
-
-            "3.9.0" -> {
-                // Re-measured against real scalac 3.9.0 (replacing 3.8.4 as the
-                // matrix's "latest" leg): the capability is unchanged — scalac still natively resolves a
-                // lone .tasty file with no companion .class at all. This means the "ship a companion
-                // .class" rule is NOT a universal TASTY-format requirement — it is required to support the
-                // 3.3.8 floor this project also targets, so the emitter still always ships one.
-                assertTrue(
-                    result.success,
-                    "expected 3.9.0 to resolve a bare .tasty with no companion class:\n" + result.output,
-                )
-                assertEquals(0, result.errorCount)
-            }
-
-            else -> {
-                error("unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion)
-            }
-        }
+        check(ScalaOracle.scalaVersion == "3.9.0") { "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion }
+        // scalac 3.9.0 natively resolves a lone .tasty file with no companion .class. The emitter still
+        // always ships a companion class regardless: on the project's former 3.3.8 LTS floor (no longer
+        // exercised by the matrix) a bare .tasty with no companion .class was invisible -- scalac's
+        // classpath scanner only considered a package member present when a .class file backed it, so it
+        // never even attempted to read the .tasty.
+        assertTrue(
+            result.success,
+            "expected 3.9.0 to resolve a bare .tasty with no companion class:\n" + result.output,
+        )
+        assertEquals(0, result.errorCount)
     }
 }
