@@ -1,0 +1,77 @@
+PACKAGE(128) len=149
+  TERMREFpkg(64) name="kettle.reference2"
+  VALDEF(129) len=19 name="ExtUsing$package"
+    IDENTtpt(111) name="ExtUsing$package$"
+      TYPEREFsymbol(116) name="java.lang.Class"
+        TERMREFpkg(64) name="kettle.reference2"
+    APPLY(136) len=8
+      SELECTin(176) len=6 name="<init>[Signed():kettle.reference2.ExtUsing$package$]"
+        NEW(95)
+          SHAREDterm(60) name="kettle.reference2.ExtUsing$package$"
+        SHAREDtype(61) name="java"
+    OBJECT(19)
+    SYNTHETIC(23)
+  TYPEDEF(131) len=124 name="ExtUsing$package$"
+    TEMPLATE(156) len=99
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="String"
+      SELFDEF(118) name="_"
+        SINGLETONtpt(101)
+          TERMREFsymbol(114) name="ExtUsing$package$"
+            SHAREDtype(61) name="java.lang"
+      DEFDEF(130) len=6 name="<init>"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+      DEFDEF(130) len=23 name="writeReplace"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="AnyRef"
+          SHAREDtype(61)
+        APPLY(136) len=13
+          SELECTin(176) len=8 name="<init>[Signed(java.lang.Class):scala.runtime.ModuleSerializationProxy]"
+            NEW(95)
+              TYPEREF(117) name="ModuleSerializationProxy"
+                TERMREFpkg(64) name="scala.runtime"
+            SHAREDtype(61)
+          CLASSconst(92)
+            SHAREDtype(61) name="scala.annotation.internal.SourceFile"
+        PRIVATE(6)
+        SYNTHETIC(23)
+      DEFDEF(130) len=45 name="described"
+        PARAM(134) len=8 name="logger"
+          IDENTtpt(111) name="Logger"
+            TYPEREF(117) name="Logger"
+              SHAREDtype(61) name="java.lang"
+          GIVEN(37)
+        SPLITCLAUSE(46)
+        PARAM(134) len=7 name="b"
+          IDENTtpt(111) name="Box"
+            TYPEREF(117) name="Box"
+              SHAREDtype(61) name="java.lang"
+        IDENTtpt(111) name="Int"
+          TYPEREF(117) name="Int"
+            TERMREFpkg(64) name="scala"
+        BLOCK(140) len=15
+          SELECT(112) name="value"
+            TERMREFdirect(62)
+          APPLY(136) len=9
+            SELECTin(176) len=5 name="log[Signed(java.lang.String):scala.Unit]"
+              TERMREFdirect(62)
+              SHAREDtype(61)
+            STRINGconst(74) name="d"
+        EXTENSION(36)
+    OBJECT(19)
+    SYNTHETIC(23)
+    ANNOTATION(173) len=18
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=12
+        SELECTin(176) len=8 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="ExtUsing.scala"
