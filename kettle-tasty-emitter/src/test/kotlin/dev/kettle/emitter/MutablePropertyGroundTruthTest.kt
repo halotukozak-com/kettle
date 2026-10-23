@@ -47,6 +47,14 @@ class MutablePropertyGroundTruthTest {
             class Box:
               var x: Int = 0
             """
+
+        //language=Scala
+        const val OBJ_BOX_SOURCE = """
+            package kettle.ref
+
+            object ObjBox:
+              var x: Int = 0
+            """
     }
 
     @Test
@@ -64,6 +72,20 @@ class MutablePropertyGroundTruthTest {
         val setter = template.childrenWith(TastyFormat.DEFDEF()).single { it.name == "x_=" }
         assertTrue(setter.hasFlag(TastyFormat.MUTABLE()), "setter's own MUTABLE flag missing")
         assertTrue(setter.hasFlag(TastyFormat.FIELDaccessor()), "setter's own FIELDaccessor flag missing")
+        val param = setter.child(TastyFormat.PARAM())!!
+        assertEquals(1, setter.childrenWith(TastyFormat.PARAM()).size, "expected exactly one setter parameter")
+        assertTrue(param.name != null, "setter parameter should carry a name")
+    }
+
+    @Test
+    fun `an object-body var gets the identical VALDEF plus sibling x_= setter DEFDEF pairing a class-body var already gets`() {
+        val root = compile("ObjBox.scala", OBJ_BOX_SOURCE.trimIndent(), "kettle/ref/ObjBox.tasty")
+        val template = root.child(TastyFormat.TYPEDEF())!!.child(TastyFormat.TEMPLATE())!!
+        val valDef = template.childrenWith(TastyFormat.VALDEF()).single { it.name == "x" }
+        assertTrue(valDef.hasFlag(TastyFormat.MUTABLE()), "MUTABLE flag missing on object-body VALDEF x: $valDef")
+        val setter = template.childrenWith(TastyFormat.DEFDEF()).single { it.name == "x_=" }
+        assertTrue(setter.hasFlag(TastyFormat.MUTABLE()), "object-body setter's own MUTABLE flag missing")
+        assertTrue(setter.hasFlag(TastyFormat.FIELDaccessor()), "object-body setter's own FIELDaccessor flag missing")
         val param = setter.child(TastyFormat.PARAM())!!
         assertEquals(1, setter.childrenWith(TastyFormat.PARAM()).size, "expected exactly one setter parameter")
         assertTrue(param.name != null, "setter parameter should carry a name")
