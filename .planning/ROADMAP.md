@@ -464,10 +464,10 @@ so there is no value in splitting the close across two phases.
 - [x] **Phase 100: koin-core — Static-Only Object Runtime-Backing Forwarder** (completed 2026-10-23) - A
   Kotlin `object` whose members compile static-only has a working runtime-backed forwarder, instead of
   `NoSuchMethodError`.
-- [ ] **Phase 101: kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure** - Research first
-  determines whether a mutable `var`-property assignment on a derived `object` crashing `scalac` itself is
-  Kettle-side (then fixed) or an upstream `scalac`/Dotty limitation (then precisely disclosed, an acceptable
-  honest outcome).
+- [x] **Phase 101: kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure** (completed 2026-10-23) -
+  Root-caused Kettle-side (not an upstream `scalac`/Dotty limitation): the pickler's own module-class path
+  never paired a module/object's own mutable value with a sibling setter the way its class-body sibling
+  already did; fixed by pairing the two and backing the paired setter with a real JVM forwarder.
 - [ ] **Phase 102: kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization** - The
   duplicate-toplevel-definition collision and the hyphenated-source-file sanitization bug are both fixed,
   unblocking the library's own canonical receiver-lambda tag-builder DSL.
@@ -724,10 +724,10 @@ is an acceptable close for this phase if real measurement confirms it.
 **Plans**: 4 plans (sequential: 01 -> 02 -> 03 -> 04)
 
 Plans:
-- [ ] 101-01-PLAN.md -- LOGCRASH-01 (SC1): RED-first regression fixture (`MutableObjectFixture`/`MixedMutableAndImmutableObjectFixture` in a new local `mutableObjectFixture` Gradle source set in kettle-tasty-emitter), a read-path baseline, 2 measured RED write-path crash tests, plus a permanent real-scalac object-body ground-truth assertion
-- [ ] 101-02-PLAN.md -- LOGCRASH-01 (SC2/SC3): the fix -- both locations together (`Scala3TreePickler.kt`'s `moduleClass` widened to pair a mutable value with a setter DEFDEF; `RuntimeBackingSpec.kt`'s `facadeForwarders` gains a matching setter forwarder), flipping 101-01's 2 RED tests to real value-asserted round trips
-- [ ] 101-03-PLAN.md -- LOGCRASH-01 (SC3): flips `KotlinLoggingRealLibraryConsumerProofTest.kt`'s `SetterGapProbe` from a compiler-crash tripwire to a real value assertion against the real, unmodified `kotlin-logging-jvm:8.0.4` jar
-- [ ] 101-04-PLAN.md -- Closing: fresh cache-cleared full-suite gate with cross-library behavior-change check and both Open-Question Scope Decisions, `docs/FEATURE_PARITY.md` disclosure, VALIDATION finalize, hand-ticked bookkeeping
+- [x] 101-01-PLAN.md -- LOGCRASH-01 (SC1): RED-first regression fixture (`MutableObjectFixture`/`MixedMutableAndImmutableObjectFixture` in a new local `mutableObjectFixture` Gradle source set in kettle-tasty-emitter), a read-path baseline, 2 measured RED write-path crash tests, plus a permanent real-scalac object-body ground-truth assertion
+- [x] 101-02-PLAN.md -- LOGCRASH-01 (SC2/SC3): the fix -- both locations together (`Scala3TreePickler.kt`'s `moduleClass` widened to pair a mutable value with a setter DEFDEF; `RuntimeBackingSpec.kt`'s `facadeForwarders` gains a matching setter forwarder), flipping 101-01's 2 RED tests to real value-asserted round trips
+- [x] 101-03-PLAN.md -- LOGCRASH-01 (SC3): flips `KotlinLoggingRealLibraryConsumerProofTest.kt`'s `SetterGapProbe` from a compiler-crash tripwire to a real value assertion against the real, unmodified `kotlin-logging-jvm:8.0.4` jar
+- [x] 101-04-PLAN.md -- Closing: fresh cache-cleared full-suite gate with cross-library behavior-change check and both Open-Question Scope Decisions, `docs/FEATURE_PARITY.md` disclosure, VALIDATION finalize, hand-ticked bookkeeping
 
 ### Phase 102: kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization
 
@@ -769,5 +769,5 @@ default-argument-overload collision (`FIDELITY-01`).
 | 98. moshi-kotlin — Whole-Jar Derivation Robustness | 4/4 | Complete | 2026-10-23 |
 | 99. kotlinx-collections-immutable — Supertype-Classifier Member Visibility | 4/4 | Complete | 2026-10-23 |
 | 100. koin-core — Static-Only Object Runtime-Backing Forwarder | 7/7 | Complete | 2026-10-23 |
-| 101. kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure | 0/TBD | Not started | - |
+| 101. kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure | 4/4 | Complete | 2026-10-23 |
 | 102. kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization | 0/TBD | Not started | - |
