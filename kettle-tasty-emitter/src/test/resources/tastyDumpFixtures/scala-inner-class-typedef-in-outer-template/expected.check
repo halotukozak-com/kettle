@@ -1,0 +1,67 @@
+PACKAGE(128) len=139
+  TERMREFpkg(64) name="kettle.ref"
+  TYPEDEF(131) len=134 name="Outer"
+    TEMPLATE(156) len=113
+      PARAM(134) len=7 name="label"
+        TYPEREF(117) name="String"
+          TERMREF(115) name="Predef"
+            TERMREFpkg(64) name="scala"
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="annotation"
+      DEFDEF(130) len=13 name="<init>"
+        PARAM(134) len=5 name="label"
+          IDENTtpt(111) name="String"
+            SHAREDtype(61) name="java.lang.Object"
+        TYPEREF(117) name="Unit"
+          SHAREDtype(61) name="n"
+        STABLE(32)
+      TYPEDEF(131) len=75 name="Inner"
+        TEMPLATE(156) len=72
+          PARAM(134) len=5 name="n"
+            TYPEREF(117) name="Int"
+              TERMREFpkg(64) name="scala"
+          APPLY(136) len=8
+            SELECTin(176) len=6 name="<init>[Signed():java.lang.Object]"
+              NEW(95)
+                SHAREDtype(61) name="annotation"
+              SHAREDtype(61) name="annotation"
+          DEFDEF(130) len=11 name="<init>"
+            PARAM(134) len=5 name="n"
+              IDENTtpt(111) name="Int"
+                SHAREDtype(61)
+            SHAREDtype(61)
+            STABLE(32)
+          DEFDEF(130) len=40 name="describe"
+            IDENTtpt(111) name="String"
+              SHAREDtype(61) name="java.lang.Object"
+            APPLY(136) len=33
+              SELECTin(176) len=23 name="+[Signed(java.lang.Object):java.lang.String]"
+                APPLY(136) len=18
+                  SELECTin(176) len=14 name="+[Signed(java.lang.Object):java.lang.String]"
+                    SELECT(112) name="label"
+                      QUALTHIS(91)
+                        IDENTtpt(111) name="Outer"
+                          TYPEREFsymbol(116) name="label"
+                            TERMREFpkg(64) name="kettle.ref"
+                    TYPEREF(117) name="String"
+                      SHAREDtype(61) name="internal"
+                  STRINGconst(74) name=":"
+                SHAREDtype(61)
+              TERMREFsymbol(114)
+                THIS(90)
+                  TYPEREFsymbol(116)
+                    THIS(90)
+                      SHAREDtype(61)
+    ANNOTATION(173) len=16
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=10
+        SELECTin(176) len=6 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Outer.scala"

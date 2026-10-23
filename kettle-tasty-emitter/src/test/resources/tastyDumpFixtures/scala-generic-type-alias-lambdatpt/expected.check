@@ -1,0 +1,77 @@
+PACKAGE(128) len=150
+  TERMREFpkg(64) name="kettle.ref"
+  VALDEF(129) len=19 name="Atomics$package"
+    IDENTtpt(111) name="Atomics$package$"
+      TYPEREFsymbol(116) name="java.lang.Class"
+        TERMREFpkg(64) name="kettle.ref"
+    APPLY(136) len=8
+      SELECTin(176) len=6 name="<init>[Signed():kettle.ref.Atomics$package$]"
+        NEW(95)
+          SHAREDterm(60) name="kettle.ref.Atomics$package$"
+        SHAREDtype(61) name="java"
+    OBJECT(19)
+    SYNTHETIC(23)
+  TYPEDEF(131) len=125 name="Atomics$package$"
+    TEMPLATE(156) len=100
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="ReentrantLock"
+      SELFDEF(118) name="_"
+        SINGLETONtpt(101)
+          TERMREFsymbol(114) name="Atomics$package$"
+            SHAREDtype(61) name="java.lang"
+      DEFDEF(130) len=7 name="<init>"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+        STABLE(32)
+      DEFDEF(130) len=23 name="writeReplace"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="AnyRef"
+          SHAREDtype(61)
+        APPLY(136) len=13
+          SELECTin(176) len=8 name="<init>[Signed(java.lang.Class):scala.runtime.ModuleSerializationProxy]"
+            NEW(95)
+              TYPEREF(117) name="ModuleSerializationProxy"
+                TERMREFpkg(64) name="scala.runtime"
+            SHAREDtype(61)
+          CLASSconst(92)
+            SHAREDtype(61) name="java.lang.String"
+        PRIVATE(6)
+        SYNTHETIC(23)
+      TYPEDEF(131) len=32 name="AtomicRef"
+        LAMBDAtpt(171) len=29
+          TYPEPARAM(133) len=11 name="T"
+            TYPEBOUNDStpt(164) len=8
+              TYPEREF(117) name="Nothing"
+                SHAREDtype(61)
+              TYPEREF(117) name="Any"
+                SHAREDtype(61)
+          APPLIEDtpt(162) len=14
+            SELECTtpt(113) name="AtomicReference"
+              SELECT(112) name="atomic"
+                SELECT(112) name="concurrent"
+                  SELECT(112) name="util"
+                    TERMREFpkg(64) name="java"
+            IDENTtpt(111) name="T"
+              TYPEREFdirect(63)
+      TYPEDEF(131) len=11 name="Lock"
+        SELECTtpt(113) name="ReentrantLock"
+          SELECT(112) name="locks"
+            SELECT(112) name="concurrent"
+              SELECT(112) name="util"
+                SHAREDtype(61)
+    OBJECT(19)
+    SYNTHETIC(23)
+    ANNOTATION(173) len=18
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=12
+        SELECTin(176) len=8 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Atomics.scala"

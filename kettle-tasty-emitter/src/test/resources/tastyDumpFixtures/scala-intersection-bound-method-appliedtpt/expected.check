@@ -1,0 +1,82 @@
+PACKAGE(128) len=165
+  TERMREFpkg(64) name="kettle.ref"
+  VALDEF(129) len=18 name="Bounds"
+    IDENTtpt(111) name="Bounds$"
+      TYPEREFsymbol(116) name="Class"
+        TERMREFpkg(64) name="kettle.ref"
+    APPLY(136) len=8
+      SELECTin(176) len=6 name="<init>[Signed():kettle.ref.Bounds$]"
+        NEW(95)
+          SHAREDterm(60) name="kettle.ref.Bounds$"
+        SHAREDtype(61) name="java"
+    OBJECT(19)
+  TYPEDEF(131) len=140 name="Bounds$"
+    TEMPLATE(156) len=116
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="scala.Int"
+      SELFDEF(118) name="_"
+        SINGLETONtpt(101)
+          TERMREFsymbol(114) name="Bounds$"
+            SHAREDtype(61) name="java.lang"
+      DEFDEF(130) len=7 name="<init>"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+        STABLE(32)
+      DEFDEF(130) len=23 name="writeReplace"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="AnyRef"
+          SHAREDtype(61)
+        APPLY(136) len=13
+          SELECTin(176) len=8 name="<init>[Signed(java.lang.Class):scala.runtime.ModuleSerializationProxy]"
+            NEW(95)
+              TYPEREF(117) name="ModuleSerializationProxy"
+                TERMREFpkg(64) name="scala.runtime"
+            SHAREDtype(61)
+          CLASSconst(92)
+            SHAREDtype(61) name="scala.annotation.internal.SourceFile"
+        PRIVATE(6)
+        SYNTHETIC(23)
+      DEFDEF(130) len=61 name="pick"
+        TYPEPARAM(133) len=27 name="T"
+          TYPEBOUNDStpt(164) len=24
+            TYPEREF(117) name="Nothing"
+              SHAREDtype(61)
+            APPLIEDtpt(162) len=18
+              IDENTtpt(111) name="&"
+                TYPEREF(117) name="&"
+                  TERMREFpkg(64) name="scala"
+              IDENTtpt(111) name="A"
+                TYPEREF(117) name="A"
+                  SHAREDtype(61) name="java.lang"
+              IDENTtpt(111) name="B"
+                TYPEREF(117) name="B"
+                  SHAREDtype(61) name="java.lang"
+        PARAM(134) len=5 name="x"
+          IDENTtpt(111) name="T"
+            TYPEREFdirect(63)
+        IDENTtpt(111) name="Int"
+          TYPEREF(117) name="Int"
+            SHAREDtype(61)
+        APPLY(136) len=16
+          SELECTin(176) len=9 name="+[Signed(scala.Int):scala.Int]"
+            SELECT(112) name="a"
+              TERMREFdirect(62)
+            TYPEREF(117) name="Int"
+              SHAREDtype(61)
+          SELECT(112) name="b"
+            SHAREDtype(61)
+    OBJECT(19)
+    ANNOTATION(173) len=18
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=12
+        SELECTin(176) len=8 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Bounds.scala"
