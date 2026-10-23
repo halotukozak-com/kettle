@@ -21,13 +21,15 @@ import kotlin.io.path.outputStream
  * matching `TASTY` attribute, plus generated `.tasty`, plus runtime-backing classes -- resolves in real
  * scalac and a `-Werror` Scala 3 consumer executes a concrete value against it.
  *
- * Must be run on both Scala 3 matrix legs (3.3.8 and 3.9.0) independently. A per-leg divergence is a
- * finding to record, never something to paper over or work around here.
+ * The matrix is single-leg (3.9.0; see `gradle.properties`'s `kettleScalaLtsVersion`/
+ * `kettleScalaLatestVersion`). Several assertions below still record a measured divergence from the
+ * project's former 3.3.8 leg as historical ground truth -- that leg is no longer exercised, so those notes
+ * describe a finding, not a currently-checked behavior.
  *
  * Also carries three negative controls: a mismatched TASTY UUID produces a loud dotty failure under
- * `-Werror`; a bare `.tasty` with no attributed sibling `.class` never rung-3-executes on either leg,
- * though it does actually compile on 3.8.4/3.9.0, just not on 3.3.8; and the original toy jar must not be
- * present ahead of the derived jar on the classpath (delivery is substitution, never prepending).
+ * `-Werror`; a bare `.tasty` with no attributed sibling `.class` never rung-3-executes; and the original
+ * toy jar must not be present ahead of the derived jar on the classpath (delivery is substitution, never
+ * prepending).
  */
 class ConsumerJarProofTest {
     private fun derivedJar(tmp: Path) = DerivedJarAssembler.assemble(
@@ -209,20 +211,16 @@ class ConsumerJarProofTest {
     /**
      * A bare `.tasty` with no TASTY-attributed sibling `.class` -- no runtime backing, no forwarders.
      *
-     * Per-leg divergence:
-     * - 3.3.8: a bare `.tasty` (with or without an unattributed sibling `.class`) is silently ignored at
-     *   compile time; `p.x` fails to typecheck at all.
-     * - 3.8.4/3.9.0: `p.x` actually compiles against a bare `.tasty`, with or even without any sibling
-     *   `.class` present at all -- real dotty has some form of standalone-`.tasty` compile-time classpath
-     *   resolution that 3.3.8 lacks.
+     * On the project's former 3.3.8 leg (no longer exercised by the matrix), a bare `.tasty` was silently
+     * ignored at compile time and `p.x` failed to typecheck at all. On 3.8.4/3.9.0, `p.x` actually compiles
+     * against a bare `.tasty`, with or even without any sibling `.class` present at all -- real dotty has
+     * some form of standalone-`.tasty` compile-time classpath resolution that 3.3.8 lacked.
      *
-     * What holds on both legs regardless -- the reason a derived jar is still mandatory: rung-3 execution
-     * always fails against a bare `.tasty`. On 3.3.8 it never even compiles. On 3.8.4/3.9.0, where it does
-     * compile, real JVM execution throws `NoSuchMethodError: kettle.sample.Point.x()` (no
+     * The reason a derived jar is still mandatory regardless: rung-3 execution always fails against a bare
+     * `.tasty`. Real JVM execution throws `NoSuchMethodError: kettle.sample.Point.x()` (no
      * `PlainAccessorRuntimeBacking`-added accessor exists on the untouched `.class`) -- exactly the class
      * of gap rung-3 discipline exists to catch, since typecheck-only success would have hidden it
-     * completely. A derived jar is required for execution unconditionally, even though the compile-time
-     * question turns out to be leg-specific.
+     * completely.
      */
     @Test
     fun `a bare tasty with no TASTY attribute on its sibling class never rung-3-executes`(
@@ -255,29 +253,15 @@ class ConsumerJarProofTest {
             "[CSPIKE-01] bare .tasty (unattributed sibling .class present) COMPILE-time result on " +
                 "${ScalaOracle.scalaVersion}: success=${fieldResult.success}\n${fieldResult.output}",
         )
-        when (ScalaOracle.scalaVersion) {
-            "3.3.8" -> {
-                assertFalse(
-                    fieldResult.success,
-                    "expected p.x to fail to COMPILE against a bare .tasty on 3.3.8 (matches measured " +
-                        "ground truth) -- got:\n${fieldResult.output}",
-                )
-            }
-
-            "3.9.0" -> {
-                assertTrue(
-                    fieldResult.success,
-                    "MEASURED 3.9.0 divergence from 3.3.8, RE-CONFIRMED from 3.8.4: expected p.x to " +
-                        "actually COMPILE against a bare .tasty (the " +
-                        "standalone-.tasty COMPILE-time mode first measured on 3.8.4 survives into 3.9.0) -- " +
-                        "got:\n${fieldResult.output}",
-                )
-            }
-
-            else -> {
-                error("unexpected Scala version ${ScalaOracle.scalaVersion} -- possible matrix-leg mix-up")
-            }
+        check(ScalaOracle.scalaVersion == "3.9.0") {
+            "unexpected Scala version ${ScalaOracle.scalaVersion} -- possible matrix-leg mix-up"
         }
+        assertTrue(
+            fieldResult.success,
+            "MEASURED divergence from the former 3.3.8 leg, RE-CONFIRMED from 3.8.4: expected p.x to " +
+                "actually COMPILE against a bare .tasty (the standalone-.tasty COMPILE-time mode first " +
+                "measured on 3.8.4 survives into 3.9.0) -- got:\n${fieldResult.output}",
+        )
 
         // Regardless of the compile-time leg divergence above: if it compiled, RUNG-3 EXECUTION must still
         // fail -- no PlainAccessorRuntimeBacking-added x() accessor exists on the untouched .class.
@@ -302,11 +286,11 @@ class ConsumerJarProofTest {
             )
         }
 
-        // A second divergence: the Java-interop shape (getX(), real on the unpatched .class) compiles and
-        // executes on 3.3.8, since 3.3.8 ignores the bare .tasty entirely and parses the class as plain
-        // Java. On 3.8.4/3.9.0, once the .tasty resolves, it eclipses the class's real Java-interop shape
-        // entirely at compile time -- `getX` is no longer visible either, because ToyKModule's own TASTY
-        // never declared it.
+        // The Java-interop shape (getX(), real on the unpatched .class): on the former 3.3.8 leg it
+        // compiled and executed, since 3.3.8 ignored the bare .tasty entirely and parsed the class as
+        // plain Java. On 3.8.4/3.9.0, once the .tasty resolves, it eclipses the class's real Java-interop
+        // shape entirely at compile time -- `getX` is no longer visible either, because ToyKModule's own
+        // TASTY never declared it.
         val javaShapeSrc = """
             package kettle.consumer
             import kettle.sample.Point
@@ -326,35 +310,16 @@ class ConsumerJarProofTest {
             "[CSPIKE-01] bare .tasty Java-interop-shape (getX()) COMPILE-time result on " +
                 "${ScalaOracle.scalaVersion}: success=${javaShapeResult.success}\n${javaShapeResult.output}",
         )
-        when (ScalaOracle.scalaVersion) {
-            "3.3.8" -> {
-                assertTrue(
-                    javaShapeResult.success,
-                    "expected p.getX() to COMPILE against a bare .tasty on 3.3.8 (the .tasty is fully " +
-                        "ignored, so the class is plain Java) -- got:\n${javaShapeResult.output}",
-                )
-                val getterValue = ScalaOracle.invokeObjectMethod(
-                    listOf(javaShapeResult.outDir, bareJar),
-                    "kettle.consumer.JavaShapeConsumer",
-                    "run",
-                )
-                assertEquals(4, getterValue)
-            }
-
-            "3.9.0" -> {
-                assertFalse(
-                    javaShapeResult.success,
-                    "MEASURED 3.9.0 divergence, RE-CONFIRMED from 3.8.4: expected " +
-                        "p.getX() to FAIL to compile against a bare .tasty on 3.9.0 -- once the .tasty " +
-                        "resolves, it eclipses the real .class's own Java-interop shape entirely (ToyKModule's " +
-                        "own TASTY never declared getX) -- got:\n${javaShapeResult.output}",
-                )
-            }
-
-            else -> {
-                error("unexpected Scala version ${ScalaOracle.scalaVersion} -- possible matrix-leg mix-up")
-            }
+        check(ScalaOracle.scalaVersion == "3.9.0") {
+            "unexpected Scala version ${ScalaOracle.scalaVersion} -- possible matrix-leg mix-up"
         }
+        assertFalse(
+            javaShapeResult.success,
+            "MEASURED divergence from the former 3.3.8 leg, RE-CONFIRMED from 3.8.4: expected " +
+                "p.getX() to FAIL to compile against a bare .tasty on 3.9.0 -- once the .tasty " +
+                "resolves, it eclipses the real .class's own Java-interop shape entirely (ToyKModule's " +
+                "own TASTY never declared getX) -- got:\n${javaShapeResult.output}",
+        )
 
         // A narrower question than the implicit default-resolution behaviour above: does 3.9.0 advertise a
         // named CLI flag for classpath-level tasty resolution (distinct from the known single-file

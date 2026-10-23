@@ -9,7 +9,7 @@ import java.nio.file.Path
 
 /**
  * Proves [ConsumerJarOracle] works — a real Scala 3 consumer compiles `-Werror` and executes against a
- * jar on both matrix legs.
+ * jar.
  *
  * Also serves as the "before" control: the toy jar is passed as a [DerivedJarResult] even though it
  * carries no `TASTY` attribute (it was built by plain kotlinc, never touched by Kettle), so scalac must
@@ -66,10 +66,10 @@ class ConsumerJarOracleSmokeTest {
 
     @Test
     fun `the harness reports the running Scala version`() {
-        val version = ScalaOracle.scalaVersion
-        assertTrue(
-            version == "3.3.8" || version == "3.9.0",
-            "unexpected Scala version: $version (expected 3.3.8 or 3.9.0) — possible matrix-leg mix-up",
+        assertEquals(
+            "3.9.0",
+            ScalaOracle.scalaVersion,
+            "unexpected Scala version: ${ScalaOracle.scalaVersion} — possible matrix-leg mix-up",
         )
     }
 }
