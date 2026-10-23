@@ -14,7 +14,47 @@ milestone_name: v2.7 Community Gap Closure -- started 2026-10-20 immediately aft
   items (jackson-module-kotlin's reified family, koin-core's 7 reified refusals) and the confirmed-not-a-
   Kettle-gap kotlin.time.Instant mangled-method item -- mirrors v2.4's Arrow sweep -> v2.5 fix-milestone
   pattern.
-status: "PHASE 98 COMPLETE 2026-10-23 -- moshi-kotlin: Whole-Jar Derivation Robustness. 4/4 plans closed
+status: "PHASE 99 COMPLETE 2026-10-23 -- kotlinx-collections-immutable: Supertype-Classifier Member
+  Visibility. 4/4 plans closed (99-01 RED-first regression fixture -- `BareListSupertype`/`BareSetSupertype`/
+  `ExplicitOverrideOnBareListSupertype` in a new local `collectionSupertypeFixture` Gradle source set, plus
+  an explicit-override stability control, measured RED/GREEN on current HEAD; 99-02 the fix -- widened
+  `MetadataTypeMapper.KOTLIN_BUILTIN_INTERFACES` from `private` to `internal` and added a new
+  `COLLECTION_SUPERTYPE_CLASSIFIERS` when-branch in `MetadataClassExtractor.kt`'s supertype-candidate loop,
+  admitting the `kotlin.collections.*` built-in-interface family by name alone, mirroring the existing
+  `kotlin/Enum` precedent; 99-03 flipped `KotlinxCollectionsImmutableRealLibraryConsumerProofTest`'s 2
+  pinned-gap tests from `assertFalse` tripwires to real value assertions; 99-04 this closing plan). COLL-01:
+  a member a Kotlin interface inherits ONLY through an unresolved
+  `kotlin.collections.{Collection,List,Map,Set,MutableList,MutableMap,MutableSet}` supertype classifier
+  (plus its `Iterable`/`Iterator`/`ListIterator`/`Map.Entry` siblings) is now visible to a real Scala 3
+  consumer, matching the real JVM bytecode which already implements the equivalent `java.util.*` interface
+  directly -- `PersistentList.Builder.add`/`.size` (inherited solely from
+  `kotlin.collections.MutableList`/`Collection`) and `PersistentMap.containsKey`/`.get` (inherited solely
+  from `kotlin.collections.Map`) all compile under `-Werror` and execute on a real JVM against the real,
+  unmodified `kotlinx-collections-immutable-jvm:0.5.2` jar, single Scala leg (`kettleScalaLtsVersion` ==
+  `kettleScalaLatestVersion` == `3.9.0`). The fix generalizes beyond this one library: a bare
+  `BareListSupertype<E> : List<E>`/`BareSetSupertype<E> : Set<E>` fixture proves `List`/`Set` (two
+  classifiers the real library does not itself exercise) admit with zero "unresolved supertype classifier"
+  diagnostic, and an explicit-override stability control stays a single, correctly-overriding property,
+  unregressed. A general, disclosed side effect found during closing: the same admission also makes a
+  delegation-based type (`class X(d: Delegate) : Delegate by d`, e.g. kotlinx-serialization-json's
+  `JsonObject`/`JsonArray`, Arrow's `NonEmptyList`/`NonEmptySet`) assignable to the equivalent `java.util.*`
+  interface from Scala, not only member-visible -- `kotlin.CharSequence`/`kotlin.Function1` remain a
+  separate, still-open residual on both axes, outside this phase's own seven-name classifier list. Gate
+  verdict (`99-GATE-EVIDENCE.md`): PHASE99-GATE: PASS -- a fresh, cache-cleared run of all 7 touched modules
+  (kettle-model/kettle-metadata-frontend/kettle-mapper/kettle-tasty-emitter/kettle-consumer/
+  kettle-compiler-plugin/kettle-testkit) is 2485 tests, 0 failures, 0 errors, only the single standing
+  pre-existing `ContextReuseCanaryTest` skip; the cross-library behavior-change risk this phase's own
+  research flagged was explicitly checked -- zero undisclosed pass/fail/value change found for any OTHER
+  real-library proof test; the 3 standing baseline failures named in Phase 97/98's own gate evidence
+  (`KettleKmpGroundTruthDualTargetTest`/`MillPluginArrowValidationTest`/`SbtPluginArrowValidationTest`) live
+  outside this phase's own 7-module scope and are non-gating. `docs/FEATURE_PARITY.md`'s
+  kotlinx-collections-immutable Known-gap bullet's member-visibility half replaced with a fix row in the
+  Engine fidelity and interop fixes table; the delegation/assignability residual half rewritten to reflect
+  the now-closed assignability axis for the seven named classifiers, while `kotlin.CharSequence`/
+  `kotlin.Function1` stay open, unchanged. REQUIREMENTS.md/ROADMAP.md hand-ticked. NEXT STEP:
+  /gsd:plan-phase 100.
+
+  Previously: \"PHASE 98 COMPLETE 2026-10-23 -- moshi-kotlin: Whole-Jar Derivation Robustness. 4/4 plans closed
   (98-01 wired the plainOnlyFixture jar end-to-end, added Fixture A's RED proof that
   `DerivedJarAssembler.assemble` still aborts on a genuinely all-plain jar, and measured
   `RuntimeBackingSpec.allFor` summed over moshi-kotlin's own two real units at exactly 0; 98-02 the fix --
@@ -2068,7 +2108,7 @@ status: "PHASE 98 COMPLETE 2026-10-23 -- moshi-kotlin: Whole-Jar Derivation Robu
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
 stopped_at: v2.7 Community Gap Closure ROADMAP CREATED -- 9 phases (94-102) locked, 12/12 requirements mapped, zero orphans. NEXT STEP: /gsd:plan-phase 94.
 last_updated: "2026-10-20T00:00:00.000Z"  # v2.7 ROADMAP created
 last_activity: 2026-10-20 — v2.7 Community Gap Closure ROADMAP CREATED by gsd-roadmapper, immediately after REQUIREMENTS.md's 12-requirement v1 scope (no domain research needed -- these are already-measured internal engine bugs, not new domain features). 9 phases locked, starting from 94 (v2.6's last phase was 93): 94 (Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency -- TESTINFRA-01/STDLIB-01, foundation-first, no dependencies), 95 (kotlinx-serialization-json Json.Default name-collision fix -- SERFIX-01), 96 (kotlinx-serialization-json interface-delegation member exposure -- SERFIX-02, kept separate from 95 after confirming two different root-cause modules in the real codebase), 97 (exposed-core dangling nested-type reference fixes -- EXPOSED-01/02, combined into one phase pending that phase's own shared-vs-separate-mechanism research), 98 (moshi-kotlin whole-jar derivation robustness -- REFLECT-01), 99 (kotlinx-collections-immutable supertype-classifier member visibility -- COLL-01), 100 (koin-core static-only object runtime-backing forwarder -- DI-01, 98/99/100 confirmed three structurally distinct single-themed phases mirroring the v2.4 precedent), 101 (kotlin-logging scalac compiler-crash research & fix/disclosure -- LOGCRASH-01, explicitly research-first, a disclosed-not-fixed outcome acceptable if scalac/Dotty itself owns the root cause), 102 (kotlinx-html package-facade merge collision & hyphen sanitization -- HTMLDSL-01/02, combined since both block the same DSL entry point). Grouping rationale written directly into ROADMAP.md's v2.7 overview, verified against the real codebase (MetadataMemberExtractor.kt, MetadataClassExtractor.kt, DerivedJarAssembler.kt locations cited) rather than assumed from docs/FEATURE_PARITY.md's prose alone. REQUIREMENTS.md traceability table updated: 12/12 mapped, zero orphans. NEXT STEP: /gsd:plan-phase 94.

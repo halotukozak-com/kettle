@@ -53,11 +53,13 @@ turn out to be an upstream `scalac`/Dotty limitation rather than something Kettl
 
 ### Collections & DI fixes
 
-- [ ] **COLL-01**: A member a Kotlin interface inherits ONLY through an unresolved
+- [x] **COLL-01**: A member a Kotlin interface inherits ONLY through an unresolved
   `kotlin.collections.{Collection,List,Map,Set,MutableList,MutableMap,MutableSet}` supertype classifier
   (e.g. `kotlinx-collections-immutable`'s `PersistentList.Builder.add`, `PersistentList.size`,
   `PersistentMap.containsKey`/`.get`) is visible to a real Scala 3 consumer, matching the real JVM bytecode
-  which already implements the equivalent `java.util.*` interface directly.
+  which already implements the equivalent `java.util.*` interface directly. Delivered by admitting the
+  `kotlin.collections.*` built-in-interface family into the metadata front-end's supertype-candidate loop by
+  name alone, reusing the already-correct `KOTLIN_BUILTIN_INTERFACES` table one level up.
 - [ ] **DI-01**: A Kotlin `object` whose own members compile STATIC-ONLY with zero instance-dispatchable
   form at any arity (e.g. `koin-core`'s `KoinJavaComponent`) has a working runtime-backed forwarder callable
   from a real Scala 3 consumer, instead of throwing `NoSuchMethodError`.
@@ -116,7 +118,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | EXPOSED-01 | Phase 97 | Complete |
 | EXPOSED-02 | Phase 97 | Complete |
 | REFLECT-01 | Phase 98 | Complete |
-| COLL-01 | Phase 99 | Pending |
+| COLL-01 | Phase 99 | Complete |
 | DI-01 | Phase 100 | Pending |
 | LOGCRASH-01 | Phase 101 | Pending |
 | HTMLDSL-01 | Phase 102 | Pending |
