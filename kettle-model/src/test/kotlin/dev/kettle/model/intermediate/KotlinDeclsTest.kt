@@ -67,6 +67,17 @@ class KotlinDeclsTest {
     }
 
     @Test
+    fun `facadeBaseName turns hyphens into underscores the way kotlinc names the facade class`() {
+        assertEquals("Gen_consumer_tags", KFileDecl("kotlinx.html", "gen-consumer-tags.kt").facadeBaseName)
+        assertEquals("Gen_tags_h", KFileDecl("kotlinx.html", "gen-tags-h.kt").facadeBaseName)
+        assertEquals(
+            "Gen_tag_groups",
+            KFileDecl("kotlinx.html", "src/commonMain/kotlin/gen-tag-groups.kt").facadeBaseName,
+        )
+        assertEquals("My_file_common", KFileDecl("com.x", "my-file.common.kt").facadeBaseName)
+    }
+
+    @Test
     fun `hasTopLevelDeclarations is false when both lists are empty`() {
         val file = KFileDecl("com.x", "Tops.kt")
         assertFalse(file.hasTopLevelDeclarations)
