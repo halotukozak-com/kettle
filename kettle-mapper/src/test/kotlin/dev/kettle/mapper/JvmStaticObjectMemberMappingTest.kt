@@ -4,9 +4,11 @@ import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
+import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.intermediate.KValueParam
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -16,7 +18,9 @@ private val INT_REF = KTypeRef("kotlin", "Int")
 private val ANY_REF = KTypeRef("kotlin", "Any")
 
 /** Mapper level only: proves `KPropertyDecl.jvmGetterIsStatic` drives `mapObjectDef`'s own `jvmOwnerIsStatic`
- *  for a plain object's value, while a companion's value keeps the existing instance-dispatch shape. */
+ *  for a plain object's value, and that `KFunctionDecl.hasDispatchableTwin = false` drives the same
+ *  `jvmOwnerIsStatic` outcome for a plain object's own static-only function, while a companion's value
+ *  keeps the existing instance-dispatch shape. */
 class JvmStaticObjectMemberMappingTest {
     private fun mapModule(module: KModule) = module.map()
 
@@ -71,5 +75,32 @@ class JvmStaticObjectMemberMappingTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val value = result.units.single().unit.objectDef!!.values.single { it.name == "shared" }
         assertFalse(value.jvmOwnerIsStatic, "a companion property must stay instance-dispatched")
+    }
+
+    @Test
+    fun `a plain object's static-only function with a default-valued parameter maps to static-dispatch methods, not a value-class-member refusal`() {
+        val get = KFunctionDecl(
+            name = "get",
+            returnType = ANY_REF,
+            valueParameters = listOf(
+                KValueParam("clazz", ANY_REF),
+                KValueParam("qualifier", ANY_REF.copy(isNullable = true), hasDefault = true),
+            ),
+            jvmOwnerInternalName = "kettle/jvmstatic/Registry",
+            hasDispatchableTwin = false,
+        )
+        val registry = KClassDecl(PKG, "Registry", KDeclKind.OBJECT, functions = listOf(get))
+        val file = KFileDecl(PKG, "Registry.kt", classes = listOf(registry))
+        val result = mapModule(KModule(listOf(file)))
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        val methods = result.units.single().unit.objectDef!!.methods.filter { it.name == "get" }
+        assertTrue(
+            methods.size >= 2,
+            "expected the full-arity method plus a synthesized reduced-arity default overload, got: $methods",
+        )
+        methods.forEach {
+            assertTrue(it.jvmOwnerIsStatic, "a static-only object function must map jvmOwnerIsStatic = true")
+        }
     }
 }
