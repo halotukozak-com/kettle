@@ -1,3 +1,5 @@
+@file:Suppress("UnusedDataClassCopyResult")
+
 package dev.kettle.model.scala3
 
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -29,7 +31,7 @@ class Scala3TreeTest {
         val unit = Scala3SourceUnit(pkg, "Pair", classDef("Pair"), objectDef("Pair"))
         assertEquals("kettle/emitted/Pair.tasty", unit.tastyPath)
         assertEquals("kettle/emitted/Pair.class", unit.classPath)
-        assertEquals($$"kettle/emitted/Pair$.class", unit.moduleClassPath)
+        assertEquals("kettle/emitted/Pair$.class", unit.moduleClassPath)
     }
 
     @Test
@@ -156,7 +158,7 @@ class Scala3TreeTest {
     fun `moduleValueName is the base name and moduleClassName has a dollar suffix`() {
         val obj = objectDef("Solo")
         assertEquals("Solo", obj.moduleValueName)
-        assertEquals($$"Solo$", obj.moduleClassName)
+        assertEquals("Solo$", obj.moduleClassName)
     }
 
     // --- file layout, one test per row ---
@@ -173,7 +175,7 @@ class Scala3TreeTest {
     fun `layout row - object Foo yields Foo tasty plus Foo class and Foo dollar class`() {
         val unit = Scala3SourceUnit(pkg, "Foo", null, objectDef("Foo"))
         assertEquals("kettle/emitted/Foo.tasty", unit.tastyPath)
-        assertEquals($$"kettle/emitted/Foo$.class", unit.moduleClassPath)
+        assertEquals("kettle/emitted/Foo$.class", unit.moduleClassPath)
     }
 
     @Test
@@ -181,7 +183,7 @@ class Scala3TreeTest {
         val unit = Scala3SourceUnit(pkg, "Foo", classDef("Foo"), objectDef("Foo"))
         assertEquals("kettle/emitted/Foo.tasty", unit.tastyPath)
         assertEquals("kettle/emitted/Foo.class", unit.classPath)
-        assertEquals($$"kettle/emitted/Foo$.class", unit.moduleClassPath)
+        assertEquals("kettle/emitted/Foo$.class", unit.moduleClassPath)
         assertTrue(unit.isCompanionPair)
     }
 
