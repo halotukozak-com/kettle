@@ -21,8 +21,8 @@ import java.nio.file.Path
 
 /**
  * Kettle-emitted class-level F-bounded type parameters, read back by real scalac. The self-referencing
- * bound must match real dotc's address-based TYPEREFsymbol shape (FBoundGroundTruthTest); a by-name
- * reference cycles during unpickling.
+ * bound must match real dotc's own address-based TYPEREFsymbol shape; a by-name reference cycles during
+ * unpickling.
  */
 class ClassLevelFBoundShapeAcceptanceTest {
     private fun decodedRoot(unit: Scala3SourceUnit): AstNode {
@@ -74,13 +74,13 @@ class ClassLevelFBoundShapeAcceptanceTest {
         val targets = symbolRefTargets(typeParamT, asts, layout.names)
 
         assertEquals(
-            FBoundGroundTruthTest.NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS,
+            NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS,
             tags,
             "Kettle's Sorter class-level TYPEPARAM 'T' preorder tag sequence must match real dotc's own " +
                 "address-based shape:\n" + render(typeParamT),
         )
         assertEquals(
-            FBoundGroundTruthTest.NATIVE_SORTER_SYMBOL_REF_TARGETS,
+            NATIVE_SORTER_SYMBOL_REF_TARGETS,
             targets,
             "every TYPEREFsymbol inside Kettle's Sorter class-level TYPEPARAM must resolve to the same " +
                 "definition nodes real dotc's own does. Got: $targets\n" + render(typeParamT),
@@ -207,9 +207,18 @@ class ClassLevelFBoundShapeAcceptanceTest {
     private companion object {
         const val PKG = "kettle.fbound"
 
+        /** Real scalac's native class-level `TYPEPARAM T` preorder tag sequence for
+         *  `class Sorter[T <: Comparable[T]]`. */
+        // MEASURED (both legs, 2026-09-28)
+        val NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS: List<Int> =
+            listOf(133, 163, 117, 64, 161, 117, 64, 116, 90, 116, 64, 6, 22)
+
+        /** Definition-node targets inside Sorter's native class-level `TYPEPARAM T`. */
+        // MEASURED (both legs, 2026-09-28)
+        val NATIVE_SORTER_SYMBOL_REF_TARGETS: List<String> = listOf("TYPEPARAM T", "TYPEDEF Sorter")
+
         // class Sorter<T : Comparable<T>>(value: T) -- CLASS_LEVEL_APPLIED_FBOUND's own canonical shape,
-        // matching FBoundGroundTruthTest's NATIVE_SORTER_SOURCE (`class Sorter[T <: Comparable[T]](val
-        // value: T)`).
+        // matching real scalac's own `class Sorter[T <: Comparable[T]](val value: T)`.
         private val T_SELF_BOUND = Scala3TypeParam(
             "T",
             upperBound = Scala3TypeRef(
@@ -231,9 +240,9 @@ class ClassLevelFBoundShapeAcceptanceTest {
             ),
         )
 
-        // Kettle's own measured shape for Builder: identical to FBoundGroundTruthTest's own native
-        // constant except the argument's THIS-qualifier is a fresh TYPEREFsymbol(116)+TERMREFpkg(64) pair
-        // instead of native's SHAREDtype(61) dedup -- see the test's own comment for why.
+        // Kettle's own measured shape for Builder: identical to real scalac's own native constant except
+        // the argument's THIS-qualifier is a fresh TYPEREFsymbol(116)+TERMREFpkg(64) pair instead of
+        // native's SHAREDtype(61) dedup -- see the test's own comment for why.
         val KETTLE_CRTP_CLASS_FBOUND_TYPEPARAM_TAGS: List<Int> =
             listOf(133, 163, 117, 64, 161, 116, 64, 116, 90, 116, 64, 6, 22)
         val KETTLE_CRTP_SYMBOL_REF_TARGETS: List<String> =
