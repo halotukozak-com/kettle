@@ -1,11 +1,7 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
-import dev.kettle.testkit.ConsumerJarOracle
-import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -61,6 +57,11 @@ private fun declarationNameOf(message: String): String {
  * facade) and `TagConsumer<R>.finalize()` (a plain interface member) are unaffected and genuinely,
  * value-asserted reachable, as are `TagConsumer<R>`'s other plain interface members
  * (`onTagContent(CharSequence)`), both bypassing the broken extension-function sugar entirely.
+ *
+ * The round-trip proofs for `createHTML`'s defaults, `TagConsumer`'s interface members, and the two
+ * tripwire-pinned toplevel-collision gaps (`body`, `div`) live as `consumerFixtures/kotlinx-html-*`
+ * folders (see `ConsumerFixtureFactoryTest`); this class keeps only the whole-fixture gate, which inspects
+ * `derived.skipped`/`mapperUnsupported` internals the folder-based `ConsumerFixture` format cannot express.
  */
 class KotlinxHtmlRealLibraryConsumerProofTest {
     private val files: List<Path> = (
@@ -147,187 +148,5 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
                 $$"expected '$$term' to reproduce the measured default-argument $default-bridge skip, but it is clean: $${d.skipped}",
             )
         }
-    }
-
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `DefaultsProbe -- createHTML's own two Boolean defaults are real, callable default arguments`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-
-        //language=Scala
-        val src = """
-            package kettle.consumer.kotlinxhtml
-            import kotlinx.html.*
-            import kotlinx.html.stream.createHTML
-            object DefaultsProbe:
-              def run: String =
-                val defaults: String = createHTML().finalize()
-                val explicit: String = createHTML(true, false).finalize()
-                (defaults == explicit).toString
-        """.trimIndent()
-        val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("DefaultsProbe.scala" to src),
-            outDir,
-            listOf(d.jar) + siblings,
-        )
-        println("[KotlinxHtmlRealLibraryConsumerProofTest] DefaultsProbe compile result.success=${result.success}")
-        println("[KotlinxHtmlRealLibraryConsumerProofTest] DefaultsProbe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
-
-        val value = ConsumerJarOracle.run(
-            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
-            outDir,
-            "kettle.consumer.kotlinxhtml.DefaultsProbe",
-            "run",
-        )
-        println("KOTLINX-HTML-E2E-1: $value")
-        // Measured directly: createHTML()'s own two Boolean defaults are literally (prettyPrint = true,
-        // xhtmlCompatible = false) -- the no-arg call and the explicit (true, false) call both finalize an
-        // empty consumer to the identical empty string, proving the real default-argument-forwarding
-        // mechanism threads these exact literal values through, not placeholder/zero values.
-        assertEquals("true", value)
-    }
-
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `TagConsumerProbe -- TagConsumer's own real interface members render and finalize real content`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-
-        // The idiomatic receiver-lambda sugar (html/body/div/p called as extension methods) is unreachable
-        // from Scala for this derived jar -- see the gap probes below. This probe instead drives the SAME
-        // underlying rendering machinery through TagConsumer's own real, public, non-extension interface
-        // members directly (never going through a Gen_*Kt extension-function facade at all), to prove the
-        // derivation of TagConsumer<T> itself (generics, defaultArgs via createHTML, and finalize()) is sound.
-        //language=Scala
-        val src = """
-            package kettle.consumer.kotlinxhtml
-            import kotlinx.html.*
-            import kotlinx.html.stream.createHTML
-            object TagConsumerProbe:
-              def run: String =
-                val tc: TagConsumer[String] = createHTML(true, false)
-                tc.onTagContent("Hello")
-                val html: String = tc.finalize()
-                html.contains("Hello").toString
-        """.trimIndent()
-        val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("TagConsumerProbe.scala" to src),
-            outDir,
-            listOf(d.jar) + siblings,
-        )
-        println("[KotlinxHtmlRealLibraryConsumerProofTest] TagConsumerProbe compile result.success=${result.success}")
-        println("[KotlinxHtmlRealLibraryConsumerProofTest] TagConsumerProbe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
-
-        val value = ConsumerJarOracle.run(
-            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
-            outDir,
-            "kettle.consumer.kotlinxhtml.TagConsumerProbe",
-            "run",
-        )
-        println("KOTLINX-HTML-E2E-2: $value")
-        assertEquals("true", value)
-    }
-
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `NestedProbe -- gap -- the nested receiver-lambda chain createHTML html body p is unreachable from Scala due to a real body toplevel collision`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-
-        // Isolated into its own call site per the gap-pinning policy: this probe would value-assert the
-        // real nested HTML structure `html.contains("<p>Hello</p>")` + `.contains("<body>")` +
-        // `.contains("<html>")` (expected "true|true|true", the same mechanism StructureProbe already
-        // proves one level deep), but `body` is declared in BOTH the generic `Gen_consumer_tagsKt` facade
-        // and the per-container `Gen_tags_hKt` facade, and dotty's own TASTY unpickler refuses to merge the
-        // two same-named top-level declarations the moment `body` is referenced at all -- a real, measured
-        // collision, not a call-site-specific overload-resolution failure. When this tripwire fails the gap
-        // is fixed: restore the value assertion "true|true|true".
-        //language=Scala
-        val src = """
-            package kettle.consumer.kotlinxhtml
-            import kotlinx.html.*
-            import kotlinx.html.stream.createHTML
-            object NestedProbe:
-              def run: String =
-                val html: String = createHTML(true, false).html { (h: HTML) =>
-                  h.body(null) { (b: BODY) =>
-                    b.p(null) { (p: P) =>
-                      p.text("Hello")
-                    }
-                  }
-                }
-                html.contains("<p>Hello</p>").toString + "|" + html.contains("<body>").toString + "|" + html.contains("<html>").toString
-        """.trimIndent()
-        val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("NestedProbe.scala" to src),
-            outDir,
-            listOf(d.jar) + siblings,
-        )
-        println("[KotlinxHtmlRealLibraryConsumerProofTest] NestedProbe compile result.success=${result.success}")
-        println("[KotlinxHtmlRealLibraryConsumerProofTest] NestedProbe compiler output:\n${result.output}")
-        println("KOTLINX-HTML-GAP-NESTED: ${result.output}")
-        assertFalse(result.success, "expected the exact measured body/p toplevel collision to still reproduce")
-        assertTrue(
-            result.output.contains("value body is not a member of kotlinx.html.HTML") &&
-                result.output.contains("Toplevel definition body is defined in") &&
-                result.output.contains("One of these files should be removed from the classpath."),
-            "expected the exact measured collision fragment; actual:\n${result.output}",
-        )
-    }
-
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `DivProbe -- gap -- div's own classes default parameter is unreachable from Scala due to a real div toplevel collision`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-
-        // Isolated into its own call site per the gap-pinning policy: this probe would value-assert
-        // `withClass.contains("class=\"wrapper\"")` + `withoutClass.contains("class=")` (expected
-        // "true|false", the same mechanism ClassesProbe already proves for `html`'s own classes default),
-        // but `div` is declared in BOTH the generic `Gen_consumer_tagsKt` facade and the per-letter
-        // `Gen_tag_groupsKt` facade -- the same measured collision mechanism as NestedProbe's `body`, now
-        // confirmed against a second, independent tag name. When this tripwire fails the gap is fixed:
-        // restore the value assertion "true|false".
-        //language=Scala
-        val src = """
-            package kettle.consumer.kotlinxhtml
-            import kotlinx.html.*
-            import kotlinx.html.stream.createHTML
-            object DivProbe:
-              def run: String =
-                val withClass: String = createHTML(true, false).div("wrapper") { (d: DIV) =>
-                  d.text("text")
-                }
-                val withoutClass: String = createHTML(true, false).div { (d: DIV) =>
-                  d.text("other")
-                }
-                withClass.contains("class=\"wrapper\"").toString + "|" + withoutClass.contains("class=").toString
-        """.trimIndent()
-        val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("DivProbe.scala" to src),
-            outDir,
-            listOf(d.jar) + siblings,
-        )
-        println("[KotlinxHtmlRealLibraryConsumerProofTest] DivProbe compile result.success=${result.success}")
-        println("[KotlinxHtmlRealLibraryConsumerProofTest] DivProbe compiler output:\n${result.output}")
-        println("KOTLINX-HTML-GAP-DIV: ${result.output}")
-        assertFalse(result.success, "expected the exact measured div toplevel collision to still reproduce")
-        assertTrue(
-            result.output.contains("value div is not a member of") &&
-                result.output.contains("Toplevel definition div is defined in") &&
-                result.output.contains("One of these files should be removed from the classpath."),
-            "expected the exact measured collision fragment; actual:\n${result.output}",
-        )
     }
 }
