@@ -18,34 +18,9 @@ import java.nio.file.Path
  * Consumed by 08-06 (applied generics, method-level type parameters) and 08-07 (nested classes). If one of
  * these fails after a Scala 3 bump, the pickler -- not this test -- is what has to change.
  *
- * ### Measured: an applied generic type in a signature position (`Applied.scala`, `unwrap`'s PARAM `b`)
- *
- * ```
- * PARAM(134) name="b"
- *   APPLIEDtpt(162) len=14
- *     IDENTtpt(111) name="Box"
- *       TYPEREF(117) name="Box"
- *         TERMREFpkg(64) name="kettle.ref"
- *     IDENTtpt(111) name="String"
- *       TYPEREF(117) name="String"
- *         TERMREF(115) name="Predef"
- *           SHAREDtype(61)              -- back-reference to java.lang.String, interned earlier
- * ```
- * The head tag is `162` (`APPLIEDtpt`) -- IDENTICAL to `EnumGroundTruthTest.ENUM_VALUES_APPLIED_TAG`'s own
- * head tag, confirming the DISCRIMINATOR this task exists to settle: a general signature-position applied
- * type uses the exact same node kind as the enum companion's `values: Array[Color]` result type. The one
- * real difference is that real scalac wraps each tycon/argument component in an `IDENTtpt(name)` sugar
- * node (preserving the identifier the programmer literally wrote) around the semantic `TYPEREF`, whereas
- * Kettle's existing `Scala3TreePickler.appliedType()`/`typeRef()` writer emits a bare `TYPEREF` with no
- * `IDENTtpt` wrapper. This is not a new shape 08-06 must add: it is the SAME kind of deliberate,
- * real-scalac-accepted simplification already established for constructor parameters (04-04's own class
- * KDoc: "constructor parameter types stay TYPEREF, not IDENTtpt"). No fixture in this file exercises
- * whether dotc rejects the unwrapped form; 08-06 inherits that same accepted-simplification precedent
- * rather than re-deriving it.
- *
- * A nested applied argument (`nested`'s `b: Box[Box[Int]]`) proves recursion: the inner `Box[Int]` argument
- * is a second, un-wrapped `APPLIEDtpt` (an applied compound expression never gets the `IDENTtpt` sugar
- * wrapper reserved for bare identifiers).
+ * The applied-generic-type-in-a-signature-position measurement this file used to carry (`Applied.scala`,
+ * `unwrap`'s PARAM `b`) is migrated to the folder-per-test TASTY-dump fixture
+ * `scala-applied-generic-signature-param` (`kettle-tasty-emitter/src/test/resources/tastyDumpFixtures/`).
  *
  * ### Measured: a method-level type parameter on a DEFDEF (`Poly.scala`, `identity[A]`)
  *
@@ -112,6 +87,10 @@ import java.nio.file.Path
  *   ANNOTATION(173) ... Child (Inner)
  *   ANNOTATION(173) ... Child (Other)
  * ```
+ * This whole TEMPLATE-child-order and `@Child`-argument shape (plus `Inner`'s/`Other`'s own full TYPEDEFs)
+ * is now pinned exactly by the folder-per-test TASTY-dump fixture `scala-nested-child-annotation-argument`
+ * (`kettle-tasty-emitter/src/test/resources/tastyDumpFixtures/`), which compiles this exact `Outer.scala`.
+ *
  * **File layout (the single most important fact this task measures):** listing every file scalac wrote for
  * `Outer.scala` shows exactly ONE `.tasty` file, `kettle/ref/Outer.tasty`, containing `Outer` AND both
  * nested classes AND both their companions. Separate `.class` files exist per JVM requirement
@@ -162,7 +141,6 @@ class ArrowShapeGroundTruthTest {
         val outDir: Path,
     ) {
         val tree: List<AstNode> get() = AstDecoder.decode(asts, names)
-        val root: AstNode get() = tree.single()
     }
 
     /** Compiles [source] and decodes the ASTs of the `.tasty` at [tastyRelPath]. */
@@ -263,50 +241,6 @@ class ArrowShapeGroundTruthTest {
               def take(o: Outer[String, Int]): Int = 0
               def takeInner(i: Outer[_, _]#Inner[String]): String = i.value
         """.trimIndent()
-
-        /** The literal measured head tag for a declared applied generic type. Assert against 04-01's own constant too. */
-        const val APPLIED_TPT_TAG: Int = 162 // TastyFormat.APPLIEDtpt() -- Scala3TreePickler.APPLIED_TYPE_TAG hardcodes 162
-
-        /**
-         * `unwrap(b: Box[String])`'s PARAM `b` type-tree subtree, preorder-flattened: `APPLIEDtpt` over an
-         * `IDENTtpt`-wrapped tycon (`Box`) and an `IDENTtpt`-wrapped argument (`String`, resolved through
-         * `Predef` to a `SHAREDtype` back-reference to `java.lang.String`). See this class's own KDoc for
-         * the full annotated dump.
-         */
-        val APPLIED_SIGNATURE_PARAM_TAGS: List<Int> = listOf(
-            TastyFormat.APPLIEDtpt(),
-            TastyFormat.IDENTtpt(),
-            TastyFormat.TYPEREF(),
-            TastyFormat.TERMREFpkg(),
-            TastyFormat.IDENTtpt(),
-            TastyFormat.TYPEREF(),
-            TastyFormat.TERMREF(),
-            TastyFormat.SHAREDtype(),
-        )
-
-        /** `rewrap(b: Box[Int]): Box[Int]`'s return-type tree, preorder-flattened -- same head tag, argument via `Int`. */
-        val APPLIED_SIGNATURE_RETURN_TAGS: List<Int> = listOf(
-            TastyFormat.APPLIEDtpt(),
-            TastyFormat.IDENTtpt(),
-            TastyFormat.SHAREDtype(), // Box, already interned by unwrap's own PARAM
-            TastyFormat.IDENTtpt(),
-            TastyFormat.SHAREDtype(), // Int, already interned inside unwrap's body
-        )
-
-        /**
-         * `nested(b: Box[Box[Int]])`'s PARAM type-tree: proves recursion -- the inner `Box[Int]` argument is
-         * itself a bare (non-`IDENTtpt`-wrapped) `APPLIEDtpt`, never a further compound-expression wrapper.
-         */
-        val APPLIED_NESTED_ARGUMENT_TAGS: List<Int> = listOf(
-            TastyFormat.APPLIEDtpt(),
-            TastyFormat.IDENTtpt(),
-            TastyFormat.SHAREDtype(),
-            TastyFormat.APPLIEDtpt(), // the nested Box[Int] argument -- no IDENTtpt wrapper
-            TastyFormat.IDENTtpt(),
-            TastyFormat.SHAREDtype(),
-            TastyFormat.IDENTtpt(),
-            TastyFormat.SHAREDtype(),
-        )
 
         /**
          * `identity[A](a: A)`'s TYPEPARAM subtree: `TYPEPARAM name TYPEBOUNDStpt(lo, hi)` -- NO `PRIVATE`/
@@ -432,20 +366,6 @@ class ArrowShapeGroundTruthTest {
          * a class-nested (non-companion) reference.
          */
         const val NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME: Boolean = false
-
-        /**
-         * Both `@Child` annotations on `Outer`'s own TYPEDEF, as measured in this exact fixture, are
-         * `SHAREDtype` back-references (dotc had already interned an owner-qualified reference to
-         * `Inner`/`Other` earlier in the file, via their own `copy`/self-type machinery, and reused it by
-         * address). Per `Scala3TreePickler`'s own invariant 1 (never write an address back-reference,
-         * always write the referenced node fresh by name), Kettle's own pickler cannot reuse dotc's
-         * shortcut here regardless of what byte tag it happens to be -- it needs a genuinely fresh,
-         * by-name-only nested-class argument shape, which -- per [NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME]
-         * -- is not simply `ownerModuleTypeRef` reused. This constant records the OBSERVED tag (a
-         * back-reference), not a shape 08-07 can target directly; see 08-03-SUMMARY.md's feasibility
-         * verdict for what 08-07 should build instead.
-         */
-        val NESTED_CHILD_ARGUMENT_TAGS: List<Int> = listOf(TastyFormat.SHAREDtype())
     }
 
     @Test
@@ -513,30 +433,6 @@ class ArrowShapeGroundTruthTest {
 
     @Test
     fun `a nested class declared inside a class body`() {
-        val c = compile("Outer.scala", OUTER_SOURCE, "kettle/ref/Outer.tasty")
-        val outerTypeDef = c.root.child(TastyFormat.TYPEDEF())!!
-        assertEquals("Outer", outerTypeDef.name)
-        val template = outerTypeDef.child(TastyFormat.TEMPLATE())!!
-
-        assertEquals(
-            NESTED_CLASS_TYPEDEF_TAGS,
-            template.children.map { it.tag },
-            "Outer's TEMPLATE direct-child order drifted:\n" + AstDecoder.render(c.asts, c.names),
-        )
-
-        val innerTypeDef = template.childrenWith(TastyFormat.TYPEDEF()).first { it.name == "Inner" }
-        assertTrue(
-            innerTypeDef.child(TastyFormat.TEMPLATE()) != null,
-            "nested Inner must itself be a full class TYPEDEF with its own TEMPLATE:\n" +
-                AstDecoder.render(c.asts, c.names),
-        )
-        val innerCompanionModule = template.childrenWith(TastyFormat.TYPEDEF()).first { it.name == "Inner\$" }
-        assertTrue(
-            innerCompanionModule.child(TastyFormat.TEMPLATE()) != null,
-            "Inner's own companion module class must also sit inside Outer's TEMPLATE:\n" +
-                AstDecoder.render(c.asts, c.names),
-        )
-
         val actualLayout = compileAndListFiles("Outer.scala", OUTER_SOURCE).sorted()
         assertEquals(
             NESTED_CLASS_TASTY_FILE_LAYOUT.sorted(),
