@@ -214,6 +214,7 @@ third-party library rather than a synthetic fixture alone.
 | Interface-delegation forwarders on the derived-jar path (`class X(d: I) : I by d`, e.g. kotlinx-serialization-json's `JsonObject`/`JsonArray`) | kotlinc's own delegated-member forwarders (tagged `MemberKind.DELEGATION` in metadata) used to be dropped outright by the metadata front-end on the assumption that the metadata-level member list was already declared-only — a premise that turned out false: the forwarder is the member's only declaration there. The extractor now keeps a `DELEGATION` member as an ordinary declared member, marks a delegated property `isOverride` so it aliases its real JVM getter name (closing a Scala overload-ambiguity compile error on a delegated `var`), and flags a delegated member's own return/property type when its real compiled JVM descriptor is the box of its declared Kotlin primitive classifier, read directly off the descriptor rather than guessed from a resolved supertype (so it still works when the supertype itself has no classfile). As a result, `Map`/`List`/`CharSequence`/function-type delegations and delegated `var`s all link and run from Scala (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationMetadataPathAcceptanceTest.kt`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxSerializationJsonRealLibraryConsumerProofTest.kt`) |
 | A type reference to a structurally-refused nested `enum class`/`object`, and an internal-visibility nested `class`/`interface` implemented by a public sibling class (exposed-core's `Table`/`UuidVersion` and `Op`/`OpBoolean`/`ComparisonOp`) | A declaration referencing an already-refused nested enum/object is now refused too, instead of silently carrying a dangling TASTY reference to a type that was never emitted; and a nested interface/class declared Kotlin-`internal` is admitted into mapping the same way a public one is, since its real compiled bytecode is JVM-public regardless of Kotlin-level visibility. As a result, a Scala subclass of `Table` compiles and resolves its column/operator DSL, and upcasting a real `Op<Boolean>` to `ComparisonOp` compiles and reads `expr1`/`expr2`/`opSign` correctly (`kettle-mapper/src/test/kotlin/dev/kettle/mapper/NestedTypeReferenceRefusalAcceptanceTest.kt`, `kettle-mapper/src/test/kotlin/dev/kettle/mapper/InternalNestedInterfaceAcceptanceTest.kt`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExposedCoreRealLibraryConsumerProofTest.kt`) |
 | A real published jar whose every class is plain (moshi-kotlin) | The whole-jar runtime-backing guard is now gated on a positive signal — `RuntimeBackingSpec.allFor` summed over every mapped unit, the same function the emitter itself consults to decide what to write — instead of merely checking whether any `.kettle-backing` sidecar happens to exist on disk; zero sidecars is the correct, expected outcome for a jar whose every class is plain, and the guard still throws when at least one sidecar was genuinely expected but is missing (`kettle-consumer/src/test/kotlin/dev/kettle/consumer/WholeJarSidecarGuardTest.kt`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MoshiKotlinRealLibraryConsumerProofTest.kt`) |
+| A member inherited only through a `kotlin.collections.*` supertype classifier (kotlinx-collections-immutable) | The metadata front-end's supertype-candidate loop now recognizes the `kotlin.collections.{Collection,List,Map,Set,MutableList,MutableMap,MutableSet}` built-in-interface family (plus its `Iterable`/`Iterator`/`ListIterator`/`Map.Entry` siblings) by name alone, reusing `MetadataTypeMapper`'s own `KOTLIN_BUILTIN_INTERFACES` table already proven correct for ordinary type references, instead of unconditionally attempting (and always failing) a classpath resolve; admitting the candidate reaches the already-correct downstream `Scala3TypeMapping.BUILTINS` mapping unchanged, so both member visibility (`PersistentList.Builder.add`/`.size`, `PersistentMap.containsKey`/`.get`) and type assignability to the real `java.util.*` interface now hold; proven to generalize beyond this one library via a bare `List`/`Set` regression fixture (`kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/CollectionSupertypeClassifierExtractionTest.kt`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxCollectionsImmutableRealLibraryConsumerProofTest.kt`) |
 
 ## Unsupported, deferred, and out-of-scope constructs
 
@@ -387,30 +388,17 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   inherited unmodified from `jackson-databind` — not a Kotlin extension at all, needing no derivation of
   its own. Measured, not yet fixed.
   (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JacksonModuleKotlinRealLibraryConsumerProofTest.kt`)
-- **Any member a Kotlin interface inherits ONLY through an unresolved `kotlin.collections.*` supertype
-  classifier is invisible to a Scala consumer, even when the real JVM bytecode already implements the
-  equivalent `java.util.*` interface directly**
-  (`org.jetbrains.kotlinx:kotlinx-collections-immutable-jvm:0.5.2`). `PersistentList.Builder.add`,
-  `PersistentList.size` (both inherited solely from `kotlin.collections.MutableList`/`Collection`), and
-  `PersistentMap.containsKey`/`.get` (inherited solely from `kotlin.collections.Map`) are all a derivation
-  skip at the call site: the metadata front-end records each of those three Kotlin-level supertypes as an
-  "unresolved supertype classifier on the classpath" for this library's own interfaces, and every member
-  sourced ONLY from one of them — never redeclared locally — is dropped, even though `javap -p` confirms the
-  real class file already `implements java.util.List`/`Map`/`Collection` directly. The exact measured
-  failures: `value add is not a member of kotlinx.collections.immutable.PersistentList.Builder`; `value size
-  is not a member of kotlinx.collections.immutable.PersistentList`; `value containsKey is not a member of
-  kotlinx.collections.immutable.PersistentMap`; `value get is not a member of
-  kotlinx.collections.immutable.PersistentMap`. An explicitly, directly declared member on the same type
-  (`PersistentList.add(E)`, `PersistentMap.put`) is unaffected. Likely a general risk for any library whose
-  Kotlin source implements `kotlin.collections.{Collection,List,Map,Set,MutableList,MutableMap,MutableSet}`
-  directly rather than redeclaring every member locally, not unique to this one library. Measured, not yet
-  fixed.
-  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxCollectionsImmutableRealLibraryConsumerProofTest.kt`)
-  A class that delegates to one of these supertypes (`class X(d: Delegate) : Delegate by d`, for example
-  kotlinx-serialization-json's `JsonObject`/`JsonArray` or Arrow's `NonEmptyList`/`NonEmptySet`) now exposes
-  its delegated members directly, but is still not assignable to the equivalent `java.util.*` interface from
-  Scala, because the supertype classifier itself is still dropped — the same mechanism, not yet fixed.
-  `kotlin.CharSequence` and `kotlin.Function1` are dropped supertype classifiers the same way.
+- **A class that delegates to a `kotlin.collections.*` supertype is now exposed AND assignable to the real
+  `java.util.*` interface from Scala; `kotlin.CharSequence`/`kotlin.Function1` remain a separate, still-open
+  residual on both axes.** A class that delegates to one of the seven named `kotlin.collections.*`
+  supertypes (`class X(d: Delegate) : Delegate by d`, for example kotlinx-serialization-json's
+  `JsonObject`/`JsonArray` or Arrow's `NonEmptyList`/`NonEmptySet`) now exposes its delegated members
+  directly AND is now assignable to the equivalent `java.util.*` interface from Scala — the
+  supertype-classifier admission fix (see the "Engine fidelity and interop fixes" table above) closes both
+  axes for these seven names, as a measured consequence of admitting the supertype candidate, not a second
+  mechanism. `kotlin.CharSequence` and
+  `kotlin.Function1` are dropped supertype classifiers the same way, but they are NOT part of that admitted
+  name list and remain broken on both axes — a separate, still-open residual.
 - **A delegated primitive-bound generic `var`'s setter throws `NoSuchMethodError`** (a bare, synthetic
   fixture shape: `interface Cell<T> { var value: T }`, `class IntCell(c: Cell<Int>) : Cell<Int> by c`).
   kotlinc's own specialized delegated getter for a primitive-bound generic property is boxed (confirmed

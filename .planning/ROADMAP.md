@@ -458,9 +458,9 @@ so there is no value in splitting the close across two phases.
 - [x] **Phase 98: moshi-kotlin — Whole-Jar Derivation Robustness** (completed 2026-10-23) - A real published
   jar whose every class is plain (zero runtime-backing sidecars is the genuinely correct outcome) derives
   successfully instead of aborting whole-jar derivation.
-- [ ] **Phase 99: kotlinx-collections-immutable — Supertype-Classifier Member Visibility** - A member
-  inherited only through an unresolved `kotlin.collections.*` supertype classifier is visible from Scala,
-  matching the real JVM bytecode.
+- [x] **Phase 99: kotlinx-collections-immutable — Supertype-Classifier Member Visibility** (completed
+  2026-10-23) - A member inherited only through an unresolved `kotlin.collections.*` supertype classifier is
+  visible from Scala, matching the real JVM bytecode.
 - [ ] **Phase 100: koin-core — Static-Only Object Runtime-Backing Forwarder** - A Kotlin `object` whose
   members compile static-only has a working runtime-backed forwarder, instead of `NoSuchMethodError`.
 - [ ] **Phase 101: kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure** - Research first
@@ -660,10 +660,10 @@ visible to a real Scala 3 consumer, matching the real JVM bytecode which already
 **Plans**: 4 plans (sequential: 01 -> 02 -> 03 -> 04)
 
 Plans:
-- [ ] 99-01-PLAN.md — RED-first regression fixture (BareListSupertype/BareSetSupertype/ExplicitOverrideOnBareListSupertype, new local collectionSupertypeFixture source set) + stability control, measured RED/GREEN on current HEAD
-- [ ] 99-02-PLAN.md — The fix in kettle-metadata-frontend: widen MetadataTypeMapper.KOTLIN_BUILTIN_INTERFACES to internal, add COLLECTION_SUPERTYPE_CLASSIFIERS + new supertype-candidate when-branch in MetadataClassExtractor.kt
-- [ ] 99-03-PLAN.md — Flip KotlinxCollectionsImmutableRealLibraryConsumerProofTest.kt's 2 pinned-gap tests (Builder.add/size, containsKey/get) to real value assertions against a fresh real-jar derivation
-- [ ] 99-04-PLAN.md — Closing: fresh cache-cleared full-suite gate across 7 modules with cross-library behavior-change check (99-GATE-EVIDENCE.md), FEATURE_PARITY disclosure preserving the CharSequence/Function1 residual, VALIDATION finalize, COLL-01 tick
+- [x] 99-01-PLAN.md — RED-first regression fixture (BareListSupertype/BareSetSupertype/ExplicitOverrideOnBareListSupertype, new local collectionSupertypeFixture source set) + stability control, measured RED/GREEN on current HEAD
+- [x] 99-02-PLAN.md — The fix in kettle-metadata-frontend: widen MetadataTypeMapper.KOTLIN_BUILTIN_INTERFACES to internal, add COLLECTION_SUPERTYPE_CLASSIFIERS + new supertype-candidate when-branch in MetadataClassExtractor.kt
+- [x] 99-03-PLAN.md — Flip KotlinxCollectionsImmutableRealLibraryConsumerProofTest.kt's 2 pinned-gap tests (Builder.add/size, containsKey/get) to real value assertions against a fresh real-jar derivation
+- [x] 99-04-PLAN.md — Closing: fresh cache-cleared full-suite gate across 7 modules with cross-library behavior-change check (99-GATE-EVIDENCE.md), FEATURE_PARITY disclosure preserving the CharSequence/Function1 residual, VALIDATION finalize, COLL-01 tick
 
 ### Phase 100: koin-core — Static-Only Object Runtime-Backing Forwarder
 
@@ -751,7 +751,7 @@ default-argument-overload collision (`FIDELITY-01`).
 | 96. kotlinx-serialization-json — Interface-Delegation Member Exposure | 4/4 | Complete | 2026-10-22 |
 | 97. exposed-core — Dangling Nested-Type Reference Fixes | 7/7 | Complete | 2026-10-22 |
 | 98. moshi-kotlin — Whole-Jar Derivation Robustness | 4/4 | Complete | 2026-10-23 |
-| 99. kotlinx-collections-immutable — Supertype-Classifier Member Visibility | 0/4 | Not started | - |
+| 99. kotlinx-collections-immutable — Supertype-Classifier Member Visibility | 4/4 | Complete | 2026-10-23 |
 | 100. koin-core — Static-Only Object Runtime-Backing Forwarder | 0/TBD | Not started | - |
 | 101. kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure | 0/TBD | Not started | - |
 | 102. kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization | 0/TBD | Not started | - |
