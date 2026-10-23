@@ -25,7 +25,9 @@ class ConsumerFixtureFactoryTest {
         val fixtures = ConsumerFixtureRunner.discover(root)
         check(fixtures.isNotEmpty()) { "no fixture folders found under $root" }
         return fixtures.map { dir ->
-            DynamicTest.dynamicTest(dir.name) {
+            val description = ConsumerFixtureSpec.parse(dir.resolve("setup.properties")).description
+            val displayName = if (description != null) "${dir.name} -- $description" else dir.name
+            DynamicTest.dynamicTest(displayName) {
                 val tmp = Files.createTempDirectory("kettle-consumer-fixture-${dir.name}")
                 val result = ConsumerFixtureRunner.run(dir, tmp)
                 // Print BEFORE asserting -- a red run must never destroy its own evidence.
