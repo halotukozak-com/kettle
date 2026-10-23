@@ -1,0 +1,63 @@
+PACKAGE(128) len=129
+  TERMREFpkg(64) name="kettle.ref"
+  TYPEDEF(131) len=125 name="Sorter"
+    TEMPLATE(156) len=104
+      TYPEPARAM(133) len=22 name="T"
+        TYPEBOUNDS(163) len=17
+          TYPEREF(117) name="Nothing"
+            TERMREFpkg(64) name="scala"
+          APPLIEDtype(161) len=11
+            TYPEREF(117) name="Comparable"
+              TERMREFpkg(64) name="java.lang"
+            TYPEREFsymbol(116) name="lang"
+              THIS(90)
+                TYPEREFsymbol(116) name="T"
+                  TERMREFpkg(64) name="kettle.ref"
+        PRIVATE(6)
+        LOCAL(22)
+      PARAM(134) len=3 name="value"
+        SHAREDtype(61) name="annotation"
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61)
+      DEFDEF(130) len=30 name="<init>"
+        TYPEPARAM(133) len=15 name="T"
+          TYPEBOUNDStpt(164) len=12
+            SHAREDtype(61) name="java.lang.Object"
+            APPLIEDtpt(162) len=8
+              IDENTtpt(111) name="Comparable"
+                SHAREDtype(61) name="compareTo"
+              IDENTtpt(111) name="T"
+                TYPEREFdirect(63)
+        PARAM(134) len=5 name="value"
+          IDENTtpt(111) name="T"
+            SHAREDtype(61)
+        TYPEREF(117) name="Unit"
+          SHAREDtype(61) name="Unit"
+        STABLE(32)
+      DEFDEF(130) len=29 name="pick"
+        PARAM(134) len=5 name="other"
+          IDENTtpt(111) name="T"
+            SHAREDtype(61) name="annotation"
+        IDENTtpt(111) name="Int"
+          TYPEREF(117) name="Int"
+            TERMREFpkg(64) name="scala"
+        APPLY(136) len=13
+          SELECTin(176) len=9 name="compareTo[Signed(java.lang.Object):scala.Int]"
+            TERMREFsymbol(114) name="Positions"
+              SHAREDtype(61) name="internal"
+            TYPEREF(117) name="Comparable"
+              SHAREDtype(61)
+          TERMREFdirect(62)
+    ANNOTATION(173) len=16
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=10
+        SELECTin(176) len=6 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Sorter.scala"
