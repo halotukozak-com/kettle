@@ -1,0 +1,57 @@
+PACKAGE(128) len=116
+  TERMREFpkg(64) name="k"
+  TYPEDEF(131) len=112 name="Pair"
+    TEMPLATE(156) len=91
+      TYPEPARAM(133) len=13 name="A"
+        TYPEBOUNDS(163) len=8
+          TYPEREF(117) name="Nothing"
+            TERMREFpkg(64) name="scala"
+          TYPEREF(117) name="Any"
+            SHAREDtype(61) name="<init>[Signed():java.lang.Object]"
+        PRIVATE(6)
+        LOCAL(22)
+      TYPEPARAM(133) len=5 name="B"
+        SHAREDtype(61) name="lang"
+        PRIVATE(6)
+        LOCAL(22)
+      PARAM(134) len=8 name="a"
+        TYPEREFsymbol(116) name="b"
+          THIS(90)
+            TYPEREFsymbol(116) name="Nothing"
+              TERMREFpkg(64) name="k"
+      PARAM(134) len=5 name="b"
+        TYPEREFsymbol(116) name="String"
+          SHAREDtype(61)
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61)
+      DEFDEF(130) len=38 name="<init>"
+        TYPEPARAM(133) len=7 name="A"
+          TYPEBOUNDStpt(164) len=4
+            SHAREDtype(61) name="Object"
+            SHAREDtype(61) name="SourceFile"
+        TYPEPARAM(133) len=7 name="B"
+          TYPEBOUNDStpt(164) len=4
+            SHAREDtype(61) name="Object"
+            SHAREDtype(61) name="SourceFile"
+        PARAM(134) len=5 name="a"
+          IDENTtpt(111) name="A"
+            TYPEREFdirect(63)
+        PARAM(134) len=5 name="b"
+          IDENTtpt(111) name="B"
+            TYPEREFdirect(63)
+        TYPEREF(117) name="Unit"
+          SHAREDtype(61) name="<init>[Signed():java.lang.Object]"
+        STABLE(32)
+    ANNOTATION(173) len=16
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=10
+        SELECTin(176) len=6 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Pair.scala"

@@ -1,0 +1,87 @@
+PACKAGE(128) len=186
+  TERMREFpkg(64) name="kettle.ref"
+  VALDEF(129) len=18 name="meters"
+    IDENTtpt(111) name="meters$"
+      TYPEREFsymbol(116) name="Class"
+        TERMREFpkg(64) name="kettle.ref"
+    APPLY(136) len=8
+      SELECTin(176) len=6 name="<init>[Signed():kettle.ref.meters$]"
+        NEW(95)
+          SHAREDterm(60) name="kettle.ref.meters$"
+        SHAREDtype(61) name="java"
+    OBJECT(19)
+  TYPEDEF(131) len=161 name="meters$"
+    TEMPLATE(156) len=135
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="SourceFile"
+      SELFDEF(118) name="_"
+        SINGLETONtpt(101)
+          TERMREFsymbol(114) name="meters$"
+            SHAREDtype(61) name="java.lang"
+      DEFDEF(130) len=7 name="<init>"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+        STABLE(32)
+      DEFDEF(130) len=23 name="writeReplace"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="AnyRef"
+          SHAREDtype(61)
+        APPLY(136) len=13
+          SELECTin(176) len=8 name="<init>[Signed(java.lang.Class):scala.runtime.ModuleSerializationProxy]"
+            NEW(95)
+              TYPEREF(117) name="ModuleSerializationProxy"
+                TERMREFpkg(64) name="scala.runtime"
+            SHAREDtype(61)
+          CLASSconst(92)
+            SHAREDtype(61) name="Meters.scala"
+        PRIVATE(6)
+        SYNTHETIC(23)
+      TYPEDEF(131) len=8 name="Meters"
+        IDENTtpt(111) name="Double"
+          TYPEREF(117) name="Double"
+            TERMREFpkg(64) name="scala"
+        OPAQUE(35)
+      DEFDEF(130) len=17 name="apply"
+        PARAM(134) len=5 name="v"
+          IDENTtpt(111) name="Double"
+            SHAREDtype(61)
+        IDENTtpt(111) name="Meters"
+          TYPEREFsymbol(116)
+            THIS(90)
+              SHAREDtype(61) name="java"
+        TERMREFdirect(62)
+      DEFDEF(130) len=14 name="raw"
+        PARAM(134) len=5 name="m"
+          IDENTtpt(111) name="Meters"
+            SHAREDtype(61)
+        IDENTtpt(111) name="Double"
+          SHAREDtype(61)
+        TERMREFdirect(62)
+      DEFDEF(130) len=35 name="stretch"
+        PARAM(134) len=5 name="m"
+          IDENTtpt(111) name="Meters"
+            SHAREDtype(61)
+        IDENTtpt(111) name="Meters"
+          SHAREDtype(61)
+        APPLY(136) len=21
+          SELECTin(176) len=8 name="*[Signed(scala.Double):scala.Double]"
+            TERMREFdirect(62)
+            TYPEREF(117) name="Double"
+              SHAREDtype(61)
+          DOUBLEconst(73)
+    OBJECT(19)
+    OPAQUE(35)
+    ANNOTATION(173) len=18
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=12
+        SELECTin(176) len=8 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Meters.scala"

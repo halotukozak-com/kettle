@@ -1,0 +1,43 @@
+PACKAGE(128) len=86
+  TERMREFpkg(64) name="k"
+  TYPEDEF(131) len=82 name="Box"
+    TEMPLATE(156) len=61
+      TYPEPARAM(133) len=13 name="T"
+        TYPEBOUNDS(163) len=8
+          TYPEREF(117) name="Nothing"
+            TERMREFpkg(64) name="scala"
+          TYPEREF(117) name="Any"
+            SHAREDtype(61) name="SourceFile"
+        PRIVATE(6)
+        LOCAL(22)
+      PARAM(134) len=8 name="x"
+        TYPEREFsymbol(116) name="java"
+          THIS(90)
+            TYPEREFsymbol(116) name="Nothing"
+              TERMREFpkg(64) name="k"
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61)
+      DEFDEF(130) len=22 name="<init>"
+        TYPEPARAM(133) len=7 name="T"
+          TYPEBOUNDStpt(164) len=4
+            SHAREDtype(61) name="<init>[Signed():java.lang.Object]"
+            SHAREDtype(61) name="scala.annotation"
+        PARAM(134) len=5 name="x"
+          IDENTtpt(111) name="T"
+            TYPEREFdirect(63)
+        TYPEREF(117) name="Unit"
+          SHAREDtype(61) name="SourceFile"
+        STABLE(32)
+    ANNOTATION(173) len=16
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=10
+        SELECTin(176) len=6 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Box.scala"

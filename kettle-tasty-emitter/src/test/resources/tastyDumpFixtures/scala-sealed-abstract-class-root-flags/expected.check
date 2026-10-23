@@ -1,0 +1,47 @@
+PACKAGE(128) len=90
+  TERMREFpkg(64) name="kettle.ref"
+  TYPEDEF(131) len=86 name="Expr"
+    TEMPLATE(156) len=21
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="annotation"
+      DEFDEF(130) len=7 name="<init>"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+        STABLE(32)
+    SEALED(11)
+    ABSTRACT(9)
+    ANNOTATION(173) len=16
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=10
+        SELECTin(176) len=6 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Expr.scala"
+    ANNOTATION(173) len=20
+      TYPEREF(117) name="Child"
+        SHAREDtype(61)
+      APPLY(136) len=14
+        TYPEAPPLY(137) len=12
+          SELECTin(176) len=6 name="<init>[Signed(<ref127>):scala.annotation.internal.Child]"
+            NEW(95)
+              SHAREDtype(61)
+            SHAREDtype(61)
+          TYPEREF(117) name="Neg"
+            TERMREFpkg(64) name="kettle.ref"
+    ANNOTATION(173) len=18
+      SHAREDtype(61)
+      APPLY(136) len=14
+        TYPEAPPLY(137) len=12
+          SELECTin(176) len=6 name="<init>[Signed(<ref127>):scala.annotation.internal.Child]"
+            NEW(95)
+              SHAREDtype(61)
+            SHAREDtype(61)
+          TYPEREF(117) name="Num"
+            SHAREDtype(61)

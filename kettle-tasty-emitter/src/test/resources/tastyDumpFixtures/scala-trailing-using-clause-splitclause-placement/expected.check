@@ -1,0 +1,109 @@
+PACKAGE(128) len=216
+  TERMREFpkg(64) name="kettle.reference3"
+  VALDEF(129) len=19 name="Ref$package"
+    IDENTtpt(111) name="Ref$package$"
+      TYPEREFsymbol(116) name="java.lang.Class"
+        TERMREFpkg(64) name="kettle.reference3"
+    APPLY(136) len=8
+      SELECTin(176) len=6 name="<init>[Signed():kettle.reference3.Ref$package$]"
+        NEW(95)
+          SHAREDterm(60) name="kettle.reference3.Ref$package$"
+        SHAREDtype(61) name="java"
+    OBJECT(19)
+    SYNTHETIC(23)
+  TYPEDEF(131) len=190 name="Ref$package$"
+    TEMPLATE(156) len=163
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="String"
+      SELFDEF(118) name="_"
+        SINGLETONtpt(101)
+          TERMREFsymbol(114) name="Ref$package$"
+            SHAREDtype(61) name="java.lang"
+      DEFDEF(130) len=7 name="<init>"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+        STABLE(32)
+      DEFDEF(130) len=23 name="writeReplace"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="AnyRef"
+          SHAREDtype(61)
+        APPLY(136) len=13
+          SELECTin(176) len=8 name="<init>[Signed(java.lang.Class):scala.runtime.ModuleSerializationProxy]"
+            NEW(95)
+              TYPEREF(117) name="ModuleSerializationProxy"
+                TERMREFpkg(64) name="scala.runtime"
+            SHAREDtype(61)
+          CLASSconst(92)
+            SHAREDtype(61) name="Ref.scala"
+        PRIVATE(6)
+        SYNTHETIC(23)
+      TYPEDEF(131) len=8 name="Suspended"
+        IDENTtpt(111) name="AnyRef"
+          TYPEREF(117) name="AnyRef"
+            TERMREFpkg(64) name="scala"
+        OPAQUE(35)
+      DEFDEF(130) len=45 name="suspendNoArgs"
+        EMPTYCLAUSE(45)
+        PARAM(134) len=16 name="c"
+          APPLIEDtpt(162) len=12
+            IDENTtpt(111) name="Continuation"
+              TYPEREF(117) name="Continuation"
+                SHAREDtype(61) name="java.lang"
+            IDENTtpt(111) name="Int"
+              TYPEREF(117) name="Int"
+                SHAREDtype(61)
+          GIVEN(37)
+        APPLIEDtpt(162) len=17
+          IDENTtpt(111) name="|"
+            TYPEREF(117) name="|"
+              SHAREDtype(61)
+          IDENTtpt(111) name="Int"
+            SHAREDtype(61)
+          IDENTtpt(111) name="Suspended"
+            TYPEREFsymbol(116)
+              THIS(90)
+                SHAREDtype(61) name="java"
+        TERMREF(115) name="???"
+          TERMREF(115) name="Predef"
+            SHAREDtype(61)
+      DEFDEF(130) len=51 name="suspendWithArgs"
+        PARAM(134) len=5 name="x"
+          IDENTtpt(111) name="Int"
+            SHAREDtype(61)
+        PARAM(134) len=8 name="y"
+          IDENTtpt(111) name="String"
+            TYPEREF(117) name="String"
+              SHAREDtype(61)
+        SPLITCLAUSE(46)
+        PARAM(134) len=12 name="c"
+          APPLIEDtpt(162) len=8
+            IDENTtpt(111) name="Continuation"
+              SHAREDtype(61)
+            IDENTtpt(111) name="Int"
+              SHAREDtype(61)
+          GIVEN(37)
+        APPLIEDtpt(162) len=13
+          IDENTtpt(111) name="|"
+            SHAREDtype(61)
+          IDENTtpt(111) name="Int"
+            SHAREDtype(61)
+          IDENTtpt(111) name="Suspended"
+            SHAREDtype(61)
+        SHAREDtype(61)
+    OBJECT(19)
+    SYNTHETIC(23)
+    OPAQUE(35)
+    ANNOTATION(173) len=18
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=12
+        SELECTin(176) len=8 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Ref.scala"
