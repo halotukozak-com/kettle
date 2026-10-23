@@ -1,10 +1,7 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
-import dev.kettle.testkit.ConsumerJarOracle
-import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -39,13 +36,14 @@ class KotlinxCollectionsImmutableRealLibraryConsumerProofTest {
                 "kettle.kotlinxCollectionsImmutableJvm.files is not set -- run via Gradle: " +
                     "./gradlew :kettle-testkit:test",
             )
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val libJar: Path = files.singleOrNull { it.fileName.toString() == "kotlinx-collections-immutable-jvm-0.5.2.jar" }
-        ?: error(
-            "expected exactly one kotlinx-collections-immutable-jvm-0.5.2.jar (exact filename) in the " +
-                "resolved file list: $files",
-        )
+    private val libJar: Path =
+        files.singleOrNull { it.fileName.toString() == "kotlinx-collections-immutable-jvm-0.5.2.jar" }
+            ?: error(
+                "expected exactly one kotlinx-collections-immutable-jvm-0.5.2.jar (exact filename) in the " +
+                    "resolved file list: $files",
+            )
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 
@@ -139,5 +137,4 @@ class KotlinxCollectionsImmutableRealLibraryConsumerProofTest {
             )
         }
     }
-
 }

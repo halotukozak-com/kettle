@@ -106,7 +106,7 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
             "kotlinx/serialization/json/Json.getConfiguration",
             "kotlinx/serialization/json/JsonConfiguration.getClassDiscriminator",
             $$"kotlinx/serialization/json/Json$package$.Json",
-            $$"kotlinx/serialization/json/Json$.apply",
+            "kotlinx/serialization/json/Json$.apply",
             "kotlinx/serialization/json/JsonBuilder.setSerializersModule",
             "kotlinx/serialization/json/JsonBuilder.setClassDiscriminator",
             $$"kotlinx/serialization/json/JsonElement$package$.getJsonObject",

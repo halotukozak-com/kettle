@@ -31,7 +31,7 @@ private fun declarationNameOf(message: String): String {
         return lastToken.substringAfterLast('.', lastToken)
     }
     val afterPrefix = message.removePrefix("kettle: ")
-    val member = Regex("""\.([A-Za-z_][\w]*)\${'$'}default\(""").find(afterPrefix)
+    val member = Regex($$"""\.([A-Za-z_][\w]*)\$default\(""").find(afterPrefix)
         ?: Regex("""\.([A-Za-z_][\w]*)\(""").find(afterPrefix)
     if (member != null) return member.groupValues[1]
     val firstToken = afterPrefix.substringBefore(' ', afterPrefix)
@@ -66,7 +66,7 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
     private val files: List<Path> = (
         System.getProperty("kettle.kotlinxHtmlJvm.files")
             ?: error("kettle.kotlinxHtmlJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val libJar: Path = files.singleOrNull { it.fileName.toString() == "kotlinx-html-jvm-0.12.0.jar" }
         ?: error("expected exactly one kotlinx-html-jvm-0.12.0.jar (exact filename) in the resolved file list: $files")
@@ -144,7 +144,7 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
             println("KOTLINX-HTML-GATE-GAP: '$term' skipped=${skippedHit.size}")
             assertTrue(
                 skippedHit.isNotEmpty(),
-                "expected '$term' to reproduce the measured default-argument \$default-bridge skip, but it is clean: ${d.skipped}",
+                $$"expected '$$term' to reproduce the measured default-argument $default-bridge skip, but it is clean: $${d.skipped}",
             )
         }
     }

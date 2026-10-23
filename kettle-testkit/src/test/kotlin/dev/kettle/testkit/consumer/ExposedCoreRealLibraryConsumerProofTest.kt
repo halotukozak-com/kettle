@@ -30,7 +30,7 @@ class ExposedCoreRealLibraryConsumerProofTest {
     private val files: List<Path> = (
         System.getProperty("kettle.exposedCoreJvm.files")
             ?: error("kettle.exposedCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val libJar: Path = files.singleOrNull { it.fileName.toString() == "exposed-core-1.6.0.jar" }
         ?: error("expected exactly one exposed-core-1.6.0.jar in the resolved file list: $files")
@@ -80,22 +80,22 @@ class ExposedCoreRealLibraryConsumerProofTest {
         // d.frontEndDiagnostics, or a rendered d.mapperUnsupported entry, that call site is a gap pinned
         // as a tripwire assertion below, not fixed here.
         val forbiddenDeclarations = listOf(
-            $$"org/jetbrains/exposed/v1/core/Table.<init>",
-            $$"org/jetbrains/exposed/v1/core/Table.integer",
-            $$"org/jetbrains/exposed/v1/core/Table.varchar",
-            $$"org/jetbrains/exposed/v1/core/Table.getTableName",
-            $$"org/jetbrains/exposed/v1/core/Column.getName",
-            $$"org/jetbrains/exposed/v1/core/Column.getColumnType",
-            $$"org/jetbrains/exposed/v1/core/VarCharColumnType.getColLength",
+            "org/jetbrains/exposed/v1/core/Table.<init>",
+            "org/jetbrains/exposed/v1/core/Table.integer",
+            "org/jetbrains/exposed/v1/core/Table.varchar",
+            "org/jetbrains/exposed/v1/core/Table.getTableName",
+            "org/jetbrains/exposed/v1/core/Column.getName",
+            "org/jetbrains/exposed/v1/core/Column.getColumnType",
+            "org/jetbrains/exposed/v1/core/VarCharColumnType.getColLength",
             $$"org/jetbrains/exposed/v1/core/OpBuilder$package$.eq",
             $$"org/jetbrains/exposed/v1/core/OpBuilder$package$.plus",
-            $$"org/jetbrains/exposed/v1/core/ComparisonOp.getExpr1",
-            $$"org/jetbrains/exposed/v1/core/ComparisonOp.getExpr2",
-            $$"org/jetbrains/exposed/v1/core/ComparisonOp.getOpSign",
-            $$"org/jetbrains/exposed/v1/core/QueryParameter.getValue",
-            $$"org/jetbrains/exposed/v1/core/QueryBuilder.<init>",
-            $$"org/jetbrains/exposed/v1/core/QueryBuilder.invoke",
-            $$"org/jetbrains/exposed/v1/core/QueryBuilder.append",
+            "org/jetbrains/exposed/v1/core/ComparisonOp.getExpr1",
+            "org/jetbrains/exposed/v1/core/ComparisonOp.getExpr2",
+            "org/jetbrains/exposed/v1/core/ComparisonOp.getOpSign",
+            "org/jetbrains/exposed/v1/core/QueryParameter.getValue",
+            "org/jetbrains/exposed/v1/core/QueryBuilder.<init>",
+            "org/jetbrains/exposed/v1/core/QueryBuilder.invoke",
+            "org/jetbrains/exposed/v1/core/QueryBuilder.append",
         )
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         println("EXPOSED-CORE-SKIPPED: ${d.skipped.size}")
