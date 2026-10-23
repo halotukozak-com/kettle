@@ -73,4 +73,21 @@ class StaticOnlyObjectExtractionTest {
                 "(a real instance twin always exists on the companion's own class file); decl.functions=${decl.functions}",
         )
     }
+
+    @Test
+    fun `a companion's own JvmName-renamed function keeps hasDispatchableTwin true -- real compiled name must be checked`() {
+        val decl = extract("kettle/staticonly/JvmNameDivergentCompanionHost\$Companion")
+        val apiName = decl.functions.single { it.name == "apiName" }
+
+        assertTrue(
+            apiName.jvmMethodName == "realCompiledName",
+            "expected apiName's jvmMethodName to already be populated as \"realCompiledName\"; was ${apiName.jvmMethodName}",
+        )
+        assertTrue(
+            apiName.hasDispatchableTwin,
+            "expected apiName to keep hasDispatchableTwin == true -- the real compiled method is named " +
+                "\"realCompiledName\" (an @JvmName divergence), and a real instance twin exists under that " +
+                "name on the companion's own class file; decl.functions=${decl.functions}",
+        )
+    }
 }
