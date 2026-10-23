@@ -50,7 +50,7 @@ internal object ModuleFacadeRuntimeBacking {
             slot + type.size
         }
 
-    private const val SCALA_NOTHING_DESCRIPTOR = "Lscala/runtime/Nothing\$;"
+    private const val SCALA_NOTHING_DESCRIPTOR = "Lscala/runtime/Nothing$;"
     private const val JAVA_VOID_DESCRIPTOR = "Ljava/lang/Void;"
 
     /** Emits `CHECKCAST java/lang/Void` exactly when [facadeParam] is scalac's own `Nothing$` shape and
@@ -67,7 +67,7 @@ internal object ModuleFacadeRuntimeBacking {
      *  when the real host method just returned a `Void` and the facade declares scalac's `Nothing$` shape. */
     private fun MethodVisitor.castNothingReturn(facadeReturn: String, hostReturn: String) {
         if (hostReturn == JAVA_VOID_DESCRIPTOR && facadeReturn == SCALA_NOTHING_DESCRIPTOR) {
-            visitTypeInsn(Opcodes.CHECKCAST, "scala/runtime/Nothing\$")
+            visitTypeInsn(Opcodes.CHECKCAST, "scala/runtime/Nothing$")
         }
     }
 
@@ -327,7 +327,10 @@ internal object ModuleFacadeRuntimeBacking {
         // every OTHER non-dispatch candidate is, by construction, missing that sibling and is treated as
         // Kettle's own reduced-arity overload rather than a second ambiguous real ctor.
         val ctorDescriptor = when {
-            candidateCtorDescriptors.size == 1 -> candidateCtorDescriptors.single()
+            candidateCtorDescriptors.size == 1 -> {
+                candidateCtorDescriptors.single()
+            }
+
             candidateCtorDescriptors.size > 1 && dispatchCtorDescriptors.isNotEmpty() -> {
                 val fullArityMatches = candidateCtorDescriptors.filter { candidate ->
                     dispatchCtorDescriptors.any { it == candidate.withTrailingMarkerAndMask() }
@@ -335,7 +338,9 @@ internal object ModuleFacadeRuntimeBacking {
                 fullArityMatches.singleOrNull() ?: return null
             }
 
-            else -> return null
+            else -> {
+                return null
+            }
         }
 
         val rootBytes = hostClassBytes(rootInternalName) ?: return null
@@ -421,10 +426,17 @@ internal object ModuleFacadeRuntimeBacking {
         for (paramDescriptor in Type.getMethodType(ctorDescriptor).argumentTypes.map { it.descriptor }) {
             val accessible = pool.filter { it.returnDescriptor == paramDescriptor }
             val match = when {
-                accessible.size == 1 -> accessible.single()
-                accessible.isEmpty() && (paramDescriptor.startsWith("L") || paramDescriptor.startsWith("[")) ->
+                accessible.size == 1 -> {
+                    accessible.single()
+                }
+
+                accessible.isEmpty() && (paramDescriptor.startsWith("L") || paramDescriptor.startsWith("[")) -> {
                     privateFields.singleOrNull { it.returnDescriptor == paramDescriptor } ?: return null
-                else -> return null
+                }
+
+                else -> {
+                    return null
+                }
             }
             args += when (match) {
                 is SuperCtorArgCandidate.InstanceGetter -> {
