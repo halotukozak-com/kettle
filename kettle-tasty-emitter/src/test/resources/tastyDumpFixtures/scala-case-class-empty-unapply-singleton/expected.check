@@ -1,0 +1,280 @@
+PACKAGE(128) len=576
+  TERMREFpkg(64) name="kettle.ref"
+  TYPEDEF(131) len=380 name="Empty"
+    TEMPLATE(156) len=355
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="Int"
+      SELECTtpt(113) name="Product"
+        SELECT(112) name="scala"
+          TERMREFpkg(64) name="_root_"
+      SELECTtpt(113) name="Serializable"
+        SELECT(112) name="scala"
+          SHAREDtype(61) name="$asInstanceOf$"
+      DEFDEF(130) len=7 name="<init>"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+        STABLE(32)
+      DEFDEF(130) len=13 name="hashCode"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Int"
+          SHAREDtype(61) name="java.lang.String"
+        INTconst(70)
+        OVERRIDE(15)
+        SYNTHETIC(23)
+      DEFDEF(130) len=112 name="equals"
+        PARAM(134) len=5 name="x$0"
+          TYPEREF(117) name="Any"
+            SHAREDtype(61) name="java.lang.String"
+        TYPEREF(117) name="Boolean"
+          SHAREDtype(61) name="java.lang.String"
+        APPLY(136) len=96
+          SELECTin(176) len=28 name="||[Signed(scala.Boolean):scala.Boolean]"
+            APPLY(136) len=23
+              SELECTin(176) len=10 name="eq[Signed(java.lang.Object):scala.Boolean]"
+                QUALTHIS(91)
+                  IDENTtpt(111) name="Empty"
+                    TYPEREFsymbol(116) name="<init>"
+                      TERMREFpkg(64) name="kettle.ref"
+                SHAREDtype(61) name="Int"
+              TYPEAPPLY(137) len=9
+                SELECTin(176) len=5 name="$asInstanceOf$[Signed(<ref127>):java.lang.Object]"
+                  TERMREFdirect(62) name="kettle.ref.Empty"
+                  SHAREDtype(61) name="annotation"
+                SHAREDtype(61) name="Int"
+            SHAREDtype(61) name="scala.annotation.internal.SourceFile"
+          MATCH(143) len=64
+            SHAREDterm(60)
+            CASEDEF(155) len=53
+              BIND(150) len=27 name="x$0"
+                SHAREDtype(61) name="apply"
+                TYPED(138) len=21
+                  IDENT(110) name="_"
+                    ANNOTATEDtype(153) len=15
+                      SHAREDtype(61) name="apply"
+                      APPLY(136) len=11
+                        SELECTin(176) len=9 name="<init>[Signed():scala.unchecked]"
+                          NEW(95)
+                            TYPEREF(117) name="unchecked"
+                              SHAREDtype(61) name="java.lang.String"
+                          SHAREDtype(61)
+                  SHAREDtype(61)
+                SYNTHETIC(23)
+              APPLY(136) len=22
+                SELECTin(176) len=4 name="&&[Signed(scala.Boolean):scala.Boolean]"
+                  TRUEconst(4)
+                  SHAREDtype(61) name="scala.annotation.internal.SourceFile"
+                APPLY(136) len=14
+                  SELECTin(176) len=7 name="canEqual[Signed(java.lang.Object):scala.Boolean]"
+                    TERMREFdirect(62)
+                    TYPEREF(117) name="Equals"
+                      SHAREDtype(61) name="java.lang.String"
+                  QUALTHIS(91)
+                    IDENTtpt(111) name="Empty"
+                      SHAREDtype(61) name="apply"
+            CASEDEF(155) len=5
+              IDENT(110) name="_"
+                SHAREDtype(61) name="annotation"
+              FALSEconst(3)
+        OVERRIDE(15)
+        SYNTHETIC(23)
+      DEFDEF(130) len=22 name="toString"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="String"
+          SHAREDtype(61) name="x$0"
+        APPLY(136) len=12
+          TERMREF(115) name="_toString[Signed(scala.Product):java.lang.String]"
+            THIS(90)
+              TYPEREF(117) name="ScalaRunTime$"
+                TERMREFpkg(64) name="scala.runtime"
+          QUALTHIS(91)
+            IDENTtpt(111) name="Empty"
+              SHAREDtype(61) name="apply"
+        OVERRIDE(15)
+        SYNTHETIC(23)
+      DEFDEF(130) len=41 name="canEqual"
+        PARAM(134) len=5 name="that"
+          TYPEREF(117) name="Any"
+            TERMREFpkg(64) name="scala"
+        TYPEREF(117) name="Boolean"
+          SHAREDtype(61)
+        TYPEAPPLY(137) len=24
+          SELECTin(176) len=6 name="isInstanceOf[Signed(<ref127>):scala.Boolean]"
+            TERMREFdirect(62)
+            SHAREDtype(61) name="annotation"
+          ANNOTATEDtype(153) len=14
+            SHAREDtype(61) name="apply"
+            APPLY(136) len=10
+              SELECTin(176) len=8 name="<init>[Signed():scala.unchecked]"
+                NEW(95)
+                  SHAREDtype(61)
+                SHAREDtype(61)
+        OVERRIDE(15)
+        SYNTHETIC(23)
+      DEFDEF(130) len=10 name="productArity"
+        TYPEREF(117) name="Int"
+          SHAREDtype(61)
+        INTconst(70)
+        OVERRIDE(15)
+        SYNTHETIC(23)
+      DEFDEF(130) len=12 name="productPrefix"
+        TYPEREF(117) name="String"
+          TERMREF(115) name="Predef"
+            SHAREDtype(61)
+        STRINGconst(74) name="Empty"
+        OVERRIDE(15)
+        SYNTHETIC(23)
+      DEFDEF(130) len=40 name="productElement"
+        PARAM(134) len=4 name="n"
+          SHAREDtype(61)
+        SHAREDtype(61)
+        MATCH(143) len=26
+          TERMREFdirect(62)
+          CASEDEF(155) len=21
+            IDENT(110) name="_"
+              SHAREDtype(61) name="that"
+            THROW(96)
+              APPLY(136) len=14
+                SELECTin(176) len=9 name="<init>[Signed(scala.Int):java.lang.IndexOutOfBoundsException]"
+                  NEW(95)
+                    TYPEREF(117) name="IndexOutOfBoundsException"
+                      SHAREDtype(61) name="x$0"
+                  SHAREDtype(61)
+                SHAREDterm(60)
+        OVERRIDE(15)
+        SYNTHETIC(23)
+      DEFDEF(130) len=39 name="productElementName"
+        PARAM(134) len=4 name="n"
+          SHAREDtype(61)
+        SHAREDtype(61)
+        MATCH(143) len=25
+          TERMREFdirect(62)
+          CASEDEF(155) len=20
+            IDENT(110) name="_"
+              SHAREDtype(61) name="that"
+            THROW(96)
+              APPLY(136) len=13
+                SELECTin(176) len=8 name="<init>[Signed(scala.Int):java.lang.IndexOutOfBoundsException]"
+                  NEW(95)
+                    SHAREDtype(61)
+                  SHAREDtype(61)
+                SHAREDterm(60)
+        OVERRIDE(15)
+        SYNTHETIC(23)
+      DEFDEF(130) len=15 name="copy"
+        EMPTYCLAUSE(45)
+        SHAREDtype(61) name="apply"
+        APPLY(136) len=8
+          SELECTin(176) len=6 name="<init>[Signed():kettle.ref.Empty]"
+            NEW(95)
+              SHAREDtype(61) name="apply"
+            SHAREDtype(61) name="apply"
+        SYNTHETIC(23)
+    CASE(12)
+    ANNOTATION(173) len=18
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=12
+        SELECTin(176) len=8 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Empty.scala"
+  VALDEF(129) len=22 name="Empty"
+    IDENTtpt(111) name="Empty$"
+      TYPEREFsymbol(116)
+        SHAREDtype(61) name="x$1"
+    APPLY(136) len=10
+      SELECTin(176) len=8 name="<init>[Signed():kettle.ref.Empty$]"
+        NEW(95)
+          SHAREDterm(60)
+        SHAREDtype(61)
+    OBJECT(19)
+    SYNTHETIC(23)
+  TYPEDEF(131) len=164 name="Empty$"
+    TEMPLATE(156) len=139
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="AnyRef"
+              SHAREDtype(61) name="java.lang.String"
+          SHAREDtype(61) name="Int"
+      TYPEREF(117) name="Product"
+        THIS(90)
+          TYPEREF(117) name="Mirror$"
+            TERMREFpkg(64) name="scala.deriving"
+      SELFDEF(118) name="_"
+        SINGLETONtpt(101)
+          TERMREFsymbol(114)
+            SHAREDtype(61) name="x$1"
+      DEFDEF(130) len=5 name="<init>"
+        EMPTYCLAUSE(45)
+        SHAREDtype(61) name="String"
+        STABLE(32)
+      DEFDEF(130) len=25 name="writeReplace"
+        EMPTYCLAUSE(45)
+        SHAREDtype(61)
+        APPLY(136) len=16
+          SELECTin(176) len=10 name="<init>[Signed(java.lang.Class):scala.runtime.ModuleSerializationProxy]"
+            NEW(95)
+              TYPEREF(117) name="ModuleSerializationProxy"
+                SHAREDtype(61)
+            SHAREDtype(61)
+          CLASSconst(92)
+            SHAREDtype(61)
+        PRIVATE(6)
+        SYNTHETIC(23)
+      DEFDEF(130) len=15 name="apply"
+        EMPTYCLAUSE(45)
+        SHAREDtype(61) name="apply"
+        APPLY(136) len=8
+          SELECTin(176) len=6 name="<init>[Signed():kettle.ref.Empty]"
+            NEW(95)
+              SHAREDtype(61) name="apply"
+            SHAREDtype(61) name="apply"
+        SYNTHETIC(23)
+      DEFDEF(130) len=11 name="unapply"
+        PARAM(134) len=4 name="x$1"
+          SHAREDtype(61) name="apply"
+          SYNTHETIC(23)
+        SINGLETONtpt(101)
+          TRUEconst(4)
+        TRUEconst(4)
+        SYNTHETIC(23)
+      DEFDEF(130) len=8 name="toString"
+        SHAREDtype(61)
+        STRINGconst(74) name="Empty"
+        OVERRIDE(15)
+        SYNTHETIC(23)
+      TYPEDEF(131) len=6 name="MirroredMonoType"
+        TYPEBOUNDS(163) len=2
+          SHAREDtype(61) name="apply"
+        SYNTHETIC(23)
+      DEFDEF(130) len=28 name="fromProduct"
+        PARAM(134) len=5 name="x$0"
+          TYPEREF(117) name="Product"
+            SHAREDtype(61) name="java.lang.String"
+        TYPEREFsymbol(116)
+          THIS(90)
+            SHAREDtype(61)
+        BLOCK(140) len=10
+          APPLY(136) len=8
+            SELECTin(176) len=6 name="<init>[Signed():kettle.ref.Empty]"
+              NEW(95)
+                SHAREDtype(61) name="apply"
+              SHAREDtype(61) name="apply"
+        SYNTHETIC(23)
+    OBJECT(19)
+    SYNTHETIC(23)
+    ANNOTATION(173) len=17
+      SHAREDtype(61)
+      APPLY(136) len=12
+        SELECTin(176) len=8 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Empty.scala"
