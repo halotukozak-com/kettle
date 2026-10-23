@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import java.lang.reflect.InvocationTargetException
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
@@ -30,10 +29,10 @@ import java.util.concurrent.TimeUnit
  *
  * `org.koin.java.KoinJavaComponent` -- the template's originally-locked smoke-test entry point -- is a real
  * Kotlin `object` whose `get`/`getOrNull`/`inject`/`injectOrNull`/`getKoin` members are compiled
- * STATIC-ONLY (confirmed via `javap -p`: zero instance-dispatchable forms exist), while Kettle's
- * object-member runtime backing always expects an instance-dispatchable form. This is a genuinely new,
- * previously-unknown gap (beyond the seven already-known reified refusals), isolated and pinned in its own
- * test below rather than fixed, per this milestone's scope override.
+ * STATIC-ONLY (confirmed via `javap -p`: zero instance-dispatchable forms exist). Kettle's object-member
+ * runtime backing now recognizes a static-only plain/companion object member as such and backs it with an
+ * `INVOKESTATIC`-shaped forwarder instead of assuming an instance-dispatchable receiver, so every one of
+ * these five members is correctly callable from a real Scala 3 consumer, confirmed below.
  */
 class KoinCoreRealLibraryConsumerProofTest {
     private val files: List<Path> = (
@@ -165,48 +164,56 @@ class KoinCoreRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `UNEXPECTED GAP -- KoinJavaComponent's object members are compiled static-only, so a real retrieval call throws NoSuchMethodError`(
+    fun `KoinJavaComponent -- get, getOrNull, inject, injectOrNull and getKoin are all reachable and correctly callable`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
 
         //language=Scala
         val src = """
-            package kettle.consumer.koin.gap
+            package kettle.consumer.koin.staticonly
             import org.koin.java.KoinJavaComponent
-            import kettle.koinglue.Greeter
-            object KoinJavaComponentGapProbe:
-              def run: String = KoinJavaComponent.get(classOf[Greeter]).toString
+            import org.koin.core.context.GlobalContext
+            import kettle.koinglue.{Greeter, KoinGlueKt}
+            object KoinJavaComponentProbe:
+              def run: String =
+                GlobalContext.startKoin((a: org.koin.core.KoinApplication) => {
+                  a.modules(KoinGlueKt.buildGreeterModule())
+                  ()
+                })
+                try
+                  val clazz = classOf[Greeter]
+                  val got: Greeter = KoinJavaComponent.get(clazz)
+                  val gotOrNull: Greeter = KoinJavaComponent.getOrNull(clazz)
+                  val injected: Greeter = KoinJavaComponent.inject(clazz).getValue().asInstanceOf[Greeter]
+                  val injectedOrNull: Greeter = KoinJavaComponent.injectOrNull(clazz).getValue().asInstanceOf[Greeter]
+                  val koin = KoinJavaComponent.getKoin()
+                  got.getMessage + "|" + gotOrNull.getMessage + "|" + injected.getMessage + "|" +
+                    injectedOrNull.getMessage + "|" + (koin != null).toString
+                finally
+                  GlobalContext.stopKoin()
         """.trimIndent()
         val outDir = tmp.resolve("out")
         val result = ConsumerJarOracle.compileAgainst(
-            mapOf("KoinJavaComponentGapProbe.scala" to src),
+            mapOf("KoinJavaComponentProbe.scala" to src),
             outDir,
             listOf(d.jar) + siblings + listOf(fixtureJar),
         )
-        println("[KoinCoreRealLibraryConsumerProofTest] gap probe compile result.success=${result.success}")
-        println("[KoinCoreRealLibraryConsumerProofTest] gap probe compiler output:\n${result.output}")
-        // The TASTY signature itself is emitted fine (compilation succeeds) -- only the RUNTIME BACKING is
-        // broken, confirming this is a runtime (taxonomy 3), not a compile-time, gap.
-        assertTrue(result.success, "expected -Werror compile to succeed (the TASTY signature itself is fine)\n\n${result.output}")
+        println("[KoinCoreRealLibraryConsumerProofTest] KoinJavaComponentProbe compile result.success=${result.success}")
+        println("[KoinCoreRealLibraryConsumerProofTest] KoinJavaComponentProbe compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
 
-        val outcome = runCatching {
-            ConsumerJarOracle.run(
-                DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
-                outDir,
-                "kettle.consumer.koin.gap.KoinJavaComponentGapProbe",
-                "run",
-            )
-        }
-        val thrown = outcome.exceptionOrNull()
-        println("KOIN-CORE-KOINJAVACOMPONENT-GAP-THROWN: $thrown")
-        println("KOIN-CORE-KOINJAVACOMPONENT-GAP-CAUSE: ${thrown?.cause}")
-        assertTrue(thrown is InvocationTargetException, "expected an InvocationTargetException wrapping the real runtime failure; got: $thrown")
-        val cause = thrown?.cause
-        assertTrue(cause is NoSuchMethodError, "expected the real cause to be a NoSuchMethodError; got: $cause")
-        assertTrue(
-            cause?.message?.contains("KoinJavaComponent\$.get") == true,
-            "expected the exact measured NoSuchMethodError naming KoinJavaComponent\$.get; actual message: ${cause?.message}",
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
+            outDir,
+            "kettle.consumer.koin.staticonly.KoinJavaComponentProbe",
+            "run",
+        )
+        println("KOIN-CORE-E2E-STATICONLY: $value")
+        assertEquals(
+            "hello from koin|hello from koin|hello from koin|hello from koin|true",
+            value,
+            "get/getOrNull/inject/injectOrNull all resolve the fixture's default Greeter binding; getKoin returns non-null",
         )
     }
 
