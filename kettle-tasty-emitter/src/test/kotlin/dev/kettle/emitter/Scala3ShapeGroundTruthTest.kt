@@ -4,6 +4,7 @@ import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -92,9 +93,10 @@ class Scala3ShapeGroundTruthTest {
     }
 
     @Test
-    fun `the oracle version under test is one of the two matrix legs`() {
-        assertTrue(
-            ScalaOracle.scalaVersion == "3.3.8" || ScalaOracle.scalaVersion == "3.9.0",
+    fun `the oracle version under test is the single matrix leg`() {
+        assertEquals(
+            "3.9.0",
+            ScalaOracle.scalaVersion,
             "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion,
         )
     }
