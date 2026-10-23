@@ -152,14 +152,13 @@ class KoinCoreRealLibraryConsumerProofTest {
             "expected all seven reified refusals confirmed by exact name; got: $confirmedRefusals (wanted: $expectedReifiedRefusals)",
         )
 
-        // A genuinely NEW, UNEXPECTED gap (beyond the seven already-known reified refusals): KoinJavaComponent's
-        // own members are compiled static-only (javap -p: zero instance-dispatchable forms), so Kettle's
-        // object-member runtime backing -- which always expects instance dispatch -- cannot wire a working
-        // forwarder for ANY of its members, at ANY arity. The report's own skip channel already flags this;
-        // the dedicated test below confirms it is genuinely broken at real runtime, not merely reported.
+        // KoinJavaComponent's own members compile static-only (javap -p: zero instance-dispatchable forms),
+        // which Kettle's object-member runtime backing now correctly recognizes and backs with an
+        // INVOKESTATIC-shaped forwarder -- confirmed here by the ABSENCE of any skip entry naming it; the
+        // dedicated test below confirms the real, fixed call is correctly callable at real runtime.
         val koinJavaComponentSkips = d.skipped.count { it.contains("KoinJavaComponent") }
-        println("KOIN-CORE-KOINJAVACOMPONENT-SKIPPED (unexpected, not among the seven): $koinJavaComponentSkips")
-        assertTrue(koinJavaComponentSkips > 0, "expected KoinJavaComponent's static-only members to be flagged in d.skipped: ${d.skipped}")
+        println("KOIN-CORE-KOINJAVACOMPONENT-SKIPPED (fixed, expected 0): $koinJavaComponentSkips")
+        assertEquals(0, koinJavaComponentSkips, "expected zero KoinJavaComponent skip entries now the fix lands: ${d.skipped}")
     }
 
     @Test
