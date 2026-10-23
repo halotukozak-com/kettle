@@ -1,0 +1,149 @@
+PACKAGE(128) len=308
+  TERMREFpkg(64) name="kettle.reference"
+  VALDEF(129) len=19 name="Ref$package"
+    IDENTtpt(111) name="Ref$package$"
+      TYPEREFsymbol(116) name="java.lang.Class"
+        TERMREFpkg(64) name="kettle.reference"
+    APPLY(136) len=8
+      SELECTin(176) len=6 name="<init>[Signed():kettle.reference.Ref$package$]"
+        NEW(95)
+          SHAREDterm(60) name="kettle.reference.Ref$package$"
+        SHAREDtype(61) name="java"
+    OBJECT(19)
+    SYNTHETIC(23)
+  TYPEDEF(131) len=282 name="Ref$package$"
+    TEMPLATE(156) len=255
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="greetMixed"
+      SELFDEF(118) name="_"
+        SINGLETONtpt(101)
+          TERMREFsymbol(114) name="Ref$package$"
+            SHAREDtype(61) name="java.lang"
+      DEFDEF(130) len=7 name="<init>"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+        STABLE(32)
+      DEFDEF(130) len=23 name="writeReplace"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="AnyRef"
+          SHAREDtype(61) name="internal"
+        APPLY(136) len=13
+          SELECTin(176) len=8 name="<init>[Signed(java.lang.Class):scala.runtime.ModuleSerializationProxy]"
+            NEW(95)
+              TYPEREF(117) name="ModuleSerializationProxy"
+                TERMREFpkg(64) name="scala.runtime"
+            SHAREDtype(61)
+          CLASSconst(92)
+            SHAREDtype(61) name="ContextFunction1"
+        PRIVATE(6)
+        SYNTHETIC(23)
+      DEFDEF(130) len=34 name="greetUsing"
+        PARAM(134) len=8 name="logger"
+          IDENTtpt(111) name="Logger"
+            TYPEREF(117) name="Logger"
+              SHAREDtype(61) name="java.lang"
+          GIVEN(37)
+        IDENTtpt(111) name="String"
+          TYPEREF(117) name="String"
+            TERMREF(115) name="Predef"
+              SHAREDtype(61) name="internal"
+        BLOCK(140) len=13
+          STRINGconst(74) name="hello-using"
+          APPLY(136) len=9
+            SELECTin(176) len=5 name="log[Signed(java.lang.String):scala.Unit]"
+              TERMREFdirect(62)
+              SHAREDtype(61)
+            STRINGconst(74) name="using"
+      DEFDEF(130) len=49 name="greetMixed"
+        PARAM(134) len=6 name="logger"
+          IDENTtpt(111) name="Logger"
+            SHAREDtype(61)
+          GIVEN(37)
+        SPLITCLAUSE(46)
+        PARAM(134) len=5 name="name"
+          IDENTtpt(111) name="String"
+            SHAREDtype(61)
+        IDENTtpt(111) name="String"
+          SHAREDtype(61)
+        BLOCK(140) len=26
+          APPLY(136) len=12
+            SELECTin(176) len=7 name="+[Signed(java.lang.Object):java.lang.String]"
+              STRINGconst(74) name="hello-"
+              TYPEREF(117) name="String"
+                SHAREDtype(61) name="+"
+            TERMREFdirect(62)
+          APPLY(136) len=10
+            SELECTin(176) len=5 name="log[Signed(java.lang.String):scala.Unit]"
+              TERMREFdirect(62)
+              SHAREDtype(61)
+            SHAREDtype(61)
+      DEFDEF(130) len=30 name="greetUsingEmpty"
+        PARAM(134) len=6 name="logger"
+          IDENTtpt(111) name="Logger"
+            SHAREDtype(61)
+          GIVEN(37)
+        EMPTYCLAUSE(45)
+        IDENTtpt(111) name="String"
+          SHAREDtype(61)
+        BLOCK(140) len=14
+          STRINGconst(74) name="hello-empty"
+          APPLY(136) len=10
+            SELECTin(176) len=6 name="log[Signed(java.lang.String):scala.Unit]"
+              TERMREFdirect(62)
+              SHAREDtype(61)
+            STRINGconst(74) name="empty"
+      DEFDEF(130) len=81 name="greetCF"
+        APPLIEDtpt(162) len=12
+          TYPEREF(117) name="ContextFunction1"
+            SHAREDtype(61) name="internal"
+          IDENTtpt(111) name="Logger"
+            SHAREDtype(61)
+          IDENTtpt(111) name="String"
+            SHAREDtype(61)
+        BLOCK(140) len=44
+          LAMBDA(142) len=3
+            TERMREFdirect(62)
+          DEFDEF(130) len=37 name="$anonfun"
+            PARAM(134) len=4 name="<tag10>"
+              SHAREDtype(61)
+              GIVEN(37)
+            SHAREDtype(61)
+            BLOCK(140) len=24
+              STRINGconst(74) name="hello-cf"
+              APPLY(136) len=20
+                SELECTin(176) len=16 name="log[Signed(java.lang.String):scala.Unit]"
+                  INLINED(147) len=11
+                    INLINED(147) len=3
+                      TERMREFdirect(62)
+                    IDENTtpt(111) name="Predef$"
+                      TYPEREF(117) name="Predef$"
+                        SHAREDtype(61) name="internal"
+                  SHAREDtype(61)
+                STRINGconst(74) name="cf"
+            SYNTHETIC(23)
+            ARTIFACT(24)
+        ANNOTATION(173) len=18
+          TYPEREF(117) name="ContextResultCount"
+            TERMREFpkg(64) name="scala.annotation.internal"
+          APPLY(136) len=12
+            SELECTin(176) len=8 name="<init>[Signed(scala.Int):scala.annotation.internal.ContextResultCount]"
+              NEW(95)
+                SHAREDtype(61)
+              SHAREDtype(61)
+            INTconst(70)
+    OBJECT(19)
+    SYNTHETIC(23)
+    ANNOTATION(173) len=19
+      TYPEREF(117) name="SourceFile"
+        SHAREDtype(61)
+      APPLY(136) len=12
+        SELECTin(176) len=8 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Ref.scala"

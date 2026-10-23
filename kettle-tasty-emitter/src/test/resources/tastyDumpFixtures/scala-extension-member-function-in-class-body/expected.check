@@ -1,0 +1,48 @@
+PACKAGE(128) len=98
+  TERMREFpkg(64) name="kettle.extref"
+  TYPEDEF(131) len=94 name="Holder"
+    TEMPLATE(156) len=73
+      PARAM(134) len=7 name="prefix"
+        TYPEREF(117) name="String"
+          TERMREF(115) name="Predef"
+            TERMREFpkg(64) name="scala"
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="SourceFile"
+      DEFDEF(130) len=12 name="<init>"
+        PARAM(134) len=5 name="prefix"
+          IDENTtpt(111) name="String"
+            SHAREDtype(61) name="java.lang"
+        TYPEREF(117) name="Unit"
+          SHAREDtype(61) name="Unit"
+      DEFDEF(130) len=36 name="show"
+        PARAM(134) len=7 name="b"
+          IDENTtpt(111) name="Bar"
+            TYPEREF(117) name="Bar"
+              TERMREFpkg(64) name="kettle.extref"
+        EMPTYCLAUSE(45)
+        IDENTtpt(111) name="String"
+          SHAREDtype(61) name="java.lang"
+        APPLY(136) len=18
+          SELECTin(176) len=12 name="+[Signed(java.lang.Object):java.lang.String]"
+            TERMREFsymbol(114) name="<init>"
+              THIS(90)
+                TYPEREFsymbol(116) name="Holder"
+                  SHAREDtype(61)
+            TYPEREF(117) name="String"
+              SHAREDtype(61) name="scala.annotation"
+          SELECT(112) name="z"
+            TERMREFdirect(62)
+        EXTENSION(36)
+    ANNOTATION(173) len=16
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=10
+        SELECTin(176) len=6 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Member.scala"
