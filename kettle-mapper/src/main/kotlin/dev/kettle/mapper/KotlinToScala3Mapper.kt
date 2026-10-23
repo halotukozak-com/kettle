@@ -1588,8 +1588,12 @@ class KotlinToScala3Mapper {
             }
 
             // A value class's own static-only member ships behind a patched instance bridge; only the
-            // shapes that bridge does not cover stay refused.
-            if (!hasDispatchableTwin) {
+            // shapes that bridge does not cover stay refused. Gated on ownerIsValueClass (matching this
+            // check's two siblings below) because hasDispatchableTwin=false also means "a plain/companion
+            // object's own static-only member" since the extractor-side fix widened that fact -- that
+            // shape is bridged entirely differently (jvmOwnerIsStatic, no value-class erasure involved) and
+            // must never hit this value-class-specific refusal.
+            if (ownerIsValueClass && !hasDispatchableTwin) {
                 valueClassMemberBridgeGap("is a static-only @JvmInline value class member")?.let { reason ->
                     refuseAndAbort(UnsupportedConstruct.VALUE_CLASS_MEMBER_BRIDGE, "function", fullName, reason)
                 }
