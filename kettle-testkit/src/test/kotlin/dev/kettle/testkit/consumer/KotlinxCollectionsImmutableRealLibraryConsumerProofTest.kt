@@ -5,7 +5,6 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -281,18 +280,16 @@ class KotlinxCollectionsImmutableRealLibraryConsumerProofTest {
     }
 
     /**
-     * Gap-pinning policy, taxonomy 2: `PersistentMap.put` (explicitly declared directly on `PersistentMap`,
-     * confirmed via `javap -p`) is reachable and works, but `PersistentMap.containsKey`/`.get` (both
-     * inherited solely from the Kotlin-level `kotlin.collections.Map<K,V>` supertype -- recorded by
-     * `MetadataModuleExtractor` as "unresolved supertype classifier on the classpath" on `ImmutableMap.kt`,
-     * the same root cause as the Builder/size gap above) are both unreachable from Scala, even though the
-     * real JVM-level bytecode already implements `java.util.Map` directly. When this tripwire fails the gap
-     * is fixed: restore `m.containsKey("y").toString() + "|" + m2.get("x").toString() + "|" +
-     * m2.get("y").toString()` as a direct value assertion (expected `"false|1|2"`).
+     * `PersistentMap.put` is explicitly declared directly on `PersistentMap` (confirmed via `javap -p`).
+     * `PersistentMap.containsKey`/`.get` are declared only on `PersistentMap`'s Kotlin-level `Map<K,V>`
+     * supertype, not directly on the interface itself -- the supertype classifier is now admitted by name,
+     * so Kettle reaches the already-correct downstream `java.util.Map` mapping and exposes both members as
+     * real, derived, callable members. This probe asserts `put`, `containsKey`, and `get` together on a
+     * single direct value.
      */
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `MapProbe gap -- PersistentMap put succeeds but containsKey and get are unreachable via the same unresolved supertype gap`(
+    fun `MapProbe -- put succeeds and containsKey and get are both reachable on the grown map`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -300,33 +297,31 @@ class KotlinxCollectionsImmutableRealLibraryConsumerProofTest {
         //language=Scala
         val src = """
             package kettle.consumer.kxci
-            object MapGapProbe:
+            object MapProbe:
               def run: String =
                 val m = kotlinx.collections.immutable.persistentMapOf(new kotlin.Pair("x", Integer.valueOf(1)))
                 val m2 = m.put("y", Integer.valueOf(2))
-                val containsY = m.containsKey("y")
-                val getX = m2.get("x")
-                val getY = m2.get("y")
-                m.toString() + "|" + m2.toString() + "|" + containsY.toString + "|" + getX.toString + "|" + getY.toString
+                m.containsKey("y").toString + "|" + m2.get("x").toString + "|" + m2.get("y").toString
         """.trimIndent()
         val outDir = tmp.resolve("out")
         val result = ConsumerJarOracle.compileAgainst(
-            mapOf("MapGapProbe.scala" to src),
+            mapOf("MapProbe.scala" to src),
             outDir,
             listOf(d.jar) + siblings,
         )
         println(
-            "[KotlinxCollectionsImmutableRealLibraryConsumerProofTest] MapGapProbe compiler output:\n${result.output}",
+            "[KotlinxCollectionsImmutableRealLibraryConsumerProofTest] MapProbe compiler output:\n${result.output}",
         )
-        assertFalse(result.success, "expected the measured gap: PersistentMap.containsKey/.get should both fail to compile")
-        assertTrue(
-            result.output.contains("value containsKey is not a member of kotlinx.collections.immutable.PersistentMap"),
-            "expected the exact measured PersistentMap.containsKey failure; actual output:\n${result.output}",
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.kxci.MapProbe",
+            "run",
         )
-        assertTrue(
-            result.output.contains("value get is not a member of kotlinx.collections.immutable.PersistentMap"),
-            "expected the exact measured PersistentMap.get failure; actual output:\n${result.output}",
-        )
+        println("KOTLINX-COLLECTIONS-IMMUTABLE-E2E-MAP: $value")
+        assertEquals("false|1|2", value, "containsKey(y) on the ORIGINAL map | get(x)/get(y) on the grown map")
     }
 
 }
