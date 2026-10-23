@@ -23,7 +23,6 @@ import org.jetbrains.kotlin.backend.jvm.lower.getFileClassInfo
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibility
 import org.jetbrains.kotlin.descriptors.Modality
-import org.jetbrains.kotlin.load.java.JvmAbi
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
@@ -44,6 +43,7 @@ import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.util.classIdOrFail
 import org.jetbrains.kotlin.ir.util.primaryConstructor
+import org.jetbrains.kotlin.load.java.JvmAbi
 import org.jetbrains.kotlin.types.Variance
 
 /**
@@ -113,8 +113,14 @@ class IrModuleExtractor {
 
         /** Kotlin's 8 JVM-primitive-backed builtins -- the same key set `Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES` uses. */
         private val PRIMITIVE_BACKED_BUILTINS = setOf(
-            "kotlin.Int", "kotlin.Long", "kotlin.Short", "kotlin.Byte",
-            "kotlin.Boolean", "kotlin.Char", "kotlin.Float", "kotlin.Double",
+            "kotlin.Int",
+            "kotlin.Long",
+            "kotlin.Short",
+            "kotlin.Byte",
+            "kotlin.Boolean",
+            "kotlin.Char",
+            "kotlin.Float",
+            "kotlin.Double",
         )
     }
 
@@ -305,7 +311,7 @@ class IrModuleExtractor {
         // companion object) -- matching kotlinc's own `$`-joined nested-class naming. Still only a single
         // `$`-join: a class nested more than one level down is out of scope here.
         val classInternalName = when {
-            ownerInternalName != null -> "$ownerInternalName\$${irClass.name.asString()}"
+            ownerInternalName != null -> $$"$$ownerInternalName$$${irClass.name.asString()}"
             pkg.isEmpty() -> irClass.name.asString()
             else -> "${pkg.replace('.', '/')}/${irClass.name.asString()}"
         }
@@ -323,8 +329,7 @@ class IrModuleExtractor {
                 .map {
                     extractFunction(it, file, ownerIsValueClass = irClass.isValue)
                         .copy(jvmOwnerInternalName = classInternalName)
-                }
-                .toList(),
+                }.toList(),
             // Kotlin synthesizes `entries` as a PROPERTY (`val entries: EnumEntries<T>`), not a function --
             // `isEligibleMember()` below only screens IrSimpleFunction, so without this filter the property
             // leaks straight into the mapper, which has no representation for the generic
@@ -347,8 +352,7 @@ class IrModuleExtractor {
                         jvmOwnerInternalName = classInternalName,
                         jvmGetterIsStatic = irClass.kind == ClassKind.OBJECT && !irClass.isCompanion && it.isJvmStatic(),
                     )
-                }
-                .toList(),
+                }.toList(),
             isData = irClass.isData,
             primaryConstructorParams = ctorParams,
             secondaryConstructors = secondaryConstructors,
@@ -519,12 +523,10 @@ class IrModuleExtractor {
     )
 
     /** True for `val`/`var Receiver.name: T` — see [extractProperty]'s KDoc for why this must be skipped. */
-    private fun IrProperty.hasExtensionReceiver(): Boolean =
-        (getter ?: setter)?.kettleExtensionReceiver() != null
+    private fun IrProperty.hasExtensionReceiver(): Boolean = (getter ?: setter)?.kettleExtensionReceiver() != null
 
     /** True when [this] property (or its getter) carries `@kotlin.jvm.JvmStatic`. */
-    private fun IrProperty.isJvmStatic(): Boolean =
-        kettleHasJvmStatic() || getter?.kettleHasJvmStatic() == true
+    private fun IrProperty.isJvmStatic(): Boolean = kettleHasJvmStatic() || getter?.kettleHasJvmStatic() == true
 
     /**
      * A Kotlin PROPERTY may itself declare context parameters (`context(l: Logger) val summary: String`).
@@ -533,8 +535,7 @@ class IrModuleExtractor {
      * NoSuchMethodError waiting to happen. Context parameters are only handled for functions; a contextual
      * property is skipped here, exactly as an extension property already is.
      */
-    private fun IrProperty.hasContextParameters(): Boolean =
-        getter?.kettleContextParameters().orEmpty().isNotEmpty()
+    private fun IrProperty.hasContextParameters(): Boolean = getter?.kettleContextParameters().orEmpty().isNotEmpty()
 
     /**
      * Excludes compiler-generated members this extractor does not model: fake overrides (a member

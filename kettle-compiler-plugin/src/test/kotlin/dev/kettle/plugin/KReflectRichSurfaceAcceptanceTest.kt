@@ -31,7 +31,9 @@ class KReflectRichSurfaceAcceptanceTest {
         val kotlinReflectJar: Path by lazy {
             Path.of(
                 System.getProperty("kettle.kotlinReflect.jar")
-                    ?: error("kettle.kotlinReflect.jar is not set -- the test task must inject the resolved kotlin-reflect jar"),
+                    ?: error(
+                        "kettle.kotlinReflect.jar is not set -- the test task must inject the resolved kotlin-reflect jar",
+                    ),
             )
         }
 
@@ -77,7 +79,8 @@ class KReflectRichSurfaceAcceptanceTest {
         val out = KettleEmittedClasspath.from(tmp, "Box.kt" to FIXTURE.trimIndent())
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -96,7 +99,7 @@ class KReflectRichSurfaceAcceptanceTest {
     /** Walks [t]'s own cause chain by CLASS NAME -- the error class lives in `ScalaOracle.invokeObjectMethod`'s
      *  own isolated classloader, so an `is`/`filterIsInstance` check across loaders would never match. */
     private fun causeChainNames(t: Throwable): List<String> =
-        generateSequence<Throwable>(t) { it.cause }.map { it.javaClass.name }.toList()
+        generateSequence(t) { it.cause }.map { it.javaClass.name }.toList()
 
     @Test
     fun `the rich kotlin-reflect surface works on a Kettle-derived class when kotlin-reflect jar is on the consumer classpath`(
@@ -126,7 +129,14 @@ class KReflectRichSurfaceAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val scalaOracleClasspath = System.getProperty("kettle.scalaOracle.classpath")!!.split(File.pathSeparator)
-        val offendingEntries = scalaOracleClasspath.filter { Path.of(it).fileName.toString().startsWith("kotlin-reflect") }
+        val offendingEntries = scalaOracleClasspath.filter {
+            Path
+                .of(
+                    it,
+                ).fileName
+                .toString()
+                .startsWith("kotlin-reflect")
+        }
         assertTrue(
             offendingEntries.isEmpty(),
             "the scalaOracle classpath must carry no kotlin-reflect jar of its own, so the absent leg stays " +
