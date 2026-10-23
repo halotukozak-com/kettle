@@ -36,3 +36,16 @@ class CompanionJvmStaticHost {
         fun create(): CompanionJvmStaticHost = CompanionJvmStaticHost()
     }
 }
+
+/**
+ * Companion @JvmName divergence regression fixture: the companion's own function has a real instance-
+ * dispatchable twin on the companion's own class file, but its COMPILED name diverges from its Kotlin-
+ * declared name (confirmed by `javap -p`) -- generalizes the real shape behind Arrow's
+ * `Option.Companion.catch`/`tryCatchOrNone` and http4k's `@JvmName("create") operator fun invoke`.
+ */
+class JvmNameDivergentCompanionHost {
+    companion object {
+        @JvmName("realCompiledName")
+        fun apiName(): Int = 9
+    }
+}
