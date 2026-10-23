@@ -191,19 +191,16 @@ class KotlinxCollectionsImmutableRealLibraryConsumerProofTest {
     }
 
     /**
-     * Gap-pinning policy, taxonomy 2: `PersistentList.Builder.add` (inherited solely from the Kotlin-level
-     * `kotlin.collections.MutableList<E>` supertype) and `PersistentList.size` (inherited solely from the
-     * Kotlin-level `kotlin.collections.Collection<E>` supertype) are both unreachable from Scala, because
-     * `MetadataModuleExtractor` records both supertypes as "unresolved supertype classifier on the
-     * classpath" and Kettle drops every member sourced only from an unresolved supertype -- even though the
-     * REAL JVM-level bytecode already implements `java.util.List`/`java.util.Collection` directly (confirmed
-     * via `javap -p`). When this tripwire fails the gap is fixed: restore
-     * `base.builder().apply { add(4) }.build()` as the probe's own growth mechanism (the plan's originally
-     * named idiom) and restore a direct `grown.size()` value assertion (expected `4`).
+     * `PersistentList.Builder.add` and `PersistentList.size` are both declared only on
+     * `PersistentList`/`PersistentList.Builder`'s Kotlin-level supertypes (`MutableList<E>`/`Collection<E>`),
+     * not directly on the interfaces themselves (confirmed via `javap -p`). The supertype classifier is now
+     * admitted by name, so Kettle reaches the already-correct downstream `java.util.List`/`java.util.Collection`
+     * mapping and exposes both members as real, derived, callable members -- this probe grows a builder with
+     * `builder().apply { add(4) }.build()` and asserts the resulting `size()` directly.
      */
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `BuilderProbe gap -- Builder add and PersistentList size are unreachable via an unresolved kotlin-collections supertype classifier`(
+    fun `BuilderProbe -- builder add grows the builder and the built PersistentList size reads 4`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -211,7 +208,7 @@ class KotlinxCollectionsImmutableRealLibraryConsumerProofTest {
         //language=Scala
         val src = """
             package kettle.consumer.kxci
-            object BuilderAddSizeGapProbe:
+            object BuilderAddSizeProbe:
               def run: String =
                 val base = kotlinx.collections.immutable.persistentListOf(1, 2, 3)
                 val builder = base.builder()
@@ -221,22 +218,23 @@ class KotlinxCollectionsImmutableRealLibraryConsumerProofTest {
         """.trimIndent()
         val outDir = tmp.resolve("out")
         val result = ConsumerJarOracle.compileAgainst(
-            mapOf("BuilderAddSizeGapProbe.scala" to src),
+            mapOf("BuilderAddSizeProbe.scala" to src),
             outDir,
             listOf(d.jar) + siblings,
         )
         println(
-            "[KotlinxCollectionsImmutableRealLibraryConsumerProofTest] BuilderAddSizeGapProbe compiler output:\n${result.output}",
+            "[KotlinxCollectionsImmutableRealLibraryConsumerProofTest] BuilderAddSizeProbe compiler output:\n${result.output}",
         )
-        assertFalse(result.success, "expected the measured gap: builder().add()/.build() and .size() should both fail to compile")
-        assertTrue(
-            result.output.contains("value add is not a member of kotlinx.collections.immutable.PersistentList.Builder"),
-            "expected the exact measured Builder.add failure; actual output:\n${result.output}",
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.kxci.BuilderAddSizeProbe",
+            "run",
         )
-        assertTrue(
-            result.output.contains("value size is not a member of kotlinx.collections.immutable.PersistentList"),
-            "expected the exact measured PersistentList.size failure; actual output:\n${result.output}",
-        )
+        println("KOTLINX-COLLECTIONS-IMMUTABLE-E2E-BUILDER-ADD-SIZE: $value")
+        assertEquals("4", value, "builder().add(4).build().size() after growing a 3-element base list")
     }
 
     /** `mutate{}`'s own lambda parameter is a plain JVM `java.util.List<T>` (not a Kettle-derived type), so
