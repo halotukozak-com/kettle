@@ -10,11 +10,6 @@ import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
-// A `skipped`/rendered-`mapperUnsupported` message's own fully-qualified owner.member declaration -- the
-// leading `kettle: <fqn>.<member>` prefix before the first space. Falls back to the whole message if it
-// does not match that shape. Copied (not imported, file-private per this project's own convention).
-private fun declarationNameOf(message: String): String = message.removePrefix("kettle: ").substringBefore(' ')
-
 /**
  * The real, unmodified `com.fasterxml.jackson.module:jackson-module-kotlin:2.22.4` jar is derived through
  * the real production [DerivedJarAssembler] (headline jar only; `jackson-databind`/`jackson-core`/

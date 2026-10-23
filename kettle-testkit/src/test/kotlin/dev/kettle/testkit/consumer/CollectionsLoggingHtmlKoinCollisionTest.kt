@@ -18,12 +18,13 @@ import java.util.zip.ZipFile
  * jars on the same classpath would shadow each other over if either carried the same entry path.
  */
 private fun classAndTastyEntries(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip ->
-    zip.entries().asSequence()
+    zip
+        .entries()
+        .asSequence()
         .filter {
             !it.isDirectory && !it.name.startsWith("META-INF/") &&
                 (it.name.endsWith(".class") || it.name.endsWith(".tasty"))
-        }
-        .map { it.name }
+        }.map { it.name }
         .toList()
 }
 
@@ -34,7 +35,9 @@ private fun classAndTastyEntries(jar: Path): List<String> = ZipFile(jar.toFile()
  * ..." error), independent of whether the two facades' own member names happen to collide.
  */
 private fun packageFacadeDirectories(jar: Path): Set<String> = ZipFile(jar.toFile()).use { zip ->
-    zip.entries().asSequence()
+    zip
+        .entries()
+        .asSequence()
         .filter { !it.isDirectory && it.name.endsWith($$"$package.tasty") }
         .map { it.name.substringBeforeLast('/', missingDelimiterValue = "") }
         .toSet()
@@ -67,7 +70,7 @@ class CollectionsLoggingHtmlKoinCollisionTest {
     private fun filesFor(systemProperty: String): List<Path> = (
         System.getProperty(systemProperty)
             ?: error("$systemProperty is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private fun selectHeadline(files: List<Path>, exactFileName: String): Path =
         files.singleOrNull { it.fileName.toString() == exactFileName }
@@ -130,7 +133,8 @@ class CollectionsLoggingHtmlKoinCollisionTest {
         println("WAVE2-DERIVED-JARS: $derivedJars")
 
         val entriesByJar = derivedJars.associateWith(::classAndTastyEntries)
-        val duplicateEntries = entriesByJar.values.flatten()
+        val duplicateEntries = entriesByJar.values
+            .flatten()
             .groupingBy { it }
             .eachCount()
             .filterValues { it > 1 }
@@ -139,7 +143,8 @@ class CollectionsLoggingHtmlKoinCollisionTest {
         println("WAVE2-DUPLICATE-ENTRIES: $duplicateEntries")
 
         val facadeDirsByJar = derivedJars.associateWith(::packageFacadeDirectories)
-        val sharedFacadePackages = facadeDirsByJar.values.flatten()
+        val sharedFacadePackages = facadeDirsByJar.values
+            .flatten()
             .groupingBy { it }
             .eachCount()
             .filterValues { it > 1 }
@@ -150,7 +155,7 @@ class CollectionsLoggingHtmlKoinCollisionTest {
         assertTrue(duplicateEntries.isEmpty(), "duplicate .class/.tasty entries across derived jars: $duplicateEntries")
         assertTrue(
             sharedFacadePackages.isEmpty(),
-            "Scala packages receiving a \$package facade from more than one jar: $sharedFacadePackages",
+            $$"Scala packages receiving a $package facade from more than one jar: $$sharedFacadePackages",
         )
 
         // The union of every library's own resolved siblings, de-duplicated to one jar per artifact at its
