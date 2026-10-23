@@ -41,7 +41,9 @@ enum class Expect {
 
 data class ConsumerFixtureSpec(
     val library: String,
-    val mainJar: String,
+    /** Required only when [library] resolves to a `kettle.<library>.files` list rather than a single
+     *  `kettle.<library>.jar` property -- picks which resolved file is the main jar to derive. */
+    val mainJar: String?,
     val entryPointFqn: String,
     val entryPointMethod: String,
     val expect: Expect,
@@ -51,17 +53,25 @@ data class ConsumerFixtureSpec(
      *  fixture whose consumer needs a classpath-only sibling beyond the derived library itself (a
      *  plain-kotlinc glue fixture jar, for example). */
     val extraJarProperties: List<String>,
+    /** When true, [ConsumerJarOracle.kotlinStdlibJar] (located via a `java.class.path` scan, not a Gradle
+     *  system property) is appended as an extra classpath sibling -- needed by a synthetic, hand-built
+     *  "frozen evidence" fixture jar (resolved via a singular `kettle.<library>.jar` property), which,
+     *  unlike a real third-party library's `kettle.<library>.files` list, never transitively bundles
+     *  kotlin-stdlib on its own. */
+    val includeKotlinStdlib: Boolean,
     /** Optional free-text explanation of what this fixture proves -- the folder-fixture replacement for
      *  the KDoc a hand-written `@Test` method used to carry. Printed in diagnostics and the test's own
      *  display name; never parsed or matched against. */
     val description: String?,
 ) {
     companion object {
-        /** Parses a fixture folder's `setup.properties`. Required keys: `library`, `mainJar`, `entryPoint`
+        /** Parses a fixture folder's `setup.properties`. Required keys: `library`, `entryPoint`
          *  (`fully.qualified.Object.method` -- split at the LAST `.`), `expect`
-         *  (`success`/`compile-error`/`crash`/`runtime-error`, case-insensitive). Optional: `scalaOptions`
-         *  (space-separated, defaults to `-Werror`), `extraJarProperties` (comma-separated system property
-         *  names), `description` (free text). */
+         *  (`success`/`compile-error`/`crash`/`runtime-error`, case-insensitive). `mainJar` is required only
+         *  when `library` resolves to a `kettle.<library>.files` list rather than a single
+         *  `kettle.<library>.jar` property. Optional: `scalaOptions` (space-separated, defaults to
+         *  `-Werror`), `extraJarProperties` (comma-separated system property names), `includeKotlinStdlib`
+         *  (`true`/`false`, defaults false), `description` (free text). */
         fun parse(setupFile: Path): ConsumerFixtureSpec {
             val props = Properties()
             Files.newBufferedReader(setupFile).use(props::load)
@@ -75,11 +85,12 @@ data class ConsumerFixtureSpec(
 
             return ConsumerFixtureSpec(
                 library = require("library"),
-                mainJar = require("mainJar"),
+                mainJar = props.getProperty("mainJar")?.trim()?.ifBlank { null },
                 entryPointFqn = entryPoint.substring(0, lastDot),
                 entryPointMethod = entryPoint.substring(lastDot + 1),
                 extraJarProperties = props.getProperty("extraJarProperties")?.trim()?.split(",")
                     ?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList(),
+                includeKotlinStdlib = props.getProperty("includeKotlinStdlib")?.trim()?.toBoolean() ?: false,
                 expect = when (require("expect").lowercase()) {
                     "success" -> Expect.SUCCESS
                     "compile-error" -> Expect.COMPILE_ERROR
@@ -127,19 +138,29 @@ object ConsumerFixtureRunner {
         }
         spec.description?.let { log("[${dir.name}] description: $it") }
 
+        val singleJarProperty = "kettle.${spec.library}.jar"
         val filesProperty = "kettle.${spec.library}.files"
-        val files = (
-            System.getProperty(filesProperty)
-                ?: error("$filesProperty is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-            ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
-        val libJar = files.singleOrNull { it.name == spec.mainJar }
-            ?: error("expected exactly one '${spec.mainJar}' among $filesProperty's resolved files: $files")
+        val (libJar, files) = System.getProperty(singleJarProperty)?.let { Path.of(it) to emptyList<Path>() }
+            ?: run {
+                val resolvedFiles = (
+                    System.getProperty(filesProperty)
+                        ?: error(
+                            "neither $singleJarProperty nor $filesProperty is set -- run via Gradle: " +
+                                "./gradlew :kettle-testkit:test",
+                        )
+                    ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
+                val mainJar = spec.mainJar
+                    ?: error("$filesProperty resolves to a file list; setup.properties needs 'mainJar' too")
+                val jar = resolvedFiles.singleOrNull { it.name == mainJar }
+                    ?: error("expected exactly one '$mainJar' among $filesProperty's resolved files: $resolvedFiles")
+                jar to resolvedFiles
+            }
         val extraJars = spec.extraJarProperties.flatMap { propName ->
             (
                 System.getProperty(propName)
                     ?: error("$propName is not set -- the test task must inject it")
                 ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
-        }
+        } + (if (spec.includeKotlinStdlib) listOf(ConsumerJarOracle.kotlinStdlibJar) else emptyList())
         val siblings = files.filterNot { it == libJar } + extraJars
 
         val derived = DerivedJarAssembler.assemble(
