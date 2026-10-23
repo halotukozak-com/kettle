@@ -2447,8 +2447,8 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 **v2.7 Community Gap Closure: Phase 102 (kotlinx-html — Package-Facade Merge Collision & Hyphen
-Sanitization), plan 102-01 of 4 COMPLETE 2026-10-24, plans 102-02 (parallel, independent files)/102-03/102-04
-remain.** HTMLDSL-02's mechanism is fixed at its single source of truth: `KFileDecl.facadeBaseName`
+Sanitization), plans 102-01/102-02 of 4 COMPLETE 2026-10-24, plans 102-03/102-04 remain.** HTMLDSL-02's
+mechanism is fixed at its single source of truth: `KFileDecl.facadeBaseName`
 (`kettle-model/.../KotlinDecls.kt`) now sanitizes a literal hyphen to `_` beside the existing `.` rule,
 matching kotlinc's own hyphenated-source-file facade-class naming convention exactly. RED-first unit test
 (`KotlinDeclsTest`) confirmed the wrong pre-fix value (`Gen-consumer-tags`) before the one-line fix flipped
@@ -2462,13 +2462,31 @@ the real measured value `<html xmlns="en">wrapper</html>` against the real, unmo
 `kotlinx-html-jvm:0.12.0` jar -- the "expected outcome" branch (a) from the plan's own decision tree, with no
 second residual gap found. A fresh, cache-cleared run of the whole `ConsumerFixtureFactoryTest` suite is
 89/89 green, including the deliberately untouched, still-out-of-scope `kotlinx-html-block-overload-gap`
-(`FIDELITY-01`) fixture (confirmed byte-for-byte unchanged via `git diff --stat`). `REQUIREMENTS.md`
-deliberately NOT touched -- `HTMLDSL-02` stays Pending; the closing plan (102-04) owns the tick.
-`ROADMAP.md` hand-edited (102-01 ticked `[x]` in Phase 102's own Plans list with a one-line measured-outcome
-note, Progress row corrected to "1/4 In Progress"), and this file hand-edited (Current Position, Session
-Continuity) -- no `gsd-tools` state-mutating subcommand invoked, per this project's own standing discipline.
-Full detail in `102-01-SUMMARY.md`. **NEXT STEP:** execute 102-02 (independent, `KotlinToScala3Mapper.kt`-only
-cross-file merge pass for HTMLDSL-01 -- disjoint files from this plan, can run in the same wave).
+(`FIDELITY-01`) fixture (confirmed byte-for-byte unchanged via `git diff --stat`). HTMLDSL-01's model-level
+fix landed in 102-02: a new `mergeCrossFileToplevelCollisions` pass in `KotlinToScala3Mapper.mapModule`
+(wired ahead of `relocateCompanionNamedFactories`) co-locates every overload of a toplevel name declared by
+several files of one package into the contributing `$package` facade whose name sorts first, backfilling
+each moved def's real JVM owner from its true origin facade and dropping a facade left fully empty -- a
+RED-first 10-test contract (`CrossFileToplevelMergeTest`) measured 7/10 failing pre-fix (3 controls green)
+and 10/10 green post-fix with zero test edits; the whole `kettle-mapper` module stayed 415/415 green. A
+downstream sweep (`kettle-tasty-emitter` 748/748, `kettle-compiler-plugin` 661 tests, `kettle-consumer`
+44/44, all run from a clean detached worktree to dodge unrelated dirty-tree noise in the main working tree)
+found exactly one failure, `ArrowModuleCompileSmokeTest > arrow coverage does not regress()` -- confirmed by
+base-commit worktree reproduction to be a STALE RATCHET BASELINE PIN (committed 34, real pre-fix count
+measured at 35, post-fix 33), not a behaviour loss: the fix also consolidates a real, independent, previously
+undiagnosed cross-file toplevel collision inside Arrow's own vendored `arrow.atomic` module
+(`AtomicBoolean$package.tasty`/`AtomicInt$package.tasty` both correctly absorbed into `Atomic$package.tasty`)
+-- the exact bug class the `kettle-toplevel-name-collisions` skill still calls an unfixable "Scala 3
+package-merge limit", now measurably stale for at least this case. Left deliberately unfixed/undisclosed-
+only per 102-02's own scope boundary (`ARROW-COVERAGE-BASELINE.md` and the skill file are owned elsewhere,
+not in this plan's `files_modified`); flagged for 102-04 or a later skill-maintenance pass. `REQUIREMENTS.md`
+deliberately NOT touched for either HTMLDSL-01 or HTMLDSL-02 -- both stay Pending; the closing plan (102-04)
+owns both ticks. `ROADMAP.md` hand-edited (102-01 and 102-02 both ticked `[x]` in Phase 102's own Plans list
+with one-line measured-outcome notes, Progress row now "2/4 In Progress"), and this file hand-edited (Current
+Position, Session Continuity) -- no `gsd-tools` state-mutating subcommand invoked, per this project's own
+standing discipline. Full detail in `102-01-SUMMARY.md` and `102-02-SUMMARY.md`. **NEXT STEP:** execute
+102-03 (prove HTMLDSL-01 against the real `kotlinx-html-jvm:0.12.0` jar end-to-end, plus the `kettle-testkit`
+cross-library sweep 102-02 itself did not run).
 
 **Previously — v2.7 Community Gap Closure: Phase 101 (kotlin-logging — scalac Compiler-Crash Research &
 Fix/Disclosure) COMPLETE 2026-10-23.** See this file's own frontmatter `status` field for full detail (Phases
@@ -5027,6 +5045,46 @@ Last session: 2026-10-24T00:17:17+02:00
 Stopped at: Plan 102-01 complete; plan 102-02 (independent `KotlinToScala3Mapper.kt`-only cross-file merge
   pass for HTMLDSL-01, disjoint files, same wave) is next, then 102-03, then 102-04 (CLOSING).
 Resume file: none -- run /gsd:execute-phase 102 to continue with plan 102-02.
+
+Last session: 2026-10-24T00:52:40+02:00
+  Executed plan 102-02 (Phase 102, kotlinx-html -- Package-Facade Merge Collision & Hyphen Sanitization,
+  plan 2 of 4, Wave 1) top to bottom, 3 tasks (2 committed, 1 evidence-only). Task 1 (`798804ff`) added a
+  10-test RED-first contract file (`CrossFileToplevelMergeTest.kt`) pinning the cross-file merge contract at
+  the `KModule -> MappedModule` level, measured-RED against the unmodified mapper (7 failures, the 3
+  predicted controls -- different-package, single-file, companion-apply-ordering -- green). Task 2
+  (`893546d9`) implemented the new private `mergeCrossFileToplevelCollisions` function in
+  `KotlinToScala3Mapper.kt` and wired it as `relocateCompanionNamedFactories(mergeCrossFileToplevelCollisions(perFile))`
+  in `mapModule`: groups `$package` facades by package, picks the contributing facade whose simpleName sorts
+  first as host, backfills every contributing def's `jvmOwnerInternalName` from its own true origin facade
+  (host's own pre-existing members included, not only the physically-moved ones -- a deliberate widening
+  beyond the plan's literal algorithm text, needed because the contract test checks the field directly, not
+  through `RuntimeBackingSpec`'s empty-owner fallback), moves every non-host def of a colliding name onto the
+  host, drops a duplicate-erasure moved def with a located `MEMBER_NAME_COLLISION`, and refuses (without
+  moving) a name colliding between a top-level property and function. All 10 contract tests pass with zero
+  test edits; the whole `kettle-mapper` module stayed 415/415 green. Task 3 (no commit -- evidence only) ran
+  `kettle-tasty-emitter` (748/748 green), `kettle-compiler-plugin` (661 tests, 1 failure), and `kettle-consumer`
+  (44/44 green) from a clean detached worktree at this plan's own HEAD (dodging unrelated, pre-existing dirty
+  working-tree edits to `kettle-tasty-emitter`'s own `TastyDump.kt` that break compilation in the main tree,
+  named in this plan's own prompt as out-of-scope noise, never touched). The one failure
+  (`ArrowModuleCompileSmokeTest > arrow coverage does not regress()`) was confirmed, via a second detached
+  worktree at this plan's own base commit plus a throwaway (never committed) diagnostic test, to be a STALE
+  RATCHET BASELINE PIN, not a regression: the real pre-fix count was already 35 (one above the committed
+  baseline of 34, tolerated silently by the ratchet's `>=` check), and the fix correctly drops to 33 by
+  consolidating a real, independent, previously undiagnosed cross-file toplevel collision inside Arrow's own
+  vendored `arrow.atomic` module (`AtomicBoolean$package.tasty`/`AtomicInt$package.tasty` both absorbed into
+  `Atomic$package.tasty`) -- the exact bug class the `kettle-toplevel-name-collisions` skill still calls an
+  unfixable "Scala 3 package-merge limit", now measurably stale for at least this case. Left deliberately
+  unfixed (not this plan's `files_modified`: `ARROW-COVERAGE-BASELINE.md` and the skill file are owned
+  elsewhere) and disclosed in `102-02-SUMMARY.md` for 102-04 or a later skill-maintenance pass. Both detached
+  worktrees removed cleanly after the sweep (confirmed via `git worktree list`). `REQUIREMENTS.md`
+  deliberately NOT touched -- `HTMLDSL-01` stays Pending, owned by the closing plan 102-04. `ROADMAP.md`
+  hand-edited (102-02 ticked `[x]`, Progress row advanced to "2/4 In Progress") and this file (`Current
+  Position` prose) -- no `gsd-tools` state-mutating subcommand invoked, per this project's own standing
+  tooling-hazard discipline. See `.planning/phases/102-kotlinx-html-package-facade-merge-collision-hyphen-sanitization/102-02-SUMMARY.md`.
+Stopped at: Plan 102-02 complete; plan 102-03 (prove HTMLDSL-01 against the real `kotlinx-html-jvm:0.12.0`
+  jar end-to-end, plus the `kettle-testkit` cross-library sweep this plan did not run) is next, then 102-04
+  (CLOSING).
+Resume file: none -- run /gsd:execute-phase 102 to continue with plan 102-03.
 
 Last session: 2026-10-18T18:45:13+02:00
   Executed plan 89-01 (Phase 89, Foundation, Candidate Lock & Harness, plan 1 of 2) top to bottom, 2 tasks.
