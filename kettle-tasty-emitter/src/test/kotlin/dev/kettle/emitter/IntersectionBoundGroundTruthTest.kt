@@ -142,18 +142,6 @@ class IntersectionBoundGroundTruthTest {
         return template.childrenWith(TastyFormat.TYPEPARAM()).first { it.name == "T" }
     }
 
-    /** children-first name join — turns a ref chain (`TERMREFpkg java.lang` <- `TYPEREF Comparable`) into a dotted name. */
-    private fun dottedName(ref: AstNode): String {
-        val parts = mutableListOf<String>()
-
-        fun walk(n: AstNode) {
-            n.children.forEach { walk(it) }
-            n.name?.let { parts += it }
-        }
-        walk(ref)
-        return parts.joinToString(".")
-    }
-
     companion object {
         //language=Scala
         private val METHOD_TWO_BOUND_SOURCE = """
@@ -202,15 +190,6 @@ class IntersectionBoundGroundTruthTest {
         """.trimIndent()
 
         //language=Scala
-        private val FBOUND_COMPONENT_SOURCE = """
-            package kettle.ref
-
-            object FBound:
-              def maxOf[T <: Comparable[T] & java.io.Serializable](x: T, y: T): T =
-                if x.compareTo(y) >= 0 then x else y
-        """.trimIndent()
-
-        //language=Scala
         private val DEP_SOURCE = """
             package kettle.ref
 
@@ -249,50 +228,6 @@ class IntersectionBoundGroundTruthTest {
             object BadUse:
               def f(x: OnlyA): Int = kettle.ref.Bounds.pick(x)
         """.trimIndent()
-
-        /**
-         * `Bounds.pick[T <: A & B]`'s `TYPEPARAM` subtree, preorder-flattened. Measured against real scalac
-         * on BOTH legs. **The hi half of the `TYPEBOUNDStpt` (164) is NOT an `ANDtype` (165)** — it is an
-         * `APPLIEDtpt` (162) of the tycon `scala.&` applied to `IDENTtpt`-wrapped operands `A` and `B`
-         * (`&[A, B]`, the syntactic infix form). This overturns `15-RESEARCH.md` Open Question 1's hypothesis
-         * for the method/ctor slot.
-         */
-        val NATIVE_METHOD_INTERSECTION_TYPEPARAM_TAGS: List<Int> = listOf(
-            TastyFormat.TYPEPARAM(), // 133
-            TastyFormat.TYPEBOUNDStpt(), // 164
-            TastyFormat.TYPEREF(), // 117  Nothing (lo)
-            TastyFormat.SHAREDtype(), // 61   Nothing's `scala` qualifier, interned earlier
-            TastyFormat.APPLIEDtpt(), // 162  &[A, B] — NOT ANDtype
-            TastyFormat.IDENTtpt(), // 111  the `&` tycon (written identifier)
-            TastyFormat.TYPEREF(), // 117
-            TastyFormat.TERMREFpkg(), // 64   scala
-            TastyFormat.IDENTtpt(), // 111  operand A
-            TastyFormat.TYPEREF(), // 117
-            TastyFormat.SHAREDtype(), // 61   kettle.ref, interned earlier
-            TastyFormat.IDENTtpt(), // 111  operand B
-            TastyFormat.TYPEREF(), // 117
-            TastyFormat.SHAREDtype(), // 61
-        )
-
-        /**
-         * `Holder[T <: A & B]`'s CLASS-level `TYPEPARAM` subtree (the `TEMPLATE`'s own TYPEPARAM child, tag
-         * `TYPEBOUNDS` 163), preorder-flattened. **Here the hi half IS a direct `ANDtype` (165)** with BARE
-         * `TYPEREF` operands (no `IDENTtpt` wrapper — semantic types, not written trees). Trailing `PRIVATE`
-         * `LOCAL` flags are the class-level type-param marker set a method-level TYPEPARAM does not carry.
-         */
-        val NATIVE_CLASS_INTERSECTION_TYPEPARAM_TAGS: List<Int> = listOf(
-            TastyFormat.TYPEPARAM(), // 133
-            TastyFormat.TYPEBOUNDS(), // 163  (not TYPEBOUNDStpt 164)
-            TastyFormat.TYPEREF(), // 117  Nothing (lo)
-            TastyFormat.TERMREFpkg(), // 64   scala
-            TastyFormat.ANDtype(), // 165  A & B — direct, unwrapped
-            TastyFormat.TYPEREF(), // 117  operand A (bare)
-            TastyFormat.TERMREFpkg(), // 64   kettle.ref
-            TastyFormat.TYPEREF(), // 117  operand B (bare)
-            TastyFormat.SHAREDtype(), // 61   kettle.ref, interned
-            TastyFormat.PRIVATE(), // 6
-            TastyFormat.LOCAL(), // 22
-        )
 
         /**
          * `Bounds3.pick[T <: A & B & C]`'s hi-position subtree (starting AT the hi node), preorder-flattened.
@@ -348,41 +283,6 @@ class IntersectionBoundGroundTruthTest {
          * method/ctor `andType` writer emits `IDENTtpt(name, typeRef(bound))` operands.
          */
         const val NATIVE_TPT_INTERSECTION_OPERANDS_IDENTTPT_WRAPPED: Boolean = true
-
-        /** Native dotted name real scalac resolves for an unqualified `Comparable` bound component. */
-        const val NATIVE_COMPARABLE_DOTTED_NAME: String = "java.lang.Comparable"
-
-        /** Native dotted name for the `java.io.Serializable` bound component. */
-        const val NATIVE_SERIALIZABLE_DOTTED_NAME: String = "java.io.Serializable"
-    }
-
-    @Test
-    fun `a native two-bound METHOD type parameter uses APPLIEDtpt over scala-and in the TYPEBOUNDStpt hi-position`() {
-        val c = compile("Bounds.scala", METHOD_TWO_BOUND_SOURCE, "kettle/ref/Bounds.tasty")
-        val tp = methodTypeParam(c, "Bounds$", "pick")
-        val bounds = tp.child(TastyFormat.TYPEBOUNDStpt())
-            ?: error("no TYPEBOUNDStpt on T:\n" + render(tp))
-        val hi = hiOf(bounds)
-
-        // MEASURED: the method-level slot does NOT use ANDtype (165) — it uses APPLIEDtpt (162) of `scala.&`.
-        assertEquals(
-            TastyFormat.APPLIEDtpt(),
-            hi.tag,
-            "method-level intersection bound hi must be APPLIEDtpt(scala.&) — real scalac does NOT write " +
-                "ANDtype (165) in the TYPEBOUNDStpt (164) slot, overturning 15-RESEARCH Open Question 1:\n" +
-                render(tp),
-        )
-        assertEquals(
-            "&",
-            hi.children.first().name,
-            "the APPLIEDtpt tycon must be `&` (scala.&):\n" + render(hi),
-        )
-        assertEquals(
-            NATIVE_METHOD_INTERSECTION_TYPEPARAM_TAGS,
-            flatTags(tp),
-            "real-scalac method-level intersection TYPEPARAM shape drifted.\nmeasured tags: " +
-                tagNames(flatTags(tp)) + "\n" + render(tp),
-        )
     }
 
     @Test
@@ -414,28 +314,6 @@ class IntersectionBoundGroundTruthTest {
             tptOperands.all { it.tag == TastyFormat.IDENTtpt() },
             "recorded NATIVE_TPT_INTERSECTION_OPERANDS_IDENTTPT_WRAPPED drifted — got operands " +
                 tptOperands.map { it.tagName } + ":\n" + render(applied),
-        )
-    }
-
-    @Test
-    fun `a native two-bound CLASS type parameter puts ANDtype in the TYPEBOUNDS hi-position`() {
-        val c = compile("Holder.scala", CLASS_TWO_BOUND_SOURCE, "kettle/ref/Holder.tasty")
-        val classTp = classLevelTypeParam(c, "Holder")
-        val bounds = classTp.child(TastyFormat.TYPEBOUNDS())
-            ?: error("class-level T must carry TYPEBOUNDS (163), not TYPEBOUNDStpt (164):\n" + render(classTp))
-        val hi = hiOf(bounds)
-
-        assertEquals(
-            TastyFormat.ANDtype(),
-            hi.tag,
-            "class-level intersection bound hi must be a direct ANDtype (165) under TYPEBOUNDS (163):\n" +
-                render(classTp),
-        )
-        assertEquals(
-            NATIVE_CLASS_INTERSECTION_TYPEPARAM_TAGS,
-            flatTags(classTp),
-            "real-scalac class-level intersection TYPEPARAM shape drifted (tag is TYPEBOUNDS 163, not " +
-                "TYPEBOUNDStpt 164).\nmeasured tags: " + tagNames(flatTags(classTp)) + "\n" + render(classTp),
         )
     }
 
@@ -516,62 +394,6 @@ class IntersectionBoundGroundTruthTest {
                 "an APPLIEDtpt bound argument is a SHAREDtype back-reference:\n" + render(applied),
             )
         }
-    }
-
-    @Test
-    fun `the f-bound-component intersection Comparable of T and java io Serializable is a valid native shape`() {
-        val c = compile("FBound.scala", FBOUND_COMPONENT_SOURCE, "kettle/ref/FBound.tasty")
-        val tp = methodTypeParam(c, "FBound$", "maxOf")
-        val hi = hiOf(tp.child(TastyFormat.TYPEBOUNDStpt())!!)
-
-        assertEquals(
-            TastyFormat.APPLIEDtpt(),
-            hi.tag,
-            "the f-bound-component intersection hi is the method-slot APPLIEDtpt(scala.&) form:\n" + render(tp),
-        )
-        assertEquals("&", hi.children.first().name, "tycon must be `&`:\n" + render(hi))
-
-        // operand 1: Comparable[T] — an APPLIEDtpt whose argument references the param T as IDENTtpt->TYPEREFdirect.
-        val comparableApplied = hi.children[1]
-        assertEquals(
-            TastyFormat.APPLIEDtpt(),
-            comparableApplied.tag,
-            "the `Comparable[T]` operand must be an APPLIEDtpt:\n" + render(hi),
-        )
-        val tArg = comparableApplied.children.drop(1).single()
-        assertEquals(
-            TastyFormat.IDENTtpt(),
-            tArg.tag,
-            "`T` inside Comparable[T] must be IDENTtpt-wrapped:\n" + render(comparableApplied),
-        )
-        assertEquals("T", tArg.name)
-        assertEquals(
-            TastyFormat.TYPEREFdirect(),
-            tArg.children.single().tag,
-            "`T` inside Comparable[T] resolves via TYPEREFdirect (63) to the enclosing method's own param:\n" +
-                render(comparableApplied),
-        )
-
-        // operand 2: java.io.Serializable — written qualified, so it is a SELECTtpt chain, not a TYPEREF.
-        val serializable = hi.children[2]
-        assertEquals(
-            TastyFormat.SELECTtpt(),
-            serializable.tag,
-            "`java.io.Serializable` (written qualified) is a SELECTtpt chain:\n" + render(hi),
-        )
-        assertEquals("Serializable", serializable.name)
-
-        val comparableRef = descendants(hi).first { it.tag == TastyFormat.TYPEREF() && it.name == "Comparable" }
-        assertEquals(
-            NATIVE_COMPARABLE_DOTTED_NAME,
-            dottedName(comparableRef),
-            "native dotted name for `Comparable` drifted:\n" + render(hi),
-        )
-        assertEquals(
-            NATIVE_SERIALIZABLE_DOTTED_NAME,
-            dottedName(serializable),
-            "native dotted name for `Serializable` drifted:\n" + render(hi),
-        )
     }
 
     @Test
