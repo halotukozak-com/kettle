@@ -7,6 +7,19 @@ an internal engine bug-fix phase, same as Phases 95-101.
 **Confidence:** HIGH — both root causes are located in exact files/lines, and the fix hypothesis for each was
 independently verified end-to-end with a real `scalac` 3.9.0 spike (not just read from source).
 
+> **2026-10-23 planning note (superseded by measurement where stated):** the plans, not this file, are what
+> executors follow. Measured during planning: (1) `-Dkettle.fixture.filter` does not exist; the consumer
+> fixture factory runs all 89 fixtures (~2.5 min) and per-fixture verdicts are read from its JUnit XML. (2) The
+> `$default` skips the whole-fixture gate pins for `html`/`body`/`div`/`p`/`htmlObject`/`htmlVar` are a separate
+> mechanism (generic receiver type parameter erased to `Object` instead of its `TagConsumer` bound in the
+> `$default` descriptor; `html` has no cross-file twin and is skipped identically), so the "re-split the `gapped`
+> list" prediction below is unmeasured and likely wrong; omitted-default calls on the generic receiver may still
+> fail after this phase. (3) Whether the literal `createHTML().html { body { p { ... } } }` chain compiles after
+> the merge depends on `html`'s own block overload (FIDELITY-01, out of scope); 102-03 measures it and 102-04
+> applies a ROADMAP premise correction if it is blocked. (4) The merge pass is general: Arrow's `flatMap` and
+> kotlinx-datetime's `UtcOffset`/`toLocalDateTime` cross-file collisions are affected too, and
+> `ArrowConsumerProofTest` pins the Result `flatMap` bridge on `Result$package$.class`.
+
 <user_constraints>
 ## User Constraints (from CONTEXT.md)
 

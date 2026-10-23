@@ -751,7 +751,13 @@ default-argument-overload collision (`FIDELITY-01`).
      is confirmed still present and still out of scope after this phase closes — not accidentally fixed
      (scope creep) and not regressed
      (`kettle-testkit/.../KotlinxHtmlRealLibraryConsumerProofTest.kt`).
-**Plans**: TBD
+**Plans**: 4 plans (01 and 02 in parallel in wave 1, then 03, then 04)
+
+Plans:
+- [ ] 102-01-PLAN.md — HTMLDSL-02: `KFileDecl.facadeBaseName` sanitizes `-` to `_` like kotlinc (RED-first `KotlinDeclsTest`), and the hyphenated-facade `html(String, String)` fixture flips from a `NoClassDefFoundError` tripwire to a measured real-JVM result
+- [ ] 102-02-PLAN.md — HTMLDSL-01: new `mergeCrossFileToplevelCollisions` mapper pass co-locates every overload of a top-level name declared by several files of one package into one `$package` facade, keeping each overload's own JVM owner (RED-first `CrossFileToplevelMergeTest`)
+- [ ] 102-03-PLAN.md — HTMLDSL-01 on the real jar: flip the `body`/`div` toplevel-collision fixtures, add the nested receiver-lambda chain proof, pin any measured residual (html block overload, generic-receiver omitted defaults), and sweep `kettle-testkit` for cross-library effects (Arrow `flatMap`, kotlinx-datetime)
+- [ ] 102-04-PLAN.md — Closing: whole-jar gate (sanitized names, single-host co-location, unchanged FIDELITY-01 count), fresh cache-cleared 7-module gate, disclosure docs, and HTMLDSL-01/HTMLDSL-02 bookkeeping
 
 ## Progress
 
