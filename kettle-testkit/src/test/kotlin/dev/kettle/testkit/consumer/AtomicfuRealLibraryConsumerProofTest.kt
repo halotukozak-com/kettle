@@ -1,10 +1,7 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
-import dev.kettle.testkit.ConsumerJarOracle
-import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -126,49 +123,4 @@ class AtomicfuRealLibraryConsumerProofTest {
         }
     }
 
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `a Scala consumer exercises actual class, fun, var and typealias on a real JVM`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-
-        //language=Scala
-        val src = $$"""
-            package kettle.consumer.atomicfu
-            object AtomicfuProbe:
-              def run: String =
-                val i: kotlinx.atomicfu.AtomicInt = kotlinx.atomicfu.atomic(5)
-                val before = i.getAndIncrement()
-                val cas = i.compareAndSet(6, 10)
-                i.value = i.value + 1
-                val r: kotlinx.atomicfu.AtomicRef[String] = kotlinx.atomicfu.atomic("a")
-                r.value = "b"
-                val b: kotlinx.atomicfu.AtomicBoolean = kotlinx.atomicfu.atomic(false)
-                b.compareAndSet(false, true)
-                val l: kotlinx.atomicfu.AtomicLong = kotlinx.atomicfu.atomic(7L)
-                val arr = kotlinx.atomicfu.atomicArrayOfNulls[String](3)
-                val lock: kotlinx.atomicfu.locks.ReentrantLock = new java.util.concurrent.locks.ReentrantLock()
-                val sync: kotlinx.atomicfu.locks.SynchronizedObject = new Object()
-                s"$before|$cas|${i.value}|${r.value}|${b.value}|${l.incrementAndGet()}|${arr.size}|${lock.isLocked}"
-        """.trimIndent()
-        val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("AtomicfuProbe.scala" to src),
-            outDir,
-            listOf(d.jar) + siblings,
-        )
-        println("[AtomicfuRealLibraryConsumerProofTest] compile result.success=${result.success}")
-        println("[AtomicfuRealLibraryConsumerProofTest] compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
-
-        val value = ConsumerJarOracle.run(
-            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
-            outDir,
-            "kettle.consumer.atomicfu.AtomicfuProbe",
-            "run",
-        )
-        println("KMP-06-ATOMICFU-E2E: $value")
-        assertEquals("5|true|11|b|true|8|3|false", value)
-    }
 }

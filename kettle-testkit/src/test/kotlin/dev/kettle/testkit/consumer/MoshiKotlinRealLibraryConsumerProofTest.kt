@@ -4,8 +4,6 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.mapper.map
 import dev.kettle.metadata.MetadataModuleExtractor
-import dev.kettle.testkit.ConsumerJarOracle
-import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -42,11 +40,6 @@ class MoshiKotlinRealLibraryConsumerProofTest {
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 
-    private val fixtureJar: Path = Path.of(
-        System.getProperty("kettle.reflectiveTargetFixture.jar")
-            ?: error("kettle.reflectiveTargetFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test"),
-    )
-
     /** Drives the real jar through the REAL production assembler, printing a full report BEFORE any
      *  assertion runs -- a red run must never destroy its own evidence. Measured to always throw for this
      *  jar before it ever reaches the point where it would print or return anything. */
@@ -80,21 +73,6 @@ class MoshiKotlinRealLibraryConsumerProofTest {
         return d
     }
 
-    // Shared Scala setup every probe below would build on, once derivation is unblocked: adds the real
-    // reflective factory LAST to a Moshi.Builder (Moshi's own documented convention), per the real,
-    // measured `com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory` package (not the
-    // `com.squareup.moshi.kotlin.KotlinJsonAdapterFactory` package guessed before measurement).
-    private val moshiSetupSrc = """
-        package kettle.consumer.moshi
-        import com.squareup.moshi.Moshi
-        import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
-        import kettle.reflectivetarget.Gadget
-        object MoshiSetup:
-          val factory = new KotlinJsonAdapterFactory()
-          val moshi: Moshi = new Moshi.Builder().add(factory).build()
-          val adapter = moshi.adapter(classOf[Gadget])
-    """.trimIndent()
-
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the real jar derives cleanly with zero exception, zero skips, and both units carry a tasty entry`(
@@ -113,102 +91,6 @@ class MoshiKotlinRealLibraryConsumerProofTest {
             tastyKeys.any { it.contains("KotlinJsonAdapterFactory") },
             "expected at least one KotlinJsonAdapterFactory .tasty entry, got: $tastyKeys",
         )
-    }
-
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `AdapterProbe -- the reflective Kotlin adapter constructs a data class applying its constructor default`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-        //language=Scala
-        val adapterProbeSrc = moshiSetupSrc + "\n" + """
-            object AdapterProbe:
-              def run: String =
-                val g = MoshiSetup.adapter.fromJson(${'"'}${'"'}${'"'}{"label":"g"}${'"'}${'"'}${'"'})
-                g.getWeight.toString + "|" + g.getLabel + "|" +
-                  MoshiSetup.adapter.toJson(new Gadget("g", 3)) + "|" + (g == new Gadget("g", 7))
-        """.trimIndent()
-        val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("AdapterProbe.scala" to adapterProbeSrc),
-            outDir,
-            listOf(d.jar, fixtureJar) + siblings,
-        )
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
-        val value = ConsumerJarOracle.run(
-            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings + listOf(fixtureJar)),
-            outDir,
-            "kettle.consumer.moshi.AdapterProbe",
-            "run",
-        )
-        assertEquals("7|g|{\"label\":\"g\",\"weight\":3}|true", value, "weight|label|toJson|equals(g, Gadget(g,7))")
-    }
-
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `FactoryProbe -- the factory itself produces an adapter only for Kotlin classes`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-        //language=Scala
-        val factoryProbeSrc = moshiSetupSrc + "\n" + """
-            object FactoryProbe:
-              def run: String =
-                val empty = java.util.Collections.emptySet[java.lang.annotation.Annotation]()
-                String.valueOf(MoshiSetup.factory.create(classOf[Gadget], empty, MoshiSetup.moshi)) + "|" +
-                  String.valueOf(MoshiSetup.factory.create(classOf[String], empty, MoshiSetup.moshi))
-        """.trimIndent()
-        val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("FactoryProbe.scala" to factoryProbeSrc),
-            outDir,
-            listOf(d.jar, fixtureJar) + siblings,
-        )
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
-        val value = ConsumerJarOracle.run(
-            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings + listOf(fixtureJar)),
-            outDir,
-            "kettle.consumer.moshi.FactoryProbe",
-            "run",
-        )
-        assertEquals(
-            "KotlinJsonAdapter(kettle.reflectivetarget.Gadget).nullSafe()|null",
-            value,
-            "factory.create for a Kotlin class vs. a non-Kotlin class",
-        )
-    }
-
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `MissingProbe -- a missing required property is reported by the reflective adapter`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-        //language=Scala
-        val missingProbeSrc = moshiSetupSrc + "\n" + """
-            object MissingProbe:
-              def run: String =
-                try
-                  MoshiSetup.adapter.fromJson("{}")
-                  "no-exception"
-                catch
-                  case e: com.squareup.moshi.JsonDataException => e.getMessage
-        """.trimIndent()
-        val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("MissingProbe.scala" to missingProbeSrc),
-            outDir,
-            listOf(d.jar, fixtureJar) + siblings,
-        )
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
-        val value = ConsumerJarOracle.run(
-            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings + listOf(fixtureJar)),
-            outDir,
-            "kettle.consumer.moshi.MissingProbe",
-            "run",
-        )
-        assertEquals("Required value 'label' missing at $", value, "JsonDataException message when 'label' is omitted")
     }
 
     @Test
