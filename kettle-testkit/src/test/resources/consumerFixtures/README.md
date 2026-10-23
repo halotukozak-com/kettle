@@ -8,11 +8,15 @@ Each subfolder here is one test, discovered and run by `ConsumerFixtureFactoryTe
 `ConsumerFixtureRunner`. A folder contains:
 
 - `setup.properties` -- required keys:
-  - `library`: the fixture-library key the Gradle test task already resolves to a `kettle.<library>.files`
-    system property (see `kettle-testkit/build.gradle.kts`'s `tasks.test` block for the full list, e.g.
-    `kotlinLoggingJvm`, `arrowCore`, `koinCoreJvm`).
-  - `mainJar`: the exact filename (within that library's resolved file set) to derive as the `plainJar`;
-    every other resolved file becomes a classpath/runtime sibling.
+  - `library`: the fixture-library key the Gradle test task already resolves to either a single
+    `kettle.<library>.jar` system property (most of the synthetic, purpose-built "frozen evidence" fixture
+    jars, e.g. `a1Fixture`, `coreFixture`, `dataEnumSealedFixture`) or a `kettle.<library>.files` list (most
+    real third-party libraries, e.g. `kotlinLoggingJvm`, `arrowCore`, `koinCoreJvm`) -- see
+    `kettle-testkit/build.gradle.kts`'s `tasks.test` block for the full list. The singular `.jar` property is
+    tried first.
+  - `mainJar`: required only when `library` resolves to a `.files` list -- the exact filename (within that
+    library's resolved file set) to derive as the `plainJar`; every other resolved file becomes a
+    classpath/runtime sibling. Omit it entirely when `library` resolves to a single `.jar` property.
   - `entryPoint`: `fully.qualified.Object.method` -- split at the LAST `.`. Only meaningful for
     `expect=success`.
   - `expect`: one of
@@ -32,6 +36,10 @@ Each subfolder here is one test, discovered and run by `ConsumerFixtureFactoryTe
     `kettle.koinModuleFixture.jar`) -- extra, already-Gradle-resolved jars appended to both the compile
     classpath and the runtime classpath, for a consumer that needs a classpath-only sibling beyond the
     derived library itself (a plain-kotlinc glue fixture jar, for example).
+  - `includeKotlinStdlib` (optional, `true`/`false`, defaults `false`) -- set `true` when `library` resolves
+    via a singular `.jar` property (a synthetic "frozen evidence" fixture jar), since unlike a real library's
+    `.files` list it never transitively bundles kotlin-stdlib on its own, and the original test explicitly
+    added it to the derivation/compile classpath.
   - `description` (optional, free text) -- what this fixture proves, replacing the KDoc a hand-written
     `@Test` method used to carry. Shown in the test's own display name and printed in diagnostics.
 - One or more `*.scala` files -- the real Scala 3 consumer source(s), compiled together against the derived
