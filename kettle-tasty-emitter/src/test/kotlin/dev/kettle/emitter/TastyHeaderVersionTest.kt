@@ -75,10 +75,7 @@ class TastyHeaderVersionTest {
         val kettleMinor = TastyDump.parse(emitter.emit(BAR).tastyBytes).minorVersion
 
         assertEquals(3, kettleMinor)
-        when (ScalaOracle.scalaVersion) {
-            "3.3.8" -> assertEquals(3, scalacMinor, "the LTS floor compiler should stamp 28.3")
-            "3.9.0" -> assertEquals(9, scalacMinor, "the latest compiler should stamp 28.9")
-            else -> error("unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion)
-        }
+        check(ScalaOracle.scalaVersion == "3.9.0") { "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion }
+        assertEquals(9, scalacMinor, "the oracle compiler should stamp 28.9")
     }
 }
