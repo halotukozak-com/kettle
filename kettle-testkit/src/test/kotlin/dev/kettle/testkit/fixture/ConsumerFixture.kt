@@ -1,0 +1,231 @@
+package dev.kettle.testkit.fixture
+
+import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.testkit.ConsumerJarOracle
+import dev.kettle.testkit.DerivedJarResult
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.Properties
+import kotlin.io.path.extension
+import kotlin.io.path.name
+import kotlin.io.path.readText
+
+/**
+ * One folder-per-test consumer fixture: a real library jar is derived through the production
+ * [DerivedJarAssembler], a real `.scala` consumer file in the same folder is compiled against the derived
+ * jar and (for [Expect.SUCCESS]) executed on a real JVM, and the result is compared against the folder's
+ * own `expected.check` file -- replacing the pattern of embedding Scala source as a Kotlin triple-quoted
+ * string plus hand-written `assertEquals`/`println` calls per probe.
+ */
+enum class Expect {
+    /** Compiles and runs clean; the entry point's return value (via `toString()`) must equal `expected.check`'s content. */
+    SUCCESS,
+
+    /** Compilation itself must fail (a plain `-Werror` diagnostic, not a compiler crash); `expected.check`'s
+     *  content must appear as a substring of the compiler's diagnostic output. */
+    COMPILE_ERROR,
+
+    /** Compilation must throw (a real scalac internal-compiler-assertion crash, escaping as
+     *  `InvocationTargetException` wrapping an `AssertionError`); `expected.check`'s content must appear as
+     *  a substring of `"<cause class>: <cause message>"`. */
+    CRASH,
+}
+
+data class ConsumerFixtureSpec(
+    val library: String,
+    val mainJar: String,
+    val entryPointFqn: String,
+    val entryPointMethod: String,
+    val expect: Expect,
+    val scalaOptions: List<String>,
+    /** Extra, already-Gradle-resolved system property names (e.g. `kettle.koinModuleFixture.jar`) whose
+     *  resolved jar(s) are appended to both the compile classpath and the runtime classpath -- for a
+     *  fixture whose consumer needs a classpath-only sibling beyond the derived library itself (a
+     *  plain-kotlinc glue fixture jar, for example). */
+    val extraJarProperties: List<String>,
+) {
+    companion object {
+        /** Parses a fixture folder's `setup.properties`. Required keys: `library`, `mainJar`, `entryPoint`
+         *  (`fully.qualified.Object.method` -- split at the LAST `.`), `expect` (`success`/`compile-error`/`crash`,
+         *  case-insensitive). Optional: `scalaOptions` (space-separated, defaults to `-Werror`),
+         *  `extraJarProperties` (comma-separated system property names). */
+        fun parse(setupFile: Path): ConsumerFixtureSpec {
+            val props = Properties()
+            Files.newBufferedReader(setupFile).use(props::load)
+            fun require(key: String): String =
+                props.getProperty(key)?.trim()?.ifBlank { null }
+                    ?: error("$setupFile is missing required key '$key'")
+
+            val entryPoint = require("entryPoint")
+            val lastDot = entryPoint.lastIndexOf('.')
+            check(lastDot > 0) { "$setupFile's entryPoint '$entryPoint' must be 'fully.qualified.Object.method'" }
+
+            return ConsumerFixtureSpec(
+                library = require("library"),
+                mainJar = require("mainJar"),
+                entryPointFqn = entryPoint.substring(0, lastDot),
+                entryPointMethod = entryPoint.substring(lastDot + 1),
+                extraJarProperties = props.getProperty("extraJarProperties")?.trim()?.split(",")
+                    ?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList(),
+                expect = when (require("expect").lowercase()) {
+                    "success" -> Expect.SUCCESS
+                    "compile-error" -> Expect.COMPILE_ERROR
+                    "crash" -> Expect.CRASH
+                    else -> error("$setupFile's expect must be success|compile-error|crash")
+                },
+                scalaOptions = props.getProperty("scalaOptions")?.trim()?.split(Regex("\\s+"))
+                    ?.filter { it.isNotBlank() } ?: listOf("-Werror"),
+            )
+        }
+    }
+}
+
+data class ConsumerFixtureResult(
+    val passed: Boolean,
+    /** Human-readable failure explanation, empty when [passed]. */
+    val failureMessage: String,
+    /** Full diagnostic transcript (compiler output, derive report, etc.) -- always printed by the caller,
+     *  pass or fail, so a red run never destroys its own evidence. */
+    val diagnostics: String,
+)
+
+object ConsumerFixtureRunner {
+    /**
+     * Runs the fixture folder at [dir] (must contain exactly one `setup.properties`, one or more
+     * `*.scala` files, and one `expected.check`) and returns the outcome. Never throws for an expected
+     * [Expect.CRASH] fixture -- the crash itself is part of the expected, asserted outcome.
+     */
+    fun run(dir: Path, tmp: Path): ConsumerFixtureResult {
+        val spec = ConsumerFixtureSpec.parse(dir.resolve("setup.properties"))
+        val expectedCheck = dir.resolve("expected.check").readText().trim()
+        val scalaSources = Files.list(dir).use { stream ->
+            stream.filter { it.extension == "scala" }
+                .toList()
+                .associate { it.name to it.readText() }
+        }
+        check(scalaSources.isNotEmpty()) { "$dir has no .scala source files" }
+
+        val diagnostics = StringBuilder()
+        fun log(line: String) {
+            diagnostics.appendLine(line)
+        }
+
+        val filesProperty = "kettle.${spec.library}.files"
+        val files = (
+            System.getProperty(filesProperty)
+                ?: error("$filesProperty is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
+            ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
+        val libJar = files.singleOrNull { it.name == spec.mainJar }
+            ?: error("expected exactly one '${spec.mainJar}' among $filesProperty's resolved files: $files")
+        val extraJars = spec.extraJarProperties.flatMap { propName ->
+            (
+                System.getProperty(propName)
+                    ?: error("$propName is not set -- the test task must inject it")
+                ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
+        }
+        val siblings = files.filterNot { it == libJar } + extraJars
+
+        val derived = DerivedJarAssembler.assemble(
+            plainJar = libJar,
+            classpath = siblings,
+            workRoot = tmp.resolve("work"),
+            outJar = tmp.resolve("derived.jar"),
+        )
+        log("[${dir.name}] derived jar: ${derived.jar}")
+        log("[${dir.name}] skipped (${derived.skipped.size}): ${derived.skipped}")
+        log("[${dir.name}] mapperUnsupported (${derived.mapperUnsupported.size}): ${derived.mapperUnsupported.map { it.render() }}")
+
+        val derivedResult = DerivedJarResult(derived.jar, derived.skipped, extraRuntimeJars = siblings)
+        val outDir = tmp.resolve("out")
+
+        fun fail(message: String) = ConsumerFixtureResult(false, message, diagnostics.toString())
+        fun pass() = ConsumerFixtureResult(true, "", diagnostics.toString())
+
+        return when (spec.expect) {
+            Expect.SUCCESS -> {
+                val compileResult = ConsumerJarOracle.compileAgainst(
+                    scalaSources,
+                    outDir,
+                    listOf(derived.jar) + siblings,
+                    spec.scalaOptions,
+                )
+                log("[${dir.name}] compile success=${compileResult.success}")
+                log("[${dir.name}] compile output:\n${compileResult.output}")
+                if (!compileResult.success) {
+                    return fail("expected compilation to succeed but it failed:\n${compileResult.output}")
+                }
+                val actual = ConsumerJarOracle.run(
+                    derivedResult,
+                    outDir,
+                    spec.entryPointFqn,
+                    spec.entryPointMethod,
+                ).toString()
+                log("[${dir.name}] actual: $actual")
+                log("[${dir.name}] expected: $expectedCheck")
+                if (actual != expectedCheck) {
+                    fail("actual output did not match expected.check.\nexpected: $expectedCheck\nactual:   $actual")
+                } else {
+                    pass()
+                }
+            }
+
+            Expect.COMPILE_ERROR -> {
+                val compileResult = ConsumerJarOracle.compileAgainst(
+                    scalaSources,
+                    outDir,
+                    listOf(derived.jar) + siblings,
+                    spec.scalaOptions,
+                )
+                log("[${dir.name}] compile success=${compileResult.success}")
+                log("[${dir.name}] compile output:\n${compileResult.output}")
+                if (compileResult.success) {
+                    return fail("expected compilation to fail (a plain -Werror diagnostic) but it succeeded")
+                }
+                if (!compileResult.output.contains(expectedCheck)) {
+                    fail(
+                        "compiler diagnostic output did not contain expected.check's text.\n" +
+                            "expected substring: $expectedCheck\nactual output:\n${compileResult.output}",
+                    )
+                } else {
+                    pass()
+                }
+            }
+
+            Expect.CRASH -> {
+                val thrown = runCatching {
+                    ConsumerJarOracle.compileAgainst(
+                        scalaSources,
+                        outDir,
+                        listOf(derived.jar) + siblings,
+                        spec.scalaOptions,
+                    )
+                }.exceptionOrNull()
+                    ?: return fail("expected compilation to throw (a real scalac internal-compiler-assertion crash) but it returned normally")
+                val cause = thrown.cause ?: thrown
+                val actual = "${cause.javaClass.name}: ${cause.message}"
+                log("[${dir.name}] thrown: ${thrown.javaClass.name}: ${thrown.message}")
+                log("[${dir.name}] cause: $actual")
+                if (!actual.contains(expectedCheck)) {
+                    fail(
+                        "crash cause text did not contain expected.check's text.\n" +
+                            "expected substring: $expectedCheck\nactual cause: $actual",
+                    )
+                } else {
+                    pass()
+                }
+            }
+        }
+    }
+
+    /** Lists every fixture subdirectory directly under [root] (one level, each containing its own
+     *  `setup.properties`), sorted by name for stable test-report ordering. */
+    fun discover(root: Path): List<Path> {
+        if (!Files.isDirectory(root)) return emptyList()
+        return Files.list(root).use { stream ->
+            stream.filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }
+                .sorted(compareBy { it.name })
+                .toList()
+        }
+    }
+}
