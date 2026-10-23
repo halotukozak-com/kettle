@@ -51,13 +51,17 @@ data class ConsumerFixtureSpec(
      *  fixture whose consumer needs a classpath-only sibling beyond the derived library itself (a
      *  plain-kotlinc glue fixture jar, for example). */
     val extraJarProperties: List<String>,
+    /** Optional free-text explanation of what this fixture proves -- the folder-fixture replacement for
+     *  the KDoc a hand-written `@Test` method used to carry. Printed in diagnostics and the test's own
+     *  display name; never parsed or matched against. */
+    val description: String?,
 ) {
     companion object {
         /** Parses a fixture folder's `setup.properties`. Required keys: `library`, `mainJar`, `entryPoint`
          *  (`fully.qualified.Object.method` -- split at the LAST `.`), `expect`
          *  (`success`/`compile-error`/`crash`/`runtime-error`, case-insensitive). Optional: `scalaOptions`
          *  (space-separated, defaults to `-Werror`), `extraJarProperties` (comma-separated system property
-         *  names). */
+         *  names), `description` (free text). */
         fun parse(setupFile: Path): ConsumerFixtureSpec {
             val props = Properties()
             Files.newBufferedReader(setupFile).use(props::load)
@@ -85,6 +89,7 @@ data class ConsumerFixtureSpec(
                 },
                 scalaOptions = props.getProperty("scalaOptions")?.trim()?.split(Regex("\\s+"))
                     ?.filter { it.isNotBlank() } ?: listOf("-Werror"),
+                description = props.getProperty("description")?.trim()?.ifBlank { null },
             )
         }
     }
@@ -120,6 +125,7 @@ object ConsumerFixtureRunner {
         fun log(line: String) {
             diagnostics.appendLine(line)
         }
+        spec.description?.let { log("[${dir.name}] description: $it") }
 
         val filesProperty = "kettle.${spec.library}.files"
         val files = (

@@ -32,6 +32,8 @@ Each subfolder here is one test, discovered and run by `ConsumerFixtureFactoryTe
     `kettle.koinModuleFixture.jar`) -- extra, already-Gradle-resolved jars appended to both the compile
     classpath and the runtime classpath, for a consumer that needs a classpath-only sibling beyond the
     derived library itself (a plain-kotlinc glue fixture jar, for example).
+  - `description` (optional, free text) -- what this fixture proves, replacing the KDoc a hand-written
+    `@Test` method used to carry. Shown in the test's own display name and printed in diagnostics.
 - One or more `*.scala` files -- the real Scala 3 consumer source(s), compiled together against the derived
   jar. Real, syntax-highlighted source files, never a Kotlin string literal.
 - `expected.check` -- the expected text, per `expect` above.
