@@ -1,5 +1,9 @@
 # Consumer fixture folders
 
+This is the preferred way to write a new real-library consumer-proof test (derive a real library jar,
+compile a Scala consumer against it, run/assert) -- not only a migration target for existing ones. Write new
+coverage of this shape as a fixture folder here rather than a new `*ConsumerProofTest.kt` method.
+
 Each subfolder here is one test, discovered and run by `ConsumerFixtureFactoryTest` via
 `ConsumerFixtureRunner`. A folder contains:
 
@@ -19,6 +23,10 @@ Each subfolder here is one test, discovered and run by `ConsumerFixtureFactoryTe
     - `crash` -- compilation itself must throw (a real scalac internal-compiler-assertion escaping as
       `InvocationTargetException` wrapping an `AssertionError`); `expected.check`'s content must appear as a
       substring of `"<cause class>: <cause message>"`.
+    - `runtime-error` -- compiles clean, but invoking `entryPoint` on a real JVM must throw (e.g. a derived
+      facade with no real backing `.class` throwing `NoClassDefFoundError`); `expected.check`'s content must
+      appear as a substring of the thrown exception's own cause chain, rendered as `"<class>: <message>"`
+      entries joined by `" <- "`. Distinct from `crash`, which is scalac itself throwing during compilation.
   - `scalaOptions` (optional, space-separated, defaults to `-Werror`).
   - `extraJarProperties` (optional, comma-separated system property names, e.g.
     `kettle.koinModuleFixture.jar`) -- extra, already-Gradle-resolved jars appended to both the compile

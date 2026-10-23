@@ -14,9 +14,10 @@ import kotlin.io.path.readText
 /**
  * One folder-per-test consumer fixture: a real library jar is derived through the production
  * [DerivedJarAssembler], a real `.scala` consumer file in the same folder is compiled against the derived
- * jar and (for [Expect.SUCCESS]) executed on a real JVM, and the result is compared against the folder's
- * own `expected.check` file -- replacing the pattern of embedding Scala source as a Kotlin triple-quoted
- * string plus hand-written `assertEquals`/`println` calls per probe.
+ * jar and (for [Expect.SUCCESS]/[Expect.RUNTIME_ERROR]) executed on a real JVM, and the result is compared
+ * against the folder's own `expected.check` file -- replacing the pattern of embedding Scala source as a
+ * Kotlin triple-quoted string plus hand-written `assertEquals`/`println` calls per probe. This is the
+ * preferred shape for every new real-library consumer-proof test, not only a migration of existing ones.
  */
 enum class Expect {
     /** Compiles and runs clean; the entry point's return value (via `toString()`) must equal `expected.check`'s content. */
@@ -30,6 +31,12 @@ enum class Expect {
      *  `InvocationTargetException` wrapping an `AssertionError`); `expected.check`'s content must appear as
      *  a substring of `"<cause class>: <cause message>"`. */
     CRASH,
+
+    /** Compiles clean, but invoking the entry point throws (e.g. a `NoClassDefFoundError` for a derived
+     *  facade with no real backing `.class`) -- distinct from [CRASH], which is scalac itself throwing
+     *  during compilation. `expected.check`'s content must appear as a substring of the thrown exception's
+     *  own full cause chain, rendered as `"<class>: <message>"` entries joined by `" <- "`. */
+    RUNTIME_ERROR,
 }
 
 data class ConsumerFixtureSpec(
@@ -47,9 +54,10 @@ data class ConsumerFixtureSpec(
 ) {
     companion object {
         /** Parses a fixture folder's `setup.properties`. Required keys: `library`, `mainJar`, `entryPoint`
-         *  (`fully.qualified.Object.method` -- split at the LAST `.`), `expect` (`success`/`compile-error`/`crash`,
-         *  case-insensitive). Optional: `scalaOptions` (space-separated, defaults to `-Werror`),
-         *  `extraJarProperties` (comma-separated system property names). */
+         *  (`fully.qualified.Object.method` -- split at the LAST `.`), `expect`
+         *  (`success`/`compile-error`/`crash`/`runtime-error`, case-insensitive). Optional: `scalaOptions`
+         *  (space-separated, defaults to `-Werror`), `extraJarProperties` (comma-separated system property
+         *  names). */
         fun parse(setupFile: Path): ConsumerFixtureSpec {
             val props = Properties()
             Files.newBufferedReader(setupFile).use(props::load)
@@ -72,7 +80,8 @@ data class ConsumerFixtureSpec(
                     "success" -> Expect.SUCCESS
                     "compile-error" -> Expect.COMPILE_ERROR
                     "crash" -> Expect.CRASH
-                    else -> error("$setupFile's expect must be success|compile-error|crash")
+                    "runtime-error" -> Expect.RUNTIME_ERROR
+                    else -> error("$setupFile's expect must be success|compile-error|crash|runtime-error")
                 },
                 scalaOptions = props.getProperty("scalaOptions")?.trim()?.split(Regex("\\s+"))
                     ?.filter { it.isNotBlank() } ?: listOf("-Werror"),
@@ -94,7 +103,8 @@ object ConsumerFixtureRunner {
     /**
      * Runs the fixture folder at [dir] (must contain exactly one `setup.properties`, one or more
      * `*.scala` files, and one `expected.check`) and returns the outcome. Never throws for an expected
-     * [Expect.CRASH] fixture -- the crash itself is part of the expected, asserted outcome.
+     * [Expect.CRASH]/[Expect.RUNTIME_ERROR] fixture -- the throw itself is part of the expected, asserted
+     * outcome.
      */
     fun run(dir: Path, tmp: Path): ConsumerFixtureResult {
         val spec = ConsumerFixtureSpec.parse(dir.resolve("setup.properties"))
@@ -210,6 +220,35 @@ object ConsumerFixtureRunner {
                     fail(
                         "crash cause text did not contain expected.check's text.\n" +
                             "expected substring: $expectedCheck\nactual cause: $actual",
+                    )
+                } else {
+                    pass()
+                }
+            }
+
+            Expect.RUNTIME_ERROR -> {
+                val compileResult = ConsumerJarOracle.compileAgainst(
+                    scalaSources,
+                    outDir,
+                    listOf(derived.jar) + siblings,
+                    spec.scalaOptions,
+                )
+                log("[${dir.name}] compile success=${compileResult.success}")
+                log("[${dir.name}] compile output:\n${compileResult.output}")
+                if (!compileResult.success) {
+                    return fail("expected compilation to succeed but it failed:\n${compileResult.output}")
+                }
+                val thrown = runCatching {
+                    ConsumerJarOracle.run(derivedResult, outDir, spec.entryPointFqn, spec.entryPointMethod)
+                }.exceptionOrNull()
+                    ?: return fail("expected real JVM execution to throw but it returned normally")
+                val chainText = generateSequence(thrown) { it.cause }
+                    .joinToString(" <- ") { "${it.javaClass.name}: ${it.message}" }
+                log("[${dir.name}] cause chain: $chainText")
+                if (!chainText.contains(expectedCheck)) {
+                    fail(
+                        "thrown exception's cause chain did not contain expected.check's text.\n" +
+                            "expected substring: $expectedCheck\nactual chain: $chainText",
                     )
                 } else {
                     pass()
