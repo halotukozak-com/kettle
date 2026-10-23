@@ -1,0 +1,76 @@
+PACKAGE(128) len=163
+  TERMREFpkg(64) name="kettle.ref"
+  TYPEDEF(131) len=158 name="Aux"
+    TEMPLATE(156) len=134
+      PARAM(134) len=5 name="w"
+        TYPEREF(117) name="Int"
+          TERMREFpkg(64) name="scala"
+      PARAM(134) len=3 name="h"
+        SHAREDtype(61) name="<init>[Signed():java.lang.Object]"
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="String"
+      DEFDEF(130) len=20 name="<init>"
+        PARAM(134) len=5 name="w"
+          IDENTtpt(111) name="Int"
+            SHAREDtype(61) name="<init>[Signed():java.lang.Object]"
+        PARAM(134) len=5 name="h"
+          IDENTtpt(111) name="Int"
+            SHAREDtype(61) name="<init>[Signed():java.lang.Object]"
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+        STABLE(32)
+      DEFDEF(130) len=31 name="<init>"
+        PARAM(134) len=5 name="w"
+          IDENTtpt(111) name="Int"
+            SHAREDtype(61) name="<init>[Signed():java.lang.Object]"
+        SHAREDtype(61)
+        BLOCK(140) len=19
+          UNITconst(2)
+          APPLY(136) len=16
+            SELECTin(176) len=10 name="<init>[Signed(scala.Int,scala.Int):kettle.ref.Aux]"
+              QUALTHIS(91)
+                IDENTtpt(111) name="Aux"
+                  TYPEREFsymbol(116) name="w"
+                    TERMREFpkg(64) name="kettle.ref"
+              SHAREDtype(61)
+            TERMREFdirect(62)
+            INTconst(70)
+      DEFDEF(130) len=31 name="widen"
+        PARAM(134) len=5 name="w"
+          IDENTtpt(111) name="Int"
+            SHAREDtype(61) name="<init>[Signed():java.lang.Object]"
+        IDENTtpt(111) name="Aux"
+          SHAREDtype(61)
+        APPLY(136) len=17
+          SELECTin(176) len=8 name="<init>[Signed(scala.Int,scala.Int):kettle.ref.Aux]"
+            NEW(95)
+              IDENTtpt(111) name="Aux"
+                SHAREDtype(61)
+            SHAREDtype(61)
+          TERMREFdirect(62)
+          TERMREFsymbol(114) name="<init>[Signed(scala.Int,scala.Int):kettle.ref.Aux]"
+            THIS(90)
+              SHAREDtype(61)
+      DEFDEF(130) len=20 name="area"
+        IDENTtpt(111) name="Int"
+          SHAREDtype(61) name="<init>[Signed():java.lang.Object]"
+        APPLY(136) len=13
+          SELECTin(176) len=9 name="*[Signed(scala.Int):scala.Int]"
+            TERMREFsymbol(114) name="java.lang"
+              SHAREDtype(61)
+            TYPEREF(117) name="Int"
+              SHAREDtype(61)
+          SHAREDtype(61)
+    ANNOTATION(173) len=18
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=12
+        SELECTin(176) len=8 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Aux.scala"
