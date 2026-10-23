@@ -523,14 +523,18 @@ data class KFileDecl(
      * `Tops.kt` -> `Tops`, so the emitted module is `Tops$package` and the file is `Tops$package.tasty`.
      * Scala 3 materialises this module into TASTY — it is not a bytecode-only artefact.
      *
-     * Remaining dots become underscores, matching kotlinc's own facade class name (`X.common.kt` ->
-     * `X_commonKt`); a dot is illegal in a JVM simple class name.
+     * Remaining dots and hyphens become underscores, matching kotlinc's own facade class name
+     * (`X.common.kt` -> `X_commonKt`, `gen-consumer-tags.kt` -> `Gen_consumer_tagsKt`). Neither character is
+     * legal in a Scala identifier: a hyphen left here is name-mangled to `$minus` in TASTY while the backing
+     * class is written under the literal name, so the compiled caller links against a class that does not
+     * exist.
      */
     val facadeBaseName: String
         get() = fileName
             .substringAfterLast('/')
             .substringBeforeLast('.')
             .replace('.', '_')
+            .replace('-', '_')
             .replaceFirstChar { it.uppercaseChar() }
 
     val hasTopLevelDeclarations: Boolean
