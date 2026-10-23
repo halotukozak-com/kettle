@@ -35,10 +35,19 @@ enum class SourceKind {
 
 data class TastyDumpFixtureSpec(
     val sourceKind: SourceKind,
-    /** For [SourceKind.SCALA]: the compiled `.tasty`'s path relative to the compile output dir (e.g.
-     *  `kettle/ref/Box.tasty`). For [SourceKind.KOTLIN_DERIVED]: the derived jar's zip entry name (e.g.
-     *  `kettle/mutableobj/MutableObjectFixture.tasty`). */
+    /** For [SourceKind.SCALA]: the compiled `.tasty`'s path relative to its producing stage's compile
+     *  output dir (e.g. `kettle/ref/Box.tasty`). For [SourceKind.KOTLIN_DERIVED]: the derived jar's zip
+     *  entry name (e.g. `kettle/mutableobj/MutableObjectFixture.tasty`). */
     val tastyEntry: String,
+    /** [SourceKind.SCALA] only, required when the folder has more than one `*.scala` file: the compile
+     *  order, one filename per stage. Stage N compiles with every earlier stage's own output dir appended
+     *  to the classpath (via `ScalaOracle.compile`'s `extraClasspath`), so a later stage can reference a
+     *  name declared by an earlier one as a genuinely separate compilation unit -- the shape real-world
+     *  cross-file/cross-package references need, which a single combined compile can't produce. [tastyEntry]
+     *  is looked up across every stage's output dir, searching from the LAST stage backwards (the stage
+     *  that references the others is normally the one whose tasty the fixture actually wants to render).
+     *  Left `null` when the folder has exactly one `.scala` file: that file is its own one-stage order. */
+    val sources: List<String>?,
     /** [SourceKind.KOTLIN_DERIVED] only: the library key resolving to either a single
      *  `kettle.<library>.jar` system property, or a `kettle.<library>.files` list (the first entry whose
      *  filename equals [mainJar] is the `plainJar`; every other entry is a classpath sibling). */
@@ -54,8 +63,9 @@ data class TastyDumpFixtureSpec(
     companion object {
         /** Parses a fixture folder's `setup.properties`. Required: `sourceKind` (`scala`/`kotlin-derived`,
          *  case-insensitive), `tastyEntry`. [SourceKind.KOTLIN_DERIVED] additionally requires `library`
-         *  (plus `mainJar` when that library resolves to a `.files` list, not a single `.jar`). Optional:
-         *  `description` (free text). */
+         *  (plus `mainJar` when that library resolves to a `.files` list, not a single `.jar`). [SourceKind.SCALA]
+         *  additionally requires `sources` (comma-separated compile order) when the folder has more than one
+         *  `.scala` file. Optional: `description` (free text). */
         fun parse(setupFile: Path): TastyDumpFixtureSpec {
             val props = Properties()
             Files.newBufferedReader(setupFile).use(props::load)
@@ -73,6 +83,8 @@ data class TastyDumpFixtureSpec(
             return TastyDumpFixtureSpec(
                 sourceKind = kind,
                 tastyEntry = require("tastyEntry"),
+                sources = props.getProperty("sources")?.trim()?.ifBlank { null }
+                    ?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() },
                 library = props.getProperty("library")?.trim()?.ifBlank { null },
                 mainJar = props.getProperty("mainJar")?.trim()?.ifBlank { null },
                 description = props.getProperty("description")?.trim()?.ifBlank { null },
@@ -119,20 +131,37 @@ object TastyDumpFixtureRunner {
         val tastyBytes = when (spec.sourceKind) {
             SourceKind.SCALA -> {
                 val scalaSources = Files.list(dir).use { stream ->
-                    stream.filter { it.extension == "scala" }.toList().associate { it.name to it.readText() }
+                    stream.filter { it.extension == "scala" }.toList().associateBy { it.name }
                 }
-                check(scalaSources.size == 1) {
-                    "$dir must have exactly one .scala file for sourceKind=scala, found ${scalaSources.keys}"
+                val order = spec.sources ?: run {
+                    check(scalaSources.size == 1) {
+                        "$dir has ${scalaSources.size} .scala files (${scalaSources.keys}); add 'sources=A.scala,B.scala' " +
+                            "to setup.properties to fix their compile order"
+                    }
+                    scalaSources.keys.toList()
                 }
-                val outDir = tmp.resolve("out")
-                val result = ScalaOracle.compile(scalaSources, outDir)
-                log("[${dir.name}] compile success=${result.success}")
-                log("[${dir.name}] compile output:\n${result.output}")
-                if (!result.success) return fail("expected the fixture source to compile but it failed:\n${result.output}")
-                val tastyPath = outDir.resolve(spec.tastyEntry)
-                if (!Files.exists(tastyPath)) {
-                    return fail("expected compiled output to contain ${spec.tastyEntry}; outDir=$outDir")
+                check(order.toSet() == scalaSources.keys) {
+                    "$dir's setup.properties 'sources' ($order) doesn't match its actual .scala files (${scalaSources.keys})"
                 }
+
+                val stageOutDirs = mutableListOf<Path>()
+                for ((stage, name) in order.withIndex()) {
+                    val file = scalaSources.getValue(name)
+                    val outDir = tmp.resolve("out$stage")
+                    val result = ScalaOracle.compile(mapOf(name to file.readText()), outDir, extraClasspath = stageOutDirs.toList())
+                    log("[${dir.name}] compile stage $stage ($name) success=${result.success}")
+                    log("[${dir.name}] compile stage $stage ($name) output:\n${result.output}")
+                    if (!result.success) {
+                        return fail("expected stage $stage ($name) to compile but it failed:\n${result.output}")
+                    }
+                    stageOutDirs.add(outDir)
+                }
+                val tastyPath = stageOutDirs.asReversed().firstOrNull { Files.exists(it.resolve(spec.tastyEntry)) }
+                    ?.resolve(spec.tastyEntry)
+                    ?: return fail(
+                        "expected one of the ${stageOutDirs.size} compiled stage(s) to contain ${spec.tastyEntry}; " +
+                            "stage output dirs: $stageOutDirs",
+                    )
                 Files.readAllBytes(tastyPath)
             }
 

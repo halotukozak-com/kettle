@@ -7,7 +7,6 @@ import dev.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -133,12 +132,6 @@ class SealedGroundTruthTest {
 
     private fun AstNode.hasFlag(tag: Int): Boolean = children.any { it.tag == tag }
 
-    /** Direct-child flag tags: single-byte category-0 tags (`tag < firstNatTreeTag`, no operand, no children). */
-    private fun AstNode.measuredFlagTags(): List<Int> = children
-        .filter {
-            it.children.isEmpty() && it.tag < TastyFormat.firstNatTreeTag()
-        }.map { it.tag }
-
     /** All non-null `.name` values reachable from [node], including through nested children. */
     private fun collectNames(node: AstNode): List<String> {
         val into = mutableListOf<String>()
@@ -153,26 +146,6 @@ class SealedGroundTruthTest {
 
     companion object {
         //language=Scala
-        private val FLAT_TRAIT_SOURCE = """
-            package kettle.ref
-
-            sealed trait Shape
-            case class Circle(radius: Double) extends Shape
-            case class Square(side: Double) extends Shape
-
-        """.trimIndent()
-
-        //language=Scala
-        private val FLAT_CLASS_SOURCE = """
-            package kettle.ref
-
-            sealed abstract class Expr
-            case class Num(value: Int) extends Expr
-            case class Neg(inner: Expr) extends Expr
-
-        """.trimIndent()
-
-        //language=Scala
         private val NESTED_SOURCE = """
             package kettle.ref
 
@@ -183,145 +156,20 @@ class SealedGroundTruthTest {
 
         """.trimIndent()
 
-        //language=Scala
-        private val OBJECT_CHILD_SOURCE = """
-            package kettle.ref
-
-            sealed trait Result
-            case object Loading extends Result
-            case class Loaded(value: Int) extends Result
-
-        """.trimIndent()
-
         /** Marks a `scala.annotation.internal.Child` annotation constructor selection, however it is referenced. */
         private const val CHILD_CTOR_MARKER: String = "scala.annotation.internal.Child"
 
-        /** Measured flag tags on the `Shape` TYPEDEF (isTrait + isSealed, no ENUM, no CASE), in written order. */
+        /** Measured flag tags on a plain `sealed trait` root TYPEDEF (isTrait + isSealed, no ENUM, no CASE), in
+         *  written order. Used externally by `Scala3TreePicklerTest`. */
         val SEALED_TRAIT_ROOT_FLAG_TAGS: List<Int> = listOf(TastyFormat.SEALED(), TastyFormat.TRAIT())
 
-        /** Measured flag tags on the `Expr` TYPEDEF (sealed abstract class: no ENUM, no TRAIT), in written order. */
+        /** Measured flag tags on a `sealed abstract class` root TYPEDEF (no ENUM, no TRAIT), in written order.
+         *  Used externally by `Scala3TreePicklerTest`. */
         val SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS: List<Int> = listOf(TastyFormat.SEALED(), TastyFormat.ABSTRACT())
 
-        /** Measured node-tag path of a CLASS-shaped `@Child` argument: the tag of the argument node, then of its qualifier. */
+        /** Measured node-tag path of a CLASS-shaped `@Child` argument: the tag of the argument node, then of its
+         *  qualifier. Used externally by `Scala3TreePicklerTest`. */
         val CLASS_CHILD_ARGUMENT_TAGS: List<Int> = listOf(TastyFormat.TYPEREF(), TastyFormat.TERMREFpkg())
-
-        /**
-         * Measured flag tags on the INTERMEDIATE `NestedChild` TYPEDEF -- itself a subclass of `Nested` and itself
-         * sealed. Expected to equal SEALED_TRAIT_ROOT_FLAG_TAGS; asserted separately so a divergence is visible
-         * rather than assumed away.
-         */
-        val INTERMEDIATE_SEALED_FLAG_TAGS: List<Int> = listOf(TastyFormat.SEALED(), TastyFormat.TRAIT())
-
-        /**
-         * Measured node-tag path of the `@Child` argument for a TOP-LEVEL (non-companion) `case object` child.
-         * The enum ground truth measured only the COMPANION-owned enum-case term shape (TERMREFsymbol -> THIS -> TYPEREFsymbol).
-         * The measured shape here is simpler: a plain by-name `TERMREF <name>`, NOT `TERMREFsymbol` -- confirming
-         * a top-level object child does not need `EnumSynthesis`'s companion-owner (`THIS` + module-`TYPEREF`)
-         * machinery at all. The argument's own qualifier (this constant's second entry) is `TERMREFpkg
-         * <package>` in Kettle's own by-name-only pickler output (Scala3TreePickler invariant 1: no address
-         * back-references), but real dotc's OWN dump reused an already-interned `TERMREFpkg` for `kettle.ref`
-         * via a `SHAREDtype` address back-reference instead (because `Loaded`'s `@Child` annotation, written
-         * first in source order, already interned that package ref) -- the identical `SHAREDtype`/fresh-node
-         * alternation `EnumGroundTruthTest` already documents for the `values` result type's `Array` tycon.
-         * The test below accepts either qualifier form (never weakening the `TERMREF` tag assertion itself)
-         * and skips the by-name `.name` assertion only for the `SHAREDtype` case, per that same precedent.
-         */
-        val OBJECT_CHILD_ARGUMENT_TAGS: List<Int> = listOf(TastyFormat.TERMREF(), TastyFormat.TERMREFpkg())
-    }
-
-    @Test
-    fun `a sealed trait root carries the measured flag tags in the measured order`() {
-        val c = compile("Shape.scala", FLAT_TRAIT_SOURCE, "kettle/ref/Shape.tasty")
-        val typeDef = c.root.child(TastyFormat.TYPEDEF())!!
-        assertEquals("Shape", typeDef.name)
-        assertEquals(
-            SEALED_TRAIT_ROOT_FLAG_TAGS,
-            typeDef.measuredFlagTags(),
-            "sealed trait root flag set drifted:\n" + AstDecoder.render(c.asts, c.names),
-        )
-
-        val sealedIndex = typeDef.measuredFlagTags().indexOf(TastyFormat.SEALED())
-        val traitIndex = typeDef.measuredFlagTags().indexOf(TastyFormat.TRAIT())
-        assertTrue(
-            sealedIndex < traitIndex,
-            "expected SEALED to precede TRAIT in the measured flag order (05-03 decides whether " +
-                "Scala3TreePickler.pickleClass()'s hardcoded TRAIT, CASE, ENUM, SEALED, ABSTRACT order must " +
-                "be reordered for this combination):\n" + AstDecoder.render(c.asts, c.names),
-        )
-    }
-
-    @Test
-    fun `a sealed abstract class root carries the measured flag tags in the measured order`() {
-        val c = compile("Expr.scala", FLAT_CLASS_SOURCE, "kettle/ref/Expr.tasty")
-        val typeDef = c.root.child(TastyFormat.TYPEDEF())!!
-        assertEquals("Expr", typeDef.name)
-        assertEquals(
-            SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS,
-            typeDef.measuredFlagTags(),
-            "sealed abstract class root flag set drifted:\n" + AstDecoder.render(c.asts, c.names),
-        )
-        assertFalse(
-            typeDef.measuredFlagTags().contains(TastyFormat.TRAIT()),
-            "sealed abstract class root must NOT carry TRAIT:\n" + AstDecoder.render(c.asts, c.names),
-        )
-        assertFalse(
-            typeDef.measuredFlagTags().contains(TastyFormat.ENUM()),
-            "sealed abstract class root must NOT carry ENUM:\n" + AstDecoder.render(c.asts, c.names),
-        )
-    }
-
-    @Test
-    fun `a case-class child is a class-shaped Child argument, not the term shape Phase 4 built`() {
-        val c = compile("Shape.scala", FLAT_TRAIT_SOURCE, "kettle/ref/Shape.tasty")
-        val typeDef = c.root.child(TastyFormat.TYPEDEF())!!
-        val childAnnotations = typeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
-            collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
-        }
-        assertEquals(
-            2,
-            childAnnotations.size,
-            "expected one @Child annotation per case (Circle, Square):\n" + AstDecoder.render(c.asts, c.names),
-        )
-
-        // Only the FIRST annotation is a fresh subtree; dotc writes later ones with SHAREDtype address
-        // back-references, exactly as EnumGroundTruthTest documents for enum cases.
-        val first = childAnnotations.first()
-        val typeApply = first.child(TastyFormat.APPLY())!!.child(TastyFormat.TYPEAPPLY())!!
-        val argNode = typeApply.children.first { it.tag != TastyFormat.SELECTin() }
-
-        assertEquals(
-            CLASS_CHILD_ARGUMENT_TAGS,
-            listOf(argNode.tag, argNode.children.single().tag),
-            "class-shaped @Child argument tag path drifted:\n" + AstDecoder.render(c.asts, c.names),
-        )
-        assertTrue(
-            argNode.name == "Circle" || argNode.name == "Square",
-            "argument node must name a case-class child:\n" + AstDecoder.render(c.asts, c.names),
-        )
-        assertNotEquals(
-            TastyFormat.TERMREF(),
-            argNode.tag,
-            "class-shaped @Child argument must NOT be a TERMREF -- this is the load-bearing distinction " +
-                "from the enum-case shape:\n" + AstDecoder.render(c.asts, c.names),
-        )
-    }
-
-    @Test
-    fun `an intermediate sealed node carries its own sealed flags`() {
-        val c = compile("Nested.scala", NESTED_SOURCE, "kettle/ref/NestedChild.tasty")
-        val typeDef = c.root.child(TastyFormat.TYPEDEF())!!
-        assertEquals("NestedChild", typeDef.name)
-        assertEquals(
-            INTERMEDIATE_SEALED_FLAG_TAGS,
-            typeDef.measuredFlagTags(),
-            "intermediate sealed node flag set drifted:\n" + AstDecoder.render(c.asts, c.names),
-        )
-        assertEquals(
-            SEALED_TRAIT_ROOT_FLAG_TAGS,
-            typeDef.measuredFlagTags(),
-            "an intermediate sealed node must be flagged exactly like a root -- 05-04's mapper needs no " +
-                "\"is this the root?\" special case:\n" + AstDecoder.render(c.asts, c.names),
-        )
     }
 
     @Test
@@ -370,62 +218,6 @@ class SealedGroundTruthTest {
             nestedNames.contains("NestedLeaf"),
             "Nested's @Child list must NOT contain NestedLeaf -- that is NestedChild's direct child, not " +
                 "Nested's:\n" + AstDecoder.render(nested.asts, nested.names),
-        )
-    }
-
-    @Test
-    fun `a top-level case object child uses a term-shaped Child argument`() {
-        val c = compile("Result.scala", OBJECT_CHILD_SOURCE, "kettle/ref/Result.tasty")
-        val typeDef = c.root.child(TastyFormat.TYPEDEF())!!
-        val childAnnotations = typeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
-            collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
-        }
-        assertEquals(
-            2,
-            childAnnotations.size,
-            "expected one @Child annotation per case (Loading, Loaded):\n" + AstDecoder.render(c.asts, c.names),
-        )
-
-        val loadingAnn = childAnnotations.single { collectNames(it).contains("Loading") }
-        val loadedAnn = childAnnotations.single { collectNames(it).contains("Loaded") }
-
-        val loadingTypeApply = loadingAnn.child(TastyFormat.APPLY())!!.child(TastyFormat.TYPEAPPLY())!!
-        val loadingArgNode = loadingTypeApply.children.first { it.tag != TastyFormat.SELECTin() }
-
-        assertEquals(
-            OBJECT_CHILD_ARGUMENT_TAGS.first(),
-            loadingArgNode.tag,
-            "top-level case object @Child argument must be term-shaped (TERMREF), not TERMREFsymbol:\n" +
-                AstDecoder.render(c.asts, c.names),
-        )
-        val qualifierTag = loadingArgNode.children.single().tag
-        assertTrue(
-            qualifierTag == TastyFormat.TERMREFpkg() || qualifierTag == TastyFormat.SHAREDtype(),
-            "TERMREF qualifier must be a package ref (TERMREFpkg) or dotc's own back-reference to an " +
-                "already-interned one (SHAREDtype):\n" + AstDecoder.render(c.asts, c.names),
-        )
-        if (qualifierTag == TastyFormat.TERMREFpkg()) {
-            assertEquals(
-                "kettle.ref",
-                loadingArgNode.children.single().name,
-                "TERMREFpkg qualifier must name the kettle.ref package:\n" + AstDecoder.render(c.asts, c.names),
-            )
-        }
-
-        val loadedTypeApply = loadedAnn.child(TastyFormat.APPLY())!!.child(TastyFormat.TYPEAPPLY())!!
-        val loadedArgNode = loadedTypeApply.children.first { it.tag != TastyFormat.SELECTin() }
-        assertNotEquals(
-            loadedArgNode.tag,
-            loadingArgNode.tag,
-            "object child's argument tag must differ from the class child's argument tag -- exactly why " +
-                "05-03 needs two annotation-argument shapes rather than one:\n" +
-                AstDecoder.render(c.asts, c.names),
-        )
-        assertEquals(
-            CLASS_CHILD_ARGUMENT_TAGS.first(),
-            loadedArgNode.tag,
-            "Loaded (a case class child) must still use the class-shaped argument:\n" +
-                AstDecoder.render(c.asts, c.names),
         )
     }
 }

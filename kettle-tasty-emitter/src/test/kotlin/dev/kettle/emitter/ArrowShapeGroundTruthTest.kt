@@ -223,18 +223,6 @@ class ArrowShapeGroundTruthTest {
         return found.singleOrNull() ?: error("expected exactly one TYPEDEF named '$name', found ${found.size}")
     }
 
-    /** All non-null `.name` values reachable from [node], including through nested children. */
-    private fun collectNames(node: AstNode): List<String> {
-        val into = mutableListOf<String>()
-
-        fun visit(n: AstNode) {
-            n.name?.let { into += it }
-            n.children.forEach { visit(it) }
-        }
-        visit(node)
-        return into
-    }
-
     private fun AstNode.child(tag: Int): AstNode? = children.firstOrNull { it.tag == tag }
 
     private fun AstNode.childrenWith(tag: Int): List<AstNode> = children.filter { it.tag == tag }
@@ -242,18 +230,6 @@ class ArrowShapeGroundTruthTest {
     private fun AstNode.hasFlag(tag: Int): Boolean = children.any { it.tag == tag }
 
     companion object {
-        //language=Scala
-        private val APPLIED_SOURCE = """
-            package kettle.ref
-
-            class Box[+A](val value: A)
-
-            class Applied:
-              def unwrap(b: Box[String]): String = b.value
-              def rewrap(b: Box[Int]): Box[Int] = b
-              def nested(b: Box[Box[Int]]): Box[Int] = b.value
-        """.trimIndent()
-
         //language=Scala
         private val POLY_SOURCE = """
             package kettle.ref
@@ -287,9 +263,6 @@ class ArrowShapeGroundTruthTest {
               def take(o: Outer[String, Int]): Int = 0
               def takeInner(i: Outer[_, _]#Inner[String]): String = i.value
         """.trimIndent()
-
-        /** Marks a `scala.annotation.internal.Child` annotation constructor selection, however it is referenced. */
-        private const val CHILD_CTOR_MARKER: String = "scala.annotation.internal.Child"
 
         /** The literal measured head tag for a declared applied generic type. Assert against 04-01's own constant too. */
         const val APPLIED_TPT_TAG: Int = 162 // TastyFormat.APPLIEDtpt() -- Scala3TreePickler.APPLIED_TYPE_TAG hardcodes 162
@@ -476,58 +449,6 @@ class ArrowShapeGroundTruthTest {
     }
 
     @Test
-    fun `an applied generic type in a signature position`() {
-        val c = compile("Applied.scala", APPLIED_SOURCE, "kettle/ref/Applied.tasty")
-        val unwrap = defDefNamed(c.tree, "unwrap")
-        val paramB = unwrap.childrenWith(TastyFormat.PARAM()).single { it.name == "b" }
-        val paramType = paramB.children.single()
-        assertEquals(
-            APPLIED_TPT_TAG,
-            paramType.tag,
-            "applied type in signature position drifted from measured tag:\n" + AstDecoder.render(c.asts, c.names),
-        )
-        assertEquals(
-            162,
-            APPLIED_TPT_TAG,
-            "Scala3TreePickler.APPLIED_TYPE_TAG hardcodes 162; if scalac moved it, the pickler must move too",
-        )
-        assertEquals(
-            APPLIED_SIGNATURE_PARAM_TAGS,
-            flatTags(paramType),
-            "unwrap's PARAM b type-tree shape drifted:\n" + AstDecoder.render(c.asts, c.names),
-        )
-
-        val rewrap = defDefNamed(c.tree, "rewrap")
-        val returnType = rewrap.children.first { it.tag != TastyFormat.PARAM() }
-        assertEquals(
-            APPLIED_SIGNATURE_RETURN_TAGS,
-            flatTags(returnType),
-            "rewrap's return-type shape drifted:\n" + AstDecoder.render(c.asts, c.names),
-        )
-
-        val nested = defDefNamed(c.tree, "nested")
-        val nestedParamType = nested
-            .childrenWith(TastyFormat.PARAM())
-            .single { it.name == "b" }
-            .children
-            .single()
-        assertEquals(
-            APPLIED_NESTED_ARGUMENT_TAGS,
-            flatTags(nestedParamType),
-            "nested's PARAM b type-tree shape (recursion) drifted:\n" + AstDecoder.render(c.asts, c.names),
-        )
-
-        // The discriminator: identical head tag to the enum companion's already-measured applied result type.
-        assertEquals(
-            EnumGroundTruthTest.ENUM_VALUES_APPLIED_TAG,
-            paramType.tag,
-            "a signature-position applied type must use the SAME node kind as the enum companion's " +
-                "values: Array[Color] result type -- if this fails, appliedType() needs a genuinely new shape:\n" +
-                AstDecoder.render(c.asts, c.names),
-        )
-    }
-
-    @Test
     fun `a method-level type parameter on a DEFDEF`() {
         val c = compile("Poly.scala", POLY_SOURCE, "kettle/ref/Poly.tasty")
         val identity = defDefNamed(c.tree, "identity")
@@ -655,41 +576,6 @@ class ArrowShapeGroundTruthTest {
         assertFalse(
             NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME,
             "recorded finding: the measured cross-reference shape does not reuse ownerModuleTypeRef's OBJECTCLASS chain",
-        )
-    }
-
-    @Test
-    fun `a Child argument naming a nested class child`() {
-        val c = compile("Outer.scala", OUTER_SOURCE, "kettle/ref/Outer.tasty")
-        val outerTypeDef = c.root.child(TastyFormat.TYPEDEF())!!
-        val childAnnotations = outerTypeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
-            collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
-        }
-        assertEquals(
-            2,
-            childAnnotations.size,
-            "expected one @Child annotation per nested case class (Inner, Other):\n" +
-                AstDecoder.render(c.asts, c.names),
-        )
-
-        for (ann in childAnnotations) {
-            val typeApply = ann.child(TastyFormat.APPLY())!!.child(TastyFormat.TYPEAPPLY())!!
-            val argNode = typeApply.children.first { it.tag != TastyFormat.SELECTin() }
-            assertEquals(
-                NESTED_CHILD_ARGUMENT_TAGS,
-                listOf(argNode.tag),
-                "nested-class @Child argument tag drifted from the measured (back-referenced) shape:\n" +
-                    AstDecoder.render(c.asts, c.names),
-            )
-        }
-
-        // Compared against 05-01's top-level CLASS_CHILD_ARGUMENT_TAGS -- a nested child's argument is
-        // NOT the plain TYPEREF -> TERMREFpkg shape a top-level case-class child uses, because it has no
-        // simple package-qualified name.
-        assertFalse(
-            NESTED_CHILD_ARGUMENT_TAGS == SealedGroundTruthTest.CLASS_CHILD_ARGUMENT_TAGS,
-            "a nested-class @Child argument must differ from the top-level class-child shape (05-01) -- " +
-                "05-01 never measured a nested child:\n" + AstDecoder.render(c.asts, c.names),
         )
     }
 }

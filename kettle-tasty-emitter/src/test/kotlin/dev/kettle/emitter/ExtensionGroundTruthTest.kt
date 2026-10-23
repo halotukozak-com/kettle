@@ -1,14 +1,10 @@
 package dev.kettle.emitter
 
 import dev.kettle.emitter.ExtensionGroundTruthTest.Companion.currentScalaHasSip54
-import dev.kettle.emitter.support.AstDecoder
-import dev.kettle.emitter.support.AstNode
-import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -68,97 +64,12 @@ import java.nio.file.Files
  * parameters" at the source level.
  */
 class ExtensionGroundTruthTest {
-    /** Compiles [source] and decodes EVERY .tasty scalac wrote under the output directory. */
-    private fun compileAll(fileName: String, source: String): List<AstNode> {
-        val out = Files.createTempDirectory("kettle-extension-shape")
-        val result = ScalaOracle.compile(mapOf(fileName to source), out)
-        check(result.success) { "reference compile failed:\n" + result.output }
-        return Files
-            .walk(out)
-            .use { paths ->
-                paths.filter { it.toString().endsWith(".tasty") }.toList()
-            }.flatMap { tasty ->
-                val layout = TastyDump.parse(Files.readAllBytes(tasty))
-                AstDecoder.decode(layout.section("ASTs")!!.bytes, layout.names)
-            }
-    }
-
-    /** Depth-first search for the single DEFDEF named [defName] anywhere in [roots]. */
-    private fun defDefNamed(roots: List<AstNode>, defName: String): AstNode {
-        val found = mutableListOf<AstNode>()
-
-        fun visit(n: AstNode) {
-            if (n.tag == TastyFormat.DEFDEF() && n.name == defName) found += n
-            n.children.forEach(::visit)
-        }
-        roots.forEach(::visit)
-        return found.singleOrNull() ?: error("expected exactly one DEFDEF named '$defName', found ${found.size}")
-    }
-
-    /** The parameter-clause marker tags of a DEFDEF, in written order: PARAM, EMPTYCLAUSE and SPLITCLAUSE only. */
-    private fun AstNode.clauseTags(): List<Int> = children
-        .map { it.tag }
-        .filter {
-            it == TastyFormat.PARAM() || it == TastyFormat.EMPTYCLAUSE() || it == TastyFormat.SPLITCLAUSE()
-        }
-
-    /** All non-null `.name` values reachable from [node], including through nested children. */
-    private fun collectNames(node: AstNode): List<String> {
-        val into = mutableListOf<String>()
-
-        fun visit(n: AstNode) {
-            n.name?.let { into += it }
-            n.children.forEach { visit(it) }
-        }
-        visit(node)
-        return into
-    }
-
     companion object {
-        //language=Scala
-        private val EXT_SOURCE = """
-            package kettle.extref
-
-            class Box(val value: Int)
-
-            extension (b: Box)
-              def double(): Int = b.value * 2
-              def plus(n: Int): Int = b.value + n
-              def triple: Int = b.value * 3
-        """.trimIndent()
-
-        //language=Scala
-        private val MEMBER_SOURCE = """
-            package kettle.extref
-
-            class Bar(val z: String)
-
-            class Holder(val prefix: String):
-              extension (b: Bar)
-                def show(): String = prefix + b.z
-        """.trimIndent()
-
         /** TASTY's `Modifier` byte for an extension method. Measured tag value: 36. */
         val EXTENSION_MODIFIER_TAG: Int = TastyFormat.EXTENSION()
 
         /** The literal measured byte, hardcoded so a silent TastyFormat drift is caught rather than absorbed. */
         const val MEASURED_EXTENSION_MODIFIER_BYTE: Int = 36
-
-        /**
-         * `extension (b: Box) def double(): Int` — the byte-correct shape for a Kotlin `fun Box.double(): Int`,
-         * because Kotlin functions are ALWAYS fully parenthesized (06-RESEARCH.md Pitfall 1).
-         */
-        val EXTENSION_ZERO_OWN_PARAMS_CLAUSE_TAGS: List<Int> = listOf(TastyFormat.PARAM(), TastyFormat.EMPTYCLAUSE())
-
-        /** `extension (b: Box) def plus(n: Int): Int` — SPLITCLAUSE separates receiver from a NON-EMPTY own clause. */
-        val EXTENSION_WITH_OWN_PARAMS_CLAUSE_TAGS: List<Int> =
-            listOf(TastyFormat.PARAM(), TastyFormat.SPLITCLAUSE(), TastyFormat.PARAM())
-
-        /**
-         * `extension (b: Box) def triple: Int` — Scala's parens-FREE zero-arity shorthand. Valid TASTY, but the
-         * WRONG translation of a Kotlin extension function. Pinned so the two can never be conflated.
-         */
-        val PARENS_FREE_EXTENSION_CLAUSE_TAGS: List<Int> = listOf(TastyFormat.PARAM())
 
         //language=Scala
         private val MULTI_SOURCE = """
@@ -206,6 +117,15 @@ class ExtensionGroundTruthTest {
          */
         val MEASURED_SIP54_MINIMUM_SCALA_MINOR: Pair<Int, Int> = 3 to 4
 
+        /** `extension (b: Box) def double: Int` -- zero own parameters, explicit parens: `[PARAM, EMPTYCLAUSE]`.
+         *  Used externally by `Scala3TreePicklerTest`. */
+        val EXTENSION_ZERO_OWN_PARAMS_CLAUSE_TAGS: List<Int> = listOf(TastyFormat.PARAM(), TastyFormat.EMPTYCLAUSE())
+
+        /** `extension (b: Box) def plus(n: Int): Int` -- SPLITCLAUSE separates receiver from a NON-EMPTY own
+         *  clause. Used externally by `Scala3TreePicklerTest`. */
+        val EXTENSION_WITH_OWN_PARAMS_CLAUSE_TAGS: List<Int> =
+            listOf(TastyFormat.PARAM(), TastyFormat.SPLITCLAUSE(), TastyFormat.PARAM())
+
         /** True when [ScalaOracle.scalaVersion] is at or above [MEASURED_SIP54_MINIMUM_SCALA_MINOR]. */
         private fun currentScalaHasSip54(): Boolean {
             val parts = ScalaOracle.scalaVersion.split(".").mapNotNull { it.toIntOrNull() }
@@ -219,100 +139,6 @@ class ExtensionGroundTruthTest {
     @Test
     fun `TastyFormat EXTENSION is the measured modifier byte 36`() {
         assertEquals(MEASURED_EXTENSION_MODIFIER_BYTE, EXTENSION_MODIFIER_TAG)
-    }
-
-    @Test
-    fun `a zero-own-parameter extension with explicit parens pickles PARAM then EMPTYCLAUSE`() {
-        val roots = compileAll("Ext.scala", EXT_SOURCE)
-        val double = defDefNamed(roots, "double")
-        assertEquals(
-            EXTENSION_ZERO_OWN_PARAMS_CLAUSE_TAGS,
-            double.clauseTags(),
-            "zero-own-parameter extension clause shape drifted; measured tags: " + double.clauseTags(),
-        )
-        val receiverParam = double.children.first { it.tag == TastyFormat.PARAM() }
-        assertEquals("b", receiverParam.name)
-        assertTrue(collectNames(receiverParam).contains("Box"), "receiver PARAM must reference Box")
-    }
-
-    @Test
-    fun `the EXTENSION modifier is the LAST child of the DEFDEF, after the return type`() {
-        val roots = compileAll("Ext.scala", EXT_SOURCE)
-        val double = defDefNamed(roots, "double")
-        assertEquals(EXTENSION_MODIFIER_TAG, double.children.last().tag)
-        val secondToLast = double.children[double.children.size - 2]
-        assertTrue(
-            secondToLast.tag != TastyFormat.PARAM() &&
-                secondToLast.tag != TastyFormat.EMPTYCLAUSE() &&
-                secondToLast.tag != TastyFormat.SPLITCLAUSE(),
-            "expected the return-type tree between the last clause marker and EXTENSION, found tag ${secondToLast.tag}",
-        )
-    }
-
-    @Test
-    fun `an extension with its own non-empty clause pickles PARAM SPLITCLAUSE PARAM`() {
-        val roots = compileAll("Ext.scala", EXT_SOURCE)
-        val plus = defDefNamed(roots, "plus")
-        assertEquals(EXTENSION_WITH_OWN_PARAMS_CLAUSE_TAGS, plus.clauseTags())
-        val params = plus.children.filter { it.tag == TastyFormat.PARAM() }
-        assertEquals("b", params[0].name)
-        assertEquals("n", params[1].name)
-        assertEquals(EXTENSION_MODIFIER_TAG, plus.children.last().tag)
-    }
-
-    @Test
-    fun `the parens-free Scala shorthand pickles a bare PARAM with no EMPTYCLAUSE and is NOT the Kotlin shape`() {
-        val roots = compileAll("Ext.scala", EXT_SOURCE)
-        val triple = defDefNamed(roots, "triple")
-        assertEquals(PARENS_FREE_EXTENSION_CLAUSE_TAGS, triple.clauseTags())
-        assertNotEquals(PARENS_FREE_EXTENSION_CLAUSE_TAGS, EXTENSION_ZERO_OWN_PARAMS_CLAUSE_TAGS)
-    }
-
-    @Test
-    fun `each def under one extension clause pickles as an independent DEFDEF with its own receiver copy`() {
-        val roots = compileAll("Ext.scala", EXT_SOURCE)
-        val double = defDefNamed(roots, "double")
-        val plus = defDefNamed(roots, "plus")
-        val triple = defDefNamed(roots, "triple")
-
-        val defDefs = listOf(double, plus, triple)
-        assertEquals(3, defDefs.map { System.identityHashCode(it) }.toSet().size)
-
-        for (d in defDefs) {
-            val receiverParams = d.children.filter { it.tag == TastyFormat.PARAM() && it.name == "b" }
-            assertEquals(1, receiverParams.size, "expected exactly one 'b' PARAM on ${d.name}")
-            assertEquals(EXTENSION_MODIFIER_TAG, d.children.last().tag)
-        }
-
-        fun isDescendantOfAny(node: AstNode, others: List<AstNode>): Boolean {
-            fun contains(root: AstNode, target: AstNode): Boolean {
-                if (root === target) return false
-                return root.children.any { it === target || contains(it, target) }
-            }
-            return others.filter { it !== node }.any { contains(it, node) }
-        }
-        for (d in defDefs) {
-            assertFalse(isDescendantOfAny(d, defDefs), "${d.name} must not be a descendant of another DEFDEF")
-        }
-    }
-
-    @Test
-    fun `a member extension function declared in a class body has the identical shape and no marker for the enclosing class`() {
-        val roots = compileAll("Member.scala", MEMBER_SOURCE)
-        val holderTypeDef = roots
-            .asSequence()
-            .flatMap { sequenceOf(it) + it.children.asSequence() }
-            .firstOrNull { it.tag == TastyFormat.TYPEDEF() && it.name == "Holder" }
-            ?: error("no TYPEDEF named Holder found")
-        val template = holderTypeDef.child(TastyFormat.TEMPLATE()) ?: error("Holder TYPEDEF has no TEMPLATE child")
-        val show = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "show" }
-
-        assertEquals(EXTENSION_ZERO_OWN_PARAMS_CLAUSE_TAGS, show.clauseTags())
-        val receiverParams = show.children.filter { it.tag == TastyFormat.PARAM() }
-        assertEquals(1, receiverParams.size)
-        assertEquals("b", receiverParams.single().name)
-        assertTrue(collectNames(receiverParams.single()).contains("Bar"))
-        assertEquals(EXTENSION_MODIFIER_TAG, show.children.last().tag)
     }
 
     // ---- EXT-02 ground truth
@@ -397,6 +223,4 @@ class ExtensionGroundTruthTest {
             )
         }
     }
-
-    private fun AstNode.child(tag: Int): AstNode? = children.firstOrNull { it.tag == tag }
 }

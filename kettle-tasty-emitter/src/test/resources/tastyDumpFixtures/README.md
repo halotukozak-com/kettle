@@ -21,7 +21,14 @@ A folder contains:
     filename; every other resolved file becomes a classpath sibling).
   - `description` (optional, free text) -- what this fixture proves. Shown in the test's own display name
     and printed in diagnostics.
-- For `sourceKind=scala`: exactly one `*.scala` file -- the real Scala 3 source, compiled as-is.
+  - `sources` (optional, `sourceKind=scala` only): a comma-separated compile ORDER, required only when the
+    folder has more than one `*.scala` file. Each stage compiles with every earlier stage's own output dir
+    added to the classpath, so a later file can reference an earlier one as a genuinely separate compilation
+    unit -- the shape a real cross-file/cross-package name-based reference needs, which one combined compile
+    can't produce. `tastyEntry` is then looked up across every stage's output dir, searching from the LAST
+    stage backwards.
+- For `sourceKind=scala`: one `*.scala` file per compile stage (one file total unless `sources` orders more
+  than one) -- the real Scala 3 source(s), compiled as-is.
 - `expected.check` -- the EXACT, full text of `AstDecoder.render(astsSectionBytes, names)` (trimmed), e.g.:
   ```
   TYPEDEF(169) len=123 name="Box"

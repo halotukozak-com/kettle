@@ -132,30 +132,6 @@ class GenericTypeAliasGroundTruthTest {
         """.trimIndent()
 
         /**
-         * `type AtomicRef[T] = java.util.concurrent.atomic.AtomicReference[T]`'s `TYPEDEF` subtree,
-         * preorder-flattened. Real scalac: a `LAMBDAtpt` body (`TYPEPARAM T` with a `Nothing..Any`
-         * `TYPEBOUNDStpt`, then an `APPLIEDtpt` applying the real `AtomicReference` to `T`).
-         */
-        val GENERIC_ALIAS_TAGS: List<Int> = listOf(
-            TastyFormat.TYPEDEF(),
-            TastyFormat.LAMBDAtpt(),
-            TastyFormat.TYPEPARAM(),
-            TastyFormat.TYPEBOUNDStpt(),
-            TastyFormat.TYPEREF(), // Nothing (lower bound)
-            TastyFormat.SHAREDtype(),
-            TastyFormat.TYPEREF(), // Any (upper bound)
-            TastyFormat.SHAREDtype(),
-            TastyFormat.APPLIEDtpt(),
-            TastyFormat.SELECTtpt(), // AtomicReference
-            TastyFormat.SELECT(), // atomic
-            TastyFormat.SELECT(), // concurrent
-            TastyFormat.SELECT(), // util
-            TastyFormat.TERMREFpkg(), // java
-            TastyFormat.IDENTtpt(), // T (the applied argument)
-            TastyFormat.TYPEREFdirect(),
-        )
-
-        /**
          * `newRef`'s return-type tree (`AtomicRef[T]`) in a separately-compiled, SAME-package use site,
          * preorder-flattened. Real scalac keeps the alias's own name: `IDENTtpt AtomicRef -> TYPEREF
          * AtomicRef -> TERMREF Atomics$package` (the declaring file's own package-module value), never
@@ -197,33 +173,6 @@ class GenericTypeAliasGroundTruthTest {
          * `Atomics$package` module mention appears anywhere in this shape.
          */
         const val ALIAS_REF_PREFIX_CROSS_PACKAGE: String = "package"
-    }
-
-    @Test
-    fun `a generic top-level type alias pickles as a TYPEDEF with a LAMBDAtpt body inside the file's package module`() {
-        val c = compile("Atomics.scala", ALIAS_DECL_SOURCE, "kettle/ref/Atomics\$package.tasty")
-        val alias = findNamed(c.root, TastyFormat.TYPEDEF(), "AtomicRef")
-        println("[GenericTypeAliasGroundTruthTest] MEASURED GENERIC_ALIAS_TAGS render:\n" + render(alias))
-        println("[GenericTypeAliasGroundTruthTest] GT-GENERIC-ALIAS-DECL: " + tagNames(flatTags(alias)))
-
-        assertEquals(
-            GENERIC_ALIAS_TAGS,
-            flatTags(alias),
-            "real-scalac generic package-level type-alias TYPEDEF shape drifted:\n" + render(alias),
-        )
-
-        val enclosingTypeDef = descendants(c.root).firstOrNull { td ->
-            td.tag == TastyFormat.TYPEDEF() &&
-                td.children.any { tmpl ->
-                    tmpl.tag == TastyFormat.TEMPLATE() &&
-                        tmpl.children.any { it.tag == TastyFormat.TYPEDEF() && it.name == "AtomicRef" }
-                }
-        }
-        assertTrue(
-            enclosingTypeDef != null && enclosingTypeDef.name == "Atomics\$package\$",
-            "the generic alias TYPEDEF must sit inside the Atomics\$package\$ module-class TEMPLATE, " +
-                "like the monomorphic case:\n" + render(c.root),
-        )
     }
 
     @Test

@@ -66,38 +66,7 @@ class Scala3ShapeGroundTruthTest {
 
     private fun AstNode.child(tag: Int): AstNode? = children.firstOrNull { it.tag == tag }
 
-    private fun AstNode.childrenWith(tag: Int): List<AstNode> = children.filter { it.tag == tag }
-
     private fun AstNode.hasFlag(tag: Int): Boolean = children.any { it.tag == tag }
-
-    @Test
-    fun `a trait writes its parent as a bare type and carries the TRAIT flag on the TYPEDEF`() {
-        val c = compile("Shape.scala", "package kettle.ref\n\ntrait Shape\n", "kettle/ref/Shape.tasty")
-        val typeDef = c.root.child(TastyFormat.TYPEDEF())!!
-        assertEquals("Shape", typeDef.name)
-        assertTrue(typeDef.hasFlag(TastyFormat.TRAIT()), "TRAIT flag missing:\n" + AstDecoder.render(c.asts, c.names))
-        val template = typeDef.child(TastyFormat.TEMPLATE())!!
-        assertEquals(
-            TastyFormat.TYPEREF(),
-            template.children.first().tag,
-            "a trait's parent must be a bare TYPEREF, not an APPLY:\n" + AstDecoder.render(c.asts, c.names),
-        )
-        assertFalse(template.children.any { it.tag == TastyFormat.APPLY() })
-    }
-
-    @Test
-    fun `a class parent is an APPLY and every mixin parent is an IDENTtpt, in declaration order`() {
-        val c = compile(
-            "Sub.scala",
-            "package kettle.ref\n\nclass Base\ntrait M1\nclass Sub extends Base with M1\n",
-            "kettle/ref/Sub.tasty",
-        )
-        val template = c.root.child(TastyFormat.TYPEDEF())!!.child(TastyFormat.TEMPLATE())!!
-        assertEquals(TastyFormat.APPLY(), template.children[0].tag, "first parent must be a constructor APPLY")
-        assertEquals(TastyFormat.IDENTtpt(), template.children[1].tag, "mixin parent must be an IDENTtpt")
-        assertEquals("M1", template.children[1].name)
-        assertEquals(TastyFormat.DEFDEF(), template.children[2].tag)
-    }
 
     @Test
     fun `declaration-site variance is one flag on the TEMPLATE's first TYPEPARAM child`() {
@@ -131,79 +100,6 @@ class Scala3ShapeGroundTruthTest {
         // The three differ by exactly one tag.
         assertEquals(AstDecoder.tags(inv.asts).size + 1, AstDecoder.tags(cov.asts).size)
         assertEquals(AstDecoder.tags(inv.asts).size + 1, AstDecoder.tags(contra.asts).size)
-    }
-
-    @Test
-    fun `the primary constructor re-declares type params with TYPEBOUNDStpt and no variance`() {
-        val c = compile("Box.scala", "package kettle.ref\n\nclass Box[+A]\n", "kettle/ref/Box.tasty")
-        val template = c.root.child(TastyFormat.TYPEDEF())!!.child(TastyFormat.TEMPLATE())!!
-        val ctor = template.childrenWith(TastyFormat.DEFDEF()).single { it.name == "<init>" }
-        val ctorParam = ctor.child(TastyFormat.TYPEPARAM())!!
-        assertEquals("A", ctorParam.name)
-        assertNotNull(ctorParam.child(TastyFormat.TYPEBOUNDStpt()), "constructor bounds use TYPEBOUNDStpt (164)")
-        assertFalse(ctorParam.hasFlag(TastyFormat.COVARIANT()), "no variance flag on the constructor copy")
-        assertFalse(ctorParam.hasFlag(TastyFormat.PRIVATE()))
-    }
-
-    @Test
-    fun `an object is a VALDEF plus an OBJECTCLASS TYPEDEF, both flagged OBJECT, with a SELFDEF`() {
-        val c = compile("Solo.scala", "package kettle.ref\n\nobject Solo\n", "kettle/ref/Solo.tasty")
-        val valDef = c.root.child(TastyFormat.VALDEF())!!
-        assertEquals("Solo", valDef.name)
-        assertTrue(valDef.hasFlag(TastyFormat.OBJECT()))
-        val typeDef = c.root.child(TastyFormat.TYPEDEF())!!
-        assertEquals("Solo$", typeDef.name, "module class name must be an OBJECTCLASS entry")
-        assertTrue(typeDef.hasFlag(TastyFormat.OBJECT()))
-        val template = typeDef.child(TastyFormat.TEMPLATE())!!
-        assertNotNull(
-            template.child(TastyFormat.SELFDEF()),
-            "SELFDEF links the module class to its module value; without it dotc fails at Erasure",
-        )
-        assertTrue(Files.exists(c.outDir.resolve($$"kettle/ref/Solo$.class")))
-    }
-
-    @Test
-    fun `a companion pair shares one tasty file and carries no explicit link node`() {
-        val c = compile("Pair.scala", "package kettle.ref\n\nclass Pair\nobject Pair\n", "kettle/ref/Pair.tasty")
-        val order = c.root.children
-            .filter {
-                it.tag == TastyFormat.TYPEDEF() || it.tag == TastyFormat.VALDEF()
-            }.map { it.tag to it.name }
-        assertEquals(
-            listOf(
-                TastyFormat.TYPEDEF() to "Pair",
-                TastyFormat.VALDEF() to "Pair",
-                TastyFormat.TYPEDEF() to "Pair$",
-            ),
-            order,
-            "companion layout drifted:\n" + AstDecoder.render(c.asts, c.names),
-        )
-        assertTrue(Files.exists(c.outDir.resolve("kettle/ref/Pair.class")))
-        assertTrue(Files.exists(c.outDir.resolve($$"kettle/ref/Pair$.class")))
-    }
-
-    @Test
-    fun `top-level defs live in a dollar-package MODULE, refuting the no-facade research claim`() {
-        // A prior assumption held that Scala 3 puts top-level def/val directly under PACKAGE and
-        // synthesises the `$package` class only during bytecode generation. Measured false: the module
-        // is materialised in TASTY and the top-level members are ITS members.
-        val c = compile(
-            "Tops.scala",
-            "package kettle.ref\n\ndef topFun(x: Int): Int = x\nval topVal: Int = 2\n",
-            $$"kettle/ref/Tops$package.tasty",
-        )
-        assertFalse(
-            c.root.children.any { it.tag == TastyFormat.DEFDEF() },
-            "no top-level DEFDEF may sit directly under PACKAGE:\n" + AstDecoder.render(c.asts, c.names),
-        )
-        val moduleClass = c.root.child(TastyFormat.TYPEDEF())!!
-        assertEquals($$"Tops$package$", moduleClass.name)
-        assertTrue(moduleClass.hasFlag(TastyFormat.OBJECT()) && moduleClass.hasFlag(TastyFormat.SYNTHETIC()))
-        val members = moduleClass.child(TastyFormat.TEMPLATE())!!.children
-        assertTrue(members.any { it.tag == TastyFormat.DEFDEF() && it.name == "topFun" })
-        assertTrue(members.any { it.tag == TastyFormat.VALDEF() && it.name == "topVal" })
-        assertTrue(Files.exists(c.outDir.resolve($$"kettle/ref/Tops$package.class")))
-        assertTrue(Files.exists(c.outDir.resolve($$"kettle/ref/Tops$package$.class")))
     }
 
     @Test
