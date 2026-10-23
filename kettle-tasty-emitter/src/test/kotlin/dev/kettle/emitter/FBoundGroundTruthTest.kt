@@ -1,86 +1,22 @@
 package dev.kettle.emitter
 
-import dev.kettle.emitter.support.AstAddress
-import dev.kettle.emitter.support.AstDecoder
-import dev.kettle.emitter.support.AstNode
-import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
-import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
-import java.nio.file.Path
 
 /**
  * Real scalac's native TASTY for class-level F-bounded type parameters, both matrix legs: the
  * argument-position shape (`Sorter[T <: Comparable[T]]`) and the CRTP head-position shape
  * (`Builder[T <: Builder[T]]`). Every self-reference is an address-based TYPEREFsymbol; Kettle's
  * pickler must match these shapes.
+ *
+ * The primary-constructor ctor-copy ground truth this file used to pin is now the folder-per-test
+ * TASTY-dump fixtures `scala-fbound-sorter-ctor-typeparam-copy` and `scala-fbound-builder-ctor-typeparam-copy`
+ * (`kettle-tasty-emitter/src/test/resources/tastyDumpFixtures/`).
  */
 class FBoundGroundTruthTest {
-    private data class Compiled(
-        val names: List<String>,
-        val asts: ByteArray,
-        val outDir: Path,
-    ) {
-        val tree: List<AstNode> get() = AstDecoder.decode(asts, names)
-        val root: AstNode get() = tree.single()
-    }
-
-    /** Compiles [source] and decodes the ASTs of the `.tasty` at [tastyRelPath]. */
-    private fun compile(
-        fileName: String,
-        source: String,
-        tastyRelPath: String,
-    ): Compiled {
-        val out = Files.createTempDirectory("kettle-fbound-shape")
-        val result = ScalaOracle.compile(mapOf(fileName to source), out)
-        check(result.success) { "reference compile failed:\n" + result.output }
-        val layout = TastyDump.parse(Files.readAllBytes(out.resolve(tastyRelPath)))
-        return Compiled(layout.names, layout.section("ASTs")!!.bytes, out)
-    }
-
-    /** Preorder flattened tag list of the whole subtree rooted at [node]. */
-    private fun flatTags(node: AstNode): List<Int> {
-        val into = mutableListOf<Int>()
-
-        fun visit(n: AstNode) {
-            into += n.tag
-            n.children.forEach { visit(it) }
-        }
-        visit(node)
-        return into
-    }
-
-    private fun descendants(root: AstNode): List<AstNode> = listOf(root) + root.children.flatMap { descendants(it) }
-
-    private fun render(node: AstNode, depth: Int = 0): String = buildString {
-        append("  ".repeat(depth))
-        append(node.tagName).append('(').append(node.tag).append(')')
-        node.name?.let { append(" name=\"").append(it).append('"') }
-        append('\n')
-        node.children.forEach { append(render(it, depth + 1)) }
-    }
-
-    private fun AstNode.child(tag: Int): AstNode? = children.firstOrNull { it.tag == tag }
-
-    private fun AstNode.childrenWith(tag: Int): List<AstNode> = children.filter { it.tag == tag }
-
-    /** The class type parameter `T`, re-declared inside the primary constructor's own DEFDEF. */
-    private fun ctorTypeParamT(c: Compiled, className: String): AstNode {
-        val cls = descendants(c.root).first { it.tag == TastyFormat.TYPEDEF() && it.name == className }
-        val template = cls.child(TastyFormat.TEMPLATE()) ?: error("no TEMPLATE on $className:\n" + render(cls))
-        val ctor = template.childrenWith(TastyFormat.DEFDEF()).firstOrNull { it.name == "<init>" }
-            ?: error("no primary constructor DEFDEF on $className:\n" + render(template))
-        return descendants(ctor).firstOrNull { it.tag == TastyFormat.TYPEPARAM() && it.name == "T" }
-            ?: error("no ctor-copy TYPEPARAM 'T' on $className's <init>:\n" + render(ctor))
-    }
-
-    /** Definition-node targets of every descendant of [node] carrying one of [tags], in preorder. */
-    private fun refTargets(c: Compiled, node: AstNode, tags: Set<Int>): List<String> =
-        descendants(node).filter { it.tag in tags }.map { AstAddress.definitionAt(c.asts, c.names, it.nameRef!!) }
-
     // ---- Real scalac's native class-level f-bound: argument position (Sorter[T <: Comparable[T]]) -----
 
     @Test
@@ -113,57 +49,7 @@ class FBoundGroundTruthTest {
         )
     }
 
-    // ---- Real scalac's native primary-constructor ctor-copy of the class type parameter -----------------
-
-    @Test
-    fun `real scalac's native primary constructor re-declares the class type parameter with its own bound shape`() {
-        val sorter = compile("Sorter.scala", NATIVE_SORTER_SOURCE, "kettle/ref/Sorter.tasty")
-        val sorterCtorT = ctorTypeParamT(sorter, "Sorter")
-        val sorterCtorTags = flatTags(sorterCtorT)
-        val sorterCtorTargets = refTargets(sorter, sorterCtorT, setOf(TastyFormat.TYPEREFdirect(), TastyFormat.TYPEREFsymbol()))
-
-        val builder = compile("Builder.scala", NATIVE_BUILDER_SOURCE, "kettle/ref/Builder.tasty")
-        val builderCtorT = ctorTypeParamT(builder, "Builder")
-        val builderCtorTags = flatTags(builderCtorT)
-        val builderCtorTargets = refTargets(builder, builderCtorT, setOf(TastyFormat.TYPEREFdirect(), TastyFormat.TYPEREFsymbol()))
-
-        println(
-            "[FBoundGroundTruthTest] Sorter ctor-copy TYPEPARAM ${ScalaOracle.scalaVersion}\n" +
-                render(sorterCtorT) + "targets: $sorterCtorTargets\n" +
-                "[FBoundGroundTruthTest] Builder ctor-copy TYPEPARAM ${ScalaOracle.scalaVersion}\n" +
-                render(builderCtorT) + "targets: $builderCtorTargets\n",
-        )
-
-        assertEquals(
-            NATIVE_SORTER_CTOR_TYPEPARAM_TAGS,
-            sorterCtorTags,
-            "native ctor-copy TYPEPARAM 'T' preorder tag sequence drifted for Sorter. Re-freeze " +
-                "NATIVE_SORTER_CTOR_TYPEPARAM_TAGS from this render:\n" + render(sorterCtorT),
-        )
-        assertEquals(
-            NATIVE_SORTER_CTOR_REF_TARGETS,
-            sorterCtorTargets,
-            "Re-freeze NATIVE_SORTER_CTOR_REF_TARGETS from: $sorterCtorTargets",
-        )
-        assertEquals(
-            NATIVE_CRTP_CTOR_TYPEPARAM_TAGS,
-            builderCtorTags,
-            "native ctor-copy TYPEPARAM 'T' preorder tag sequence drifted for Builder. Re-freeze " +
-                "NATIVE_CRTP_CTOR_TYPEPARAM_TAGS from this render:\n" + render(builderCtorT),
-        )
-        assertEquals(
-            NATIVE_CRTP_CTOR_REF_TARGETS,
-            builderCtorTargets,
-            "Re-freeze NATIVE_CRTP_CTOR_REF_TARGETS from: $builderCtorTargets",
-        )
-    }
-
     internal companion object {
-        //language=Scala
-        const val NATIVE_SORTER_SOURCE = "package kettle.ref\n\n" +
-            "class Sorter[T <: Comparable[T]](val value: T):\n" +
-            "  def pick(other: T): Int = value.compareTo(other)\n"
-
         //language=Scala
         const val EXEC_PROBE_SOURCE = "package kettle.ref\n\n" +
             "class Sorter[T <: Comparable[T]](val value: T):\n" +
@@ -174,44 +60,12 @@ class FBoundGroundTruthTest {
             "  def run: Int = new Sorter[Num](new Num(9)).pick(new Num(4))\n"
 
         //language=Scala
-        const val NATIVE_BUILDER_SOURCE = "package kettle.ref\n\n" +
-            "class Builder[T <: Builder[T]](val count: Int):\n" +
-            "  def total(other: T): Int = count + other.count\n"
-
-        //language=Scala
         const val BUILDER_EXEC_PROBE_SOURCE = "package kettle.ref\n\n" +
             "class Builder[T <: Builder[T]](val count: Int):\n" +
             "  def total(other: T): Int = count + other.count\n\n" +
             "final class Counter(n: Int) extends Builder[Counter](n)\n\n" +
             "object BuilderProbe:\n" +
             "  def run: Int = new Builder[Counter](2).total(new Counter(3))\n"
-
-        /**
-         * Real scalac's native ctor-copy `TYPEPARAM T` preorder tag sequence, Sorter's primary
-         * constructor -- a different production (`TYPEBOUNDStpt`/`IDENTtpt`) than the class-level copy,
-         * with a `TYPEREFdirect` (not `TYPEREFsymbol`) self-reference for the inner `T`.
-         */
-        // MEASURED (both legs, 2026-09-28)
-        val NATIVE_SORTER_CTOR_TYPEPARAM_TAGS: List<Int> =
-            listOf(133, 164, 61, 162, 111, 61, 111, 63)
-
-        /** Definition-node target of the `TYPEREFdirect` inside Sorter's ctor-copy `TYPEPARAM T`. */
-        // MEASURED (both legs, 2026-09-28)
-        val NATIVE_SORTER_CTOR_REF_TARGETS: List<String> = listOf("TYPEPARAM T")
-
-        /**
-         * Real scalac's native ctor-copy `TYPEPARAM T` preorder tag sequence, Builder's primary
-         * constructor -- byte-structurally identical to Sorter's ctor copy (same `TYPEBOUNDStpt` shape,
-         * same `TYPEREFdirect` self-reference for `T`); the CRTP head position is by-named here, not
-         * address-based, unlike the class-level copy.
-         */
-        // MEASURED (both legs, 2026-09-28)
-        val NATIVE_CRTP_CTOR_TYPEPARAM_TAGS: List<Int> =
-            listOf(133, 164, 61, 162, 111, 61, 111, 63)
-
-        /** Definition-node target of the `TYPEREFdirect` inside Builder's ctor-copy `TYPEPARAM T`. */
-        // MEASURED (both legs, 2026-09-28)
-        val NATIVE_CRTP_CTOR_REF_TARGETS: List<String> = listOf("TYPEPARAM T")
 
         /** Real scalac's native class-level `TYPEPARAM T` preorder tag sequence for
          *  `class Sorter[T <: Comparable[T]]`, used externally by `ClassLevelFBoundShapeAcceptanceTest`. */
