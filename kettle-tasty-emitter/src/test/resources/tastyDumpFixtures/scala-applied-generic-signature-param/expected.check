@@ -1,0 +1,69 @@
+PACKAGE(128) len=145
+  TERMREFpkg(64) name="kettle.ref"
+  TYPEDEF(131) len=140 name="Applied"
+    TEMPLATE(156) len=117
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="String"
+      DEFDEF(130) len=7 name="<init>"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+        STABLE(32)
+      DEFDEF(130) len=28 name="unwrap"
+        PARAM(134) len=17 name="b"
+          APPLIEDtpt(162) len=14
+            IDENTtpt(111) name="Box"
+              TYPEREF(117) name="Box"
+                TERMREFpkg(64) name="kettle.ref"
+            IDENTtpt(111) name="String"
+              TYPEREF(117) name="String"
+                TERMREF(115) name="Predef"
+                  SHAREDtype(61) name="java.lang.String"
+        IDENTtpt(111) name="String"
+          SHAREDtype(61)
+        SELECT(112) name="value"
+          TERMREFdirect(62)
+      DEFDEF(130) len=28 name="rewrap"
+        PARAM(134) len=13 name="b"
+          APPLIEDtpt(162) len=10
+            IDENTtpt(111) name="Box"
+              SHAREDtype(61)
+            IDENTtpt(111) name="Int"
+              TYPEREF(117) name="Int"
+                TERMREFpkg(64) name="scala"
+        APPLIEDtpt(162) len=8
+          IDENTtpt(111) name="Box"
+            SHAREDtype(61)
+          IDENTtpt(111) name="Int"
+            SHAREDtype(61)
+        TERMREFdirect(62)
+      DEFDEF(130) len=34 name="nested"
+        PARAM(134) len=17 name="b"
+          APPLIEDtpt(162) len=14
+            IDENTtpt(111) name="Box"
+              SHAREDtype(61)
+            APPLIEDtpt(162) len=8
+              IDENTtpt(111) name="Box"
+                SHAREDtype(61)
+              IDENTtpt(111) name="Int"
+                SHAREDtype(61)
+        APPLIEDtpt(162) len=8
+          IDENTtpt(111) name="Box"
+            SHAREDtype(61)
+          IDENTtpt(111) name="Int"
+            SHAREDtype(61)
+        SELECT(112) name="value"
+          TERMREFdirect(62)
+    ANNOTATION(173) len=18
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=12
+        SELECTin(176) len=8 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Applied.scala"
