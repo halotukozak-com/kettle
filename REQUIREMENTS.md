@@ -69,11 +69,14 @@ turn out to be an upstream `scalac`/Dotty limitation rather than something Kettl
 
 ### Compiler-crash & DSL fixes
 
-- [ ] **LOGCRASH-01**: Assigning a mutable `var` property on a Kettle-derived Kotlin `object` from Scala 3
+- [x] **LOGCRASH-01**: Assigning a mutable `var` property on a Kettle-derived Kotlin `object` from Scala 3
   (e.g. `kotlin-logging`'s `KotlinLoggingConfiguration.loggerFactory`) no longer crashes `scalac` itself
   with an internal compiler assertion (`setter ..._= entered ... at undeclared phase getters`) — fixed if
   the root cause is Kettle-side, or precisely diagnosed and disclosed as an upstream `scalac`/Dotty
-  limitation if it is not.
+  limitation if it is not. The root cause was Kettle-side: the pickler's own module-class path never paired
+  a module/object's own mutable value with a sibling setter the way its class-body sibling already did, so
+  Kettle's own pickler now pairs the two the same way, and the runtime-backing forwarder machinery now backs
+  the paired setter with real JVM bytecode.
 - [ ] **HTMLDSL-01**: `kotlinx-html`'s duplicate-toplevel-definition collision (nearly every generated tag
   name declared both generically in one derived package facade and again in a per-container/per-letter
   facade) no longer causes dotty's TASTY unpickler to refuse the merge the instant either name is
@@ -123,7 +126,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REFLECT-01 | Phase 98 | Complete |
 | COLL-01 | Phase 99 | Complete |
 | DI-01 | Phase 100 | Complete |
-| LOGCRASH-01 | Phase 101 | Pending |
+| LOGCRASH-01 | Phase 101 | Complete |
 | HTMLDSL-01 | Phase 102 | Pending |
 | HTMLDSL-02 | Phase 102 | Pending |
 | TESTINFRA-01 | Phase 94 | Complete |

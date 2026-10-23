@@ -14,7 +14,43 @@ milestone_name: v2.7 Community Gap Closure -- started 2026-10-20 immediately aft
   items (jackson-module-kotlin's reified family, koin-core's 7 reified refusals) and the confirmed-not-a-
   Kettle-gap kotlin.time.Instant mangled-method item -- mirrors v2.4's Arrow sweep -> v2.5 fix-milestone
   pattern.
-status: "PHASE 100 COMPLETE 2026-10-23 -- koin-core: Static-Only Object Runtime-Backing Forwarder. 7/7
+status: "PHASE 101 COMPLETE 2026-10-23 -- kotlin-logging: scalac Compiler-Crash Research & Fix/Disclosure.
+  4/4 plans closed (101-01 RED-first regression fixture -- `MutableObjectFixture`/
+  `MixedMutableAndImmutableObjectFixture` in a new local `mutableObjectFixture` Gradle source set in
+  kettle-tasty-emitter, a read-path baseline, 2 measured RED write-path crash tests, plus a permanent
+  real-scalac object-body ground-truth assertion added to `MutablePropertyGroundTruthTest.kt`; 101-02 the fix
+  -- both locations together: `Scala3TreePickler.kt`'s `moduleClass` widened to pair a module/object's own
+  mutable value with a sibling setter `DEFDEF`, mirroring `pickleClass`'s own already-correct class-body
+  pattern verbatim, and `RuntimeBackingSpec.kt`'s `facadeForwarders` gained a matching, `NameTransformer`-
+  encoded setter forwarder dispatching to the real compiled `set<Name>` instance method, flipping 101-01's 2
+  RED tests to real value-asserted round trips (measured value `"5"` on a real JVM for both fixtures);
+  101-03 flipped `KotlinLoggingRealLibraryConsumerProofTest.kt`'s `SetterGapProbe` from an `assertThrows`
+  compiler-crash tripwire to a real value assertion against the real, unmodified `kotlin-logging-jvm:8.0.4`
+  jar (measured `KOTLIN-LOGGING-E2E-SETTER: false|true`); 101-04 this closing plan). LOGCRASH-01: assigning a
+  mutable `var` property on a Kettle-derived Kotlin `object`/companion/module from Scala 3 no longer crashes
+  `scalac` itself with an internal compiler assertion -- root-caused to Kettle's own TASTY emission, not an
+  upstream `scalac`/Dotty limitation: the pickler's module-class path never paired a module/object's own
+  mutable value with a sibling setter the way its class-body sibling already did, so dotc's own
+  getter-synthesis phase, loading an already-complete TASTY-sourced class, tried to enter a setter symbol
+  belatedly and tripped its own "undeclared phase" correctness guard; fixed by widening the pickler to mirror
+  its own already-correct class-body pattern, and by adding a matching runtime-backing setter forwarder so
+  the newly-pickled setter has real JVM bytecode behind it. Gate verdict (`101-GATE-EVIDENCE.md`):
+  PHASE101-GATE: PASS -- a fresh, cache-cleared run of all 7 touched modules is 2497 tests, 0 failures, 0
+  errors, 1 standing skip. The cross-library behavior-change risk this phase's own research flagged as more
+  load-bearing than usual (this fix touches both the pickler and runtime-backing layers every downstream
+  real-library derivation shares) was explicitly checked: zero undisclosed behavior change found for any
+  other real-library proof test anywhere in the 7-module suite. Both of 101-RESEARCH.md's own Open Questions
+  are recorded as named, deliberate Scope Decisions: the value-class mutable-var-member question is CLOSED as
+  moot (Kotlin structurally disallows a value class declaring its own mutable `var` member with real backing
+  storage, confirmed via `ValueClassRuntimeBacking.kt`'s own zero mutable/setter handling and KDoc); the
+  `logStartupMessage`/un-re-measured `3.3.8`-leg question is deliberately deferred, named, not a silent
+  omission (both legs are the same `3.9.0` version today, and this gate's own single-leg run is the natural
+  confirmation point the research itself recommended). `docs/FEATURE_PARITY.md`'s kotlin-logging Known-gap
+  bullet closed into a new fixes-table row, while its two immediate sibling bullets (the delegated
+  primitive-bound generic `var`-setter residual, and the kotlinx-html DSL bullet) survive byte-for-byte
+  unchanged, still open. `REQUIREMENTS.md`/`ROADMAP.md` hand-ticked. NEXT STEP: /gsd:plan-phase 102.
+
+  Previously: \"PHASE 100 COMPLETE 2026-10-23 -- koin-core: Static-Only Object Runtime-Backing Forwarder. 7/7
   plans closed (100-01 RED-first regression fixture -- `StaticOnlyObject`/`MixedStaticAndInstanceObject` in
   a new local `staticOnlyObjectFixture` Gradle source set, plus a companion stability control, measured
   RED/GREEN on current HEAD; 100-02 the fix (part 1) -- widened `MetadataClassExtractor.kt`'s
@@ -2148,7 +2184,7 @@ status: "PHASE 100 COMPLETE 2026-10-23 -- koin-core: Static-Only Object Runtime-
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
 stopped_at: v2.7 Community Gap Closure ROADMAP CREATED -- 9 phases (94-102) locked, 12/12 requirements mapped, zero orphans. NEXT STEP: /gsd:plan-phase 94.
 last_updated: "2026-10-20T00:00:00.000Z"  # v2.7 ROADMAP created
 last_activity: 2026-10-20 — v2.7 Community Gap Closure ROADMAP CREATED by gsd-roadmapper, immediately after REQUIREMENTS.md's 12-requirement v1 scope (no domain research needed -- these are already-measured internal engine bugs, not new domain features). 9 phases locked, starting from 94 (v2.6's last phase was 93): 94 (Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency -- TESTINFRA-01/STDLIB-01, foundation-first, no dependencies), 95 (kotlinx-serialization-json Json.Default name-collision fix -- SERFIX-01), 96 (kotlinx-serialization-json interface-delegation member exposure -- SERFIX-02, kept separate from 95 after confirming two different root-cause modules in the real codebase), 97 (exposed-core dangling nested-type reference fixes -- EXPOSED-01/02, combined into one phase pending that phase's own shared-vs-separate-mechanism research), 98 (moshi-kotlin whole-jar derivation robustness -- REFLECT-01), 99 (kotlinx-collections-immutable supertype-classifier member visibility -- COLL-01), 100 (koin-core static-only object runtime-backing forwarder -- DI-01, 98/99/100 confirmed three structurally distinct single-themed phases mirroring the v2.4 precedent), 101 (kotlin-logging scalac compiler-crash research & fix/disclosure -- LOGCRASH-01, explicitly research-first, a disclosed-not-fixed outcome acceptable if scalac/Dotty itself owns the root cause), 102 (kotlinx-html package-facade merge collision & hyphen sanitization -- HTMLDSL-01/02, combined since both block the same DSL entry point). Grouping rationale written directly into ROADMAP.md's v2.7 overview, verified against the real codebase (MetadataMemberExtractor.kt, MetadataClassExtractor.kt, DerivedJarAssembler.kt locations cited) rather than assumed from docs/FEATURE_PARITY.md's prose alone. REQUIREMENTS.md traceability table updated: 12/12 mapped, zero orphans. NEXT STEP: /gsd:plan-phase 94.
