@@ -203,3 +203,35 @@ tasks.test {
         },
     )
 }
+
+// A plain-kotlinc fixture compiled by this module itself (kettle.collectionsupertype.*): interfaces
+// extending List<E>/Set<E> with zero/one local member -- a regression fixture generalizing the
+// unresolved-supertype-classifier fix beyond kotlinx-collections-immutable's own exercised
+// MutableList/Collection/Map classifiers. Its classpaths are not among the four checkFrontendPurity scans,
+// and the jar is read as a FILE in tests.
+val collectionSupertypeFixture: SourceSet = sourceSets.create("collectionSupertypeFixture")
+
+dependencies {
+    "collectionSupertypeFixtureImplementation"(kotlin("stdlib"))
+}
+
+val collectionSupertypeFixtureJar =
+    tasks.register<Jar>("collectionSupertypeFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc collection-supertype fixture (kettle.collectionsupertype.*)."
+        archiveClassifier.set("collection-supertype-fixture")
+        from(collectionSupertypeFixture.output)
+    }
+
+tasks.test {
+    inputs.files(collectionSupertypeFixtureJar).withPropertyName("collectionSupertypeFixtureJar")
+    val collectionSupertypeFixtureJarFile = collectionSupertypeFixtureJar.flatMap { it.archiveFile }
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf(
+                "-Dkettle.collectionSupertypeFixture.jar=" +
+                    "${collectionSupertypeFixtureJarFile.get().asFile.absolutePath}",
+            )
+        },
+    )
+}
