@@ -35,7 +35,7 @@ class UnsupportedFeatureTest {
 
     @Test
     fun `every UnsupportedConstruct entry has a non-blank label and trackedAs`() {
-        for (construct in UnsupportedConstruct.values()) {
+        for (construct in UnsupportedConstruct.entries) {
             assertTrue(construct.label.isNotBlank()) { "${construct.name} has a blank label" }
             assertTrue(construct.trackedAs.isNotBlank()) { "${construct.name} has a blank trackedAs" }
         }
