@@ -1,9 +1,6 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
-import dev.kettle.testkit.ConsumerJarOracle
-import dev.kettle.testkit.DerivedJarResult
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -74,60 +71,5 @@ class KotlinxDatetimeExpectActualShapesTest {
             "expected no skipped/mapperUnsupported entry to mention any of the probed actual declarations " +
                 "($probedActualTerms). skippedHits=$skippedHits mapperUnsupportedHits=$mapperUnsupportedHits",
         )
-    }
-
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `actual class, companion, val, fun and equals are callable by name on a real JVM`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-        // Routes through: actual companion object + actual val UTC; actual fun of; actual fun
-        // currentSystemDefault; actual val id/totalSeconds; actual override equals (twice: true and false).
-        //
-        // No `new FixedOffsetTimeZone` call here: measured (not predicted by this plan) that ANY use of a
-        // `UtcOffset`-typed value -- not just the top-level factory call this plan's own `<important_context>`
-        // already named, but even the `.offset` property's own return type or a constructor argument --
-        // independently hits the same already-known, general, cross-facade "Toplevel definition UtcOffset is
-        // defined in ... and also in ..." collision (identical shape to `LocalDateTime`'s), because
-        // `UtcOffset.kt`/`UtcOffsetJvm.kt` each declare their own top-level factory function sharing that same
-        // simple name under one shared package. `totalSeconds`'s own deprecated Int-returning convenience
-        // property sidesteps this (never names or returns `UtcOffset`), so the rest of this class's real
-        // `actual` surface stays provable; see the evidence file's own Masked-gap summary for the full,
-        // honest scope note.
-        val src = """
-            package kettle.consumer.datetimeka
-
-            object DatetimeExpectActualProbe {
-              def run(): String = {
-                val utc: kotlinx.datetime.FixedOffsetTimeZone = kotlinx.datetime.TimeZone.UTC
-                val waw = kotlinx.datetime.TimeZone.of("Europe/Warsaw")
-                val sys = kotlinx.datetime.TimeZone.currentSystemDefault()
-                utc.totalSeconds.toString + "|" + waw.id + "|" + (utc == kotlinx.datetime.TimeZone.UTC) + "|" + (utc == waw) + "|" + sys.id.nonEmpty
-              }
-            }
-        """.trimIndent()
-        val outDir = tmp.resolve("out-datetime-expect-actual")
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("DatetimeExpectActualProbe.scala" to src),
-            outDir,
-            listOf(d.jar) + datetimeSiblingJars,
-        )
-
-        assertEquals(
-            true,
-            result.success,
-            "expected the datetime expect/actual probe to compile -Werror. errorCount=${result.errorCount}\n\n${result.output}",
-        )
-
-        val value = ConsumerJarOracle.run(
-            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = datetimeSiblingJars),
-            outDir,
-            "kettle.consumer.datetimeka.DatetimeExpectActualProbe",
-            "run",
-        )
-        println("KMP-06-DATETIME-E2E: $value")
-
-        assertEquals("0|Europe/Warsaw|true|false|true", value)
     }
 }

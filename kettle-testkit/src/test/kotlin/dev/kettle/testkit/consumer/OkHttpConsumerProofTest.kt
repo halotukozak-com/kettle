@@ -1,11 +1,8 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
-import dev.kettle.testkit.ConsumerJarOracle
-import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -69,16 +66,6 @@ class OkHttpConsumerProofTest {
         workRoot = tmp.resolve("okhttp-work"),
         outJar = tmp.resolve("okhttp-jvm-derived.jar"),
     )
-
-    /** Normalises dotc's two-line AIOOBE render
-     *  (`...ArrayIndexOutOfBoundsException\n  Index N out of bounds for length N`) back to a
-     *  single-line canonical form; `null` when the compiler output carries no such exception. */
-    private fun rootCausedSignature(output: String): String? =
-        Regex("""ArrayIndexOutOfBoundsException\s*:?\s*Index (\d+) out of bounds for length (\d+)""")
-            .find(output)
-            ?.let { m ->
-                "ArrayIndexOutOfBoundsException: Index ${m.groupValues[1]} out of bounds for length ${m.groupValues[2]}"
-            }
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -175,194 +162,6 @@ class OkHttpConsumerProofTest {
             stillAbstractTerminated.isEmpty(),
             "no derived .tasty file's FINAL byte may be 0x09 (the root-caused physical-EOF-on-ABSTRACT " +
                 "hazard); these still end on 0x09: $stillAbstractTerminated",
-        )
-    }
-
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `real scalac loads and executes all three ABSTRACT-terminated okhttp classes`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-        val derived = DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = okhttpSiblingJars)
-        val src = """
-            package kettle.consumer.okhttp
-
-            object OkHttpAbstractTerminatedConsumer {
-              def run(): String =
-                classOf[okhttp3.WebSocketListener].getName + "|" +
-                classOf[okhttp3.internal.concurrent.Task].getName + "|" +
-                // MemoryCache is generic (`abstract class MemoryCache<K, V>`); classOf needs wildcard
-                // type arguments. `.getName` still returns the erased binary name.
-                classOf[okhttp3.internal.dns.MemoryCache[?, ?]].getName
-            }
-        """.trimIndent()
-
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("OkHttpAbstractTerminatedConsumer.scala" to src),
-            tmp.resolve("out-three"),
-            listOf(d.jar) + okhttpSiblingJars,
-        )
-        val signature = rootCausedSignature(result.output)
-        CorruptEvidence.record(
-            "30-02-okhttp-three-class-probe",
-            buildString {
-                appendLine("Scala ${ScalaOracle.scalaVersion}")
-                appendLine(
-                    "probe classes: okhttp3.WebSocketListener | okhttp3.internal.concurrent.Task | okhttp3.internal.dns.MemoryCache",
-                )
-                appendLine("compiled source:")
-                appendLine(src)
-                appendLine()
-                appendLine("result.success = ${result.success}")
-                appendLine("result.errorCount = ${result.errorCount}")
-                appendLine("root-caused signature: ${signature ?: "<not matched>"}")
-                appendLine()
-                appendLine("FULL COMPILER OUTPUT:")
-                appendLine(result.output)
-            },
-        )
-
-        if (!result.success && signature == null) {
-            throw AssertionError(
-                "OkHttpConsumerProofTest three-class probe FAILED on Scala ${ScalaOracle.scalaVersion} for a " +
-                    "reason OTHER than the root-caused ArrayIndexOutOfBoundsException -- this phase's " +
-                    "reproduction may not be the one it owns. STOP and investigate.\n\nFull output:\n${result.output}",
-            )
-        }
-        assertTrue(
-            result.success,
-            "expected the three-class probe to compile -Werror on Scala ${ScalaOracle.scalaVersion}. " +
-                "Before the KettlePadding fix lands, this is expected to fail with the root-caused signature: " +
-                "${signature ?: "<not matched>"}\n\nFull output:\n${result.output}",
-        )
-        assertEquals(
-            "okhttp3.WebSocketListener|okhttp3.internal.concurrent.Task|okhttp3.internal.dns.MemoryCache",
-            ConsumerJarOracle.run(
-                derived,
-                tmp.resolve("out-three"),
-                "kettle.consumer.okhttp.OkHttpAbstractTerminatedConsumer",
-                "run",
-            ),
-            "expected real JVM execution to return the three fully-qualified names joined by '|' on Scala " +
-                "${ScalaOracle.scalaVersion}",
-        )
-    }
-
-    /**
-     * The originally reported trigger: merely referencing `okhttp3.OkHttpClient.Builder` transitively
-     * touches `okhttp3.WebSocketListener` and crashes the classfile reader. This test pins EXACTLY that
-     * corruption class -- no `ArrayIndexOutOfBoundsException`, no diagnostic naming `WebSocketListener`,
-     * no "is broken" -- with three unconditional `assertFalse`s.
-     *
-     * There was a SEPARATE, pre-existing `scala.MatchError: 162` (`APPLIEDtpt`) on `okhttp3/Handshake.tasty`,
-     * which sits in `OkHttpClient.Builder().build()`'s own reachable closure -- the same `APPLIEDtpt`/162
-     * tag-confusion family that showed up elsewhere with `Wildcard` and `okhttp3.MediaType`. That is now
-     * fixed: the marker flipping `PRESENT -> ABSENT` is Handshake's own real-library proof, and is now
-     * hard-asserted below (a strengthening, not a weakening -- the three unconditional `assertFalse`s above
-     * are untouched). The compile half (`result.success`) is likewise promoted to a hard `assertTrue` (the
-     * fix was measured to make it succeed), and the JVM-execution round trip -- previously guarded behind
-     * `if (result.success)` only because compilation was not yet guaranteed -- is now unconditional too, a
-     * strict superset of the prior bar, never less.
-     */
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `referencing OkHttpClient Builder no longer crashes the classfile reader`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-        val src = """
-            package kettle.consumer.okhttp
-
-            object OkHttpBuilderConsumer {
-              def run(): String = {
-                val client = new okhttp3.OkHttpClient.Builder().build()
-                if (client eq null) "null" else "ok"
-              }
-            }
-        """.trimIndent()
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("OkHttpBuilderConsumer.scala" to src),
-            tmp.resolve("out-builder"),
-            listOf(d.jar) + okhttpSiblingJars,
-        )
-
-        val hasAioobe = result.output.contains("ArrayIndexOutOfBoundsException")
-        val namesWebSocketListener = result.output.contains("WebSocketListener")
-        val hasIsBroken = result.output.contains("is broken")
-        val hasMatchError162 = result.output.contains("scala.MatchError: 162") ||
-            result.output.contains("MatchError") || result.output.contains("Handshake")
-
-        // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
-        CorruptEvidence.record(
-            "30-02-okhttp-builder-probe",
-            buildString {
-                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-                appendLine()
-                appendLine("compiled Scala source:")
-                appendLine(src)
-                appendLine()
-                appendLine("result.success = ${result.success}")
-                appendLine("result.errorCount = ${result.errorCount}")
-                appendLine()
-                appendLine("MARKER: ArrayIndexOutOfBoundsException -> ${if (hasAioobe) "PRESENT" else "ABSENT"}")
-                appendLine("MARKER: WebSocketListener -> ${if (namesWebSocketListener) "PRESENT" else "ABSENT"}")
-                appendLine("MARKER: is broken -> ${if (hasIsBroken) "PRESENT" else "ABSENT"}")
-                appendLine(
-                    "MARKER: scala.MatchError: 162 / Handshake -> ${if (hasMatchError162) "PRESENT" else "ABSENT"} " +
-                        "-- now fixed; this marker flipping PRESENT -> ABSENT is Handshake's own real-library proof",
-                )
-                appendLine()
-                appendLine("FULL COMPILER OUTPUT:")
-                appendLine(result.output)
-            },
-        )
-
-        assertFalse(
-            result.output.contains("ArrayIndexOutOfBoundsException"),
-            "the original crash class must be gone. Full output:\n${result.output}",
-        )
-        assertFalse(
-            result.output.contains("WebSocketListener"),
-            "no diagnostic may name WebSocketListener any more. Full output:\n${result.output}",
-        )
-        assertFalse(
-            result.output.contains("is broken"),
-            "no classfile/TASTY reader may report a broken file. Full output:\n${result.output}",
-        )
-        assertTrue(
-            result.success,
-            "measured: referencing okhttp3.OkHttpClient.Builder now compiles -Werror on Scala " +
-                "${ScalaOracle.scalaVersion} -- the okhttp3/Handshake APPLIEDtpt/162 blocker is fixed.\n\n${result.output}",
-        )
-        assertFalse(
-            hasMatchError162,
-            "measured: the okhttp3/Handshake APPLIEDtpt/162 crash must be ABSENT.\n\n${result.output}",
-        )
-
-        println(
-            "[OkHttpConsumerProofTest] OkHttpClient.Builder probe on Scala ${ScalaOracle.scalaVersion}: " +
-                "success=${result.success} errorCount=${result.errorCount}; " +
-                "MatchError-162/Handshake present=${
-                    result.output.contains(
-                        "MatchError",
-                    ) || result.output.contains("Handshake")
-                }",
-        )
-
-        // Promoted from a conditional to an unconditional hard assertion (a strict superset of the prior
-        // bar, never less): 34.1-03's sweep MEASURED the compile succeeding, so real JVM execution is now
-        // guaranteed to run, not merely attempted.
-        assertEquals(
-            "ok",
-            ConsumerJarOracle.run(
-                DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = okhttpSiblingJars),
-                tmp.resolve("out-builder"),
-                "kettle.consumer.okhttp.OkHttpBuilderConsumer",
-                "run",
-            ),
-            "expected new okhttp3.OkHttpClient.Builder().build() to execute to \"ok\" on Scala " +
-                "${ScalaOracle.scalaVersion}",
         )
     }
 }

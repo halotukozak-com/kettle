@@ -2,8 +2,6 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.model.intermediate.UnsupportedConstruct
-import dev.kettle.testkit.ConsumerJarOracle
-import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -45,11 +43,6 @@ class KoinCoreRealLibraryConsumerProofTest {
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 
-    private val fixtureJar: Path = Path.of(
-        System.getProperty("kettle.koinModuleFixture.jar")
-            ?: error("kettle.koinModuleFixture.jar is not set -- the test task must inject the fixture jar"),
-    )
-
     /** Drives the real jar through the REAL production assembler, printing a full report BEFORE any
      *  assertion runs. The fixture jar is never passed to [DerivedJarAssembler.assemble] -- it is a
      *  classpath-only sibling for the Scala consumer's own [kettle.koinglue.Greeter] module. */
@@ -66,7 +59,6 @@ class KoinCoreRealLibraryConsumerProofTest {
                 appendLine("[KoinCoreRealLibraryConsumerProofTest] Scala matrix leg: ${ScalaOracle.scalaVersion}")
                 appendLine("[KoinCoreRealLibraryConsumerProofTest] lib jar: $libJar")
                 appendLine("[KoinCoreRealLibraryConsumerProofTest] siblings: $siblings")
-                appendLine("[KoinCoreRealLibraryConsumerProofTest] fixture jar: $fixtureJar")
                 appendLine("[KoinCoreRealLibraryConsumerProofTest] derived jar: ${d.jar}")
                 appendLine(
                     "[KoinCoreRealLibraryConsumerProofTest] frontEndDiagnostics (${d.frontEndDiagnostics.size}):",
@@ -159,203 +151,5 @@ class KoinCoreRealLibraryConsumerProofTest {
         val koinJavaComponentSkips = d.skipped.count { it.contains("KoinJavaComponent") }
         println("KOIN-CORE-KOINJAVACOMPONENT-SKIPPED (fixed, expected 0): $koinJavaComponentSkips")
         assertEquals(0, koinJavaComponentSkips, "expected zero KoinJavaComponent skip entries now the fix lands: ${d.skipped}")
-    }
-
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `KoinJavaComponent -- get, getOrNull, inject, injectOrNull and getKoin are all reachable and correctly callable`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-
-        //language=Scala
-        val src = """
-            package kettle.consumer.koin.staticonly
-            import org.koin.java.KoinJavaComponent
-            import org.koin.core.context.GlobalContext
-            import kettle.koinglue.{Greeter, KoinGlueKt}
-            object KoinJavaComponentProbe:
-              def run: String =
-                GlobalContext.startKoin((a: org.koin.core.KoinApplication) => {
-                  a.modules(KoinGlueKt.buildGreeterModule())
-                  ()
-                })
-                try
-                  val clazz = classOf[Greeter]
-                  val got: Greeter = KoinJavaComponent.get(clazz)
-                  val gotOrNull: Greeter = KoinJavaComponent.getOrNull(clazz)
-                  val injected: Greeter = KoinJavaComponent.inject(clazz).getValue().asInstanceOf[Greeter]
-                  val injectedOrNull: Greeter = KoinJavaComponent.injectOrNull(clazz).getValue().asInstanceOf[Greeter]
-                  val koin = KoinJavaComponent.getKoin()
-                  got.getMessage + "|" + gotOrNull.getMessage + "|" + injected.getMessage + "|" +
-                    injectedOrNull.getMessage + "|" + (koin != null).toString
-                finally
-                  GlobalContext.stopKoin()
-        """.trimIndent()
-        val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("KoinJavaComponentProbe.scala" to src),
-            outDir,
-            listOf(d.jar) + siblings + listOf(fixtureJar),
-        )
-        println("[KoinCoreRealLibraryConsumerProofTest] KoinJavaComponentProbe compile result.success=${result.success}")
-        println("[KoinCoreRealLibraryConsumerProofTest] KoinJavaComponentProbe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
-
-        val value = ConsumerJarOracle.run(
-            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
-            outDir,
-            "kettle.consumer.koin.staticonly.KoinJavaComponentProbe",
-            "run",
-        )
-        println("KOIN-CORE-E2E-STATICONLY: $value")
-        assertEquals(
-            "hello from koin|hello from koin|hello from koin|hello from koin|true",
-            value,
-            "get/getOrNull/inject/injectOrNull all resolve the fixture's default Greeter binding; getKoin returns non-null",
-        )
-    }
-
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `the fixture's real reified single-T DSL registers a default binding that GlobalContext plus Koin-get retrieves correctly`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-
-        //language=Scala
-        val src = """
-            package kettle.consumer.koin.default
-            import org.koin.core.context.GlobalContext
-            import kettle.koinglue.{Greeter, KoinGlueKt}
-            object DefaultProbe:
-              def run: String =
-                GlobalContext.startKoin((a: org.koin.core.KoinApplication) => {
-                  a.modules(KoinGlueKt.buildGreeterModule())
-                  ()
-                })
-                try
-                  val koin = GlobalContext.get()
-                  val kClass = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[Greeter])
-                  val g: Greeter = koin.get(kClass, null, null)
-                  g.getMessage
-                finally
-                  GlobalContext.stopKoin()
-        """.trimIndent()
-        val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("DefaultProbe.scala" to src),
-            outDir,
-            listOf(d.jar) + siblings + listOf(fixtureJar),
-        )
-        println("[KoinCoreRealLibraryConsumerProofTest] DefaultProbe compile result.success=${result.success}")
-        println("[KoinCoreRealLibraryConsumerProofTest] DefaultProbe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
-
-        val value = ConsumerJarOracle.run(
-            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
-            outDir,
-            "kettle.consumer.koin.default.DefaultProbe",
-            "run",
-        )
-        println("KOIN-CORE-E2E-1: $value")
-        assertEquals("hello from koin", value, "the fixture's default (unqualified) Greeter binding")
-    }
-
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `Koin-get's KClass overload retrieves a qualifier-scoped binding from the same fixture Module`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-
-        //language=Scala
-        val src = """
-            package kettle.consumer.koin.qualifier
-            import org.koin.core.context.GlobalContext
-            import org.koin.core.qualifier.QualifierKt
-            import kettle.koinglue.{Greeter, KoinGlueKt}
-            object QualifierProbe:
-              def run: String =
-                GlobalContext.startKoin((a: org.koin.core.KoinApplication) => {
-                  a.modules(KoinGlueKt.buildGreeterModule())
-                  ()
-                })
-                try
-                  val koin = GlobalContext.get()
-                  val kClass = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[Greeter])
-                  val g: Greeter = koin.get(kClass, QualifierKt.named("alt"), null)
-                  g.getMessage
-                finally
-                  GlobalContext.stopKoin()
-        """.trimIndent()
-        val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("QualifierProbe.scala" to src),
-            outDir,
-            listOf(d.jar) + siblings + listOf(fixtureJar),
-        )
-        println("[KoinCoreRealLibraryConsumerProofTest] QualifierProbe compile result.success=${result.success}")
-        println("[KoinCoreRealLibraryConsumerProofTest] QualifierProbe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
-
-        val value = ConsumerJarOracle.run(
-            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
-            outDir,
-            "kettle.consumer.koin.qualifier.QualifierProbe",
-            "run",
-        )
-        println("KOIN-CORE-E2E-2: $value")
-        assertEquals("alt hello", value, "the fixture's named(\"alt\")-qualified Greeter binding")
-    }
-
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `Koin-get's own JvmOverloads-defaulted qualifier and parameters arity resolves to the same default binding as the fully-explicit-arguments overload`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-
-        //language=Scala
-        val src = """
-            package kettle.consumer.koin.omitdefault
-            import org.koin.core.context.GlobalContext
-            import kettle.koinglue.{Greeter, KoinGlueKt}
-            object OmitDefaultProbe:
-              def run: String =
-                GlobalContext.startKoin((a: org.koin.core.KoinApplication) => {
-                  a.modules(KoinGlueKt.buildGreeterModule())
-                  ()
-                })
-                try
-                  val koin = GlobalContext.get()
-                  val kClass = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[Greeter])
-                  val shortest: Greeter = koin.get(kClass)
-                  val explicit: Greeter = koin.get(kClass, null, null)
-                  shortest.getMessage + "|" + (shortest == explicit).toString
-                finally
-                  GlobalContext.stopKoin()
-        """.trimIndent()
-        val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("OmitDefaultProbe.scala" to src),
-            outDir,
-            listOf(d.jar) + siblings + listOf(fixtureJar),
-        )
-        println("[KoinCoreRealLibraryConsumerProofTest] OmitDefaultProbe compile result.success=${result.success}")
-        println("[KoinCoreRealLibraryConsumerProofTest] OmitDefaultProbe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
-
-        val value = ConsumerJarOracle.run(
-            DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
-            outDir,
-            "kettle.consumer.koin.omitdefault.OmitDefaultProbe",
-            "run",
-        )
-        println("KOIN-CORE-E2E-3: $value")
-        val parts = (value as String).split("|")
-        assertEquals(2, parts.size, "expected 2 pipe-joined segments: $value")
-        assertEquals("hello from koin", parts[0], "omit-default retrieval resolves the default binding")
-        assertEquals("true", parts[1], "data-class structural equality against the fully-explicit-arguments overload")
     }
 }

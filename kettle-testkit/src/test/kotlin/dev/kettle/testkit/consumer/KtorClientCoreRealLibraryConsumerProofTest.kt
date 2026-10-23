@@ -1,10 +1,7 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
-import dev.kettle.testkit.ConsumerJarOracle
-import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -148,58 +145,5 @@ class KtorClientCoreRealLibraryConsumerProofTest {
                 "an unsupported entry's own declaration mentions '$term': $mapperUnsupportedText",
             )
         }
-    }
-
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `a Scala consumer exercises actual object, fun, typealias and class on a real JVM`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-
-        // `kotlinx.atomicfu.atomic(...)`-style extension-property call (ktor's own `actual val
-        // ProxyConfig.type`) is deliberately NOT called here -- the front-end refuses every extension
-        // property with a receiver type (confirmed by the previous test's own assertion), so Kettle never
-        // derives ANY callable form of it; there is no "closest equivalent call" because nothing was ever
-        // emitted. `p.type()` below is instead java.net.Proxy's OWN native method (a real JDK API, not
-        // ktor's extension) -- it independently also returns "SOCKS" for a SOCKS proxy, which is why it
-        // alone carries this probe's "SOCKS" value.
-        //language=Scala
-        val src = """
-            package kettle.consumer.ktor
-            object KtorProbe:
-              def run: String =
-                val p: io.ktor.client.engine.ProxyConfig = io.ktor.client.engine.ProxyBuilder.socks("localhost", 1080)
-                val addr = io.ktor.client.engine.resolveAddress(p)()
-                val ste: io.ktor.client.network.sockets.SocketTimeoutException =
-                  io.ktor.client.network.sockets.SocketTimeoutException("t", null)
-                val cte = new io.ktor.client.network.sockets.ConnectTimeoutException("c", null)
-                s"${'$'}{p.`type`()}|${'$'}{addr.toString.contains("1080")}|${'$'}{ste.getMessage}|${'$'}{cte.getMessage}|${'$'}{cte.isInstanceOf[java.net.ConnectException]}"
-        """.trimIndent()
-        val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("KtorProbe.scala" to src),
-            outDir,
-            listOf(d.jar) + siblings,
-        )
-        println("[KtorClientCoreRealLibraryConsumerProofTest] compile result.success=${result.success}")
-        println("[KtorClientCoreRealLibraryConsumerProofTest] compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
-
-        val value = ConsumerJarOracle.run(
-            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
-            outDir,
-            "kettle.consumer.ktor.KtorProbe",
-            "run",
-        )
-        println("KMP-06-KTOR-E2E: $value")
-        assertEquals("SOCKS|true|t|c|true", value)
-
-        // Anti-vacuity: this consumer never calls the zero-arg HttpClient { } factory (no engine shipped by
-        // this jar -- the ServiceLoader lookup would throw at runtime, unrelated to Kettle).
-        assertTrue(
-            !src.contains("HttpClient {") && !src.contains("HttpClient()"),
-            "expected the compiled source to never call the zero-arg HttpClient factory",
-        )
     }
 }

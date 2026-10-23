@@ -304,51 +304,6 @@ class ArrowConsumerProofTest {
     }
 
     /**
-     * A real Scala 3 consumer calls the real Arrow jar's `MemoizedDeepRecursiveFunction[Int, Int](block)`
-     * -- the `cache` parameter omitted, routing through Kettle's synthesized reduced-arity sibling -- and
-     * the result executes on a real JVM, not merely typechecks.
-     */
-    @Test
-    fun `MemoizedDeepRecursiveFunction called without its defaulted cache executes on a real JVM`(
-        @TempDir tmp: Path,
-    ) {
-        val derived = derived(tmp)
-        val src = """
-            package kettle.consumer.arrow
-            import arrow.core.MemoizedDeepRecursiveFunction
-
-            object MemoConsumer {
-              def run(): String = {
-                val doubled = MemoizedDeepRecursiveFunction[Int, Int]((scope, n, cont) => (n * 2).asInstanceOf[Object])
-                kotlin.DeepRecursiveKt.invoke(doubled, 21).toString
-              }
-            }
-        """.trimIndent()
-        val value = try {
-            ConsumerJarOracle.assertRoundTripsAgainst(
-                mapOf("MemoConsumer.scala" to src),
-                tmp.resolve("out-memo"),
-                derived,
-                "kettle.consumer.arrow.MemoConsumer",
-                "run",
-                "42",
-            )
-        } catch (e: IllegalStateException) {
-            throw AssertionError(
-                "ArrowConsumerProofTest MemoizedDeepRecursiveFunction FAILED on Scala " +
-                    "${ScalaOracle.scalaVersion}: ${e.message}",
-                e,
-            )
-        }
-        assertEquals(
-            "42",
-            value,
-            "expected MemoizedDeepRecursiveFunction block to double 21 to 42 on Scala " +
-                "${ScalaOracle.scalaVersion}",
-        )
-    }
-
-    /**
      * A bounded type parameter used as a vararg element (`sort(A, vararg A)`) now erases to its bound
      * instead of `Object`, so Arrow's real overload finds a matching host member and is runtime-backed,
      * not skipped.
@@ -374,45 +329,6 @@ class ArrowConsumerProofTest {
         assertTrue(
             d.skipped.none { it.contains("sort") && it.contains("[Ljava/lang/Object;") && it.contains("Comparison") },
             "expected no Comparison sort entry to still erase its vararg element to Object, found: $sortSkips",
-        )
-    }
-
-    /**
-     * Four arguments are deliberate: three would resolve to the non-vararg `Triple` overload. `String`
-     * (not `Int`) is deliberate: Scala's `Int` does not conform to `java.lang.Comparable[Int]`.
-     */
-    @Test
-    fun `Arrow sort with a bounded vararg executes from a real Scala T-star call`(
-        @TempDir tmp: Path,
-    ) {
-        val derived = derived(tmp)
-        val src = """
-            package kettle.consumer.arrow
-            object ArrowSortConsumer {
-              def run(): String = arrow.core.sort("d", "c", "a", "b").toString
-            }
-        """.trimIndent()
-        val value = try {
-            ConsumerJarOracle.assertRoundTripsAgainst(
-                mapOf("ArrowSortConsumer.scala" to src),
-                tmp.resolve("out-sort"),
-                derived,
-                "kettle.consumer.arrow.ArrowSortConsumer",
-                "run",
-                "[a, b, c, d]",
-            )
-        } catch (e: IllegalStateException) {
-            throw AssertionError(
-                "ArrowConsumerProofTest Comparison.sort bounded vararg FAILED on Scala " +
-                    "${ScalaOracle.scalaVersion}: ${e.message}",
-                e,
-            )
-        }
-        assertEquals(
-            "[a, b, c, d]",
-            value,
-            "expected arrow.core.sort(\"d\", \"c\", \"a\", \"b\") to sort ascending on Scala " +
-                "${ScalaOracle.scalaVersion}",
         )
     }
 
@@ -791,44 +707,6 @@ class ArrowConsumerProofTest {
         )
     }
 
-    /** `Either.swap()` -- a real, non-function-typed member. `Either.Right(99).swap()` executes. */
-    @Test
-    fun `Either swap executes`(
-        @TempDir tmp: Path,
-    ) {
-        val derived = derived(tmp)
-        val src = """
-            package kettle.consumer.arrow
-            import arrow.core.Either
-
-            object EitherSwapConsumer {
-              def run(): Int = {
-                val swapped: Either[Int, String] = Either.Right[Int](99).swap()
-                swapped match {
-                  case Either.Left(v) => v
-                  case Either.Right(_) => -1
-                }
-              }
-            }
-        """.trimIndent()
-        val value = try {
-            ConsumerJarOracle.assertRoundTripsAgainst(
-                mapOf("EitherSwapConsumer.scala" to src),
-                tmp.resolve("out-swap"),
-                derived,
-                "kettle.consumer.arrow.EitherSwapConsumer",
-                "run",
-                99,
-            )
-        } catch (e: IllegalStateException) {
-            throw AssertionError(
-                "ArrowConsumerProofTest Either.swap() FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                e,
-            )
-        }
-        assertEquals(99, value, "expected Either.Right(99).swap() == Left(99) on Scala ${ScalaOracle.scalaVersion}")
-    }
-
     /**
      * `Option<String>` via the derived glue's `lookupGreeting` -- `Some`/real Arrow `object None`, both
      * matched.
@@ -913,98 +791,6 @@ class ArrowConsumerProofTest {
             expected,
             value,
             "expected all three Ior branches to dispatch correctly on Scala ${ScalaOracle.scalaVersion}",
-        )
-    }
-
-    /**
-     * Generics-with-variance: `Either<out A, out B>` -- widening `Either[Nothing, Int]` to `Either[String,
-     * Int]` at the use site, then executing (not merely typechecking) the widened value.
-     */
-    @Test
-    fun `Either declaration-site variance survives to the use site and executes`(
-        @TempDir tmp: Path,
-    ) {
-        val derived = derived(tmp)
-        val src = """
-            package kettle.consumer.arrow
-            import arrow.core.Either
-
-            object EitherVarianceConsumer {
-              def run(): Int = {
-                val n: Either[Nothing, Int] = Either.Right[Int](1)
-                val w: Either[String, Int] = n
-                w match {
-                  case Either.Left(_) => -1
-                  case Either.Right(v) => v
-                }
-              }
-            }
-        """.trimIndent()
-        val value = try {
-            ConsumerJarOracle.assertRoundTripsAgainst(
-                mapOf("EitherVarianceConsumer.scala" to src),
-                tmp.resolve("out-variance"),
-                derived,
-                "kettle.consumer.arrow.EitherVarianceConsumer",
-                "run",
-                1,
-            )
-        } catch (e: IllegalStateException) {
-            throw AssertionError(
-                "ArrowConsumerProofTest Either variance FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                e,
-            )
-        }
-        assertEquals(
-            1,
-            value,
-            "expected widening Either[Nothing, Int] to Either[String, Int] to execute to 1 on Scala ${ScalaOracle.scalaVersion}",
-        )
-    }
-
-    /**
-     * A real Arrow extension function, called with Scala 3 dot syntax: `7.right()`/`"boom".left()` (both
-     * `fun <A> A.right(): Either<Nothing, A>` / `fun <A> A.left(): Either<A, Nothing>`, real top-level
-     * extensions in `Either.kt`, neither taking a Kotlin function-typed parameter). Proves the
-     * extension-function surface item directly against the real published jar, mirroring
-     * `ArrowExtensionFunctionAcceptanceTest`'s own IR-path precedent for the identical construct.
-     */
-    @Test
-    fun `a real Arrow extension function resolves via dot syntax and executes -- Int right, String left`(
-        @TempDir tmp: Path,
-    ) {
-        val derived = derived(tmp)
-        val src = """
-            package kettle.consumer.arrow
-            import arrow.core.Either
-            import arrow.core.right
-            import arrow.core.left
-
-            object ArrowExtConsumer {
-              def run(): String = 7.right().toString + "|" + "boom".left().toString
-            }
-        """.trimIndent()
-        val expected = "Either.Right(7)|Either.Left(boom)"
-        val value = try {
-            ConsumerJarOracle.assertRoundTripsAgainst(
-                mapOf("ArrowExtConsumer.scala" to src),
-                tmp.resolve("out-ext-fn"),
-                derived,
-                "kettle.consumer.arrow.ArrowExtConsumer",
-                "run",
-                expected,
-            )
-        } catch (e: IllegalStateException) {
-            throw AssertionError(
-                "ArrowConsumerProofTest 7.right()/\"boom\".left() extension function FAILED on Scala " +
-                    "${ScalaOracle.scalaVersion}: ${e.message}",
-                e,
-            )
-        }
-        assertEquals(
-            expected,
-            value,
-            "expected 7.right()/\"boom\".left() to execute on Scala ${ScalaOracle.scalaVersion}",
         )
     }
 

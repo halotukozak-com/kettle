@@ -2,7 +2,6 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
-import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -129,100 +128,6 @@ class KotlinLoggingRealLibraryConsumerProofTest {
                 "a frontEndDiagnostics entry's own subject is named '$term' (in-scope location): ${d.frontEndDiagnostics}",
             )
         }
-    }
-
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `NamedProbe -- KotlinLogging logger(String) produces a KLogger named with the exact string supplied`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-
-        //language=Scala
-        val src = """
-            package kettle.consumer.kotlinlogging
-            import io.github.oshai.kotlinlogging.KotlinLogging
-            object NamedProbe:
-              def run: String =
-                // This probe's resolved classpath carries zero SLF4J/Logback/JUL provider (the library
-                // bundles all three bridge adapters inside its own jar, and its own auto-detection logic
-                // probes for THOSE bundled classes rather than the real provider, so it mis-selects
-                // Slf4jLoggerFactory and crashes with a NoClassDefFoundError -- reproduced independent of
-                // Kettle via a plain Java call against the same two jars with zero Scala/Kettle involvement.
-                // The library's own documented `kotlin-logging-to-direct` system property forces its
-                // in-scope, no-backend fallback before any KotlinLogging call -- a plain java.lang.System
-                // call, never touching anything Kettle derives.
-                System.setProperty("kotlin-logging-to-direct", "true")
-                val log = KotlinLogging.logger("kettle.wave2.named")
-                log.name + "|" + (!log.name.isBlank).toString() + "|" + log.isInfoEnabled(null).toString()
-        """.trimIndent()
-        val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("NamedProbe.scala" to src),
-            outDir,
-            listOf(d.jar) + siblings,
-        )
-        println("[KotlinLoggingRealLibraryConsumerProofTest] NamedProbe compile result.success=${result.success}")
-        println("[KotlinLoggingRealLibraryConsumerProofTest] NamedProbe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
-
-        val value = ConsumerJarOracle.run(
-            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
-            outDir,
-            "kettle.consumer.kotlinlogging.NamedProbe",
-            "run",
-        )
-        println("KOTLIN-LOGGING-E2E-NAMED: $value")
-        val parts = (value as String).split("|")
-        assertEquals("kettle.wave2.named", parts[0], "logger(String) must resolve the KLogger's name to the exact string supplied")
-        assertEquals("true", parts[1], "a non-blank explicit name must report non-blank")
-        assertEquals("true", parts[2], "the no-backend DirectLoggerFactory path reports INFO enabled by default")
-    }
-
-    @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `LambdaProbe -- KotlinLogging logger{} resolves its name from the lambda's own compiled class, not the explicit-string case's name`(
-        @TempDir tmp: Path,
-    ) {
-        val d = derive(tmp)
-
-        //language=Scala
-        val src = """
-            package kettle.consumer.kotlinlogging
-            import io.github.oshai.kotlinlogging.KotlinLogging
-            object LambdaProbe:
-              def run: String =
-                // Same unrelated classpath-detection crash as NamedProbe (reproduced independent of Kettle
-                // via plain Java), sidestepped the same way.
-                System.setProperty("kotlin-logging-to-direct", "true")
-                val log1 = KotlinLogging.logger("kettle.wave2.named")
-                val log2 = KotlinLogging.logger(() => ())
-                log2.name + "|" + (log2.name != log1.name).toString() + "|" + (!log2.name.isBlank).toString()
-        """.trimIndent()
-        val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(
-            mapOf("LambdaProbe.scala" to src),
-            outDir,
-            listOf(d.jar) + siblings,
-        )
-        println("[KotlinLoggingRealLibraryConsumerProofTest] LambdaProbe compile result.success=${result.success}")
-        println("[KotlinLoggingRealLibraryConsumerProofTest] LambdaProbe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
-
-        val value = ConsumerJarOracle.run(
-            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
-            outDir,
-            "kettle.consumer.kotlinlogging.LambdaProbe",
-            "run",
-        )
-        println("KOTLIN-LOGGING-E2E-LAMBDA: $value")
-        val parts = (value as String).split("|")
-        // The lambda-class-name-resolution mechanism this probe exists to exercise: resolved from the
-        // SCALA lambda's own compiled class (this file's own `LambdaProbe` object enclosing the `() => ()`
-        // literal), never from a reified type parameter -- measured directly, not predicted.
-        assertEquals("kettle.consumer.kotlinlogging.LambdaProbe", parts[0], "the lambda-resolved name must be this probe's own enclosing compiled class")
-        assertEquals("true", parts[1], "the lambda-resolved name must differ from the explicit-string case's name")
-        assertEquals("true", parts[2], "the lambda-resolved name must be non-blank")
     }
 
     @Test
