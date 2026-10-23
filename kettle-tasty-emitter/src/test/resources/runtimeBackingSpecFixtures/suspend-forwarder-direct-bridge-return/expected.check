@@ -1,0 +1,4 @@
+descriptor: (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+hostDescriptor: (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+directBridgeReturn: true
+directBridgeParamIndices: []

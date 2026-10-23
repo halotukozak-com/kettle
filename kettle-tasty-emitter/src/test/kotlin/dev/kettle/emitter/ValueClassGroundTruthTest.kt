@@ -1,14 +1,5 @@
 package dev.kettle.emitter
 
-import dev.kettle.emitter.classfile.RuntimeBackingKind
-import dev.kettle.emitter.classfile.RuntimeBackingSpec
-import dev.kettle.mapper.map
-import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
-import dev.kettle.model.intermediate.KFileDecl
-import dev.kettle.model.intermediate.KModule
-import dev.kettle.model.intermediate.KTypeRef
-import dev.kettle.model.intermediate.KValueParam
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -35,6 +26,9 @@ import org.junit.jupiter.api.Test
  * `scala-native-opaque-type-opaque-flag` (`kettle-tasty-emitter/src/test/resources/tastyDumpFixtures/`).
  * The native-opaque-type real-JVM-execution measurement is migrated to the folder-per-test pure-Scala
  * execution fixture `opaque-type-exec` (`kettle-tasty-emitter/src/test/resources/scalaExecFixtures/`).
+ *
+ * The derived-construction-path forwarder descriptor measurement is migrated to the folder-per-test
+ * declarative fixture `value-class-descriptor` (`kettle-tasty-emitter/src/test/resources/runtimeBackingSpecFixtures/`).
  */
 class ValueClassGroundTruthTest {
     companion object {
@@ -49,14 +43,6 @@ class ValueClassGroundTruthTest {
          * kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt` → 0 hits.
          */
         const val KETTLE_EMITS_OPAQUE: Boolean = false
-
-        /**
-         * MEASURED (real kotlinc 2.4.0, `javap -p -s`, a hand-built `vc.Meters(v: Double) : Comparable<Meters>`
-         * fixture): `public static final vc.Meters box-impl(double);` -- descriptor `(D)Lvc/Meters;`. The
-         * construction-refuse-boundary work targets this exact real static allocator with a synthesized
-         * companion `apply`; this constant is the pinned record any future re-measurement must match.
-         */
-        const val MEASURED_BOX_IMPL_DESCRIPTOR: String = "(D)Lvc/Meters;"
     }
 
     @Test
@@ -70,30 +56,5 @@ class ValueClassGroundTruthTest {
                 "pickler only ever sees Double/Int/String where a value class appeared",
         )
         assertEquals(35, OPAQUE_FLAG_TAG, "TastyFormat.OPAQUE tag value drifted from the recorded 35")
-    }
-
-    @Test
-    fun `the derived construction path's own forwarder descriptor matches box-impl's real, measured shape`() {
-        val meters = KClassDecl(
-            packageName = "vc",
-            simpleName = "Meters",
-            kind = KDeclKind.CLASS,
-            isValueClass = true,
-            primaryConstructorParams = listOf(KValueParam("v", KTypeRef("kotlin", "Double"))),
-        )
-        val unit = KModule(listOf(KFileDecl("vc", "Meters.kt", classes = listOf(meters))))
-            .map()
-            .units
-            .single()
-            .unit
-        val spec = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.VALUE_CLASS }
-        val accessor = spec.accessors.single()
-        val builtDescriptor = "(${accessor.descriptor})L${spec.rootInternalName};"
-
-        assertEquals(
-            MEASURED_BOX_IMPL_DESCRIPTOR,
-            builtDescriptor,
-            "the construction forwarder's own descriptor must match box-impl's real, javap-measured shape",
-        )
     }
 }
