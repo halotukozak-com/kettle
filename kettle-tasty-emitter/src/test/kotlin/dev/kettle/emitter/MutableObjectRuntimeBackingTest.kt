@@ -4,7 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -16,10 +16,10 @@ import java.nio.file.Path
  * the REAL production [DerivedJarAssembler.assemble] entry point, never a hand-built module.
  *
  * `MutableObjectFixture` (every member mutable) and `MixedMutableAndImmutableObjectFixture` (one mutable
- * member coexisting with one immutable member on the SAME object) both READ correctly on current HEAD --
- * only the WRITE path is broken. Assigning either fixture's own mutable member crashes `scalac` itself with
- * an internal compiler assertion, never a plain `-Werror` diagnostic -- measured directly below, not
- * predicted. This is the intended, documented RED state until the pickler/runtime-backing fix lands.
+ * member coexisting with one immutable member on the SAME object) both READ AND WRITE correctly: assigning
+ * either fixture's own mutable member now compiles under `-Werror` and executes on a real JVM, round-tripping
+ * the real assigned value -- `MixedMutableAndImmutableObjectFixture.immutable` stays read-only, a genuine
+ * `val` that still fails to COMPILE when assigned, never executed, never a crash.
  */
 class MutableObjectRuntimeBackingTest {
     private val fixtureJar: Path = Path.of(
@@ -96,7 +96,7 @@ class MutableObjectRuntimeBackingTest {
     }
 
     @Test
-    fun `assigning MutableObjectFixture x crashes scalac with the exact undeclared-phase-getters assertion -- RED`(
+    fun `assigning MutableObjectFixture x compiles and executes, round-tripping the real assigned value`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -112,29 +112,20 @@ class MutableObjectRuntimeBackingTest {
         """.trimIndent()
         val outDir = tmp.resolve("out")
 
-        // The crash is a scalac INTERNAL COMPILER ASSERTION thrown straight out of compilation itself --
-        // not a plain -Werror diagnostic surfaced through ScalaCompileResult.success -- measured directly.
-        val thrown = assertThrows(Throwable::class.java) {
-            ConsumerJarOracle.compileAgainst(
-                mapOf("WriteProbeX.scala" to src),
-                outDir,
-                listOf(d.jar) + siblings,
-            )
-        }
-        // scalac's own internal compiler assertion escapes as a bare AssertionError, wrapped by reflection
-        // in a java.lang.reflect.InvocationTargetException -- measured directly, not predicted.
-        println("MUTABLE-OBJECT-WRITE-CRASH-X: ${thrown.javaClass.name}: ${thrown.message}")
-        println("MUTABLE-OBJECT-WRITE-CRASH-X-CAUSE: ${thrown.cause?.javaClass?.name}: ${thrown.cause?.message}")
-        assertEquals(java.lang.reflect.InvocationTargetException::class.java, thrown.javaClass)
-        assertEquals(AssertionError::class.java, thrown.cause?.javaClass)
-        assertTrue(
-            thrown.cause?.message?.contains("setter x_= entered in object MutableObjectFixture") == true,
-            "expected the exact measured scalac internal-compiler-assertion message; actual: ${thrown.cause?.message}",
+        val value = ConsumerJarOracle.assertRoundTripsAgainst(
+            mapOf("WriteProbeX.scala" to src),
+            outDir,
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            "kettle.consumer.mutableobj.WriteProbeX",
+            "run",
+            "5",
         )
+        println("MUTABLE-OBJECT-WRITE-REAL-VALUE-X: $value")
+        assertEquals("5", value, "expected MutableObjectFixture.x to read back the real assigned value")
     }
 
     @Test
-    fun `assigning MixedMutableAndImmutableObjectFixture mutable crashes the same way -- RED, second independent shape`(
+    fun `assigning MixedMutableAndImmutableObjectFixture mutable compiles and executes, round-tripping the real assigned value`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -150,24 +141,52 @@ class MutableObjectRuntimeBackingTest {
         """.trimIndent()
         val outDir = tmp.resolve("out")
 
-        val thrown = assertThrows(Throwable::class.java) {
-            ConsumerJarOracle.compileAgainst(
-                mapOf("WriteProbeMutable.scala" to src),
-                outDir,
-                listOf(d.jar) + siblings,
-            )
-        }
-        println("MUTABLE-OBJECT-WRITE-CRASH-MIXED: ${thrown.javaClass.name}: ${thrown.message}")
-        println(
-            "MUTABLE-OBJECT-WRITE-CRASH-MIXED-CAUSE: ${thrown.cause?.javaClass?.name}: ${thrown.cause?.message}",
+        val value = ConsumerJarOracle.assertRoundTripsAgainst(
+            mapOf("WriteProbeMutable.scala" to src),
+            outDir,
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            "kettle.consumer.mutableobj.WriteProbeMutable",
+            "run",
+            "5",
         )
-        assertEquals(java.lang.reflect.InvocationTargetException::class.java, thrown.javaClass)
-        assertEquals(AssertionError::class.java, thrown.cause?.javaClass)
-        assertTrue(
-            thrown.cause?.message?.contains(
-                "setter mutable_= entered in object MixedMutableAndImmutableObjectFixture",
-            ) == true,
-            "expected the exact measured scalac internal-compiler-assertion message; actual: ${thrown.cause?.message}",
+        println("MUTABLE-OBJECT-WRITE-REAL-VALUE-MIXED: $value")
+        assertEquals(
+            "5",
+            value,
+            "expected MixedMutableAndImmutableObjectFixture.mutable to read back the real assigned value",
+        )
+    }
+
+    @Test
+    fun `assigning MixedMutableAndImmutableObjectFixture immutable fails to compile, never a runtime crash`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.mutableobj
+            import kettle.mutableobj.MixedMutableAndImmutableObjectFixture
+            object WriteProbeImmutable:
+              def run: String =
+                MixedMutableAndImmutableObjectFixture.immutable = 99
+                MixedMutableAndImmutableObjectFixture.immutable.toString
+        """.trimIndent()
+        val outDir = tmp.resolve("out")
+
+        // No setter forwarder is ever built for a non-mutable value (value.isMutable is false), so the
+        // Scala compiler itself rejects the assignment to a genuine val -- a plain -Werror COMPILE failure,
+        // never an execution attempt, never a crash.
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("WriteProbeImmutable.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
+        println("MUTABLE-OBJECT-IMMUTABLE-COMPILE-RESULT: success=${result.success}")
+        println("MUTABLE-OBJECT-IMMUTABLE-COMPILE-OUTPUT:\n${result.output}")
+        assertFalse(
+            result.success,
+            "expected assigning a genuine val (.immutable) to fail to compile, not succeed",
         )
     }
 }

@@ -1456,6 +1456,37 @@ data class RuntimeBackingSpec(
                     )
                 }
             }
+            // A module/object/companion's own MUTABLE value gets a setter forwarder too -- mirrors
+            // valueForwarders' own getter shape immediately above, dispatching to the real compiled
+            // set<Name> instance method (javap-confirmed on kotlin-logging-jvm's own
+            // KotlinLoggingConfiguration: setLoggerFactory/setLogStartupMessage), never a direct field
+            // write (a Kotlin object's own var compiles a PRIVATE static field plus a real PUBLIC INSTANCE
+            // setter method -- the field itself may not even be stably visible/named across kotlinc
+            // versions).
+            val setterForwarders = objectDef.values.mapNotNull { value ->
+                nullable {
+                    assume(value.isMutable)
+                    val host = value.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                    assume(host.isNotEmpty())
+                    val descriptor = runCatching {
+                        JvmDescriptors.methodDescriptor(listOf(value.type), Scala3TypeRef.UNIT)
+                    }.getOrAbort()
+                    Forwarder(
+                        // The facade's own exposed name must be the REAL JVM-legal, NameTransformer-encoded
+                        // name (`mutable_$eq`), not the bare TASTY-visible `mutable_=` -- real scalac's own
+                        // compiled call site for an assignment invokes the ENCODED name (measured via the
+                        // same mechanism scalaJvmOperatorName's own KDoc documents for an operator alias;
+                        // mutableSetterDefDef's own TASTY DEFDEF name stays unencoded, matching dotc).
+                        name = scalaJvmOperatorName("${value.name}_="),
+                        descriptor = descriptor,
+                        hostInternalName = host,
+                        hostIsStatic = value.jvmOwnerIsStatic,
+                        hostName = kotlinSetterName(value.name),
+                        companionOuterInternalName = companionOuterInternalName,
+                        companionFieldName = companionFieldNameFor(host),
+                    )
+                }
+            }
             // A getter-less, @JvmField-hoisted companion val (KmProperty.getterSignature == null,
             // KmProperty.fieldSignature set -- http4k's real Status.OK shape) has no Kotlin getter at all;
             // its real backing is a static FIELD read instead. Inside a companion object that field is
@@ -1600,7 +1631,7 @@ data class RuntimeBackingSpec(
                 }
             }
             val collisionsResolved = resolveVarargDescriptorCollisions(
-                methodForwarders + valueForwarders + extensionOperatorAliasForwarders,
+                methodForwarders + valueForwarders + setterForwarders + extensionOperatorAliasForwarders,
                 objectDef.jvmFacadeInternalName.ifEmpty { objectDef.simpleName },
             )
             return FacadeForwarders(
@@ -1901,6 +1932,10 @@ data class RuntimeBackingSpec(
 
         private fun startsWithIsPrefix(name: String): Boolean =
             name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
+
+        /** Kotlin's own JavaBean-style setter-method convention for a property named [propertyName]. */
+        private fun kotlinSetterName(propertyName: String): String =
+            "set" + propertyName.replaceFirstChar { it.uppercaseChar() }
 
         /**
          * `scala.reflect.NameTransformer`'s own per-character encoding of a JVM-illegal-for-tooling
