@@ -322,9 +322,16 @@ class MetadataClassExtractor(
                         // kotlinc entirely, and an ordinary @JvmStatic companion member still compiles a
                         // real, non-static instance method on Companion's own class) -- hasRealDispatchableTwin
                         // returns true for it by construction, mirroring hasStaticOnlyGetter's identical
-                        // reasoning for the sibling property case below.
+                        // reasoning for the sibling property case below. The REAL compiled method name
+                        // (decl.jvmMethodName, when an @JvmName divergence exists -- e.g. a companion's
+                        // @JvmName-renamed factory/operator function) must be checked, never the bare
+                        // declared name alone: checking only decl.name wrongly reports "no dispatchable
+                        // twin" for a renamed member that genuinely has one, mirroring the sibling
+                        // property-side jvmGetterName fallback two blocks below.
                         if (kmClass.isValue || kind == KDeclKind.OBJECT) {
-                            decl.copy(hasDispatchableTwin = classFile.hasRealDispatchableTwin(decl.name))
+                            decl.copy(
+                                hasDispatchableTwin = classFile.hasRealDispatchableTwin(decl.jvmMethodName ?: decl.name),
+                            )
                         } else {
                             decl
                         }
