@@ -121,7 +121,7 @@ private fun ClassName.isKnownUnbackedBuiltin(): Boolean =
 
 /** Members of [KOTLIN_BUILTIN_CLASSIFIERS] that are interfaces; they never resolve, so their kind is known
  * by name. */
-private val KOTLIN_BUILTIN_INTERFACES: Set<ClassName> = setOf(
+internal val KOTLIN_BUILTIN_INTERFACES: Set<ClassName> = setOf(
     "kotlin/CharSequence",
     "kotlin/Comparable",
     "kotlin/Annotation",

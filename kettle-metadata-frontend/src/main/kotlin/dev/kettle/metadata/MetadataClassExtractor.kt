@@ -44,6 +44,15 @@ internal val PRIMITIVE_BOX_DESCRIPTORS: Map<ClassName, String> = mapOf(
  *  detection and `Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES` key on. */
 private val PRIMITIVE_BACKED_CLASS_NAMES: Set<ClassName> = PRIMITIVE_BOX_DESCRIPTORS.keys
 
+// Kotlin's own built-in collection-interface family -- like kotlin/Enum above, each of these has no
+// physical .class file in kotlin-stdlib, so ClasspathIndex.resolve can never succeed for one of them, on
+// any classpath, by construction. Reuses MetadataTypeMapper.KOTLIN_BUILTIN_INTERFACES (the sibling table
+// already proven correct for these exact names at the ordinary-type-reference layer, classifierRef),
+// minus the three entries outside this family (CharSequence/Comparable/Annotation stay on the unchanged
+// `else` branch below -- their own dropped-supertype behavior is a separate, not-yet-owned concern).
+private val COLLECTION_SUPERTYPE_CLASSIFIERS: Set<ClassName> =
+    KOTLIN_BUILTIN_INTERFACES - setOf("kotlin/CharSequence", "kotlin/Comparable", "kotlin/Annotation")
+
 /**
  * `KmClass` -> `KClassDecl`, mirroring `IrModuleExtractor.extractClass` structurally, with the metadata
  * source substituted per field: out-of-scope guard first (`ANNOTATION_CLASS`/`ENUM_ENTRY`/`isValue`), the
@@ -142,6 +151,13 @@ class MetadataClassExtractor(
                         // "unresolved supertype" diagnostic on every single enum this front-end extracts.
                         "kotlin/Enum" -> {
                             SupertypeCandidate(supertype, isInterface = false, isAny = false)
+                        }
+
+                        in COLLECTION_SUPERTYPE_CLASSIFIERS -> {
+                            // Same treatment as kotlin/Any and kotlin/Enum above: recognized by name alone, never
+                            // resolved through the classpath index, which can never succeed for one of these on any
+                            // classpath, by construction.
+                            SupertypeCandidate(supertype, isInterface = true, isAny = false)
                         }
 
                         else -> {
