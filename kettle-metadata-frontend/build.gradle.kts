@@ -235,3 +235,35 @@ tasks.test {
         },
     )
 }
+
+// A plain-kotlinc fixture compiled by this module itself (kettle.staticonly.*): objects/companions whose
+// own members compile @JvmStatic-static-only, with zero instance-dispatchable twin at any arity -- a
+// regression fixture generalizing the static-only-object runtime-backing fix beyond koin-core's own
+// exercised KoinJavaComponent shape. Its classpaths are not among the four checkFrontendPurity scans, and
+// the jar is read as a FILE in tests.
+val staticOnlyObjectFixture: SourceSet = sourceSets.create("staticOnlyObjectFixture")
+
+dependencies {
+    "staticOnlyObjectFixtureImplementation"(kotlin("stdlib"))
+}
+
+val staticOnlyObjectFixtureJar =
+    tasks.register<Jar>("staticOnlyObjectFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc static-only-object fixture (kettle.staticonly.*)."
+        archiveClassifier.set("static-only-object-fixture")
+        from(staticOnlyObjectFixture.output)
+    }
+
+tasks.test {
+    inputs.files(staticOnlyObjectFixtureJar).withPropertyName("staticOnlyObjectFixtureJar")
+    val staticOnlyObjectFixtureJarFile = staticOnlyObjectFixtureJar.flatMap { it.archiveFile }
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf(
+                "-Dkettle.staticOnlyObjectFixture.jar=" +
+                    "${staticOnlyObjectFixtureJarFile.get().asFile.absolutePath}",
+            )
+        },
+    )
+}
