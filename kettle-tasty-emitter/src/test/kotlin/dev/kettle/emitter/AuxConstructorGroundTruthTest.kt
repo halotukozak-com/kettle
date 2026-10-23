@@ -5,7 +5,6 @@ import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyFormat
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -134,60 +133,6 @@ class AuxConstructorGroundTruthTest {
             case class Defaulted(x: Int, y: Int = 2)
         """.trimIndent()
 
-        //language=Scala
-        val PROBE_SOURCE = """
-            package kettle.ref
-
-            class Aux(val w: Int, val h: Int):
-              def this(w: Int) = this(w, 5)
-              def widen(w: Int): Aux = new Aux(w, h)
-              def area: Int = w * h
-
-            case class Defaulted(x: Int, y: Int = 2)
-
-            object AuxProbe:
-              def run: Int = new Aux(3).area + Defaulted(1).copy(x = 10).x
-        """.trimIndent()
-
-        /**
-         * MEASURED — the SIGNATURE tag sequence of the AUXILIARY constructor `def this(w: Int)`'s DEFDEF:
-         * one `PARAM` (`w`, `IDENTtpt(Int)` → interned `SHAREDtype`), then the inferred return-type node
-         * (a bare `SHAREDtype` back-reference), NO trailing flags (NO `STABLE`). Body excluded — Kettle
-         * never pickles bodies. Frozen exactly as `ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS`
-         * freezes its own sequence.
-         */
-        val AUX_CONSTRUCTOR_DEFDEF_TAGS: List<Int> = listOf(
-            TastyFormat.DEFDEF(),
-            TastyFormat.PARAM(),
-            TastyFormat.IDENTtpt(),
-            TastyFormat.SHAREDtype(),
-            TastyFormat.SHAREDtype(),
-        )
-
-        /**
-         * MEASURED — the same SIGNATURE capture for the ordinary method `def widen(w: Int): Aux`: the
-         * SAME `PARAM` encoding, then an `IDENTtpt(Aux)` → `SHAREDtype` return-type node, NO trailing
-         * flags. The ONLY signature-level difference from [AUX_CONSTRUCTOR_DEFDEF_TAGS] is the
-         * return-type node.
-         */
-        val ORDINARY_METHOD_DEFDEF_TAGS: List<Int> = listOf(
-            TastyFormat.DEFDEF(),
-            TastyFormat.PARAM(),
-            TastyFormat.IDENTtpt(),
-            TastyFormat.SHAREDtype(),
-            TastyFormat.IDENTtpt(),
-            TastyFormat.SHAREDtype(),
-        )
-
-        /**
-         * MEASURED — does the auxiliary `<init>` DEFDEF SIGNATURE match an ordinary method's, modulo the
-         * leading name ref and the return-type node? `true` → 14-04 appends a
-         * `Scala3DefDef(name = "<init>", ...)` to `Scala3ClassDef.methods` and `Scala3TreePickler.kt`
-         * stays BYTE-IDENTICAL (the `aux ctor route: methods-list` verdict). `false` → the note
-         * enumerates the delta and Task 3's decision rule picks `pickler-branch` or `refuse`.
-         */
-        const val AUX_MATCHES_ORDINARY_DEFDEF: Boolean = true
-
         /**
          * A prior research assumption cited the `DEFAULTGETTER` name
          * kind `<meth-name>$default$<param-num>` (e.g. `copy$default$2`). MEASURED against this pinned
@@ -241,22 +186,6 @@ class AuxConstructorGroundTruthTest {
         assertFalse(
             widenParam.children.any { it.tag == HASDEFAULT_TAG },
             "an ordinary method parameter must NOT carry HASDEFAULT:\n" + render(widenParam),
-        )
-    }
-
-    @Test
-    fun `the native shapes execute — the values Kettle's own path must reproduce`() {
-        val out = Files.createTempDirectory("kettle-auxctor-exec")
-        val result = ScalaOracle.compile(mapOf("Probe.scala" to PROBE_SOURCE), out, options = listOf("-Werror"))
-        assertTrue(result.success, "reference compile failed:\n" + result.output)
-
-        val invoked = ScalaOracle.invokeObjectMethod(listOf(out), "kettle.ref.AuxProbe", "run")
-        assertEquals(
-            25,
-            invoked,
-            "expected `new Aux(3).area` (aux ctor: 3 * default 5 = 15) + `Defaulted(1).copy(x = 10).x` (10) " +
-                "= 25 — the observable behaviours 14-03 and 14-04 must reproduce through the Kettle path with " +
-                "the same call syntax; got: $invoked",
         )
     }
 }

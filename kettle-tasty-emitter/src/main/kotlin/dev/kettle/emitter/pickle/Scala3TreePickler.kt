@@ -408,9 +408,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // The leading `using` clause. Declared BEFORE receiverClause on purpose -- these vals
         // are evaluated top to bottom and that order fixes name-table intern order, which must match real
         // scalac's own clause order (context names, then the receiver name, then own parameter names).
-        // Measured shape: ContextParameterGroundTruthTest -- one ordinary PARAM per context
-        // parameter, each carrying a single trailing GIVEN flag byte, exactly like the receiver PARAM plus
-        // one byte.
+        // Measured shape (real scalac): one ordinary PARAM per context parameter, each carrying a single
+        // trailing GIVEN flag byte, exactly like the receiver PARAM plus one byte.
         val contextClause = concatPicked(
             def.contextParams.map { cp ->
                 val inner = concatPicked(
