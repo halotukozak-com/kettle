@@ -115,6 +115,14 @@ private fun classBytesFromJar(jar: Path, entry: String): ByteArray = ZipFile(jar
  * and execute, that would be a finding to surface honestly, not something to relax `-Werror` or weaken
  * assertions to paper over. It clears the bar: every test below is a positive, executing assertion, run
  * strictly sequentially on the single Scala matrix leg this project builds against.
+ *
+ * The four round-trip proofs whose only assertion is the executed value (Either `parsePositive`, Option
+ * `lookupGreeting`, the three-way Ior match, and `-Ycheck:all`) live as `consumerFixtures/arrow-*` folders,
+ * using `ConsumerFixture`'s `secondaryLibrary` two-stage derive (the real `arrowCore` jar derived first,
+ * then `arrowGlueFixture` derived against it) -- see `ConsumerFixtureFactoryTest`. Every other round-trip
+ * test below additionally asserts on [ClassFileFacts] (which facade/overload a compiled reference resolves
+ * to, or a derived class's own patched descriptor), a genuine invariant the executed value alone does not
+ * prove and the folder format's exact-match contract cannot express, so those stay here.
  */
 class ArrowConsumerProofTest {
     /**
@@ -660,187 +668,6 @@ class ArrowConsumerProofTest {
             "expected every result reference to resolve to Kettle's derived package-facade (an owner " +
                 "ending in \$package\$), never the bare RaiseKt/RaiseContextualKt host class, found: " +
                 "$resultRefs",
-        )
-    }
-
-    /**
-     * `Either<String, Int>` via the derived glue's `parsePositive` -- both branches, exhaustive match, no
-     * catch-all. The consumer program calls NO `EitherKt.flatMap`/`getOrElse`/`recover`-family member.
-     */
-    @Test
-    fun `Either parsePositive exhaustively matches Left and Right`(
-        @TempDir tmp: Path,
-    ) {
-        val derived = derived(tmp)
-        val src = """
-            package kettle.consumer.arrow
-            import com.example.arrowglue.parsePositive
-            import arrow.core.Either
-
-            object ParsePositiveConsumer {
-              def describe(e: Either[String, Int]): String = e match {
-                case Either.Left(reason) => "Left(" + reason + ")"
-                case Either.Right(value) => "Right(" + value + ")"
-              }
-              def run(): String = describe(parsePositive("42")) + "|" + describe(parsePositive("-7"))
-            }
-        """.trimIndent()
-        val value = try {
-            ConsumerJarOracle.assertRoundTripsAgainst(
-                mapOf("ParsePositiveConsumer.scala" to src),
-                tmp.resolve("out-parse-positive"),
-                derived,
-                "kettle.consumer.arrow.ParsePositiveConsumer",
-                "run",
-                "Right(42)|Left(negative: -7)",
-            )
-        } catch (e: IllegalStateException) {
-            throw AssertionError(
-                "ArrowConsumerProofTest parsePositive Either FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                e,
-            )
-        }
-        assertEquals(
-            "Right(42)|Left(negative: -7)",
-            value,
-            "expected parsePositive(\"42\")=Right(42), parsePositive(\"-7\")=Left(negative: -7) on Scala ${ScalaOracle.scalaVersion}",
-        )
-    }
-
-    /**
-     * `Option<String>` via the derived glue's `lookupGreeting` -- `Some`/real Arrow `object None`, both
-     * matched.
-     */
-    @Test
-    fun `Option lookupGreeting matches Some and the real Arrow None`(
-        @TempDir tmp: Path,
-    ) {
-        val derived = derived(tmp)
-        val src = """
-            package kettle.consumer.arrow
-            import com.example.arrowglue.lookupGreeting
-            import arrow.core.{Option, Some, None}
-
-            object LookupGreetingConsumer {
-              def describe(o: Option[String]): String = o match {
-                case Some(v) => "Some(" + v + ")"
-                case None => "None"
-              }
-              def run(): String = describe(lookupGreeting("kettle")) + "|" + describe(lookupGreeting("nope"))
-            }
-        """.trimIndent()
-        val value = try {
-            ConsumerJarOracle.assertRoundTripsAgainst(
-                mapOf("LookupGreetingConsumer.scala" to src),
-                tmp.resolve("out-lookup-greeting"),
-                derived,
-                "kettle.consumer.arrow.LookupGreetingConsumer",
-                "run",
-                "Some(Hello from Kettle!)|None",
-            )
-        } catch (e: IllegalStateException) {
-            throw AssertionError(
-                "ArrowConsumerProofTest lookupGreeting Option FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                e,
-            )
-        }
-        assertEquals(
-            "Some(Hello from Kettle!)|None",
-            value,
-            "expected lookupGreeting(\"kettle\")=Some(...), lookupGreeting(\"nope\")=None on Scala ${ScalaOracle.scalaVersion}",
-        )
-    }
-
-    /** `Ior<String, Int>` via the derived glue's `noScores`/`oneScore`/`bothScores` -- all three branches. */
-    @Test
-    fun `Ior noScores oneScore bothScores exhaustively match all three branches`(
-        @TempDir tmp: Path,
-    ) {
-        val derived = derived(tmp)
-        val src = """
-            package kettle.consumer.arrow
-            import com.example.arrowglue.{noScores, oneScore, bothScores}
-            import arrow.core.Ior
-
-            object IorConsumer {
-              def describe(i: Ior[String, Int]): String = i match {
-                case Ior.Left(note) => "Left(" + note + ")"
-                case Ior.Right(total) => "Right(" + total + ")"
-                case Ior.Both(note, total) => "Both(" + note + "," + total + ")"
-              }
-              def run(): String = describe(noScores()) + "|" + describe(oneScore(5)) + "|" + describe(bothScores(3, 4))
-            }
-        """.trimIndent()
-        val expected = "Left(no scores provided)|Right(5)|Both(both scores provided, summing,7)"
-        val value = try {
-            ConsumerJarOracle.assertRoundTripsAgainst(
-                mapOf("IorConsumer.scala" to src),
-                tmp.resolve("out-ior"),
-                derived,
-                "kettle.consumer.arrow.IorConsumer",
-                "run",
-                expected,
-            )
-        } catch (e: IllegalStateException) {
-            throw AssertionError(
-                "ArrowConsumerProofTest Ior three-way match FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                e,
-            )
-        }
-        assertEquals(
-            expected,
-            value,
-            "expected all three Ior branches to dispatch correctly on Scala ${ScalaOracle.scalaVersion}",
-        )
-    }
-
-    /**
-     * `-Ycheck:all` passes on the single Scala matrix leg this project builds against. Reuses the `Either`
-     * parsePositive scenario, with `-Ycheck:all` added to `-Werror` -- exercises dotty's full tree-consistency checker after every
-     * phase of the consumer compile, against the Arrow-derived TASTY (Either's own sealed hierarchy and
-     * the glue's module-forwarder facade at once).
-     */
-    @Test
-    fun `-Ycheck-all passes on the Arrow-derived TASTY`(
-        @TempDir tmp: Path,
-    ) {
-        val derived = derived(tmp)
-        val src = """
-            package kettle.consumer.arrow
-            import com.example.arrowglue.parsePositive
-            import arrow.core.Either
-
-            object YcheckParsePositiveConsumer {
-              def describe(e: Either[String, Int]): String = e match {
-                case Either.Left(reason) => "Left(" + reason + ")"
-                case Either.Right(value) => "Right(" + value + ")"
-              }
-              def run(): String = describe(parsePositive("42")) + "|" + describe(parsePositive("-7"))
-            }
-        """.trimIndent()
-        val value = try {
-            ConsumerJarOracle.assertRoundTripsAgainst(
-                mapOf("YcheckParsePositiveConsumer.scala" to src),
-                tmp.resolve("out-ycheck"),
-                derived,
-                "kettle.consumer.arrow.YcheckParsePositiveConsumer",
-                "run",
-                "Right(42)|Left(negative: -7)",
-                options = listOf("-Werror", "-Ycheck:all"),
-            )
-        } catch (e: IllegalStateException) {
-            throw AssertionError(
-                "ArrowConsumerProofTest -Ycheck:all FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                e,
-            )
-        }
-        assertEquals(
-            "Right(42)|Left(negative: -7)",
-            value,
-            "expected -Ycheck:all to pass AND execute correctly on Scala ${ScalaOracle.scalaVersion}",
-        )
-        println(
-            "[ArrowConsumerProofTest] -Ycheck:all PASSED on Scala ${ScalaOracle.scalaVersion} for the Arrow-derived TASTY",
         )
     }
 
