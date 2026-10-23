@@ -804,7 +804,13 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val varargTargetNames = VarargOverloadDisambiguation.targetNames(obj.methods)
         val members = obj.enumCases.map { plain(enumCaseValDef(it)) } +
             obj.methods.map { defDef(it, owner = null, targetName = varargTargetNames[VarargOverloadDisambiguation.keyOf(it)]) } +
-            obj.values.map { plain(valDef(it, owner = null)) } +
+            obj.values.flatMap { value ->
+                // A MUTABLE value gets its own setter DEFDEF as an immediately-following sibling, mirroring
+                // pickleClass's own identical placement for a class-body var and real scalac's own measured
+                // object-body shape (MutablePropertyGroundTruthTest).
+                listOf(plain(valDef(value, owner = null))) +
+                    if (value.isMutable) listOf(plain(mutableSetterDefDef(value, owner = null))) else emptyList()
+            } +
             obj.typeAliases.map { typeAlias(it) } +
             nested +
             standaloneNested
