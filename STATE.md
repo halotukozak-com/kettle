@@ -2446,7 +2446,37 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.7 Community Gap Closure: Phase 97 (exposed-core — Dangling Nested-Type Reference Fixes) COMPLETE
+**v2.7 Community Gap Closure: Phase 102 (kotlinx-html — Package-Facade Merge Collision & Hyphen
+Sanitization), plan 102-01 of 4 COMPLETE 2026-10-24, plans 102-02 (parallel, independent files)/102-03/102-04
+remain.** HTMLDSL-02's mechanism is fixed at its single source of truth: `KFileDecl.facadeBaseName`
+(`kettle-model/.../KotlinDecls.kt`) now sanitizes a literal hyphen to `_` beside the existing `.` rule,
+matching kotlinc's own hyphenated-source-file facade-class naming convention exactly. RED-first unit test
+(`KotlinDeclsTest`) confirmed the wrong pre-fix value (`Gen-consumer-tags`) before the one-line fix flipped
+it green with zero edits to the assertion. Pre-fix measurement (resolving 102-RESEARCH.md's Open Question 1)
+found the derived jar's `MODULE_FACADE` backing class WAS already being written -- under the literal,
+un-sanitized hyphenated internal name (`Gen-consumer-tags$package$.class` etc.) -- which the TASTY pickler's
+separately `$minus`-mangled reference never matched; post-fix it is written under the sanitized name both
+sides agree on. The renamed `kotlinx-html-hyphenated-facade-string-overload` consumer fixture (formerly
+`kotlinx-html-string-overload-runtime-gap`, a `NoClassDefFoundError` tripwire) flips to `expect=success` with
+the real measured value `<html xmlns="en">wrapper</html>` against the real, unmodified
+`kotlinx-html-jvm:0.12.0` jar -- the "expected outcome" branch (a) from the plan's own decision tree, with no
+second residual gap found. A fresh, cache-cleared run of the whole `ConsumerFixtureFactoryTest` suite is
+89/89 green, including the deliberately untouched, still-out-of-scope `kotlinx-html-block-overload-gap`
+(`FIDELITY-01`) fixture (confirmed byte-for-byte unchanged via `git diff --stat`). `REQUIREMENTS.md`
+deliberately NOT touched -- `HTMLDSL-02` stays Pending; the closing plan (102-04) owns the tick.
+`ROADMAP.md` hand-edited (102-01 ticked `[x]` in Phase 102's own Plans list with a one-line measured-outcome
+note, Progress row corrected to "1/4 In Progress"), and this file hand-edited (Current Position, Session
+Continuity) -- no `gsd-tools` state-mutating subcommand invoked, per this project's own standing discipline.
+Full detail in `102-01-SUMMARY.md`. **NEXT STEP:** execute 102-02 (independent, `KotlinToScala3Mapper.kt`-only
+cross-file merge pass for HTMLDSL-01 -- disjoint files from this plan, can run in the same wave).
+
+**Previously — v2.7 Community Gap Closure: Phase 101 (kotlin-logging — scalac Compiler-Crash Research &
+Fix/Disclosure) COMPLETE 2026-10-23.** See this file's own frontmatter `status` field for full detail (Phases
+98-101 were completed in sessions that updated the frontmatter `status` field and `ROADMAP.md` but left this
+`Current Position` section's own prose stale at Phase 97 until this session reconciled it) and each phase's
+own `9N-0M-SUMMARY.md`/`9N-GATE-EVIDENCE.md`.
+
+**Previously — v2.7 Community Gap Closure: Phase 97 (exposed-core — Dangling Nested-Type Reference Fixes) COMPLETE
 2026-10-22, ready to plan Phase 98.** 7/7 plans closed (01/02 RED-first contracts → 03 the fix → 04 flip the
 real-library proof to value assertions → 05 a first closing attempt that found `PHASE97-GATE: FAIL` with two
 regressions → 06 fixed one regression and reattributed the other to a pre-existing test-oracle defect → 07
@@ -4970,6 +5000,33 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 `toString`, `Sorter` cyclic-reference, `AppliedIntRepo` `NoSuchMethodError`) explicitly deferred past v1.5.
 
 ## Session Continuity
+
+Last session: 2026-10-24T00:17:17+02:00
+  Executed plan 102-01 (Phase 102, kotlinx-html -- Package-Facade Merge Collision & Hyphen Sanitization,
+  plan 1 of 4, Wave 1) top to bottom, 2 tasks. Task 1 (`b648aca7` RED, `a4101314` GREEN) added a RED-first
+  unit test pinning kotlinc's own hyphen-to-underscore facade-naming rule, confirmed it failed with the wrong
+  pre-fix value (`Gen-consumer-tags`), then added `.replace('-', '_')` beside the existing `.replace('.', '_')`
+  in `KFileDecl.facadeBaseName` (`kettle-model/.../KotlinDecls.kt`) -- the single getter every facade-name
+  consumer reads from. A pre-fix measurement (resolving 102-RESEARCH.md's own Open Question 1) found the
+  derived jar's `MODULE_FACADE` backing class was already being written, just under the literal un-sanitized
+  hyphenated name (`Gen-consumer-tags$package$.class` etc.), which the TASTY pickler's separately
+  `$minus`-mangled reference never matched. `kettle-model`/`kettle-metadata-frontend` suites green throughout.
+  Task 2 (`76ca5e32`) renamed the `kotlinx-html-string-overload-runtime-gap` consumer fixture (a
+  `NoClassDefFoundError` tripwire with no `description=` line) to `kotlinx-html-hyphenated-facade-string-overload`,
+  flipped it to `expect=success`, and pasted the real measured value
+  (`<html xmlns="en">wrapper</html>`) from a placeholder-run's own diagnostics -- the plan's own "expected
+  outcome" branch (a), no second residual gap. A fresh, cache-cleared run of the whole
+  `ConsumerFixtureFactoryTest` suite is 89/89 green, with the explicitly out-of-scope
+  `kotlinx-html-block-overload-gap` (`FIDELITY-01`) fixture confirmed byte-for-byte unchanged. `REQUIREMENTS.md`
+  deliberately NOT touched -- `HTMLDSL-02` stays Pending, owned by the closing plan 102-04. `ROADMAP.md`
+  hand-edited (102-01 ticked `[x]`, Progress row corrected to "1/4 In Progress") and this file (`Current
+  Position` prose, which this session also found stale at Phase 97 since Phases 98-101 only updated the
+  frontmatter `status` field and `ROADMAP.md` -- bridged with a short "Previously" note rather than
+  backfilling all four) -- no `gsd-tools` state-mutating subcommand invoked, per this project's own standing
+  tooling-hazard discipline. See `.planning/phases/102-kotlinx-html-package-facade-merge-collision-hyphen-sanitization/102-01-SUMMARY.md`.
+Stopped at: Plan 102-01 complete; plan 102-02 (independent `KotlinToScala3Mapper.kt`-only cross-file merge
+  pass for HTMLDSL-01, disjoint files, same wave) is next, then 102-03, then 102-04 (CLOSING).
+Resume file: none -- run /gsd:execute-phase 102 to continue with plan 102-02.
 
 Last session: 2026-10-18T18:45:13+02:00
   Executed plan 89-01 (Phase 89, Foundation, Candidate Lock & Harness, plan 1 of 2) top to bottom, 2 tasks.
