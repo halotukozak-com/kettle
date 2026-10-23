@@ -40,6 +40,10 @@ dependencies {
     // mapper/front-end (it is downstream of them in the real pipeline, never upstream).
     testImplementation(project(":kettle-mapper"))
     testImplementation(project(":kettle-metadata-frontend"))
+    // DerivedJarAssembler.assemble -- the REAL production derivation entry point, test scope only (mirrors
+    // the kettle-mapper/kettle-metadata-frontend test-only dependencies immediately above: this module's own
+    // MAIN source set stays decoupled from everything downstream of it in the real pipeline).
+    testImplementation(project(":kettle-consumer"))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.asm.util) // CheckClassAdapter -- verifies a vararg forwarder's Seq->Array adapter
     testRuntimeOnly(libs.junit.platform.launcher)
@@ -86,4 +90,36 @@ tasks.test {
         events("passed", "failed", "skipped")
         exceptionFormat = TestExceptionFormat.FULL
     }
+}
+
+// A plain-kotlinc fixture compiled by this module itself (kettle.mutableobj.*): objects whose own mutable
+// `var` member(s) must pickle a sibling setter DEFDEF the same way a class-body `var` already does -- a
+// regression fixture generalizing the scalac compiler-crash fix beyond kotlin-logging's own exercised
+// KotlinLoggingConfiguration shape. Its classpath is not among any checkFrontendPurity scan, and the jar is
+// read as a FILE in tests.
+val mutableObjectFixture: SourceSet = sourceSets.create("mutableObjectFixture")
+
+dependencies {
+    "mutableObjectFixtureImplementation"(kotlin("stdlib"))
+}
+
+val mutableObjectFixtureJar =
+    tasks.register<Jar>("mutableObjectFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc mutable-object fixture (kettle.mutableobj.*)."
+        archiveClassifier.set("mutable-object-fixture")
+        from(mutableObjectFixture.output)
+    }
+
+tasks.test {
+    inputs.files(mutableObjectFixtureJar).withPropertyName("mutableObjectFixtureJar")
+    val mutableObjectFixtureJarFile = mutableObjectFixtureJar.flatMap { it.archiveFile }
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf(
+                "-Dkettle.mutableObjectFixture.jar=" +
+                    "${mutableObjectFixtureJarFile.get().asFile.absolutePath}",
+            )
+        },
+    )
 }
