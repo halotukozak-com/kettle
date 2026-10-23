@@ -9,13 +9,10 @@ import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
-import dev.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
 
 /**
  * **MEASUREMENT ONLY — this file carries NO requirement ID.**
@@ -36,33 +33,13 @@ import java.nio.file.Files
  * The native-opaque-type TASTY-shape measurements (the `Meters` TYPEDEF's OPAQUE flag byte and its
  * underlying `scala.Double`) are migrated to the folder-per-test TASTY-dump fixture
  * `scala-native-opaque-type-opaque-flag` (`kettle-tasty-emitter/src/test/resources/tastyDumpFixtures/`).
+ * The native-opaque-type real-JVM-execution measurement is migrated to the folder-per-test pure-Scala
+ * execution fixture `opaque-type-exec` (`kettle-tasty-emitter/src/test/resources/scalaExecFixtures/`).
  */
 class ValueClassGroundTruthTest {
     companion object {
-        //language=Scala
-        val METERS_PROBE_SOURCE = """
-            package kettle.ref
-
-            object meters:
-              opaque type Meters = Double
-              def apply(v: Double): Meters = v
-              def raw(m: Meters): Double = m
-              def stretch(m: Meters): Meters = m * 2.0
-
-            object MetersProbe:
-              def run: Double = meters.raw(meters.stretch(meters.apply(3.0)))
-        """.trimIndent()
-
         /** The flag byte (`TastyFormat.OPAQUE`) real scalac writes to mark the alias opaque. Kettle emits it nowhere. */
         val OPAQUE_FLAG_TAG: Int = TastyFormat.OPAQUE()
-
-        /**
-         * MEASURED: `kettle.ref.MetersProbe.run` — `meters.raw(meters.stretch(meters.apply(3.0)))` —
-         * executes on a real JVM to exactly `6.0`. This is the SAME round-trip value 17-02's
-         * `ValueClassAcceptanceTest` must reproduce through the ERASE path, where the Scala consumer writes
-         * `Double`, never `Meters` (the opaque name is not surfaced).
-         */
-        const val NATIVE_OPAQUE_PROBE_VALUE: Double = 6.0
 
         /**
          * `Scala3TreePickler` emits no `OPAQUE` node today. Recorded as a baseline for 17-04's
@@ -80,22 +57,6 @@ class ValueClassGroundTruthTest {
          * companion `apply`; this constant is the pinned record any future re-measurement must match.
          */
         const val MEASURED_BOX_IMPL_DESCRIPTOR: String = "(D)Lvc/Meters;"
-    }
-
-    @Test
-    fun `a native opaque type executes to the pinned value on both legs`() {
-        val out = Files.createTempDirectory("kettle-valueclass-exec")
-        val result = ScalaOracle.compile(mapOf("Meters.scala" to METERS_PROBE_SOURCE), out, options = listOf("-Werror"))
-        assertTrue(result.success, "reference compile failed:\n" + result.output)
-
-        val invoked = ScalaOracle.invokeObjectMethod(listOf(out), "kettle.ref.MetersProbe", "run")
-        assertEquals(
-            NATIVE_OPAQUE_PROBE_VALUE,
-            invoked,
-            "expected `meters.raw(meters.stretch(meters.apply(3.0)))` to execute to $NATIVE_OPAQUE_PROBE_VALUE; " +
-                "got: $invoked — this is the SAME value 17-02's erase path must reproduce with the consumer " +
-                "writing Double, not Meters",
-        )
     }
 
     @Test
