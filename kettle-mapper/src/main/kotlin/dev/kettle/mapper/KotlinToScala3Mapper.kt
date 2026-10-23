@@ -152,8 +152,149 @@ class KotlinToScala3Mapper {
         unsupported.clear()
         topLevelDeclsByFullName = files.flatMap { it.classes }.associateBy { it.fullName }
         val perFile = files.map { file -> file to file.map() }
-        val units = relocateCompanionNamedFactories(perFile)
+        val units = relocateCompanionNamedFactories(mergeCrossFileToplevelCollisions(perFile))
         return MappedModule(units, unsupported.toList())
+    }
+
+    /**
+     * Scala 3 keeps only one of two same-named toplevel definitions that come from separately pickled
+     * `$package` units and silently drops the other, so a call needing the dropped overload's receiver
+     * fails; overloads of one name must share one toplevel unit. Every overload of a name declared by
+     * several files of one package is therefore moved into the contributing facade whose name sorts first,
+     * keeping the real JVM owner of the file it came from, which the runtime-backing forwarder targets.
+     * Names that do not collide stay in their own facade.
+     */
+    private fun mergeCrossFileToplevelCollisions(
+        perFile: List<Pair<KFileDecl, List<MappedUnit>>>,
+    ): List<Pair<KFileDecl, List<MappedUnit>>> {
+        data class FacadeRef(val fileIndex: Int, val unitIndex: Int, val file: KFileDecl)
+
+        fun isFacadeUnit(unit: Scala3SourceUnit): Boolean {
+            val facade = unit.objectDef
+            return unit.classDef == null && facade != null && facade.isSynthetic &&
+                facade.simpleName.endsWith($$"$package")
+        }
+
+        val facadeRefs = mutableListOf<FacadeRef>()
+        perFile.forEachIndexed { fileIndex, (file, units) ->
+            units.forEachIndexed { unitIndex, mappedUnit ->
+                if (isFacadeUnit(mappedUnit.unit)) {
+                    facadeRefs += FacadeRef(fileIndex, unitIndex, file)
+                }
+            }
+        }
+
+        val byPackage = facadeRefs.groupBy { perFile[it.fileIndex].second[it.unitIndex].unit.objectDef!!.packageName }
+        if (byPackage.values.none { it.size > 1 }) return perFile
+
+        val working = perFile.map { (_, units) -> units.toMutableList() }
+
+        fun objectDefAt(ref: FacadeRef): Scala3ObjectDef = working[ref.fileIndex][ref.unitIndex].unit.objectDef!!
+
+        fun updateFacade(ref: FacadeRef, newObjectDef: Scala3ObjectDef) {
+            val unit = working[ref.fileIndex][ref.unitIndex].unit
+            working[ref.fileIndex][ref.unitIndex] =
+                working[ref.fileIndex][ref.unitIndex].copy(unit = unit.copy(objectDef = newObjectDef))
+        }
+
+        for ((pkg, refs) in byPackage) {
+            if (refs.size < 2) continue
+
+            val initialByRef = refs.associateWith { objectDefAt(it) }
+            val methodNamesByRef = refs.associateWith { ref -> initialByRef.getValue(ref).methods.map { it.name }.distinct() }
+            val valueNamesByRef = refs.associateWith { ref -> initialByRef.getValue(ref).values.map { it.name }.toSet() }
+            val allNames = (methodNamesByRef.values.flatten() + valueNamesByRef.values.flatten()).distinct()
+
+            for (name in allNames) {
+                val methodContributors = refs.filter { name in methodNamesByRef.getValue(it) }
+                val valueContributors = refs.filter { name in valueNamesByRef.getValue(it) }
+                val contributors = (methodContributors + valueContributors).distinct()
+                if (contributors.size < 2) continue
+
+                val ordered = contributors.sortedBy { initialByRef.getValue(it).simpleName }
+
+                if (valueContributors.isNotEmpty()) {
+                    // A top-level property and a top-level function sharing one name across files: Scala
+                    // cannot hold both a val and a def of one name in one object, so neither moves -- each
+                    // non-first contributor is reported instead.
+                    for (ref in ordered.drop(1)) {
+                        val facade = objectDefAt(ref)
+                        context(KSourceLocation(ref.file.fileName, 0)) {
+                            refuse(
+                                UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                                "function",
+                                "$pkg.${facade.simpleName}.$name",
+                                "a top-level property and a function named $name are declared in " +
+                                    "different files of package $pkg; Scala 3 keeps only one of two " +
+                                    "same-named toplevel definitions from separate files and one object " +
+                                    "cannot hold both a val and a def of one name, so $name stays split " +
+                                    "and selections may not resolve from Scala",
+                            )
+                        }
+                    }
+                    continue
+                }
+
+                val hostRef = ordered.first()
+                val nonHostRefs = ordered.drop(1)
+
+                // Fill in every contributing def's real JVM owner from its own origin facade BEFORE any
+                // move -- RuntimeBackingSpec falls back to the OWNING object's own jvmFacadeInternalName
+                // when a def's owner is empty, which after a move would resolve to the wrong class.
+                for (ref in ordered) {
+                    val facade = objectDefAt(ref)
+                    val updatedMethods = facade.methods.map { m ->
+                        if (m.name == name) {
+                            m.copy(jvmOwnerInternalName = m.jvmOwnerInternalName.ifEmpty { facade.jvmFacadeInternalName })
+                        } else {
+                            m
+                        }
+                    }
+                    updateFacade(ref, facade.copy(methods = updatedMethods))
+                }
+
+                var hostFacade = objectDefAt(hostRef)
+                val seen = hostFacade.methods.filter { it.name == name }.mapTo(mutableSetOf()) { JvmErasure.overloadKey(it) }
+
+                for (ref in nonHostRefs) {
+                    val originFacade = objectDefAt(ref)
+                    val moving = originFacade.methods.filter { it.name == name }
+                    if (moving.isEmpty()) continue
+
+                    updateFacade(ref, originFacade.copy(methods = originFacade.methods.filterNot { it.name == name }))
+
+                    val keptMoving = mutableListOf<Scala3DefDef>()
+                    for (def in moving) {
+                        val key = JvmErasure.overloadKey(def)
+                        if (key in seen) {
+                            context(KSourceLocation(ref.file.fileName, 0)) {
+                                refuse(
+                                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                                    "function",
+                                    "$pkg.${originFacade.simpleName}.${def.name}",
+                                    "is declared in another file of package $pkg with the same erased " +
+                                        "JVM signature $key; Scala 3 cannot hold both in one package, so " +
+                                        "this copy is skipped",
+                                )
+                            }
+                        } else {
+                            seen += key
+                            keptMoving += def
+                        }
+                    }
+                    hostFacade = hostFacade.copy(methods = hostFacade.methods + keptMoving)
+                }
+                updateFacade(hostRef, hostFacade)
+            }
+        }
+
+        return perFile.mapIndexed { fileIndex, (file, _) ->
+            file to working[fileIndex].filter { mappedUnit ->
+                val objectDef = mappedUnit.unit.objectDef
+                !isFacadeUnit(mappedUnit.unit) ||
+                    objectDef!!.methods.isNotEmpty() || objectDef.values.isNotEmpty() || objectDef.typeAliases.isNotEmpty()
+            }
+        }
     }
 
     /**
