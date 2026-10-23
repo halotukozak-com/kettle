@@ -720,7 +720,13 @@ is an acceptable close for this phase if real measurement confirms it.
      text, the located root-cause file/phase, and — if one exists — a real upstream issue-tracker reference;
      `LOGCRASH-01` is left honestly Pending rather than forced
      (`kettle-testkit/.../KotlinLoggingRealLibraryConsumerProofTest.kt`).
-**Plans**: TBD
+**Plans**: 4 plans (sequential: 01 -> 02 -> 03 -> 04)
+
+Plans:
+- [ ] 101-01-PLAN.md -- LOGCRASH-01 (SC1): RED-first regression fixture (`MutableObjectFixture`/`MixedMutableAndImmutableObjectFixture` in a new local `mutableObjectFixture` Gradle source set in kettle-tasty-emitter), a read-path baseline, 2 measured RED write-path crash tests, plus a permanent real-scalac object-body ground-truth assertion
+- [ ] 101-02-PLAN.md -- LOGCRASH-01 (SC2/SC3): the fix -- both locations together (`Scala3TreePickler.kt`'s `moduleClass` widened to pair a mutable value with a setter DEFDEF; `RuntimeBackingSpec.kt`'s `facadeForwarders` gains a matching setter forwarder), flipping 101-01's 2 RED tests to real value-asserted round trips
+- [ ] 101-03-PLAN.md -- LOGCRASH-01 (SC3): flips `KotlinLoggingRealLibraryConsumerProofTest.kt`'s `SetterGapProbe` from a compiler-crash tripwire to a real value assertion against the real, unmodified `kotlin-logging-jvm:8.0.4` jar
+- [ ] 101-04-PLAN.md -- Closing: fresh cache-cleared full-suite gate with cross-library behavior-change check and both Open-Question Scope Decisions, `docs/FEATURE_PARITY.md` disclosure, VALIDATION finalize, hand-ticked bookkeeping
 
 ### Phase 102: kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization
 
