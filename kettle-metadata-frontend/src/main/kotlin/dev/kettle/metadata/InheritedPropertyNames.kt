@@ -79,8 +79,8 @@ internal class InheritedPropertyNames private constructor(
                 put("kotlin/collections/$simple", jvm)
                 put("kotlin/$simple", jvm)
             }
-            put("kotlin/collections/Map.Entry", "java/util/Map\$Entry")
-            put("kotlin/collections/MutableMap.MutableEntry", "java/util/Map\$Entry")
+            put("kotlin/collections/Map.Entry", $$"java/util/Map$Entry")
+            put("kotlin/collections/MutableMap.MutableEntry", $$"java/util/Map$Entry")
         }
 
         private val INVISIBLE: Set<Visibility> = setOf(Visibility.PRIVATE, Visibility.PRIVATE_TO_THIS, Visibility.LOCAL)
@@ -126,7 +126,8 @@ internal class InheritedPropertyNames private constructor(
 
                     is ResolvedClassifier.JavaOrMetadataless -> {
                         val node = resolved.classFile.node
-                        node.methods.orEmpty()
+                        node.methods
+                            .orEmpty()
                             .filter {
                                 it.desc.startsWith("()") &&
                                     it.access and (Opcodes.ACC_STATIC or Opcodes.ACC_PRIVATE) == 0
