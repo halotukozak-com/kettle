@@ -314,9 +314,16 @@ class MetadataClassExtractor(
                             decl
                         }
                     }.map { decl ->
-                        // Only a value class's own member can compile static-only -- every other function
-                        // keeps the default `true` unconditionally, matching IrModuleExtractor.
-                        if (kmClass.isValue) {
+                        // A value class's own member, or a plain/companion object's own member, can compile
+                        // static-only -- every other function (a top-level/extension function, an ordinary
+                        // class member) keeps the default `true` unconditionally, matching IrModuleExtractor.
+                        // A companion's own @JvmStatic member always keeps a real instance twin on the
+                        // companion's own class file (measured: an @JvmStatic override is rejected by
+                        // kotlinc entirely, and an ordinary @JvmStatic companion member still compiles a
+                        // real, non-static instance method on Companion's own class) -- hasRealDispatchableTwin
+                        // returns true for it by construction, mirroring hasStaticOnlyGetter's identical
+                        // reasoning for the sibling property case below.
+                        if (kmClass.isValue || kind == KDeclKind.OBJECT) {
                             decl.copy(hasDispatchableTwin = classFile.hasRealDispatchableTwin(decl.name))
                         } else {
                             decl

@@ -1324,15 +1324,16 @@ class KotlinToScala3Mapper {
                 superRef.toScala3()
             }
 
-            // A plain Kotlin object's own methods are JVM INSTANCE methods on the object's own class, reached
-            // through its INSTANCE field (measured fact) -- ModuleFacadeRuntimeBacking's forwarder must
-            // therefore GETSTATIC INSTANCE; INVOKEVIRTUAL, never INVOKESTATIC. A `@JvmStatic val` property
-            // getter is the one exception (bare static getter, no instance twin), so its value threads
-            // through the real `jvmGetterIsStatic` fact instead of the unconditional `false` below.
+            // A plain Kotlin object's own methods are usually JVM INSTANCE methods on the object's own
+            // class, reached through its INSTANCE field -- ModuleFacadeRuntimeBacking's forwarder must then
+            // GETSTATIC INSTANCE; INVOKEVIRTUAL, never INVOKESTATIC. A `@JvmStatic` member (function or
+            // property getter) is the real exception: it compiles with zero instance-dispatchable twin, so
+            // its forwarder must INVOKESTATIC with no receiver at all. Both cases thread through the real,
+            // per-declaration fact (`hasDispatchableTwin`/`jvmGetterIsStatic`) instead of a hardcoded value.
             val methods = decl.functions
                 .asSequence()
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .flatMap { it.map(decl.fullName, jvmOwnerIsStatic = false) }
+                .flatMap { it.map(decl.fullName, jvmOwnerIsStatic = !it.hasDispatchableTwin) }
                 .toList()
                 .let { resolveOperatorAliasCollisions(it, decl.fullName) }
                 .let { resolveDefaultOverloadCollisions(it, decl.fullName) }
