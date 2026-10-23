@@ -1,3 +1,5 @@
+@file:Suppress("unused")
+
 package kettle.overridefixture
 
 abstract class FreshRoot {
