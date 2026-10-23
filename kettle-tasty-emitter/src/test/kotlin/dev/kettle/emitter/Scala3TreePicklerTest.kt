@@ -439,13 +439,13 @@ class Scala3TreePicklerTest {
         val defDefNode = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "greetUsing" }
 
         assertEquals(
-            ContextParameterGroundTruthTest.USING_PLUS_EMPTY_CLAUSE_TAGS,
+            USING_PLUS_EMPTY_CLAUSE_TAGS,
             defDefNode.clauseTags(),
         ) { AstDecoder.render(asts, names) }
         val param = defDefNode.children.first { it.tag == TastyFormat.PARAM() }
         assertEquals("logger", param.name)
         assertEquals(
-            listOf(ContextParameterGroundTruthTest.GIVEN_FLAG_TAG),
+            listOf(GIVEN_FLAG_TAG),
             param.paramFlagTags(),
         ) { AstDecoder.render(asts, names) }
     }
@@ -463,13 +463,13 @@ class Scala3TreePicklerTest {
         val defDefNode = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "greetMixed" }
 
         assertEquals(
-            ContextParameterGroundTruthTest.USING_PLUS_REGULAR_CLAUSE_TAGS,
+            USING_PLUS_REGULAR_CLAUSE_TAGS,
             defDefNode.clauseTags(),
         ) { AstDecoder.render(asts, names) }
         val params = defDefNode.children.filter { it.tag == TastyFormat.PARAM() }
         assertEquals(listOf("logger", "name"), params.map { it.name }) { AstDecoder.render(asts, names) }
         assertEquals(
-            listOf(ContextParameterGroundTruthTest.GIVEN_FLAG_TAG),
+            listOf(GIVEN_FLAG_TAG),
             params[0].paramFlagTags(),
         ) { AstDecoder.render(asts, names) }
         assertTrue(params[1].paramFlagTags().isEmpty()) { AstDecoder.render(asts, names) }
@@ -494,7 +494,7 @@ class Scala3TreePicklerTest {
         val params = defDefNode.children.filter { it.tag == TastyFormat.PARAM() }
         assertEquals(listOf("logger", "extra"), params.map { it.name }) { AstDecoder.render(asts, names) }
         params.forEach {
-            assertEquals(listOf(ContextParameterGroundTruthTest.GIVEN_FLAG_TAG), it.paramFlagTags()) {
+            assertEquals(listOf(GIVEN_FLAG_TAG), it.paramFlagTags()) {
                 AstDecoder.render(asts, names)
             }
         }
@@ -526,7 +526,7 @@ class Scala3TreePicklerTest {
         ) { AstDecoder.render(asts, names) }
         val params = defDefNode.children.filter { it.tag == TastyFormat.PARAM() }
         assertEquals(listOf("logger", "b", "n"), params.map { it.name }) { AstDecoder.render(asts, names) }
-        assertEquals(listOf(ContextParameterGroundTruthTest.GIVEN_FLAG_TAG), params[0].paramFlagTags()) {
+        assertEquals(listOf(GIVEN_FLAG_TAG), params[0].paramFlagTags()) {
             AstDecoder.render(asts, names)
         }
         assertTrue(params[1].paramFlagTags().isEmpty()) { AstDecoder.render(asts, names) }
@@ -1391,6 +1391,16 @@ class Scala3TreePicklerTest {
 
     companion object {
         private const val PKG = "kettle.emitted"
+
+        /** `TastyFormat.GIVEN()` -- the ONE new flag byte the `using`-clause encoding needs (tag 37). */
+        val GIVEN_FLAG_TAG: Int = TastyFormat.GIVEN()
+
+        /** `def f(using x: T)(y: U): R` -- SPLITCLAUSE separates the using clause from a NON-EMPTY own clause. */
+        val USING_PLUS_REGULAR_CLAUSE_TAGS: List<Int> =
+            listOf(TastyFormat.PARAM(), TastyFormat.SPLITCLAUSE(), TastyFormat.PARAM())
+
+        /** `def f(using x: T)(): R` -- EMPTYCLAUSE is self-delimiting; NO SPLITCLAUSE precedes it. */
+        val USING_PLUS_EMPTY_CLAUSE_TAGS: List<Int> = listOf(TastyFormat.PARAM(), TastyFormat.EMPTYCLAUSE())
 
         private val BOX_UNIT = Scala3SourceUnit(
             PKG,

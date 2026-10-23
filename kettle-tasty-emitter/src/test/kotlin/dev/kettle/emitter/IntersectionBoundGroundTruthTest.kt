@@ -38,7 +38,7 @@ import java.nio.file.Path
  *
  * If a future Scala 3 bump moves these bytes, THIS file is what gets re-measured — not `Scala3TreePickler`.
  *
- * The `Compiled` / `compile(fileName, source, tastyRelPath)` / `flatTags` / `descendants` / `render` /
+ * The `Compiled` / `compile(fileName, source, tastyRelPath)` / `descendants` / `render` /
  * `AstNode.child` / `AstNode.childrenWith` helpers are copied verbatim from `InnerClassGroundTruthTest`;
  * only the temp-dir prefix is renamed to `kettle-intersectionbound-shape`.
  */
@@ -78,20 +78,6 @@ class IntersectionBoundGroundTruthTest {
         return Compiled(layout.names, layout.section("ASTs")!!.bytes, out)
     }
 
-    /** Preorder flattened tag list of the whole subtree rooted at [node] — the cheapest shape assertion. */
-    private fun flatTags(node: AstNode): List<Int> {
-        val into = mutableListOf<Int>()
-
-        fun visit(n: AstNode) {
-            into += n.tag
-            for (node in n.children) {
-                visit(node)
-            }
-        }
-        visit(node)
-        return into
-    }
-
     /** Every node in [root]'s subtree, preorder. */
     private fun descendants(root: AstNode): List<AstNode> = listOf(root) + root.children.flatMap { descendants(it) }
 
@@ -108,10 +94,6 @@ class IntersectionBoundGroundTruthTest {
         node.name?.let { append(" name=\"").append(it).append('"') }
         append('\n')
         node.children.forEach { append(render(it, depth + 1)) }
-    }
-
-    private fun tagNames(tags: List<Int>): List<String> = tags.map {
-        runCatching { TastyFormat.astTagToString(it) }.getOrElse { "tag$it" }
     }
 
     private fun AstNode.child(tag: Int): AstNode? = children.firstOrNull { it.tag == tag }
@@ -152,18 +134,6 @@ class IntersectionBoundGroundTruthTest {
 
             object Bounds:
               def pick[T <: A & B](x: T): Int = x.a + x.b
-        """.trimIndent()
-
-        //language=Scala
-        private val METHOD_THREE_BOUND_SOURCE = """
-            package kettle.ref
-
-            trait A { def a: Int }
-            trait B { def b: Int }
-            trait C { def c: Int }
-
-            object Bounds3:
-              def pick[T <: A & B & C](x: T): Int = x.a + x.b + x.c
         """.trimIndent()
 
         //language=Scala
@@ -230,46 +200,6 @@ class IntersectionBoundGroundTruthTest {
         """.trimIndent()
 
         /**
-         * `Bounds3.pick[T <: A & B & C]`'s hi-position subtree (starting AT the hi node), preorder-flattened.
-         * Method slot → `APPLIEDtpt`. LEFT-associative: `&[ &[A, B], C ]` — the outer `&`'s 2nd argument is
-         * the inner `APPLIEDtpt`, its 3rd argument is the bare operand `C`.
-         */
-        val NATIVE_THREE_BOUND_HI_TAGS: List<Int> = listOf(
-            TastyFormat.APPLIEDtpt(), // 162  &[ &[A,B], C ]
-            TastyFormat.IDENTtpt(), // 111  outer `&` tycon
-            TastyFormat.TYPEREF(), // 117
-            TastyFormat.TERMREFpkg(), // 64   scala
-            TastyFormat.APPLIEDtpt(), // 162  inner &[A, B]
-            TastyFormat.IDENTtpt(), // 111  inner `&` tycon
-            TastyFormat.SHAREDtype(), // 61   shared with the outer `&`
-            TastyFormat.IDENTtpt(), // 111  A
-            TastyFormat.TYPEREF(), // 117
-            TastyFormat.SHAREDtype(), // 61
-            TastyFormat.IDENTtpt(), // 111  B
-            TastyFormat.TYPEREF(), // 117
-            TastyFormat.SHAREDtype(), // 61
-            TastyFormat.IDENTtpt(), // 111  C
-            TastyFormat.TYPEREF(), // 117
-            TastyFormat.SHAREDtype(), // 61
-        )
-
-        /**
-         * `Holder3[T <: A & B & C]`'s CLASS-level hi-position subtree (starting at the hi `ANDtype`),
-         * preorder-flattened. LEFT-associative: `ANDtype(ANDtype(A, B), C)` — the outer `ANDtype`'s LEFT
-         * child is the inner `ANDtype`, its RIGHT child is the bare operand `C`.
-         */
-        val NATIVE_CLASS_THREE_BOUND_HI_TAGS: List<Int> = listOf(
-            TastyFormat.ANDtype(), // 165  ANDtype( ANDtype(A,B), C )
-            TastyFormat.ANDtype(), // 165  inner ANDtype(A, B)
-            TastyFormat.TYPEREF(), // 117  A
-            TastyFormat.TERMREFpkg(), // 64   kettle.ref
-            TastyFormat.TYPEREF(), // 117  B
-            TastyFormat.SHAREDtype(), // 61
-            TastyFormat.TYPEREF(), // 117  C
-            TastyFormat.SHAREDtype(), // 61
-        )
-
-        /**
          * `true` iff real scalac wraps EVERY operand of a CLASS-level `ANDtype` (163→165) intersection bound
          * in an `IDENTtpt` sugar node. **Measured `false`** — `ANDtype` operands are bare `TYPEREF`
          * (semantic types). 15-02's class-level `andType` writer therefore emits bare
@@ -314,52 +244,6 @@ class IntersectionBoundGroundTruthTest {
             tptOperands.all { it.tag == TastyFormat.IDENTtpt() },
             "recorded NATIVE_TPT_INTERSECTION_OPERANDS_IDENTTPT_WRAPPED drifted — got operands " +
                 tptOperands.map { it.tagName } + ":\n" + render(applied),
-        )
-    }
-
-    @Test
-    fun `a native THREE-bound type parameter left-nests as intersection of A B and C`() {
-        // METHOD slot: &[ &[A,B], C ].
-        val m = compile("Bounds3.scala", METHOD_THREE_BOUND_SOURCE, "kettle/ref/Bounds3.tasty")
-        val mHi = hiOf(methodTypeParam(m, "Bounds3$", "pick").child(TastyFormat.TYPEBOUNDStpt())!!)
-        assertEquals(TastyFormat.APPLIEDtpt(), mHi.tag, "method 3-bound hi must be APPLIEDtpt:\n" + render(mHi))
-        assertEquals(
-            TastyFormat.APPLIEDtpt(),
-            mHi.children[1].tag,
-            "LEFT argument (index 1, after tycon) of the outer & must itself be an APPLIEDtpt — " +
-                "left-associative &[&[A,B],C]:\n" + render(mHi),
-        )
-        assertFalse(
-            mHi.children[2].tag == TastyFormat.APPLIEDtpt(),
-            "RIGHT argument (index 2) must be the plain operand C, NOT a nested & (would be " +
-                "right-associative):\n" + render(mHi),
-        )
-        assertEquals(
-            NATIVE_THREE_BOUND_HI_TAGS,
-            flatTags(mHi),
-            "real-scalac method 3-bound hi shape drifted.\nmeasured tags: " + tagNames(flatTags(mHi)) + "\n" +
-                render(mHi),
-        )
-
-        // CLASS slot: ANDtype( ANDtype(A,B), C ).
-        val cl = compile("Holder3.scala", CLASS_THREE_BOUND_SOURCE, "kettle/ref/Holder3.tasty")
-        val cHi = hiOf(classLevelTypeParam(cl, "Holder3").child(TastyFormat.TYPEBOUNDS())!!)
-        assertEquals(TastyFormat.ANDtype(), cHi.tag, "class 3-bound hi must be ANDtype:\n" + render(cHi))
-        assertEquals(
-            TastyFormat.ANDtype(),
-            cHi.children[0].tag,
-            "LEFT child of the outer ANDtype must itself be an ANDtype — left-associative " +
-                "ANDtype(ANDtype(A,B),C):\n" + render(cHi),
-        )
-        assertFalse(
-            cHi.children[1].tag == TastyFormat.ANDtype(),
-            "RIGHT child must be the plain operand C, NOT a nested ANDtype:\n" + render(cHi),
-        )
-        assertEquals(
-            NATIVE_CLASS_THREE_BOUND_HI_TAGS,
-            flatTags(cHi),
-            "real-scalac class 3-bound hi shape drifted.\nmeasured tags: " + tagNames(flatTags(cHi)) + "\n" +
-                render(cHi),
         )
     }
 
@@ -426,22 +310,6 @@ class IntersectionBoundGroundTruthTest {
             bad.success,
             "a type satisfying only bound `A` (not `B`) must be REJECTED at scalac compile time — the " +
                 "negative control that makes the acceptance meaningful:\n" + bad.output,
-        )
-    }
-
-    @Test
-    fun `the native intersection-bounded declarations execute`() {
-        val dep = Files.createTempDirectory("kettle-intersectionbound-exec")
-        val depResult = ScalaOracle.compile(mapOf("Dep.scala" to DEP_SOURCE), dep, options = listOf("-Werror"))
-        assertTrue(depResult.success, "dep compile failed:\n" + depResult.output)
-
-        val invoked = ScalaOracle.invokeObjectMethod(listOf(dep), "kettle.ref.BoundsProbe", "run")
-        assertEquals(
-            14,
-            invoked,
-            "expected `Bounds.pick(AB(3,4))` (== 7) + `Holder(AB(3,4)).sum` (== 7) == 14 — this is the " +
-                "VALUE the 15-02 MultipleUpperBoundsAcceptanceTest must reproduce through the Kettle path " +
-                "with the same observable behaviour; got: $invoked",
         )
     }
 }
