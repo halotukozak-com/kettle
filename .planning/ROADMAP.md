@@ -683,7 +683,13 @@ assuming an instance-dispatchable form always exists.
      remains unaffected — zero regression.
   4. Both Scala 3 matrix legs pass a real, value-asserted JVM execution proof
      (`kettle-testkit/.../KoinCoreRealLibraryConsumerProofTest.kt`).
-**Plans**: TBD
+**Plans**: 4 plans (sequential: 01 -> 02 -> 03 -> 04)
+
+Plans:
+- [ ] 100-01-PLAN.md — RED-first regression fixture (StaticOnlyObject/MixedStaticAndInstanceObject, new local staticOnlyObjectFixture source set) + companion stability control, measured RED/GREEN on current HEAD
+- [ ] 100-02-PLAN.md — The fix: widen MetadataClassExtractor.kt's hasDispatchableTwin gate to kmClass.isValue || kind == KDeclKind.OBJECT; KotlinToScala3Mapper.kt's mapObjectDef reads jvmOwnerIsStatic = !it.hasDispatchableTwin instead of hardcoded false
+- [ ] 100-03-PLAN.md — Flip KoinCoreRealLibraryConsumerProofTest.kt's dedicated gap test (get/getOrNull/inject/injectOrNull/getKoin) and the main smoke test's koinJavaComponentSkips assertion to real value assertions against a fresh real-jar derivation
+- [ ] 100-04-PLAN.md — Closing: fresh cache-cleared full-suite gate across 7 modules with cross-library behavior-change check (100-GATE-EVIDENCE.md), the IrModuleExtractor.kt:429 Scope Decision, FEATURE_PARITY disclosure preserving the seven-reified-refusals bullet, VALIDATION finalize, DI-01 tick
 
 ### Phase 101: kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure
 
@@ -752,6 +758,6 @@ default-argument-overload collision (`FIDELITY-01`).
 | 97. exposed-core — Dangling Nested-Type Reference Fixes | 7/7 | Complete | 2026-10-22 |
 | 98. moshi-kotlin — Whole-Jar Derivation Robustness | 4/4 | Complete | 2026-10-23 |
 | 99. kotlinx-collections-immutable — Supertype-Classifier Member Visibility | 4/4 | Complete | 2026-10-23 |
-| 100. koin-core — Static-Only Object Runtime-Backing Forwarder | 0/TBD | Not started | - |
+| 100. koin-core — Static-Only Object Runtime-Backing Forwarder | 0/4 | Not started | - |
 | 101. kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure | 0/TBD | Not started | - |
 | 102. kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization | 0/TBD | Not started | - |
