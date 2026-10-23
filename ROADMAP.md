@@ -683,13 +683,14 @@ assuming an instance-dispatchable form always exists.
      remains unaffected — zero regression.
   4. Both Scala 3 matrix legs pass a real, value-asserted JVM execution proof
      (`kettle-testkit/.../KoinCoreRealLibraryConsumerProofTest.kt`).
-**Plans**: 4 plans (sequential: 01 -> 02 -> 03 -> 04)
+**Plans**: 5 plans (sequential: 01 -> 02 -> 03 -> 04 -> 05)
 
 Plans:
 - [ ] 100-01-PLAN.md — RED-first regression fixture (StaticOnlyObject/MixedStaticAndInstanceObject, new local staticOnlyObjectFixture source set) + companion stability control, measured RED/GREEN on current HEAD
-- [ ] 100-02-PLAN.md — The fix: widen MetadataClassExtractor.kt's hasDispatchableTwin gate to kmClass.isValue || kind == KDeclKind.OBJECT; KotlinToScala3Mapper.kt's mapObjectDef reads jvmOwnerIsStatic = !it.hasDispatchableTwin instead of hardcoded false
-- [ ] 100-03-PLAN.md — Flip KoinCoreRealLibraryConsumerProofTest.kt's dedicated gap test (get/getOrNull/inject/injectOrNull/getKoin) and the main smoke test's koinJavaComponentSkips assertion to real value assertions against a fresh real-jar derivation
-- [ ] 100-04-PLAN.md — Closing: fresh cache-cleared full-suite gate across 7 modules with cross-library behavior-change check (100-GATE-EVIDENCE.md), the IrModuleExtractor.kt:429 Scope Decision, FEATURE_PARITY disclosure preserving the seven-reified-refusals bullet, VALIDATION finalize, DI-01 tick
+- [ ] 100-02-PLAN.md — The fix (part 1): widen MetadataClassExtractor.kt's hasDispatchableTwin gate to kmClass.isValue || kind == KDeclKind.OBJECT; KotlinToScala3Mapper.kt's mapObjectDef reads jvmOwnerIsStatic = !it.hasDispatchableTwin instead of hardcoded false
+- [ ] 100-03-PLAN.md — The fix (part 2, discovered mid-phase): KotlinToScala3Mapper.kt's KFunctionDecl.map had an unguarded VALUE_CLASS_MEMBER_BRIDGE refusal gate (missing the ownerIsValueClass check its two siblings already have) that 100-02's widened fact-collection newly exposed, wrongly refusing KoinJavaComponent.get/.getOrNull/.inject/.injectOrNull's default-valued-parameter shape; scoped the gate to ownerIsValueClass && !hasDispatchableTwin, matching its siblings
+- [ ] 100-04-PLAN.md — Flip KoinCoreRealLibraryConsumerProofTest.kt's dedicated gap test (get/getOrNull/inject/injectOrNull/getKoin) and the main smoke test's koinJavaComponentSkips assertion to real value assertions against a fresh real-jar derivation
+- [ ] 100-05-PLAN.md — Closing: fresh cache-cleared full-suite gate across 7 modules with cross-library behavior-change check (100-GATE-EVIDENCE.md), the IrModuleExtractor.kt:429 Scope Decision, FEATURE_PARITY disclosure preserving the seven-reified-refusals bullet, VALIDATION finalize, DI-01 tick
 
 ### Phase 101: kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure
 
