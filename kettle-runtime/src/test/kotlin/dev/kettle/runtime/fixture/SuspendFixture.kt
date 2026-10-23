@@ -1,3 +1,5 @@
+@file:Suppress("RedundantSuspendModifier", "BlockingMethodInNonBlockingContext")
+
 package dev.kettle.runtime.fixture
 
 import java.util.concurrent.CountDownLatch
