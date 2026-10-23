@@ -4,10 +4,6 @@ import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
-import dotty.tools.tasty.TastyFormat
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -18,6 +14,10 @@ import java.nio.file.Path
  *
  * Measured on BOTH matrix legs and found byte-identical. These are the spec: if one of these fails
  * after a Scala 3 bump, the pickler — not the test — is what has to change.
+ *
+ * The declaration-site variance ground truth this file used to pin is now the folder-per-test TASTY-dump
+ * fixtures `scala-variance-covariant-typeparam-flag`, `scala-variance-contravariant-typeparam-flag` and
+ * `scala-variance-invariant-typeparam-no-flag` (`kettle-tasty-emitter/src/test/resources/tastyDumpFixtures/`).
  */
 class Scala3ShapeGroundTruthTest {
     private data class Compiled(
@@ -62,44 +62,6 @@ class Scala3ShapeGroundTruthTest {
         check(result.success) { "reference compile failed:\n" + result.output }
         val layout = TastyDump.parse(Files.readAllBytes(out.resolve(tastyRelPath)))
         return Compiled(layout.names, layout.section("ASTs")!!.bytes, out)
-    }
-
-    private fun AstNode.child(tag: Int): AstNode? = children.firstOrNull { it.tag == tag }
-
-    private fun AstNode.hasFlag(tag: Int): Boolean = children.any { it.tag == tag }
-
-    @Test
-    fun `declaration-site variance is one flag on the TEMPLATE's first TYPEPARAM child`() {
-        val cov = compile("Box.scala", "package kettle.ref\n\nclass Box[+A]\n", "kettle/ref/Box.tasty")
-        val contra = compile("Cell.scala", "package kettle.ref\n\nclass Cell[-A]\n", "kettle/ref/Cell.tasty")
-        val inv = compile("Inv.scala", "package kettle.ref\n\nclass Inv[A]\n", "kettle/ref/Inv.tasty")
-
-        fun classTypeParam(c: Compiled): AstNode {
-            val template = c.root.child(TastyFormat.TYPEDEF())!!.child(TastyFormat.TEMPLATE())!!
-            assertEquals(
-                TastyFormat.TYPEPARAM(),
-                template.children.first().tag,
-                "TYPEPARAM must be the TEMPLATE's FIRST child, before parents:\n" + AstDecoder.render(c.asts, c.names),
-            )
-            return template.children.first()
-        }
-
-        val covParam = classTypeParam(cov)
-        assertEquals("A", covParam.name)
-        assertNotNull(covParam.child(TastyFormat.TYPEBOUNDS()), "class-level bounds use TYPEBOUNDS (163)")
-        assertTrue(covParam.hasFlag(TastyFormat.PRIVATE()) && covParam.hasFlag(TastyFormat.LOCAL()))
-        assertTrue(covParam.hasFlag(TastyFormat.COVARIANT()))
-        assertTrue(classTypeParam(contra).hasFlag(TastyFormat.CONTRAVARIANT()))
-
-        val invParam = classTypeParam(inv)
-        assertFalse(
-            invParam.hasFlag(TastyFormat.COVARIANT()) || invParam.hasFlag(TastyFormat.CONTRAVARIANT()),
-            "invariance is the ABSENCE of a flag, not a flag",
-        )
-
-        // The three differ by exactly one tag.
-        assertEquals(AstDecoder.tags(inv.asts).size + 1, AstDecoder.tags(cov.asts).size)
-        assertEquals(AstDecoder.tags(inv.asts).size + 1, AstDecoder.tags(contra.asts).size)
     }
 
     @Test
