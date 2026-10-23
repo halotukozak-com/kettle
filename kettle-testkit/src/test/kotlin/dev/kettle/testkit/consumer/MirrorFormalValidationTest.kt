@@ -34,6 +34,12 @@ import java.nio.file.Path
  * `MirroredMonoType` alias + `scala.deriving.Mirror.Product` / `Mirror.Sum` marker parent that every
  * native Scala 3 case class / enum carries). The final test pins that accurate invariant as a standing,
  * falsifiable filesystem check (see its own KDoc).
+ *
+ * The `Mirror.ProductOf` round-trip proofs for both `Money` fields live as
+ * `consumerFixtures/mirror-productof-money-*` folders (see `ConsumerFixtureFactoryTest`); the
+ * `Mirror.SumOf` ordinal tests stay here since their ordinals are measured, not fixed, values, and the
+ * discrimination test needs two entry points against one derived jar -- neither fits the folder-based
+ * `ConsumerFixture` format's single-entry-point, exact-match contract.
  */
 class MirrorFormalValidationTest {
     private val dataEnumSealedFixtureJar: Path = Path.of(
@@ -74,76 +80,6 @@ class MirrorFormalValidationTest {
             "expected zero front-end diagnostics on the data/enum/sealed fixture, got: ${d.frontEndDiagnostics}",
         )
         assertTrue(d.skipped.isEmpty(), "expected zero runtime-backing skips, got: ${d.skipped}")
-    }
-
-    @Test
-    fun `Mirror ProductOf fromProduct round-trips the first field -- Money amount`(
-        @TempDir tmp: Path,
-    ) {
-        val derived = derived(tmp)
-        val src = """
-            package kettle.consumer
-            import kettle.dataenum.Money
-            object MirrorProductAmountConsumer {
-              def run(): Int =
-                summon[scala.deriving.Mirror.ProductOf[Money]].fromProduct((11, "USD")).asInstanceOf[Money].amount
-            }
-        """.trimIndent()
-        val value = try {
-            ConsumerJarOracle.assertRoundTrips(
-                mapOf("MirrorProductAmountConsumer.scala" to src),
-                tmp.resolve("out-mirror-product-amount"),
-                derived,
-                "kettle.consumer.MirrorProductAmountConsumer",
-                "run",
-                11,
-            )
-        } catch (e: IllegalStateException) {
-            throw AssertionError(
-                "MirrorFormalValidationTest Mirror.ProductOf[Money].amount FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                e,
-            )
-        }
-        assertEquals(
-            11,
-            value,
-            "expected Mirror.ProductOf[Money].fromProduct((11, \"USD\")).amount == 11 on Scala ${ScalaOracle.scalaVersion}",
-        )
-    }
-
-    @Test
-    fun `Mirror ProductOf fromProduct round-trips the second field too -- Money currency`(
-        @TempDir tmp: Path,
-    ) {
-        val derived = derived(tmp)
-        val src = """
-            package kettle.consumer
-            import kettle.dataenum.Money
-            object MirrorProductCurrencyConsumer {
-              def run(): String =
-                summon[scala.deriving.Mirror.ProductOf[Money]].fromProduct((11, "USD")).asInstanceOf[Money].currency
-            }
-        """.trimIndent()
-        val value = try {
-            ConsumerJarOracle.assertRoundTrips(
-                mapOf("MirrorProductCurrencyConsumer.scala" to src),
-                tmp.resolve("out-mirror-product-currency"),
-                derived,
-                "kettle.consumer.MirrorProductCurrencyConsumer",
-                "run",
-                "USD",
-            )
-        } catch (e: IllegalStateException) {
-            throw AssertionError(
-                "MirrorFormalValidationTest Mirror.ProductOf[Money].currency FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                e,
-            )
-        }
-        assertEquals(
-            "USD",
-            value,
-            "expected BOTH fields round-trip -- .currency == \"USD\", not just the first field, on Scala ${ScalaOracle.scalaVersion}",
-        )
     }
 
     @Test
