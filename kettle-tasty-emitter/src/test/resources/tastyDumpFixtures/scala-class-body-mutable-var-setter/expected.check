@@ -1,0 +1,37 @@
+PACKAGE(128) len=71
+  TERMREFpkg(64) name="kettle.ref"
+  TYPEDEF(131) len=67 name="Box"
+    TEMPLATE(156) len=46
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="Int"
+      DEFDEF(130) len=6 name="<init>"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+      VALDEF(129) len=10 name="x"
+        IDENTtpt(111) name="Int"
+          TYPEREF(117) name="Int"
+            TERMREFpkg(64) name="scala"
+        INTconst(70)
+        MUTABLE(25)
+      DEFDEF(130) len=12 name="x_="
+        PARAM(134) len=4 name="x$1"
+          SHAREDtype(61)
+          SYNTHETIC(23)
+        SHAREDtype(61) name="java.lang.String"
+        UNITconst(2)
+        MUTABLE(25)
+        FIELDaccessor(26)
+    ANNOTATION(173) len=16
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=10
+        SELECTin(176) len=6 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Box.scala"
