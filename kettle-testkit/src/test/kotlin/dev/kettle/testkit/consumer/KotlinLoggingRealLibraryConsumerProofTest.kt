@@ -2,9 +2,9 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
+import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -132,50 +132,63 @@ class KotlinLoggingRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `SetterGapProbe -- setting KotlinLoggingConfiguration's derived var property from Scala is a pinned, disclosed gap`(
+    fun `setting KotlinLoggingConfiguration's derived var property from Scala compiles and executes correctly, reading back the real assigned value`(
         @TempDir tmp: Path,
     ) {
-        // Found incidentally while building NamedProbe/LambdaProbe above, NOT one of this plan's own
-        // planned call sites: `io.github.oshai.kotlinlogging.KotlinLoggingConfiguration` is a real Kotlin
-        // `object` exposing a mutable `var loggerFactory: KLoggerFactory`. Reading it compiles and runs
-        // fine; ASSIGNING it from a real Scala 3 consumer against the real derived jar crashes `scalac`
-        // itself with an internal compiler assertion, never a plain -Werror diagnostic -- measured directly,
-        // not predicted. Per this milestone's scope override this is disclosed, not fixed; the probes above
-        // sidestep it entirely via the library's own plain `kotlin-logging-to-direct` system property
-        // instead of this setter. When this tripwire fails the gap is fixed: replace it with a real
-        // value-asserted call that reads `KotlinLoggingConfiguration.loggerFactory` after the assignment.
+        // `io.github.oshai.kotlinlogging.KotlinLoggingConfiguration` is a real Kotlin `object` exposing a
+        // mutable `var loggerFactory: KLoggerFactory`. Assigning it from a real Scala 3 consumer against the
+        // real derived jar now compiles AND executes correctly on a real JVM: the pickler pairs the
+        // object-body value with its own setter DEFDEF sibling, and the runtime-backing forwarder dispatches
+        // the real, name-encoded assignment call site to the library's own compiled `setLoggerFactory`
+        // instance method -- both halves measured working together against this real, unmodified jar.
         val d = derive(tmp)
 
         //language=Scala
         val src = """
             package kettle.consumer.kotlinlogging
-            import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
-            import io.github.oshai.kotlinlogging.DirectLoggerFactory
-            object SetterGapProbe:
+            import io.github.oshai.kotlinlogging.{KLogger, KLoggerFactory, KotlinLoggingConfiguration, DirectLoggerFactory}
+
+            // The real measured default `loggerFactory`, once detection is steered to the no-backend path
+            // via the library's own `kotlin-logging-to-direct` system property (required before the FIRST
+            // touch of KotlinLoggingConfiguration on this classpath -- it carries no SLF4J/Logback/JUL
+            // provider, so the un-steered default detection path crashes with NoClassDefFoundError,
+            // reproduced independent of Kettle), IS already a DirectLoggerFactory. A distinct custom
+            // KLoggerFactory identity is assigned instead, so `before eq after` genuinely distinguishes a
+            // real assignment from a no-op read.
+            object CustomLoggerFactory extends KLoggerFactory:
+              override def logger(name: String): KLogger = DirectLoggerFactory.logger(name)
+
+            object SetterProbe:
               def run: String =
-                KotlinLoggingConfiguration.loggerFactory = DirectLoggerFactory
-                KotlinLoggingConfiguration.loggerFactory.toString
+                System.setProperty("kotlin-logging-to-direct", "true")
+                val before = KotlinLoggingConfiguration.loggerFactory
+                KotlinLoggingConfiguration.loggerFactory = CustomLoggerFactory
+                val after = KotlinLoggingConfiguration.loggerFactory
+                (before eq after).toString + "|" + (after eq CustomLoggerFactory).toString
         """.trimIndent()
         val outDir = tmp.resolve("out")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("SetterProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
+        println("[KotlinLoggingRealLibraryConsumerProofTest] SetterProbe compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
 
-        // The crash is a scalac INTERNAL COMPILER ASSERTION thrown straight out of compilation itself --
-        // not a plain -Werror diagnostic surfaced through ScalaCompileResult.success -- measured directly.
-        val thrown = assertThrows(Throwable::class.java) {
-            ConsumerJarOracle.compileAgainst(
-                mapOf("SetterGapProbe.scala" to src),
-                outDir,
-                listOf(d.jar) + siblings,
-            )
-        }
-        // scalac's own internal compiler assertion escapes as a bare AssertionError, wrapped by reflection
-        // in a java.lang.reflect.InvocationTargetException -- measured directly, not predicted.
-        println("KOTLIN-LOGGING-SETTER-GAP: ${thrown.javaClass.name}: ${thrown.message}")
-        println("KOTLIN-LOGGING-SETTER-GAP-CAUSE: ${thrown.cause?.javaClass?.name}: ${thrown.cause?.message}")
-        assertEquals(java.lang.reflect.InvocationTargetException::class.java, thrown.javaClass)
-        assertEquals(AssertionError::class.java, thrown.cause?.javaClass)
-        assertTrue(
-            thrown.cause?.message?.contains("setter loggerFactory_= entered in object KotlinLoggingConfiguration") == true,
-            "expected the exact measured scalac internal-compiler-assertion message; actual: ${thrown.cause?.message}",
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.kotlinlogging.SetterProbe",
+            "run",
+        )
+        println("KOTLIN-LOGGING-E2E-SETTER: $value")
+        assertEquals(
+            "false|true",
+            value,
+            "the assignment must genuinely change the singleton's own field (before != after, since the " +
+                "real steered-default value is itself a DirectLoggerFactory, a DISTINCT custom " +
+                "KLoggerFactory is assigned instead), and the read-back value must be reference-identical " +
+                "to the real custom factory object assigned",
         )
     }
 }
