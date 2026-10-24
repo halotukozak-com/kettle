@@ -1,19 +1,34 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.7
-milestone_name: v2.7 Community Build Gap Fixes -- SHIPPED 2026-10-24. 12/12 requirements across 9/9 phases
-  (94-102): closed 10 of the 12 real Kettle engine gaps v2.6's Community Build sweep disclosed in Phases
-  90-92 -- shared test-infra kotlinStdlibJar mis-resolution + derived-stdlib ArrayDeque/AbstractMutableList
-  self-inconsistency (TESTINFRA-01/STDLIB-01, Phase 94), kotlinx-serialization-json's Json.Default collision
-  + JsonObject interface-delegation invisibility (SERFIX-01/02, Phases 95/96), exposed-core's Table-subclass
-  + ComparisonOp-upcast compile failures (EXPOSED-01/02, Phase 97), moshi-kotlin's whole-jar derivation
-  abort (REFLECT-01, Phase 98), kotlinx-collections-immutable's supertype-classifier member invisibility
-  (COLL-01, Phase 99), koin-core's static-only-object runtime-backing gap (DI-01, Phase 100),
-  kotlin-logging's scalac internal-compiler-assertion crash (LOGCRASH-01, Phase 101, root-caused and fixed,
-  NOT an upstream limitation), and kotlinx-html's cross-file toplevel-merge collision + hyphenated-facade
-  sanitization (HTMLDSL-01/02, Phase 102) -- see .planning/milestones/v2.7-REQUIREMENTS.md. Archived to
-  .planning/milestones/v2.7-*. Next milestone not yet started.
-status: "MILESTONE v2.7 COMPLETE AND ARCHIVED 2026-10-24 -- Community Build Gap Fixes. Milestone audit
+milestone_name: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes -- started 2026-10-24 immediately
+  after v2.7's archival, per the user's own standing full-autonomy instruction and their explicit choice
+  (via AskUserQuestion) to scope a new milestone from v2.7's own disclosed residuals rather than stop or go
+  straight to code cleanup. Fix 5 real engine gap residuals Phase 102 itself disclosed as explicit Scope
+  Decisions (not folded into HTMLDSL-01/02): kotlinx-html's generic-receiver default-bridge erasure
+  (html/body/div/p/htmlObject/htmlVar, HTMLDSL-03), the html block overload (FIDELITY-01) + curried-call-
+  shape mechanism that generalizes it (HTMLDSL-04, higher-risk/research-gated -- touches the mapper's own
+  default-argument-overload derivation shape engine-wide), the property/function name-split refusal
+  (HTMLDSL-05), the HTML-receiver-constructor body-reachability mismatch (HTMLDSL-06), and
+  kotlinx-datetime's UtcOffset / ktor-client-core's HttpClient co-located-name reachability, genuinely
+  unmeasured by any prior phase (DATETIME-01). Explicitly excludes (user-confirmed 2026-10-24): BOUNDS-02
+  (waiting on upstream scala/scala3#27176), KMP-08/09 (new front-end architecture, not bug fixes), and 2
+  stale docs wording items (cosmetic, unrelated).
+status: "MILESTONE v2.8 STARTED 2026-10-24 -- kotlinx-html/kotlinx-datetime Residual Gap Fixes. Immediately
+  follows v2.7's archival (commit b0e1b2f8) and the same-day Arrow-ratchet-baseline follow-up fix (commit
+  7304d490), per the user's own standing full-autonomy instruction and their explicit AskUserQuestion choice
+  to scope a new milestone from v2.7's own disclosed residuals. PROJECT.md's \"Current State\" section
+  replaced with \"Current Milestone: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes\" (Goal/Target
+  features/Explicitly-out-of-scope bullets). A separate, parallel code/test cleanup fork was ALSO launched
+  this same turn (isolated git worktree, per the user's explicit \"tak\" after confirming parallel
+  cleanup+milestone work is feasible), working the feedback_kettle_code_duplication backlog items 1-7
+  while deliberately avoiding RuntimeBackingSpec.kt's split, the object:ClassVisitor dedup, and the
+  RuntimeBackingSpecFixture revert -- all three explicitly scoped OUT of that fork's pass specifically to
+  avoid a merge collision with this milestone's own HTMLDSL-04 runtime-backing/mapper work. NEXT STEP:
+  define REQUIREMENTS.md from the 5-item gap list, then spawn gsd-roadmapper to create the phased roadmap
+  continuing numbering from Phase 103.
+
+  Previously: \"MILESTONE v2.7 COMPLETE AND ARCHIVED 2026-10-24 -- Community Build Gap Fixes. Milestone audit
   (.planning/milestones/v2.7-MILESTONE-AUDIT.md) returned status tech_debt (zero critical blockers): 12/12
   requirements satisfied across the 3-source cross-reference, 9/9 phases independently goal-backward
   verified (Phases 100/101/102 were missing VERIFICATION.md at execution time -- executed via manual wave
@@ -2254,9 +2269,9 @@ status: "MILESTONE v2.7 COMPLETE AND ARCHIVED 2026-10-24 -- Community Build Gap 
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
-stopped_at: v2.7 Community Build Gap Fixes milestone COMPLETE and ARCHIVED -- all 9/9 phases (94-102, 41 plans) closed, 12/12 requirements satisfied, milestone audit tech_debt (zero blockers), archived to .planning/milestones/v2.7-*. NEXT STEP: offer /gsd:new-milestone.
-last_updated: "2026-10-24T00:00:00.000Z"  # v2.7 milestone complete + archived
-last_activity: 2026-10-24 — v2.7 Community Build Gap Fixes milestone CLOSED and ARCHIVED. All 9 phases (94-102, 41 plans) complete, 12/12 requirements (TESTINFRA-01/STDLIB-01/SERFIX-01/02/EXPOSED-01/02/REFLECT-01/COLL-01/DI-01/LOGCRASH-01/HTMLDSL-01/02) satisfied. Milestone audit (.planning/v2.7-MILESTONE-AUDIT.md, written before archival) returned status tech_debt (zero critical blockers): 12/12 requirements across the 3-source cross-reference, 9/9 phases independently goal-backward verified (3 retroactively, via gsd-verifier, after discovering Phases 100-102 lacked VERIFICATION.md from their manually-orchestrated execution), zero critical cross-phase integration gaps, 9/9 Nyquist-compliant. One disclosed non-blocking tech-debt item (Arrow coverage ratchet baseline stale by one) plus five kotlinx-html residuals already scoped out by Phase 102 itself. Archived by hand for PROJECT.md/ROADMAP.md's prose (gsd-tools milestone complete used only for the ROADMAP/REQUIREMENTS/AUDIT archival + MILESTONES.md base entry -- its STATE.md write truncated this file's accumulated history and was reverted via git checkout before any further edit, confirming the standing tooling-hazard rule covers `milestone complete` too). REQUIREMENTS.md deleted (fresh for the next milestone). NEXT STEP: offer /gsd:new-milestone for whatever the user wants to scope next -- the two remaining v2.6-disclosed items (jackson-module-kotlin's reified family, kotlin.time.Instant's mangled-method reachability) are confirmed permanent boundaries, not new scope.
+stopped_at: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes STARTED -- PROJECT.md's Current Milestone section written, defining REQUIREMENTS.md next. A parallel code/test cleanup fork is running concurrently in an isolated worktree. NEXT STEP: write v1 requirements from the 5-item gap list, then spawn gsd-roadmapper.
+last_updated: "2026-10-24T00:00:00.000Z"  # v2.8 milestone started
+last_activity: 2026-10-24 — v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes STARTED immediately after v2.7's archival (commit b0e1b2f8) and the Arrow-ratchet-baseline follow-up fix (commit 7304d490), per the user's own standing full-autonomy instruction and their explicit AskUserQuestion-confirmed choice to scope a new milestone from v2.7's own disclosed residuals rather than stop or jump straight to code cleanup. PROJECT.md's "Current State" section replaced with "Current Milestone: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes" (Goal, 5 target-feature bullets scoped from 102-GATE-EVIDENCE.md's own Scope Decisions, 3 explicitly-out-of-scope bullets confirmed by the user: BOUNDS-02, KMP-08/09, 2 stale docs items). Research skipped — these are already-measured (4 of 5) or research-gated-by-design (1 of 5, DATETIME-01) internal engine residuals, not new domain features needing ecosystem research, matching the v2.5/v2.6/v2.7 precedent. A separate code/test cleanup fork was ALSO launched this same turn in an isolated git worktree, per the user's own explicit "tak" confirming parallel milestone+cleanup work is feasible; it is deliberately scoped away from RuntimeBackingSpec.kt/ClassVisitor/RuntimeBackingSpecFixture to avoid colliding with this milestone's own HTMLDSL-04 work once phases start. NEXT STEP: define REQUIREMENTS.md (5 requirements across 2 categories: HTMLDSL-03..06, DATETIME-01), then spawn gsd-roadmapper to create the phased roadmap continuing numbering from Phase 103.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
@@ -2375,29 +2390,29 @@ progress:
   # satisfied, milestone audit passed, archived to .planning/milestones/v2.6-*. This progress block now
   # awaits reset to the next milestone's own scope once /gsd:new-milestone runs for the fix-milestone
   # effort, per this field's own established per-milestone-reset convention.
-  # v2.7 COMMUNITY BUILD GAP FIXES CLOSED 2026-10-24 -- all 9 phases (94-102), 41 plans complete.
-  total_phases: 9
-  completed_phases: 9
-  total_plans: 41
-  completed_plans: 41
-  percent: 100
+  # v2.8 KOTLINX-HTML/KOTLINX-DATETIME RESIDUAL GAP FIXES STARTED 2026-10-24 -- reset to the new
+  # milestone's own scope, per this field's own established per-milestone-reset convention.
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-10-24, full evolution review after v2.7 shipped — "Current
-  Milestone" replaced with "Current State", 12 new Validated requirements, the v2.6-disclosed Active bullet
-  list replaced with a "Resolved in v2.7" note plus 6 new disclosed-residual Active items, 2 Out of Scope
-  additions, accomplishment sentences added to both "What This Is" and "Core Value")
+See: .planning/PROJECT.md (updated 2026-10-24, "Current State" replaced with "Current Milestone: v2.8
+  kotlinx-html/kotlinx-datetime Residual Gap Fixes" — Goal, 5 target-feature bullets, 3 explicitly-out-of-
+  scope bullets)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** No milestone in progress. v2.7 Community Build Gap Fixes shipped 2026-10-24 (see below);
-  the two remaining v2.6-disclosed items (`jackson-module-kotlin`'s reified family, `kotlin.time.Instant`'s
-  mangled-method reachability) are confirmed permanent boundaries, not new scope — next milestone not yet
-  started.
+**Current focus:** v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes — defining REQUIREMENTS.md, about
+  to spawn gsd-roadmapper. A parallel code/test cleanup fork is running concurrently in an isolated
+  worktree (feedback_kettle_code_duplication backlog items 1-7, deliberately avoiding the three items that
+  would collide with this milestone's own runtime-backing work).
 
 **v2.7 (Community Build Gap Fixes) shipped 2026-10-24** — all 9 phases CLOSED (94-102), 41/41 plans,
   12/12 requirements satisfied. Closed 10 of the 12 real engine gaps v2.6's sweep disclosed: shared

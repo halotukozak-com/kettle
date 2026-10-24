@@ -101,16 +101,43 @@ facade-name sanitization — 12/12 requirements satisfied, milestone audit `tech
 disclosed Arrow ratchet-baseline staleness plus five already-scoped-out kotlinx-html residuals carried
 forward).
 
-## Current State
+## Current Milestone: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes
 
-v2.7 "Community Build Gap Fixes" shipped 2026-10-24: 12/12 requirements, 9/9 phases, milestone audit
-`tech_debt` (zero unsatisfied requirements, zero cross-phase integration gaps, 9/9 phases Nyquist-compliant
-— non-blocking: a stale Arrow coverage ratchet baseline after a correct consolidation, plus five
-already-disclosed kotlinx-html residuals explicitly out of Phase 102's own scope). Full detail:
-`.planning/MILESTONES.md` and [`.planning/milestones/v2.7-ROADMAP.md`](milestones/v2.7-ROADMAP.md). No next
-milestone scoped yet — the two remaining v2.6-disclosed items (`jackson-module-kotlin`'s reified family,
-`kotlin.time.Instant`'s mangled-method reachability) are permanent boundaries, not new scope; run
-`/gsd:new-milestone` when ready to scope what's next.
+**Goal:** Fix the 5 real engine gap residuals disclosed (not fixed) during v2.7's own phase closures —
+mirroring the v2.6-sweep → v2.7-fix-milestone sequencing one level deeper, since Phase 102 itself disclosed
+these as its own explicit Scope Decisions rather than folding them into HTMLDSL-01/02.
+
+**Target features (fixable engine gaps, scoped from `102-GATE-EVIDENCE.md`/`.planning/milestones/
+v2.7-MILESTONE-AUDIT.md`):**
+- `kotlinx-html`'s generic-receiver default bridges (`html`/`body`/`div`/`p`/`htmlObject`/`htmlVar` each
+  carry exactly 2 `$default` skip entries — the generic receiver's own type parameter erases to `Object`
+  instead of its `TagConsumer` bound when the `$default` descriptor is computed) (HTMLDSL-03)
+- `kotlinx-html`'s `html` block overload (`FIDELITY-01`) and the curried-call-shape mechanism that
+  generalizes it (Kettle derives a default-argument function's defaulted trailing parameters as flat-arity
+  overloads sharing ONE combined argument list, never two curried lists, blocking the library's own
+  canonical curried call shape for every duplicated tag name) — higher-risk, research-gated: a fix here
+  touches the mapper's own default-argument-overload derivation shape for every function in the engine, not
+  just kotlinx-html (HTMLDSL-04)
+- `kotlinx-html`'s property/function name-split refusal (a name colliding between a top-level property and
+  a top-level function across files is still refused, not merged — Scala cannot hold both a `val` and a
+  `def` of one name in one object) (HTMLDSL-05)
+- `kotlinx-html`'s `body` reachability via a directly-constructed `HTML` receiver, blocked by an unrelated
+  derived-constructor parameter-type mismatch (HTMLDSL-06)
+- `kotlinx-datetime`'s `UtcOffset` and `ktor-client-core`'s `HttpClient` co-located-name reachability,
+  genuinely unmeasured by any prior phase — research determines whether this is fixable or a disclosed
+  non-defect (DATETIME-01)
+
+**Explicitly out of scope** (confirmed by the user 2026-10-24, kept narrow to the actually-disclosed
+residuals):
+- `BOUNDS-02` — stays waiting on upstream `scala/scala3#27176` (milestoned `3.10.1`), per the user's own
+  standing "wait for upstream, don't build a workaround" decision
+- `KMP-08`/`KMP-09` — `.klib` ingestion and Android `.aar` support are genuinely separate binary
+  formats/architecturally new front-ends, not bug fixes
+- The two stale `docs/FEATURE_PARITY.md`/`examples/feature-showcase/README.md` wording items — cosmetic,
+  unrelated to this milestone's own engine-fix focus
+
+Full detail on every gap: `102-GATE-EVIDENCE.md`'s Scope Decisions and
+`.planning/milestones/v2.7-MILESTONE-AUDIT.md`'s tech-debt disclosure.
 
 ## Core Value
 
