@@ -14,7 +14,33 @@ milestone_name: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes -- started
   unmeasured by any prior phase (DATETIME-01). Explicitly excludes (user-confirmed 2026-10-24): BOUNDS-02
   (waiting on upstream scala/scala3#27176), KMP-08/09 (new front-end architecture, not bug fixes), and 2
   stale docs wording items (cosmetic, unrelated).
-status: "ROADMAP CREATED 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes.
+status: "PHASE 103 COMPLETE 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 103
+  (kotlinx-html -- Generic-Receiver Default-Bridge Erasure Fix), 3/3 plans CLOSED. 103-01 threaded one
+  typeParamBounds map through all five JvmDescriptors call sites in RuntimeBackingSpec.buildDefaultForwarder,
+  RED-first (bounded-receiver + bounded-dropped-param/return fixtures) to GREEN with zero test-file edits;
+  103-02 proved it end to end against the real, unmodified kotlinx-html-jvm:0.12.0 jar (skipped=0 for all 13
+  measured names, a new real Scala 3 consumer fixture omitting trailing defaults on the generic TagConsumer
+  receiver, true|true on a real JVM); 103-03 (this closing plan) ran a fresh, cache-cleared 7-module gate
+  (2515 tests, 0 failures, 0 errors, 1 pre-existing standing skip) plus a base-vs-HEAD cross-library $default
+  skip diff that found the fix's own reach broader than any prior phase measured -- 125 skip lines removed
+  across kotlinx-html's FULL tag-builder surface (117, not only the 13 previously named functions) plus 3
+  libraries no prior phase named (exposed-core 5, koin-core 1, kotlin-logging 2), zero additions anywhere,
+  and 2 confirmed pre-existing unrelated residuals left disclosed, not fixed (exposed-core's own
+  AbstractQuery<T: AbstractQuery<T>> class-level F-bound, a different shape than this phase's own
+  method-level-bound scope; kotlin.time.Duration's own value-class toString-impl residual).
+  103-GATE-EVIDENCE.md: PHASE103-GATE: PASS. docs/FEATURE_PARITY.md's kotlinx-html bullet's own item (3)
+  corrected to the measured fact (omitting the trailing defaults now works; only omitting the leading
+  classes default while passing a trailing block still fails, the same one-argument-list mechanism as item
+  (2)) via the surgical git-index staging procedure (git update-index --cacheinfo against a hash-object'd
+  HEAD copy), preserving the owner's own uncommitted whole-file table reformat untouched and uncommitted --
+  confirmed via git diff --cached showing only the one bullet changed and git status --short still showing
+  the file modified afterward. 103-VALIDATION.md finalized (status: complete, nyquist_compliant: true, all
+  6 Per-Task rows green, Sign-Off ticked). REQUIREMENTS.md/ROADMAP.md hand-ticked (HTMLDSL-03 Complete,
+  Phase 103 Progress row 3/3 Complete). This is the FIRST of v2.8's 5 phases to close; Phases 104-107 remain
+  open, none touched by this plan (confirmed by an empty git diff over their own files). NEXT STEP:
+  /gsd:plan-phase 104.
+
+  Previously: \"ROADMAP CREATED 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes.
   5 phases (103-107) written to ROADMAP.md, one phase per requirement (103=HTMLDSL-03,
   104=HTMLDSL-06, 105=HTMLDSL-05, 106=HTMLDSL-04, 107=DATETIME-01), sequenced narrowest-and-
   most-independent first through two deliberately research-gated phases last, mirroring Phase
@@ -32,7 +58,7 @@ status: "ROADMAP CREATED 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Residu
   HTMLDSL-05 is mergeCrossFileToplevelCollisions's own deliberate val/def refusal, a structurally
   different mapper pass; HTMLDSL-06's own root cause is left for its own phase's research step,
   unexplored at code level this session. 5/5 requirements mapped 1:1 to phases, zero orphans,
-  REQUIREMENTS.md traceability table updated. NEXT STEP: /gsd:plan-phase 103.
+  REQUIREMENTS.md traceability table updated. NEXT STEP: /gsd:plan-phase 103.\"
 
   Previously: \"MILESTONE v2.8 STARTED 2026-10-24 -- kotlinx-html/kotlinx-datetime Residual Gap Fixes. Immediately
   follows v2.7's archival (commit b0e1b2f8) and the same-day Arrow-ratchet-baseline follow-up fix (commit
@@ -2571,7 +2597,23 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: ROADMAP CREATED 2026-10-24.** 5 phases
+**v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 103 (kotlinx-html — Generic-Receiver
+Default-Bridge Erasure Fix), 3/3 plans COMPLETE 2026-10-24 — CLOSED, `PHASE103-GATE: PASS`.** The closing
+plan (103-03) ran a fresh, cache-cleared 7-module gate (`103-GATE-EVIDENCE.md`: 2515 tests, 0 failures, 0
+errors, 1 pre-existing standing skip) plus a base-vs-HEAD cross-library `$default`-skip diff, finding the
+shared `typeParamBounds` fix's own reach broader than any prior phase measured: 125 skip lines removed —
+117 across kotlinx-html's FULL tag-builder surface (not only the 13 previously named functions), plus 3
+libraries no prior phase named (exposed-core 5, koin-core 1, kotlin-logging 2) — zero additions anywhere,
+and 2 confirmed pre-existing, structurally unrelated residuals left disclosed, not fixed (exposed-core's own
+class-level F-bounded `AbstractQuery<T: AbstractQuery<T>>`; `kotlin.time.Duration`'s own value-class
+`toString-impl` residual). `docs/FEATURE_PARITY.md`'s kotlinx-html bullet's own item (3) was corrected to
+the measured fact via the surgical git-index staging procedure, leaving the owner's own uncommitted
+whole-file table reformat untouched and still uncommitted. `103-VALIDATION.md` finalized (`status:
+complete`, `nyquist_compliant: true`). `REQUIREMENTS.md`/`ROADMAP.md` hand-ticked (HTMLDSL-03 Complete,
+Phase 103 Progress row 3/3 Complete). This is the FIRST of v2.8's 5 phases to close; Phases 104-107 remain
+open and untouched. **NEXT STEP:** `/gsd:plan-phase 104`.
+
+**Previously — v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: ROADMAP CREATED 2026-10-24.** 5 phases
 (103-107) written to `ROADMAP.md`, one phase per requirement (103=HTMLDSL-03, 104=HTMLDSL-06,
 105=HTMLDSL-05, 106=HTMLDSL-04, 107=DATETIME-01). A direct read of the real mapper/runtime-backing
 source (`RuntimeBackingSpec.buildDefaultForwarder`, `JvmDescriptors.kt`, `JvmErasure.kt`,
@@ -5214,6 +5256,35 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 `toString`, `Sorter` cyclic-reference, `AppliedIntRepo` `NoSuchMethodError`) explicitly deferred past v1.5.
 
 ## Session Continuity
+
+Last session: 2026-10-24T11:50:00+02:00 (gsd-executor, 103-03 closing plan)
+  Executed 103-03 (Phase 103, kotlinx-html -- Generic-Receiver Default-Bridge Erasure Fix, plan 3 of 3,
+  Wave 3, CLOSING) top to bottom, 2 tasks. Task 1: `rm -rf ~/.kettle/consumer-cache`, then one
+  `--rerun --continue` per module across all 7 touched modules (kettle-model/kettle-metadata-frontend/
+  kettle-mapper/kettle-consumer/kettle-compiler-plugin/kettle-testkit in the main tree,
+  kettle-tasty-emitter in a clean detached worktree at HEAD per the standing dirty-tree-isolation
+  discipline) -- 2515 tests, 0 failures, 0 errors, 1 pre-existing standing skip, all 7/7 `BUILD
+  SUCCESSFUL`. A base-vs-HEAD cross-library `$default`-skip diff (base worktree at `d71ac0f1`, the
+  recorded pre-phase BASE_SHA) swept every `*ProofTest*` class plus every `*Arrow*`-tagged test on both
+  trees: 125 distinct skip lines removed (117 across kotlinx-html's FULL tag-builder surface, not only
+  the 13 previously-measured names; plus 5 exposed-core, 1 koin-core, 2 kotlin-logging bridges no prior
+  phase named), 0 added, 2 confirmed pre-existing unrelated residuals unchanged byte-for-byte on both
+  trees (exposed-core's own class-level F-bounded `AbstractQuery<T: AbstractQuery<T>>`, root-caused this
+  session via `javap` against the real jar; `kotlin.time.Duration`'s own value-class `toString-impl`
+  residual, reproduced directly on the base worktree). Wrote `103-GATE-EVIDENCE.md`:
+  `PHASE103-GATE: PASS`. Both worktrees (`p103-head`, `p103-base`) removed and confirmed gone via
+  `git worktree list`. Task 2: `docs/FEATURE_PARITY.md`'s kotlinx-html bullet's own item (3) corrected via
+  the surgical git-index staging procedure (`git show HEAD:... > scratch copy`, edit the copy, `git
+  hash-object -w` + `git update-index --cacheinfo` to stage it directly, then the identical Edit applied
+  to the working-tree file so the owner's own uncommitted whole-file table reformat stays unstaged) --
+  `git diff --cached` confirmed scoped to only that one bullet before commit. `103-VALIDATION.md`
+  finalized (`status: complete`, `nyquist_compliant: true`, all 6 Per-Task rows green, a new Scope
+  Decisions bullet recording the cross-library bonus reach and the new exposed-core residual, Sign-Off
+  ticked, Approval set). `REQUIREMENTS.md`/`ROADMAP.md`/this file hand-edited (HTMLDSL-03 Complete, Phase
+  103 Progress row 3/3 Complete, `Current Position` and this Session Continuity block) -- no `gsd-tools`
+  state-mutating subcommand invoked. `git status --short` reconfirmed unchanged from this session's start:
+  the same pre-existing owner dirty files, no new untracked legacy phase directory staged. This is the
+  FIRST of v2.8's 5 phases to close. NEXT STEP: `/gsd:plan-phase 104`.
 
 Last session: 2026-10-24T01:00:00+02:00 (gsd-roadmapper)
   Created the v2.8 `ROADMAP.md`: 5 phases (103-107), one per requirement, derived from the 5-item

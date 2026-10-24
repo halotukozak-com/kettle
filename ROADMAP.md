@@ -448,10 +448,10 @@ reachability) — mirroring Phase 101's research-first discipline, not a generic
 phase technically depends on another (all 5 are independent real-engine fixes/measurements with no shared
 prerequisite found in the code); Phases 106/107 are placed last by deliberate risk-based sequencing only.
 
-- [ ] **Phase 103: kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix** - `html`/`body`/`div`/`p`/
-  `htmlObject`/`htmlVar`'s `$default` bridges resolve instead of being skipped, by threading the generic
-  receiver's own `TagConsumer` bound through the `$default` descriptor computation instead of erasing it to
-  `Object`.
+- [x] **Phase 103: kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix** (completed 2026-10-24) -
+  `html`/`body`/`div`/`p`/`htmlObject`/`htmlVar`'s `$default` bridges resolve instead of being skipped, by
+  threading the generic receiver's own `TagConsumer` bound through the `$default` descriptor computation
+  instead of erasing it to `Object`.
 - [ ] **Phase 104: kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix** - A directly-constructed
   `HTML` receiver can reach `body` and the rest of the tag-builder DSL, because the derived constructor's own
   second parameter carries its real `TagConsumer`-parameterized type instead of a bare, unparameterized one.
@@ -492,9 +492,9 @@ at the code level during roadmapping)
 **Plans**: 3 plans
 
 Plans:
-- [ ] 103-01-PLAN.md — RED-first unit tests, then thread typeParamBounds through all five descriptor calls in buildDefaultForwarder
-- [ ] 103-02-PLAN.md — Real-jar proof: whole-jar gate flipped to no-skip, real Scala caller omitting trailing defaults, end-to-end RED
-- [ ] 103-03-PLAN.md — Fresh cache-cleared 7-module gate, cross-library $default diff, disclosure doc, bookkeeping
+- [x] 103-01-PLAN.md — RED-first unit tests, then thread typeParamBounds through all five descriptor calls in buildDefaultForwarder
+- [x] 103-02-PLAN.md — Real-jar proof: whole-jar gate flipped to no-skip, real Scala caller omitting trailing defaults, end-to-end RED
+- [x] 103-03-PLAN.md — Fresh cache-cleared 7-module gate, cross-library $default diff, disclosure doc, bookkeeping
 
 ### Phase 104: kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix
 
@@ -611,7 +611,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 103. kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix | 0/3 | Planned | - |
+| 103. kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix | 3/3 | Complete | 2026-10-24 |
 | 104. kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix | 0/TBD | Not started | - |
 | 105. kotlinx-html — Property/Function Name-Split Resolution or Disclosure | 0/TBD | Not started | - |
 | 106. kotlinx-html — html/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated) | 0/TBD | Not started | - |

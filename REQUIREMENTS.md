@@ -38,7 +38,7 @@ Requirements for this milestone. Each maps to a roadmap phase.
 
 ### kotlinx-html
 
-- [ ] **HTMLDSL-03**: `kotlinx-html`'s generic-receiver default-argument bridges (`html`, `body`, `div`,
+- [x] **HTMLDSL-03**: `kotlinx-html`'s generic-receiver default-argument bridges (`html`, `body`, `div`,
   `p`, `htmlObject`, `htmlVar` — each currently carrying exactly 2 `$default` skip entries) resolve
   correctly from a real Scala 3 caller against the real published `kotlinx-html-jvm:0.12.0` jar, instead of
   the generic receiver's own type parameter erasing to `Object` instead of its `TagConsumer` bound when the
@@ -82,7 +82,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| HTMLDSL-03 | Phase 103 | Pending |
+| HTMLDSL-03 | Phase 103 | Complete |
 | HTMLDSL-04 | Phase 106 | Pending |
 | HTMLDSL-05 | Phase 105 | Pending |
 | HTMLDSL-06 | Phase 104 | Pending |
@@ -91,11 +91,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 **Coverage:**
 - v1 requirements: 5 total
 - Mapped to phases: 5/5 (ROADMAP.md created 2026-10-24: Phases 103-107, one phase per requirement)
+- Validated: 1/5 (HTMLDSL-03, Phase 103)
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-10-24*
-*Last updated: 2026-10-24 after ROADMAP.md creation (5 phases, 103-107, 5/5 requirements mapped, zero
-orphans) — phase grouping decided from direct code reading (`RuntimeBackingSpec.buildDefaultForwarder`,
+*Last updated: 2026-10-24 after Phase 103 closed (HTMLDSL-03 Complete, `PHASE103-GATE: PASS`) — phase grouping
+decided from direct code reading (`RuntimeBackingSpec.buildDefaultForwarder`,
 `JvmDescriptors.kt`, `KotlinToScala3Mapper.mergeCrossFileToplevelCollisions`), confirming HTMLDSL-03/05/06
 share no common mechanism, so each got its own single-themed phase rather than being combined.*
