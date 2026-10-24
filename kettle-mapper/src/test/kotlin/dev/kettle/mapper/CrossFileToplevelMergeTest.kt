@@ -12,6 +12,8 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -45,6 +47,9 @@ class CrossFileToplevelMergeTest {
 
     private fun file(base: String, functions: List<KFunctionDecl>, pkg: String = PKG): KFileDecl =
         KFileDecl(pkg, "$base.kt", topLevelFunctions = functions, jvmFacadeInternalName = "${pkg.replace('.', '/')}/${base}Kt")
+
+    private fun propertyFile(base: String, properties: List<KPropertyDecl>, functions: List<KFunctionDecl> = emptyList()): KFileDecl =
+        KFileDecl(PKG, "$base.kt", topLevelFunctions = functions, topLevelProperties = properties, jvmFacadeInternalName = "kettle/sample/${base}Kt")
 
     private fun companionClass(ownerName: String, companionName: String): KClassDecl {
         val companion = KClassDecl(PKG, companionName, KDeclKind.OBJECT, isCompanion = true)
@@ -194,25 +199,78 @@ class CrossFileToplevelMergeTest {
     }
 
     @Test
-    fun `a name shared by a top-level property and a function across files is left in place and reported`() {
-        val genericFile = KFileDecl(
-            PKG,
-            "Generic.kt",
-            topLevelProperties = listOf(KPropertyDecl("tag", INT_REF)),
-            jvmFacadeInternalName = "kettle/sample/GenericKt",
-        )
+    fun `a property and a differently-aritied function sharing a name across files merge into one facade`() {
+        val genericFile = propertyFile("Generic", listOf(KPropertyDecl("tag", INT_REF)))
         val specificFile = file("Specific", listOf(plainFn("tag", params = listOf(KValueParam("x", INT_REF)))))
 
         val result = KModule(listOf(genericFile, specificFile)).map()
+        assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
+        assertTrue(result.units.none { it.unit.rootName == "Specific\$package" })
 
-        val genericUnit = result.units.single { it.unit.rootName == "Generic\$package" }
-        assertTrue(genericUnit.unit.objectDef!!.values.any { it.name == "tag" })
+        val host = result.units.single { it.unit.rootName == "Generic\$package" }.unit.objectDef!!
+        assertEquals(listOf("tag"), host.values.map { it.name })
+        assertEquals("kettle/sample/SpecificKt", host.methods.single { it.name == "tag" }.jvmOwnerInternalName)
+    }
 
-        val specificUnit = result.units.single { it.unit.rootName == "Specific\$package" }
-        assertTrue(specificUnit.unit.objectDef!!.methods.any { it.name == "tag" })
+    @Test
+    fun `a property moves into the function's facade when that file sorts first and keeps its own JVM owner`() {
+        val alphaFile = file("Alpha", listOf(plainFn("tag", params = listOf(KValueParam("x", INT_REF)))))
+        val betaFile = propertyFile("Beta", listOf(KPropertyDecl("tag", INT_REF)))
 
-        val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
-        assertTrue(collision.render().contains("tag"), "render was: ${collision.render()}")
+        val result = KModule(listOf(alphaFile, betaFile)).map()
+        assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
+        assertTrue(result.units.none { it.unit.rootName == "Beta\$package" })
+
+        val host = result.units.single { it.unit.rootName == "Alpha\$package" }.unit.objectDef!!
+        assertEquals("kettle/sample/BetaKt", host.values.single { it.name == "tag" }.jvmOwnerInternalName)
+        assertEquals("kettle/sample/AlphaKt", host.methods.single { it.name == "tag" }.jvmOwnerInternalName)
+    }
+
+    @Test
+    fun `a mutable property merges the same way and stays mutable`() {
+        val alphaFile = file("Alpha", listOf(plainFn("count", params = listOf(KValueParam("step", INT_REF)))))
+        val betaFile = propertyFile("Beta", listOf(KPropertyDecl("count", INT_REF, isMutable = true)))
+
+        val result = KModule(listOf(alphaFile, betaFile)).map()
+        assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
+
+        val host = result.units.single { it.unit.rootName == "Alpha\$package" }.unit.objectDef!!
+        val countValue = host.values.single { it.name == "count" }
+        assertTrue(countValue.isMutable)
+        assertEquals("kettle/sample/BetaKt", countValue.jvmOwnerInternalName)
+        assertTrue(host.methods.any { it.name == "count" })
+    }
+
+    @Test
+    fun `a zero-argument function sharing a property's name is skipped with a located diagnostic and the property is kept`() {
+        for ((propertyBase, functionBase) in listOf("Generic" to "Specific", "Beta" to "Alpha")) {
+            val result = KModule(listOf(
+                propertyFile(propertyBase, listOf(KPropertyDecl("tag", INT_REF))),
+                file(functionBase, listOf(plainFn("tag"), plainFn("other"))),
+            )).map()
+            assertTrue(result.units.none { it.unit.objectDef?.methods?.any { m -> m.name == "tag" } == true }, "$functionBase: ${result.units}")
+            assertEquals(1, result.units.count { it.unit.objectDef?.values?.any { v -> v.name == "tag" } == true })
+            val rendered = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }.render()
+            assertTrue(rendered.contains("$functionBase\$package.tag"), "render was: $rendered")
+            assertTrue(rendered.contains("tag()"), "render was: $rendered")
+            assertFalse(rendered.contains("val and a def"), "render was: $rendered")
+        }
+    }
+
+    @Test
+    fun `a defaulted function keeps its full-arity overload and skips only its zero-argument default overload`() {
+        val genericFile = propertyFile("Generic", listOf(KPropertyDecl("tag", INT_REF)))
+        val specificFile = file("Specific", listOf(plainFn("tag", params = listOf(KValueParam("x", INT_REF, hasDefault = true)))))
+
+        val result = KModule(listOf(genericFile, specificFile)).map()
+
+        val host = result.units.single { it.unit.rootName == "Generic\$package" }.unit.objectDef!!
+        assertEquals(listOf("tag"), host.values.map { it.name })
+        val tagOverloads = host.methods.filter { it.name == "tag" }
+        assertEquals(1, tagOverloads.size)
+        assertEquals(1, tagOverloads.single().params.size)
+        assertNull(tagOverloads.single().defaultForward)
+        assertEquals(1, result.unsupported.count { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION })
     }
 
     @Test
