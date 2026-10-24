@@ -10,6 +10,7 @@ import dev.kettle.model.scala3.Scala3EnumCase
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -1085,6 +1086,136 @@ class RuntimeBackingSpecTest {
         assertEquals(DefaultReceiverSource.NONE, forwarder.receiverSource)
         assertEquals(2, forwarder.mask)
         assertEquals(listOf("Ljava/lang/String;"), forwarder.droppedParamDescriptors)
+    }
+
+    private val tagConsumer = Scala3TypeRef(pkg, "TagConsumer")
+
+    @Test
+    fun `a $default forwarder erases a bounded generic receiver to its bound, not Object`() {
+        // kotlinc erases a bounded type parameter to its bound, so the real host's receiver slot is the bound's class.
+        val cRef = Scala3TypeRef("", "C", isTypeParamRef = true)
+        val tRef = Scala3TypeRef("", "T", isTypeParamRef = true)
+        val primary = Scala3DefDef(
+            name = "body",
+            returnType = tRef,
+            typeParams = listOf(Scala3TypeParam("T"), Scala3TypeParam("C", upperBound = tagConsumer)),
+            receiverParam = Scala3Param("c", cRef),
+            params = listOf(Scala3Param("classes", Scala3TypeRef.STRING), Scala3Param("block", function1)),
+            jvmOwnerInternalName = "kettle/sample/TagsKt",
+            jvmOwnerIsStatic = true,
+        )
+        val dropBlock = primary.copy(
+            params = listOf(Scala3Param("classes", Scala3TypeRef.STRING)),
+            defaultForward = Scala3DefaultForward(
+                droppedParams = listOf(Scala3Param("block", function1)),
+                mask = 2,
+            ),
+        )
+        val dropBoth = primary.copy(
+            params = emptyList(),
+            defaultForward = Scala3DefaultForward(
+                droppedParams = listOf(Scala3Param("classes", Scala3TypeRef.STRING), Scala3Param("block", function1)),
+                mask = 3,
+            ),
+        )
+        val objectDef = Scala3ObjectDef(
+            packageName = pkg,
+            simpleName = $$"Tags$package",
+            isSynthetic = true,
+            methods = listOf(primary, dropBlock, dropBoth),
+            jvmFacadeInternalName = "kettle/sample/TagsKt",
+        )
+        val unit = Scala3SourceUnit(pkg, $$"Tags$package", objectDef = objectDef)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        assertEquals(2, spec.defaultForwarders.size, "defaultForwarders was: ${spec.defaultForwarders}")
+        val dropBlockForwarder = spec.defaultForwarders.single { it.mask == 2 }
+        val dropBothForwarder = spec.defaultForwarders.single { it.mask == 3 }
+        for (forwarder in listOf(dropBlockForwarder, dropBothForwarder)) {
+            assertEquals(
+                "(Lkettle/sample/TagConsumer;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/Object;",
+                forwarder.defaultMethodDescriptor,
+            )
+            assertEquals(DefaultReceiverSource.LOAD_LEADING_PARAM, forwarder.receiverSource)
+        }
+        assertEquals("(Lkettle/sample/TagConsumer;Ljava/lang/String;)Ljava/lang/Object;", dropBlockForwarder.descriptor)
+        assertEquals("(Lkettle/sample/TagConsumer;)Ljava/lang/Object;", dropBothForwarder.descriptor)
+    }
+
+    @Test
+    fun `a $default forwarder erases a bounded type parameter on a dropped parameter and the return to its bound`() {
+        // a bound reached through a dropped parameter or the return type erases the same way as a bound reached through the receiver.
+        val kRef = Scala3TypeRef("", "K", isTypeParamRef = true)
+        val primary = Scala3DefDef(
+            name = "relabel",
+            returnType = kRef,
+            typeParams = listOf(Scala3TypeParam("K", upperBound = point)),
+            params = listOf(Scala3Param("key", kRef), Scala3Param("label", Scala3TypeRef.STRING)),
+            jvmOwnerInternalName = "kettle/sample/KeysKt",
+            jvmOwnerIsStatic = true,
+        )
+        val overload = primary.copy(
+            params = listOf(Scala3Param("label", Scala3TypeRef.STRING)),
+            defaultForward = Scala3DefaultForward(
+                droppedParams = listOf(Scala3Param("key", kRef)),
+                mask = 1,
+            ),
+        )
+        val objectDef = Scala3ObjectDef(
+            packageName = pkg,
+            simpleName = $$"Keys$package",
+            isSynthetic = true,
+            methods = listOf(primary, overload),
+            jvmFacadeInternalName = "kettle/sample/KeysKt",
+        )
+        val unit = Scala3SourceUnit(pkg, $$"Keys$package", objectDef = objectDef)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        val forwarder = spec.defaultForwarders.single()
+        assertEquals(
+            "(Lkettle/sample/Point;Ljava/lang/String;ILjava/lang/Object;)Lkettle/sample/Point;",
+            forwarder.defaultMethodDescriptor,
+        )
+        assertEquals("(Ljava/lang/String;)Lkettle/sample/Point;", forwarder.descriptor)
+        assertEquals(listOf("Lkettle/sample/Point;"), forwarder.droppedParamDescriptors)
+        assertEquals(DefaultReceiverSource.NONE, forwarder.receiverSource)
+    }
+
+    @Test
+    fun `a $default forwarder keeps an unbounded generic receiver erased to Object`() {
+        // an unbounded type parameter genuinely erases to Object under kotlinc, so this stays green across the fix.
+        val tRef = Scala3TypeRef("", "T", isTypeParamRef = true)
+        val primary = Scala3DefDef(
+            name = "tagged",
+            returnType = Scala3TypeRef.STRING,
+            typeParams = listOf(Scala3TypeParam("T")),
+            receiverParam = Scala3Param("self", tRef),
+            params = listOf(Scala3Param("label", Scala3TypeRef.STRING), Scala3Param("count", Scala3TypeRef.INT)),
+            jvmOwnerInternalName = "kettle/sample/TaggedKt",
+            jvmOwnerIsStatic = true,
+        )
+        val overload = primary.copy(
+            params = listOf(Scala3Param("label", Scala3TypeRef.STRING)),
+            defaultForward = Scala3DefaultForward(
+                droppedParams = listOf(Scala3Param("count", Scala3TypeRef.INT)),
+                mask = 2,
+            ),
+        )
+        val objectDef = Scala3ObjectDef(
+            packageName = pkg,
+            simpleName = $$"Tagged$package",
+            isSynthetic = true,
+            methods = listOf(primary, overload),
+            jvmFacadeInternalName = "kettle/sample/TaggedKt",
+        )
+        val unit = Scala3SourceUnit(pkg, $$"Tagged$package", objectDef = objectDef)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        val forwarder = spec.defaultForwarders.single()
+        assertEquals(
+            "(Ljava/lang/Object;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;",
+            forwarder.defaultMethodDescriptor,
+        )
     }
 
     @Test
