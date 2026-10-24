@@ -1,6 +1,6 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.7
+milestone: v2.8
 milestone_name: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes -- started 2026-10-24 immediately
   after v2.7's archival, per the user's own standing full-autonomy instruction and their explicit choice
   (via AskUserQuestion) to scope a new milestone from v2.7's own disclosed residuals rather than stop or go
@@ -14,7 +14,27 @@ milestone_name: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes -- started
   unmeasured by any prior phase (DATETIME-01). Explicitly excludes (user-confirmed 2026-10-24): BOUNDS-02
   (waiting on upstream scala/scala3#27176), KMP-08/09 (new front-end architecture, not bug fixes), and 2
   stale docs wording items (cosmetic, unrelated).
-status: "MILESTONE v2.8 STARTED 2026-10-24 -- kotlinx-html/kotlinx-datetime Residual Gap Fixes. Immediately
+status: "ROADMAP CREATED 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes.
+  5 phases (103-107) written to ROADMAP.md, one phase per requirement (103=HTMLDSL-03,
+  104=HTMLDSL-06, 105=HTMLDSL-05, 106=HTMLDSL-04, 107=DATETIME-01), sequenced narrowest-and-
+  most-independent first through two deliberately research-gated phases last, mirroring Phase
+  101's research-first discipline rather than a generic feature-phase template -- no phase
+  technically depends on another (all 5 are independent real-engine fixes/measurements with no
+  shared prerequisite found in the code); Phases 106/107 are placed last by deliberate
+  risk-based sequencing only. A direct code read (not assumed) before roadmapping -- 
+  RuntimeBackingSpec.buildDefaultForwarder, JvmDescriptors.kt, JvmErasure.kt (kettle-tasty-
+  emitter/kettle-mapper), KotlinToScala3Mapper.mergeCrossFileToplevelCollisions -- confirmed
+  HTMLDSL-03/05/06 share NO common mechanism, so each got its own single-themed phase instead of
+  being combined: HTMLDSL-03 root-causes to buildDefaultForwarder never threading a
+  typeParamBounds map through its JvmDescriptors.descriptorOf/methodDescriptor calls, so a
+  generic receiver's own bounded type parameter erases to Object instead of its TagConsumer bound
+  when computing the $default descriptor used to locate/verify the real compiled host method;
+  HTMLDSL-05 is mergeCrossFileToplevelCollisions's own deliberate val/def refusal, a structurally
+  different mapper pass; HTMLDSL-06's own root cause is left for its own phase's research step,
+  unexplored at code level this session. 5/5 requirements mapped 1:1 to phases, zero orphans,
+  REQUIREMENTS.md traceability table updated. NEXT STEP: /gsd:plan-phase 103.
+
+  Previously: \"MILESTONE v2.8 STARTED 2026-10-24 -- kotlinx-html/kotlinx-datetime Residual Gap Fixes. Immediately
   follows v2.7's archival (commit b0e1b2f8) and the same-day Arrow-ratchet-baseline follow-up fix (commit
   7304d490), per the user's own standing full-autonomy instruction and their explicit AskUserQuestion choice
   to scope a new milestone from v2.7's own disclosed residuals. PROJECT.md's \"Current State\" section
@@ -26,7 +46,7 @@ status: "MILESTONE v2.8 STARTED 2026-10-24 -- kotlinx-html/kotlinx-datetime Resi
   RuntimeBackingSpecFixture revert -- all three explicitly scoped OUT of that fork's pass specifically to
   avoid a merge collision with this milestone's own HTMLDSL-04 runtime-backing/mapper work. NEXT STEP:
   define REQUIREMENTS.md from the 5-item gap list, then spawn gsd-roadmapper to create the phased roadmap
-  continuing numbering from Phase 103.
+  continuing numbering from Phase 103.\"
 
   Previously: \"MILESTONE v2.7 COMPLETE AND ARCHIVED 2026-10-24 -- Community Build Gap Fixes. Milestone audit
   (.planning/milestones/v2.7-MILESTONE-AUDIT.md) returned status tech_debt (zero critical blockers): 12/12
@@ -2269,9 +2289,11 @@ status: "MILESTONE v2.8 STARTED 2026-10-24 -- kotlinx-html/kotlinx-datetime Resi
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
-stopped_at: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes STARTED -- PROJECT.md's Current Milestone section written, defining REQUIREMENTS.md next. A parallel code/test cleanup fork is running concurrently in an isolated worktree. NEXT STEP: write v1 requirements from the 5-item gap list, then spawn gsd-roadmapper.
-last_updated: "2026-10-24T00:00:00.000Z"  # v2.8 milestone started
-last_activity: 2026-10-24 — v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes STARTED immediately after v2.7's archival (commit b0e1b2f8) and the Arrow-ratchet-baseline follow-up fix (commit 7304d490), per the user's own standing full-autonomy instruction and their explicit AskUserQuestion-confirmed choice to scope a new milestone from v2.7's own disclosed residuals rather than stop or jump straight to code cleanup. PROJECT.md's "Current State" section replaced with "Current Milestone: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes" (Goal, 5 target-feature bullets scoped from 102-GATE-EVIDENCE.md's own Scope Decisions, 3 explicitly-out-of-scope bullets confirmed by the user: BOUNDS-02, KMP-08/09, 2 stale docs items). Research skipped — these are already-measured (4 of 5) or research-gated-by-design (1 of 5, DATETIME-01) internal engine residuals, not new domain features needing ecosystem research, matching the v2.5/v2.6/v2.7 precedent. A separate code/test cleanup fork was ALSO launched this same turn in an isolated git worktree, per the user's own explicit "tak" confirming parallel milestone+cleanup work is feasible; it is deliberately scoped away from RuntimeBackingSpec.kt/ClassVisitor/RuntimeBackingSpecFixture to avoid colliding with this milestone's own HTMLDSL-04 work once phases start. NEXT STEP: define REQUIREMENTS.md (5 requirements across 2 categories: HTMLDSL-03..06, DATETIME-01), then spawn gsd-roadmapper to create the phased roadmap continuing numbering from Phase 103.
+stopped_at: v2.8 ROADMAP CREATED -- 5 phases (103-107) written to ROADMAP.md, one per requirement, 5/5 mapped with zero orphans, REQUIREMENTS.md traceability table updated. A parallel code/test cleanup fork is running concurrently in an isolated worktree. NEXT STEP: /gsd:plan-phase 103.
+last_updated: "2026-10-24T01:00:00.000Z"  # v2.8 roadmap created
+last_activity: 2026-10-24 — v2.8 ROADMAP CREATED (gsd-roadmapper): 5 phases (103-107) derived from the 5-item REQUIREMENTS.md gap list, one phase per requirement, after reading the real mapper/runtime-backing source (not assumed) to confirm HTMLDSL-03/05/06 share no common mechanism. ROADMAP.md (new v2.8 milestone bullet + Phases section + Progress table), REQUIREMENTS.md (traceability table, 5/5 mapped), and this file hand-edited. NEXT STEP: /gsd:plan-phase 103.
+
+  Previously: 2026-10-24 — v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes STARTED immediately after v2.7's archival (commit b0e1b2f8) and the Arrow-ratchet-baseline follow-up fix (commit 7304d490), per the user's own standing full-autonomy instruction and their explicit AskUserQuestion-confirmed choice to scope a new milestone from v2.7's own disclosed residuals rather than stop or jump straight to code cleanup. PROJECT.md's "Current State" section replaced with "Current Milestone: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes" (Goal, 5 target-feature bullets scoped from 102-GATE-EVIDENCE.md's own Scope Decisions, 3 explicitly-out-of-scope bullets confirmed by the user: BOUNDS-02, KMP-08/09, 2 stale docs items). Research skipped — these are already-measured (4 of 5) or research-gated-by-design (1 of 5, DATETIME-01) internal engine residuals, not new domain features needing ecosystem research, matching the v2.5/v2.6/v2.7 precedent. A separate code/test cleanup fork was ALSO launched this same turn in an isolated git worktree, per the user's own explicit "tak" confirming parallel milestone+cleanup work is feasible; it is deliberately scoped away from RuntimeBackingSpec.kt/ClassVisitor/RuntimeBackingSpecFixture to avoid colliding with this milestone's own HTMLDSL-04 work once phases start. NEXT STEP: define REQUIREMENTS.md (5 requirements across 2 categories: HTMLDSL-03..06, DATETIME-01), then spawn gsd-roadmapper to create the phased roadmap continuing numbering from Phase 103.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
@@ -2392,7 +2414,9 @@ progress:
   # effort, per this field's own established per-milestone-reset convention.
   # v2.8 KOTLINX-HTML/KOTLINX-DATETIME RESIDUAL GAP FIXES STARTED 2026-10-24 -- reset to the new
   # milestone's own scope, per this field's own established per-milestone-reset convention.
-  total_phases: 0
+  # v2.8 ROADMAP CREATED 2026-10-24 -- 5 phases (103-107), one per requirement. total_phases 0 -> 5.
+  # total_plans/completed_plans/completed_phases stay 0 -- plan-phase not yet run for any v2.8 phase.
+  total_phases: 5
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -2547,7 +2571,20 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.7 Community Gap Closure: Phase 102 (kotlinx-html — Package-Facade Merge Collision & Hyphen
+**v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: ROADMAP CREATED 2026-10-24.** 5 phases
+(103-107) written to `ROADMAP.md`, one phase per requirement (103=HTMLDSL-03, 104=HTMLDSL-06,
+105=HTMLDSL-05, 106=HTMLDSL-04, 107=DATETIME-01). A direct read of the real mapper/runtime-backing
+source (`RuntimeBackingSpec.buildDefaultForwarder`, `JvmDescriptors.kt`, `JvmErasure.kt`,
+`KotlinToScala3Mapper.mergeCrossFileToplevelCollisions`) before grouping phases confirmed
+HTMLDSL-03/05/06 share no common mechanism, so each got its own single-themed phase instead of being
+combined. Phases ordered narrowest-and-already-root-caused first (103) through two deliberately
+research-gated phases last (106=HTMLDSL-04's engine-wide curried-call-shape risk, 107=DATETIME-01's
+genuinely unmeasured reachability), mirroring Phase 101's research-first discipline — no phase
+technically depends on another (risk-based sequencing only, not a measured code dependency). 5/5
+requirements mapped 1:1, zero orphans; `REQUIREMENTS.md` traceability table updated. No phase planned
+yet. **NEXT STEP:** `/gsd:plan-phase 103`.
+
+**Previously — v2.7 Community Gap Closure: Phase 102 (kotlinx-html — Package-Facade Merge Collision & Hyphen
 Sanitization), 4/4 plans COMPLETE 2026-10-24 -- CLOSED. This is the LAST open phase of v2.7: all 9 phases
 (94-102) are now complete, 12/12 requirements Complete.** The closing plan (102-04) strengthened
 `KotlinxHtmlRealLibraryConsumerProofTest`'s whole-jar gate (new test: zero hyphenated `kotlinx/html` `.tasty`
@@ -5177,6 +5214,30 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 `toString`, `Sorter` cyclic-reference, `AppliedIntRepo` `NoSuchMethodError`) explicitly deferred past v1.5.
 
 ## Session Continuity
+
+Last session: 2026-10-24T01:00:00+02:00 (gsd-roadmapper)
+  Created the v2.8 `ROADMAP.md`: 5 phases (103-107), one per requirement, derived from the 5-item
+  `REQUIREMENTS.md` gap list. Read `102-GATE-EVIDENCE.md`'s own Scope Decisions plus the real
+  mapper/runtime-backing source (`RuntimeBackingSpec.kt`, `JvmDescriptors.kt`, `JvmErasure.kt`)
+  before grouping phases, not assumed: confirmed HTMLDSL-03/05/06 share no common mechanism
+  (`buildDefaultForwarder`'s missing `typeParamBounds` threading vs. `mergeCrossFileToplevelCollisions`'s
+  deliberate val/def refusal vs. an unexplored constructor-parameter-type gap), so each got its own
+  single-themed phase rather than being combined. Ordered 103 (HTMLDSL-03, narrowest/already
+  root-caused) -> 104 (HTMLDSL-06) -> 105 (HTMLDSL-05) -> 106 (HTMLDSL-04, research-gated,
+  engine-wide risk, mirrors Phase 101's research-first discipline) -> 107 (DATETIME-01,
+  research-first, different library area entirely, lowest-confidence scope) -- risk-based
+  sequencing, not a measured code dependency (none exists between these 5 independent fixes).
+  Every phase's success criteria require real derive -> real scalac compile -> real JVM execution
+  against the real published kotlinx-html-jvm:0.12.0/kotlinx-datetime-jvm/ktor-client-core jars,
+  per this project's standing Rung-3 bar. `ROADMAP.md` (new v2.8 milestone bullet + Phases section
+  + Progress table reset to 103-107/Not started), `REQUIREMENTS.md` (traceability table filled in,
+  all 5 rows mapped), and this file (frontmatter milestone/status/stopped_at/last_updated/
+  last_activity/progress, Current Position, this Session Continuity block) all hand-edited, no
+  `gsd-tools` state-mutating subcommand invoked, per this project's own standing tooling-hazard
+  discipline.
+Stopped at: v2.8 `ROADMAP.md` created, 5 phases (103-107), 5/5 requirements mapped, zero orphans.
+  Phase 103 is next, not yet planned.
+Resume file: none -- run /gsd:plan-phase 103 to plan the first v2.8 phase.
 
 Last session: 2026-10-24T00:17:17+02:00
   Executed plan 102-01 (Phase 102, kotlinx-html -- Package-Facade Merge Collision & Hyphen Sanitization,
