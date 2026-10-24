@@ -53,7 +53,7 @@ Requirements for this milestone. Each maps to a roadmap phase.
   files of the same package (currently refused, not merged, since Scala cannot hold both a `val` and a
   `def` of one name in one object) is either genuinely resolved for the shapes `kotlinx-html` exercises, or
   confirmed as a permanent Scala-side limitation and disclosed as such rather than silently left ambiguous.
-- [ ] **HTMLDSL-06**: Reaching `kotlinx-html`'s `body` via a directly-constructed `HTML` receiver, currently
+- [x] **HTMLDSL-06**: Reaching `kotlinx-html`'s `body` via a directly-constructed `HTML` receiver, currently
   blocked by an unrelated derived-constructor parameter-type mismatch, resolves correctly from a real Scala
   3 caller against the real published jar.
 
@@ -85,18 +85,18 @@ Which phases cover which requirements. Updated during roadmap creation.
 | HTMLDSL-03 | Phase 103 | Complete |
 | HTMLDSL-04 | Phase 106 | Pending |
 | HTMLDSL-05 | Phase 105 | Pending |
-| HTMLDSL-06 | Phase 104 | Pending |
+| HTMLDSL-06 | Phase 104 | Complete |
 | DATETIME-01 | Phase 107 | Pending |
 
 **Coverage:**
 - v1 requirements: 5 total
 - Mapped to phases: 5/5 (ROADMAP.md created 2026-10-24: Phases 103-107, one phase per requirement)
-- Validated: 1/5 (HTMLDSL-03, Phase 103)
+- Validated: 2/5 (HTMLDSL-03, Phase 103; HTMLDSL-06, Phase 104)
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-10-24*
-*Last updated: 2026-10-24 after Phase 103 closed (HTMLDSL-03 Complete, `PHASE103-GATE: PASS`) — phase grouping
+*Last updated: 2026-10-24 after Phase 104 closed (HTMLDSL-06 Complete, `PHASE104-GATE: PASS`) — phase grouping
 decided from direct code reading (`RuntimeBackingSpec.buildDefaultForwarder`,
 `JvmDescriptors.kt`, `KotlinToScala3Mapper.mergeCrossFileToplevelCollisions`), confirming HTMLDSL-03/05/06
 share no common mechanism, so each got its own single-themed phase rather than being combined.*

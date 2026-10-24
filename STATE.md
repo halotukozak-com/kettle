@@ -14,7 +14,35 @@ milestone_name: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes -- started
   unmeasured by any prior phase (DATETIME-01). Explicitly excludes (user-confirmed 2026-10-24): BOUNDS-02
   (waiting on upstream scala/scala3#27176), KMP-08/09 (new front-end architecture, not bug fixes), and 2
   stale docs wording items (cosmetic, unrelated).
-status: "PHASE 103 COMPLETE 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 103
+status: "PHASE 104 COMPLETE 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 104
+  (kotlinx-html -- HTML-Receiver Constructor Parameter Mismatch Fix), 4/4 plans CLOSED. 104-01 pinned the
+  star-projection drop RED-first on both producer paths (a new StarProbe coreFixture class, four new unit
+  tests, two expect=compile-error consumer fixtures carrying measured real scalac diagnostic fragments) with
+  zero production-code changes; 104-02 added one shared KTypeRef.starProjectionSubstitute rule in
+  kettle-model and called it from both MetadataTypeMapper.classifierRef and IrModuleExtractor's IrType.toKotlin
+  (covariant-bounded-only-by-Any -> kotlin.Any, contravariant -> kotlin.Nothing, all-or-nothing per
+  reference), flipping all four RED tests GREEN with zero test-file edits on either path; 104-03 flipped
+  both consumer fixtures in place to measured expect=success (kotlinx-html-direct-html-receiver-body: true;
+  core-star-projected-parameter: 1|2), proving the fix end to end against the real, unmodified
+  kotlinx-html-jvm:0.12.0 jar and a real JVM, with no second, distinct gap found on either fixture; 104-04
+  (this closing plan) ran a fresh, cache-cleared 9-task module gate (3705 tests, 4 failures -- both
+  testKt19/testKt20 ResultValueClassRuntimeRoundTripTest methods, independently reproduced byte-for-byte
+  pre-existing on the pre-phase base) plus a disposable-worktree cross-library reach measurement: 581 star
+  slots now substitute to a real applied type argument across 11 outer classifiers in 7 real libraries
+  beyond kotlinx-html (http4k, Arrow, kotlinx-serialization-core, kotlinx-datetime, exposed-core), with zero
+  undisclosed skip/mapperUnsupported/diagnostic-level change across a 37-suite base-vs-HEAD sweep, and every
+  one of 1207 still-correctly-dropped star slots falling into one of three already-named Scope Decision
+  categories (invariant, explicitly-bounded covariant, kotlin/kotlin.*). 104-GATE-EVIDENCE.md:
+  PHASE104-GATE: PASS. docs/FEATURE_PARITY.md's kotlinx-html bullet corrected (the direct-HTML-receiver
+  Known-gap sentence replaced with the measured working case; one new Known-gap bullet added disclosing the
+  star-projection residuals) via the same surgical git-index staging procedure, preserving the owner's own
+  uncommitted whole-file table reformat untouched and uncommitted. 104-VALIDATION.md finalized (status:
+  complete, nyquist_compliant: true, all 8 Per-Task rows green, a new Scope Decisions section, Sign-Off
+  ticked). REQUIREMENTS.md/ROADMAP.md hand-ticked (HTMLDSL-06 Complete, Phase 104 Progress row 4/4
+  Complete). This is the SECOND of v2.8's 5 phases to close; Phases 105-107 remain open, none touched by
+  this plan (confirmed by an empty git diff over their own files). NEXT STEP: /gsd:plan-phase 105.
+
+  Previously: \"PHASE 103 COMPLETE 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 103
   (kotlinx-html -- Generic-Receiver Default-Bridge Erasure Fix), 3/3 plans CLOSED. 103-01 threaded one
   typeParamBounds map through all five JvmDescriptors call sites in RuntimeBackingSpec.buildDefaultForwarder,
   RED-first (bounded-receiver + bounded-dropped-param/return fixtures) to GREEN with zero test-file edits;
@@ -38,7 +66,7 @@ status: "PHASE 103 COMPLETE 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Res
   6 Per-Task rows green, Sign-Off ticked). REQUIREMENTS.md/ROADMAP.md hand-ticked (HTMLDSL-03 Complete,
   Phase 103 Progress row 3/3 Complete). This is the FIRST of v2.8's 5 phases to close; Phases 104-107 remain
   open, none touched by this plan (confirmed by an empty git diff over their own files). NEXT STEP:
-  /gsd:plan-phase 104.
+  /gsd:plan-phase 104.\"
 
   Previously: \"ROADMAP CREATED 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes.
   5 phases (103-107) written to ROADMAP.md, one phase per requirement (103=HTMLDSL-03,
@@ -2597,7 +2625,25 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 103 (kotlinx-html — Generic-Receiver
+**v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 104 (kotlinx-html — HTML-Receiver Constructor
+Parameter Mismatch Fix), 4/4 plans COMPLETE 2026-10-24 — CLOSED, `PHASE104-GATE: PASS`.** The closing plan
+(104-04) ran a fresh, cache-cleared 9-task module gate (`104-GATE-EVIDENCE.md`: 3705 tests, 4 failures —
+both `testKt19`/`testKt20` `ResultValueClassRuntimeRoundTripTest` methods, independently reproduced
+byte-for-byte pre-existing on the pre-phase base) plus a disposable-worktree cross-library reach
+measurement: the shared `KTypeRef.starProjectionSubstitute` rule (104-02) resolves 581 star slots to a real
+applied type argument across 11 outer classifiers in 7 real libraries beyond kotlinx-html (http4k, Arrow,
+kotlinx-serialization-core, kotlinx-datetime, exposed-core), with zero undisclosed skip/mapperUnsupported/
+diagnostic-level change across a 37-suite base-vs-HEAD sweep, and every one of 1207 still-correctly-dropped
+star slots falling into one of three already-named Scope Decision categories (invariant, explicitly-bounded
+covariant, `kotlin`/`kotlin.*`). `docs/FEATURE_PARITY.md`'s kotlinx-html bullet was corrected (the
+direct-HTML-receiver Known-gap sentence replaced with the measured working case; one new Known-gap bullet
+added disclosing the star-projection residuals) via the surgical git-index staging procedure, leaving the
+owner's own uncommitted whole-file table reformat untouched and still uncommitted. `104-VALIDATION.md`
+finalized (`status: complete`, `nyquist_compliant: true`). `REQUIREMENTS.md`/`ROADMAP.md` hand-ticked
+(HTMLDSL-06 Complete, Phase 104 Progress row 4/4 Complete). This is the SECOND of v2.8's 5 phases to close;
+Phases 105-107 remain open and untouched. **NEXT STEP:** `/gsd:plan-phase 105`.
+
+**Previously — v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 103 (kotlinx-html — Generic-Receiver
 Default-Bridge Erasure Fix), 3/3 plans COMPLETE 2026-10-24 — CLOSED, `PHASE103-GATE: PASS`.** The closing
 plan (103-03) ran a fresh, cache-cleared 7-module gate (`103-GATE-EVIDENCE.md`: 2515 tests, 0 failures, 0
 errors, 1 pre-existing standing skip) plus a base-vs-HEAD cross-library `$default`-skip diff, finding the
@@ -5256,6 +5302,38 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 `toString`, `Sorter` cyclic-reference, `AppliedIntRepo` `NoSuchMethodError`) explicitly deferred past v1.5.
 
 ## Session Continuity
+
+Last session: 2026-10-24T23:15:00+02:00 (gsd-executor, 104-04 closing plan)
+  Executed 104-04 (Phase 104, kotlinx-html -- HTML-Receiver Constructor Parameter Mismatch Fix, plan 4 of
+  4, Wave 4, CLOSING) top to bottom, 2 tasks. Task 1: `rm -rf ~/.kettle/consumer-cache`, then one
+  `--rerun --continue` per task across all 9 module-gate tasks (kettle-model/kettle-metadata-frontend/
+  kettle-mapper/kettle-consumer/kettle-compiler-plugin default+testKt19+testKt20/kettle-testkit in the main
+  tree, kettle-tasty-emitter in a clean detached worktree at HEAD) -- 3705 tests, 4 failures (both
+  testKt19/testKt20 ResultValueClassRuntimeRoundTripTest methods), 0 errors, 1 pre-existing standing skip.
+  The 4 failures independently reproduced byte-for-byte on the pre-phase base worktree (`ae121d61`) for
+  `testKt19`; `testKt20`'s identical mechanism was already confirmed pre-existing via 104-02's own
+  stash-based check. A base-vs-HEAD printed-line diff (disposable `p104-base` worktree) swept every
+  `*ProofTest*` class plus every `*Arrow*`-tagged test on both trees across 37 suites: zero
+  skip/mapperUnsupported/diagnostic-level differences anywhere (every raw-text diff hit was cosmetic --
+  absolute paths, a random temp dirname, or 104-01's own new coreFixture class names). A disposable
+  `p104-probe` worktree (temporary println only, never reaching `*/src/main/*`) counted the shared
+  substitution rule's real reach: 581 substituted star slots across 11 outer classifiers in 7 real
+  libraries beyond kotlinx-html (http4k 72, Arrow 13, kotlinx-serialization-core 12, kotlinx-datetime 10,
+  exposed-core 8), plus 1207 correctly-kept-drop slots, every one falling into one of the three already-
+  named Scope Decision categories. Wrote `104-GATE-EVIDENCE.md`: `PHASE104-GATE: PASS`. All three
+  worktrees (`p104-head`, `p104-base`, `p104-probe`) removed and confirmed gone via `git worktree list`.
+  Task 2: `docs/FEATURE_PARITY.md`'s kotlinx-html bullet's direct-HTML-receiver sentence replaced with the
+  measured working case, one new Known-gap bullet added for the star-projection residuals, via the surgical
+  git-index staging procedure (`git show HEAD:... > scratch copy`, edit the copy, `git hash-object -w` +
+  `git update-index --cacheinfo` to stage it directly, then the identical Edit applied to the working-tree
+  file so the owner's own uncommitted whole-file table reformat stays unstaged) -- `git diff --cached`
+  confirmed scoped to only that bullet plus the new one before commit. `104-VALIDATION.md` finalized
+  (`status: complete`, `nyquist_compliant: true`, all 8 Per-Task rows green, a new Scope Decisions section,
+  Sign-Off ticked, Approval set). `REQUIREMENTS.md`/`ROADMAP.md`/this file hand-edited (HTMLDSL-06 Complete,
+  Phase 104 Progress row 4/4 Complete, `Current Position` and this Session Continuity block) -- no
+  `gsd-tools` state-mutating subcommand invoked. `git status --short` reconfirmed unchanged from this
+  session's start: the same pre-existing owner dirty files, no new untracked legacy phase directory staged.
+  This is the SECOND of v2.8's 5 phases to close. NEXT STEP: `/gsd:plan-phase 105`.
 
 Last session: 2026-10-24T11:50:00+02:00 (gsd-executor, 103-03 closing plan)
   Executed 103-03 (Phase 103, kotlinx-html -- Generic-Receiver Default-Bridge Erasure Fix, plan 3 of 3,

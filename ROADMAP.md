@@ -452,9 +452,10 @@ prerequisite found in the code); Phases 106/107 are placed last by deliberate ri
   `html`/`body`/`div`/`p`/`htmlObject`/`htmlVar`'s `$default` bridges resolve instead of being skipped, by
   threading the generic receiver's own `TagConsumer` bound through the `$default` descriptor computation
   instead of erasing it to `Object`.
-- [ ] **Phase 104: kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix** - A directly-constructed
-  `HTML` receiver can reach `body` and the rest of the tag-builder DSL, because the derived constructor's own
-  second parameter carries its real `TagConsumer`-parameterized type instead of a bare, unparameterized one.
+- [x] **Phase 104: kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix** (completed 2026-10-24) -
+  A directly-constructed `HTML` receiver can reach `body` and the rest of the tag-builder DSL, because the
+  derived constructor's own second parameter carries its real `TagConsumer`-parameterized type instead of a
+  bare, unparameterized one.
 - [ ] **Phase 105: kotlinx-html — Property/Function Name-Split Resolution or Disclosure** - A name colliding
   between a top-level property and a top-level function across files is either genuinely merged, or confirmed
   as a permanent Scala-side limitation and disclosed as such, not left as a silent, unexplained refusal.
@@ -524,10 +525,10 @@ found between the two during roadmapping)
 **Plans**: 4 plans
 
 Plans:
-- [ ] 104-01-PLAN.md — RED-first: star-projected coreFixture use sites + failing extraction tests on both producer paths; plain-JVM lifecycle probe; real-jar and core consumer fixtures pinned as measured compile-error tripwires
-- [ ] 104-02-PLAN.md — GREEN fix: shared star-substitution rule in kettle-model, applied in MetadataTypeMapper and IrModuleExtractor (parity + Kotlin-line compile check)
-- [ ] 104-03-PLAN.md — Real-jar/real-JVM proof: flip both tripwires in place to measured successes; fresh kotlinx-html proof suite
-- [ ] 104-04-PLAN.md — Closing gate (fresh 7-module + Kotlin lines, cross-library reach), FEATURE_PARITY disclosure, VALIDATION, bookkeeping
+- [x] 104-01-PLAN.md — RED-first: star-projected coreFixture use sites + failing extraction tests on both producer paths; plain-JVM lifecycle probe; real-jar and core consumer fixtures pinned as measured compile-error tripwires
+- [x] 104-02-PLAN.md — GREEN fix: shared star-substitution rule in kettle-model, applied in MetadataTypeMapper and IrModuleExtractor (parity + Kotlin-line compile check)
+- [x] 104-03-PLAN.md — Real-jar/real-JVM proof: flip both tripwires in place to measured successes; fresh kotlinx-html proof suite
+- [x] 104-04-PLAN.md — Closing gate (fresh 7-module + Kotlin lines, cross-library reach), FEATURE_PARITY disclosure, VALIDATION, bookkeeping
 
 ### Phase 105: kotlinx-html — Property/Function Name-Split Resolution or Disclosure
 
@@ -622,7 +623,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 103. kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix | 3/3 | Complete | 2026-10-24 |
-| 104. kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix | 0/4 | Planned | - |
+| 104. kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix | 4/4 | Complete | 2026-10-24 |
 | 105. kotlinx-html — Property/Function Name-Split Resolution or Disclosure | 0/TBD | Not started | - |
 | 106. kotlinx-html — html/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated) | 0/TBD | Not started | - |
 | 107. kotlinx-datetime/ktor-client-core — UtcOffset/HttpClient Reachability (Research-First) | 0/TBD | Not started | - |
