@@ -1664,10 +1664,14 @@ data class RuntimeBackingSpec(
             companionFieldName: String? = null,
         ): DefaultForwarder? {
             val forward = def.defaultForward ?: return null
+            // kotlinc erases a bounded type parameter to its bound, so the real `$default` host's
+            // slots carry the bound, not Object -- an unbounded one still erases to Object.
+            val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
             return runCatching {
                 val descriptor = JvmDescriptors.methodDescriptor(
                     listOfNotNull(def.receiverParam?.type) + def.params.map { it.type },
                     def.returnType,
+                    typeParamBounds,
                 )
                 val receiverDescriptor = when (receiverSource) {
                     DefaultReceiverSource.NONE -> {
@@ -1679,6 +1683,7 @@ data class RuntimeBackingSpec(
                             requireNotNull(def.receiverParam) {
                                 "${def.name}: LOAD_LEADING_PARAM needs a receiverParam"
                             }.type,
+                            typeParamBounds,
                         )
                     }
 
@@ -1700,11 +1705,11 @@ data class RuntimeBackingSpec(
                     } else {
                         def.params[suppliedIdx++].type
                     }
-                    JvmDescriptors.descriptorOf(type)
+                    JvmDescriptors.descriptorOf(type, typeParamBounds)
                 }
                 val defaultMethodDescriptor = "($receiverDescriptor$fullParamDescriptors" +
                     "ILjava/lang/Object;)" +
-                    JvmDescriptors.descriptorOf(def.returnType)
+                    JvmDescriptors.descriptorOf(def.returnType, typeParamBounds)
                 DefaultForwarder(
                     name = def.name,
                     descriptor = descriptor,
@@ -1712,7 +1717,7 @@ data class RuntimeBackingSpec(
                     defaultMethodDescriptor = defaultMethodDescriptor,
                     receiverSource = receiverSource,
                     mask = forward.mask,
-                    droppedParamDescriptors = forward.droppedParams.map { JvmDescriptors.descriptorOf(it.type) },
+                    droppedParamDescriptors = forward.droppedParams.map { JvmDescriptors.descriptorOf(it.type, typeParamBounds) },
                     companionOuterInternalName = companionOuterInternalName,
                     companionFieldName = companionFieldName,
                     // A value-class-mangled `$default` target is left on the Kotlin name, same as today --
