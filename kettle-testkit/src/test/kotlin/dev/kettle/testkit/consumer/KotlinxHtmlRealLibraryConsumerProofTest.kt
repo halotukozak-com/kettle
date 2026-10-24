@@ -1,7 +1,9 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -9,6 +11,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
+import java.util.jar.JarFile
+import java.util.zip.ZipFile
 
 /**
  * A `skipped`/rendered-`mapperUnsupported` message's own declaration name. Handles the two shapes measured
@@ -39,29 +43,35 @@ private fun declarationNameOf(message: String): String {
  * production [DerivedJarAssembler], compiled against by a real Scala 3 consumer under `-Werror`, and
  * executed on a real JVM.
  *
- * Measured directly (not predicted): this library's own receiver-lambda tag-builder DSL -- the entire reason
- * it was swept -- is unreachable from Scala for this derived jar, for THREE separate, independently measured
- * reasons: (1) nearly every generated tag name (`body`, `div`, `p`, ...) is declared TWICE -- once generically
- * in `Gen_consumer_tagsKt` and again, separately, in a per-container/per-letter facade (`Gen_tags_hKt.body`,
- * `Gen_tag_groupsKt.div`); dotty's own TASTY unpickler treats the two same-named top-level declarations as a
- * hard classpath conflict the instant either name is referenced at all; (2) `html` itself, though declared
- * only once, has two overloads sharing the same leading defaulted `classes` parameter
- * (`html(String,String)`/`html(String,Function1)`) -- a Scala call supplying a block, with `classes` present,
- * omitted, or the block entirely empty, always resolves to the `(String,String)` sibling instead, silently
- * (never listed as `skipped`/`mapperUnsupported`); (3) the ONE `html` overload Scala can actually select
- * compiles cleanly but throws `NoClassDefFoundError` at real JVM execution -- the derived package-object
- * backing class is named from the Kotlin source file's own literal, un-sanitized name
- * (`gen-consumer-tags.kt`), escaped as `Gen$minusconsumer$minustags$package$`, which has no real backing
- * `.class` entry in the derived jar; the real JVM facade class is `Gen_consumer_tagsKt` (Kotlin's own
- * hyphen-to-underscore file-name sanitization). `createHTML` itself (a `stream.kt`-derived, non-hyphenated
+ * Measured directly: every tag name this library declares in more than one of its own source files (`body`,
+ * `div`, `p`, and the rest of the near-universal tag set) is co-located into one derived package object --
+ * the contributing facade whose name sorts first -- so both the generic `TagConsumer`-receiver overload and
+ * the concrete-receiver overload (`FlowContent` for `div`/`p`, `HTML` for `body`) resolve from that single
+ * host class, with no dotty TASTY-unpickler toplevel-merge refusal. A hyphenated source file name
+ * (`gen-consumer-tags.kt`) backs a derived package-object class sanitized the same way kotlinc sanitizes a
+ * hyphenated file name (hyphen to underscore: `Gen_consumer_tagsKt`/`Gen_consumer_tags$package$`), matching
+ * the name the compiled caller actually loads. `createHTML` itself (a `stream.kt`-derived, non-hyphenated
  * facade) and `TagConsumer<R>.finalize()` (a plain interface member) are unaffected and genuinely,
  * value-asserted reachable, as are `TagConsumer<R>`'s other plain interface members
- * (`onTagContent(CharSequence)`), both bypassing the broken extension-function sugar entirely.
+ * (`onTagContent(CharSequence)`), both bypassing the extension-function sugar entirely.
  *
- * The round-trip proofs for `createHTML`'s defaults, `TagConsumer`'s interface members, and the two
- * tripwire-pinned toplevel-collision gaps (`body`, `div`) live as `consumerFixtures/kotlinx-html-*`
- * folders (see `ConsumerFixtureFactoryTest`); this class keeps only the whole-fixture gate, which inspects
- * `derived.skipped`/`mapperUnsupported` internals the folder-based `ConsumerFixture` format cannot express.
+ * What still does not work: `html` has two overloads sharing the same leading defaulted `classes` parameter
+ * (`html(String,String)`/`html(String,Function1)`) -- a Scala call supplying a block, with `classes` present,
+ * omitted, or the block entirely empty, always resolves to the `(String,String)` sibling instead, reported
+ * `Found: HTML => Unit; Required: String` (the same default-argument-overload-collision category this
+ * report's two `html` entries tag `FIDELITY-01`). The library's own canonical receiver-lambda call shape
+ * (`h.body(null) { (b: BODY) => ... }`, two curried argument lists) separately fails: Kettle derives a
+ * default-argument function's defaulted trailing parameters as flat-arity overloads sharing ONE combined
+ * argument list, never two curried lists, so Scala's own trailing-closure call sugar resolves the first
+ * application alone against a shorter exact-arity overload before the intended full-arity one is reached.
+ * The single-combined-argument-list call shape (`body(null, (b) => { ... })`) resolves correctly end to end
+ * instead; `consumerFixtures/kotlinx-html-*` carries both the working single-list round trips and the
+ * still-failing curried-call tripwires.
+ *
+ * The round-trip proofs for `createHTML`'s defaults, `TagConsumer`'s interface members, and the call-shape
+ * gaps live as `consumerFixtures/kotlinx-html-*` folders (see `ConsumerFixtureFactoryTest`); this class keeps
+ * only the whole-jar gates, which inspect `derived.skipped`/`mapperUnsupported` internals and the derived
+ * jar's own class/`.tasty` layout that the folder-based `ConsumerFixture` format cannot express.
  */
 class KotlinxHtmlRealLibraryConsumerProofTest {
     private val files: List<Path> = (
@@ -73,6 +83,11 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         ?: error("expected exactly one kotlinx-html-jvm-0.12.0.jar (exact filename) in the resolved file list: $files")
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
+
+    private fun classBytesFromJar(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
+        val zipEntry = zip.getEntry(entry) ?: error("no entry '$entry' in $jar")
+        zip.getInputStream(zipEntry).use { it.readBytes() }
+    }
 
     /** Drives the real jar through the REAL production assembler, printing a full report BEFORE any
      *  assertion runs -- a red run must never destroy its own evidence. */
@@ -116,11 +131,14 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         // Measured directly (not predicted): `createHTML` and `finalize` are clean -- neither's declaration
         // appears in `skipped` or `mapperUnsupported`. The other five are NOT clean: each one's own
         // `$default` reduced-arity bridge is in `d.skipped` ("the real $default method genuinely does not
-        // exist -- most likely an abstract member"), and `html` additionally carries two `mapperUnsupported`
-        // entries of its own, explicitly citing the library's OWN tracked default-argument category
-        // (FIDELITY-01: omitting a defaulted parameter would produce a JVM descriptor another real overload
-        // of the same name already occupies). This gate pins the EXACT measured split rather than asserting
-        // a blanket "none skipped" that the real report already contradicts.
+        // exist -- most likely an abstract member") -- this skip comes from the generic receiver's own type
+        // parameter being erased to `Object` instead of its `TagConsumer` bound when the `$default`
+        // descriptor is computed, a mechanism separate from the cross-file name collision these names used
+        // to also trigger. `html` additionally carries two `mapperUnsupported` entries of its own,
+        // explicitly citing the library's OWN tracked default-argument category (FIDELITY-01: omitting a
+        // defaulted parameter would produce a JVM descriptor another real overload of the same name already
+        // occupies). This gate pins the EXACT measured split rather than asserting a blanket "none skipped"
+        // that the real report already contradicts.
         val clean = listOf("createHTML", "finalize")
         val gapped = listOf("html", "body", "div", "p", "htmlObject", "htmlVar")
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
@@ -147,6 +165,84 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
                 skippedHit.isNotEmpty(),
                 $$"expected '$$term' to reproduce the measured default-argument $default-bridge skip, but it is clean: $${d.skipped}",
             )
+        }
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `the derived jar names package objects like kotlinc and emits each duplicated tag name from one package object`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
+
+        // Anti-vacuity: a "no hyphen" check over an empty set would pass for the wrong reason.
+        val kotlinxHtmlTastyKeys = tastyKeys.filter { it.startsWith("kotlinx/html/") }
+        assertTrue(
+            kotlinxHtmlTastyKeys.isNotEmpty(),
+            "expected at least one kotlinx/html .tasty entry, found none in: $tastyKeys",
+        )
+        assertTrue(
+            kotlinxHtmlTastyKeys.none { '-' in it },
+            "expected every kotlinx/html .tasty entry sanitized like kotlinc names a hyphenated file, " +
+                "found: ${kotlinxHtmlTastyKeys.filter { '-' in it }}",
+        )
+        assertTrue(
+            "kotlinx/html/Gen_consumer_tags\$package.tasty" in tastyKeys,
+            "expected the hyphenated gen-consumer-tags.kt source to back a sanitized package unit, found: $tastyKeys",
+        )
+
+        val hostEntry = "kotlinx/html/Gen_consumer_tags\$package\$.class"
+        ZipFile(d.jar.toFile()).use { zip ->
+            assertTrue(zip.getEntry(hostEntry) != null, "expected jar entry '$hostEntry' to exist in ${d.jar}")
+        }
+
+        val packageObjectPattern = Regex($$"""kotlinx/html/[^/]*\$package\$\.class""")
+        val packageObjectEntries = JarFile(d.jar.toFile()).use { jar ->
+            jar.entries().asSequence().map { it.name }.filter { packageObjectPattern.matches(it) }.toList()
+        }
+        assertTrue(
+            packageObjectEntries.isNotEmpty(),
+            "expected at least one kotlinx/html package-object class entry, found none in the derived jar",
+        )
+
+        fun hostsOf(methodName: String): List<String> = packageObjectEntries.filter { entry ->
+            ClassFileFacts.read(classBytesFromJar(d.jar, entry)).methodSignatures.any { it.startsWith("$methodName(") }
+        }
+
+        listOf("body", "div", "p").forEach { tag ->
+            val hosts = hostsOf(tag)
+            assertEquals(
+                listOf(hostEntry),
+                hosts,
+                "expected '$tag' to be declared by exactly one derived package object, found: $hosts",
+            )
+        }
+
+        val hostFacts = ClassFileFacts.read(classBytesFromJar(d.jar, hostEntry))
+        assertTrue(
+            hostFacts.hasMethod(
+                "body",
+                "(Lkotlinx/html/TagConsumer;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;",
+            ),
+            "expected the generic TagConsumer-receiver body overload, declared: ${hostFacts.methodSignatures}",
+        )
+        assertTrue(
+            hostFacts.hasMethod(
+                "body",
+                "(Lkotlinx/html/HTML;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V",
+            ),
+            "expected the concrete HTML-receiver body overload, declared: ${hostFacts.methodSignatures}",
+        )
+
+        // FIDELITY-01 scope guard: this fix must neither remove nor multiply html's own, separately
+        // tracked default-argument-overload collision.
+        val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
+        val htmlDefaultCollisions = mapperUnsupportedText.filter {
+            declarationNameOf(it) == "html" && it.contains("tracked as FIDELITY-01")
+        }
+        assertEquals(2, htmlDefaultCollisions.size) {
+            "expected html's own default-argument-overload collision count unchanged, found: $htmlDefaultCollisions"
         }
     }
 }
