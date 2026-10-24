@@ -172,11 +172,11 @@ Limits measured along the way, none of them specific to `expect`/`actual`:
 - Generic platform-class alias preservation is consumer-path only (the compiler-plugin path still refuses a
   non-platform generic alias), and it is proven against a real multiplatform compile of a synthetic alias, not
   a published library: `kotlinx-atomicfu-jvm:0.33.0`'s `AtomicRef<T>` is now a standalone class.
-- Two derived file facades in the same package that both declare a top-level member of the same name collide in
-  Scala ("Toplevel definition X is defined in ... and also in ..."), because Scala merges top-level members
-  across files where Kotlin keeps each file's in its own `XxxKt` class. Multiplatform source layouts reach this
-  often (`kotlinx-datetime`'s `UtcOffset`; `ktor-client-core`'s `HttpClient`), but the cause is per-file facade
-  derivation, not `expect`/`actual`. Still open.
+- A top-level FUNCTION declared in more than one file of the same package used to collide in Scala
+  ("Toplevel definition X is defined in ... and also in ..."); fixed, co-located into the one contributing
+  package object whose name sorts first (table below). A real call through the merged facade is unexercised
+  for `kotlinx-datetime`'s `UtcOffset` or `ktor-client-core`'s `HttpClient`. A name shared by a top-level
+  PROPERTY and FUNCTION across files still collides, unmerged. Still open for that case.
 - An extension property with a receiver type (for example `ktor-client-core`'s `ProxyConfig.type`) is refused
   by the metadata front-end, `actual` or not.
 - Only a class's primary constructor is exposed, so a public secondary `actual constructor` behind an
@@ -217,6 +217,7 @@ third-party library rather than a synthetic fixture alone.
 | A member inherited only through a `kotlin.collections.*` supertype classifier (kotlinx-collections-immutable) | The metadata front-end's supertype-candidate loop now recognizes the `kotlin.collections.{Collection,List,Map,Set,MutableList,MutableMap,MutableSet}` built-in-interface family (plus its `Iterable`/`Iterator`/`ListIterator`/`Map.Entry` siblings) by name alone, reusing `MetadataTypeMapper`'s own `KOTLIN_BUILTIN_INTERFACES` table already proven correct for ordinary type references, instead of unconditionally attempting (and always failing) a classpath resolve; admitting the candidate reaches the already-correct downstream `Scala3TypeMapping.BUILTINS` mapping unchanged, so both member visibility (`PersistentList.Builder.add`/`.size`, `PersistentMap.containsKey`/`.get`) and type assignability to the real `java.util.*` interface now hold; proven to generalize beyond this one library via a bare `List`/`Set` regression fixture (`kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/CollectionSupertypeClassifierExtractionTest.kt`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxCollectionsImmutableRealLibraryConsumerProofTest.kt`) |
 | A plain/companion object's own member compiles `@JvmStatic`-static-only, with zero instance-dispatchable twin at any arity (koin-core's `KoinJavaComponent`) | The metadata front-end's `hasDispatchableTwin` computation (previously gated to a `@JvmInline value class`'s own member only) now also applies to a plain or companion object's own member, reusing the already-general `hasRealDispatchableTwin` ASM check — checking BOTH the bare declared name and the real compiled method name (when they diverge via `@JvmName`), since the two diverge for two structurally different reasons that both needed covering (a companion's genuine author-chosen rename, e.g. Arrow's/http4k's own factory/operator functions; and a value class's own `equals`/`hashCode`/`toString`, whose real compiled name tracks an unrelated static companion function, not a genuine rename); the mapper's `mapObjectDef` reads the corrected fact (`jvmOwnerIsStatic = !it.hasDispatchableTwin`) instead of unconditionally assuming every object member has an instance twin, mirroring the same pattern its own sibling `@JvmStatic val` property line already used; a second, sibling mapper-level refusal gate (`VALUE_CLASS_MEMBER_BRIDGE`) that had assumed "no dispatchable twin" could only ever mean a value-class member was corrected to also check the owner's actual kind; the already-general `kettle-tasty-emitter` runtime-backing decision tree (already exercised today by top-level/file-facade functions) needed zero change — it already branches correctly on the corrected fact; proven to generalize beyond this one library via a bare `StaticOnlyObject`/`MixedStaticAndInstanceObject`/companion-stability-control regression fixture (`kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/StaticOnlyObjectExtractionTest.kt`, `kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmStaticObjectMemberMappingTest.kt`, and `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KoinCoreRealLibraryConsumerProofTest.kt`) |
 | Assigning a mutable `var` property on a module/object/companion (kotlin-logging's `KotlinLoggingConfiguration.loggerFactory`) used to crash `scalac` itself with an internal compiler assertion | Root-caused to Kettle's own TASTY emission, not an upstream `scalac`/Dotty limitation — the pickler's own module-class path never paired a module/object's own mutable value with a sibling setter the way its class-body sibling already did, so dotc's own getter-synthesis phase, loading an already-complete TASTY-sourced class, tried to enter a setter symbol belatedly and tripped its own "undeclared phase" correctness guard; fixed by widening the module-class pickling path to mirror the already-existing class-body pattern (pair a mutable value with its own setter definition), and by adding a matching setter forwarder inside the runtime-backing module-facade machinery so the newly-pickled setter has real JVM bytecode behind it, mirroring the already-correct getter forwarder's own receiver shape; proven to generalize beyond this one library via a bare `MutableObjectFixture`/`MixedMutableAndImmutableObjectFixture` regression fixture (`kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/MutableObjectRuntimeBackingTest.kt` and `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinLoggingRealLibraryConsumerProofTest.kt`) |
+| Same-named top-level functions declared in different files of one Kotlin package (kotlinx-html's generic and per-container tag builders), and hyphenated source file names | Kettle emitted one package object per Kotlin file, and Scala 3 keeps only one of two same-named toplevel definitions from separate package objects; every overload of such a name is now emitted from the contributing package object whose name sorts first, each still forwarding to its own real `XxxKt` class; package-object names sanitize hyphens to underscores like kotlinc (`gen-consumer-tags.kt` -> `Gen_consumer_tags`), so the backing class matches the name the compiled caller loads (`kettle-mapper/src/test/kotlin/dev/kettle/mapper/CrossFileToplevelMergeTest.kt`, `kettle-model/src/test/kotlin/dev/kettle/model/intermediate/KotlinDeclsTest.kt`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxHtmlRealLibraryConsumerProofTest.kt`, `kettle-testkit/src/test/resources/consumerFixtures/kotlinx-html-nested-chain-generic-body-root/`) |
 
 ## Unsupported, deferred, and out-of-scope constructs
 
@@ -281,13 +282,8 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   class-member form) all execute correctly on a real JVM through the direct box bridge, now extended to
   cover a function's context parameters and extension receiver, not only its own parameters/return
   (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ResultValueClassRuntimeRoundTripTest.kt`). One
-  shape stays unreachable: `ResultKt.flatMap` builds a correct, runtime-backed bridge but cannot be CALLED
-  from Scala, because Arrow's `Either.kt` and `Result.kt` each declare their own top-level `flatMap`
-  extension in Kotlin package `arrow.core`, and Kettle derives two separately-pickled `$package` facades
-  that both contribute a `flatMap` member to the same Scala package — Dotty refuses to merge them
-  ("Toplevel definition `flatMap` is defined in ... and also in ...") regardless of call-site spelling
-  (named import or fully-qualified call). This is a Scala 3/Dotty cross-file package-merge limitation
-  exposed by the direct-box-bridge fix, not a Kettle runtime-backing defect. Unmeasured, not yet exercised
+  shape is now co-located (`EitherKt$package$`), the toplevel-merge refusal no longer fires, but no
+  fixture yet calls `ResultKt.flatMap` through it. Unmeasured, not yet exercised
   by any fixture: a suspend function with a `Result` receiver, a `$default` sibling of a Result-receiver
   function, a bounded type parameter in a bridged function, and `vararg` combined with a direct `Result`
   position.
@@ -417,27 +413,19 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   reachable is currently scoped to delegated (forwarder) members only; a directly declared override of the
   same shape was not measured against it. Unmeasured; the same boxed-descriptor rule likely applies, but is
   not confirmed.
-- **kotlinx-html's own canonical receiver-lambda tag-builder DSL — the library's entire headline mechanism
-  — is unreachable from Scala, for three independent, separately measured reasons**
-  (`org.jetbrains.kotlinx:kotlinx-html-jvm:0.12.0`). (1) Nearly every generated tag name (`body`, `div`,
-  `p`, ...) is declared BOTH generically (bound to any `TagConsumer`, in one derived package facade) AND
-  again, separately, in a per-container/per-letter facade bound to a concrete container type; dotty's own
-  TASTY unpickler refuses to merge the two same-named top-level declarations from the two separate
-  `$package` units the instant either name is referenced at all: `Toplevel definition body is defined in
-  ... and also in ... One of these files should be removed from the classpath.` (2) `html` itself has no
-  duplicate sibling, but has two overloads sharing the same leading defaulted `classes` parameter; a Scala
-  call supplying a block — with `classes` present, omitted, or the block entirely empty — always resolves
-  against the non-block `(String,String)` sibling instead, under every tested call shape, reporting `Found:
-  HTML => Unit; Required: String` — the same default-argument-overload-collision mechanism already named
-  elsewhere in this document for a different library, now confirmed against a second real one. (3) The ONE
-  `html` overload Scala can still select compiles cleanly under `-Werror` but throws
-  `NoClassDefFoundError: kotlinx/html/Gen$minusconsumer$minustags$package$` at real JVM execution: its
-  derived package-object backing class name comes from the Kotlin source file's own un-sanitized,
-  literally-hyphenated file name, rather than Kotlin's own hyphen-to-underscore file-name sanitization rule
-  (the real JVM facade class is `Gen_consumer_tagsKt`) — likely a general risk for any Kotlin source file
-  with a hyphenated name, not unique to this one file. `createHTML`'s own Boolean defaults and
-  `TagConsumer`'s plain interface members are unaffected and work correctly by calling them directly,
-  bypassing the broken extension-function sugar entirely. Measured, not yet fixed.
+- **kotlinx-html's own canonical receiver-lambda tag-builder DSL is reachable for its underlying
+  `body`/`div`/`p` resolution, with named residuals** (`org.jetbrains.kotlinx:kotlinx-html-jvm:0.12.0`).
+  Every duplicated tag name now resolves from one derived package object — the toplevel-merge refusal is
+  gone (`true|true|true` on a real JVM). A hyphenated source file (`gen-consumer-tags.kt`) now sanitizes
+  like kotlinc (`Gen_consumer_tagsKt`), fixing its `NoClassDefFoundError`. Still open: (1) `html`'s two
+  overloads sharing a leading defaulted `classes` parameter still collide (`Found: HTML => Unit; Required: String`,
+  the collision category named elsewhere); (2) the library's own curried call shape (`h.body(null) { ... }`)
+  separately fails, because Kettle derives a default-argument function's defaulted trailing parameters into
+  ONE combined argument list, never two curried lists — the single-combined shape
+  (`body(null, (b) => { ... })`) resolves correctly instead; (3) omitting a default on the GENERIC
+  `TagConsumer` receiver has no matching overload. Unrelated: a directly-constructed `HTML` receiver fails
+  on an unparameterized `TagConsumer` constructor parameter — explored, not fixed. `createHTML`'s Boolean
+  defaults and `TagConsumer`'s plain interface members work correctly, bypassing the sugar entirely. Measured.
   (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxHtmlRealLibraryConsumerProofTest.kt`)
 - **koin-core's entire registration/retrieval reified-generics family is unreachable from Scala, with no
   non-reified public twin for registration at all** (`io.insert-koin:koin-core-jvm:4.2.2`). Seven call

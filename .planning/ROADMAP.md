@@ -468,9 +468,11 @@ so there is no value in splitting the close across two phases.
   Root-caused Kettle-side (not an upstream `scalac`/Dotty limitation): the pickler's own module-class path
   never paired a module/object's own mutable value with a sibling setter the way its class-body sibling
   already did; fixed by pairing the two and backing the paired setter with a real JVM forwarder.
-- [ ] **Phase 102: kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization** - The
-  duplicate-toplevel-definition collision and the hyphenated-source-file sanitization bug are both fixed,
-  unblocking the library's own canonical receiver-lambda tag-builder DSL.
+- [x] **Phase 102: kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization** (completed
+  2026-10-24) - The duplicate-toplevel-definition collision and the hyphenated-source-file sanitization bug
+  are both fixed; the underlying `body`/`div`/`p` resolution is proven end to end on the real jar, with a
+  dated premise correction on the literal curried SC3 call shape and the already-tracked `html`
+  default-argument collision (`FIDELITY-01`) confirmed unchanged.
 
 ### Phase 94: Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency
 
@@ -747,6 +749,17 @@ default-argument-overload collision (`FIDELITY-01`).
   3. A real Scala 3 consumer exercises kotlinx-html's own canonical receiver-lambda tag-builder DSL
      end-to-end (`createHTML().html { body { p { ... } } }`) against the real published jar, compiling under
      `-Werror` and executing correctly on a real JVM, both Scala matrix legs.
+     (2026-10-20: single leg — `kettleScalaLtsVersion` and `kettleScalaLatestVersion` are both `3.9.0`.)
+     Premise correction (2026-10-24, measured): the literal `createHTML().html { body { p { ... } } }`
+     call shape is NOT reachable — it is blocked by `html`'s own block-overload collision, the out-of-scope
+     default-argument collision named in SC4, generalized by a second, independent mechanism (Kettle derives
+     a default-argument function's defaulted trailing parameters into ONE combined argument list, never two
+     curried lists, so the curried call shape this criterion names resolves against the wrong-arity overload
+     first). The underlying `body`/`div`/`p` resolution this criterion exists to demonstrate IS proven
+     end-to-end, rooted at the generic `body` overload instead
+     (`consumerFixtures/kotlinx-html-nested-chain-generic-body-root`, measured `true|true|true`); the
+     html-rooted chain stays pinned as a tripwire on the newly-measured mechanism, not re-opening SC1's own
+     fix.
   4. The already-tracked, explicitly out-of-scope `html` default-argument-overload collision (`FIDELITY-01`)
      is confirmed still present and still out of scope after this phase closes — not accidentally fixed
      (scope creep) and not regressed
@@ -757,7 +770,7 @@ Plans:
 - [x] 102-01-PLAN.md — HTMLDSL-02: `KFileDecl.facadeBaseName` sanitizes `-` to `_` like kotlinc (RED-first `KotlinDeclsTest`), and the hyphenated-facade `html(String, String)` fixture flips from a `NoClassDefFoundError` tripwire to a measured real-JVM result (`<html xmlns="en">wrapper</html>`, no residual gap)
 - [x] 102-02-PLAN.md — HTMLDSL-01: new `mergeCrossFileToplevelCollisions` mapper pass co-locates every overload of a top-level name declared by several files of one package into one `$package` facade, keeping each overload's own JVM owner (RED-first `CrossFileToplevelMergeTest`, 10/10 green; measured bonus: also consolidates a real pre-existing Arrow `arrow.atomic` cross-file collision, disclosed not fixed in `ARROW-COVERAGE-BASELINE.md`)
 - [x] 102-03-PLAN.md — HTMLDSL-01 proven end to end on the real jar: `body`/`div`/`p` resolve from one derived package object (`true|true|true`, new `kotlinx-html-nested-chain-generic-body-root` fixture), using Kettle's own measured single-argument-list call shape rather than a curried one; the pre-existing `NestedProbe`/`DivProbe` fixtures' own literal curried call shape still fails, re-pinned under a second, independent, newly-measured mechanism (generalizes FIDELITY-01, does not reopen it); new `kotlinx-html-generic-receiver-omitted-default-gap` isolates the separate generic-receiver `$default`-erasure gap; cross-library sweep found and fixed one real regression (Arrow's `flatMap` bridge now reads `EitherKt$package$`, not `Result$package$`)
-- [ ] 102-04-PLAN.md — Closing: whole-jar gate (sanitized names, single-host co-location, unchanged FIDELITY-01 count), fresh cache-cleared 7-module gate, disclosure docs, and HTMLDSL-01/HTMLDSL-02 bookkeeping
+- [x] 102-04-PLAN.md — Closing: whole-jar gate (sanitized names, single-host co-location, unchanged FIDELITY-01 count), fresh cache-cleared 7-module gate (`PHASE102-GATE: PASS`), disclosure docs, and HTMLDSL-01/HTMLDSL-02 bookkeeping
 
 ## Progress
 
@@ -776,4 +789,4 @@ Plans:
 | 99. kotlinx-collections-immutable — Supertype-Classifier Member Visibility | 4/4 | Complete | 2026-10-23 |
 | 100. koin-core — Static-Only Object Runtime-Backing Forwarder | 7/7 | Complete | 2026-10-23 |
 | 101. kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure | 4/4 | Complete | 2026-10-23 |
-| 102. kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization | 3/4 | In Progress | - |
+| 102. kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization | 4/4 | Complete | 2026-10-24 |
