@@ -674,15 +674,12 @@ class ArrowConsumerProofTest {
     /**
      * `kotlin.Result`'s own `flatMap` carries the receiver the pre-fix bridge dropped, and is now
      * genuinely runtime-backed (confirmed here by reading the real descriptor off the derived facade, not
-     * only by the absence of a skip entry). A real Scala CALL is a separate, measured residual: Arrow's
-     * `Either.kt` and `Result.kt` each declare their own top-level `flatMap` in the SAME Kotlin package
-     * `arrow.core`, so Kettle derives TWO separately-pickled `$package` facades both contributing a
-     * `flatMap` member to that one Scala package. Dotty refuses to merge them -- `import arrow.core.flatMap`
-     * and a fully-qualified `arrow.core.flatMap(...)` both hit the identical hard error ("Toplevel
-     * definition flatMap is defined in ... and also in ...: One of these files should be removed from the
-     * classpath"), regardless of call-site spelling. This is a Scala 3 cross-file package-merge limitation,
-     * not a Kettle runtime-backing defect; see the SUMMARY's Residuals section for the verbatim compile
-     * error.
+     * only by the absence of a skip entry). Arrow's `Either.kt`, `Ior.kt`, and `Result.kt` each declare
+     * their own top-level `flatMap` in the SAME Kotlin package `arrow.core`; every overload is now emitted
+     * from the one derived package object whose name sorts first (`EitherKt$package$`, not a separate
+     * `Result$package$`), so this `Result`-typed overload is read from that merged host. A real Scala CALL
+     * of this specific overload is a separate, unexercised residual: with three colliding simple names now
+     * co-located in one package object, overload resolution among them on the Scala side is untested here.
      */
     @Test
     fun `Arrow's Result flatMap bridge is runtime-backed with the correct descriptor`(
@@ -698,10 +695,10 @@ class ArrowConsumerProofTest {
             d.skipped.none { it.contains("flatMap") },
             "expected no flatMap-related runtime-backing skip, found: ${d.skipped}",
         )
-        val resultFacts = ClassFileFacts.read(classBytesFromJar(d.jar, "arrow/core/Result\$package\$.class"))
+        val resultFacts = ClassFileFacts.read(classBytesFromJar(d.jar, "arrow/core/EitherKt\$package\$.class"))
         assertTrue(
             resultFacts.hasMethod("flatMap", "(Lkotlin/Result;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;"),
-            "expected Result\$package\$ to declare the real Result-typed flatMap bridge, declared: " +
+            "expected EitherKt\$package\$ to declare the real Result-typed flatMap bridge, declared: " +
                 resultFacts.methodSignatures,
         )
     }
