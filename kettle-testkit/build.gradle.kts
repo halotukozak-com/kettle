@@ -886,6 +886,18 @@ val multifileFixtureElements =
     }
 artifacts.add(multifileFixtureElements.name, multifileFixtureJar)
 
+// A plain-kotlinc fixture (package kettle.namesplit) whose top-level properties share their names with
+// top-level functions declared in a second file of the same package.
+val nameSplitFixture: SourceSet = sourceSets.create("nameSplitFixture")
+
+val nameSplitFixtureJar =
+    tasks.register<Jar>("nameSplitFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc property/function name-split fixture (kettle.namesplit.*)."
+        archiveClassifier.set("name-split-fixture")
+        from(nameSplitFixture.output)
+    }
+
 // A FIFTEENTH, PARALLEL plain-kotlinc fixture (package kettle.a1,
 // distinct from every prior fixture package) carrying BOTH triggering shapes of the "A1 tag-confusion
 // family" (scala.MatchError: 162, APPLIEDtpt confused with APPLIEDtype/161). Every prior fixture's own
@@ -1077,6 +1089,7 @@ dependencies {
     "varargFixtureImplementation"(kotlin("stdlib"))
     "requestBodyFixtureImplementation"(kotlin("stdlib"))
     "multifileFixtureImplementation"(kotlin("stdlib"))
+    "nameSplitFixtureImplementation"(kotlin("stdlib"))
     "a1FixtureImplementation"(kotlin("stdlib"))
     "reflectiveTargetFixtureImplementation"(kotlin("stdlib"))
     "plainOnlyFixtureImplementation"(kotlin("stdlib"))
@@ -1186,6 +1199,7 @@ tasks.test {
     inputs.files(requestBodyFixtureJar).withPropertyName("requestBodyFixtureJar")
     inputs.files(kotlinxDatetimeProbe).withPropertyName("kotlinxDatetimeProbeFiles")
     inputs.files(multifileFixtureJar).withPropertyName("multifileFixtureJar")
+    inputs.files(nameSplitFixtureJar).withPropertyName("nameSplitFixtureJar")
     inputs.files(a1FixtureJar).withPropertyName("a1FixtureJar")
     inputs.files(actualTypeAliasFixtureJar).withPropertyName("actualTypeAliasFixtureJar")
     inputs.files(actualMonoAliasFixtureJar).withPropertyName("actualMonoAliasFixtureJar")
@@ -1233,6 +1247,7 @@ tasks.test {
     val requestBodyFixtureJarFile = requestBodyFixtureJar.flatMap { it.archiveFile }
     val kotlinxDatetimeProbeFiles = files(kotlinxDatetimeProbe)
     val multifileFixtureJarFile = multifileFixtureJar.flatMap { it.archiveFile }
+    val nameSplitFixtureJarFile = nameSplitFixtureJar.flatMap { it.archiveFile }
     val a1FixtureJarFile = a1FixtureJar.flatMap { it.archiveFile }
     val companionFixtureJarFile = companionFixtureJar.flatMap { it.archiveFile }
     val defaultBridgeFixtureJarFile = defaultBridgeFixtureJar.flatMap { it.archiveFile }
@@ -1320,6 +1335,8 @@ tasks.test {
                 "-Dkettle.multifileEvidence.dir=$multifileEvidencePath",
                 "-Dkettle.multifileFixture.jar=" +
                     multifileFixtureJarFile.get().asFile.absolutePath,
+                "-Dkettle.nameSplitFixture.jar=" +
+                    nameSplitFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.a1Fixture.jar=" +
                     a1FixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.a1Evidence.dir=$a1EvidencePath",
