@@ -1,5 +1,13 @@
 # Phase 104: html-receiver-constructor-parameter-mismatch-fix - Research
 
+> **Planning-time corrections (2026-10-24, by source read; the PLAN objectives, not this file, are what executors
+> follow):** (1) the proposed top-level `acceptAnyCrate`/`acceptAnySink` functions in `Variance.kt` would break
+> `MetadataModuleExtractionTest` (it asserts `Variance.kt` has no top-level functions) -- the plans use member
+> functions on a new `StarProbe` class; (2) explicit covariant bounds are NOT substituted (only "bounded only by
+> `Any`"); (3) `kotlin`/`kotlin.*` targets are excluded on both paths (the IR path sees built-in type parameters the
+> metadata path cannot resolve, and their Scala-side mappings such as `java.util.List` are invariant); (4) the rule
+> is all-or-nothing per reference, so no new partial-arity applied type is created.
+
 **Researched:** 2026-10-24
 **Domain:** Kettle's Kotlin-metadata extraction layer (`kettle-metadata-frontend`, mirrored in
 `kettle-compiler-plugin`'s IR extractor) — how a Kotlin star projection (`*`) inside a generic type argument
