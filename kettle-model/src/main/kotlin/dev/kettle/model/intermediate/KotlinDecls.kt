@@ -98,6 +98,20 @@ data class KTypeRef(
         /** Reference to the type parameter named [name] of an enclosing declaration. */
         fun typeParameter(name: String): KTypeRef =
             KTypeRef(packageName = "", simpleName = name, isTypeParameterRef = true)
+
+        /**
+         * The argument a star projection (`Box<*>`) stands for at a use site, so the reference keeps its arity and
+         * stays an applied type: `Nothing` for a contravariant parameter, `Any` for a covariant one bounded only by
+         * `Any`. Null when no single type is sound (an invariant parameter, a covariant one with a real bound) and
+         * for every `kotlin`/`kotlin.*` target, whose Scala-side mapping does not carry the declared variance.
+         */
+        fun starProjectionSubstitute(targetPackageName: String, variance: KVariance, boundedOnlyByAny: Boolean): KTypeRef? =
+            when {
+                targetPackageName == "kotlin" || targetPackageName.startsWith("kotlin.") -> null
+                variance == KVariance.IN -> KTypeRef(packageName = "kotlin", simpleName = "Nothing")
+                variance == KVariance.OUT && boundedOnlyByAny -> KTypeRef(packageName = "kotlin", simpleName = "Any")
+                else -> null
+            }
     }
 }
 
