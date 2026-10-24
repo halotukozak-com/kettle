@@ -621,12 +621,32 @@ class IrModuleExtractor {
         val classSymbol = classOrNull
             ?: error("$this: type has neither a type-parameter nor a class classifier")
         val classId = classSymbol.owner.classIdOrFail
-        val typeArguments = (this as? IrSimpleType)
-            ?.arguments
-            .orEmpty()
-            .mapNotNull { it.typeOrNull?.toKotlin() } // star projections (typeOrNull == null) are dropped
+        val packageName = classId.packageFqName.asString()
+        // A star projection (`typeOrNull == null`) is replaced by its sound substitute, the same rule the
+        // metadata front end applies, so both producer paths agree on the same reference's arity.
+        val arguments = (this as? IrSimpleType)?.arguments.orEmpty()
+        val ownParameters = classSymbol.owner.typeParameters
+        val substitutes = arguments.mapIndexed { index, argument ->
+            if (argument.typeOrNull != null) {
+                null
+            } else {
+                ownParameters.getOrNull(index)?.let { parameter ->
+                    KTypeRef.starProjectionSubstitute(
+                        packageName,
+                        parameter.variance.toKotlin(),
+                        boundedOnlyByAny = parameter.superTypes.all { it.isKotlinAnyClassifier() },
+                    )
+                }
+            }
+        }
+        val everyStarSubstituted = arguments.indices.all { arguments[it].typeOrNull != null || substitutes[it] != null }
+        val typeArguments = if (everyStarSubstituted) {
+            arguments.mapIndexed { index, argument -> argument.typeOrNull?.toKotlin() ?: checkNotNull(substitutes[index]) }
+        } else {
+            arguments.mapNotNull { it.typeOrNull?.toKotlin() }
+        }
         return KTypeRef(
-            packageName = classId.packageFqName.asString(),
+            packageName = packageName,
             simpleName = classId.relativeClassName.asString(),
             typeArguments = typeArguments,
             isTypeParameterRef = false,
@@ -666,6 +686,17 @@ class IrModuleExtractor {
     private fun IrType.isKotlinAny(): Boolean = classOrNull?.owner?.classIdOrFail?.let {
         it.packageFqName.asString() == "kotlin" && it.relativeClassName.asString() == "Any"
     } == true
+
+    /**
+     * True when [this] bound's own classifier is `kotlin.Any` -- used to decide whether a type parameter is
+     * bounded only by `Any`, the precondition for substituting a covariant star with `kotlin.Any`
+     * ([KTypeRef.starProjectionSubstitute]). `IrTypeParameter.superTypes` always carries an explicit
+     * `kotlin.Any?` entry for an unconstrained parameter (Fir2Ir materializes it), unlike metadata's
+     * `upperBounds`, which is empty for the same case -- `all { }` on an empty list is vacuously true, so
+     * both producer paths agree on an unconstrained parameter without this helper needing a separate branch.
+     */
+    private fun IrType.isKotlinAnyClassifier(): Boolean =
+        (classifierOrNull as? IrClassSymbol)?.owner?.classIdOrFail?.asString() == "kotlin/Any"
 
     /**
      * Named distinctly from Kotlin's own `IrUtilsKt.isInterface(IrClass)` extension so an accidental
