@@ -426,10 +426,20 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   passing only a trailing block while omitting the leading defaulted `classes` still fails, for the same
   one-argument-list reason as (2). Omitting the trailing defaults themselves now works:
   `createHTML(true, false).div("note")` and `createHTML(true, false).p()` call the real compiled `$default`
-  bridges, whose receiver slot is the `TagConsumer` bound, not `Object`. Unrelated: a directly-constructed
-  `HTML` receiver fails on an unparameterized `TagConsumer` constructor parameter — explored, not fixed. `createHTML`'s Boolean
+  bridges, whose receiver slot is the `TagConsumer` bound, not `Object`.
+  A directly-constructed `HTML` receiver works: `new HTML(Collections.emptyMap(), createHTML(true, false), "")`
+  followed by `body(null, (b) => { ... })` renders its content on a real JVM, because the constructor's
+  star-projected `TagConsumer<*>` parameter now derives as an applied `TagConsumer[Any]`, which a covariant
+  `TagConsumer[String]` satisfies. `createHTML`'s Boolean
   defaults and `TagConsumer`'s plain interface members work correctly, bypassing the sugar entirely. Measured.
   (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxHtmlRealLibraryConsumerProofTest.kt`)
+- **A star-projected type argument (`Box<*>`) keeps its slot only for a covariant or contravariant parameter
+  of a non-stdlib class.** It derives as `Any` for an `out` parameter bounded only by `Any` and as `Nothing`
+  for an `in` parameter. It is still dropped, leaving a bare unapplied type a real value cannot satisfy, for
+  an invariant parameter (no single sound type exists), an `out` parameter with a real upper bound, any
+  `kotlin`/`kotlin.*` type (for example `List<*>`, `Comparable<*>`, `KClass<*>`), and every argument of a
+  reference in which any one star falls in those cases. Measured.
+  (`kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataTypeMappingTest.kt`)
 - **koin-core's entire registration/retrieval reified-generics family is unreachable from Scala, with no
   non-reified public twin for registration at all** (`io.insert-koin:koin-core-jvm:4.2.2`). Seven call
   sites are refused against Kettle's permanent `REIFIED_TYPE_PARAMETER` boundary, confirmed by exact
