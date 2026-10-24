@@ -39,29 +39,34 @@ created: 2026-10-24
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 104-01-01 | 01 | 1 | HTMLDSL-06 | unit (metadata path, new star-projected use site) | `./gradlew :kettle-metadata-frontend:test --tests "*MetadataTypeMappingTest*" --rerun` | ❌ Wave 0 (new `Variance.kt` use site + new test method) | ⬜ pending |
-| 104-01-02 | 01 | 1 | HTMLDSL-06 | unit (IR path, parity) | `./gradlew :kettle-compiler-plugin:test --tests "*IrModuleExtractorTest*" --rerun` | ❌ Wave 0 (new test method, same fixture use site) | ⬜ pending |
-| 104-01-03 | 01 | 1 | HTMLDSL-06 | differential (IR vs metadata parity, already wired) | `./gradlew :kettle-compiler-plugin:test --tests "*DifferentialEquivalenceTest*" --rerun` | ✅ existing suite, exercises the new use site automatically | ⬜ pending |
-| 104-02-01 | 02 | 2 | HTMLDSL-06 | integration (real-jar, real Scala caller, RED-first) | `./gradlew :kettle-testkit:test --tests "*ConsumerFixtureFactoryTest*" --rerun` | ❌ Wave 0 (new `consumerFixtures/kotlinx-html-direct-html-receiver-body/`) | ⬜ pending |
-| 104-03-01 | 03 | 3 | HTMLDSL-06 | regression (fresh module gate) | `./gradlew :kettle-metadata-frontend:test :kettle-compiler-plugin:test :kettle-mapper:test :kettle-tasty-emitter:test :kettle-testkit:test --continue --rerun` | ✅ existing suites | ⬜ pending |
+| 104-01-01 | 01 | 1 | HTMLDSL-06 | unit RED (metadata + IR star extraction, controls, differential) | `./gradlew :kettle-metadata-frontend:test --tests "*MetadataTypeMappingTest*" --rerun` and `./gradlew :kettle-compiler-plugin:test --tests "*IrModuleExtractorTest*" --tests "*DifferentialEquivalenceTest*" --rerun` | ❌ Wave 0 (new `StarProbe`/`Shelf`/`Labelled` in `Variance.kt`, new test methods) | ⬜ pending |
+| 104-01-02 | 01 | 1 | HTMLDSL-06 | integration RED (real jar + core fixture, compile-error tripwires; plain-JVM lifecycle probe) | `./gradlew :kettle-testkit:test --tests "*ConsumerFixtureFactoryTest*" --rerun` | ❌ Wave 0 (new `kotlinx-html-direct-html-receiver-body/`, `core-star-projected-parameter/`) | ⬜ pending |
+| 104-02-01 | 02 | 2 | HTMLDSL-06 | unit GREEN (shared rule + metadata path) | `./gradlew :kettle-model:test --rerun` and `./gradlew :kettle-metadata-frontend:test --rerun --continue` | ✅ after 104-01 | ⬜ pending |
+| 104-02-02 | 02 | 2 | HTMLDSL-06 | unit + differential GREEN (IR path, Kotlin lines 1.9/2.0/default) | `./gradlew :kettle-compiler-plugin:test --tests "*IrModuleExtractorTest*" --tests "*DifferentialEquivalenceTest*" --rerun` (+ testKt19/testKt20 filtered) | ✅ after 104-01 | ⬜ pending |
+| 104-03-01 | 03 | 3 | HTMLDSL-06 | integration GREEN (real jar, real Scala caller, real JVM) | `./gradlew :kettle-testkit:test --tests "*ConsumerFixtureFactoryTest*" --rerun` | ✅ after 104-01 | ⬜ pending |
+| 104-03-02 | 03 | 3 | HTMLDSL-06 | integration GREEN (core generality) + kotlinx-html proof suite | `./gradlew :kettle-testkit:test --tests "*ConsumerFixtureFactoryTest*" --tests "*KotlinxHtmlRealLibraryConsumerProofTest*" --rerun` | ✅ | ⬜ pending |
+| 104-04-01 | 04 | 4 | HTMLDSL-06 | regression (fresh 7-module + Kotlin-line gate, cross-library reach) | one `--rerun --continue` per module: model, metadata-frontend, mapper, consumer, compiler-plugin (+testKt19/testKt20), testkit; tasty-emitter in a clean worktree | ✅ existing suites | ⬜ pending |
+| 104-04-02 | 04 | 4 | HTMLDSL-06 | bookkeeping/disclosure | `grep -n "^PHASE104-GATE: PASS" 104-GATE-EVIDENCE.md` | n/a | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
-*Map transcribed from `104-RESEARCH.md`'s own "Phase Requirements → Test Map" on 2026-10-24; the planner
-must confirm/correct this against its own real plan/wave structure before `nyquist_compliant: true`.*
+*Map rebuilt by the planner on 2026-10-24 from the four plans' own `<verify><automated>` commands (4 plans / 4 waves).
+Stays `status: draft`, `nyquist_compliant: false` until the closing plan 104-04 finalizes it.*
 
 ---
 
 ## Wave 0 Requirements
 
-- [ ] A new star-projected use site in `kettle-testkit/src/coreFixture/kotlin/kettle/core/Variance.kt`
-  (e.g. `fun acceptAnyCrate(c: Crate<*>): Int = 1`, mirroring the file's existing `Crate<out T>`/`Sink<in T>`
-  idioms) — the single source-level change that unlocks the already-wired `DifferentialEquivalenceTest`
+- [ ] New star-projected use sites in `kettle-testkit/src/coreFixture/kotlin/kettle/core/Variance.kt` as MEMBER
+  functions of a new `class StarProbe` (plus new `Shelf<T>`, `Labelled<out T : CharSequence>`) -- not top-level
+  functions, which `MetadataModuleExtractionTest` forbids in `Variance.kt` (planning-time correction) — the single source-level change that unlocks the already-wired `DifferentialEquivalenceTest`
   parity check for free, per the research's own finding.
 - [ ] A new unit test method in `kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataTypeMappingTest.kt`
   covering the metadata-path star-projection substitution.
 - [ ] A new unit test method in `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/IrModuleExtractorTest.kt`
   covering the IR-path substitution against the same new fixture use site.
+- [ ] A new `kettle-testkit/src/test/resources/consumerFixtures/core-star-projected-parameter/` folder (generality
+  probe: `Crate[String]`/`Sink[String]` into star-projected parameters), RED then flipped.
 - [ ] A new `kettle-testkit/src/test/resources/consumerFixtures/kotlinx-html-direct-html-receiver-body/` folder
   (`setup.properties`, real `.scala` source, `expected.check`) exercising a directly-constructed `HTML` reaching
   `body` on a real JVM against the real published `kotlinx-html-jvm:0.12.0` jar. Per `kettle-test-authoring`'s
