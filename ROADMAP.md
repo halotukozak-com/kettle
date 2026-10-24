@@ -489,10 +489,12 @@ at the code level during roadmapping)
      value, against the real published jar.
   4. A fresh run of the existing kotlinx-html/kotlinx-datetime/Arrow/http4k default-forwarder-dependent test
      suites shows zero new regressions.
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 103-01: TBD (planned via `/gsd:plan-phase 103`)
+- [ ] 103-01-PLAN.md — RED-first unit tests, then thread typeParamBounds through all five descriptor calls in buildDefaultForwarder
+- [ ] 103-02-PLAN.md — Real-jar proof: whole-jar gate flipped to no-skip, real Scala caller omitting trailing defaults, end-to-end RED
+- [ ] 103-03-PLAN.md — Fresh cache-cleared 7-module gate, cross-library $default diff, disclosure doc, bookkeeping
 
 ### Phase 104: kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix
 
@@ -609,7 +611,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 103. kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix | 0/TBD | Not started | - |
+| 103. kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix | 0/3 | Planned | - |
 | 104. kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix | 0/TBD | Not started | - |
 | 105. kotlinx-html — Property/Function Name-Split Resolution or Disclosure | 0/TBD | Not started | - |
 | 106. kotlinx-html — html/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated) | 0/TBD | Not started | - |

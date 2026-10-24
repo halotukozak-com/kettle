@@ -39,30 +39,52 @@ created: 2026-10-24
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 103-01-01 | 01 | 1 | HTMLDSL-03 | unit (RED-first) | `./gradlew :kettle-tasty-emitter:test --tests "*RuntimeBackingSpecTest*" --rerun` | ❌ Wave 0 (new test method) | ⬜ pending |
-| 103-01-02 | 01 | 1 | HTMLDSL-03 | integration (real-jar gate) | `./gradlew :kettle-testkit:test --tests "*KotlinxHtmlRealLibraryConsumerProofTest*" --rerun` | ✅ existing file, `gapped` list needs updating | ⬜ pending |
-| 103-01-03 | 01 | 1 | HTMLDSL-03 | integration (consumer fixture) | `./gradlew :kettle-testkit:test --tests "*ConsumerFixtureFactoryTest*" --rerun` | ❌ Wave 0 (new/updated fixture folder) | ⬜ pending |
-| 103-01-04 | 01 | 1 | HTMLDSL-03 | regression | `./gradlew :kettle-tasty-emitter:test :kettle-mapper:test :kettle-testkit:test --continue --rerun` | ✅ existing suites | ⬜ pending |
+| 103-01-01 | 01 | 1 | HTMLDSL-03 | unit (RED-first: 2 bounded tests fail on `Ljava/lang/Object;`, unbounded control passes) | `./gradlew :kettle-tasty-emitter:test --tests "*RuntimeBackingSpecTest*" --rerun` (clean worktree) | ❌ Wave 0 (3 new test methods in existing `RuntimeBackingSpecTest.kt`) | ⬜ pending |
+| 103-01-02 | 01 | 1 | HTMLDSL-03 | unit GREEN + full module | `./gradlew :kettle-tasty-emitter:test --rerun --continue` (clean worktree) | ✅ existing suites | ⬜ pending |
+| 103-02-01 | 02 | 2 | HTMLDSL-03 | integration (real-jar whole-jar gate) | `rm -rf ~/.kettle/consumer-cache && ./gradlew :kettle-testkit:test --tests "*KotlinxHtmlRealLibraryConsumerProofTest*" --rerun` | ✅ existing file, `gapped` pin flipped to no-skip + host-member asserts | ⬜ pending |
+| 103-02-02 | 02 | 2 | HTMLDSL-03 | integration (real Scala caller, -Werror, real JVM) + end-to-end RED via `FIX_SHA~1` | `rm -rf ~/.kettle/consumer-cache && ./gradlew :kettle-testkit:test --tests "*ConsumerFixtureFactoryTest*" --rerun` | ❌ Wave 0 (new `consumerFixtures/kotlinx-html-generic-receiver-omitted-trailing-block/`) | ⬜ pending |
+| 103-03-01 | 03 | 3 | HTMLDSL-03 | regression (fresh cache-cleared 7-module gate + base-vs-HEAD `$default` skip diff) | one `./gradlew :<module>:test --rerun --continue` per module (model, metadata-frontend, mapper, tasty-emitter [clean worktree], consumer, compiler-plugin, testkit) | ✅ existing suites | ⬜ pending |
+| 103-03-02 | 03 | 3 | HTMLDSL-03 | bookkeeping/docs checks | `grep -nF "[x] **HTMLDSL-03**" .planning/REQUIREMENTS.md && grep -n "^PHASE103-GATE: PASS" .planning/phases/103-generic-receiver-default-bridge-erasure-fix/103-GATE-EVIDENCE.md` | n/a | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
-*Exact task/plan/wave numbering above is a placeholder pending the planner's own breakdown — the planner
-must confirm or correct this map against the real plan structure it creates.*
+*Map confirmed against the real plan structure (103-01/02/03, waves 1-3, sequential) on 2026-10-24.
+Planning-time correction: `buildDefaultForwarder` has FIVE unbound `JvmDescriptors` calls, not the four the
+research lists -- the fifth builds `droppedParamDescriptors`; 103-01 threads the bounds map through all five.
+Environment note: the owner's uncommitted `TastyDump.kt` edit breaks `:kettle-tasty-emitter:compileTestKotlin`
+in the main tree, so every emitter-module run happens in a clean worktree.*
+
+---
+
+## Scope Decisions
+
+- **Curried call shape / flat-arity overloads (HTMLDSL-04, Phase 106) and the `html` FIDELITY-01 collision:** out of
+  scope. Tripwires `kotlinx-html-block-overload-gap`, `kotlinx-html-generic-receiver-omitted-default-gap` and
+  `kotlinx-html-nested-body-toplevel-collision` must stay red on their unchanged fragments; only the
+  omitted-default-gap folder's `description=` line is corrected (it overclaims after this fix).
+- **`mergeCrossFileToplevelCollisions` (HTMLDSL-05, Phase 105):** not touched.
+- **`kotlincHost = true` for the `$default` host descriptor:** not added -- no `Nothing`-typed parameter in any
+  kotlinx-html tag builder, unmeasured elsewhere; deferred.
+- **`kettle-mapper` `JvmErasure.overloadKey` empty-map default:** deliberate per its own KDoc; not touched.
+- **Other descriptor builders in `RuntimeBackingSpec.kt` (constructor-default, operator alias, suspend):** audited by
+  103-01's duplicate-copy probe and recorded, not changed.
+- **Seven extra same-shape names (`colGroup`, `hGroup`, `map`, `optGroup`, `rp`, `samp`, `sup`):** measured in 103-02;
+  asserted if clean, otherwise disclosed in the gate evidence.
 
 ---
 
 ## Wave 0 Requirements
 
-- [ ] A new unit test method in `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt`
+- [ ] (103-01 Task 1) New unit test methods in `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt`
   (mirroring the existing "a top-level function's trailing-default overload gets a MODULE_FACADE
   defaultForwarders entry" idiom at line 1048, but with a BOUNDED generic receiver) — covers HTMLDSL-03's
   own RED-first unit-level proof.
-- [ ] A new or updated `kettle-testkit/src/test/resources/consumerFixtures/kotlinx-html-*` folder calling
+- [ ] (103-02 Task 2) A new `kettle-testkit/src/test/resources/consumerFixtures/kotlinx-html-*` folder calling
   one of the 6 tag-builder functions while omitting its defaulted trailing parameter, asserting a real
   measured value — covers Success Criterion 3's real-Scala-caller proof. Per `kettle-test-authoring`'s own
   "never hand-write `expected.check`" rule, run once with a `PLACEHOLDER` first and copy the real `actual:`
   text.
-- [ ] `KotlinxHtmlRealLibraryConsumerProofTest.kt`'s own `gapped`/`clean` split needs an edit once the fix
+- [ ] (103-02 Task 1) `KotlinxHtmlRealLibraryConsumerProofTest.kt`'s own `gapped`/`clean` split needs an edit once the fix
   lands — not a new file.
 
 ---
