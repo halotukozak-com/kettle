@@ -1234,12 +1234,16 @@ below except the two permanent boundaries (`jackson-module-kotlin`'s reified fam
 mangled-method reachability — see Out of Scope) — see Validated above for the full TESTINFRA-01/STDLIB-01/
 SERFIX-01/02/EXPOSED-01/02/REFLECT-01/COLL-01/DI-01/LOGCRASH-01/HTMLDSL-01/02 accounting.
 
+**Resolved post-v2.7** (2026-10-24, same day as close): `ArrowModuleCompileSmokeTest`'s Arrow coverage
+ratchet baseline bump (34 → 33) — see Validated-adjacent fix below; not a milestone requirement, a direct
+disclosed-tech-debt follow-up.
+- ✓ `ARROW-COVERAGE-BASELINE.md`'s `emittedTastyCount` ratchet bumped from the stale 34 to the real measured
+  33, re-confirmed via a fresh `ArrowModuleCompileSmokeTest` run (5/5 green) — Phase 102's cross-file merge
+  fix correctly consolidated a genuine pre-existing collision in Arrow's own vendored `arrow.atomic` module
+  (`AtomicBoolean$package.tasty` + `AtomicInt$package.tasty` → `Atomic$package.tasty`)
+
 **Not yet scoped to any milestone** — disclosed residuals from v2.7's own phases, not fixed in-milestone
 (full detail: `102-GATE-EVIDENCE.md`, `.planning/milestones/v2.7-MILESTONE-AUDIT.md`):
-- [ ] `ArrowModuleCompileSmokeTest`'s Arrow coverage ratchet baseline is stale by one (`emittedTastyCount:
-  34`, measured 33) — Phase 102's cross-file merge fix correctly consolidates a genuine pre-existing
-  collision in Arrow's own vendored `arrow.atomic` module (`AtomicBoolean$package.tasty` +
-  `AtomicInt$package.tasty` → `Atomic$package.tasty`); needs a one-line baseline bump, not an engine fix
 - [ ] `kotlinx-html`'s generic-receiver default bridges (`html`/`body`/`div`/`p`/`htmlObject`/`htmlVar`)
   each still carry exactly 2 `$default` skip entries — the generic receiver's own type parameter erases to
   `Object` instead of its `TagConsumer` bound when the `$default` descriptor is computed, a separate
