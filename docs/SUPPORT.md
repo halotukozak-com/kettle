@@ -110,7 +110,7 @@ to derive from.
 | `expect class` + `actual companion object` | ✅ | |
 | Dotted common source-file names (`X.common.kt`) | ✅ | |
 | Real published multiplatform jars | ✅ | `kotlinx-atomicfu`, `kotlinx-serialization-core`, `ktor-client-core` |
-| Two files/facades declaring the same top-level name | 🔭 | collide in Scala (`kotlinx-datetime`'s `UtcOffset`, `ktor-client-core`'s `HttpClient`) |
+| Two files/facades declaring the same top-level FUNCTION name | ⚠️ | co-located into one package object; a real Scala call through the merged facade is unexercised for `kotlinx-datetime`'s `UtcOffset`/`ktor-client-core`'s `HttpClient`; a name shared by a top-level property and a function across files still collides |
 | Extension property with a receiver type | ❌ | refused by the metadata front-end |
 | Secondary `actual constructor` behind an `internal` primary | ❌ | only the primary constructor is exposed |
 
@@ -213,10 +213,10 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 
 - **Arrow's `Result`-returning `Raise`-DSL members now work, with one named residual.** `result`/`toResult`
   (both overloads) and `bind` (context-parameter and class-member forms) all execute on a real JVM through
-  the direct box bridge. `flatMap` is runtime-backed but not callable from Scala today: Arrow's `Either.kt`
-  and `Result.kt` each declare their own top-level `flatMap` in Kotlin package `arrow.core`, so Kettle's two
-  derived `$package` facades collide in Scala regardless of call-site spelling — a Scala 3 cross-file
-  package-merge limitation, not a Kettle derivation defect. `MemoizedDeepRecursiveFunction`, `Comparison.sort`
+  the direct box bridge. `flatMap` is runtime-backed and co-located into one package object
+  (`EitherKt$package$`) now that Arrow's `Either.kt` and `Result.kt` toplevel `flatMap` extensions in
+  Kotlin package `arrow.core` no longer collide — no fixture yet exercises a real Scala call through the
+  merged facade for `ResultKt.flatMap` specifically. `MemoizedDeepRecursiveFunction`, `Comparison.sort`
   (including its bounded-vararg overload), `Either`/`Option`/`Ior`, everyday usage, and the `Raise`-DSL's
   own `Nothing`-typed package-facade members (`getValue`, the context-parameter `raise`) all work. A
   `Nothing`-typed CLASS or INTERFACE member (including Arrow's `Raise.raise` interface member itself) still
