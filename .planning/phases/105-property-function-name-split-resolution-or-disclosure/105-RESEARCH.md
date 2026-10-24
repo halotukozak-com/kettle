@@ -1,5 +1,12 @@
 # Phase 105: property-function-name-split-resolution-or-disclosure - Research
 
+> **Planning note (2026-10-25, superseded in part by planning-time checks):** (1) A `docs/FEATURE_PARITY.md`
+> entry DOES exist (the top-level-function limits bullet ends "A name shared by a top-level PROPERTY and FUNCTION
+> across files still collides, unmerged") and `docs/SUPPORT.md` repeats it; both are corrected by 105-02. (2) For
+> the zero-argument residual the plans keep the PROPERTY and skip only the clashing function overload (declared or
+> default-synthesized) instead of "keeping today's refusal" (which leaves the name split and lets Scala silently drop
+> one side). The plan objectives, not this file, are what executors follow.
+
 **Researched:** 2026-10-24
 **Domain:** Scala 3 term-namespace semantics (val/def coexistence) + Kettle's cross-file toplevel merge pass
 **Confidence:** HIGH (every claim below is backed by a real `scalac 3.9.0` compile/run, a real `javap` read, or a direct source read of the exact Kettle code — no claim rests on training-data recall alone)
