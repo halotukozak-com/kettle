@@ -77,13 +77,20 @@ turn out to be an upstream `scalac`/Dotty limitation rather than something Kettl
   a module/object's own mutable value with a sibling setter the way its class-body sibling already did, so
   Kettle's own pickler now pairs the two the same way, and the runtime-backing forwarder machinery now backs
   the paired setter with real JVM bytecode.
-- [ ] **HTMLDSL-01**: `kotlinx-html`'s duplicate-toplevel-definition collision (nearly every generated tag
+- [x] **HTMLDSL-01**: `kotlinx-html`'s duplicate-toplevel-definition collision (nearly every generated tag
   name declared both generically in one derived package facade and again in a per-container/per-letter
   facade) no longer causes dotty's TASTY unpickler to refuse the merge the instant either name is
-  referenced.
-- [ ] **HTMLDSL-02**: `kotlinx-html`'s derived package-object backing class name is sanitized the same way
+  referenced. Delivered by a new `mergeCrossFileToplevelCollisions` mapper pass that co-locates every
+  overload of a toplevel name declared by several files of one package into the one contributing facade
+  whose name sorts first, each overload keeping its own real JVM owner; proven end to end against the real
+  `kotlinx-html-jvm:0.12.0` jar with `body`/`div`/`p` all resolving from one derived package object
+  (`true|true|true`), using Kettle's own measured single-combined-argument-list call shape for a
+  default-argument tag function rather than the library's own literal curried spelling.
+- [x] **HTMLDSL-02**: `kotlinx-html`'s derived package-object backing class name is sanitized the same way
   Kotlin's own compiler sanitizes a hyphenated source file name (hyphen → underscore), instead of carrying
-  the literal un-sanitized hyphen through to a `NoClassDefFoundError` at real JVM execution.
+  the literal un-sanitized hyphen through to a `NoClassDefFoundError` at real JVM execution. Delivered by a
+  one-line `.replace('-', '_')` fix in `KFileDecl.facadeBaseName`, proven end to end against the real,
+  hyphenated `gen-consumer-tags.kt`-derived facade on a real JVM.
 
 ### Shared-infrastructure & stdlib self-consistency fixes
 
@@ -127,8 +134,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | COLL-01 | Phase 99 | Complete |
 | DI-01 | Phase 100 | Complete |
 | LOGCRASH-01 | Phase 101 | Complete |
-| HTMLDSL-01 | Phase 102 | Pending |
-| HTMLDSL-02 | Phase 102 | Pending |
+| HTMLDSL-01 | Phase 102 | Complete |
+| HTMLDSL-02 | Phase 102 | Complete |
 | TESTINFRA-01 | Phase 94 | Complete |
 | STDLIB-01 | Phase 94 | Complete |
 
@@ -139,4 +146,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-10-20*
-*Last updated: 2026-10-20 after roadmap creation (12/12 requirements mapped to Phases 94-102, zero orphans)*
+*Last updated: 2026-10-24 after Phase 102 closed (12/12 complete)*
