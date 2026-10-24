@@ -82,17 +82,20 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| HTMLDSL-03 | TBD | Pending |
-| HTMLDSL-04 | TBD | Pending |
-| HTMLDSL-05 | TBD | Pending |
-| HTMLDSL-06 | TBD | Pending |
-| DATETIME-01 | TBD | Pending |
+| HTMLDSL-03 | Phase 103 | Pending |
+| HTMLDSL-04 | Phase 106 | Pending |
+| HTMLDSL-05 | Phase 105 | Pending |
+| HTMLDSL-06 | Phase 104 | Pending |
+| DATETIME-01 | Phase 107 | Pending |
 
 **Coverage:**
 - v1 requirements: 5 total
-- Mapped to phases: 0 (pending roadmap creation)
-- Unmapped: 5 ⚠️ (expected — roadmap not yet created)
+- Mapped to phases: 5/5 (ROADMAP.md created 2026-10-24: Phases 103-107, one phase per requirement)
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-10-24*
-*Last updated: 2026-10-24 after initial definition*
+*Last updated: 2026-10-24 after ROADMAP.md creation (5 phases, 103-107, 5/5 requirements mapped, zero
+orphans) — phase grouping decided from direct code reading (`RuntimeBackingSpec.buildDefaultForwarder`,
+`JvmDescriptors.kt`, `KotlinToScala3Mapper.mergeCrossFileToplevelCollisions`), confirming HTMLDSL-03/05/06
+share no common mechanism, so each got its own single-themed phase rather than being combined.*

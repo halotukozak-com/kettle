@@ -79,6 +79,7 @@ structured concurrency) explicitly deferred to v2.
 - ✅ **v2.7 Community Build Gap Fixes** — Phases 94-102 (SHIPPED 2026-10-24) — see
   [`.planning/milestones/v2.7-ROADMAP.md`](milestones/v2.7-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
+- 🚧 **v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes** — Phases 103-107 (in progress)
 
 ## Phases
 
@@ -424,21 +425,192 @@ Note.
 
 </details>
 
+### 🚧 v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes (In Progress)
+
+**Milestone Goal:** Fix the 5 real engine gap residuals disclosed (not fixed) during v2.7's own phase
+closures — mirroring the v2.6-sweep → v2.7-fix sequencing one level deeper, since Phase 102 itself disclosed
+these as its own explicit Scope Decisions rather than folding them into HTMLDSL-01/02.
+
+**Phase grouping rationale (checked against the real source, not assumed):** a direct read of
+`RuntimeBackingSpec.buildDefaultForwarder`/`JvmDescriptors.kt`/`JvmErasure.kt` (kettle-tasty-emitter/
+kettle-mapper) and `KotlinToScala3Mapper.mergeCrossFileToplevelCollisions` before roadmapping confirmed
+HTMLDSL-03/HTMLDSL-05/HTMLDSL-06 share NO common mechanism, so each gets its own single-themed phase instead
+of being combined (mirroring this project's v2.4/v2.7 precedent of independently-diagnosed bugs as
+independent phases): HTMLDSL-03's root cause is `buildDefaultForwarder` never threading a `typeParamBounds`
+map through its `JvmDescriptors.descriptorOf`/`methodDescriptor` calls, so a generic receiver's own bounded
+type parameter erases to `Object` instead of its `TagConsumer` bound when computing the `$default` descriptor
+used to locate/verify the real compiled host method; HTMLDSL-05 is `mergeCrossFileToplevelCollisions`'s own
+deliberate val/def refusal, a structurally different mapper pass; HTMLDSL-06's own root cause is left for its
+own phase's research step (explored, never fixed, by Phase 102 — unexplored at code level by this roadmap).
+Phases are ordered narrowest-and-already-root-caused first, through the two deliberately research-gated
+phases last (HTMLDSL-04's engine-wide curried-call-shape risk, DATETIME-01's genuinely unmeasured
+reachability) — mirroring Phase 101's research-first discipline, not a generic feature-phase template. No
+phase technically depends on another (all 5 are independent real-engine fixes/measurements with no shared
+prerequisite found in the code); Phases 106/107 are placed last by deliberate risk-based sequencing only.
+
+- [ ] **Phase 103: kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix** - `html`/`body`/`div`/`p`/
+  `htmlObject`/`htmlVar`'s `$default` bridges resolve instead of being skipped, by threading the generic
+  receiver's own `TagConsumer` bound through the `$default` descriptor computation instead of erasing it to
+  `Object`.
+- [ ] **Phase 104: kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix** - A directly-constructed
+  `HTML` receiver can reach `body` and the rest of the tag-builder DSL, because the derived constructor's own
+  second parameter carries its real `TagConsumer`-parameterized type instead of a bare, unparameterized one.
+- [ ] **Phase 105: kotlinx-html — Property/Function Name-Split Resolution or Disclosure** - A name colliding
+  between a top-level property and a top-level function across files is either genuinely merged, or confirmed
+  as a permanent Scala-side limitation and disclosed as such, not left as a silent, unexplained refusal.
+- [ ] **Phase 106: kotlinx-html — `html`/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated)** - The
+  mapper's own default-argument-overload derivation shape (flat single-combined-argument-list, never two
+  curried lists) is fixed so the library's own canonical curried call shape resolves — or, if measurement
+  shows the real fix is materially larger than this milestone's scope, narrowed and disclosed rather than
+  forced.
+- [ ] **Phase 107: kotlinx-datetime/ktor-client-core — `UtcOffset`/`HttpClient` Reachability (Research-First)**
+  - `UtcOffset`'s producing factory and `HttpClient`'s co-located-name reachability are measured for the
+  first time against the real published jars, and either a real, tractable gap is fixed, or the finding is
+  disclosed as a confirmed non-defect.
+
+### Phase 103: kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix
+
+**Goal**: A generic-receiver kotlinx-html tag-builder function's defaulted trailing parameters (`html`/
+`body`/`div`/`p`/`htmlObject`/`htmlVar`) resolve their real compiled `$default` bridge method instead of
+being skipped, because the bridge's own JVM descriptor now erases the receiver's bounded type parameter to
+its real bound (`TagConsumer`) instead of `java.lang.Object`.
+**Depends on**: Nothing (first phase of the milestone; independent fix, narrowest scope, already root-caused
+at the code level during roadmapping)
+**Requirements**: HTMLDSL-03
+**Success Criteria** (what must be TRUE):
+  1. A RED-first regression-test fixture (a generic-receiver default-argument function with a bounded type
+     parameter referenced by another parameter or by the receiver itself) demonstrates the `$default` skip
+     before the fix and resolves correctly after it.
+  2. A fresh, cache-cleared derivation of the real, unmodified `kotlinx-html-jvm:0.12.0` jar shows
+     `skipped=0` `$default` entries for `html`/`body`/`div`/`p`/`htmlObject`/`htmlVar` (previously
+     `skipped=2` each, per `102-GATE-EVIDENCE.md`'s own Scope Decision).
+  3. A real Scala 3 caller invokes at least one of these tag-builder functions while omitting a defaulted
+     trailing parameter, compiling under `-Werror` and executing on a real JVM with an asserted measured
+     value, against the real published jar.
+  4. A fresh run of the existing kotlinx-html/kotlinx-datetime/Arrow/http4k default-forwarder-dependent test
+     suites shows zero new regressions.
+**Plans**: TBD
+
+Plans:
+- [ ] 103-01: TBD (planned via `/gsd:plan-phase 103`)
+
+### Phase 104: kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix
+
+**Goal**: A directly-constructed `HTML` receiver (not obtained via `createHTML()`) can reach `body` and the
+rest of the tag-builder DSL, because the derived `HTML` constructor's own second parameter carries its real
+`TagConsumer[String]`-shaped type instead of a bare, unparameterized `TagConsumer`.
+**Depends on**: Nothing (independent of Phase 103; may land in either order — no shared file or mechanism
+found between the two during roadmapping)
+**Requirements**: HTMLDSL-06
+**Success Criteria** (what must be TRUE):
+  1. The exact root cause of the derived constructor parameter's type is confirmed by direct measurement
+     (which mapper/pickler step drops the type argument), not assumed from Phase 102's own exploratory note.
+  2. A RED-first regression fixture directly constructing `HTML(...)` and calling `.body { ... }` fails
+     before the fix (the measured type-mismatch compile error) and compiles + executes correctly after it.
+  3. A real Scala 3 consumer reaches `body` via a directly-constructed `HTML` receiver end to end — real
+     compile under `-Werror`, real JVM execution with an asserted value — against the real published
+     `kotlinx-html-jvm:0.12.0` jar.
+  4. A fresh run of the existing kotlinx-html consumer-proof suite and the broader generic-constructor-
+     parameter test coverage shows zero regressions.
+**Plans**: TBD
+
+Plans:
+- [ ] 104-01: TBD (planned via `/gsd:plan-phase 104`)
+
+### Phase 105: kotlinx-html — Property/Function Name-Split Resolution or Disclosure
+
+**Goal**: A name colliding between a top-level property and a top-level function across two files of the
+same package is either genuinely merged into one callable derived object, or confirmed as a permanent
+Scala-side limitation (Scala cannot hold both a `val` and a `def` of one name in one object) and disclosed as
+such, rather than left as a silent, unexplained refusal.
+**Depends on**: Nothing (independent of Phases 103-104; `mergeCrossFileToplevelCollisions`'s val/def refusal
+is a structurally different mapper-pass branch from either)
+**Requirements**: HTMLDSL-05
+**Success Criteria** (what must be TRUE):
+  1. Research directly measures whether any Scala 3 mechanism (e.g. an eta-expanded/apply-shaped member, a
+     synthetic wrapper) could let one derived object expose both a property-shaped and a function-shaped
+     member of the same name, producing a written verdict (fixable vs. permanent limitation) before any
+     production code change.
+  2. If fixable: a regression fixture with a top-level property and a top-level function of the same name,
+     declared across two files, resolves both members from the one derived object — real compile + real JVM
+     execution, against a regression fixture (and the real published jar if a real kotlinx-html call site
+     exercises this shape).
+  3. If not fixable: the exact measured reasoning is recorded in `docs/FEATURE_PARITY.md` (or equivalent) as
+     a confirmed permanent Scala-side limitation, and the existing refusal diagnostic is regression-tested to
+     stay in place, not silently left undocumented.
+  4. The existing `mergeCrossFileToplevelCollisions` test suite and the kotlinx-html consumer-proof suite
+     show zero regressions in a fresh run.
+**Plans**: TBD
+
+Plans:
+- [ ] 105-01: TBD (planned via `/gsd:plan-phase 105`)
+
+### Phase 106: kotlinx-html — `html`/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated)
+
+**Goal**: Kettle's default-argument-overload derivation shape (currently always flat-arity overloads sharing
+ONE combined argument list, never two curried lists) either genuinely supports a Scala-callable
+two-curried-list shape so the library's own canonical curried call syntax resolves for `html` and every
+duplicated tag name, or — if measurement shows the real fix is materially larger than this milestone's scope
+— the scope is narrowed and the remainder precisely disclosed, mirroring Phase 101's research-first
+discipline (treat this as a hypothesis to verify, not a guaranteed fix, per `REQUIREMENTS.md`'s own framing).
+**Depends on**: Nothing (independent of Phases 103-105 — no code dependency found; placed after the other
+three kotlinx-html phases purely by deliberate risk-based sequencing, since a fix here touches the mapper's
+own default-argument-overload derivation shape engine-wide, not just kotlinx-html)
+**Requirements**: HTMLDSL-04
+**Success Criteria** (what must be TRUE):
+  1. A dedicated research step measures the real blast radius of changing the overload-derivation shape
+     across every existing default-argument-overload consumer (kotlinx-html, kotlinx-datetime, Arrow,
+     http4k, etc.), producing a written verdict (full fix / narrower partial fix / disclosed non-fix) before
+     any production code change.
+  2. If a fix is attempted: the library's own canonical curried call shape (e.g. nested receiver-lambda calls
+     like `createHTML().html { body { p { ... } } }`) resolves correctly for `html` and at least one
+     duplicated tag name, compiling under `-Werror` and executing on a real JVM against the real published
+     `kotlinx-html-jvm:0.12.0` jar.
+  3. If scope is narrowed instead of fully fixed: the narrower fix's exact boundary (which shapes now work,
+     which still don't) is precisely stated and disclosed in `docs/FEATURE_PARITY.md`, not silently rounded
+     up to a full fix.
+  4. A fresh run of every existing default-argument-overload consumer across the whole suite (kotlinx-html's
+     own fixtures, kotlinx-datetime's `atStartOfDayIn`/`toInstant`, Arrow's and http4k's default-argument
+     surfaces) shows zero regressions.
+  5. The pre-existing `kotlinx-html-nested-body-toplevel-collision` tripwire fixture and the
+     `kotlinx-html-block-overload-gap` FIDELITY-01 guard are either flipped green (if genuinely fixed) or
+     re-confirmed still red with an updated, accurate disclosure of exactly why.
+**Plans**: TBD
+
+Plans:
+- [ ] 106-01: TBD (planned via `/gsd:plan-phase 106`)
+
+### Phase 107: kotlinx-datetime/ktor-client-core — `UtcOffset`/`HttpClient` Reachability (Research-First)
+
+**Goal**: kotlinx-datetime's `UtcOffset` and ktor-client-core's `HttpClient` co-located-name reachability —
+never measured by any prior phase — is measured for the first time against the real published jars, and
+either a real, tractable gap is fixed, or the finding is disclosed as a confirmed non-defect.
+**Depends on**: Nothing (independent of every kotlinx-html phase; placed last — a different library area
+entirely, and this milestone's lowest-confidence scope per `REQUIREMENTS.md`'s own framing)
+**Requirements**: DATETIME-01
+**Success Criteria** (what must be TRUE):
+  1. Research directly measures, against the real published `kotlinx-datetime-jvm` and `ktor-client-core`
+     jars, whether any real call site exists or can be constructed for `UtcOffset`'s producing factory and
+     for `HttpClient`, producing a written verdict before any fix is attempted.
+  2. If a real, tractable gap is found: a RED-first regression fixture exercises the specific blocked call
+     site, and a real Scala 3 consumer compiles under `-Werror` and executes on a real JVM against the real
+     published jar with an asserted value after the fix.
+  3. If no real call site is blocked: the finding is disclosed as a confirmed non-defect with the exact
+     measurement recorded (e.g. no derived `$package$` class exposes a callable `UtcOffset(...)` factory at
+     all), not silently dropped.
+  4. A fresh run of `KotlinxDatetimeConsumerProofTest`/`KtorClientCoreRealLibraryConsumerProofTest` (or
+     equivalent) and the broader KMP-related test suites shows zero regressions.
+**Plans**: TBD
+
+Plans:
+- [ ] 107-01: TBD (planned via `/gsd:plan-phase 107`)
+
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 89. Foundation, Candidate Lock & Harness | 2/2 | Complete | 2026-10-18 |
-| 90. Sweep Wave 1 — JSON & Reflective-Construction Diversity | 6/6 | Complete | 2026-10-19 |
-| 91. Sweep Wave 2 — Collections, Logging, HTML DSL & Reified-Generics Boundary | 5/5 | Complete | 2026-10-20 |
-| 92. Sweep Wave 3 — Coroutines & Datetime Re-confirmation | 3/3 | Complete | 2026-10-20 |
-| 93. Closing — Disclosure, Full Collision Check & Blanket Gate | 2/2 | Complete | 2026-10-20 |
-| 94. Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency | 3/3 | Complete | 2026-10-21 |
-| 95. kotlinx-serialization-json — Json.Default Name-Collision Fix | 4/4 | Complete | 2026-10-22 |
-| 96. kotlinx-serialization-json — Interface-Delegation Member Exposure | 4/4 | Complete | 2026-10-22 |
-| 97. exposed-core — Dangling Nested-Type Reference Fixes | 7/7 | Complete | 2026-10-22 |
-| 98. moshi-kotlin — Whole-Jar Derivation Robustness | 4/4 | Complete | 2026-10-23 |
-| 99. kotlinx-collections-immutable — Supertype-Classifier Member Visibility | 4/4 | Complete | 2026-10-23 |
-| 100. koin-core — Static-Only Object Runtime-Backing Forwarder | 7/7 | Complete | 2026-10-23 |
-| 101. kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure | 4/4 | Complete | 2026-10-23 |
-| 102. kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization | 4/4 | Complete | 2026-10-24 |
+| 103. kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix | 0/TBD | Not started | - |
+| 104. kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix | 0/TBD | Not started | - |
+| 105. kotlinx-html — Property/Function Name-Split Resolution or Disclosure | 0/TBD | Not started | - |
+| 106. kotlinx-html — html/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated) | 0/TBD | Not started | - |
+| 107. kotlinx-datetime/ktor-client-core — UtcOffset/HttpClient Reachability (Research-First) | 0/TBD | Not started | - |
