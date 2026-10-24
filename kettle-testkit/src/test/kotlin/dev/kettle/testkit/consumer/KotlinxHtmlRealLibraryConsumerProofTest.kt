@@ -128,19 +128,16 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
     ) {
         val d = derive(tmp)
 
-        // Measured directly (not predicted): `createHTML` and `finalize` are clean -- neither's declaration
-        // appears in `skipped` or `mapperUnsupported`. The other five are NOT clean: each one's own
-        // `$default` reduced-arity bridge is in `d.skipped` ("the real $default method genuinely does not
-        // exist -- most likely an abstract member") -- this skip comes from the generic receiver's own type
-        // parameter being erased to `Object` instead of its `TagConsumer` bound when the `$default`
-        // descriptor is computed, a mechanism separate from the cross-file name collision these names used
-        // to also trigger. `html` additionally carries two `mapperUnsupported` entries of its own,
-        // explicitly citing the library's OWN tracked default-argument category (FIDELITY-01: omitting a
-        // defaulted parameter would produce a JVM descriptor another real overload of the same name already
-        // occupies). This gate pins the EXACT measured split rather than asserting a blanket "none skipped"
-        // that the real report already contradicts.
-        val clean = listOf("createHTML", "finalize")
-        val gapped = listOf("html", "body", "div", "p", "htmlObject", "htmlVar")
+        // Every name below must carry no $default-bridge skip: the generic TagConsumer-receiver overload's
+        // own bounded type parameter is now erased to its bound, not Object, when the $default descriptor is
+        // computed. `html` still carries its own, separately tracked default-argument-overload collision
+        // (FIDELITY-01), so it is checked for skips only, not for mapperUnsupported.
+        val noSkip = listOf(
+            "createHTML", "finalize",
+            "html", "body", "div", "p", "htmlObject", "htmlVar",
+            "colGroup", "hGroup", "map", "optGroup", "rp", "samp", "sup",
+        )
+        val noUnsupported = noSkip - "html"
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         println("KOTLINX-HTML-SKIPPED: ${d.skipped.size}")
         println("KOTLINX-HTML-UNSUPPORTED: ${d.mapperUnsupported.size}")
@@ -148,24 +145,23 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         // Scoped to each entry's OWN declaration name, not the whole free-text message -- a skip about an
         // unrelated member could legitimately mention one of these words as part of ITS OWN description
         // without that member itself being the forbidden declaration.
-        clean.forEach { term ->
+        noSkip.forEach { term ->
             assertTrue(
                 d.skipped.none { declarationNameOf(it).equals(term, ignoreCase = false) },
-                "expected '$term' clean, but a skip entry's own declaration is named '$term': ${d.skipped}",
+                "expected '$term' to carry no skip entry, but one is named '$term': ${d.skipped}",
             )
+        }
+        noUnsupported.forEach { term ->
             assertTrue(
                 mapperUnsupportedText.none { declarationNameOf(it).equals(term, ignoreCase = false) },
-                "expected '$term' clean, but an unsupported entry's own declaration is named '$term': $mapperUnsupportedText",
+                "expected '$term' to carry no mapperUnsupported entry, but one is named '$term': $mapperUnsupportedText",
             )
         }
-        gapped.forEach { term ->
-            val skippedHit = d.skipped.filter { declarationNameOf(it).equals(term, ignoreCase = false) }
-            println("KOTLINX-HTML-GATE-GAP: '$term' skipped=${skippedHit.size}")
-            assertTrue(
-                skippedHit.isNotEmpty(),
-                $$"expected '$$term' to reproduce the measured default-argument $default-bridge skip, but it is clean: $${d.skipped}",
-            )
-        }
+        val defaultSkips = d.skipped.filter { "kotlinx/html/" in it && "\$default(" in it }
+        assertTrue(
+            defaultSkips.isEmpty(),
+            "expected no kotlinx/html \$default skip at all, found: $defaultSkips",
+        )
     }
 
     @Test
@@ -233,6 +229,34 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
                 "(Lkotlinx/html/HTML;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V",
             ),
             "expected the concrete HTML-receiver body overload, declared: ${hostFacts.methodSignatures}",
+        )
+
+        // Positive control: the generic TagConsumer-receiver omitted-default overloads of body/div/p are
+        // emitted with the receiver erased to its TagConsumer bound, not Object, so the negative skip
+        // assertions above cannot pass vacuously.
+        assertTrue(
+            hostFacts.hasMethod("body", "(Lkotlinx/html/TagConsumer;Ljava/lang/String;)Ljava/lang/Object;"),
+            "expected the omitted-block body overload, declared: ${hostFacts.methodSignatures}",
+        )
+        assertTrue(
+            hostFacts.hasMethod("body", "(Lkotlinx/html/TagConsumer;)Ljava/lang/Object;"),
+            "expected the omitted-classes-and-block body overload, declared: ${hostFacts.methodSignatures}",
+        )
+        assertTrue(
+            hostFacts.hasMethod("div", "(Lkotlinx/html/TagConsumer;Ljava/lang/String;)Ljava/lang/Object;"),
+            "expected the omitted-block div overload, declared: ${hostFacts.methodSignatures}",
+        )
+        assertTrue(
+            hostFacts.hasMethod("div", "(Lkotlinx/html/TagConsumer;)Ljava/lang/Object;"),
+            "expected the omitted-classes-and-block div overload, declared: ${hostFacts.methodSignatures}",
+        )
+        assertTrue(
+            hostFacts.hasMethod("p", "(Lkotlinx/html/TagConsumer;Ljava/lang/String;)Ljava/lang/Object;"),
+            "expected the omitted-block p overload, declared: ${hostFacts.methodSignatures}",
+        )
+        assertTrue(
+            hostFacts.hasMethod("p", "(Lkotlinx/html/TagConsumer;)Ljava/lang/Object;"),
+            "expected the omitted-classes-and-block p overload, declared: ${hostFacts.methodSignatures}",
         )
 
         // FIDELITY-01 scope guard: this fix must neither remove nor multiply html's own, separately
