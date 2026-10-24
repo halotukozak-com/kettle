@@ -89,43 +89,28 @@ found along the way (several flagged as likely general risks, not one-off librar
 `docs/FEATURE_PARITY.md`, per an explicit, user-confirmed scope override deferring every fix to a dedicated
 future milestone rather than chasing them inline mid-sweep. A fresh, milestone-wide, 2-source-independent
 zero-engine-fix check (an independent `gsd-verifier` re-derived it, not just the executor's own claim)
-confirmed that override held with zero exceptions across all 81 commits.
+confirmed that override held with zero exceptions across all 81 commits. **v2.7** closed 10 of the 12 real
+engine gaps v2.6's sweep disclosed: the shared test-infra `kotlinStdlibJar` mis-resolution and the
+derived-stdlib `ArrayDeque`/`AbstractMutableList` self-inconsistency it revealed; `kotlinx-serialization-json`'s
+`Json.Default` collision and `JsonObject` interface-delegation member invisibility; `exposed-core`'s `Table`-
+subclass and `ComparisonOp`-upcast compile failures; `moshi-kotlin`'s whole-jar derivation abort; `kotlinx-
+collections-immutable`'s supertype-classifier member invisibility; `koin-core`'s static-only-object runtime-
+backing gap; `kotlin-logging`'s `scalac` internal-compiler-assertion crash (root-caused and fixed, not an
+upstream limitation after all); and `kotlinx-html`'s cross-file toplevel-merge collision plus hyphenated-
+facade-name sanitization — 12/12 requirements satisfied, milestone audit `tech_debt` (zero blockers; one
+disclosed Arrow ratchet-baseline staleness plus five already-scoped-out kotlinx-html residuals carried
+forward).
 
-## Current Milestone: v2.7 Community Gap Closure
+## Current State
 
-**Goal:** Fix the real, disclosed Kettle engine gaps v2.6's "Community Build" sweep found in Phases 90-92 —
-disclosed, not fixed, per that milestone's own binding scope override — mirroring the v2.4-sweep →
-v2.5-fix-milestone sequencing already established.
-
-**Target features (fixable engine gaps, scoped from `docs/FEATURE_PARITY.md`'s "Known gaps" section):**
-- `kotlinx-serialization-json`'s `Json.Default` name collision and `JsonObject` interface-delegation member
-  invisibility (SERFIX-01/02)
-- `exposed-core`'s derived `Table` subclass compile failure and `ComparisonOp` upcast compile failure
-  (EXPOSED-01/02)
-- `moshi-kotlin`'s whole-jar derivation abort for all-plain-class jars (REFLECT-01)
-- `kotlinx-collections-immutable`'s `kotlin.collections.*`-supertype-inherited-member invisibility (COLL-01)
-- `kotlin-logging`'s `scalac`-internal-compiler-assertion crash on a derived object's mutable `var` setter
-  (LOGCRASH-01 — may turn out to be an upstream `scalac`/Dotty limitation rather than a Kettle-side fix,
-  per this phase's own research)
-- `kotlinx-html`'s duplicate-toplevel-definition collision and its package-object hyphen-sanitization bug
-  (HTMLDSL-01/02 — its third cause, the default-argument-overload collision, is the already-tracked
-  FIDELITY-01 category, explicitly out of scope here)
-- `koin-core`'s `KoinJavaComponent` static-only-object runtime-backing gap (DI-01)
-- The shared `kettle-testkit` `ConsumerJarOracle.kotlinStdlibJar` test-infra mis-resolution, and the real
-  derived-stdlib `ArrayDeque`/`AbstractMutableList` self-inconsistency it revealed (TESTINFRA-01/STDLIB-01
-  — likely the single highest-value item in this pool, per the v2.6 gap-candidates memory)
-
-**Explicitly out of scope** (confirmed not fixable or not new scope):
-- `jackson-module-kotlin`'s reified-generics family and `koin-core`'s 7 reified refusals — both hit
-  Kettle's permanent `REIFIED_TYPE_PARAMETER` architectural boundary, not a bug to fix
-- `kotlin.time.Instant`'s mangled-method reachability — confirmed a Scala 3/Dotty codegen limitation, not a
-  Kettle gap
-- Pre-existing, pre-v2.6 known issues (sbt/Mill `kotlin-stdlib` jar-identity probe mismatch, sbt-plugin
-  cache-key/version-drift risk, Zinc-granularity cache-invalidation) — not part of this sweep's own
-  disclosure pool
-
-Full detail on every gap: `docs/FEATURE_PARITY.md`'s "Known gaps and limitations found along the way"
-section and the `project_kettle_v2_6_community_build_gap_candidates` memory.
+v2.7 "Community Build Gap Fixes" shipped 2026-10-24: 12/12 requirements, 9/9 phases, milestone audit
+`tech_debt` (zero unsatisfied requirements, zero cross-phase integration gaps, 9/9 phases Nyquist-compliant
+— non-blocking: a stale Arrow coverage ratchet baseline after a correct consolidation, plus five
+already-disclosed kotlinx-html residuals explicitly out of Phase 102's own scope). Full detail:
+`.planning/MILESTONES.md` and [`.planning/milestones/v2.7-ROADMAP.md`](milestones/v2.7-ROADMAP.md). No next
+milestone scoped yet — the two remaining v2.6-disclosed items (`jackson-module-kotlin`'s reified family,
+`kotlin.time.Instant`'s mangled-method reachability) are permanent boundaries, not new scope; run
+`/gsd:new-milestone` when ready to scope what's next.
 
 ## Core Value
 
@@ -186,7 +171,13 @@ popular libraries (8 genuinely new, 2 deliberate re-confirmations) were swept th
 real-compile → real-JVM-execution bar, landing 2 FULL PASS, 7 honest PARTIAL, and 1 BLOCKED verdict — none
 rounded up — and precisely disclosing 12 real engine gaps per the milestone's binding diagnostic-only scope
 override (find and disclose, not fix in-milestone); a milestone-wide, 2-source-independent zero-engine-fix
-check confirmed that override held with zero exceptions across all 81 commits.
+check confirmed that override held with zero exceptions across all 81 commits. **v2.7** closed the bar's own
+gaps rather than extending it to new constructs: all ten fixable v2.6-disclosed engine defects now resolve
+and execute on a real JVM against their real published libraries — each independently root-caused, with
+`kotlin-logging`'s `scalac` internal-compiler-assertion crash specifically gated behind research-first
+before any fix was attempted, per this project's standing "measure before designing a fix" discipline —
+12/12 requirements satisfied, zero forced ticks, confirmed by a milestone-wide integration check with zero
+cross-phase regressions.
 
 <details>
 <summary>Previous milestone: v1.1 Extended Kotlin Fidelity (shipped 2026-09-04)</summary>
@@ -1092,6 +1083,35 @@ See `.planning/milestones/v2.1-ROADMAP.md`, `.planning/milestones/v2.1-REQUIREME
   the blanket gate held at exactly the 3 corrected pre-existing failure clusters, and a two-step
   zero-engine-fix verification across the whole milestone range found exactly 3 pre-existing-bug-fix
   commits and zero sweep-disclosure fixes
+- ✓ `kettle-testkit`'s shared `ConsumerJarOracle.kotlinStdlibJar` helper resolves the real published stdlib
+  jar instead of `kettle-runtime`'s own derived copy — v2.7 (Phase 94, TESTINFRA-01)
+- ✓ `kettle-runtime`'s derived-stdlib `kotlin.collections.ArrayDeque`/`AbstractMutableList` self-consistency
+  restored, closing the `IncompatibleClassChangeError` confirmed recurring across two v2.6 sweep waves —
+  v2.7 (Phase 94, STDLIB-01)
+- ✓ A bare, qualified, or explicitly-imported reference to `kotlinx.serialization.json.Json.Default` is
+  reachable from a real Scala 3 caller — v2.7 (Phase 95, SERFIX-01)
+- ✓ `JsonObject`'s Map-style element access (`get`/`containsKey`/`size`), inherited via Kotlin interface
+  delegation (`by`), is reachable from a real Scala 3 caller — v2.7 (Phase 96, SERFIX-02)
+- ✓ A Scala subclass of exposed-core's derived `Table` compiles (dangling `UuidVersion` reference fixed) —
+  v2.7 (Phase 97, EXPOSED-01)
+- ✓ Upcasting a real exposed-core `Op<Boolean>` result to `ComparisonOp` compiles (dangling `OpBoolean/T`
+  reference fixed) — v2.7 (Phase 97, EXPOSED-02)
+- ✓ A real published jar whose every class is plain (no constructor property, companion, enum, or
+  default/operator member) derives without `DerivedJarAssembler.assemble` aborting — v2.7 (Phase 98,
+  REFLECT-01) — fixed moshi-kotlin's whole-jar derivation abort
+- ✓ A member a Kotlin interface inherits only through an unresolved `kotlin.collections.*` supertype
+  classifier is visible to a Scala consumer — v2.7 (Phase 99, COLL-01) — fixed kotlinx-collections-
+  immutable's persistent-collection builder DSL invisibility
+- ✓ A Kotlin `object` whose own members compile static-only, with zero instance-dispatchable form at any
+  arity, gets a working runtime-backing forwarder — v2.7 (Phase 100, DI-01) — fixed koin-core's
+  `KoinJavaComponent` gap
+- ✓ Assigning a mutable `var` property on a Kettle-derived Kotlin `object` from Scala 3 no longer crashes
+  `scalac` with an internal compiler assertion — v2.7 (Phase 101, LOGCRASH-01) — research-gated before the
+  fix was attempted; confirmed a genuine Kettle-side bug, not an upstream `scalac`/Dotty limitation
+- ✓ `kotlinx-html`'s duplicate-toplevel-definition collision is resolved for nearly every generated tag
+  name via a new `mergeCrossFileToplevelCollisions` mapper pass — v2.7 (Phase 102, HTMLDSL-01)
+- ✓ A hyphenated Kotlin source-file name's derived package-object backing class is sanitized the same way
+  kotlinc sanitizes it (hyphen to underscore) — v2.7 (Phase 102, HTMLDSL-02)
 
 ### Active
 
@@ -1209,37 +1229,33 @@ what was already shipped vs. genuinely new: [`.planning/milestones/v2.5-REQUIREM
   non-trivial to add today without routing around the `http4k-format-jackson`/`http4k-realtime-core`
   package-merge collision above
 
-**Not yet scoped to any milestone** — disclosed by v2.6's own sweep (Phases 90-92), explicitly NOT fixed
-in-milestone per the binding Rule-1/Rule-3 scope override; candidate pool for the next (fix) milestone's
-scoping (full detail: `docs/FEATURE_PARITY.md`; tracked for scoping in the
-`project_kettle_v2_6_community_build_gap_candidates` memory):
-- [ ] `exposed-core`: any Scala subclass of the derived `Table` fails to compile (dangling `UuidVersion`
-  reference), and upcasting `Op<Boolean>` to `ComparisonOp` fails (dangling `OpBoolean/T` reference) —
-  two independent compile failures blocking the library's primary DSL-construction shape
-- [ ] `kotlinx-serialization-json`: `Json.Default` unreachable (companion/top-level-builder name collision,
-  workaround exists); `JsonObject.get`/`containsKey`/`size` unreachable (interface-delegation members not
-  emitted as declared members by the metadata front-end)
-- [ ] `jackson-module-kotlin`: the entire reified-generics family (19 overloads) unreachable — first
-  real-library confirmation of the already-known `REIFIED_TYPE_PARAMETER` boundary
-- [ ] `moshi-kotlin`: whole-jar derivation ABORTS for any real jar whose every class is plain (no ctor
-  property/companion/enum/default-or-operator member) — general risk for any similarly plain candidate
-- [ ] `kotlinx-collections-immutable`: any interface member inherited ONLY through an unresolved
-  `kotlin.collections.*` supertype classifier is invisible to a Scala consumer — general risk for any
-  library implementing `kotlin.collections.*` directly
-- [ ] `kotlin-logging`: assigning a derived `object`'s mutable `var` property from Scala 3 crashes `scalac`
-  itself with an internal compiler assertion — general risk, not specific to this one property
-- [ ] `kotlinx-html`: the headline receiver-lambda DSL is unreachable for three independent reasons at
-  once (toplevel-definition collision across two `$package` units; the known FIDELITY-01 default-argument
-  collision against a second real library; a package-object name derived from the source file's own
-  un-sanitized hyphenated filename)
-- [ ] `koin-core`: `KoinJavaComponent`'s object members compile STATIC-ONLY with zero instance-dispatchable
-  form at any arity — general risk for any multiplatform `expect`/`actual`-style static-only object
-- [ ] Shared test-infra, cross-cutting: `ConsumerJarOracle.kotlinStdlibJar` mis-resolves to
-  `kettle-runtime`'s own derived stdlib copy, revealing a real derived-stdlib self-inconsistency
-  (`kotlin.collections.ArrayDeque`/`AbstractMutableList` `IncompatibleClassChangeError`) — confirmed
-  recurring across two independent sweep waves
-- [ ] `kotlin.time.Instant` mangled-method reachability — a disclosed Scala/dotty codegen limitation, NOT a
-  Kettle gap, documented for completeness only
+**Resolved in v2.7** (SHIPPED 2026-10-24, 12/12 requirements, 9/9 phases): all the v2.6-disclosed items
+below except the two permanent boundaries (`jackson-module-kotlin`'s reified family, `kotlin.time.Instant`'s
+mangled-method reachability — see Out of Scope) — see Validated above for the full TESTINFRA-01/STDLIB-01/
+SERFIX-01/02/EXPOSED-01/02/REFLECT-01/COLL-01/DI-01/LOGCRASH-01/HTMLDSL-01/02 accounting.
+
+**Not yet scoped to any milestone** — disclosed residuals from v2.7's own phases, not fixed in-milestone
+(full detail: `102-GATE-EVIDENCE.md`, `.planning/milestones/v2.7-MILESTONE-AUDIT.md`):
+- [ ] `ArrowModuleCompileSmokeTest`'s Arrow coverage ratchet baseline is stale by one (`emittedTastyCount:
+  34`, measured 33) — Phase 102's cross-file merge fix correctly consolidates a genuine pre-existing
+  collision in Arrow's own vendored `arrow.atomic` module (`AtomicBoolean$package.tasty` +
+  `AtomicInt$package.tasty` → `Atomic$package.tasty`); needs a one-line baseline bump, not an engine fix
+- [ ] `kotlinx-html`'s generic-receiver default bridges (`html`/`body`/`div`/`p`/`htmlObject`/`htmlVar`)
+  each still carry exactly 2 `$default` skip entries — the generic receiver's own type parameter erases to
+  `Object` instead of its `TagConsumer` bound when the `$default` descriptor is computed, a separate
+  mechanism from Phase 102's own fix
+- [ ] `kotlinx-html`'s `html` block overload (FIDELITY-01) and the curried-call-shape mechanism that
+  generalizes it stay untouched and red by design: Kettle derives a default-argument function's defaulted
+  trailing parameters as flat-arity overloads sharing ONE combined argument list, never two curried lists,
+  blocking the library's own canonical curried call shape for every duplicated tag name, not only `html`
+- [ ] `kotlinx-html`: a name colliding between a top-level property and a top-level function across files
+  is still refused, not merged — Scala cannot hold both a `val` and a `def` of one name in one object
+- [ ] kotlinx-datetime's `UtcOffset` and ktor-client-core's `HttpClient` co-located-name reachability stay
+  genuinely unmeasured — no live test calls the `UtcOffset`-producing site, and no derived `$package$` class
+  currently exposes a callable `UtcOffset(...)` factory at all
+- [ ] A newly-found, unrelated gap (reaching kotlinx-html's `body` via a directly-constructed `HTML`
+  receiver, blocked by an unrelated derived-constructor parameter-type mismatch) was explored and disclosed
+  during Phase 102, never fixed, never pinned as a tripwire
 
 ### Deferred beyond v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights; v2.0 resolved most of
 this section, see each item)
@@ -1304,9 +1320,14 @@ this section, see each item)
 - Compiler contracts (`contracts { ... }`) — Deferred v2+, narrower than originally scoped (FUTURE-08)
 - `@DslMarker` scope isolation, callable/property references (`::foo`) — Deferred v2+ (FUTURE-09/10)
 - Reified generics (`inline fun <reified T>`) — re-typechecked at call sites, no direct TASTY analog; Deferred
-  v2+ (FUTURE-01)
+  v2+ (FUTURE-01). Confirmed by two independent real-library findings against the permanent
+  `REIFIED_TYPE_PARAMETER` boundary: `koin-core`'s 7 reified refusals (v2.6, COMMUNITY-10) and
+  `jackson-module-kotlin`'s entire 19-overload reified `readValue<T>` family (v2.6, COMMUNITY-04) — neither
+  scoped into v2.7, both permanent architectural doors, not future work items
 - `Raise` DSL's own context-receiver-shaped surface — CTXREC-01 (v1.0) delivered the underlying context-
   parameter mechanism; `Raise`'s specific DSL usage of it remains unaddressed (FUTURE-02)
+- `kotlin.time.Instant`'s mangled-method reachability — confirmed (v2.6, COMMUNITY-12) a Scala 3/Dotty
+  codegen limitation, not a Kettle gap; documented for completeness only, not tracked as future work
 
 ## Context
 
@@ -1575,6 +1596,23 @@ this section, see each item)
   bullets reconciling to 12 distinct logical gaps; all Gradle probes and fixture source sets correctly
   consumed, zero orphaned wiring). Zero tech debt beyond the milestone's own 12 Known-gap disclosures
   (by design — finding and disclosing them WAS the deliverable), Nyquist-compliant across all 5 phases.
+- **v2.7 shipped 2026-10-24** — 9 phases (94-102), 41 plans; 235 commits since v2.6 (2026-10-20 → 2026-10-24),
+  768 files changed, +52,207/-10,623 lines. No new production module. Closed 10 of the 12 v2.6-disclosed
+  engine gaps, root-causing each independently (shared test-infra, `kotlinx-serialization-json` x2,
+  `exposed-core` x2, `moshi-kotlin`, `kotlinx-collections-immutable`, `koin-core`, `kotlin-logging`,
+  `kotlinx-html` x2); the remaining two (`jackson-module-kotlin`'s reified family, `kotlin.time.Instant`'s
+  mangled-method reachability) are confirmed permanent boundaries, not Kettle gaps. Phases 100-102 were
+  executed via manual wave orchestration rather than the full `/gsd:execute-phase` skill, leaving them
+  without a VERIFICATION.md at execution time — caught and retroactively filled by 3 parallel `gsd-verifier`
+  agents during the milestone audit itself, all `passed`. See `.planning/MILESTONES.md` for the full shipped
+  summary and `.planning/milestones/v2.7-ROADMAP.md`/`v2.7-REQUIREMENTS.md`/`v2.7-MILESTONE-AUDIT.md` for the
+  archived record.
+- **v2.7 milestone audit** (`.planning/milestones/v2.7-MILESTONE-AUDIT.md`): status `tech_debt` — 12/12
+  requirements satisfied across the 3-source cross-reference, 9/9 phases independently goal-backward
+  verified, zero critical cross-phase gaps, 9/9 phases Nyquist-compliant. One disclosed, non-blocking
+  tech-debt item (`ArrowModuleCompileSmokeTest`'s Arrow coverage ratchet baseline stale by one after a
+  correct consolidation) plus five kotlinx-html residuals Phase 102 itself had already scoped out — no new
+  gap found by the audit beyond what the phases themselves disclosed.
 
 ## Constraints
 

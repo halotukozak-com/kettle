@@ -1,20 +1,46 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.7
-milestone_name: v2.7 Community Gap Closure -- started 2026-10-20 immediately after v2.6's archival, per the
-  user's own standing confirmed intent. Fix the real, disclosed Kettle engine gaps v2.6's Community Build
-  sweep found in Phases 90-92 (docs/FEATURE_PARITY.md's "Known gaps" section,
-  project_kettle_v2_6_community_build_gap_candidates memory): Json.Default/JsonObject-delegation
-  (kotlinx-serialization-json), Table-subclass/ComparisonOp-upcast (exposed-core), whole-jar derivation
-  abort (moshi-kotlin), kotlin.collections.*-supertype invisibility (kotlinx-collections-immutable),
-  scalac var-setter crash (kotlin-logging), DSL toplevel-collision + hyphen-sanitization bug
-  (kotlinx-html), KoinJavaComponent static-only object (koin-core), and the shared
-  ConsumerJarOracle.kotlinStdlibJar mis-resolution plus the derived-stdlib ArrayDeque/AbstractMutableList
-  self-inconsistency it reveals. Explicitly excludes the two permanent REIFIED_TYPE_PARAMETER boundary
-  items (jackson-module-kotlin's reified family, koin-core's 7 reified refusals) and the confirmed-not-a-
-  Kettle-gap kotlin.time.Instant mangled-method item -- mirrors v2.4's Arrow sweep -> v2.5 fix-milestone
-  pattern.
-status: "PHASE 102 COMPLETE 2026-10-24 -- kotlinx-html: Package-Facade Merge Collision & Hyphen
+milestone_name: v2.7 Community Build Gap Fixes -- SHIPPED 2026-10-24. 12/12 requirements across 9/9 phases
+  (94-102): closed 10 of the 12 real Kettle engine gaps v2.6's Community Build sweep disclosed in Phases
+  90-92 -- shared test-infra kotlinStdlibJar mis-resolution + derived-stdlib ArrayDeque/AbstractMutableList
+  self-inconsistency (TESTINFRA-01/STDLIB-01, Phase 94), kotlinx-serialization-json's Json.Default collision
+  + JsonObject interface-delegation invisibility (SERFIX-01/02, Phases 95/96), exposed-core's Table-subclass
+  + ComparisonOp-upcast compile failures (EXPOSED-01/02, Phase 97), moshi-kotlin's whole-jar derivation
+  abort (REFLECT-01, Phase 98), kotlinx-collections-immutable's supertype-classifier member invisibility
+  (COLL-01, Phase 99), koin-core's static-only-object runtime-backing gap (DI-01, Phase 100),
+  kotlin-logging's scalac internal-compiler-assertion crash (LOGCRASH-01, Phase 101, root-caused and fixed,
+  NOT an upstream limitation), and kotlinx-html's cross-file toplevel-merge collision + hyphenated-facade
+  sanitization (HTMLDSL-01/02, Phase 102) -- see .planning/milestones/v2.7-REQUIREMENTS.md. Archived to
+  .planning/milestones/v2.7-*. Next milestone not yet started.
+status: "MILESTONE v2.7 COMPLETE AND ARCHIVED 2026-10-24 -- Community Build Gap Fixes. Milestone audit
+  (.planning/milestones/v2.7-MILESTONE-AUDIT.md) returned status tech_debt (zero critical blockers): 12/12
+  requirements satisfied across the 3-source cross-reference, 9/9 phases independently goal-backward
+  verified (Phases 100/101/102 were missing VERIFICATION.md at execution time -- executed via manual wave
+  orchestration rather than the full /gsd:execute-phase skill -- caught and retroactively filled by 3
+  parallel gsd-verifier agents during the audit itself, all passed), zero critical cross-phase integration
+  gaps, 9/9 phases Nyquist-compliant. One disclosed, non-blocking tech-debt item carried forward:
+  ArrowModuleCompileSmokeTest's Arrow coverage ratchet baseline stale by one (34 vs measured 33) after
+  Phase 102's cross-file merge fix correctly consolidated a genuine pre-existing collision in Arrow's own
+  vendored arrow.atomic module -- needs a one-line baseline bump, not an engine fix; plus five kotlinx-html
+  residuals Phase 102 itself had already scoped out (generic-receiver default-bridge erasure, the
+  html/FIDELITY-01 curried-call-shape mechanism, property/function name-split refusal, kotlinx-datetime/
+  ktor-client-core co-location reachability left unmeasured, a newly-found HTML-receiver constructor
+  mismatch). Milestone archived entirely by hand for PROJECT.md/ROADMAP.md's prose sections (ROADMAP.md's
+  v2.7 section collapsed to a one-line summary + <details>, PROJECT.md given its full evolution review --
+  accomplishment sentences in both \"What This Is\" and \"Core Value\", \"Current Milestone\" replaced with
+  \"Current State\", 12 new Validated requirement lines, the v2.6-disclosed Active bullet list replaced
+  with a \"Resolved in v2.7\" note plus 6 new disclosed-residual Active items, 2 Out of Scope additions,
+  Context stats, Key Decisions); gsd-tools milestone complete was used for the ROADMAP/REQUIREMENTS/AUDIT
+  archival + MILESTONES.md base entry only, and its STATE.md write was caught truncating this file's
+  accumulated history (2359 lines collapsed to 17) and reverted via git checkout before any further edit --
+  confirms the standing tooling-hazard rule extends to `milestone complete`, not only the previously-named
+  state write subcommands. REQUIREMENTS.md deleted (fresh one awaits the next milestone's scoping).
+  NEXT STEP: offer /gsd:new-milestone for whatever the user wants to scope next -- the two remaining
+  v2.6-disclosed items (jackson-module-kotlin's reified family, kotlin.time.Instant's mangled-method
+  reachability) are confirmed permanent boundaries, not new scope.
+
+  Previously: \"PHASE 102 COMPLETE 2026-10-24 -- kotlinx-html: Package-Facade Merge Collision & Hyphen
   Sanitization. 4/4 plans closed (102-01 HTMLDSL-02 -- `KFileDecl.facadeBaseName` (`kettle-model/.../KotlinDecls.kt`)
   sanitizes a literal hyphen to `_` beside the existing `.` rule, matching kotlinc's own hyphenated-source-file
   facade-class naming convention, proven RED-first (`KotlinDeclsTest`) and end to end on a real JVM against the
@@ -2228,9 +2254,9 @@ status: "PHASE 102 COMPLETE 2026-10-24 -- kotlinx-html: Package-Facade Merge Col
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
-stopped_at: v2.7 Community Gap Closure ROADMAP CREATED -- 9 phases (94-102) locked, 12/12 requirements mapped, zero orphans. NEXT STEP: /gsd:plan-phase 94.
-last_updated: "2026-10-20T00:00:00.000Z"  # v2.7 ROADMAP created
-last_activity: 2026-10-20 — v2.7 Community Gap Closure ROADMAP CREATED by gsd-roadmapper, immediately after REQUIREMENTS.md's 12-requirement v1 scope (no domain research needed -- these are already-measured internal engine bugs, not new domain features). 9 phases locked, starting from 94 (v2.6's last phase was 93): 94 (Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency -- TESTINFRA-01/STDLIB-01, foundation-first, no dependencies), 95 (kotlinx-serialization-json Json.Default name-collision fix -- SERFIX-01), 96 (kotlinx-serialization-json interface-delegation member exposure -- SERFIX-02, kept separate from 95 after confirming two different root-cause modules in the real codebase), 97 (exposed-core dangling nested-type reference fixes -- EXPOSED-01/02, combined into one phase pending that phase's own shared-vs-separate-mechanism research), 98 (moshi-kotlin whole-jar derivation robustness -- REFLECT-01), 99 (kotlinx-collections-immutable supertype-classifier member visibility -- COLL-01), 100 (koin-core static-only object runtime-backing forwarder -- DI-01, 98/99/100 confirmed three structurally distinct single-themed phases mirroring the v2.4 precedent), 101 (kotlin-logging scalac compiler-crash research & fix/disclosure -- LOGCRASH-01, explicitly research-first, a disclosed-not-fixed outcome acceptable if scalac/Dotty itself owns the root cause), 102 (kotlinx-html package-facade merge collision & hyphen sanitization -- HTMLDSL-01/02, combined since both block the same DSL entry point). Grouping rationale written directly into ROADMAP.md's v2.7 overview, verified against the real codebase (MetadataMemberExtractor.kt, MetadataClassExtractor.kt, DerivedJarAssembler.kt locations cited) rather than assumed from docs/FEATURE_PARITY.md's prose alone. REQUIREMENTS.md traceability table updated: 12/12 mapped, zero orphans. NEXT STEP: /gsd:plan-phase 94.
+stopped_at: v2.7 Community Build Gap Fixes milestone COMPLETE and ARCHIVED -- all 9/9 phases (94-102, 41 plans) closed, 12/12 requirements satisfied, milestone audit tech_debt (zero blockers), archived to .planning/milestones/v2.7-*. NEXT STEP: offer /gsd:new-milestone.
+last_updated: "2026-10-24T00:00:00.000Z"  # v2.7 milestone complete + archived
+last_activity: 2026-10-24 — v2.7 Community Build Gap Fixes milestone CLOSED and ARCHIVED. All 9 phases (94-102, 41 plans) complete, 12/12 requirements (TESTINFRA-01/STDLIB-01/SERFIX-01/02/EXPOSED-01/02/REFLECT-01/COLL-01/DI-01/LOGCRASH-01/HTMLDSL-01/02) satisfied. Milestone audit (.planning/v2.7-MILESTONE-AUDIT.md, written before archival) returned status tech_debt (zero critical blockers): 12/12 requirements across the 3-source cross-reference, 9/9 phases independently goal-backward verified (3 retroactively, via gsd-verifier, after discovering Phases 100-102 lacked VERIFICATION.md from their manually-orchestrated execution), zero critical cross-phase integration gaps, 9/9 Nyquist-compliant. One disclosed non-blocking tech-debt item (Arrow coverage ratchet baseline stale by one) plus five kotlinx-html residuals already scoped out by Phase 102 itself. Archived by hand for PROJECT.md/ROADMAP.md's prose (gsd-tools milestone complete used only for the ROADMAP/REQUIREMENTS/AUDIT archival + MILESTONES.md base entry -- its STATE.md write truncated this file's accumulated history and was reverted via git checkout before any further edit, confirming the standing tooling-hazard rule covers `milestone complete` too). REQUIREMENTS.md deleted (fresh for the next milestone). NEXT STEP: offer /gsd:new-milestone for whatever the user wants to scope next -- the two remaining v2.6-disclosed items (jackson-module-kotlin's reified family, kotlin.time.Instant's mangled-method reachability) are confirmed permanent boundaries, not new scope.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
@@ -2349,10 +2375,11 @@ progress:
   # satisfied, milestone audit passed, archived to .planning/milestones/v2.6-*. This progress block now
   # awaits reset to the next milestone's own scope once /gsd:new-milestone runs for the fix-milestone
   # effort, per this field's own established per-milestone-reset convention.
-  total_phases: 5
-  completed_phases: 5
-  total_plans: 18
-  completed_plans: 18
+  # v2.7 COMMUNITY BUILD GAP FIXES CLOSED 2026-10-24 -- all 9 phases (94-102), 41 plans complete.
+  total_phases: 9
+  completed_phases: 9
+  total_plans: 41
+  completed_plans: 41
   percent: 100
 ---
 
@@ -2360,17 +2387,33 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-10-20, full evolution review after v2.6 shipped — "Current
-  Milestone" replaced with "Current State", 13 new Validated requirements, a new Active bullet list naming
-  all 12 disclosed engine gaps, 6 new Key Decisions rows, accomplishment sentences added to both "What This
-  Is" and "Core Value")
+See: .planning/PROJECT.md (updated 2026-10-24, full evolution review after v2.7 shipped — "Current
+  Milestone" replaced with "Current State", 12 new Validated requirements, the v2.6-disclosed Active bullet
+  list replaced with a "Resolved in v2.7" note plus 6 new disclosed-residual Active items, 2 Out of Scope
+  additions, accomplishment sentences added to both "What This Is" and "Core Value")
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** No milestone in progress. v2.6 Community Build shipped 2026-10-20 (see below); the
-  user's standing intent is a dedicated fix milestone scoped from the 12 disclosed engine gaps
-  (`docs/FEATURE_PARITY.md`, tracked in the `project_kettle_v2_6_community_build_gap_candidates` memory),
-  not yet started.
+**Current focus:** No milestone in progress. v2.7 Community Build Gap Fixes shipped 2026-10-24 (see below);
+  the two remaining v2.6-disclosed items (`jackson-module-kotlin`'s reified family, `kotlin.time.Instant`'s
+  mangled-method reachability) are confirmed permanent boundaries, not new scope — next milestone not yet
+  started.
+
+**v2.7 (Community Build Gap Fixes) shipped 2026-10-24** — all 9 phases CLOSED (94-102), 41/41 plans,
+  12/12 requirements satisfied. Closed 10 of the 12 real engine gaps v2.6's sweep disclosed: shared
+  test-infra `kotlinStdlibJar` mis-resolution + derived-stdlib `ArrayDeque`/`AbstractMutableList`
+  self-inconsistency (Phase 94); `kotlinx-serialization-json`'s `Json.Default` collision + `JsonObject`
+  interface-delegation invisibility (Phases 95/96); `exposed-core`'s `Table`-subclass + `ComparisonOp`-
+  upcast compile failures (Phase 97); `moshi-kotlin`'s whole-jar derivation abort (Phase 98);
+  `kotlinx-collections-immutable`'s supertype-classifier member invisibility (Phase 99); `koin-core`'s
+  static-only-object runtime-backing gap (Phase 100); `kotlin-logging`'s `scalac` internal-compiler-
+  assertion crash, root-caused and fixed, NOT an upstream limitation (Phase 101); and `kotlinx-html`'s
+  cross-file toplevel-merge collision + hyphenated-facade sanitization (Phase 102). Milestone audit
+  (`.planning/milestones/v2.7-MILESTONE-AUDIT.md`) returned `tech_debt` (zero critical blockers): 12/12
+  requirements satisfied across the 3-source cross-reference, 9/9 phases independently goal-backward
+  verified, zero critical cross-phase integration gaps, 9/9 Nyquist-compliant. One disclosed non-blocking
+  tech-debt item (Arrow coverage ratchet baseline stale by one) plus five kotlinx-html residuals Phase 102
+  itself had already scoped out.
 
 **v2.6 (Community Build) shipped 2026-10-20** — all 5 phases CLOSED (89-93), 18/18 plans, 13/13
   requirements satisfied (2 FULL PASS, 7 honest PARTIAL, 1 BLOCKED, none rounded up). Swept 10 real,
