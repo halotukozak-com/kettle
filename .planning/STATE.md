@@ -2447,7 +2447,46 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 **v2.7 Community Gap Closure: Phase 102 (kotlinx-html — Package-Facade Merge Collision & Hyphen
-Sanitization), plans 102-01/102-02 of 4 COMPLETE 2026-10-24, plans 102-03/102-04 remain.** HTMLDSL-02's
+Sanitization), plans 102-01/102-02/102-03 of 4 COMPLETE 2026-10-24, plan 102-04 (CLOSING) remains.**
+HTMLDSL-01 is now proven end to end against the real, unmodified `kotlinx-html-jvm:0.12.0` jar: a fresh,
+cache-cleared `ConsumerFixtureFactoryTest` run confirms `grep -cE "Toplevel definition (body|div|p) is
+defined in"` is 0, and a new `kotlinx-html-nested-chain-generic-body-root` fixture proves `body` (generic
+`TagConsumer` receiver) and `div`/`p` (`FlowContent` receiver) all resolve from one derived package object,
+compiling under `-Werror` and executing on a real JVM with measured value `true|true|true`. Getting there
+required deviating from 102-03's own plan-drafted Scala source: measurement showed Kettle's real derived
+call shape for a default-argument tag function combines `classes` and `block` into ONE argument list after
+the receiver, never two curried lists -- the plan's own verbatim curried source for the brand-new fixture
+failed on this call-shape mismatch, not the toplevel collision it was meant to prove, so it was rewritten to
+the measured-correct shape and re-verified. The two PRE-EXISTING `nested-body-toplevel-collision`/
+`div-toplevel-collision` fixtures split differently: `DivProbe.scala` (not "keep this call site" pinned) was
+rewritten the same way and now round-trips (`true|true`), while `NestedProbe.scala` (explicitly "keep this
+call site" in the plan) stayed byte-for-byte unchanged and is RE-PINNED, not flipped -- its own literal
+curried shape still fails, but now for the SAME newly-measured call-shape mechanism (measured fragment:
+"method body in package kotlinx.html does not take more parameters"), which generalizes the already-
+disclosed, still-out-of-scope FIDELITY-01 `html`-block-overload gap rather than reopening the collision bug.
+A new `kotlinx-html-generic-receiver-omitted-default-gap` fixture independently isolates the separate,
+narrower, previously-predicted gap (omitting a defaulted arg on the GENERIC receiver has literally no
+matching Scala overload). A third candidate fixture (HTML-receiver `body` via direct construction) was
+explored and dropped (never committed) per the plan's own fallback instruction -- blocked by an unrelated
+derived-constructor parameter-type mismatch, reported not pinned. The plan's own Task 2 cross-library sweep
+(fresh, cache-cleared full `:kettle-testkit:test`, 356 tests) found exactly one real regression:
+`ArrowConsumerProofTest`'s `Result` `flatMap` bridge test read a per-file facade location
+(`arrow/core/Result$package$.class`) that 102-02's own general merge pass moved -- confirmed via base-commit
+reproduction and fixed by reading the real new host (`arrow/core/EitherKt$package$.class`, the facade whose
+name sorts first among Either/Ior/Result's three colliding `flatMap` overloads), with the test's KDoc
+rewritten to the measured fact. `KotlinxDatetimeConsumerProofTest`'s own UtcOffset/toLocalDateTime narrative
+was checked (a combined 3-class sweep shows 0 "Toplevel definition" occurrences on both base and HEAD, since
+no live test method exercises that call site) and left as an honest open question, not silently resolved
+either way, since the plan's own trigger condition for editing it did not fire. Final fresh full-suite run:
+356 tests, 1 skipped (pre-existing), 0 failures, 0 errors, `BUILD SUCCESSFUL`. `REQUIREMENTS.md` deliberately
+NOT touched -- HTMLDSL-01 stays Pending, owned by the closing plan 102-04. `ROADMAP.md` hand-edited (102-03
+ticked `[x]`, Progress row advanced to "3/4 In Progress") and this file hand-edited (`Current Position`,
+`Session Continuity`) -- no `gsd-tools` state-mutating subcommand invoked, per this project's own standing
+discipline. Full detail in `102-03-SUMMARY.md`. **NEXT STEP:** execute 102-04 (CLOSING: whole-jar gate,
+fresh cache-cleared 7-module gate, disclosure docs, HTMLDSL-01/HTMLDSL-02 bookkeeping).
+
+**Previously — v2.7 Community Gap Closure: Phase 102, plans 102-01/102-02 of 4 COMPLETE 2026-10-24, plans
+102-03/102-04 remained.** HTMLDSL-02's
 mechanism is fixed at its single source of truth: `KFileDecl.facadeBaseName`
 (`kettle-model/.../KotlinDecls.kt`) now sanitizes a literal hyphen to `_` beside the existing `.` rule,
 matching kotlinc's own hyphenated-source-file facade-class naming convention exactly. RED-first unit test
@@ -5085,6 +5124,45 @@ Stopped at: Plan 102-02 complete; plan 102-03 (prove HTMLDSL-01 against the real
   jar end-to-end, plus the `kettle-testkit` cross-library sweep this plan did not run) is next, then 102-04
   (CLOSING).
 Resume file: none -- run /gsd:execute-phase 102 to continue with plan 102-03.
+
+Last session: 2026-10-24T04:30:00+02:00 (interrupted once mid-session by a session-limit reset; resumed
+  from coordinator-verified on-disk state with no rework)
+  Executed plan 102-03 (Phase 102, kotlinx-html -- Package-Facade Merge Collision & Hyphen Sanitization,
+  plan 3 of 4) top to bottom, 2 tasks. Task 1 (`5a3c8905`) measured the two pre-existing toplevel-collision
+  fixtures fresh against the real jar: the collision text is gone (`grep -cE "Toplevel definition
+  (body|div|p) is defined in"` is 0), but both fixtures' own literal curried call shape
+  (`h.body(null) { ... }`) now fails for a DIFFERENT, newly-measured reason -- Kettle derives a
+  default-argument tag function's `classes`/`block` params as one combined argument list, never curried, so
+  Scala's trailing-closure sugar resolves the first application alone against a shorter exact-arity
+  overload. Added `kotlinx-html-nested-chain-generic-body-root` (the primary real-jar proof, rewritten from
+  the plan's own curried draft to the measured-correct single-argument-list shape after the draft failed the
+  same way): `body`/`div`/`p` all resolve from one derived package object, `true|true|true` on a real JVM.
+  Rewrote `DivProbe.scala` the same way (now `true|true`, withoutClass moved to a concrete FlowContent
+  receiver per the plan's own branch-1 contingency); kept `NestedProbe.scala` (plan-pinned "keep this call
+  site") byte-for-byte unchanged and re-pinned with the new measured fragment instead. Added
+  `kotlinx-html-generic-receiver-omitted-default-gap`, isolating the separate, narrower, previously-predicted
+  gap (no matching overload at all for an omitted-classes call on the generic receiver). Dropped (never
+  committed) a third candidate HTML-receiver-body fixture, blocked by an unrelated derived-constructor
+  parameter-type mismatch. Confirmed `kotlinx-html-block-overload-gap` (FIDELITY-01) byte-for-byte unchanged.
+  Fresh cache-cleared `ConsumerFixtureFactoryTest`: 91/91 green. Task 2 (`3b8a69af`) ran a fresh cache-cleared
+  full `:kettle-testkit:test` sweep (356 tests) and found exactly one real regression --
+  `ArrowConsumerProofTest`'s `Result` `flatMap` bridge test reading a per-file facade location
+  (`Result$package$`) that 102-02's own merge pass moved -- confirmed via base-commit reproduction and fixed
+  by reading the real new host (`EitherKt$package$`, located via a direct probe against the derived jar),
+  with the test's KDoc rewritten to the measured fact. A combined 3-class sweep
+  (`KotlinxDatetimeConsumerProofTest`/`ArrowConsumerProofTest`/`MultiFileFacadeFixtureTest`) showed zero
+  "Toplevel definition" occurrences on both the pre-phase base and HEAD, so `KotlinxDatetimeConsumerProofTest`'s
+  own UtcOffset/toLocalDateTime KDoc narrative (unexercised by any live test method) was left untouched, per
+  the plan's own conditional trigger not firing -- reported as an open question, not silently resolved.
+  Final fresh full-suite run: 356 tests, 1 skipped (pre-existing), 0 failures, 0 errors, `BUILD SUCCESSFUL`.
+  Both detached worktrees used for base-commit reproduction removed cleanly (confirmed via `git worktree
+  list`). `REQUIREMENTS.md` deliberately NOT touched -- `HTMLDSL-01` stays Pending, owned by the closing plan
+  102-04. `ROADMAP.md` hand-edited (102-03 ticked `[x]`, Progress row advanced to "3/4 In Progress") and this
+  file (`Current Position` prose) -- no `gsd-tools` state-mutating subcommand invoked, per this project's own
+  standing tooling-hazard discipline. See `.planning/phases/102-kotlinx-html-package-facade-merge-collision-hyphen-sanitization/102-03-SUMMARY.md`.
+Stopped at: Plan 102-03 complete; plan 102-04 (CLOSING: whole-jar gate, fresh cache-cleared 7-module gate,
+  disclosure docs, HTMLDSL-01/HTMLDSL-02 bookkeeping) is next.
+Resume file: none -- run /gsd:execute-phase 102 to continue with plan 102-04.
 
 Last session: 2026-10-18T18:45:13+02:00
   Executed plan 89-01 (Phase 89, Foundation, Candidate Lock & Harness, plan 1 of 2) top to bottom, 2 tasks.

@@ -756,7 +756,7 @@ default-argument-overload collision (`FIDELITY-01`).
 Plans:
 - [x] 102-01-PLAN.md — HTMLDSL-02: `KFileDecl.facadeBaseName` sanitizes `-` to `_` like kotlinc (RED-first `KotlinDeclsTest`), and the hyphenated-facade `html(String, String)` fixture flips from a `NoClassDefFoundError` tripwire to a measured real-JVM result (`<html xmlns="en">wrapper</html>`, no residual gap)
 - [x] 102-02-PLAN.md — HTMLDSL-01: new `mergeCrossFileToplevelCollisions` mapper pass co-locates every overload of a top-level name declared by several files of one package into one `$package` facade, keeping each overload's own JVM owner (RED-first `CrossFileToplevelMergeTest`, 10/10 green; measured bonus: also consolidates a real pre-existing Arrow `arrow.atomic` cross-file collision, disclosed not fixed in `ARROW-COVERAGE-BASELINE.md`)
-- [ ] 102-03-PLAN.md — HTMLDSL-01 on the real jar: flip the `body`/`div` toplevel-collision fixtures, add the nested receiver-lambda chain proof, pin any measured residual (html block overload, generic-receiver omitted defaults), and sweep `kettle-testkit` for cross-library effects (Arrow `flatMap`, kotlinx-datetime)
+- [x] 102-03-PLAN.md — HTMLDSL-01 proven end to end on the real jar: `body`/`div`/`p` resolve from one derived package object (`true|true|true`, new `kotlinx-html-nested-chain-generic-body-root` fixture), using Kettle's own measured single-argument-list call shape rather than a curried one; the pre-existing `NestedProbe`/`DivProbe` fixtures' own literal curried call shape still fails, re-pinned under a second, independent, newly-measured mechanism (generalizes FIDELITY-01, does not reopen it); new `kotlinx-html-generic-receiver-omitted-default-gap` isolates the separate generic-receiver `$default`-erasure gap; cross-library sweep found and fixed one real regression (Arrow's `flatMap` bridge now reads `EitherKt$package$`, not `Result$package$`)
 - [ ] 102-04-PLAN.md — Closing: whole-jar gate (sanitized names, single-host co-location, unchanged FIDELITY-01 count), fresh cache-cleared 7-module gate, disclosure docs, and HTMLDSL-01/HTMLDSL-02 bookkeeping
 
 ## Progress
@@ -776,4 +776,4 @@ Plans:
 | 99. kotlinx-collections-immutable — Supertype-Classifier Member Visibility | 4/4 | Complete | 2026-10-23 |
 | 100. koin-core — Static-Only Object Runtime-Backing Forwarder | 7/7 | Complete | 2026-10-23 |
 | 101. kotlin-logging — scalac Compiler-Crash Research & Fix/Disclosure | 4/4 | Complete | 2026-10-23 |
-| 102. kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization | 2/4 | In Progress | - |
+| 102. kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization | 3/4 | In Progress | - |
