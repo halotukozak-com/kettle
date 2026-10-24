@@ -1,5 +1,51 @@
 # Milestones
 
+## v2.7 Community Build Gap Fixes (Shipped: 2026-10-24)
+
+**Phases completed:** 9 phases, 41 plans, 235 commits, 768 files changed (52207 insertions, 10623 deletions)
+
+**Delivered:** Closed 10 of the 12 real Kettle engine gaps disclosed (not fixed) during v2.6's Community
+Build sweep — the dominant shared-test-infra gap plus nine independent real-library derivation/emission
+bugs — leaving exactly two deliberately out of scope (jackson-module-kotlin's reified `readValue<T>`
+family, a permanent architectural boundary; `kotlin.time.Instant` mangled-method reachability, a Scala/dotty
+limitation, not a Kettle gap).
+
+**Key accomplishments:**
+1. Fixed `kettle-testkit`'s shared `ConsumerJarOracle.kotlinStdlibJar` mis-resolution and the derived-stdlib
+   `ArrayDeque`/`AbstractMutableList` self-consistency gap it was masking — the chokepoint every other
+   phase's real-library consumer-proof test routes through (Phase 94).
+2. Fixed `kotlinx.serialization.json.Json.Default`'s name-collision refusal, both bare and explicitly
+   imported (Phase 95), and `JsonObject`'s Map-style element access inherited via interface delegation
+   (`get`/`containsKey`/`size`) (Phase 96).
+3. Fixed exposed-core's two dangling nested-type-reference compile failures: a Scala `Table` subclass's
+   self-type completion, and upcasting a derived `Op<Boolean>` result to `ComparisonOp` (Phase 97).
+4. Fixed moshi-kotlin's whole-jar derivation abort for jars where every class is plain, with no
+   constructor property, companion, enum, or sealed shape to anchor derivation (Phase 98).
+5. Fixed kotlinx-collections-immutable's supertype-classifier member invisibility — a member a Kotlin
+   interface inherits only through an unresolved generic supertype (Phase 99).
+6. Added a runtime-backing forwarder for koin-core's static-only Kotlin `object`s — members that compile
+   with zero instance-dispatchable form at all (Phase 100).
+7. Root-caused and fixed kotlin-logging's scalac internal-compiler-assertion crash on a mutable `var`
+   property assignment against a Kettle-derived `object`, research-gated before any fix was attempted
+   (Phase 101).
+8. Fixed kotlinx-html's two root causes blocking its canonical receiver-lambda tag-builder DSL from Scala:
+   a cross-file duplicate-toplevel-definition merge refusal, and a hyphenated-source-file package-object
+   name mismatch — while explicitly scoping out the separate, still-open `html` curried-call-shape overload
+   collision (FIDELITY-01) (Phase 102).
+9. Retroactively verified three manually-orchestrated phases (100, 101, 102) that had no VERIFICATION.md,
+   and ran a full milestone audit confirming 12/12 requirements satisfied, 9/9 phases verified, clean
+   cross-phase integration, and 9/9 Nyquist-compliant validation strategies.
+
+**Known tech debt (non-blocking, tracked for a future milestone):** `ArrowModuleCompileSmokeTest`'s Arrow
+coverage ratchet baseline is stale by one (34 vs. measured 33) after Phase 102's merge fix correctly
+consolidated a genuine pre-existing collision in Arrow's own vendored `arrow.atomic` module; plus five
+kotlinx-html gaps explicitly scoped out of Phase 102 (generic-receiver default-bridge erasure, the
+`html`/FIDELITY-01 curried-call-shape mechanism, property/function name-split refusal, kotlinx-datetime's
+`UtcOffset`/ktor-client-core's `HttpClient` co-location reachability left unmeasured, and a newly-found
+`HTML`-receiver constructor-parameter-type mismatch). See `.planning/milestones/v2.7-MILESTONE-AUDIT.md`.
+
+---
+
 ## v2.6 Community Build (Shipped: 2026-10-20)
 
 **Phases completed:** 5 phases (89-93), 18 plans
