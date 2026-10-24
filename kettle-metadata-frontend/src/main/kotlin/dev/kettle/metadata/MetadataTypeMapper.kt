@@ -242,28 +242,55 @@ class MetadataTypeMapper(
         KTypeRef.typeParameter("T$id")
     }
 
+    /**
+     * A type's own argument list, with every star projection (`KmTypeProjection.STAR`, a null `.type`)
+     * replaced by its sound substitute (see [KTypeRef.starProjectionSubstitute]) against [target]'s own
+     * declared type parameter at that slot. [target] is null for an unresolved or built-in classifier, which
+     * leaves every slot without a substitute. If even one star in this list has no substitute, the whole
+     * list drops every star, exactly as before this rule existed -- this guarantees the result never carries
+     * a different arity than the declaration without a sound reason for every slot.
+     */
+    context(location: KSourceLocation, scope: TypeParameterScope)
+    private fun typeArgumentsOf(packageName: String, type: KmType, target: KmClass?): List<KTypeRef> {
+        val substitutes = type.arguments.mapIndexed { index, projection ->
+            if (projection.type != null) {
+                null
+            } else {
+                target?.typeParameters?.getOrNull(index)?.let { parameter ->
+                    KTypeRef.starProjectionSubstitute(
+                        packageName,
+                        parameter.variance.toKotlin(),
+                        boundedOnlyByAny = parameter.upperBounds.all { it.isKotlinAny() },
+                    )
+                }
+            }
+        }
+        val everyStarSubstituted = type.arguments.indices.all { type.arguments[it].type != null || substitutes[it] != null }
+        return if (everyStarSubstituted) {
+            type.arguments.mapIndexed { index, projection -> projection.type?.toKotlin() ?: checkNotNull(substitutes[index]) }
+        } else {
+            type.arguments.mapNotNull { it.type?.toKotlin() }
+        }
+    }
+
     context(location: KSourceLocation, scope: TypeParameterScope)
     private fun classifierRef(name: ClassName, type: KmType): KTypeRef {
         val (packageName, simpleName) = splitClassName(name)
-        val typeArguments = type.arguments.mapNotNull { projection ->
-            // `KmTypeProjection.STAR` (`*`) has a null `.type` and is DROPPED here, mirroring IR's own
-            // `typeOrNull == null` drop for a star projection.
-            projection.type?.toKotlin()
-        }
         // Kotlin's own built-in/"magic" types (below) can never resolve -- skip both the resolve call and
         // the diagnostic for them (see KOTLIN_BUILTIN_CLASSIFIERS' own KDoc). A genuinely unresolved
-        // classifier (missing from an incomplete classpath) is still diagnosed exactly as before.
+        // classifier (missing from an incomplete classpath) is still diagnosed below, after typeArguments.
         // `name` is the raw, dot-joined metadata ClassName (e.g. "arrow/core/Either.Left" for a nested
         // sealed subclass) but ClasspathIndex.resolve is always keyed by the $-joined ASM internal name --
         // toAsmInternalName() normalizes the lookup key only; `name` itself (and packageName/simpleName
         // below) stays untouched, so KTypeRef's own dot-nested simpleName is unaffected.
         val resolved = if (name.isKnownUnbackedBuiltin()) null else index.resolve(name.toAsmInternalName())
+        val kmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
+        val typeArguments = typeArgumentsOf(packageName, type, kmClass)
         if (resolved == null && !name.isKnownUnbackedBuiltin()) {
             // Never a crash: an unresolved classifier still yields a legal KTypeRef built from the name
             // alone (packageName/simpleName are always available from the ClassName itself).
             diagnostics.skip(name, "unresolved classifier on the classpath")
         }
-        val kmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
         val isValueClass = kmClass?.isValue == true
         // Mirrors the IR front end's `ClassKind.INTERFACE` check. An annotation carries ASM's
         // ACC_INTERFACE but is not an interface here, matching IR's own ANNOTATION_CLASS kind.
