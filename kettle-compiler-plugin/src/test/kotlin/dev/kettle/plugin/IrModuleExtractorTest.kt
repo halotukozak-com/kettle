@@ -3,6 +3,7 @@ package dev.kettle.plugin
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
+import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleCompilationResult
@@ -16,6 +17,22 @@ import org.junit.jupiter.api.Test
  * Drives every assertion through [KettleCompilation.compile] so it runs against IR a **real** kotlinc
  * produced, never a hand-built fragment.
  */
+//language=kotlin
+private val STAR_SOURCE = """
+    package starfix
+    class Crate<out T>(val item: T)
+    class Sink<in T> { fun accept(value: T): Int = 1 }
+    class Shelf<T>(val item: T)
+    class Labelled<out T : CharSequence>(val label: T)
+    class StarProbe {
+        fun crate(c: Crate<*>): Int = 1
+        fun sink(s: Sink<*>): Int = 2
+        fun shelf(s: Shelf<*>): Int = 3
+        fun labelled(l: Labelled<*>): Int = 4
+        fun list(xs: List<*>): Int = 5
+    }
+""".trimIndent()
+
 class IrModuleExtractorTest {
     private fun extract(fileName: String, source: String): KFileDecl {
         val result = KettleCompilation.compile(fileName to source)
@@ -120,6 +137,54 @@ class IrModuleExtractorTest {
                 .single()
                 .variance,
         )
+    }
+
+    private fun starProbeParamType(fn: String): KTypeRef {
+        val file = extract("StarFix.kt", STAR_SOURCE)
+        return file.classes
+            .single { it.simpleName == "StarProbe" }
+            .functions
+            .single { it.name == fn }
+            .valueParameters
+            .single()
+            .type
+    }
+
+    @Test
+    fun `a star projection against an unbounded covariant parameter keeps its slot as kotlin Any on the IR path`() {
+        val ref = starProbeParamType("crate")
+
+        assertEquals("Crate", ref.simpleName)
+        assertEquals(listOf(KTypeRef(packageName = "kotlin", simpleName = "Any")), ref.typeArguments)
+    }
+
+    @Test
+    fun `a star projection against a contravariant parameter keeps its slot as kotlin Nothing on the IR path`() {
+        val ref = starProbeParamType("sink")
+
+        assertEquals("Sink", ref.simpleName)
+        assertEquals(listOf(KTypeRef(packageName = "kotlin", simpleName = "Nothing")), ref.typeArguments)
+    }
+
+    @Test
+    fun `a star projection against an invariant parameter is still dropped, no single type is sound for it on the IR path`() {
+        val ref = starProbeParamType("shelf")
+
+        assertEquals(emptyList<KTypeRef>(), ref.typeArguments)
+    }
+
+    @Test
+    fun `a star projection against an explicitly bounded covariant parameter is still dropped on the IR path`() {
+        val ref = starProbeParamType("labelled")
+
+        assertEquals(emptyList<KTypeRef>(), ref.typeArguments)
+    }
+
+    @Test
+    fun `a star projection on a kotlin stdlib type is still dropped on the IR path`() {
+        val ref = starProbeParamType("list")
+
+        assertEquals(emptyList<KTypeRef>(), ref.typeArguments)
     }
 
     @Test

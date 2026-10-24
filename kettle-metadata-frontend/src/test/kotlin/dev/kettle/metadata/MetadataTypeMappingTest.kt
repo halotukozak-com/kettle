@@ -107,6 +107,49 @@ class MetadataTypeMappingTest {
         }
     }
 
+    private fun starProbeParamType(function: String): KTypeRef {
+        val probe = index.kmClassOf("kettle/core/StarProbe")!!
+        val param = probe.functions.single { it.name == function }.valueParameters.single()
+        return context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { param.type.toKotlin() } }
+    }
+
+    @Test
+    fun `a star projection against an unbounded covariant parameter keeps its slot as kotlin Any`() {
+        val ref = starProbeParamType("crate")
+
+        assertEquals("Crate", ref.simpleName)
+        assertEquals(listOf(KTypeRef(packageName = "kotlin", simpleName = "Any")), ref.typeArguments)
+    }
+
+    @Test
+    fun `a star projection against a contravariant parameter keeps its slot as kotlin Nothing`() {
+        val ref = starProbeParamType("sink")
+
+        assertEquals("Sink", ref.simpleName)
+        assertEquals(listOf(KTypeRef(packageName = "kotlin", simpleName = "Nothing")), ref.typeArguments)
+    }
+
+    @Test
+    fun `a star projection against an invariant parameter is still dropped, no single type is sound for it`() {
+        val ref = starProbeParamType("shelf")
+
+        assertEquals(emptyList<KTypeRef>(), ref.typeArguments)
+    }
+
+    @Test
+    fun `a star projection against an explicitly bounded covariant parameter is still dropped`() {
+        val ref = starProbeParamType("labelled")
+
+        assertEquals(emptyList<KTypeRef>(), ref.typeArguments)
+    }
+
+    @Test
+    fun `a star projection on a kotlin stdlib type is still dropped`() {
+        val ref = starProbeParamType("list")
+
+        assertEquals(emptyList<KTypeRef>(), ref.typeArguments)
+    }
+
     private fun classType(name: String) = KmType().apply { classifier = KmClassifier.Class(name) }
 
     @Test
