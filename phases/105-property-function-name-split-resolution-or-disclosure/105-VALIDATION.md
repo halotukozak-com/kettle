@@ -39,13 +39,15 @@ created: 2026-10-24
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 105-01-01 | 01 | 1 | HTMLDSL-05 | unit (mapper, fix) | `./gradlew :kettle-mapper:test --tests "*CrossFileToplevelMergeTest*" --rerun` | ✅ existing test at `CrossFileToplevelMergeTest.kt:197` (currently asserts the OLD refused behavior; must flip to positive) | ⬜ pending |
-| 105-01-02 | 01 | 1 | HTMLDSL-05 | unit (mapper), negative/tripwire | `./gradlew :kettle-mapper:test --tests "*CrossFileToplevelMergeTest*" --rerun` | ❌ Wave 0 (new same-arity negative-control fixture) | ⬜ pending |
-| 105-02-01 | 02 | 2 | HTMLDSL-05 | regression + disclosure | `./gradlew :kettle-mapper:test :kettle-testkit:test --rerun --continue` | ❌ Wave 0 (new `docs/FEATURE_PARITY.md` entry; none exists today) | ⬜ pending |
+| 105-01-01 | 01 | 1 | HTMLDSL-05 | unit (mapper), RED-first | `./gradlew :kettle-mapper:test --tests "*CrossFileToplevelMergeTest*" --rerun` | ✅ `CrossFileToplevelMergeTest.kt` (the "left in place and reported" test is replaced by a positive merge test; four new tests: reverse order, `var`, zero-argument clash both orders, defaulted zero-argument overload) | ⬜ pending |
+| 105-01-02 | 01 | 1 | HTMLDSL-05 | consumer fixture (real derive + scalac -Werror + JVM), RED-first | `rm -rf ~/.kettle/consumer-cache && ./gradlew :kettle-testkit:test --tests "*ConsumerFixtureFactoryTest*" --rerun` | ❌ Wave 0: new `nameSplitFixture` source set + `consumerFixtures/namesplit-property-function-cross-file-merge/` | ⬜ pending |
+| 105-01-03 | 01 | 1 | HTMLDSL-05 | GREEN fix (mapper) + fixture measured value + stash re-proof | `./gradlew :kettle-mapper:test --rerun` then the 105-01-02 command | ✅ after 105-01-01/02 | ⬜ pending |
+| 105-02-01 | 02 | 2 | HTMLDSL-05 | fresh gate (9 tasks) + cross-library reach | per-module `./gradlew :<module>:test --rerun --continue` (emitter in a clean worktree) | ✅ | ⬜ pending |
+| 105-02-02 | 02 | 2 | HTMLDSL-05 | disclosure + bookkeeping | `grep -n "^PHASE105-GATE: PASS" 105-GATE-EVIDENCE.md` + `git show HEAD:docs/FEATURE_PARITY.md` greps | ✅ (existing FEATURE_PARITY limits bullet and SUPPORT.md row are corrected; research's "no entry exists" was wrong) | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
-*Map transcribed from `105-RESEARCH.md`'s own "Phase Requirements → Test Map" on 2026-10-24; the planner
+*Planner-confirmed 2026-10-25 against 105-01/105-02. Originally transcribed from `105-RESEARCH.md`'s own "Phase Requirements → Test Map" on 2026-10-24; the planner
 must confirm/correct this against its own real plan structure before `nyquist_compliant: true`.*
 
 ---
@@ -54,9 +56,10 @@ must confirm/correct this against its own real plan structure before `nyquist_co
 
 - [ ] A regression fixture isolating the genuinely-irreconcilable same-arity (both zero-arg) sub-case — the
   existing `CrossFileToplevelMergeTest.kt:197` test only covers the differently-aritied (fixable) shape.
-- [ ] A `docs/FEATURE_PARITY.md` entry (new — none exists today) naming whichever residual remains after the
-  fix, with the corrected, narrower wording this research measured ("identical erased zero-arg signature,"
-  not a blanket "val vs def" claim).
+- [ ] The real two-file `nameSplitFixture` (plain kotlinc, package `kettle.namesplit`) and its consumer fixture
+  folder -- `coreFixture` is not reusable (`MetadataModuleExtractionTest` pins its file count).
+- [ ] Corrected `docs/FEATURE_PARITY.md` limits bullet and `docs/SUPPORT.md` row (both exist today and say the pair
+  "still collides"; research's "no entry exists" was wrong), narrowed to the measured zero-argument residual.
 
 *(Framework itself — JUnit 5 via Gradle — is already fully present repo-wide; no new framework install needed.)*
 

@@ -551,12 +551,24 @@ is a structurally different mapper-pass branch from either)
   3. If not fixable: the exact measured reasoning is recorded in `docs/FEATURE_PARITY.md` (or equivalent) as
      a confirmed permanent Scala-side limitation, and the existing refusal diagnostic is regression-tested to
      stay in place, not silently left undocumented.
+     Premise correction (2026-10-24, measured by `105-RESEARCH.md` with real `scalac 3.9.0` compiles, a real
+     JVM run and `javap -p`): one Scala 3 object CAN hold `val bar: Int` and `def bar(x: String): Boolean`
+     together (two ordinary JVM overloads, `bar()I` and `bar(Ljava/lang/String;)Z`); the only genuine clash is a
+     function overload that ALSO takes no arguments (same erased signature `bar()` as the getter, Dotty E120
+     "Conflicting definitions"). The phase therefore lands BOTH outcomes: SC2 for every differently-aritied
+     pairing (merged), SC3 narrowed to the zero-argument pairing only (that one function overload skipped
+     with a corrected, located diagnostic; the property kept). The goal's parenthetical "Scala cannot hold
+     both a `val` and a `def` of one name in one object" is the falsified premise, not the measured boundary.
+     No real `kotlinx-html` call site exercises either shape (exhaustive `javap -p` sweep of all 28
+     `kotlinx.html.*Kt` facades), so SC2's real-jar clause does not apply; a synthetic two-file plain-kotlinc
+     fixture carries the real compile + JVM proof.
   4. The existing `mergeCrossFileToplevelCollisions` test suite and the kotlinx-html consumer-proof suite
      show zero regressions in a fresh run.
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 105-01: TBD (planned via `/gsd:plan-phase 105`)
+- [ ] 105-01-PLAN.md — RED-first mapper and real two-file fixture tests, then the overload-key-based property/function merge in `mergeCrossFileToplevelCollisions` (zero-argument clash skipped with a corrected diagnostic)
+- [ ] 105-02-PLAN.md — Fresh cache-cleared module gate, cross-library reach measurement, `docs/` disclosure correction, VALIDATION finalization and bookkeeping (ticks HTMLDSL-05)
 
 ### Phase 106: kotlinx-html — `html`/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated)
 
@@ -624,6 +636,6 @@ Plans:
 |-------|----------------|--------|-----------|
 | 103. kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix | 3/3 | Complete | 2026-10-24 |
 | 104. kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix | 4/4 | Complete | 2026-10-24 |
-| 105. kotlinx-html — Property/Function Name-Split Resolution or Disclosure | 0/TBD | Not started | - |
+| 105. kotlinx-html — Property/Function Name-Split Resolution or Disclosure | 0/2 | Planned | - |
 | 106. kotlinx-html — html/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated) | 0/TBD | Not started | - |
 | 107. kotlinx-datetime/ktor-client-core — UtcOffset/HttpClient Reachability (Research-First) | 0/TBD | Not started | - |
