@@ -422,9 +422,12 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   the collision category named elsewhere); (2) the library's own curried call shape (`h.body(null) { ... }`)
   separately fails, because Kettle derives a default-argument function's defaulted trailing parameters into
   ONE combined argument list, never two curried lists — the single-combined shape
-  (`body(null, (b) => { ... })`) resolves correctly instead; (3) omitting a default on the GENERIC
-  `TagConsumer` receiver has no matching overload. Unrelated: a directly-constructed `HTML` receiver fails
-  on an unparameterized `TagConsumer` constructor parameter — explored, not fixed. `createHTML`'s Boolean
+  (`body(null, (b) => { ... })`) resolves correctly instead; (3) on the GENERIC `TagConsumer` receiver,
+  passing only a trailing block while omitting the leading defaulted `classes` still fails, for the same
+  one-argument-list reason as (2). Omitting the trailing defaults themselves now works:
+  `createHTML(true, false).div("note")` and `createHTML(true, false).p()` call the real compiled `$default`
+  bridges, whose receiver slot is the `TagConsumer` bound, not `Object`. Unrelated: a directly-constructed
+  `HTML` receiver fails on an unparameterized `TagConsumer` constructor parameter — explored, not fixed. `createHTML`'s Boolean
   defaults and `TagConsumer`'s plain interface members work correctly, bypassing the sugar entirely. Measured.
   (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxHtmlRealLibraryConsumerProofTest.kt`)
 - **koin-core's entire registration/retrieval reified-generics family is unreachable from Scala, with no
