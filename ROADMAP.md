@@ -603,10 +603,18 @@ own default-argument-overload derivation shape engine-wide, not just kotlinx-htm
   5. The pre-existing `kotlinx-html-nested-body-toplevel-collision` tripwire fixture and the
      `kotlinx-html-block-overload-gap` FIDELITY-01 guard are either flipped green (if genuinely fixed) or
      re-confirmed still red with an updated, accurate disclosure of exactly why.
-**Plans**: TBD
+  Planning measurement (2026-10-25, recorded at the top of `106-RESEARCH.md`): verdict **narrower partial fix**.
+  Flat overloads that keep a defaulted function-typed last parameter (Kotlin's trailing-lambda shape) fix the bare-block
+  call for `html` too (prototype on the real jar: `<html>x</html>`, nested chain renders). The explicit-argument-plus-
+  braces two-list shape is disclosed, not fixed: a curried def is `[E120] Double definition` next to the flat one, and
+  replacing the flat def breaks every flat call.
+**Plans**: 4 plans
 
 Plans:
-- [ ] 106-01: TBD (planned via `/gsd:plan-phase 106`)
+- [ ] 106-01-PLAN.md — RED mapper contract for trailing-block overloads plus controls; RED whole-jar block-only host methods
+- [ ] 106-02-PLAN.md — RED end-to-end: trailingBlockFixture generality probe, SC2 nested bare chain, lone-null ambiguity pin
+- [ ] 106-03-PLAN.md — GREEN mapper fix (trailing-block overloads, declared-first collision precedence) and tripwire flips/re-pins
+- [ ] 106-04-PLAN.md — Fresh gate, cross-library reach, narrowed-scope disclosure docs, VALIDATION, bookkeeping
 
 ### Phase 107: kotlinx-datetime/ktor-client-core — `UtcOffset`/`HttpClient` Reachability (Research-First)
 
@@ -640,5 +648,5 @@ Plans:
 | 103. kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix | 3/3 | Complete | 2026-10-24 |
 | 104. kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix | 4/4 | Complete | 2026-10-24 |
 | 105. kotlinx-html — Property/Function Name-Split Resolution or Disclosure | 2/2 | Complete | - |
-| 106. kotlinx-html — html/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated) | 0/TBD | Not started | - |
+| 106. kotlinx-html — html/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated) | 0/4 | Planned | - |
 | 107. kotlinx-datetime/ktor-client-core — UtcOffset/HttpClient Reachability (Research-First) | 0/TBD | Not started | - |
