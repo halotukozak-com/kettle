@@ -38,24 +38,31 @@ created: 2026-10-25
 
 ## Per-Task Verification Map
 
+> Superseded by planning-time measurement (2026-10-25): the research-transcribed map assumed a
+> two-plan structure and an unfixable `html` collision. The map below follows the four real plans (see the
+> dated note at the top of `106-RESEARCH.md`; plan objectives, not the research file, are authoritative).
+
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 106-01-01 | 01 | 1 | HTMLDSL-04 | consumer fixture (Mechanism 1: bare single-block-arg call) | `./gradlew :kettle-testkit:test --tests "*ConsumerFixtureFactoryTest*" --rerun` (fixture `kotlinx-html-generic-receiver-omitted-default-gap`) | ✅ existing (currently `expect=compile-error`) | ⬜ pending |
-| 106-01-02 | 01 | 1 | HTMLDSL-04 | consumer fixture (Mechanism 2: explicit-null-plus-braces two-list call) | same runner, fixture `kotlinx-html-nested-body-toplevel-collision` | ✅ existing (currently `expect=compile-error`) | ⬜ pending |
-| 106-01-03 | 01 | 1 | HTMLDSL-04 | whole-jar gate (`html`'s own 2-overload collision count) | `./gradlew :kettle-testkit:test --tests "*KotlinxHtmlRealLibraryConsumerProofTest*" --rerun` | ✅ existing (`assertEquals(2, htmlDefaultCollisions.size)`) | ⬜ pending |
-| 106-02-01 | 02 | 2 | HTMLDSL-04 (SC4) | real-library proof suite, zero regressions | `./gradlew :kettle-testkit:test --tests "*ProofTest*" --rerun` | ✅ existing suite | ⬜ pending |
+| 106-01-01 | 01 | 1 | HTMLDSL-04 | mapper unit (RED-first trailing-block overloads + controls) | `./gradlew :kettle-mapper:test --tests "*DefaultArgumentMappingTest*" --rerun` | ✅ extended | ⬜ pending |
+| 106-01-02 | 01 | 1 | HTMLDSL-04 | whole-jar gate (RED-first block-only host methods; FIDELITY-01 count stays 2) | `./gradlew :kettle-testkit:test --tests "*KotlinxHtmlRealLibraryConsumerProofTest*" --rerun` | ✅ extended | ⬜ pending |
+| 106-02-01 | 02 | 1 | HTMLDSL-04 | synthetic plain-kotlinc fixture + consumer folder (RED-first generality probe) | `./gradlew :kettle-testkit:test --tests "*ConsumerFixtureFactoryTest*" --rerun` (folder `trailing-block-omitted-leading-defaults`) | ❌ W1 creates | ⬜ pending |
+| 106-02-02 | 02 | 1 | HTMLDSL-04 | kotlinx-html consumer folders (RED-first SC2 nested bare chain; lone-null ambiguity pin) | same runner, folders `kotlinx-html-nested-bare-block-chain`, `kotlinx-html-lone-null-leading-default` | ❌ W1 creates | ⬜ pending |
+| 106-03-01 | 03 | 2 | HTMLDSL-04 | mapper fix GREEN, zero assertion edits, stash re-proof | `./gradlew :kettle-mapper:test --rerun` | ✅ | ⬜ pending |
+| 106-03-02 | 03 | 2 | HTMLDSL-04 | tripwire flips + new folders GREEN on the real jar and a real JVM | `./gradlew :kettle-testkit:test --tests "*ConsumerFixtureFactoryTest*" --rerun` and `--tests "*KotlinxHtmlRealLibraryConsumerProofTest*" --rerun` | ✅ | ⬜ pending |
+| 106-04-01 | 04 | 3 | HTMLDSL-04 (SC1, SC4) | fresh cache-cleared module gate + base-vs-HEAD reach diff | per-module `./gradlew :<module>:test --rerun --continue` (9 tasks) | ✅ | ⬜ pending |
+| 106-04-02 | 04 | 3 | HTMLDSL-04 (SC3, SC5) | disclosure docs + bookkeeping | `git show HEAD:docs/FEATURE_PARITY.md \| grep -cF "div(classes = null)"` | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
-
-*Map transcribed from `106-RESEARCH.md`'s own "Phase Requirements → Test Map" on 2026-10-25; the planner
-must confirm/correct this against its own real plan structure (and the fix/narrow/disclose verdict it
-reaches) before `nyquist_compliant: true`.*
 
 ---
 
 ## Wave 0 Requirements
 
-None — every test file this phase needs already exists (`ConsumerFixtureFactoryTest`,
+- [ ] `kettle-testkit/src/trailingBlockFixture/` source set plus three new consumer folders, created RED-first by
+  106-02 (wave 1); no new framework or harness wiring beyond the standard probe-jar wiring.
+
+Research originally said: None — every test file this phase needs already exists (`ConsumerFixtureFactoryTest`,
 `KotlinxHtmlRealLibraryConsumerProofTest`, the three tripwire fixtures, the full `*ProofTest*` sweep). The
 plan adds new fixture folders/assertions as needed (RED-first for the tripwire-flip tests, since they target
 unmodified-today behavior) but needs no new framework or harness wiring.
