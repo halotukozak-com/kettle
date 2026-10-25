@@ -1,5 +1,52 @@
 # Phase 106: html-fidelity-01-curried-call-shape-mechanism-research-gated - Research
 
+> **Superseded in part by planning-time measurement (2026-10-25). The plan objectives, not this file, are
+> what executors follow.** The planner measured the open questions directly before choosing a plan structure.
+> All of it was done in a disposable detached worktree that was then removed, and the main tree's
+> `*/src/main/*` diff is empty.
+>
+> 1. **`html`'s real overloads are not `html(classes, lang)` / `html(classes, block)`.** The Kotlin source at the
+>    `0.12.0` tag is `C.html(content: String = "", namespace: String? = null): T` (`@Deprecated`) and
+>    `C.html(namespace: String? = null, block: HTML.() -> Unit = {}): T`. Kettle's two FIDELITY-01 refusals are
+>    the block overload's own `html(String)` and `html()` reduced forms, which collide on erasure with the
+>    deprecated overload's.
+> 2. **Mechanism 1 DOES fix the `html` bare-block call. This contradicts "not fixed by either mechanism alone"
+>    above.** A throwaway prototype added one flat overload per k in 1..run-1 that drops the k defaulted
+>    parameters just before a defaulted, `kotlin.FunctionN`-typed last parameter, silently pre-filtered on
+>    `JvmErasure.overloadKey`. It ran against the real `kotlinx-html-jvm:0.12.0` jar, `scalac 3.9.0 -Werror`,
+>    and a real JVM. Results:
+>    `createHTML(true,false).html { (h: HTML) => h.text("x") }` gives `<html>x</html>`;
+>    `div { (d: DIV) => d.text("other") }` gives `<div>other</div>`; `span { ... }` gives `<span>x</span>`;
+>    the SC2 nested bare chain `html { h => h.body { b => b.p { p => p.text(..) } } }`, typed and untyped,
+>    renders `<html><body><p>Hello</p></body></html>`. The printed `skipped (7)` / `mapperUnsupported (85)`
+>    lists are byte-identical base vs prototype, so the FIDELITY-01 count stays 2.
+> 3. **Measured trade-off.** A lone `null` for the leading parameter (`div(null)`, `<div></div>` on base) becomes
+>    `Ambiguous overload` between `(classes: String)` and `(block: Function1)`. `div()` and
+>    `div(classes = null)` still work (`<div></div>`). `html(null)` was already a runtime
+>    `InvocationTargetException` on base (`content` is non-null).
+> 4. **Mechanism 2 (open question 3) measured with `scalac 3.9.0`.** A curried `body(classes)(block)` next to
+>    the flat `body(classes, block)` is `[E120] Double definition ... have the same type ... after erasure`.
+>    Replacing the flat def with the curried one makes `h.body(null) { ... }` compile, but breaks every flat
+>    call `h.body(null, (b: BODY) => ())` (`value body: <overloaded> does not take parameters`). Those are
+>    today's green single-list fixtures and every existing Scala caller of the flat shape. Coexistence would
+>    need a distinct JVM name plus a new forwarder kind in addition to the multi-clause pickler change.
+>    This is out of this milestone's scope and disclosed.
+> 5. **Blast radius (open question 4, SC1)** of the prototype, fresh runs in the worktree:
+>    `:kettle-mapper:test` 419/0 failures, `:kettle-tasty-emitter:test` 751/0,
+>    `:kettle-compiler-plugin:test` 666/0 (Arrow coverage ratchet included), `:kettle-testkit:test` 361 tests,
+>    3 failures, which are exactly the three kotlinx-html tripwires
+>    (`block-overload-gap`, `generic-receiver-omitted-default-gap`, `nested-body-toplevel-collision`). Its new
+>    fragment is `value body: <overloaded kotlinx.html.body> does not take parameters`. The prototype added
+>    about 608 distinct new overloads: about 560 in kotlinx-html (every tag builder, including multi-attribute
+>    ones such as `input`), the rest in koin, ktor, http4k, exposed-core, kotlinx-coroutines and
+>    kotlinx-serialization. It also silently suppressed 6 same-erasure candidates, all in http4k
+>    (`PolyFilters.CatchAll`, `PolyServerConfig.toServer`, `WebsocketFactory.nonBlocking`), which shows the
+>    silent pre-filter is required.
+>
+> **Verdict: narrower partial fix.** Mechanism 1 lands as this phase's fix, function path only. Mechanism 2,
+> the residual `html` erasure collision (count 2), the lone-`null` ambiguity, constructors, and non-prefix
+> subsets are precisely disclosed.
+
 **Researched:** 2026-10-25
 **Domain:** Kettle's Kotlin-to-Scala-3 mapper/TASTY-emitter — default-argument-overload derivation and the
 TASTY parameter-clause (currying) model
