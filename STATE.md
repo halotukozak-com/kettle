@@ -14,7 +14,30 @@ milestone_name: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes -- started
   unmeasured by any prior phase (DATETIME-01). Explicitly excludes (user-confirmed 2026-10-24): BOUNDS-02
   (waiting on upstream scala/scala3#27176), KMP-08/09 (new front-end architecture, not bug fixes), and 2
   stale docs wording items (cosmetic, unrelated).
-status: "PHASE 104 COMPLETE 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 104
+status: "PHASE 105 COMPLETE 2026-10-25 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 105
+  (kotlinx-html -- Property/Function Name-Split Resolution or Disclosure), 2/2 plans CLOSED. 105-01 replaced
+  mergeCrossFileToplevelCollisions's blanket \"a top-level property and a function sharing a name are left
+  split and reported\" refusal with an overload-key-based merge (JvmErasure.overloadKey) that keeps every
+  differently-aritied function overload beside the property and skips only the overload whose erasure
+  equals the property's own zero-arg getter, RED-first (5 new mapper unit tests; a real two-file plain-
+  kotlinc nameSplitFixture plus its Scala consumer fixture, measured 5|true|1|3|s|7|40 end to end on a real
+  JVM; a stash-based RED re-proof confirming the fix); 105-02 (this closing plan) ran a fresh, cache-cleared
+  9-task module gate (3710 tests, 4 failures -- both testKt19/testKt20 ResultValueClassRuntimeRoundTripTest
+  methods, independently reproduced byte-for-byte pre-existing on the pre-phase base) plus a disposable-
+  worktree cross-library reach measurement that found the fix reaches two real libraries beyond the
+  synthetic fixture: ktor-client-core's io.ktor.client.plugins.sse.SSE (merged into one package object) and
+  kotlinx-serialization-core's kotlinx.serialization.modules.EmptySerializersModule (narrowed to its genuine
+  zero-argument residual, correctly disclosed instead of the old blanket wording), with zero undisclosed
+  skip/mapperUnsupported/diagnostic-level change anywhere else in the swept suites. 105-GATE-EVIDENCE.md:
+  PHASE105-GATE: PASS. docs/FEATURE_PARITY.md's limits bullet and table row, and docs/SUPPORT.md's row,
+  corrected to the measured boundary via the same surgical git-index staging procedure, preserving the
+  owner's own uncommitted whole-file table reformat untouched and uncommitted. 105-VALIDATION.md finalized
+  (status: complete, nyquist_compliant: true, all 5 Per-Task rows green, a new Scope Decisions section,
+  Sign-Off ticked). REQUIREMENTS.md/ROADMAP.md hand-ticked (HTMLDSL-05 Complete, Phase 105 Progress row 2/2
+  Complete). This is the THIRD of v2.8's 5 phases to close; Phases 106-107 remain open, none touched by this
+  plan (confirmed by an empty git diff over their own files). NEXT STEP: /gsd:plan-phase 106.
+
+  Previously: \"PHASE 104 COMPLETE 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 104
   (kotlinx-html -- HTML-Receiver Constructor Parameter Mismatch Fix), 4/4 plans CLOSED. 104-01 pinned the
   star-projection drop RED-first on both producer paths (a new StarProbe coreFixture class, four new unit
   tests, two expect=compile-error consumer fixtures carrying measured real scalac diagnostic fragments) with
@@ -40,7 +63,7 @@ status: "PHASE 104 COMPLETE 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Res
   complete, nyquist_compliant: true, all 8 Per-Task rows green, a new Scope Decisions section, Sign-Off
   ticked). REQUIREMENTS.md/ROADMAP.md hand-ticked (HTMLDSL-06 Complete, Phase 104 Progress row 4/4
   Complete). This is the SECOND of v2.8's 5 phases to close; Phases 105-107 remain open, none touched by
-  this plan (confirmed by an empty git diff over their own files). NEXT STEP: /gsd:plan-phase 105.
+  this plan (confirmed by an empty git diff over their own files). NEXT STEP: /gsd:plan-phase 105.\"
 
   Previously: \"PHASE 103 COMPLETE 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 103
   (kotlinx-html -- Generic-Receiver Default-Bridge Erasure Fix), 3/3 plans CLOSED. 103-01 threaded one
@@ -2625,11 +2648,33 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 104 (kotlinx-html — HTML-Receiver Constructor
-Parameter Mismatch Fix), 4/4 plans COMPLETE 2026-10-24 — CLOSED, `PHASE104-GATE: PASS`.** The closing plan
-(104-04) ran a fresh, cache-cleared 9-task module gate (`104-GATE-EVIDENCE.md`: 3705 tests, 4 failures —
-both `testKt19`/`testKt20` `ResultValueClassRuntimeRoundTripTest` methods, independently reproduced
-byte-for-byte pre-existing on the pre-phase base) plus a disposable-worktree cross-library reach
+**v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 105 (kotlinx-html — Property/Function
+Name-Split Resolution or Disclosure), 2/2 plans COMPLETE 2026-10-25 — CLOSED, `PHASE105-GATE: PASS`.** 105-01
+replaced `mergeCrossFileToplevelCollisions`'s blanket "a top-level property and a function sharing a name are
+left split and reported" refusal with an overload-key-based merge (`JvmErasure.overloadKey`) that keeps every
+differently-aritied function overload beside the property and skips only the overload whose erasure equals
+the property's own zero-arg getter, RED-first (5 new mapper unit tests; a real two-file plain-kotlinc
+`nameSplitFixture` plus its Scala consumer fixture, measured `5|true|1|3|s|7|40` end to end on a real JVM; a
+stash-based RED re-proof). The closing plan (105-02) ran a fresh, cache-cleared 9-task module gate
+(`105-GATE-EVIDENCE.md`: 3710 tests, 4 failures — both `testKt19`/`testKt20`
+`ResultValueClassRuntimeRoundTripTest` methods, independently reproduced byte-for-byte pre-existing on the
+pre-phase base) plus a disposable-worktree cross-library reach measurement that found the fix reaches two
+real libraries beyond the synthetic fixture: ktor-client-core's `io.ktor.client.plugins.sse.SSE` (merged into
+one package object) and kotlinx-serialization-core's `kotlinx.serialization.modules.EmptySerializersModule`
+(narrowed to its genuine zero-argument residual, correctly disclosed instead of the old blanket wording),
+with zero undisclosed skip/mapperUnsupported/diagnostic-level change anywhere else in the swept suites.
+`docs/FEATURE_PARITY.md`'s limits bullet and table row, and `docs/SUPPORT.md`'s row, were corrected to the
+measured boundary via the surgical git-index staging procedure, leaving the owner's own uncommitted
+whole-file table reformat untouched and still uncommitted. `105-VALIDATION.md` finalized (`status: complete`,
+`nyquist_compliant: true`). `REQUIREMENTS.md`/`ROADMAP.md` hand-ticked (HTMLDSL-05 Complete, Phase 105
+Progress row 2/2 Complete). This is the THIRD of v2.8's 5 phases to close; Phases 106-107 remain open and
+untouched. **NEXT STEP:** `/gsd:plan-phase 106`.
+
+**Previously — v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 104 (kotlinx-html — HTML-Receiver
+Constructor Parameter Mismatch Fix), 4/4 plans COMPLETE 2026-10-24 — CLOSED, `PHASE104-GATE: PASS`.** The
+closing plan (104-04) ran a fresh, cache-cleared 9-task module gate (`104-GATE-EVIDENCE.md`: 3705 tests, 4
+failures — both `testKt19`/`testKt20` `ResultValueClassRuntimeRoundTripTest` methods, independently
+reproduced byte-for-byte pre-existing on the pre-phase base) plus a disposable-worktree cross-library reach
 measurement: the shared `KTypeRef.starProjectionSubstitute` rule (104-02) resolves 581 star slots to a real
 applied type argument across 11 outer classifiers in 7 real libraries beyond kotlinx-html (http4k, Arrow,
 kotlinx-serialization-core, kotlinx-datetime, exposed-core), with zero undisclosed skip/mapperUnsupported/

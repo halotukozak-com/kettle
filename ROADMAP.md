@@ -456,9 +456,12 @@ prerequisite found in the code); Phases 106/107 are placed last by deliberate ri
   A directly-constructed `HTML` receiver can reach `body` and the rest of the tag-builder DSL, because the
   derived constructor's own second parameter carries its real `TagConsumer`-parameterized type instead of a
   bare, unparameterized one.
-- [ ] **Phase 105: kotlinx-html — Property/Function Name-Split Resolution or Disclosure** - A name colliding
-  between a top-level property and a top-level function across files is either genuinely merged, or confirmed
-  as a permanent Scala-side limitation and disclosed as such, not left as a silent, unexplained refusal.
+- [x] **Phase 105: kotlinx-html — Property/Function Name-Split Resolution or Disclosure** (completed 2026-10-25) -
+  A name colliding between a top-level property and a top-level function across files now genuinely merges
+  (property's getter coexists with every differently-aritied function overload); only a genuinely same-arity
+  (zero-argument) overload is a permanent Scala-side limitation, skipped and disclosed with a corrected
+  diagnostic. Measured to reach two real libraries beyond the synthetic fixture (`ktor-client-core`'s `SSE`,
+  merged; `kotlinx-serialization-core`'s `EmptySerializersModule`, narrowed to its zero-argument residual).
 - [ ] **Phase 106: kotlinx-html — `html`/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated)** - The
   mapper's own default-argument-overload derivation shape (flat single-combined-argument-list, never two
   curried lists) is fixed so the library's own canonical curried call shape resolves — or, if measurement
@@ -567,8 +570,8 @@ is a structurally different mapper-pass branch from either)
 **Plans**: 2 plans
 
 Plans:
-- [ ] 105-01-PLAN.md — RED-first mapper and real two-file fixture tests, then the overload-key-based property/function merge in `mergeCrossFileToplevelCollisions` (zero-argument clash skipped with a corrected diagnostic)
-- [ ] 105-02-PLAN.md — Fresh cache-cleared module gate, cross-library reach measurement, `docs/` disclosure correction, VALIDATION finalization and bookkeeping (ticks HTMLDSL-05)
+- [x] 105-01-PLAN.md — RED-first mapper and real two-file fixture tests, then the overload-key-based property/function merge in `mergeCrossFileToplevelCollisions` (zero-argument clash skipped with a corrected diagnostic)
+- [x] 105-02-PLAN.md — Fresh cache-cleared module gate, cross-library reach measurement, `docs/` disclosure correction, VALIDATION finalization and bookkeeping (ticks HTMLDSL-05)
 
 ### Phase 106: kotlinx-html — `html`/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated)
 
@@ -636,6 +639,6 @@ Plans:
 |-------|----------------|--------|-----------|
 | 103. kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix | 3/3 | Complete | 2026-10-24 |
 | 104. kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix | 4/4 | Complete | 2026-10-24 |
-| 105. kotlinx-html — Property/Function Name-Split Resolution or Disclosure | 0/2 | Planned | - |
+| 105. kotlinx-html — Property/Function Name-Split Resolution or Disclosure | 2/2 | Complete | - |
 | 106. kotlinx-html — html/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated) | 0/TBD | Not started | - |
 | 107. kotlinx-datetime/ktor-client-core — UtcOffset/HttpClient Reachability (Research-First) | 0/TBD | Not started | - |

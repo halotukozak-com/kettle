@@ -49,7 +49,7 @@ Requirements for this milestone. Each maps to a roadmap phase.
   (or, if measurement shows the real fix is materially larger than this milestone's scope, narrowed and
   disclosed rather than forced) so that the library's own canonical curried call shape resolves for every
   duplicated tag name, not only via the single-combined-argument-list workaround Phase 102 already proved.
-- [ ] **HTMLDSL-05**: A name colliding between a top-level property and a top-level function across two
+- [x] **HTMLDSL-05**: A name colliding between a top-level property and a top-level function across two
   files of the same package (currently refused, not merged, since Scala cannot hold both a `val` and a
   `def` of one name in one object) is either genuinely resolved for the shapes `kotlinx-html` exercises, or
   confirmed as a permanent Scala-side limitation and disclosed as such rather than silently left ambiguous.
@@ -84,19 +84,19 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|
 | HTMLDSL-03 | Phase 103 | Complete |
 | HTMLDSL-04 | Phase 106 | Pending |
-| HTMLDSL-05 | Phase 105 | Pending |
+| HTMLDSL-05 | Phase 105 | Complete |
 | HTMLDSL-06 | Phase 104 | Complete |
 | DATETIME-01 | Phase 107 | Pending |
 
 **Coverage:**
 - v1 requirements: 5 total
 - Mapped to phases: 5/5 (ROADMAP.md created 2026-10-24: Phases 103-107, one phase per requirement)
-- Validated: 2/5 (HTMLDSL-03, Phase 103; HTMLDSL-06, Phase 104)
+- Validated: 3/5 (HTMLDSL-03, Phase 103; HTMLDSL-06, Phase 104; HTMLDSL-05, Phase 105)
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-10-24*
-*Last updated: 2026-10-24 after Phase 104 closed (HTMLDSL-06 Complete, `PHASE104-GATE: PASS`) — phase grouping
+*Last updated: 2026-10-25 after Phase 105 closed (HTMLDSL-05 Complete, `PHASE105-GATE: PASS`) — phase grouping
 decided from direct code reading (`RuntimeBackingSpec.buildDefaultForwarder`,
 `JvmDescriptors.kt`, `KotlinToScala3Mapper.mergeCrossFileToplevelCollisions`), confirming HTMLDSL-03/05/06
 share no common mechanism, so each got its own single-themed phase rather than being combined.*
