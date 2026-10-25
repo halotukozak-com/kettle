@@ -162,7 +162,9 @@ class KotlinToScala3Mapper {
      * fails; overloads of one name must share one toplevel unit. Every overload of a name declared by
      * several files of one package is therefore moved into the contributing facade whose name sorts first,
      * keeping the real JVM owner of the file it came from, which the runtime-backing forwarder targets.
-     * Names that do not collide stay in their own facade.
+     * Names that do not collide stay in their own facade. A top-level property sharing such a name moves
+     * the same way, because its getter erases to `name()` and so coexists with every function overload
+     * except one that also takes no arguments, which is skipped and reported while the property is kept.
      */
     private fun mergeCrossFileToplevelCollisions(
         perFile: List<Pair<KFileDecl, List<MappedUnit>>>,
@@ -213,26 +215,46 @@ class KotlinToScala3Mapper {
 
                 val ordered = contributors.sortedBy { initialByRef.getValue(it).simpleName }
 
-                if (valueContributors.isNotEmpty()) {
-                    // A top-level property and a top-level function sharing one name across files: Scala
-                    // cannot hold both a val and a def of one name in one object, so neither moves -- each
-                    // non-first contributor is reported instead.
+                if (valueContributors.size > 1) {
                     for (ref in ordered.drop(1)) {
                         val facade = objectDefAt(ref)
                         context(KSourceLocation(ref.file.fileName, 0)) {
                             refuse(
                                 UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                                "function",
+                                "property",
                                 "$pkg.${facade.simpleName}.$name",
-                                "a top-level property and a function named $name are declared in " +
-                                    "different files of package $pkg; Scala 3 keeps only one of two " +
-                                    "same-named toplevel definitions from separate files and one object " +
-                                    "cannot hold both a val and a def of one name, so $name stays split " +
-                                    "and selections may not resolve from Scala",
+                                "is declared as a top-level property in more than one file of package $pkg; both getters " +
+                                    "share the erased JVM signature $name(), which one Scala object cannot hold twice, so " +
+                                    "$name stays split and selections may not resolve from Scala",
                             )
                         }
                     }
                     continue
+                }
+                val valueRef = valueContributors.singleOrNull()
+                if (valueRef != null) {
+                    // A property's getter erases to `name()`, so it coexists with every same-named function
+                    // overload except one that also takes no arguments; that overload is skipped and the
+                    // property kept.
+                    val propertyKey = "$name()"
+                    for (ref in methodContributors) {
+                        val facade = objectDefAt(ref)
+                        val clashing = facade.methods.filter { it.name == name && JvmErasure.overloadKey(it) == propertyKey }
+                        if (clashing.isEmpty()) continue
+                        for (def in clashing) {
+                            context(KSourceLocation(ref.file.fileName, 0)) {
+                                refuse(
+                                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                                    "function",
+                                    "$pkg.${facade.simpleName}.${def.name}",
+                                    "takes no arguments, so it has the same erased JVM signature $propertyKey as the getter " +
+                                        "of the top-level property $name in package $pkg; one Scala object cannot hold two " +
+                                        "members with one erased signature, so this overload is skipped and the property is kept",
+                                )
+                            }
+                        }
+                        updateFacade(ref, facade.copy(methods = facade.methods.filterNot { it.name == name && JvmErasure.overloadKey(it) == propertyKey }))
+                    }
                 }
 
                 val hostRef = ordered.first()
@@ -285,6 +307,15 @@ class KotlinToScala3Mapper {
                     hostFacade = hostFacade.copy(methods = hostFacade.methods + keptMoving)
                 }
                 updateFacade(hostRef, hostFacade)
+
+                if (valueRef != null && valueRef != hostRef) {
+                    val origin = objectDefAt(valueRef)
+                    val movingValues = origin.values.filter { it.name == name }
+                        .map { it.copy(jvmOwnerInternalName = it.jvmOwnerInternalName.ifEmpty { origin.jvmFacadeInternalName }) }
+                    updateFacade(valueRef, origin.copy(values = origin.values.filterNot { it.name == name }))
+                    val host = objectDefAt(hostRef)
+                    updateFacade(hostRef, host.copy(values = host.values + movingValues))
+                }
             }
         }
 
