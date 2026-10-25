@@ -110,7 +110,7 @@ to derive from.
 | `expect class` + `actual companion object` | ✅ | |
 | Dotted common source-file names (`X.common.kt`) | ✅ | |
 | Real published multiplatform jars | ✅ | `kotlinx-atomicfu`, `kotlinx-serialization-core`, `ktor-client-core` |
-| Two files/facades declaring the same top-level FUNCTION name | ⚠️ | co-located into one package object; a real Scala call through the merged facade is unexercised for `kotlinx-datetime`'s `UtcOffset`/`ktor-client-core`'s `HttpClient`; a name shared by a top-level property and a function across files still collides |
+| Two files/facades declaring the same top-level FUNCTION name | ⚠️ | co-located into one package object; a real Scala call through the merged facade is unexercised for `kotlinx-datetime`'s `UtcOffset`/`ktor-client-core`'s `HttpClient`; a top-level property and a same-named function across files are merged too, except a zero-argument function overload of the property's name, which is skipped and reported |
 | Extension property with a receiver type | ❌ | refused by the metadata front-end |
 | Secondary `actual constructor` behind an `internal` primary | ❌ | only the primary constructor is exposed |
 
