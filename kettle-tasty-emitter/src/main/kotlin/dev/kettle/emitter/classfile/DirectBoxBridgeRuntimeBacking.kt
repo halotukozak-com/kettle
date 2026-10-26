@@ -3,6 +3,10 @@ package dev.kettle.emitter.classfile
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.BOX_IMPL_DESCRIPTOR
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.RESULT_INTERNAL_NAME
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.readStaticMembers
+import dev.kettle.util.abort
+import dev.kettle.util.assume
+import dev.kettle.util.nn
+import dev.kettle.util.reason
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -136,28 +140,21 @@ internal object DirectBoxBridgeRuntimeBacking {
      * with the expected staticness (the DESCRIPTOR SAFETY RULE -- see the object KDoc). Returns a
      * human-readable skip reason, or null when it is safe to emit.
      */
-    fun verify(bridge: RuntimeBackingSpec.DirectBoxBridge, hostClassBytes: ByteArray?): String? {
-        if (hostClassBytes == null) {
-            return "kettle: ${bridge.name} Result direct-position bridge for '${bridge.hostName}' targets " +
+    fun verify(bridge: RuntimeBackingSpec.DirectBoxBridge, hostClassBytes: ByteArray?): String? = reason {
+        assume(hostClassBytes != null) {
+            "kettle: ${bridge.name} Result direct-position bridge for '${bridge.hostName}' targets " +
                 "${bridge.hostInternalName}, which has no compiled class file; skipped"
         }
         val expectStatic = bridge.receiverSource == DefaultReceiverSource.NONE
         val key = "${bridge.hostName}${bridge.hostDescriptor}"
-        return when (val actualStatic = readStaticMembers(hostClassBytes)[key]) {
-            null -> {
-                "kettle: expected ${bridge.hostInternalName}.$key, but that host declares no such member " +
-                    "(the real, bare-Object-descriptor method genuinely does not exist); skipped"
-            }
-
-            else -> {
-                if (actualStatic != expectStatic) {
-                    "kettle: expected ${bridge.hostInternalName}.$key to be " +
-                        "${if (expectStatic) "static" else "an instance method"}, but it is " +
-                        "${if (actualStatic) "static" else "an instance method"}; skipped"
-                } else {
-                    null
-                }
-            }
+        val actualStatic = readStaticMembers(hostClassBytes)[key].nn {
+            "kettle: expected ${bridge.hostInternalName}.$key, but that host declares no such member " +
+                "(the real, bare-Object-descriptor method genuinely does not exist); skipped"
+        }
+        assume(actualStatic == expectStatic) {
+            "kettle: expected ${bridge.hostInternalName}.$key to be " +
+                "${if (expectStatic) "static" else "an instance method"}, but it is " +
+                "${if (actualStatic) "static" else "an instance method"}; skipped"
         }
     }
 
