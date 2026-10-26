@@ -24,7 +24,7 @@ import org.objectweb.asm.Type
 internal object DefaultForwarderRuntimeBacking {
     /** [apply]'s payload, for [RuntimeBackingKind.DEFAULT_FORWARD] (patches a real root class directly).
      *  [rootBytes] is the augmented root class. */
-    data class Applied(val rootBytes: ByteArray, val skipped: List<String>)
+    class Applied(val rootBytes: ByteArray, val skipped: List<String>)
 
     /** name+descriptor -> true when declared `ACC_STATIC`, read without visiting any code — the same idiom
      *  [ModuleFacadeRuntimeBacking]/[ClassFileEditor] already use. A deliberate, documented duplicate (like
@@ -87,18 +87,6 @@ internal object DefaultForwarderRuntimeBacking {
             }
 
             true -> {}
-        }
-    }
-
-    /** The JVM-correct zero/null dummy for a DROPPED parameter's [descriptor] — the real value is never read
-     *  (measured by `DefaultArgumentGroundTruthTest`), so any same-shaped value is safe to push. */
-    private fun MethodVisitor.pushDummy(descriptor: String) {
-        when (descriptor) {
-            "J" -> visitInsn(Opcodes.LCONST_0)
-            "F" -> visitInsn(Opcodes.FCONST_0)
-            "D" -> visitInsn(Opcodes.DCONST_0)
-            "I", "Z", "B", "S", "C" -> visitInsn(Opcodes.ICONST_0)
-            else -> visitInsn(Opcodes.ACONST_NULL)
         }
     }
 
