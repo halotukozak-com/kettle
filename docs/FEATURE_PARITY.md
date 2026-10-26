@@ -174,9 +174,14 @@ Limits measured along the way, none of them specific to `expect`/`actual`:
   a published library: `kotlinx-atomicfu-jvm:0.33.0`'s `AtomicRef<T>` is now a standalone class.
 - A top-level FUNCTION declared in more than one file of the same package used to collide in Scala
   ("Toplevel definition X is defined in ... and also in ..."); fixed, co-located into the one contributing
-  package object whose name sorts first (table below). A real call through the merged facade is unexercised
-  for `kotlinx-datetime`'s `UtcOffset` or `ktor-client-core`'s `HttpClient`. A top-level property and a
-  same-named top-level function from different files now share one package object too (the property's
+  package object whose name sorts first (table below). Real calls through the merged facade are proven for
+  `kotlinx-datetime`'s `UtcOffset` (the declared `UtcOffset()` and the 1-, 2- and 3-argument forms all run on
+  a real JVM; the zero-argument overload synthesized from the other file's all-defaulted factory is the one
+  skipped) and for `ktor-client-core`'s `HttpClient(engineFactory) { ... }`, which compiles. Its
+  `HttpClient(block)` and `HttpClient(engine, block)` overloads are merged too but do not compile: their
+  block takes `HttpClientConfig<*>` of an invariant type parameter, the star-projection limit below, not a
+  merge failure. A top-level property and a same-named top-level function from different files now share one
+  package object too (the property's
   getter erases to `name()`, so it sits beside every function overload that takes arguments); only a
   function overload that also takes no arguments, declared or synthesized for its default arguments, has
   the same erased signature as the getter, which one Scala object cannot hold, so that one overload is
