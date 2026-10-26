@@ -2,7 +2,9 @@ import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.artifacts.Configuration
+import org.gradle.api.artifacts.ProjectDependency
 import org.gradle.api.tasks.TaskProvider
+import org.gradle.kotlin.dsl.withType
 
 /**
  * A resolvable, non-consumable, non-transitive configuration used to pull in exactly one external
@@ -21,28 +23,42 @@ fun Project.detachedJarProbe(name: String): Configuration =
  * one of [forbidden]'s substrings, on any of its four standard classpaths (compile/runtime/test-compile/
  * test-runtime). Used to keep an architectural boundary (e.g. "no Kotlin compiler on this classpath")
  * enforced by a real, automated check rather than a comment.
+ *
+ * [forbidProjectDependencies], when true, also fails the build if any of those four configurations
+ * declares a `project(...)` dependency -- for a module that must depend only on external libraries
+ * (e.g. :kettle-runtime, which ships standalone and may not pull in another Kettle module).
  */
 fun Project.registerPurityGate(
     taskName: String,
     moduleName: String,
     kind: String,
     forbidden: List<String>,
+    forbidProjectDependencies: Boolean = false,
 ): TaskProvider<Task> =
     tasks.register(taskName) {
         group = "verification"
         description = "Fails if $moduleName resolves any $kind artifact."
+        val classpathConfigurations =
+            listOf("compileClasspath", "runtimeClasspath", "testCompileClasspath", "testRuntimeClasspath")
+                .map { project.configurations.getByName(it) }
         // A single FileCollection, not a List<Configuration>: a captured Configuration list stores into the
         // configuration cache without any reported problem and then fails to LOAD back out of it
         // ("Could not load the value of field `a` of `java.util.Arrays$ArrayList`", measured). The scan
         // below already flattened and de-duplicated the four classpaths, so the union is the same set.
-        val classpaths =
-            project.files(
-                project.configurations.getByName("compileClasspath"),
-                project.configurations.getByName("runtimeClasspath"),
-                project.configurations.getByName("testCompileClasspath"),
-                project.configurations.getByName("testRuntimeClasspath"),
-            )
+        val classpaths = project.files(classpathConfigurations)
         inputs.files(classpaths).withPropertyName("${taskName}Classpaths")
+        val projectDependencies =
+            if (forbidProjectDependencies) {
+                classpathConfigurations
+                    .asSequence()
+                    .flatMap { it.allDependencies.withType<ProjectDependency>().asSequence() }
+                    .map { it.path }
+                    .distinct()
+                    .sorted()
+                    .toList()
+            } else {
+                emptyList()
+            }
         doLast {
             val offenders =
                 classpaths.files
@@ -52,9 +68,10 @@ fun Project.registerPurityGate(
                     .distinct()
                     .sorted()
                     .toList()
-            if (offenders.isNotEmpty()) {
+            if (offenders.isNotEmpty() || projectDependencies.isNotEmpty()) {
                 throw GradleException(
-                    "$taskName violation: $moduleName must have zero $kind dependencies, but resolved: $offenders",
+                    "$taskName violation: $moduleName must have zero $kind dependencies, but resolved: $offenders" +
+                        if (forbidProjectDependencies) "; project dependencies: $projectDependencies" else "",
                 )
             }
         }
