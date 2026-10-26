@@ -1,5 +1,6 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.Scala3TypeMapping.isKotlinFunctionType
 import dev.kettle.mapper.Scala3TypeMapping.toScala3
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
@@ -1579,7 +1580,9 @@ class KotlinToScala3Mapper {
      * parameter lists are identical cannot both exist on one class; emitting both produces ambiguous or
      * outright invalid bytecode. Removes any SYNTHESIZED default overload (`defaultForward != null`)
      * whose [JvmErasure.overloadKey] duplicates an earlier entry's, and refuses it with a located
-     * diagnostic -- skip with warning, never abort.
+     * diagnostic -- skip with warning, never abort. A declared overload always wins over a synthesized
+     * one with the same erasure, regardless of declaration order; two declared overloads are both kept,
+     * as before.
      *
      * Deliberately compares JVM ERASURE, not `Scala3TypeRef` structural equality the way
      * [resolveOperatorAliasCollisions] does: two structurally distinct Scala3TypeRefs can erase
@@ -1587,22 +1590,17 @@ class KotlinToScala3Mapper {
      * erased form determines whether the JVM accepts both methods.
      */
     context(location: KSourceLocation)
-    private fun resolveDefaultOverloadCollisions(defs: List<Scala3DefDef>, ownerFullName: String): List<Scala3DefDef> =
-        defs
+    private fun resolveDefaultOverloadCollisions(defs: List<Scala3DefDef>, ownerFullName: String): List<Scala3DefDef> {
+        val declaredKeys = defs.filter { it.defaultForward == null }.mapTo(mutableSetOf()) { JvmErasure.overloadKey(it) }
+        return defs
             .fold(emptySet<String>() to emptyList<Scala3DefDef>()) { (seen, kept), def ->
                 val key = JvmErasure.overloadKey(def)
                 when {
-                    key !in seen -> {
+                    def.defaultForward == null -> {
                         (seen + key) to (kept + def)
                     }
 
-                    def.defaultForward == null -> {
-                        // A collision between two REAL, user-declared members is a pre-existing condition this
-                        // guard deliberately does not change behaviour for -- keep the prior shape.
-                        seen to (kept + def)
-                    }
-
-                    else -> {
+                    key in seen || key in declaredKeys -> {
                         refuse(
                             UnsupportedConstruct.DEFAULT_ARGUMENT,
                             "function",
@@ -1613,8 +1611,13 @@ class KotlinToScala3Mapper {
                         )
                         seen to kept
                     }
+
+                    else -> {
+                        (seen + key) to (kept + def)
+                    }
                 }
             }.second
+    }
 
     /**
      * The dropped-index SETS for every default-argument overload beyond the full-arity def itself, shared
@@ -2122,7 +2125,9 @@ class KotlinToScala3Mapper {
                 // single-drop siblings this loop used to build on its own). Each forwarder's body
                 // still bounces through kotlinc's own real `<name>$default` method with the subset's
                 // mask; no Scala default-getter is needed for that. A subset drawn only from inside
-                // the trailing run stays excluded (nonTrailingDefaulted's own range already excludes
+                // the trailing run stays excluded, apart from the trailing-block shapes below, which
+                // keep a function-typed last parameter and so cannot share a suffix sibling's erasure
+                // unless the pre-filter drops them (nonTrailingDefaulted's own range already excludes
                 // it): on a same-typed signature it would collide on erasure with a trailing-suffix
                 // sibling above (e.g. `sum3(a, b = 10, c = 100)`: drop-b-only would erase to the same
                 // `(II)I` the drop-c suffix sibling already owns). Already-shipped siblings (the
@@ -2135,22 +2140,37 @@ class KotlinToScala3Mapper {
                 val nonTrailingDefaulted = (0 until trailingRunStart).filter { valueParameters[it].hasDefault }
                 val suffixes = listOf(emptySet<Int>()) +
                     (1..trailingDefaultRun).map { k -> (params.size - k until params.size).toSet() }
+                fun forwarderDropping(dropped: Set<Int>): Scala3DefDef = primary.copy(
+                    params = params.filterIndexed { i, _ -> i !in dropped },
+                    isAbstract = false,
+                    defaultForward = Scala3DefaultForward(
+                        droppedParams = dropped.sorted().map { params[it] },
+                        mask = dropped.sumOf { 1 shl it },
+                    ),
+                    // Generalizes the single-index safety clamp above to an arbitrary dropped SET:
+                    // every bridged index that is itself dropped is excluded, and every surviving
+                    // index shifts down by however many dropped indices precede it.
+                    directBridgeParamIndices = directBridgeParamIndices
+                        .filter { it !in dropped }
+                        .map { i -> i - dropped.count { it < i } }
+                        .toSet(),
+                )
                 defaultOverloadDroppedIndexSets(nonTrailingDefaulted, suffixes).forEach { dropped ->
-                    forwarders += primary.copy(
-                        params = params.filterIndexed { i, _ -> i !in dropped },
-                        isAbstract = false,
-                        defaultForward = Scala3DefaultForward(
-                            droppedParams = dropped.sorted().map { params[it] },
-                            mask = dropped.sumOf { 1 shl it },
-                        ),
-                        // Generalizes the single-index safety clamp above to an arbitrary dropped SET:
-                        // every bridged index that is itself dropped is excluded, and every surviving
-                        // index shifts down by however many dropped indices precede it.
-                        directBridgeParamIndices = directBridgeParamIndices
-                            .filter { it !in dropped }
-                            .map { i -> i - dropped.count { it < i } }
-                            .toSet(),
-                    )
+                    forwarders += forwarderDropping(dropped)
+                }
+
+                // Kotlin's trailing-lambda call passes a positional prefix of the defaulted parameters and then the block
+                // alone, so each prefix length gets a flat overload that keeps the block. A candidate whose erasure an
+                // earlier sibling already owns is dropped silently instead of refused: it adds a call shape, and its
+                // absence breaks no existing one.
+                val lastParam = valueParameters.lastOrNull()
+                if (trailingDefaultRun >= 2 && lastParam != null && lastParam.type.isKotlinFunctionType()) {
+                    val blockIndex = params.size - 1
+                    val occupied = (listOf(primary) + forwarders).mapTo(mutableSetOf()) { JvmErasure.overloadKey(it) }
+                    for (k in 1 until trailingDefaultRun) {
+                        val candidate = forwarderDropping((blockIndex - k until blockIndex).toSet())
+                        if (occupied.add(JvmErasure.overloadKey(candidate))) forwarders += candidate
+                    }
                 }
             }
 
