@@ -171,8 +171,7 @@ class ArrowExtensionFunctionAcceptanceTest {
     @Test
     fun `two same-named arrow extension functions exist on different receivers but real arrow cannot exercise EXT-02's dual-import resolution`() {
         val out = ArrowEmittedClasspath.output
-        // A REAL same-named pair on different receivers, both zero-parameter (neither has a function-typed
-        // parameter of its own, so neither is refused via KOTLIN_FUNCTION_TYPE):
+        // A REAL same-named pair on different receivers, both zero-parameter:
         //   Either.kt:  fun <A, B> Either<A, Either<A, B>>.flatten(): Either<A, B>
         //   Option.kt:  fun <A> Option<Option<A>>.flatten(): Option<A>
         val packageFacades = out.files.filter { it.startsWith("arrow/core/") && it.endsWith("\$package.tasty") }
