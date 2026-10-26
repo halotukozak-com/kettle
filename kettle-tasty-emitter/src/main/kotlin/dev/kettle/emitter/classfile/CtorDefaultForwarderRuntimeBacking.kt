@@ -89,19 +89,6 @@ internal object CtorDefaultForwarderRuntimeBacking {
         }
     }
 
-    /** The JVM-correct zero/null dummy for a DROPPED parameter's [descriptor] — the real value is never read
-     *  (measured by `ConstructorDefaultGroundTruthTest`), so any same-shaped value is safe to push. A
-     *  deliberate, documented duplicate of [DefaultForwarderRuntimeBacking.pushDummy]. */
-    private fun MethodVisitor.pushDummy(descriptor: String) {
-        when (descriptor) {
-            "J" -> visitInsn(Opcodes.LCONST_0)
-            "F" -> visitInsn(Opcodes.FCONST_0)
-            "D" -> visitInsn(Opcodes.DCONST_0)
-            "I", "Z", "B", "S", "C" -> visitInsn(Opcodes.ICONST_0)
-            else -> visitInsn(Opcodes.ACONST_NULL)
-        }
-    }
-
     /**
      * Emits [forwarder]'s whole `<init>` body into [mv]: `ALOAD 0` (this new constructor's own receiver,
      * being built), then reconstruct kotlinc's real marker+mask argument list by walking the ORIGINAL
