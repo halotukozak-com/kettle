@@ -5,19 +5,13 @@ unsupportedCount: 132
 |---|---|
 | applied generic type | 0 |
 | higher-kinded type | 0 |
-| Kotlin function type | 0 |
 | nested class | 0 |
 | nested-class type reference | 0 |
-| method-level type parameter | 0 |
 | unrepresentable context/Raise construct | 0 |
-| suspend function | 0 |
 | reified type parameter | 9 |
 | @JvmInline value class | 106 |
-| delegated property | 0 |
 | default argument | 0 |
-| operator overload | 0 |
 | type alias | 6 |
-| multiple upper bounds | 0 |
 | declaration in the default (unnamed) package | 0 |
 | name that is not a plain identifier | 0 |
 | sealed hierarchy with an unemittable child | 2 |
@@ -134,6 +128,18 @@ facade's own callable surface, including the `flatMap` bridge, is unchanged). Me
 this baseline's own `arrow coverage does not regress()` check (`kettle-compiler-plugin`), disclosed in
 `102-GATE-EVIDENCE.md` and `.planning/milestones/v2.7-MILESTONE-AUDIT.md` as the phase's own one piece of
 non-blocking tech debt before this baseline bump closed it out.
+
+**Stale-row removal, 2026-10-26 (emittedTastyCount/unsupportedCount UNCHANGED at 33/132, NOT a regression)**:
+an unrelated `chore(model)` commit landed on master between this phase's own fix commit and its tripwire-flip
+commit, dropping six `UnsupportedConstruct` registry entries that had zero `refuse()` call sites left
+(`KOTLIN_FUNCTION_TYPE`, `METHOD_TYPE_PARAMETER`, `SUSPEND_FUNCTION`, `DELEGATED_PROPERTY`,
+`OPERATOR_OVERLOAD`, `MULTIPLE_UPPER_BOUNDS` — each already fully supported, per that commit's own message).
+`arrow coverage does not regress()`'s own known-label check failed on HEAD because this file's table still
+named all six, each already at count 0. A stash-style re-proof (re-running the same test with this phase's
+own two fixed files reverted to their pre-phase state, on top of the same HEAD otherwise) reproduced the
+identical failure, confirming this phase's own trailing-block-overload fix is not the cause. The six
+zero-valued rows are removed here; every remaining row's own count, and both headline totals, are
+unchanged (removed rows contributed zero to the sum either way).
 
 **Remaining gap**:
 
