@@ -636,10 +636,11 @@ entirely, and this milestone's lowest-confidence scope per `REQUIREMENTS.md`'s o
      all), not silently dropped.
   4. A fresh run of `KotlinxDatetimeConsumerProofTest`/`KtorClientCoreRealLibraryConsumerProofTest` (or
      equivalent) and the broader KMP-related test suites shows zero regressions.
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 107-01: TBD (planned via `/gsd:plan-phase 107`)
+- [ ] 107-01-PLAN.md — GREEN-first UtcOffset arity fixture + skip-list pin + Resolved KDoc note; HttpClient engine-factory fixture + two star-projection tripwires (no production code)
+- [ ] 107-02-PLAN.md — fresh worktree-isolated sweep + testkit module gate with base attribution, confirmed non-defect disclosure in docs, VALIDATION + bookkeeping
 
 ## Progress
 
