@@ -21,6 +21,9 @@ private val INT_REF = KTypeRef("kotlin", "Int")
 private val BOOLEAN_REF = KTypeRef("kotlin", "Boolean")
 private val DOUBLE_REF = KTypeRef("kotlin", "Double")
 private val LONG_REF = KTypeRef("kotlin", "Long")
+private val UNIT_REF = KTypeRef("kotlin", "Unit")
+private val STRING_REF = KTypeRef("kotlin", "String")
+private val FUNCTION1_REF = KTypeRef("kotlin", "Function1", typeArguments = listOf(STRING_REF, UNIT_REF))
 
 /**
  * Mapper-level coverage only: hand-built [KModule] fixtures run straight through [KotlinToScala3Mapper],
@@ -268,6 +271,31 @@ class ConstructorDefaultMappingTest {
             plainResult.unsupported.none { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT },
             "a secondary constructor without a default must keep today's silent, unrepresented behaviour: " +
                 plainResult.diagnostics,
+        )
+    }
+
+    @Test
+    fun `a defaulted block constructor parameter gets no block-only init overload`() {
+        // The trailing-block overload mechanism is function-path only; constructors keep today's set.
+        val decl = KClassDecl(
+            PKG,
+            "Blocky",
+            KDeclKind.CLASS,
+            primaryConstructorParams = listOf(
+                KValueParam("label", STRING_REF, hasDefault = true),
+                KValueParam("init", FUNCTION1_REF, hasDefault = true),
+            ),
+        )
+        val result = mapModule(decl)
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.ctorOverloads()
+        assertTrue(
+            overloads.none { it.params.map { p -> p.name } == listOf("init") },
+            "no block-only init overload may be synthesized",
+        )
+        assertEquals(
+            listOf(listOf("label"), emptyList()),
+            overloads.map { it.params.map { p -> p.name } },
         )
     }
 }

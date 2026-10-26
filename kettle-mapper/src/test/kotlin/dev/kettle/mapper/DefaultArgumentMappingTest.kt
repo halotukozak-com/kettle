@@ -26,6 +26,9 @@ private val FLOAT_REF = KTypeRef("kotlin", "Float")
 private val SHORT_REF = KTypeRef("kotlin", "Short")
 private val BYTE_REF = KTypeRef("kotlin", "Byte")
 private val CHAR_REF = KTypeRef("kotlin", "Char")
+private val UNIT_REF = KTypeRef("kotlin", "Unit")
+private val FUNCTION0_REF = KTypeRef("kotlin", "Function0", typeArguments = listOf(UNIT_REF))
+private val FUNCTION1_REF = KTypeRef("kotlin", "Function1", typeArguments = listOf(MARKER_REF, UNIT_REF))
 
 /**
  * Mapper-level coverage only: hand-built [KModule] fixtures run straight through [KotlinToScala3Mapper],
@@ -549,5 +552,238 @@ class DefaultArgumentMappingTest {
         val reduced = overloads.single { it.params.map { p -> p.name } == listOf("prefix") }
         assertEquals(2, reduced.defaultForward?.mask)
         assertEquals(listOf("marker"), reduced.defaultForward?.droppedParams?.map { it.name })
+    }
+
+    @Test
+    fun `a defaulted block after a defaulted leading parameter gets an overload keeping only the block`() {
+        val result = mapHolder(
+            KFunctionDecl(
+                "tag",
+                STRING_REF,
+                valueParameters = listOf(
+                    KValueParam("classes", STRING_REF, hasDefault = true),
+                    KValueParam("block", FUNCTION1_REF, hasDefault = true),
+                ),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.methods().filter { it.name == "tag" }
+        // Kotlin's trailing-lambda call passes a positional prefix plus the block.
+        assertEquals(
+            listOf(listOf("classes", "block"), listOf("classes"), emptyList(), listOf("block")),
+            overloads.map { m -> m.params.map { it.name } },
+        )
+        val blockOnly = overloads.single { it.params.map { p -> p.name } == listOf("block") }
+        assertEquals(1, blockOnly.defaultForward?.mask)
+        assertEquals(listOf("classes"), blockOnly.defaultForward?.droppedParams?.map { it.name })
+    }
+
+    @Test
+    fun `a longer defaulted run keeps the block after every positional prefix`() {
+        val result = mapHolder(
+            KFunctionDecl(
+                "build",
+                STRING_REF,
+                valueParameters = listOf(
+                    KValueParam("prefix", STRING_REF, hasDefault = true),
+                    KValueParam("count", INT_REF, hasDefault = true),
+                    KValueParam("block", FUNCTION1_REF, hasDefault = true),
+                ),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.methods().filter { it.name == "build" }
+        assertEquals(
+            listOf(
+                listOf("prefix", "count", "block"),
+                listOf("prefix", "count"),
+                listOf("prefix"),
+                emptyList(),
+                listOf("prefix", "block"),
+                listOf("block"),
+            ),
+            overloads.map { m -> m.params.map { it.name } },
+        )
+        val prefixBlock = overloads.single { it.params.map { p -> p.name } == listOf("prefix", "block") }
+        val blockOnly = overloads.single { it.params.map { p -> p.name } == listOf("block") }
+        assertEquals(2, prefixBlock.defaultForward?.mask)
+        assertEquals(listOf("count"), prefixBlock.defaultForward?.droppedParams?.map { it.name })
+        assertEquals(3, blockOnly.defaultForward?.mask)
+        assertEquals(listOf("prefix", "count"), blockOnly.defaultForward?.droppedParams?.map { it.name })
+    }
+
+    @Test
+    fun `a required leading parameter stays in every trailing-block overload`() {
+        val result = mapHolder(
+            KFunctionDecl(
+                "f",
+                STRING_REF,
+                valueParameters = listOf(
+                    KValueParam("x", INT_REF),
+                    KValueParam("classes", STRING_REF, hasDefault = true),
+                    KValueParam("block", FUNCTION0_REF, hasDefault = true),
+                ),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.methods().filter { it.name == "f" }
+        assertEquals(
+            listOf(
+                listOf("x", "classes", "block"),
+                listOf("x", "classes"),
+                listOf("x"),
+                listOf("x", "block"),
+            ),
+            overloads.map { m -> m.params.map { it.name } },
+        )
+        val xBlock = overloads.single { it.params.map { p -> p.name } == listOf("x", "block") }
+        assertEquals(2, xBlock.defaultForward?.mask)
+        assertTrue(
+            overloads.none { it.params.map { p -> p.name } == listOf("block") },
+            "a required leading parameter can never be dropped from the trailing-block overload",
+        )
+    }
+
+    @Test
+    fun `a top-level extension with a defaulted block gets the block-only overload with its receiver kept`() {
+        val result = mapFileTopLevel(
+            KFunctionDecl(
+                "tag",
+                STRING_REF,
+                valueParameters = listOf(
+                    KValueParam("classes", STRING_REF, hasDefault = true),
+                    KValueParam("block", FUNCTION1_REF, hasDefault = true),
+                ),
+                extensionReceiver = KValueParam("self", MARKER_REF),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.facadeMethods().filter { it.name == "tag" }
+        val blockOnly = overloads.single { it.params.map { p -> p.name } == listOf("block") }
+        assertTrue(blockOnly.receiverParam != null, "the receiver must survive the trailing-block overload")
+        assertEquals(1, blockOnly.defaultForward?.mask)
+    }
+
+    @Test
+    fun `a same-erasure trailing-block candidate is dropped silently`() {
+        val result = mapHolder(
+            KFunctionDecl(
+                "g",
+                STRING_REF,
+                valueParameters = listOf(
+                    KValueParam("onError", FUNCTION1_REF, hasDefault = true),
+                    KValueParam("block", FUNCTION1_REF, hasDefault = true),
+                ),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.methods().filter { it.name == "g" }
+        assertEquals(
+            listOf(listOf("onError", "block"), listOf("onError"), emptyList()),
+            overloads.map { m -> m.params.map { it.name } },
+        )
+        assertTrue(
+            result.unsupported.none { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT },
+            // The [block]-only candidate erases the same as the already-present [onError] single-drop sibling.
+            "a same-erasure trailing-block candidate must be dropped with no new diagnostic: ${result.unsupported}",
+        )
+    }
+
+    @Test
+    fun `a lone defaulted block keeps today's overload set`() {
+        val result = mapHolder(
+            KFunctionDecl(
+                "h",
+                STRING_REF,
+                valueParameters = listOf(
+                    KValueParam("x", INT_REF),
+                    KValueParam("block", FUNCTION0_REF, hasDefault = true),
+                ),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.methods().filter { it.name == "h" }
+        assertEquals(
+            listOf(listOf("x", "block"), listOf("x")),
+            overloads.map { m -> m.params.map { it.name } },
+        )
+    }
+
+    @Test
+    fun `a non-function last parameter gets no trailing-block overload`() {
+        val result = mapHolder(
+            KFunctionDecl(
+                "k",
+                STRING_REF,
+                valueParameters = listOf(
+                    KValueParam("a", INT_REF),
+                    KValueParam("b", STRING_REF, hasDefault = true),
+                    KValueParam("c", INT_REF, hasDefault = true),
+                ),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.methods().filter { it.name == "k" }
+        assertEquals(
+            listOf(listOf("a", "b", "c"), listOf("a", "b"), listOf("a")),
+            overloads.map { m -> m.params.map { it.name } },
+        )
+        assertTrue(overloads.none { it.defaultForward?.mask == 2 }, "no trailing-block overload may be synthesized")
+    }
+
+    @Test
+    fun `a declared overload wins over a synthesized one with the same erasure regardless of declaration order`() {
+        // The suffix sibling run(label) is synthesized from a defaulted trailing parameter and declared
+        // textually before the real run(other), which happens to erase to the identical JVM signature.
+        val result = mapHolderWithFunctions(
+            listOf(
+                KFunctionDecl(
+                    "run",
+                    STRING_REF,
+                    valueParameters = listOf(
+                        KValueParam("label", STRING_REF),
+                        KValueParam("count", INT_REF, hasDefault = true),
+                    ),
+                ),
+                KFunctionDecl(
+                    "run",
+                    STRING_REF,
+                    valueParameters = listOf(KValueParam("other", STRING_REF)),
+                ),
+            ),
+        )
+        val sameErasure = result.methods()
+            .filter { it.name == "run" && JvmErasure.overloadKey(it) == "run(Ljava/lang/String;)" }
+        assertEquals(1, sameErasure.size, "exactly one run def must erase to (String): $sameErasure")
+        val survivor = sameErasure.single()
+        assertEquals(listOf("other"), survivor.params.map { it.name })
+        assertEquals(null, survivor.defaultForward)
+        val refusals = result.unsupported.filter { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
+        assertEquals(1, refusals.size, "the synthesized run(label) overload must be refused, not kept beside the declared one")
+        assertTrue(refusals.single().render().contains("kettle.sample.Holder.run"), "render was: ${refusals.single().render()}")
+
+        // Same precedence, trailing-block shape: run2(label = default, block = default) synthesizes a
+        // block-only candidate that erases the same as the real run2(block) declared after it.
+        val result2 = mapHolderWithFunctions(
+            listOf(
+                KFunctionDecl(
+                    "run2",
+                    STRING_REF,
+                    valueParameters = listOf(
+                        KValueParam("label", STRING_REF, hasDefault = true),
+                        KValueParam("block", FUNCTION0_REF, hasDefault = true),
+                    ),
+                ),
+                KFunctionDecl(
+                    "run2",
+                    STRING_REF,
+                    valueParameters = listOf(KValueParam("block", FUNCTION0_REF)),
+                ),
+            ),
+        )
+        val sameErasure2 = result2.methods()
+            .filter { it.name == "run2" && JvmErasure.overloadKey(it) == "run2(Lkotlin/jvm/functions/Function0;)" }
+        assertEquals(1, sameErasure2.size, "exactly one run2 def must erase to (Function0): $sameErasure2")
+        assertEquals(null, sameErasure2.single().defaultForward, "the declared run2(block) must be the survivor")
     }
 }
