@@ -14,8 +14,8 @@ group = "com.example.features"
 version = "0.1.0"
 
 // Real JVM 21 bytecode -- arrow-showcase/kotlin-lib/build.gradle.kts's own header comment explains why this
-// matters for a `sealed class` hierarchy specifically (FIDELITY-12: at 17+, kotlinc emits a real JVM
-// `PermittedSubclasses` attribute the JVM verifier checks against Kettle's own synthesized facade classes).
+// matters for a `sealed class` hierarchy specifically: at 17+, kotlinc emits a real JVM
+// `PermittedSubclasses` attribute the JVM verifier checks against Kettle's own synthesized facade classes.
 // This showcase's own Shape hierarchy exercises exactly that path.
 kotlin {
     jvmToolchain(21)

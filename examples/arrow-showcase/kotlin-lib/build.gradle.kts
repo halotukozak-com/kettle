@@ -16,13 +16,10 @@ version = "0.1.0"
 // Targets real JVM 21 bytecode -- deliberately, not the path of least resistance: at -jvm-target 17+,
 // kotlinc emits a real JVM `PermittedSubclasses` attribute for its own `sealed class` declarations
 // (honoring JEP 409), listing only the REAL Kotlin subclass names. Kettle's MODULE_FACADE mechanism (the
-// `None$`/`Some$`-style Scala-facing singleton classes a Kotlin `object` needs) used to be absent from
-// that list, so the JVM's own class-loading verifier rejected them outright
-// (`IncompatibleClassChangeError: class arrow.core.None$ cannot inherit from sealed class arrow.core.Option`)
-// -- this example is what found and root-caused that gap, tracked and FIXED as FIDELITY-12 in
-// .planning/REQUIREMENTS.md (`ClassFileEditor.addPermittedSubclass` now patches the real parent's own
-// attribute). Targeting 21 here, rather than pinning back to 11 the way this file once did, is exactly the
-// proof that the fix is real, not just tested in isolation.
+// `None$`/`Some$`-style Scala-facing singleton classes a Kotlin `object` needs) must be added to that list,
+// or the JVM's own class-loading verifier rejects them outright
+// (`IncompatibleClassChangeError: class arrow.core.None$ cannot inherit from sealed class arrow.core.Option`),
+// which `ClassFileEditor.addPermittedSubclass` patches onto the real parent's own attribute.
 kotlin {
     jvmToolchain(21)
     compilerOptions {
