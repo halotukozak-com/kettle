@@ -11,18 +11,18 @@ stays a regular Kotlin test -- raw bytecode is code, not data, and does not belo
 A folder contains:
 
 - `setup.properties` -- required key `pipeline`, one of:
-  - `kotlin-value-class`: builds a Kotlin value-class `KClassDecl`, routes it through the real
-    `KModule.map()` mapper, finds the resulting `RuntimeBackingKind.VALUE_CLASS` spec, and renders its one
-    accessor's forwarder descriptor. Required keys: `packageName`, `simpleName`,
-    `primaryConstructorParam` (`name:package.Simple` or `name:package.Simple<args>`).
-  - `suspend-forwarder`: builds a `Scala3ObjectDef`/`Scala3DefDef` directly (bypassing the mapper), finds the
-    resulting `RuntimeBackingKind.MODULE_FACADE` spec, and renders the named suspend forwarder's own fields.
-    Required keys: `objectPackageName`, `objectSimpleName`, `jvmFacadeInternalName`, `methodName`,
-    `returnType`, `continuationType` (each a `package.Simple` or `package.Simple<args>` type ref). Optional:
-    `params` (comma-separated `name:type` entries), `directBridgeReturn` (`true`/`false`, default `false`),
-    `directBridgeParamIndices` (comma-separated ints, default empty).
-  - optional `description` (free text) -- what this fixture proves. Shown in the test's own display name and
-    printed in diagnostics.
+    - `kotlin-value-class`: builds a Kotlin value-class `KClassDecl`, routes it through the real
+      `KModule.map()` mapper, finds the resulting `RuntimeBackingKind.VALUE_CLASS` spec, and renders its one
+      accessor's forwarder descriptor. Required keys: `packageName`, `simpleName`,
+      `primaryConstructorParam` (`name:package.Simple` or `name:package.Simple<args>`).
+    - `suspend-forwarder`: builds a `Scala3ObjectDef`/`Scala3DefDef` directly (bypassing the mapper), finds the
+      resulting `RuntimeBackingKind.MODULE_FACADE` spec, and renders the named suspend forwarder's own fields.
+      Required keys: `objectPackageName`, `objectSimpleName`, `jvmFacadeInternalName`, `methodName`,
+      `returnType`, `continuationType` (each a `package.Simple` or `package.Simple<args>` type ref). Optional:
+      `params` (comma-separated `name:type` entries), `directBridgeReturn` (`true`/`false`, default `false`),
+      `directBridgeParamIndices` (comma-separated ints, default empty).
+    - optional `description` (free text) -- what this fixture proves. Shown in the test's own display name and
+      printed in diagnostics.
 - `expected.check` -- the exact `key: value` lines the runner renders (trimmed). Never hand-write this --
   run the fixture once with a `PLACEHOLDER` `expected.check`, copy the REAL printed `actual:` text from the
   test's own diagnostics, and paste that verbatim.

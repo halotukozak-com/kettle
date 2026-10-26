@@ -4,7 +4,6 @@ package dev.kettle.testkit
 object ScalaFixtures {
     const val PLACEHOLDER_FILE_NAME: String = "Placeholder.scala"
     const val PLACEHOLDER_CLASS: String = "kettle.fixture.Placeholder"
-    const val MARKER_CLASS: String = "kettle.fixture.Marker"
     const val MARKER_A_CLASS: String = "kettle.fixture.MarkerA"
 
     /** Relative path of the .tasty file dotc produces for [PLACEHOLDER_CLASS]. */
