@@ -14,7 +14,35 @@ milestone_name: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes -- started
   unmeasured by any prior phase (DATETIME-01). Explicitly excludes (user-confirmed 2026-10-24): BOUNDS-02
   (waiting on upstream scala/scala3#27176), KMP-08/09 (new front-end architecture, not bug fixes), and 2
   stale docs wording items (cosmetic, unrelated).
-status: "PHASE 106 COMPLETE 2026-10-26 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 106
+status: "PHASE 107 COMPLETE 2026-10-26 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 107
+  (kotlinx-datetime/ktor-client-core -- UtcOffset/HttpClient Reachability, Research-First), 2/2 plans
+  CLOSED. This is the FIFTH and LAST of v2.8's 5 phases to close; all 5/5 v2.8 requirements (HTMLDSL-03/04/
+  05/06, DATETIME-01) are now Complete. 107-01 landed GREEN-first permanent regression coverage for both of
+  DATETIME-01's measured, confirmed-non-defect halves: a new kotlinx-datetime-utcoffset-factory-arities
+  fixture plus a new KotlinxDatetimeConsumerProofTest method pin UtcOffset()/UtcOffset(Int)/UtcOffset(Int,
+  Int)/UtcOffset(Int,Int,Int) running on a real JVM against the real kotlinx-datetime-jvm:0.8.0 jar (measured
+  Z|+01:00|+01:30|+01:30) with a non-vacuous skip-list assertion pinning that only the one synthesized
+  zero-arg copy is skipped; three new consumer fixtures pin HttpClient's merged four-overload facade against
+  the real ktor-client-core-jvm:3.6.0 jar -- the generic HttpClient(engineFactory){ block } overload compiles
+  (variant B, compile-time-only reachability, after two failed variant-A override-compatibility attempts
+  exhausted the plan's own two-attempt budget), and the other two overloads are pinned as named tripwires at
+  the pre-existing, already-disclosed invariant star-projection boundary (measured fragments \"Missing type
+  parameter for io.ktor.client.HttpClientConfig\"/\"Ambiguous overload\"), plus a dated Resolved correction
+  appended to a stale KDoc passage. Zero production-code changes in either plan. 107-02 (this closing plan)
+  ran a fresh, cache-cleared, worktree-isolated :kettle-testkit:test module gate (369 tests, 1 failure, 0
+  errors, 1 standing skip -- the one failure, KoinCoreRealLibraryConsumerProofTest, independently reproduced
+  byte-for-byte, same testcase name and identical failure-message SHA-256, on this phase's own pre-phase base
+  a0f06d13, per this project's own rule against citing another phase's base reproduction) plus a targeted
+  sweep (6 classes, 113 tests, 0 failures, all four new fixture folders passing). 107-GATE-EVIDENCE.md:
+  PHASE107-GATE: PASS. docs/FEATURE_PARITY.md's cross-file toplevel-FUNCTION-merge bullet and docs/
+  SUPPORT.md's matching row, both corrected from \"unexercised\" to the measured, confirmed-non-defect
+  wording via the same surgical git-index staging procedure, preserving the owner's own uncommitted
+  whole-file table reformat untouched and uncommitted. 107-VALIDATION.md finalized (status: complete,
+  nyquist_compliant: true). REQUIREMENTS.md/ROADMAP.md hand-ticked (DATETIME-01 Complete, confirmed
+  non-defect, Phase 107 Progress row 2/2 Complete). **NEXT STEP:** /gsd:audit-milestone for v2.8 (then
+  archival).
+
+**Previously:** "PHASE 106 COMPLETE 2026-10-26 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 106
   (kotlinx-html -- html/FIDELITY-01 Curried-Call-Shape Mechanism, Research-Gated), 4/4 plans CLOSED. 106-01
   pinned the trailing-block default-overload contract RED-first (mapper unit tests + a whole-jar block-only
   host-method gate) and measured a genuine pre-existing declared-vs-synthesized overload-precedence hazard;
@@ -37,7 +65,7 @@ status: "PHASE 106 COMPLETE 2026-10-26 -- v2.8 kotlinx-html/kotlinx-datetime Res
   own ~608/~560 figures). 106-GATE-EVIDENCE.md: PHASE106-GATE: PASS (narrowed scope disclosed). docs/
   FEATURE_PARITY.md's kotlinx-html bullet and its default-argument-omission-limits table row, and docs/
   SUPPORT.md's row, corrected to the measured narrowed boundary via the same surgical git-index staging
-  procedure, preserving the owner's own uncommitted whole-file table reformat untouched and uncommitted.
+  procedure, preserving the owner's own uncommitted whole-file table reformat untouched and uncommitted."
   106-VALIDATION.md finalized (status: complete, nyquist_compliant: true, all 8 Per-Task rows green, a new
   Scope Decisions section, Sign-Off ticked). REQUIREMENTS.md/ROADMAP.md hand-ticked (HTMLDSL-04 Complete,
   narrowed, Phase 106 Progress row 4/4 Complete). This is the FOURTH of v2.8's 5 phases to close; Phase 107
@@ -2678,7 +2706,36 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 106 (kotlinx-html — `html`/FIDELITY-01
+**v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 107 (kotlinx-datetime/ktor-client-core —
+`UtcOffset`/`HttpClient` Reachability, Research-First), 2/2 plans COMPLETE 2026-10-26 — CLOSED,
+`PHASE107-GATE: PASS`.** This is the FIFTH and LAST of v2.8's 5 phases to close — all 5/5 v2.8 requirements
+(HTMLDSL-03/04/05/06, DATETIME-01) are now Complete. 107-01 landed GREEN-first permanent regression coverage
+for both of DATETIME-01's measured, confirmed-non-defect halves against the real published jars: a new
+`kotlinx-datetime-utcoffset-factory-arities` fixture plus a new `KotlinxDatetimeConsumerProofTest` method
+pin `UtcOffset()`/`UtcOffset(Int)`/`UtcOffset(Int,Int)`/`UtcOffset(Int,Int,Int)` running on a real JVM
+against the real `kotlinx-datetime-jvm:0.8.0` jar (measured `Z|+01:00|+01:30|+01:30`), with a non-vacuous
+skip-list assertion pinning that only the one synthesized zero-arg copy is skipped; three new consumer
+fixtures pin `HttpClient`'s merged four-overload facade against the real `ktor-client-core-jvm:3.6.0` jar —
+the generic `HttpClient(engineFactory){ block }` overload compiles (variant B, compile-time-only
+reachability, after two failed variant-A override-compatibility attempts exhausted the plan's own
+two-attempt budget), and the other two overloads are pinned as named tripwires at the pre-existing,
+already-disclosed invariant star-projection boundary (measured fragments `Missing type parameter for
+io.ktor.client.HttpClientConfig`/`Ambiguous overload`), plus a dated Resolved correction appended to a stale
+KDoc passage. Zero production-code changes in either plan — confirmed by an empty `git diff --stat
+a0f06d13..HEAD -- '*/src/main/*'`. The closing plan (107-02) ran a fresh, cache-cleared, worktree-isolated
+`:kettle-testkit:test` module gate (`107-GATE-EVIDENCE.md`: 369 tests, 1 failure, 0 errors, 1 standing skip —
+the one failure, `KoinCoreRealLibraryConsumerProofTest`, independently reproduced byte-for-byte — same
+testcase name, identical failure-message SHA-256 — on this phase's own pre-phase base `a0f06d13`, per this
+project's own rule against citing another phase's base reproduction) plus a targeted sweep (6 classes, 113
+tests, 0 failures, all four new fixture folders passing). `docs/FEATURE_PARITY.md`'s cross-file
+toplevel-FUNCTION-merge bullet and `docs/SUPPORT.md`'s matching row, both corrected from "unexercised" to
+the measured, confirmed-non-defect wording via the surgical git-index staging procedure, leaving the
+owner's own uncommitted whole-file table reformat untouched and still uncommitted. `107-VALIDATION.md`
+finalized (`status: complete`, `nyquist_compliant: true`). `REQUIREMENTS.md`/`ROADMAP.md` hand-ticked
+(DATETIME-01 Complete, confirmed non-defect, Phase 107 Progress row 2/2 Complete). **NEXT STEP:**
+`/gsd:audit-milestone` for v2.8 (then archival).
+
+**Previously — v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 106 (kotlinx-html — `html`/FIDELITY-01
 Curried-Call-Shape Mechanism, Research-Gated), 4/4 plans COMPLETE 2026-10-26 — CLOSED,
 `PHASE106-GATE: PASS (narrowed scope disclosed)`.** 106-01/02 pinned the trailing-block default-overload
 contract RED-first against the real `kotlinx-html-jvm:0.12.0` jar; 106-03 landed Mechanism 1 (a defaulted,
