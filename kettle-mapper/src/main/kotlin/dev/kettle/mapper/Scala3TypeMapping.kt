@@ -225,7 +225,7 @@ object Scala3TypeMapping {
      * never a primitive `int`), and Scala's own generic erasure boxes a bare `Int` type argument identically,
      * so the erased JVM shapes already line up.
      */
-    private fun KTypeRef.isKotlinFunctionType(): Boolean =
+    internal fun KTypeRef.isKotlinFunctionType(): Boolean =
         packageName == "kotlin" && KOTLIN_FUNCTION_TYPE_NAME.matches(simpleName)
 
     /** The real, `.class`-backed package [isKotlinFunctionType] renames a Kotlin function type reference into. */
