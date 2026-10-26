@@ -259,8 +259,30 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
             "expected the omitted-classes-and-block p overload, declared: ${hostFacts.methodSignatures}",
         )
 
-        // FIDELITY-01 scope guard: this fix must neither remove nor multiply html's own, separately
-        // tracked default-argument-overload collision.
+        // Kotlin's trailing-lambda call omits the leading defaults and passes only the block; Scala needs a
+        // real overload of that shape.
+        assertTrue(
+            hostFacts.hasMethod("body", "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;"),
+            "expected the omitted-classes body overload that keeps only the block, declared: ${hostFacts.methodSignatures}",
+        )
+        assertTrue(
+            hostFacts.hasMethod("div", "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;"),
+            "expected the omitted-classes div overload that keeps only the block, declared: ${hostFacts.methodSignatures}",
+        )
+        assertTrue(
+            hostFacts.hasMethod("p", "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;"),
+            "expected the omitted-classes p overload that keeps only the block, declared: ${hostFacts.methodSignatures}",
+        )
+        assertTrue(
+            hostFacts.hasMethod("html", "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;"),
+            "expected the omitted-classes html overload that keeps only the block, declared: ${hostFacts.methodSignatures}",
+        )
+        assertTrue(
+            hostFacts.hasMethod("body", "(Lkotlinx/html/HTML;Lkotlin/jvm/functions/Function1;)V"),
+            "expected the omitted-classes concrete-receiver body overload that keeps only the block, declared: ${hostFacts.methodSignatures}",
+        )
+
+        // html's block-only overload sits beside, not instead of, the two still-refused colliding reduced forms.
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         val htmlDefaultCollisions = mapperUnsupportedText.filter {
             declarationNameOf(it) == "html" && it.contains("tracked as FIDELITY-01")
