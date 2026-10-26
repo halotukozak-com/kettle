@@ -150,6 +150,14 @@ private fun factsOf(entry: Pair<String, ByteArray>): DatetimeClassFacts {
  *      Kettle's one-package-object-per-file model doesn't replicate that scoping. Likely needs a real
  *      cross-file/cross-facade name-uniqueness check or merge strategy at a different layer than this fix
  *      (`kettle-tasty-emitter`, frozen here).
+ *
+ *      **Resolved (re-measured 2026-10-26):** the `UtcOffset` half of this collision no longer reproduces. A
+ *      top-level function declared in two files of one package is now merged into one package object, and
+ *      when the declared zero-arg `UtcOffset()` shares its erasure with the zero-arg overload synthesized
+ *      from `UtcOffsetJvmKt`'s all-defaulted `UtcOffset(hours, minutes, seconds)`, the declared one is kept
+ *      and only the synthesized copy is skipped. `UtcOffset()`, `UtcOffset(1)`, `UtcOffset(1, 30)` and
+ *      `UtcOffset(1, 30, 0)` compile and run (the `kotlinx-datetime-utcoffset-factory-arities` consumer
+ *      fixture; the skip itself is pinned by this class's `UtcOffset's cross-file factory merge` test).
  *   2. **Kotlin default-parameter bridge (`$default`/internal `OverloadMarker`) not exposed** --
  *      `toInstant`/`atStartOfDayIn`/`localDateTimeToInstant` are gated behind kotlinx-datetime's own
  *      `@PublishedApi internal OverloadMarker` default-parameter sentinel (confirmed via `javap`: its
@@ -372,6 +380,44 @@ class KotlinxDatetimeConsumerProofTest {
         assertTrue(
             datetimeTastyEntries.isNotEmpty(),
             "expected at least one .tasty entry under kotlinx/datetime/ in the derived jar\n\n$content",
+        )
+    }
+
+    // ---------------------------------------------------------------------------------------------------
+    // The declared zero-arg UtcOffset() and the zero-arg overload synthesized from the other file's
+    // all-defaulted UtcOffset(hours, minutes, seconds) share one erasure; the declared one must win so
+    // every arity stays callable.
+    // ---------------------------------------------------------------------------------------------------
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `UtcOffset's cross-file factory merge skips only the synthesized zero-arg copy`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val entries = d.skipped + d.mapperUnsupported.map { it.render() }
+        val utcOffsetEntries = entries.filter { it.contains("UtcOffset") }
+
+        val content = buildString {
+            appendLine(deriveReport(d))
+            appendLine()
+            appendLine("UtcOffset-related skip/unsupported entries (${utcOffsetEntries.size}):")
+            utcOffsetEntries.forEach { appendLine("  $it") }
+        }
+        println(content)
+
+        val jvmZeroArgCopy = utcOffsetEntries.filter {
+            it.contains("UtcOffsetJvm\$package.UtcOffset:") && it.contains("same erased JVM signature UtcOffset()")
+        }
+        assertEquals(
+            1,
+            jvmZeroArgCopy.size,
+            "expected exactly one skip/unsupported entry for the synthesized UtcOffsetJvm\$package.UtcOffset() " +
+                "zero-arg copy\n\n$content",
+        )
+        assertTrue(
+            utcOffsetEntries.none { it.contains("kotlinx.datetime.UtcOffset\$package.UtcOffset:") },
+            "the host UtcOffset\$package's declared UtcOffset() and its 1/2/3-arg overloads must never be " +
+                "skipped\n\n$content",
         )
     }
 
@@ -724,7 +770,7 @@ class KotlinxDatetimeConsumerProofTest {
     }
 
     // ---------------------------------------------------------------------------------------------------
-    // Method 9 -- resolves Open Question 1 by fresh, real measurement: does a real scalac-compiled Scala 3
+    // Method 9 -- fresh, real measurement: does a real scalac-compiled Scala 3
     // consumer reach kotlin.time.Instant's mangled, inline-value-class-parameter plus/minus members via
     // backtick-quoted selection? Designed to PASS no matter which of the three measured outcomes holds --
     // it asserts on whichever outcome actually occurred, the same "resolves an open question honestly
