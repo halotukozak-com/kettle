@@ -467,10 +467,11 @@ prerequisite found in the code); Phases 106/107 are placed last by deliberate ri
   curried lists) is fixed so the library's own canonical curried call shape resolves — or, if measurement
   shows the real fix is materially larger than this milestone's scope, narrowed and disclosed rather than
   forced.
-- [ ] **Phase 107: kotlinx-datetime/ktor-client-core — `UtcOffset`/`HttpClient` Reachability (Research-First)**
-  - `UtcOffset`'s producing factory and `HttpClient`'s co-located-name reachability are measured for the
-  first time against the real published jars, and either a real, tractable gap is fixed, or the finding is
-  disclosed as a confirmed non-defect.
+- [x] **Phase 107: kotlinx-datetime/ktor-client-core — `UtcOffset`/`HttpClient` Reachability (Research-First)** (completed 2026-10-26) -
+  `UtcOffset`'s producing factory and `HttpClient`'s co-located-name reachability were measured for the
+  first time against the real published jars and disclosed as confirmed non-defects: `UtcOffset`'s four
+  arities run end to end; `HttpClient`'s engine-factory overload is proven, and its two other overloads are
+  blocked by the already-disclosed invariant star-projection limit, not by a name collision.
 
 ### Phase 103: kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix
 
@@ -634,13 +635,14 @@ entirely, and this milestone's lowest-confidence scope per `REQUIREMENTS.md`'s o
   3. If no real call site is blocked: the finding is disclosed as a confirmed non-defect with the exact
      measurement recorded (e.g. no derived `$package$` class exposes a callable `UtcOffset(...)` factory at
      all), not silently dropped.
+     Outcome (2026-10-26): confirmed non-defect for both, recorded in 107-GATE-EVIDENCE.md.
   4. A fresh run of `KotlinxDatetimeConsumerProofTest`/`KtorClientCoreRealLibraryConsumerProofTest` (or
      equivalent) and the broader KMP-related test suites shows zero regressions.
 **Plans**: 2 plans
 
 Plans:
-- [ ] 107-01-PLAN.md — GREEN-first UtcOffset arity fixture + skip-list pin + Resolved KDoc note; HttpClient engine-factory fixture + two star-projection tripwires (no production code)
-- [ ] 107-02-PLAN.md — fresh worktree-isolated sweep + testkit module gate with base attribution, confirmed non-defect disclosure in docs, VALIDATION + bookkeeping
+- [x] 107-01-PLAN.md — GREEN-first UtcOffset arity fixture + skip-list pin + Resolved KDoc note; HttpClient engine-factory fixture + two star-projection tripwires (no production code)
+- [x] 107-02-PLAN.md — fresh worktree-isolated sweep + testkit module gate with base attribution, confirmed non-defect disclosure in docs, VALIDATION + bookkeeping
 
 ## Progress
 
@@ -650,4 +652,4 @@ Plans:
 | 104. kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix | 4/4 | Complete | 2026-10-24 |
 | 105. kotlinx-html — Property/Function Name-Split Resolution or Disclosure | 2/2 | Complete | - |
 | 106. kotlinx-html — html/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated) | 4/4 | Complete | 2026-10-26 |
-| 107. kotlinx-datetime/ktor-client-core — UtcOffset/HttpClient Reachability (Research-First) | 0/TBD | Not started | - |
+| 107. kotlinx-datetime/ktor-client-core — UtcOffset/HttpClient Reachability (Research-First) | 2/2 | Complete | 2026-10-26 |

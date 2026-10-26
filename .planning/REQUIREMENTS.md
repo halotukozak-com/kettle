@@ -62,10 +62,13 @@ Requirements for this milestone. Each maps to a roadmap phase.
 
 ### kotlinx-datetime / ktor-client-core
 
-- [ ] **DATETIME-01**: `kotlinx-datetime`'s `UtcOffset` and `ktor-client-core`'s `HttpClient` co-located-name
+- [x] **DATETIME-01**: `kotlinx-datetime`'s `UtcOffset` and `ktor-client-core`'s `HttpClient` co-located-name
   reachability is measured for the first time (no prior phase has called either site), and either fixed if
   a real, tractable gap is found, or disclosed as a confirmed non-defect if the measurement shows no real
-  call site is actually blocked.
+  call site is actually blocked. Measured and closed as a confirmed non-defect: `UtcOffset`'s four arities
+  run end to end, and `HttpClient`'s overloads are merged, with its engine-factory form proven and its two
+  `HttpClientConfig<*>`-block forms blocked by the already-disclosed invariant star-projection limit, not by
+  a name collision.
 
 ## Out of Scope
 
@@ -89,18 +92,18 @@ Which phases cover which requirements. Updated during roadmap creation.
 | HTMLDSL-04 | Phase 106 | Complete |
 | HTMLDSL-05 | Phase 105 | Complete |
 | HTMLDSL-06 | Phase 104 | Complete |
-| DATETIME-01 | Phase 107 | Pending |
+| DATETIME-01 | Phase 107 | Complete |
 
 **Coverage:**
 - v1 requirements: 5 total
 - Mapped to phases: 5/5 (ROADMAP.md created 2026-10-24: Phases 103-107, one phase per requirement)
-- Validated: 4/5 (HTMLDSL-03, Phase 103; HTMLDSL-06, Phase 104; HTMLDSL-05, Phase 105; HTMLDSL-04, Phase 106 (narrowed))
+- Validated: 5/5 (HTMLDSL-03, Phase 103; HTMLDSL-06, Phase 104; HTMLDSL-05, Phase 105; HTMLDSL-04, Phase 106 (narrowed); DATETIME-01, Phase 107 (confirmed non-defect))
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-10-24*
-*Last updated: 2026-10-26 after Phase 106 closed (HTMLDSL-04 Complete, narrowed, `PHASE106-GATE: PASS`) —
-Mechanism 1 (trailing-block default-overload generation keeping a defaulted, Kotlin-function-typed last
-parameter) landed function-path only; the explicit-argument-plus-braces curried call shape, html's own
-reduced-form collision, the lone-null ambiguity, constructors, and non-prefix/suspend/SAM subsets remain
-disclosed residuals.*
+*Last updated: 2026-10-26 after Phase 107 closed (DATETIME-01 Complete, confirmed non-defect,
+`PHASE107-GATE: PASS`) — `UtcOffset`'s four arities run end to end against the real
+`kotlinx-datetime-jvm:0.8.0` jar, and `ktor-client-core`'s `HttpClient` overloads are merged, with its
+engine-factory form proven and its two `HttpClientConfig<*>`-block forms blocked by the already-disclosed
+invariant star-projection limit, not by a name collision. All 5 of v2.8's requirements are now Complete.*
