@@ -898,6 +898,18 @@ val nameSplitFixtureJar =
         from(nameSplitFixture.output)
     }
 
+// A plain-kotlinc fixture (package kettle.trailingblock) whose functions end in a defaulted block after
+// defaulted leading parameters, the shape Kotlin calls with a trailing lambda alone.
+val trailingBlockFixture: SourceSet = sourceSets.create("trailingBlockFixture")
+
+val trailingBlockFixtureJar =
+    tasks.register<Jar>("trailingBlockFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc trailing-block default fixture (kettle.trailingblock.*)."
+        archiveClassifier.set("trailing-block-fixture")
+        from(trailingBlockFixture.output)
+    }
+
 // A FIFTEENTH, PARALLEL plain-kotlinc fixture (package kettle.a1,
 // distinct from every prior fixture package) carrying BOTH triggering shapes of the "A1 tag-confusion
 // family" (scala.MatchError: 162, APPLIEDtpt confused with APPLIEDtype/161). Every prior fixture's own
@@ -1090,6 +1102,7 @@ dependencies {
     "requestBodyFixtureImplementation"(kotlin("stdlib"))
     "multifileFixtureImplementation"(kotlin("stdlib"))
     "nameSplitFixtureImplementation"(kotlin("stdlib"))
+    "trailingBlockFixtureImplementation"(kotlin("stdlib"))
     "a1FixtureImplementation"(kotlin("stdlib"))
     "reflectiveTargetFixtureImplementation"(kotlin("stdlib"))
     "plainOnlyFixtureImplementation"(kotlin("stdlib"))
@@ -1200,6 +1213,7 @@ tasks.test {
     inputs.files(kotlinxDatetimeProbe).withPropertyName("kotlinxDatetimeProbeFiles")
     inputs.files(multifileFixtureJar).withPropertyName("multifileFixtureJar")
     inputs.files(nameSplitFixtureJar).withPropertyName("nameSplitFixtureJar")
+    inputs.files(trailingBlockFixtureJar).withPropertyName("trailingBlockFixtureJar")
     inputs.files(a1FixtureJar).withPropertyName("a1FixtureJar")
     inputs.files(actualTypeAliasFixtureJar).withPropertyName("actualTypeAliasFixtureJar")
     inputs.files(actualMonoAliasFixtureJar).withPropertyName("actualMonoAliasFixtureJar")
@@ -1248,6 +1262,7 @@ tasks.test {
     val kotlinxDatetimeProbeFiles = files(kotlinxDatetimeProbe)
     val multifileFixtureJarFile = multifileFixtureJar.flatMap { it.archiveFile }
     val nameSplitFixtureJarFile = nameSplitFixtureJar.flatMap { it.archiveFile }
+    val trailingBlockFixtureJarFile = trailingBlockFixtureJar.flatMap { it.archiveFile }
     val a1FixtureJarFile = a1FixtureJar.flatMap { it.archiveFile }
     val companionFixtureJarFile = companionFixtureJar.flatMap { it.archiveFile }
     val defaultBridgeFixtureJarFile = defaultBridgeFixtureJar.flatMap { it.archiveFile }
@@ -1337,6 +1352,8 @@ tasks.test {
                     multifileFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.nameSplitFixture.jar=" +
                     nameSplitFixtureJarFile.get().asFile.absolutePath,
+                "-Dkettle.trailingBlockFixture.jar=" +
+                    trailingBlockFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.a1Fixture.jar=" +
                     a1FixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.a1Evidence.dir=$a1EvidencePath",
