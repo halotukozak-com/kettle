@@ -1,5 +1,8 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.util.abort
+import dev.kettle.util.assume
+import dev.kettle.util.reason
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -67,26 +70,28 @@ internal object OperatorAliasRuntimeBacking {
      * primary case this backs; a static hit is therefore reported skipped too, never silently accepted.
      * Returns a human-readable skip reason, or null when it is safe to emit.
      */
-    fun verify(alias: RuntimeBackingSpec.OperatorAlias, hostClassBytes: ByteArray?): String? {
-        if (hostClassBytes == null) {
-            return "kettle: ${alias.name} operator alias for Kotlin '${alias.realMethodName}' targets " +
+    fun verify(alias: RuntimeBackingSpec.OperatorAlias, hostClassBytes: ByteArray?): String? = reason {
+        assume(hostClassBytes != null) {
+            "kettle: ${alias.name} operator alias for Kotlin '${alias.realMethodName}' targets " +
                 "${alias.hostInternalName}, which has no compiled class file; skipped"
         }
         val key = "${alias.realMethodName}${alias.descriptor}"
-        return when (readStaticMembers(hostClassBytes)[key]) {
+        when (readStaticMembers(hostClassBytes)[key]) {
             null -> {
-                "kettle: expected ${alias.hostInternalName}.$key, but that host declares no such member " +
-                    "(the real operator method genuinely does not exist); skipped"
+                abort {
+                    "kettle: expected ${alias.hostInternalName}.$key, but that host declares no such member " +
+                        "(the real operator method genuinely does not exist); skipped"
+                }
             }
 
             true -> {
-                "kettle: expected ${alias.hostInternalName}.$key to be an instance method (a Kotlin operator " +
-                    "convention function always needs a receiver); skipped"
+                abort {
+                    "kettle: expected ${alias.hostInternalName}.$key to be an instance method (a Kotlin " +
+                        "operator convention function always needs a receiver); skipped"
+                }
             }
 
-            false -> {
-                null
-            }
+            false -> {}
         }
     }
 
