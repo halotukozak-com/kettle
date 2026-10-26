@@ -14,7 +14,37 @@ milestone_name: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes -- started
   unmeasured by any prior phase (DATETIME-01). Explicitly excludes (user-confirmed 2026-10-24): BOUNDS-02
   (waiting on upstream scala/scala3#27176), KMP-08/09 (new front-end architecture, not bug fixes), and 2
   stale docs wording items (cosmetic, unrelated).
-status: "PHASE 105 COMPLETE 2026-10-25 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 105
+status: "PHASE 106 COMPLETE 2026-10-26 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 106
+  (kotlinx-html -- html/FIDELITY-01 Curried-Call-Shape Mechanism, Research-Gated), 4/4 plans CLOSED. 106-01
+  pinned the trailing-block default-overload contract RED-first (mapper unit tests + a whole-jar block-only
+  host-method gate) and measured a genuine pre-existing declared-vs-synthesized overload-precedence hazard;
+  106-02 added RED end-to-end fixtures (a synthetic trailingBlockFixture generality probe, the SC2 nested
+  bare chain, and the lone-null ambiguity pin) against the real kotlinx-html-jvm:0.12.0 jar; 106-03 landed
+  Mechanism 1 (a defaulted, Kotlin-function-typed last parameter after a defaulted run of length >= 2 gets
+  one flat overload per positional-prefix length that keeps the block, matching Kotlin's trailing-lambda
+  call) plus declared-first collision precedence in resolveDefaultOverloadCollisions, flipping four consumer
+  fixtures green with zero test-assertion edits; 106-04 (this closing plan) ran a fresh, cache-cleared,
+  worktree-isolated nine-module gate (3722 tests, 5 failures, 0 errors, 1 standing skip -- two failures are
+  the standing ResultValueClassRuntimeRoundTripTest pair reproduced byte-for-byte pre-existing on the
+  pre-phase base; one is an unrelated commit's Arrow-coverage-baseline staleness, fixed as gate hygiene; one
+  is KoinCoreRealLibraryConsumerProofTest, caused by this phase's own declared-first precedence fix
+  correctly reaching a real, javap-confirmed duplicate-signature hazard in koin-core's koinApplication, a
+  disclosed finding deferred to a future test-maintenance plan since editing test files is out of this
+  plan's own scope) plus a disposable-worktree cross-library reach measurement (a base-vs-HEAD diagnostic-
+  line diff finding six new, javap-confirmed declared-first refusals across koin-core, atomicfu, kotlinx-
+  datetime, ktor-client-core, and kotlinx-html's own appendHTML; a temporary overload-count probe measuring
+  596 new trailing-block overloads across 8 real/synthetic owners, consistent with the planning prototype's
+  own ~608/~560 figures). 106-GATE-EVIDENCE.md: PHASE106-GATE: PASS (narrowed scope disclosed). docs/
+  FEATURE_PARITY.md's kotlinx-html bullet and its default-argument-omission-limits table row, and docs/
+  SUPPORT.md's row, corrected to the measured narrowed boundary via the same surgical git-index staging
+  procedure, preserving the owner's own uncommitted whole-file table reformat untouched and uncommitted.
+  106-VALIDATION.md finalized (status: complete, nyquist_compliant: true, all 8 Per-Task rows green, a new
+  Scope Decisions section, Sign-Off ticked). REQUIREMENTS.md/ROADMAP.md hand-ticked (HTMLDSL-04 Complete,
+  narrowed, Phase 106 Progress row 4/4 Complete). This is the FOURTH of v2.8's 5 phases to close; Phase 107
+  remains open, not touched by this plan (confirmed by an empty git diff over its own files). NEXT STEP:
+  /gsd:plan-phase 107.
+
+  Previously: \"PHASE 105 COMPLETE 2026-10-25 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 105
   (kotlinx-html -- Property/Function Name-Split Resolution or Disclosure), 2/2 plans CLOSED. 105-01 replaced
   mergeCrossFileToplevelCollisions's blanket \"a top-level property and a function sharing a name are left
   split and reported\" refusal with an overload-key-based merge (JvmErasure.overloadKey) that keeps every
@@ -2365,7 +2395,7 @@ status: "PHASE 105 COMPLETE 2026-10-25 -- v2.8 kotlinx-html/kotlinx-datetime Res
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
 stopped_at: v2.8 ROADMAP CREATED -- 5 phases (103-107) written to ROADMAP.md, one per requirement, 5/5 mapped with zero orphans, REQUIREMENTS.md traceability table updated. A parallel code/test cleanup fork is running concurrently in an isolated worktree. NEXT STEP: /gsd:plan-phase 103.
 last_updated: "2026-10-24T01:00:00.000Z"  # v2.8 roadmap created
 last_activity: 2026-10-24 — v2.8 ROADMAP CREATED (gsd-roadmapper): 5 phases (103-107) derived from the 5-item REQUIREMENTS.md gap list, one phase per requirement, after reading the real mapper/runtime-backing source (not assumed) to confirm HTMLDSL-03/05/06 share no common mechanism. ROADMAP.md (new v2.8 milestone bullet + Phases section + Progress table), REQUIREMENTS.md (traceability table, 5/5 mapped), and this file hand-edited. NEXT STEP: /gsd:plan-phase 103.
@@ -2648,7 +2678,32 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 105 (kotlinx-html — Property/Function
+**v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 106 (kotlinx-html — `html`/FIDELITY-01
+Curried-Call-Shape Mechanism, Research-Gated), 4/4 plans COMPLETE 2026-10-26 — CLOSED,
+`PHASE106-GATE: PASS (narrowed scope disclosed)`.** 106-01/02 pinned the trailing-block default-overload
+contract RED-first against the real `kotlinx-html-jvm:0.12.0` jar; 106-03 landed Mechanism 1 (a defaulted,
+Kotlin-function-typed last parameter after a defaulted run of length >= 2 gets one flat overload per
+positional-prefix length that keeps the block, matching Kotlin's trailing-lambda call) plus declared-first
+collision precedence in `resolveDefaultOverloadCollisions`. The closing plan (106-04) ran a fresh,
+cache-cleared, worktree-isolated 9-task module gate (`106-GATE-EVIDENCE.md`: 3722 tests, 5 failures, 0
+errors, 1 standing skip — two failures are the standing `testKt19`/`testKt20`
+`ResultValueClassRuntimeRoundTripTest` pair, independently reproduced byte-for-byte pre-existing on the
+pre-phase base; one is an unrelated commit's Arrow-coverage-baseline staleness, fixed as gate hygiene; one is
+`KoinCoreRealLibraryConsumerProofTest`, caused by this phase's own declared-first precedence fix correctly
+reaching a real, `javap`-confirmed duplicate-signature hazard in koin-core's `koinApplication`, disclosed and
+deferred to a future test-maintenance plan) plus a disposable-worktree cross-library reach measurement: six
+new, `javap`-confirmed declared-first refusals across koin-core, atomicfu, kotlinx-datetime, ktor-client-core,
+and kotlinx-html's own `appendHTML`, and 596 new trailing-block overloads measured across 8 real/synthetic
+owners (554 kotlinx-html), consistent with the planning prototype's own ~608/~560 figures, with zero
+undisclosed skip/mapperUnsupported/diagnostic-level change anywhere else in the swept suites. `docs/
+FEATURE_PARITY.md`'s kotlinx-html bullet and its default-argument-omission-limits table row, and `docs/
+SUPPORT.md`'s row, were corrected to the measured narrowed boundary via the surgical git-index staging
+procedure, leaving the owner's own uncommitted whole-file table reformat untouched and still uncommitted.
+`106-VALIDATION.md` finalized (`status: complete`, `nyquist_compliant: true`). `REQUIREMENTS.md`/`ROADMAP.md`
+hand-ticked (HTMLDSL-04 Complete, narrowed, Phase 106 Progress row 4/4 Complete). This is the FOURTH of v2.8's
+5 phases to close; Phase 107 remains open and untouched. **NEXT STEP:** `/gsd:plan-phase 107`.
+
+**Previously — v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 105 (kotlinx-html — Property/Function
 Name-Split Resolution or Disclosure), 2/2 plans COMPLETE 2026-10-25 — CLOSED, `PHASE105-GATE: PASS`.** 105-01
 replaced `mergeCrossFileToplevelCollisions`'s blanket "a top-level property and a function sharing a name are
 left split and reported" refusal with an overload-key-based merge (`JvmErasure.overloadKey`) that keeps every
