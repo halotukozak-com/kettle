@@ -29,7 +29,6 @@ data class KSourceLocation(val fileName: String, val line: Int) {
 enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     APPLIED_GENERIC_TYPE("applied generic type", "v1 representability limit"),
     HIGHER_KINDED_TYPE("higher-kinded type", "v1 representability limit"),
-    KOTLIN_FUNCTION_TYPE("Kotlin function type", "v1 representability limit"),
     NESTED_CLASS("nested class", "v1 representability limit"),
     NESTED_TYPE_REFERENCE("nested-class type reference", "v1 representability limit"),
 
@@ -42,7 +41,6 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * and a `NoSuchMethodError` at the consumer's runtime.
      */
     INNER_CLASS("inner class", "INNER-01"),
-    METHOD_TYPE_PARAMETER("method-level type parameter", "v1 representability limit"),
 
     /**
      * Kotlin CONTEXT PARAMETERS (`context(name: Type)`) are represented — this constant no longer covers
@@ -51,7 +49,6 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * The enum NAME is retained for source compatibility with existing tests.
      */
     CONTEXT_RECEIVER_OR_RAISE("unrepresentable context/Raise construct", "FUTURE-02"),
-    SUSPEND_FUNCTION("suspend function", "FUTURE-03"),
 
     /**
      * A `suspend fun` that ALSO carries a Kotlin default-valued parameter. The trailing synthetic
@@ -83,7 +80,6 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * class itself still derives and ships; only this one member is refused, per-member, not the class.
      */
     VALUE_CLASS_MEMBER_BRIDGE("@JvmInline value class member with no instance-dispatchable form", "VALCLASS-07"),
-    DELEGATED_PROPERTY("delegated property", "FIDELITY-04"),
 
     /**
      * Used by `KotlinToScala3Mapper.resolveDefaultOverloadCollisions`: when a synthesized non-trailing
@@ -95,9 +91,7 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * defaults) are unchanged.
      */
     DEFAULT_ARGUMENT("default argument", "FIDELITY-01"),
-    OPERATOR_OVERLOAD("operator overload", "FIDELITY-02"),
     TYPE_ALIAS("type alias", "v1 representability limit"),
-    MULTIPLE_UPPER_BOUNDS("multiple upper bounds", "v1 representability limit"),
     UNNAMED_PACKAGE("declaration in the default (unnamed) package", "v1 representability limit"),
     NON_IDENTIFIER_NAME("name that is not a plain identifier", "v1 representability limit"),
     SEALED_HIERARCHY_NOT_EMITTABLE("sealed hierarchy with an unemittable child", "SEALED-01"),
