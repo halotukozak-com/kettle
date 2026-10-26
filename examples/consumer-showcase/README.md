@@ -89,7 +89,7 @@ vararg routes proof: 4
 lens proof: query
 path lens proof: path/id
 GET  /health                      -> 200 OK
-okhttp3.RequestBody proof (ByteArray overload + previously-abstract methods) -> cl=75 duplex=false oneShot=false
+okhttp3.RequestBody proof (ByteArray overload, non-abstract methods) -> cl=75 duplex=false oneShot=false
 POST /events (blank name)         -> 400 {"error":"name must not be blank"}
 POST /events (endsAt<startsAt)    -> 400 {"error":"startsAt must be before endsAt"}
 POST /events (valid)              -> 201 {"id":1,"name":"Kettle demo",...,"status":"Past"}
