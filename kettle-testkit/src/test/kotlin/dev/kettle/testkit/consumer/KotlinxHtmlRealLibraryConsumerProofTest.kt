@@ -55,18 +55,13 @@ private fun declarationNameOf(message: String): String {
  * value-asserted reachable, as are `TagConsumer<R>`'s other plain interface members
  * (`onTagContent(CharSequence)`), both bypassing the extension-function sugar entirely.
  *
- * What still does not work: `html` has two overloads sharing the same leading defaulted `classes` parameter
- * (`html(String,String)`/`html(String,Function1)`) -- a Scala call supplying a block, with `classes` present,
- * omitted, or the block entirely empty, always resolves to the `(String,String)` sibling instead, reported
- * `Found: HTML => Unit; Required: String` (the same default-argument-overload-collision category this
- * report's two `html` entries tag `FIDELITY-01`). The library's own canonical receiver-lambda call shape
- * (`h.body(null) { (b: BODY) => ... }`, two curried argument lists) separately fails: Kettle derives a
- * default-argument function's defaulted trailing parameters as flat-arity overloads sharing ONE combined
- * argument list, never two curried lists, so Scala's own trailing-closure call sugar resolves the first
- * application alone against a shorter exact-arity overload before the intended full-arity one is reached.
- * The single-combined-argument-list call shape (`body(null, (b) => { ... })`) resolves correctly end to end
- * instead; `consumerFixtures/kotlinx-html-*` carries both the working single-list round trips and the
- * still-failing curried-call tripwires.
+ * What still does not work: a tag builder called with only a block (`div { ... }`, `html { ... }`, the nested
+ * `html { h => h.body { b => b.p { ... } } }`) resolves through a flat overload that keeps the block and
+ * omits the leading defaults. `html` still carries two refused reduced forms (`html(String)`, `html()`) of
+ * its block overload, because the deprecated `html(content, namespace)` overload owns those erasures. An
+ * explicit leading argument plus a braced block (`h.body(null) { ... }`) is two argument lists and still
+ * fails. A lone `null` for the leading parameter (`div(null)`) is ambiguous; `div()` or `div(classes = null)`
+ * is unambiguous.
  *
  * The round-trip proofs for `createHTML`'s defaults, `TagConsumer`'s interface members, and the call-shape
  * gaps live as `consumerFixtures/kotlinx-html-*` folders (see `ConsumerFixtureFactoryTest`); this class keeps

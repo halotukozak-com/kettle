@@ -226,12 +226,15 @@ object ConsumerFixtureRunner {
                 if (!compileResult.success) {
                     return fail("expected compilation to succeed but it failed:\n${compileResult.output}")
                 }
+                // A pretty-printed top-level render carries a real trailing newline from the library's own
+                // writer, not from anything Kettle derives; trim it the same way expected.check's own file
+                // content is already trimmed on read, so an exact-value probe compares like for like.
                 val actual = ConsumerJarOracle.run(
                     derivedResult,
                     outDir,
                     spec.entryPointFqn,
                     spec.entryPointMethod,
-                ).toString()
+                ).toString().trim()
                 log("[${dir.name}] actual: $actual")
                 log("[${dir.name}] expected: $expectedCheck")
                 if (actual != expectedCheck) {
