@@ -462,7 +462,7 @@ prerequisite found in the code); Phases 106/107 are placed last by deliberate ri
   (zero-argument) overload is a permanent Scala-side limitation, skipped and disclosed with a corrected
   diagnostic. Measured to reach two real libraries beyond the synthetic fixture (`ktor-client-core`'s `SSE`,
   merged; `kotlinx-serialization-core`'s `EmptySerializersModule`, narrowed to its zero-argument residual).
-- [ ] **Phase 106: kotlinx-html — `html`/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated)** - The
+- [x] **Phase 106: kotlinx-html — `html`/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated)** (completed 2026-10-26) - The
   mapper's own default-argument-overload derivation shape (flat single-combined-argument-list, never two
   curried lists) is fixed so the library's own canonical curried call shape resolves — or, if measurement
   shows the real fix is materially larger than this milestone's scope, narrowed and disclosed rather than
@@ -611,10 +611,10 @@ own default-argument-overload derivation shape engine-wide, not just kotlinx-htm
 **Plans**: 4 plans
 
 Plans:
-- [ ] 106-01-PLAN.md — RED mapper contract for trailing-block overloads plus controls; RED whole-jar block-only host methods
-- [ ] 106-02-PLAN.md — RED end-to-end: trailingBlockFixture generality probe, SC2 nested bare chain, lone-null ambiguity pin
-- [ ] 106-03-PLAN.md — GREEN mapper fix (trailing-block overloads, declared-first collision precedence) and tripwire flips/re-pins
-- [ ] 106-04-PLAN.md — Fresh gate, cross-library reach, narrowed-scope disclosure docs, VALIDATION, bookkeeping
+- [x] 106-01-PLAN.md — RED mapper contract for trailing-block overloads plus controls; RED whole-jar block-only host methods
+- [x] 106-02-PLAN.md — RED end-to-end: trailingBlockFixture generality probe, SC2 nested bare chain, lone-null ambiguity pin
+- [x] 106-03-PLAN.md — GREEN mapper fix (trailing-block overloads, declared-first collision precedence) and tripwire flips/re-pins
+- [x] 106-04-PLAN.md — Fresh gate, cross-library reach, narrowed-scope disclosure docs, VALIDATION, bookkeeping
 
 ### Phase 107: kotlinx-datetime/ktor-client-core — `UtcOffset`/`HttpClient` Reachability (Research-First)
 
@@ -648,5 +648,5 @@ Plans:
 | 103. kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix | 3/3 | Complete | 2026-10-24 |
 | 104. kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix | 4/4 | Complete | 2026-10-24 |
 | 105. kotlinx-html — Property/Function Name-Split Resolution or Disclosure | 2/2 | Complete | - |
-| 106. kotlinx-html — html/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated) | 0/4 | Planned | - |
+| 106. kotlinx-html — html/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated) | 4/4 | Complete | 2026-10-26 |
 | 107. kotlinx-datetime/ktor-client-core — UtcOffset/HttpClient Reachability (Research-First) | 0/TBD | Not started | - |

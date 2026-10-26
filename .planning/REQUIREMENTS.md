@@ -43,12 +43,15 @@ Requirements for this milestone. Each maps to a roadmap phase.
   correctly from a real Scala 3 caller against the real published `kotlinx-html-jvm:0.12.0` jar, instead of
   the generic receiver's own type parameter erasing to `Object` instead of its `TagConsumer` bound when the
   `$default` descriptor is computed.
-- [ ] **HTMLDSL-04**: `kotlinx-html`'s `html` block overload (`FIDELITY-01`) and the curried-call-shape
+- [x] **HTMLDSL-04**: `kotlinx-html`'s `html` block overload (`FIDELITY-01`) and the curried-call-shape
   mechanism that generalizes it — Kettle deriving a default-argument function's defaulted trailing
   parameters as flat-arity overloads sharing ONE combined argument list, never two curried lists — is fixed
   (or, if measurement shows the real fix is materially larger than this milestone's scope, narrowed and
   disclosed rather than forced) so that the library's own canonical curried call shape resolves for every
   duplicated tag name, not only via the single-combined-argument-list workaround Phase 102 already proved.
+  Delivered narrowed: bare-block calls (including `html`'s and the nested `html { body { p { ... } } }`
+  chain) resolve via flat overloads that keep the block; the explicit-argument-plus-braces two-list shape, a
+  lone `null` leading argument, and `html`'s two reduced-form erasure collisions remain disclosed limits.
 - [x] **HTMLDSL-05**: A name colliding between a top-level property and a top-level function across two
   files of the same package (currently refused, not merged, since Scala cannot hold both a `val` and a
   `def` of one name in one object) is either genuinely resolved for the shapes `kotlinx-html` exercises, or
@@ -83,7 +86,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | HTMLDSL-03 | Phase 103 | Complete |
-| HTMLDSL-04 | Phase 106 | Pending |
+| HTMLDSL-04 | Phase 106 | Complete |
 | HTMLDSL-05 | Phase 105 | Complete |
 | HTMLDSL-06 | Phase 104 | Complete |
 | DATETIME-01 | Phase 107 | Pending |
@@ -91,12 +94,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 **Coverage:**
 - v1 requirements: 5 total
 - Mapped to phases: 5/5 (ROADMAP.md created 2026-10-24: Phases 103-107, one phase per requirement)
-- Validated: 3/5 (HTMLDSL-03, Phase 103; HTMLDSL-06, Phase 104; HTMLDSL-05, Phase 105)
+- Validated: 4/5 (HTMLDSL-03, Phase 103; HTMLDSL-06, Phase 104; HTMLDSL-05, Phase 105; HTMLDSL-04, Phase 106 (narrowed))
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-10-24*
-*Last updated: 2026-10-25 after Phase 105 closed (HTMLDSL-05 Complete, `PHASE105-GATE: PASS`) — phase grouping
-decided from direct code reading (`RuntimeBackingSpec.buildDefaultForwarder`,
-`JvmDescriptors.kt`, `KotlinToScala3Mapper.mergeCrossFileToplevelCollisions`), confirming HTMLDSL-03/05/06
-share no common mechanism, so each got its own single-themed phase rather than being combined.*
+*Last updated: 2026-10-26 after Phase 106 closed (HTMLDSL-04 Complete, narrowed, `PHASE106-GATE: PASS`) —
+Mechanism 1 (trailing-block default-overload generation keeping a defaulted, Kotlin-function-typed last
+parameter) landed function-path only; the explicit-argument-plus-braces curried call shape, html's own
+reduced-form collision, the lone-null ambiguity, constructors, and non-prefix/suspend/SAM subsets remain
+disclosed residuals.*
