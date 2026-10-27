@@ -209,8 +209,8 @@ class KotlinToScala3Mapper {
                 working[ref.fileIndex][ref.unitIndex].copy(unit = unit.copy(objectDef = newObjectDef))
         }
 
-        for ((pkg, refs) in byPackage) {
-            if (refs.size < 2) continue
+        fun processPackage(pkg: String, refs: List<FacadeRef>) {
+            if (refs.size < 2) return
 
             val initialByRef = refs.associateWith { objectDefAt(it) }
             val methodNamesByRef = refs.associateWith { ref ->
@@ -229,11 +229,11 @@ class KotlinToScala3Mapper {
             }
             val allNames = (methodNamesByRef.values.flatten() + valueNamesByRef.values.flatten()).distinct()
 
-            for (name in allNames) {
+            fun processName(name: String) {
                 val methodContributors = refs.filter { name in methodNamesByRef.getValue(it) }
                 val valueContributors = refs.filter { name in valueNamesByRef.getValue(it) }
                 val contributors = (methodContributors + valueContributors).distinct()
-                if (contributors.size < 2) continue
+                if (contributors.size < 2) return
 
                 val ordered = contributors.sortedBy { initialByRef.getValue(it).simpleName }
 
@@ -251,7 +251,7 @@ class KotlinToScala3Mapper {
                             )
                         }
                     }
-                    continue
+                    return
                 }
                 val valueRef = valueContributors.singleOrNull()
                 if (valueRef != null) {
@@ -265,28 +265,29 @@ class KotlinToScala3Mapper {
                             it.name == name &&
                                 JvmErasure.overloadKey(it) == propertyKey
                         }
-                        if (clashing.isEmpty()) continue
-                        for ((name1) in clashing) {
-                            context(KSourceLocation(ref.file.fileName, 0)) {
-                                refuse(
-                                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                                    "function",
-                                    "$pkg.${facade.simpleName}.$name1",
-                                    "takes no arguments, so it has the same erased JVM signature $propertyKey as the getter " +
-                                        "of the top-level property $name in package $pkg; one Scala object cannot hold two " +
-                                        "members with one erased signature, so this overload is skipped and the property is kept",
-                                )
+                        if (clashing.isNotEmpty()) {
+                            for ((name1) in clashing) {
+                                context(KSourceLocation(ref.file.fileName, 0)) {
+                                    refuse(
+                                        UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                                        "function",
+                                        "$pkg.${facade.simpleName}.$name1",
+                                        "takes no arguments, so it has the same erased JVM signature $propertyKey as the getter " +
+                                            "of the top-level property $name in package $pkg; one Scala object cannot hold two " +
+                                            "members with one erased signature, so this overload is skipped and the property is kept",
+                                    )
+                                }
                             }
+                            updateFacade(
+                                ref,
+                                facade.copy(
+                                    methods = facade.methods.filterNot {
+                                        it.name == name &&
+                                            JvmErasure.overloadKey(it) == propertyKey
+                                    },
+                                ),
+                            )
                         }
-                        updateFacade(
-                            ref,
-                            facade.copy(
-                                methods = facade.methods.filterNot {
-                                    it.name == name &&
-                                        JvmErasure.overloadKey(it) == propertyKey
-                                },
-                            ),
-                        )
                     }
                 }
 
@@ -318,36 +319,37 @@ class KotlinToScala3Mapper {
                 for (ref in nonHostRefs) {
                     val originFacade = objectDefAt(ref)
                     val moving = originFacade.methods.filter { it.name == name }
-                    if (moving.isEmpty()) continue
+                    if (moving.isNotEmpty()) {
+                        updateFacade(ref, originFacade.copy(methods = originFacade.methods.filterNot { it.name == name }))
 
-                    updateFacade(ref, originFacade.copy(methods = originFacade.methods.filterNot { it.name == name }))
-
-                    val keptMoving = mutableListOf<Scala3DefDef>()
-                    for (def in moving) {
-                        val key = JvmErasure.overloadKey(def)
-                        if (key in seen) {
-                            context(KSourceLocation(ref.file.fileName, 0)) {
-                                refuse(
-                                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                                    "function",
-                                    "$pkg.${originFacade.simpleName}.${def.name}",
-                                    "is declared in another file of package $pkg with the same erased " +
-                                        "JVM signature $key; Scala 3 cannot hold both in one package, so " +
-                                        "this copy is skipped",
-                                )
+                        val keptMoving = mutableListOf<Scala3DefDef>()
+                        for (def in moving) {
+                            val key = JvmErasure.overloadKey(def)
+                            if (key in seen) {
+                                context(KSourceLocation(ref.file.fileName, 0)) {
+                                    refuse(
+                                        UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                                        "function",
+                                        "$pkg.${originFacade.simpleName}.${def.name}",
+                                        "is declared in another file of package $pkg with the same erased " +
+                                            "JVM signature $key; Scala 3 cannot hold both in one package, so " +
+                                            "this copy is skipped",
+                                    )
+                                }
+                            } else {
+                                seen += key
+                                keptMoving += def
                             }
-                        } else {
-                            seen += key
-                            keptMoving += def
                         }
+                        hostFacade = hostFacade.copy(methods = hostFacade.methods + keptMoving)
                     }
-                    hostFacade = hostFacade.copy(methods = hostFacade.methods + keptMoving)
                 }
                 updateFacade(hostRef, hostFacade)
 
                 if (valueRef != null && valueRef != hostRef) {
                     val origin = objectDefAt(valueRef)
                     val movingValues = origin.values
+                        .asSequence()
                         .filter { it.name == name }
                         .map {
                             it.copy(
@@ -359,7 +361,11 @@ class KotlinToScala3Mapper {
                     updateFacade(hostRef, host.copy(values = host.values + movingValues))
                 }
             }
+
+            allNames.forEach(::processName)
         }
+
+        byPackage.forEach { (pkg, refs) -> processPackage(pkg, refs) }
 
         return perFile.mapIndexed { fileIndex, (file, _) ->
             file to working[fileIndex].filter { mappedUnit ->
@@ -413,78 +419,75 @@ class KotlinToScala3Mapper {
                     val targetIndex = companionIndex["$pkg.${m.name}"]
                     if (targetIndex == null) {
                         keptMethods += m
-                        continue
-                    }
-
-                    val eligible = m.receiverParam == null &&
-                        m.contextParams.isEmpty() &&
-                        !m.isSuspend &&
-                        m.operatorAlias == null &&
-                        m.copyOverload == null &&
-                        !(m.valueClassMangledHost && m.defaultForward != null)
-                    if (!eligible) {
-                        val reason = when {
-                            m.receiverParam != null -> "extension receiver"
-                            m.contextParams.isNotEmpty() -> "context parameters"
-                            m.isSuspend -> "suspend"
-                            m.operatorAlias != null -> "operator alias"
-                            m.valueClassMangledHost && m.defaultForward != null -> "value-class mangled default"
-                            else -> "synthesized copy overload"
+                    } else {
+                        val eligible = m.receiverParam == null &&
+                            m.contextParams.isEmpty() &&
+                            !m.isSuspend &&
+                            m.operatorAlias == null &&
+                            m.copyOverload == null &&
+                            !(m.valueClassMangledHost && m.defaultForward != null)
+                        if (!eligible) {
+                            val reason = when {
+                                m.receiverParam != null -> "extension receiver"
+                                m.contextParams.isNotEmpty() -> "context parameters"
+                                m.isSuspend -> "suspend"
+                                m.operatorAlias != null -> "operator alias"
+                                m.valueClassMangledHost && m.defaultForward != null -> "value-class mangled default"
+                                else -> "synthesized copy overload"
+                            }
+                            keptMethods += m
+                            refuse(
+                                UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                                "function",
+                                "$pkg.${facade.simpleName}.${m.name}",
+                                "shares its name with companion object ${m.name} but cannot be re-homed there as " +
+                                    "apply ($reason); it stays a package-level member, so selections through " +
+                                    "${m.name} may not resolve from Scala",
+                            )
+                        } else {
+                            val moved = m.copy(
+                                name = "apply",
+                                jvmMethodName = m.jvmMethodName ?: m.name,
+                                jvmOwnerInternalName = m.jvmOwnerInternalName.ifEmpty { facade.jvmFacadeInternalName },
+                                jvmOwnerIsStatic = true,
+                            )
+                            val key = JvmErasure.overloadKey(moved)
+                            val targetUnit = result[targetIndex].unit
+                            val targetObjectDef = targetUnit.objectDef!!
+                            if (targetObjectDef.methods.any { JvmErasure.overloadKey(it) == key }) {
+                                refuse(
+                                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                                    "function",
+                                    "$pkg.${facade.simpleName}.${m.name}",
+                                    "re-homing it onto companion object ${m.name} as apply would produce the JVM " +
+                                        "signature $key, which an existing apply already occupies; this overload is " +
+                                        "skipped",
+                                )
+                            } else {
+                                result[targetIndex] = result[targetIndex].copy(
+                                    unit = targetUnit.copy(
+                                        objectDef = targetObjectDef.copy(methods = targetObjectDef.methods + moved),
+                                    ),
+                                )
+                            }
                         }
-                        keptMethods += m
-                        refuse(
-                            UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                            "function",
-                            "$pkg.${facade.simpleName}.${m.name}",
-                            "shares its name with companion object ${m.name} but cannot be re-homed there as " +
-                                "apply ($reason); it stays a package-level member, so selections through " +
-                                "${m.name} may not resolve from Scala",
-                        )
-                        continue
                     }
-
-                    val moved = m.copy(
-                        name = "apply",
-                        jvmMethodName = m.jvmMethodName ?: m.name,
-                        jvmOwnerInternalName = m.jvmOwnerInternalName.ifEmpty { facade.jvmFacadeInternalName },
-                        jvmOwnerIsStatic = true,
-                    )
-                    val key = JvmErasure.overloadKey(moved)
-                    val targetUnit = result[targetIndex].unit
-                    val targetObjectDef = targetUnit.objectDef!!
-                    if (targetObjectDef.methods.any { JvmErasure.overloadKey(it) == key }) {
-                        refuse(
-                            UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                            "function",
-                            "$pkg.${facade.simpleName}.${m.name}",
-                            "re-homing it onto companion object ${m.name} as apply would produce the JVM " +
-                                "signature $key, which an existing apply already occupies; this overload is " +
-                                "skipped",
-                        )
-                        continue
-                    }
-
-                    result[targetIndex] = result[targetIndex].copy(
-                        unit = targetUnit.copy(
-                            objectDef = targetObjectDef.copy(methods = targetObjectDef.methods + moved),
-                        ),
-                    )
                 }
 
                 // Every top-level property is kept regardless of a companion-name clash (unlike methods,
                 // it is never re-homed) -- this is a side-effecting notification pass only, so `continue`
                 // was already a no-op skip; the loop is a straight filter-then-notify.
-                facade.values
-                    .filter { companionIndex["$pkg.${it.name}"] != null }
-                    .forEach { v ->
+                for ((name) in facade.values) {
+                    if (companionIndex["$pkg.$name"] != null) {
                         refuse(
                             UnsupportedConstruct.MEMBER_NAME_COLLISION,
                             "property",
-                            "$pkg.${facade.simpleName}.${v.name}",
-                            "a top-level property shares its name with companion object ${v.name}; it stays a " +
-                                "package-level member, so selections through ${v.name} may not resolve from Scala",
+                            "$pkg.${facade.simpleName}.$name",
+                            "a top-level property shares its name with companion object $name; it stays a " +
+                                "package-level member, so selections through $name may not resolve from Scala",
                         )
                     }
+                }
 
                 val reducedFacade = facade.copy(methods = keptMethods, values = facade.values)
                 result[i] = result[i].copy(unit = unit.copy(objectDef = reducedFacade))
@@ -654,10 +657,8 @@ class KotlinToScala3Mapper {
         val innerOwnNames = inner.typeParameters.map { it.name }.toSet()
         val usedNames = (innerOwnNames + owner.typeParameters.map { it.name }).toMutableSet()
         val renames = mutableMapOf<String, String>()
-        owner.typeParameters
-            .map { it.name }
-            .filter { it in innerOwnNames }
-            .forEach { name ->
+        for ((name) in owner.typeParameters) {
+            if (name in innerOwnNames) {
                 var candidate = "${name}Outer"
                 while (candidate in usedNames) {
                     candidate += "0"
@@ -665,6 +666,7 @@ class KotlinToScala3Mapper {
                 usedNames += candidate
                 renames[name] = candidate
             }
+        }
 
         fun KTypeRef.renamed(): KTypeRef {
             val self = if (isTypeParameterRef && simpleName in renames) {
@@ -703,23 +705,26 @@ class KotlinToScala3Mapper {
         val name = companion.simpleName.substringAfterLast('.')
         val owner = Scala3TypeRef(pkg, ownerSimpleName)
         val handle = Scala3TypeRef("", name, owner = owner)
-        if (nestedClasses.any { it.simpleName == name } || values.any { it.name == name }) return this
-        val ownerPath = if (pkg.isEmpty()) ownerSimpleName else "${pkg.replace('.', '/')}/$ownerSimpleName"
-        return copy(
-            nestedClasses = nestedClasses + Scala3ClassDef(
-                pkg,
-                name,
-                classParent = Scala3TypeRef.OBJECT,
-                owner = owner,
-            ),
-            values = values + Scala3ValDef(
-                name,
-                handle,
-                jvmOwnerInternalName = $$"$$ownerPath$$$name",
-                jvmGetterName = null,
-                jvmFieldName = name,
-            ),
-        )
+        return if (nestedClasses.any { it.simpleName == name } || values.any { it.name == name }) {
+            this
+        } else {
+            val ownerPath = if (pkg.isEmpty()) ownerSimpleName else "${pkg.replace('.', '/')}/$ownerSimpleName"
+            copy(
+                nestedClasses = nestedClasses + Scala3ClassDef(
+                    pkg,
+                    name,
+                    classParent = Scala3TypeRef.OBJECT,
+                    owner = owner,
+                ),
+                values = values + Scala3ValDef(
+                    name,
+                    handle,
+                    jvmOwnerInternalName = $$"$$ownerPath$$$name",
+                    jvmGetterName = null,
+                    jvmFieldName = name,
+                ),
+            )
+        }
     }
 
     private fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullable {
@@ -747,11 +752,10 @@ class KotlinToScala3Mapper {
                     // excluded, as does a nested object/enum class, for the OTHER, orthogonal reason
                     // handled below (the structural NESTED_CLASS representability limit).
                     .filter {
-                        it.visibility == KVisibility.PUBLIC ||
-                            (
-                                it.visibility == KVisibility.INTERNAL &&
-                                    (it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE)
-                            )
+                        it.visibility == KVisibility.PUBLIC || (
+                            it.visibility == KVisibility.INTERNAL &&
+                                (it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE)
+                        )
                     }
                     // An inner class of a generic outer is promoted here, BEFORE the refusal pass below --
                     // the outer's own type parameters become genuinely the inner's own, so a promoted
@@ -802,11 +806,10 @@ class KotlinToScala3Mapper {
                     it.kind == KDeclKind.OBJECT && !it.isCompanion &&
                         it.simpleName in sealedChildSimpleNames
                 }
-                emittableNested
-                    .asSequence()
-                    .filter { it.kind == KDeclKind.OBJECT || it.kind == KDeclKind.ENUM_CLASS }
-                    .filterNot { it in nestedSealedChildObjects }
-                    .forEach { bad ->
+                for (bad in emittableNested) {
+                    if ((bad.kind == KDeclKind.OBJECT || bad.kind == KDeclKind.ENUM_CLASS) &&
+                        bad !in nestedSealedChildObjects
+                    ) {
                         // `bad.fullName` is bare (a nested KClassDecl's own packageName/simpleName never
                         // carry the outer class's segment) -- the outer-qualified form is built here once
                         // and used both for the refusal's own declarationName and as the registry key
@@ -825,6 +828,7 @@ class KotlinToScala3Mapper {
                             )
                         }
                     }
+                }
                 val nestedClasses = emittableNested
                     .asSequence()
                     .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
@@ -947,17 +951,16 @@ class KotlinToScala3Mapper {
 
             // Every entry is a plain companion val, even one with a body override — the
             // anonymous-class body is dropped and reported, never silently mangled into a nested TYPEDEF.
-            enumEntries
-                .asSequence()
-                .filter { it.hasBodyOverride }
-                .forEach { entry ->
+            for ((name, hasBodyOverride) in enumEntries) {
+                if (hasBodyOverride) {
                     refuse(
                         UnsupportedConstruct.OTHER,
                         "enum entry",
-                        "$fullName.${entry.name}",
+                        "$fullName.$name",
                         "its anonymous-class body is dropped; Scala 3 enum cases carry no per-entry members",
                     )
                 }
+            }
 
             val classDef = Scala3ClassDef(
                 packageName = pkg,
@@ -1372,11 +1375,9 @@ class KotlinToScala3Mapper {
             // without defaults keeps today's silent, unrepresented behaviour unchanged (widening this would fire
             // a new warning on every existing fixture/vendored Arrow declaration with an ordinary secondary
             // constructor, turning kettleWarnings.isEmpty() red across the suite).
-            secondaryConstructors
-                .asSequence()
-                .filter { ctor -> ctor.params.any { it.hasDefault } }
-                .forEach { ctor ->
-                    context(ctor.location) {
+            for ((params, location) in secondaryConstructors) {
+                if (params.any { it.hasDefault }) {
+                    context(location) {
                         refuse(
                             UnsupportedConstruct.DEFAULT_ARGUMENT,
                             "secondary constructor",
@@ -1387,6 +1388,7 @@ class KotlinToScala3Mapper {
                         )
                     }
                 }
+            }
 
             // Data classes: synthesize the full Scala 3 case-class member set fresh from the
             // constructor parameters rather than relabelling Kotlin's own componentN/copy/equals/hashCode —
@@ -1417,7 +1419,7 @@ class KotlinToScala3Mapper {
             val sealedReason = if (isSealed) {
                 SealedHierarchySynthesis.unrepresentableReason(
                     this,
-                    this@KotlinToScala3Mapper::sealedChildMappingFailureReason,
+                    ::sealedChildMappingFailureReason,
                     childIsEmittable,
                 )
             } else {
@@ -1688,12 +1690,13 @@ class KotlinToScala3Mapper {
         if (((1L shl d) - 1) * suffixes.size > MAX_DEFAULT_SUBSET_CANDIDATES) {
             return singles
         }
-        val followers = (1 until (1 shl d)).flatMap { bits ->
-            val subset = (0 until d).filter { bits and (1 shl it) != 0 }.map { nonTrailingDefaulted[it] }.toSet()
-            suffixes
-                .filterNot { suffix -> subset.size == 1 && suffix.isEmpty() }
-                .map { suffix -> subset + suffix }
-        }.sortedWith(compareBy({ it.size }, { dropped -> dropped.sumOf { 1 shl it } }))
+        val followers = (1 until (1 shl d))
+            .flatMap { bits ->
+                val subset = (0 until d).filter { bits and (1 shl it) != 0 }.map { nonTrailingDefaulted[it] }.toSet()
+                suffixes
+                    .filterNot { suffix -> subset.size == 1 && suffix.isEmpty() }
+                    .map { suffix -> subset + suffix }
+            }.sortedWith(compareBy({ it.size }, { dropped -> dropped.sumOf { 1 shl it } }))
         return singles + followers
     }
 
@@ -2199,7 +2202,7 @@ class KotlinToScala3Mapper {
                         .map { i -> i - dropped.count { it < i } }
                         .toSet(),
                 )
-                defaultOverloadDroppedIndexSets(nonTrailingDefaulted, suffixes).forEach { dropped ->
+                for (dropped in defaultOverloadDroppedIndexSets(nonTrailingDefaulted, suffixes)) {
                     forwarders += forwarderDropping(dropped)
                 }
 
