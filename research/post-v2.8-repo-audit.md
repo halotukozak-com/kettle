@@ -100,6 +100,25 @@ getting the tree to a buildable baseline before auditing — see Appendix).
    applied per backing-kind) with no shared logic to extract, not accidental duplication. No code change
    needed.
 
+8. **`kettle-runtime` module audited — source is clean; its build script duplicates `kettle-coroutines-runtime`'s
+   derivation task verbatim.** `kettle-runtime/src/main/scala/dev/kettle/runtime/` is 5 files, 92 lines total
+   (`CoroutineSuspended.scala`, `FutureContinuation.scala`, `conversions.scala`, `extractors.scala`,
+   `suspend.scala`) — read in full. No duplication, no dead code, comment density already disciplined
+   (terse "why", no WHAT-slop). One apparent dead-code candidate was checked and ruled out: `conversions.scala`'s
+   three `implicit def`s (`kotlinUnitToScala`/`scalaUnitToKotlin`/`scalaUnitValueToKotlin`) have zero explicit
+   call sites anywhere in the repo outside their own `ConversionsTest.scala`, but they're genuine production
+   machinery — Scala inserts them automatically at any consumer call site needing to bridge `kotlin.Unit.type`
+   across a `T | CoroutineSuspended`-shaped union (`suspend.scala`'s `R <: AnyRef` inference depends on them
+   being in implicit scope); an unused-code grep alone would have been a false positive here.
+   The real finding is in `kettle-runtime/build.gradle.kts` vs. `kettle-coroutines-runtime/build.gradle.kts`:
+   the `kettleConsumerTool` configuration block (attributes for resolving `:kettle-consumer`'s runtime jar,
+   ~15 lines) and the entire `abstract class DeriveKettleJar` task type (the `ConsumerMain`-invoking
+   `ExecOperations.javaexec` wrapper, ~45 lines) are byte-for-byte identical between the two files — confirmed
+   with `diff`, zero output. Same shape as the already-fixed `resolvableProbe` finding (#6 below): a
+   buildSrc extraction (`KettleGradleHelpers.kt` already hosts `detachedJarProbe`/`resolvableProbe`/
+   `registerPurityGate` for exactly this kind of cross-module Gradle boilerplate) would collapse ~60 duplicated
+   lines to one shared definition. Not yet acted on — flagged for the same batch-cleanup treatment as #6.
+
 **Not investigated** (too close to in-flight work to safely judge without risking duplicate/conflicting
 suggestions): `MetadataTypeMapperImpl.kt` (485 lines) and `MetadataClassExtractor.kt`'s diff, both part of
 the in-progress interface/impl split.
