@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test
 class JvmAbiFactThreadingTest {
     private val index = ClasspathIndex.of(listOf(companionFixtureJar, kotlinStdlibJar))
     private val diagnostics = MetadataDiagnostics()
-    private val types = MetadataTypeMapper(index, diagnostics)
+    private val types = MetadataTypeMapperImpl(index, diagnostics)
     private val extractor = MetadataMemberExtractor(types, diagnostics)
 
     private val signalCompanion = index.kmClassOf($$"kettle/companion/Signal$Companion")!!

@@ -23,7 +23,7 @@ import kotlin.metadata.isSecondary
 class MetadataTypeMappingTest {
     private val index = ClasspathIndex.of(listOf(coreFixtureJar, kotlinStdlibJar))
     private val diagnostics = MetadataDiagnostics()
-    private val mapper = MetadataTypeMapper(index, diagnostics)
+    private val mapper = MetadataTypeMapperImpl(index, diagnostics)
 
     @Test
     fun `Point's primary-ctor param x maps to kotlin Int, non-nullable, not a type-parameter ref`() {
@@ -109,7 +109,10 @@ class MetadataTypeMappingTest {
 
     private fun starProbeParamType(function: String): KTypeRef {
         val probe = index.kmClassOf("kettle/core/StarProbe")!!
-        val param = probe.functions.single { it.name == function }.valueParameters.single()
+        val param = probe.functions
+            .single { it.name == function }
+            .valueParameters
+            .single()
         return context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { param.type.toKotlin() } }
     }
 
@@ -154,8 +157,10 @@ class MetadataTypeMappingTest {
 
     @Test
     fun `isInterface matches the IR front end for interfaces, classes, annotations and Kotlin built-ins`() {
-        fun isInterfaceOf(name: String) =
-            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { classType(name).toKotlin() } }.isInterface
+        fun isInterfaceOf(name: String) = context(
+            KSourceLocation.UNKNOWN,
+            TypeParameterScope.EMPTY,
+        ) { mapper.run { classType(name).toKotlin() } }.isInterface
 
         // Kotlin interface / class on the real core fixture jar.
         assertTrue(isInterfaceOf("kettle/core/Greeter"))

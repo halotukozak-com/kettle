@@ -97,7 +97,7 @@ annotations (via JetBrains' `kotlin-metadata-jvm`) plus raw bytecode (via ASM, f
 `@Metadata` omits: erased descriptors, mangled default-argument/value-class forwarder names,
 `PermittedSubclasses`) and reconstructs the same `KModule` shape `IrModuleExtractor` would, for the same
 source. Key classes: `MetadataModuleExtractor` (entry point, mirrors `IrModuleExtractor` function-for-
-function), `MetadataClassExtractor`/`MetadataMemberExtractor`/`MetadataTypeMapper`, `AsmClassFacts`/
+function), `MetadataClassExtractor`/`MetadataMemberExtractor`/`MetadataTypeMapperImpl`, `AsmClassFacts`/
 `JvmSignatureFacts` (the ASM half), `ClasspathIndex` (classifier resolution across a jar plus its
 transitive classpath roots), `MetadataReader`/`MetadataReaderCeiling` (version-skew tolerance —
 `readLenient`/`readStrict`), `MetadataDiagnostics` (the located-refusal vocabulary this front end emits).

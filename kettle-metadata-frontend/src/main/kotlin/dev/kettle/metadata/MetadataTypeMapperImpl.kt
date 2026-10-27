@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.assume
+import dev.kettle.util.ifOrNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import org.objectweb.asm.Opcodes
@@ -166,11 +167,8 @@ internal val KOTLIN_BUILTIN_INTERFACES: Set<ClassName> = setOf(
  */
 class TypeParameterScope private constructor(private val frames: List<Map<Int, String>>) {
     /** Pushes one more scope frame — [params]'s own `id -> name` map — as the new innermost frame. */
-    fun push(params: List<KmTypeParameter>): TypeParameterScope = TypeParameterScope(
-        frames + params.associate {
-            it.id to it.name
-        },
-    )
+    fun push(params: List<KmTypeParameter>): TypeParameterScope =
+        TypeParameterScope(frames + params.associate { it.id to it.name })
 
     /** Resolves [id] to a name, innermost frame first. `null` when no live frame declares this id. */
     fun nameOf(id: Int): String? = frames.indices.reversed().firstNotNullOfOrNull { i ->
@@ -183,20 +181,21 @@ class TypeParameterScope private constructor(private val frames: List<Map<Int, S
 }
 
 /**
- * [MetadataTypeMapper]'s own public surface, extracted so a composing class (e.g. [MetadataClassExtractor],
- * [MetadataMemberExtractor]) can delegate to a held instance (`: MetadataTypeConversions by types`) and call
- * [toKotlin] and friends unqualified, instead of wrapping every call site in `types.run { ... }`. This is
+ * [MetadataTypeMapperImpl]'s own public surface, extracted so a composing class (e.g. [MetadataClassExtractor],
+ * [MetadataMemberExtractor]) can take this interface rather than the concrete impl and delegate to a held
+ * instance (`: MetadataTypeMapper by types`), calling [toKotlin] and friends unqualified instead of wrapping
+ * every call site in `types.run { ... }`. This is
  * purely a dispatch-receiver convenience: the `context(KSourceLocation, TypeParameterScope)` parameters
  * [toKotlin] (on [KmType]/[KmTypeParameter]/[KmValueParameter]) still require remain exactly as declared --
  * delegation resolves the receiver, never a context value, so a caller still needs those two values in
  * scope (an enclosing `context(...)` parameter list, or an explicit `context(...) { }` block) exactly as
  * before this interface existed.
  */
-interface MetadataTypeConversions {
+interface MetadataTypeMapper {
     context(location: KSourceLocation, scope: TypeParameterScope)
     fun KmType.toKotlin(): KTypeRef
 
-    fun expandsToPlatformClass(type: KmType): Boolean
+    fun KmType.expandsToPlatformClass(): Boolean
 
     context(location: KSourceLocation, scope: TypeParameterScope)
     fun KmTypeParameter.toKotlin(): KTypeParam
@@ -227,12 +226,11 @@ interface MetadataTypeConversions {
  * own `ArrayList`/`HashMap`/etc.) is never in this map, so it keeps expanding with no abbreviation, exactly
  * as it always has.
  */
-@OptIn(ExperimentalContextParameters::class)
-class MetadataTypeMapper(
+class MetadataTypeMapperImpl(
     private val index: ClasspathIndex,
     private val diagnostics: MetadataDiagnostics,
     private val localAliases: Map<ClassName, String> = emptyMap(),
-) : MetadataTypeConversions {
+) : MetadataTypeMapper {
     /**
      * `type.classifier` is already fully expanded by the Kotlin compiler at every use site — reading
      * `.classifier` directly and ignoring `.abbreviatedType` reproduces `IrModuleExtractor`'s own
@@ -342,8 +340,7 @@ class MetadataTypeMapper(
             }
 
             null -> {
-                name in KOTLIN_BUILTIN_INTERFACES ||
-                    KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(name) ||
+                name in KOTLIN_BUILTIN_INTERFACES || KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(name) ||
                     KOTLIN_REFLECT_FUNCTION_TYPE_CLASSIFIER.matches(name)
             }
         }
@@ -359,21 +356,21 @@ class MetadataTypeMapper(
             // candidate for this read, but this reads the primary constructor's single parameter instead,
             // mirroring `IrModuleExtractor.toKTypeRef`'s own `primaryConstructor?.parameters?.singleOrNull{...}`
             // shape exactly.
-            valueClassUnderlying = if (isValueClass) valueClassUnderlyingOf(kmClass) else null,
+            valueClassUnderlying = ifOrNull(isValueClass) { valueClassUnderlyingOf(kmClass) },
             valueClassHasExtraSupertype = isValueClass && kmClass.supertypes.any { !it.isKotlinAny() },
         )
     }
 
     /**
-     * True when [type]'s own (already-expanded) classifier is a real Java/metadataless platform class --
+     * True when [this@expandsToPlatformClass]'s own (already-expanded) classifier is a real Java/metadataless platform class --
      * the jar-locality precondition half of [abbreviationOf]'s scoping rule. `kotlin-stdlib` itself declares
      * many JVM `actual typealias`es straight to Java classes (`ArrayList`, `HashMap`, `Exception`,
      * `Comparator`, ...) -- this check alone is NOT enough to safely preserve an alias name (see
      * [abbreviationOf]'s own KDoc); it only answers "does this type's real classifier resolve as Java, not
      * Kotlin-authored metadata".
      */
-    override fun expandsToPlatformClass(type: KmType): Boolean {
-        val classifier = type.classifier
+    override fun KmType.expandsToPlatformClass(): Boolean {
+        val classifier = classifier
         return classifier is KmClassifier.Class &&
             !classifier.name.isKnownUnbackedBuiltin() &&
             index.resolve(classifier.name.toAsmInternalName()) is ResolvedClassifier.JavaOrMetadataless
@@ -392,16 +389,13 @@ class MetadataTypeMapper(
         val abbreviated = type.abbreviatedType.nn()
         val aliasClassifier = (abbreviated.classifier as? KmClassifier.TypeAlias).nn()
         val facadeBaseName = localAliases[aliasClassifier.name].nn()
-        assume(expandsToPlatformClass(type))
+        assume(type.expandsToPlatformClass())
         val (packageName, simpleName) = splitClassName(aliasClassifier.name)
         return KTypeAbbreviation(
             packageName = packageName,
             simpleName = simpleName,
             // Same star-projection-drop rule as classifierRef's own typeArguments.
-            typeArguments = abbreviated.arguments
-                .asSequence()
-                .mapNotNull { it.type?.toKotlin() }
-                .toList(),
+            typeArguments = abbreviated.arguments.mapNotNull { it.type?.toKotlin() },
             facadeBaseName = facadeBaseName,
         )
     }
