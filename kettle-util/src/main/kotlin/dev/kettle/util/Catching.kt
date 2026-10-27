@@ -1,5 +1,6 @@
 package dev.kettle.util
 
+import java.util.concurrent.CancellationException
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
@@ -28,6 +29,8 @@ inline fun <T> runCatchingOrAbort(block: () -> T): T {
     contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
     return try {
         block()
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Throwable) {
         abort()
     }
