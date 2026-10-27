@@ -9,3 +9,13 @@ sealed interface BackingResult<out T> {
 
     data class Skipped(val reason: String) : BackingResult<Nothing>
 }
+
+/**
+ * The shared [BackingResult.Backed] payload for every `*RuntimeBacking` that augments a root class outright
+ * and only tracks per-member skips alongside it -- a finer-grained thing than [BackingResult.Skipped], which
+ * covers the whole backing being skipped, not individual members within one that still applied.
+ * [OperatorAliasRuntimeBacking], [DefaultForwarderRuntimeBacking], [CtorDefaultForwarderRuntimeBacking],
+ * [ValueClassMemberBridgeRuntimeBacking], [ValueClassErasureBridgeRuntimeBacking], and
+ * [DirectBoxBridgeRuntimeBacking] all return `BackingResult<RootBytesWithSkips>`.
+ */
+class RootBytesWithSkips(val rootBytes: ByteArray, val skipped: List<String>)

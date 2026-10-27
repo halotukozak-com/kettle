@@ -21,7 +21,6 @@ import org.objectweb.asm.Type
  */
 internal object ValueClassMemberBridgeRuntimeBacking {
     /** [apply]'s payload. [rootBytes] is the augmented root class. */
-    class Applied(val rootBytes: ByteArray, val skipped: List<String>)
 
     /** One resolved bridge target. [fieldDescriptor] null means the non-static instance form (shape 2);
      *  non-null is the real underlying field's own descriptor, read only for the shape-1 GETFIELD. */
@@ -138,7 +137,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
      * other entry is [resolve]d against the SAME real class bytes, read once; a failing one is skipped with
      * a reason, never emitted as bytecode that lies, and never aborts the others.
      */
-    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<Applied> {
+    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
         require(spec.kind == RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE) {
             "ValueClassMemberBridgeRuntimeBacking.apply called with kind=${spec.kind} -- not a VALUE_CLASS_MEMBER_BRIDGE spec"
         }
@@ -172,6 +171,6 @@ internal object ValueClassMemberBridgeRuntimeBacking {
                 }
             }
         }
-        return BackingResult.Backed(Applied(augmentedRoot, skipped))
+        return BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped))
     }
 }
