@@ -21,18 +21,18 @@ fun assume(pred: Boolean) {
 
 @OptIn(ExperimentalContracts::class)
 context(_: BreakContext)
-fun <T> assumeNotNull(e: T?): T {
-    contract { returns() implies (e != null) }
-    assume(e != null)
-    return e
-}
-
-@OptIn(ExperimentalContracts::class)
-context(_: BreakContext)
 fun <T> T?.nn(): T {
     contract { returns() implies (this@nn != null) }
     assume(this != null)
     return this
+}
+
+/** Prefix form of [nn], for a receiver expression too long or multi-line to dot into comfortably. */
+@OptIn(ExperimentalContracts::class)
+context(_: BreakContext)
+fun <T> assumeNotNull(e: T?): T {
+    contract { returns() implies (e != null) }
+    return e.nn()
 }
 
 context(_: BreakContext)
