@@ -1,7 +1,5 @@
 package dev.kettle.emitter
 
-import dev.kettle.emitter.support.AstDecoder
-import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -23,10 +21,7 @@ class GenericTypeAliasGroundTruthTest {
         val names: List<String>,
         val asts: ByteArray,
         val outDir: Path,
-    ) {
-        val tree: List<AstNode> get() = AstDecoder.decode(asts, names)
-        val root: AstNode get() = tree.single()
-    }
+    )
 
     /** Compiles [source] (optionally against [extraClasspath]) and decodes the ASTs at [tastyRelPath]. */
     private fun compile(
@@ -37,7 +32,12 @@ class GenericTypeAliasGroundTruthTest {
         options: List<String> = emptyList(),
     ): Compiled {
         val out = Files.createTempDirectory("kettle-generic-alias-shape")
-        val result = ScalaOracle.compile(mapOf(fileName to source), out, extraClasspath = extraClasspath, options = options)
+        val result = ScalaOracle.compile(
+            mapOf(fileName to source),
+            out,
+            extraClasspath = extraClasspath,
+            options = options,
+        )
         check(result.success) { "reference compile failed:\n" + result.output }
         val tastyFile = out.resolve(tastyRelPath)
         check(Files.exists(tastyFile)) {
@@ -105,9 +105,14 @@ class GenericTypeAliasGroundTruthTest {
         )
         assertTrue(
             result.success,
-            "real scalac rejected a set-then-get round trip through the generic alias. Compiler output:\n" + result.output,
+            "real scalac rejected a set-then-get round trip through the generic alias. Compiler output:\n" +
+                result.output,
         )
-        val invoked = ScalaOracle.invokeObjectMethod(listOf(probeOut, decl.outDir, use.outDir), "kettle.ref.AliasProbe", "run")
+        val invoked = ScalaOracle.invokeObjectMethod(
+            listOf(probeOut, decl.outDir, use.outDir),
+            "kettle.ref.AliasProbe",
+            "run",
+        )
         assertEquals("b", invoked, "expected the generic alias to be transparent end-to-end; got: $invoked")
     }
 }

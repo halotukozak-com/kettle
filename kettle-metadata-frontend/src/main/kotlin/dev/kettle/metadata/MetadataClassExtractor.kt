@@ -34,10 +34,14 @@ private const val OUTER_BASE_NAME = "outer"
  *  descriptor of its own JVM box -- what kotlinc compiles a member returning it as when that member overrides
  *  a generic `T` return. */
 internal val PRIMITIVE_BOX_DESCRIPTORS: Map<ClassName, String> = mapOf(
-    "kotlin/Int" to "Ljava/lang/Integer;", "kotlin/Long" to "Ljava/lang/Long;",
-    "kotlin/Short" to "Ljava/lang/Short;", "kotlin/Byte" to "Ljava/lang/Byte;",
-    "kotlin/Boolean" to "Ljava/lang/Boolean;", "kotlin/Char" to "Ljava/lang/Character;",
-    "kotlin/Float" to "Ljava/lang/Float;", "kotlin/Double" to "Ljava/lang/Double;",
+    "kotlin/Int" to "Ljava/lang/Integer;",
+    "kotlin/Long" to "Ljava/lang/Long;",
+    "kotlin/Short" to "Ljava/lang/Short;",
+    "kotlin/Byte" to "Ljava/lang/Byte;",
+    "kotlin/Boolean" to "Ljava/lang/Boolean;",
+    "kotlin/Char" to "Ljava/lang/Character;",
+    "kotlin/Float" to "Ljava/lang/Float;",
+    "kotlin/Double" to "Ljava/lang/Double;",
 )
 
 /** The same set as [PRIMITIVE_BOX_DESCRIPTORS]'s keys -- the same 8 names `IrModuleExtractor`'s sibling
@@ -193,9 +197,8 @@ class MetadataClassExtractor(
                     .flatMap { candidate ->
                         val name = (candidate.type.classifier as? KmClassifier.Class)?.name
                         val interfaceKm = name?.let { index.kmClassOf(it.toAsmInternalName()) }
-                        if (interfaceKm == null) emptySet() else interfaceKm.primitiveBoundOverridePositions(candidate.type)
-                    }
-                    .toSet()
+                        interfaceKm?.primitiveBoundOverridePositions(candidate.type) ?: emptySet()
+                    }.toSet()
                 val classCandidates = candidates.filter { !it.isAny && !it.isInterface }
                 require(classCandidates.size <= 1) {
                     "${kmClass.name}: a Kotlin class has at most one superclass, got ${
@@ -303,86 +306,95 @@ class MetadataClassExtractor(
                     typeParameters = kmClass.typeParameters.map { it.toKotlin() },
                     superClass = superClass,
                     superInterfaces = superInterfaces,
-                    functions = kmClass.functions.mapNotNull { fn ->
-                        members.extractFunction(fn, classInternalName, owner = ownerFacts)
-                    }.map { decl ->
-                        if ((decl.name to decl.valueParameters.size) in primitiveBoundOverridePositions) {
-                            decl.copy(
-                                returnType = decl.returnType.copy(overridesPrimitiveGenericSupertypeMember = true),
-                            )
-                        } else {
-                            decl
-                        }
-                    }.map { decl ->
-                        // A value class's own member, or a plain/companion object's own member, can compile
-                        // static-only -- every other function (a top-level/extension function, an ordinary
-                        // class member) keeps the default `true` unconditionally, matching IrModuleExtractor.
-                        // A companion's own @JvmStatic member always keeps a real instance twin on the
-                        // companion's own class file (measured: an @JvmStatic override is rejected by
-                        // kotlinc entirely, and an ordinary @JvmStatic companion member still compiles a
-                        // real, non-static instance method on Companion's own class) -- hasRealDispatchableTwin
-                        // returns true for it by construction, mirroring hasStaticOnlyGetter's identical
-                        // reasoning for the sibling property case below. BOTH the declared name and the
-                        // real compiled name (decl.jvmMethodName, when it diverges) must be checked, never
-                        // either alone: a companion's genuine @JvmName-renamed instance member (e.g.
-                        // Arrow's Option.Companion.catch compiling to tryCatchOrNone) only resolves under
-                        // jvmMethodName, while a value class's own Any-override (equals/hashCode/toString)
-                        // has jvmMethodName pointing at its UNRELATED static "-impl" companion function
-                        // (measured: equals's jvmMethodName is "equals-impl", a static method, even though
-                        // the real instance "equals" exists under the bare declared name) and only
-                        // resolves under decl.name. Checking decl.name first (cheap, correct for the
-                        // overwhelming majority of cases) and falling back to jvmMethodName covers both
-                        // shapes without needing to tell them apart.
-                        if (kmClass.isValue || kind == KDeclKind.OBJECT) {
-                            val realName = decl.jvmMethodName
-                            decl.copy(
-                                hasDispatchableTwin = classFile.hasRealDispatchableTwin(decl.name) ||
-                                    (realName != null && classFile.hasRealDispatchableTwin(realName)),
-                            )
-                        } else {
-                            decl
-                        }
-                    },
-                    properties = kmClass.properties.mapNotNull { property ->
-                        members.extractProperty(property, classInternalName, owner = ownerFacts)
-                    }.map { decl ->
-                        // Only a value class's own property can compile its getter static-only -- every
-                        // other property keeps the default `true` unconditionally, mirroring the sibling
-                        // `functions` block immediately above. The real compiled method to check is the
-                        // GETTER (decl.jvmGetterName, e.g. "getAbsoluteValue"), never decl.name (the bare
-                        // source property name, e.g. "absoluteValue") -- real kotlinc never compiles a
-                        // method named after the bare property.
-                        if (kmClass.isValue) {
-                            decl.copy(
-                                hasDispatchableTwin = classFile.hasRealDispatchableTwin(decl.jvmGetterName ?: decl.name),
-                            )
-                        } else {
-                            decl
-                        }
-                    }.map { decl ->
-                        // Only a plain (non-companion) object's own getter can be genuinely static-only --
-                        // a companion's own class file always carries an INSTANCE getter, so the ASM check
-                        // below returns false for it by construction.
-                        val getterName = decl.jvmGetterName
-                        if (kind == KDeclKind.OBJECT && getterName != null &&
-                            classFile.hasStaticOnlyGetter(getterName)
-                        ) {
-                            decl.copy(jvmGetterIsStatic = true)
-                        } else {
-                            decl
-                        }
-                    }.map { decl ->
-                        // Decided for abstract properties only -- there it chooses between the @targetName
-                        // alias and the emitter's name bridge. An unreadable supertype counts as an override,
-                        // the side that never patches a bridge over an inherited final accessor. A concrete
-                        // property keeps `false`: aliasing every concrete override would re-shape the TASTY
-                        // of each jar-derived one (e.g. IntRange.start, UIntArray.size), unverified here.
-                        if (decl.isAbstract) {
-                            decl.copy(isOverride = inheritedProperties.overrides(decl.name, decl.jvmGetterName) ?: true)
-                        } else {
-                            decl
-                        }
-                    },
+                    functions = kmClass.functions
+                        .asSequence()
+                        .mapNotNull { fn ->
+                            members.extractFunction(fn, classInternalName, owner = ownerFacts)
+                        }.map { decl ->
+                            if ((decl.name to decl.valueParameters.size) in primitiveBoundOverridePositions) {
+                                decl.copy(
+                                    returnType = decl.returnType.copy(overridesPrimitiveGenericSupertypeMember = true),
+                                )
+                            } else {
+                                decl
+                            }
+                        }.map { decl ->
+                            // A value class's own member, or a plain/companion object's own member, can compile
+                            // static-only -- every other function (a top-level/extension function, an ordinary
+                            // class member) keeps the default `true` unconditionally, matching IrModuleExtractor.
+                            // A companion's own @JvmStatic member always keeps a real instance twin on the
+                            // companion's own class file (measured: an @JvmStatic override is rejected by
+                            // kotlinc entirely, and an ordinary @JvmStatic companion member still compiles a
+                            // real, non-static instance method on Companion's own class) -- hasRealDispatchableTwin
+                            // returns true for it by construction, mirroring hasStaticOnlyGetter's identical
+                            // reasoning for the sibling property case below. BOTH the declared name and the
+                            // real compiled name (decl.jvmMethodName, when it diverges) must be checked, never
+                            // either alone: a companion's genuine @JvmName-renamed instance member (e.g.
+                            // Arrow's Option.Companion.catch compiling to tryCatchOrNone) only resolves under
+                            // jvmMethodName, while a value class's own Any-override (equals/hashCode/toString)
+                            // has jvmMethodName pointing at its UNRELATED static "-impl" companion function
+                            // (measured: equals's jvmMethodName is "equals-impl", a static method, even though
+                            // the real instance "equals" exists under the bare declared name) and only
+                            // resolves under decl.name. Checking decl.name first (cheap, correct for the
+                            // overwhelming majority of cases) and falling back to jvmMethodName covers both
+                            // shapes without needing to tell them apart.
+                            if (kmClass.isValue || kind == KDeclKind.OBJECT) {
+                                val realName = decl.jvmMethodName
+                                decl.copy(
+                                    hasDispatchableTwin = classFile.hasRealDispatchableTwin(decl.name) ||
+                                        (realName != null && classFile.hasRealDispatchableTwin(realName)),
+                                )
+                            } else {
+                                decl
+                            }
+                        }.toList(),
+                    properties = kmClass.properties
+                        .asSequence()
+                        .mapNotNull { property ->
+                            members.extractProperty(property, classInternalName, owner = ownerFacts)
+                        }.map { decl ->
+                            // Only a value class's own property can compile its getter static-only -- every
+                            // other property keeps the default `true` unconditionally, mirroring the sibling
+                            // `functions` block immediately above. The real compiled method to check is the
+                            // GETTER (decl.jvmGetterName, e.g. "getAbsoluteValue"), never decl.name (the bare
+                            // source property name, e.g. "absoluteValue") -- real kotlinc never compiles a
+                            // method named after the bare property.
+                            if (kmClass.isValue) {
+                                decl.copy(
+                                    hasDispatchableTwin = classFile.hasRealDispatchableTwin(
+                                        decl.jvmGetterName ?: decl.name,
+                                    ),
+                                )
+                            } else {
+                                decl
+                            }
+                        }.map { decl ->
+                            // Only a plain (non-companion) object's own getter can be genuinely static-only --
+                            // a companion's own class file always carries an INSTANCE getter, so the ASM check
+                            // below returns false for it by construction.
+                            val getterName = decl.jvmGetterName
+                            if (kind == KDeclKind.OBJECT && getterName != null &&
+                                classFile.hasStaticOnlyGetter(getterName)
+                            ) {
+                                decl.copy(jvmGetterIsStatic = true)
+                            } else {
+                                decl
+                            }
+                        }.map { decl ->
+                            // Decided for abstract properties only -- there it chooses between the @targetName
+                            // alias and the emitter's name bridge. An unreadable supertype counts as an override,
+                            // the side that never patches a bridge over an inherited final accessor. A concrete
+                            // property keeps `false`: aliasing every concrete override would re-shape the TASTY
+                            // of each jar-derived one (e.g. IntRange.start, UIntArray.size), unverified here.
+                            if (decl.isAbstract) {
+                                decl.copy(
+                                    isOverride =
+                                        inheritedProperties.overrides(decl.name, decl.jvmGetterName) ?: true,
+                                )
+                            } else {
+                                decl
+                            }
+                        }.toList(),
                     isData = kmClass.isData,
                     primaryConstructorParams = ctorParams,
                     secondaryConstructors = secondaryConstructors,
@@ -430,18 +442,28 @@ class MetadataClassExtractor(
      * against hand-built `KmClass`/`KmType` inputs, independent of a real classfile round-trip.
      */
     internal fun KmClass.primitiveBoundOverridePositions(appliedType: KmType): Set<Pair<String, Int>> {
-        val primitiveBoundParamIds = typeParameters.withIndex().mapNotNull { (index, typeParam) ->
-            val argName = (appliedType.arguments.getOrNull(index)?.type?.classifier as? KmClassifier.Class)?.name
-            typeParam.id.takeIf { argName != null && argName in PRIMITIVE_BACKED_CLASS_NAMES }
-        }.toSet()
-        return functions.mapNotNull { fn ->
-            val classifier = fn.returnType.classifier
-            if (classifier is KmClassifier.TypeParameter && classifier.id in primitiveBoundParamIds) {
-                fn.name to fn.valueParameters.size
-            } else {
-                null
-            }
-        }.toSet()
+        val primitiveBoundParamIds = typeParameters
+            .asSequence()
+            .withIndex()
+            .mapNotNull { (index, typeParam) ->
+                val argName = (
+                    appliedType.arguments
+                        .getOrNull(index)
+                        ?.type
+                        ?.classifier as? KmClassifier.Class
+                )?.name
+                typeParam.id.takeIf { argName != null && argName in PRIMITIVE_BACKED_CLASS_NAMES }
+            }.toSet()
+        return functions
+            .asSequence()
+            .mapNotNull { fn ->
+                val classifier = fn.returnType.classifier
+                if (classifier is KmClassifier.TypeParameter && classifier.id in primitiveBoundParamIds) {
+                    fn.name to fn.valueParameters.size
+                } else {
+                    null
+                }
+            }.toSet()
     }
 
     private fun outerParamName(takenNames: List<String>): String =

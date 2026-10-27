@@ -25,7 +25,11 @@ internal object ValueClassMemberBridgeRuntimeBacking {
 
     /** One resolved bridge target. [fieldDescriptor] null means the non-static instance form (shape 2);
      *  non-null is the real underlying field's own descriptor, read only for the shape-1 GETFIELD. */
-    data class Target(val methodName: String, val methodDescriptor: String, val fieldDescriptor: String?)
+    data class Target(
+        val methodName: String,
+        val methodDescriptor: String,
+        val fieldDescriptor: String?,
+    )
 
     /**
      * Resolves [bridge] against [table]: a non-static scan for its own descriptor first (shape 2); only on
@@ -35,6 +39,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
      */
     fun resolve(bridge: RuntimeBackingSpec.ValueClassMemberBridge, table: ClassMemberTable): BackingResult<Target> {
         val loc = "${bridge.hostInternalName}.${bridge.name}${bridge.descriptor}"
+
         // table.mangledCandidates returns bare names (its own descriptor suffix already stripped); map
         // back with "+ descriptor" wherever a full "<name><descriptor>" key is printed, so this skip
         // message's own text stays byte-identical to before the shared-helper extraction.
@@ -43,24 +48,30 @@ internal object ValueClassMemberBridgeRuntimeBacking {
 
         val instance = scan(static = false, bridge.descriptor)
         return when {
-            instance.size == 1 -> BackingResult.Backed(
-                Target(instance.single(), bridge.descriptor, null),
-            )
+            instance.size == 1 -> {
+                BackingResult.Backed(
+                    Target(instance.single(), bridge.descriptor, null),
+                )
+            }
 
-            instance.size > 1 -> BackingResult.Skipped(
-                "kettle: value-class member bridge $loc: expected at most one non-static method matching " +
-                    "'${bridge.hostName}-*${bridge.descriptor}', found ${instance.size}: " +
-                    "${instance.map { it + bridge.descriptor }}; skipped",
-            )
+            instance.size > 1 -> {
+                BackingResult.Skipped(
+                    "kettle: value-class member bridge $loc: expected at most one non-static method matching " +
+                        "'${bridge.hostName}-*${bridge.descriptor}', found ${instance.size}: " +
+                        "${instance.map { it + bridge.descriptor }}; skipped",
+                )
+            }
 
             else -> {
                 val fieldDescriptor = table.instanceFields[bridge.underlyingFieldName]
                 when {
-                    fieldDescriptor == null -> BackingResult.Skipped(
-                        "kettle: value-class member bridge $loc: no non-static method matches " +
-                            "'${bridge.hostName}-*${bridge.descriptor}' and the class declares no instance " +
-                            "field '${bridge.underlyingFieldName}'; skipped",
-                    )
+                    fieldDescriptor == null -> {
+                        BackingResult.Skipped(
+                            "kettle: value-class member bridge $loc: no non-static method matches " +
+                                "'${bridge.hostName}-*${bridge.descriptor}' and the class declares no instance " +
+                                "field '${bridge.underlyingFieldName}'; skipped",
+                        )
+                    }
 
                     else -> {
                         val staticDescriptor = "(" + fieldDescriptor +
@@ -89,11 +100,20 @@ internal object ValueClassMemberBridgeRuntimeBacking {
      *  [target] is a static twin (shape 1, [Target.fieldDescriptor] non-null); load every declared
      *  parameter from local slots; `INVOKEVIRTUAL`/`INVOKESTATIC` [target]; return [bridge]'s own return
      *  type (never [target]'s, which is always identical here by construction). */
-    fun emitBody(mv: MethodVisitor, bridge: RuntimeBackingSpec.ValueClassMemberBridge, target: Target) {
+    fun emitBody(
+        mv: MethodVisitor,
+        bridge: RuntimeBackingSpec.ValueClassMemberBridge,
+        target: Target,
+    ) {
         with(mv) {
             visitVarInsn(Opcodes.ALOAD, 0)
             if (target.fieldDescriptor != null) {
-                visitFieldInsn(Opcodes.GETFIELD, bridge.hostInternalName, bridge.underlyingFieldName, target.fieldDescriptor)
+                visitFieldInsn(
+                    Opcodes.GETFIELD,
+                    bridge.hostInternalName,
+                    bridge.underlyingFieldName,
+                    target.fieldDescriptor,
+                )
             }
             Type.getArgumentTypes(bridge.descriptor).fold(1) { slot, argType ->
                 visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
@@ -125,16 +145,20 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         val table = ClassMemberTable.read(rootClassBytes)
         val skipped = mutableListOf<String>()
         val ready = spec.valueClassMemberBridges
+            .asSequence()
             .filterNot { "${it.name}${it.descriptor}" in table.methods }
             .mapNotNull { bridge ->
                 when (val result = resolve(bridge, table)) {
-                    is BackingResult.Backed -> bridge to result.value
+                    is BackingResult.Backed -> {
+                        bridge to result.value
+                    }
+
                     is BackingResult.Skipped -> {
                         skipped += result.reason
                         null
                     }
                 }
-            }
+            }.toList()
         if (ready.isEmpty()) {
             return BackingResult.Skipped(
                 skipped.firstOrNull()
@@ -142,7 +166,11 @@ internal object ValueClassMemberBridgeRuntimeBacking {
             )
         }
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes) {
-            ready.forEach { (bridge, target) -> method(bridge.name, bridge.descriptor) { emitBody(this, bridge, target) } }
+            for ((bridge, target) in ready) {
+                method(bridge.name, bridge.descriptor) {
+                    emitBody(this, bridge, target)
+                }
+            }
         }
         return BackingResult.Backed(Applied(augmentedRoot, skipped))
     }

@@ -1,6 +1,5 @@
 package dev.kettle.mapper
 
-import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KEnumEntry
@@ -76,7 +75,9 @@ class CompanionFactoryRelocationTest {
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
         assertTrue(result.units.none { it.unit.rootName == "CfgFactory\$package" })
 
-        val objectDef = result.units.single { it.unit.fullName == "$PKG.Cfg" }.unit.objectDef!!
+        val objectDef = result.units
+            .single { it.unit.fullName == "$PKG.Cfg" }
+            .unit.objectDef!!
         val applies = objectDef.methods.filter { it.name == "apply" }
         assertEquals(2, applies.size)
 
@@ -110,10 +111,17 @@ class CompanionFactoryRelocationTest {
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val facadeUnit = result.units.single { it.unit.rootName == "CfgFactory\$package" }
-        assertEquals(listOf("other"), facadeUnit.unit.objectDef!!.methods.map { it.name })
+        assertEquals(
+            listOf("other"),
+            facadeUnit.unit.objectDef!!
+                .methods
+                .map { it.name },
+        )
         assertTrue(facadeUnit.kettleMustCreateRootClassFile)
 
-        val cfgObjectDef = result.units.single { it.unit.fullName == "$PKG.Cfg" }.unit.objectDef!!
+        val cfgObjectDef = result.units
+            .single { it.unit.fullName == "$PKG.Cfg" }
+            .unit.objectDef!!
         assertTrue(cfgObjectDef.methods.any { it.name == "apply" && it.jvmMethodName == "Cfg" })
     }
 
@@ -136,7 +144,9 @@ class CompanionFactoryRelocationTest {
         val result = mapModule(KModule(listOf(cfgFile, factoryFile)))
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
-        val objectDef = result.units.single { it.unit.fullName == "$PKG.Cfg" }.unit.objectDef!!
+        val objectDef = result.units
+            .single { it.unit.fullName == "$PKG.Cfg" }
+            .unit.objectDef!!
         val apply = objectDef.methods.single { it.name == "apply" }
         assertEquals("makeCfg", apply.jvmMethodName)
     }
@@ -159,7 +169,9 @@ class CompanionFactoryRelocationTest {
         val result = mapModule(KModule(listOf(jobFile, factoryFile)))
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
-        val objectDef = result.units.single { it.unit.fullName == "$PKG.Job" }.unit.objectDef!!
+        val objectDef = result.units
+            .single { it.unit.fullName == "$PKG.Job" }
+            .unit.objectDef!!
         assertTrue(objectDef.methods.any { it.name == "apply" && it.jvmMethodName == "Job" })
     }
 
@@ -189,10 +201,18 @@ class CompanionFactoryRelocationTest {
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val facadeUnit = result.units.single { it.unit.rootName == "ModeFactory\$package" }
-        assertTrue(facadeUnit.unit.objectDef!!.methods.any { it.name == "Mode" })
+        assertTrue(
+            facadeUnit.unit.objectDef!!
+                .methods
+                .any { it.name == "Mode" },
+        )
 
         val enumUnit = result.units.single { it.unit.rootName == "Mode" }
-        assertFalse(enumUnit.unit.objectDef!!.methods.any { it.name == "apply" && it.jvmMethodName == "Mode" })
+        assertFalse(
+            enumUnit.unit.objectDef!!
+                .methods
+                .any { it.name == "apply" && it.jvmMethodName == "Mode" },
+        )
     }
 
     @Test
@@ -217,7 +237,11 @@ class CompanionFactoryRelocationTest {
         assertNull(plainUnit.unit.objectDef)
 
         val facadeUnit = result.units.single { it.unit.rootName == "PlainFactory\$package" }
-        assertTrue(facadeUnit.unit.objectDef!!.methods.any { it.name == "Plain" })
+        assertTrue(
+            facadeUnit.unit.objectDef!!
+                .methods
+                .any { it.name == "Plain" },
+        )
     }
 
     @Test
@@ -234,7 +258,11 @@ class CompanionFactoryRelocationTest {
         val result = mapModule(KModule(listOf(cfgFile, factoryFile)))
 
         val facadeUnit = result.units.single { it.unit.rootName == "CfgFactory\$package" }
-        assertTrue(facadeUnit.unit.objectDef!!.methods.any { it.name == "Cfg" && it.isExtension })
+        assertTrue(
+            facadeUnit.unit.objectDef!!
+                .methods
+                .any { it.name == "Cfg" && it.isExtension },
+        )
 
         assertEquals(1, result.unsupported.size)
         val feature = result.unsupported.single()
@@ -263,7 +291,9 @@ class CompanionFactoryRelocationTest {
 
         val result = mapModule(KModule(listOf(cfgFile, aFile, bFile)))
 
-        val objectDef = result.units.single { it.unit.fullName == "$PKG.Cfg" }.unit.objectDef!!
+        val objectDef = result.units
+            .single { it.unit.fullName == "$PKG.Cfg" }
+            .unit.objectDef!!
         val applies = objectDef.methods.filter { it.name == "apply" }
         assertEquals(1, applies.size)
         assertEquals("kettle/sample/AKt", applies.single().jvmOwnerInternalName)
@@ -300,8 +330,14 @@ class CompanionFactoryRelocationTest {
 
         val result = mapModule(KModule(listOf(pointFile, factoryFile)))
 
-        val objectDef = result.units.single { it.unit.fullName == "$PKG.Point" }.unit.objectDef!!
-        val collidingApplies = objectDef.methods.filter { it.name == "apply" && JvmErasure.overloadKey(it) == "apply(I)" }
+        val objectDef = result.units
+            .single { it.unit.fullName == "$PKG.Point" }
+            .unit.objectDef!!
+        val collidingApplies = objectDef.methods.filter {
+            it.name == "apply" && JvmErasure.overloadKey(
+                it,
+            ) == "apply(I)"
+        }
         assertEquals(1, collidingApplies.size)
         assertNull(collidingApplies.single().jvmMethodName)
 
@@ -324,10 +360,16 @@ class CompanionFactoryRelocationTest {
         val result = mapModule(KModule(listOf(cfgFile, otherFile)))
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
-        val cfgObjectDef = result.units.single { it.unit.fullName == "$PKG.Cfg" }.unit.objectDef!!
+        val cfgObjectDef = result.units
+            .single { it.unit.fullName == "$PKG.Cfg" }
+            .unit.objectDef!!
         assertFalse(cfgObjectDef.methods.any { it.name == "apply" })
 
         val facadeUnit = result.units.single { it.unit.rootName == "OtherCfg\$package" }
-        assertTrue(facadeUnit.unit.objectDef!!.methods.any { it.name == "Cfg" })
+        assertTrue(
+            facadeUnit.unit.objectDef!!
+                .methods
+                .any { it.name == "Cfg" },
+        )
     }
 }

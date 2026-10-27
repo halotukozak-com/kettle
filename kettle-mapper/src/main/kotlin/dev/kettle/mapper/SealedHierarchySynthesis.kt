@@ -5,6 +5,8 @@ import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.scala3.Scala3Annotation
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.assume
+import dev.kettle.util.nullable
 
 /**
  * Synthesizes the Scala 3 sealed-hierarchy shape from a Kotlin sealed class/interface — mirrors
@@ -40,26 +42,30 @@ internal object SealedHierarchySynthesis {
      * this is a pure generalisation rather than a new pickler code path.
      */
     fun childAnnotations(subclasses: List<KSealedSubclass>): List<Scala3Annotation> = subclasses.map { sub ->
-        if (sub.isObject) {
-            if (sub.type.simpleName.contains('.')) {
+        when {
+            sub.isObject && sub.type.simpleName.contains('.') -> {
                 val qualified = Scala3TypeMapping.ownerQualified(sub.type.packageName, sub.type.simpleName)
                 Scala3Annotation(
                     Scala3TypeRef.CHILD_ANNOTATION,
                     termArgumentOwner = qualified.owner,
                     termArgumentName = qualified.simpleName,
                 )
-            } else {
+            }
+
+            sub.isObject -> {
                 Scala3Annotation(
                     Scala3TypeRef.CHILD_ANNOTATION,
                     termArgumentPackage = sub.type.packageName,
                     termArgumentName = sub.type.simpleName,
                 )
             }
-        } else {
-            Scala3Annotation(
-                Scala3TypeRef.CHILD_ANNOTATION,
-                typeArgument = Scala3TypeMapping.ownerQualified(sub.type.packageName, sub.type.simpleName),
-            )
+
+            else -> {
+                Scala3Annotation(
+                    Scala3TypeRef.CHILD_ANNOTATION,
+                    typeArgument = Scala3TypeMapping.ownerQualified(sub.type.packageName, sub.type.simpleName),
+                )
+            }
         }
     }
 
@@ -125,11 +131,11 @@ internal object SealedHierarchySynthesis {
      *    means Kettle cannot know which list is complete, and over-claiming exhaustiveness is worse than an
      *    ordinary open type.
      */
-    fun permittedSubclassesDisagreement(decl: KClassDecl): String? {
-        if (decl.permittedSubclasses.isEmpty()) return null
+    fun permittedSubclassesDisagreement(decl: KClassDecl): String? = nullable {
+        assume(decl.permittedSubclasses.isNotEmpty())
         val fromMetadata = decl.sealedSubclasses.map { jvmInternalName(it.type) }.toSet()
         val fromBytecode = decl.permittedSubclasses.toSet()
-        if (fromMetadata == fromBytecode) return null
+        assume(fromMetadata != fromBytecode)
         val onlyMetadata = (fromMetadata - fromBytecode).sorted()
         val onlyBytecode = (fromBytecode - fromMetadata).sorted()
         return "its @Metadata sealed-subclass list and its JVM PermittedSubclasses attribute disagree " +

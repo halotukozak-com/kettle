@@ -30,7 +30,7 @@ class CoroutineTypesTest:
       .asJava
 
   @Test
-  def `derived jar carries TASTY for the four sliced types`(): Unit =
+  def `derived jar carries TASTY for the four sliced types`(): Unit = {
     Using.resource(new ZipFile(sys.props("kettle.coroutines.derivedJar"))): derivedZip =>
       assertNotNull(derivedZip.getEntry("kotlinx/coroutines/Job.tasty"))
       assertNotNull(derivedZip.getEntry("kotlinx/coroutines/CoroutineScope.tasty"))
@@ -39,9 +39,10 @@ class CoroutineTypesTest:
 
     Using.resource(new ZipFile(sys.props("kettle.coroutines.plainJar"))): plainZip =>
       assertNull(plainZip.getEntry("kotlinx/coroutines/Job.tasty"))
+  }
 
   @Test
-  def `a real Job reports its lifecycle through the derived trait`(): Unit =
+  def `a real Job reports its lifecycle through the derived trait`(): Unit = {
     val job: Job = JobKt.Job(null)
     assertTrue(job.isActive)
     assertFalse(job.isCompleted)
@@ -51,6 +52,7 @@ class CoroutineTypesTest:
     cj.complete()
     assertTrue(cj.isCompleted)
     assertFalse(cj.isActive)
+  }
 
   @Test
   def `a real CoroutineScope exposes its context through the derived trait`(): Unit =
@@ -60,7 +62,7 @@ class CoroutineTypesTest:
 
   @Test
   def `scope-coroutineContext typechecks via Kotlin property syntax, never invoked -- real JVM crash disclosed in 65-GATE-EVIDENCE.md`()
-      : Unit =
+    : Unit =
     // Calling scope.coroutineContext at real JVM runtime throws java.lang.IncompatibleClassChangeError
     // ("Found interface kotlinx.coroutines.CoroutineScope, but class was expected") -- a genuinely new
     // finding, not one of the shapes the derivation report already discloses. The real derived .class file

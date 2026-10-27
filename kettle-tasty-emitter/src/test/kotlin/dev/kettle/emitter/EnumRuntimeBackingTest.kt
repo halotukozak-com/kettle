@@ -30,7 +30,7 @@ class EnumRuntimeBackingTest {
     private val colorSpec = RuntimeBackingSpec(
         kind = RuntimeBackingKind.ENUM,
         rootInternalName = "kettle/sample/Color",
-        moduleInternalName = "kettle/sample/Color\$",
+        moduleInternalName = "kettle/sample/Color$",
         simpleName = "Color",
         entryNames = listOf("RED", "GREEN", "BLUE"),
     )
@@ -69,7 +69,7 @@ class EnumRuntimeBackingTest {
         }
         cw.visitField(
             Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_SYNTHETIC,
-            "\$VALUES",
+            $$"$VALUES",
             arrayDescriptor,
             null,
             null,
@@ -104,7 +104,7 @@ class EnumRuntimeBackingTest {
             clinit.visitFieldInsn(Opcodes.GETSTATIC, internalName, name, descriptor)
             clinit.visitInsn(Opcodes.AASTORE)
         }
-        clinit.visitFieldInsn(Opcodes.PUTSTATIC, internalName, "\$VALUES", arrayDescriptor)
+        clinit.visitFieldInsn(Opcodes.PUTSTATIC, internalName, $$"$VALUES", arrayDescriptor)
         clinit.visitInsn(Opcodes.RETURN)
         clinit.visitMaxs(0, 0)
         clinit.visitEnd()
@@ -117,7 +117,7 @@ class EnumRuntimeBackingTest {
             null,
         )
         values.visitCode()
-        values.visitFieldInsn(Opcodes.GETSTATIC, internalName, "\$VALUES", arrayDescriptor)
+        values.visitFieldInsn(Opcodes.GETSTATIC, internalName, $$"$VALUES", arrayDescriptor)
         values.visitMethodInsn(Opcodes.INVOKEVIRTUAL, arrayDescriptor, "clone", "()Ljava/lang/Object;", false)
         values.visitTypeInsn(Opcodes.CHECKCAST, arrayDescriptor)
         values.visitInsn(Opcodes.ARETURN)
@@ -178,10 +178,10 @@ class EnumRuntimeBackingTest {
         val bytes = EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor)
         val facts = ClassFileFacts.read(bytes)
 
-        assertEquals("kettle/sample/Color\$", facts.internalName)
-        assertTrue(facts.interfaces.contains("scala/deriving/Mirror\$Sum"))
+        assertEquals("kettle/sample/Color$", facts.internalName)
+        assertTrue(facts.interfaces.contains($$"scala/deriving/Mirror$Sum"))
         assertTrue(facts.interfaces.contains("java/io/Serializable"))
-        assertTrue(facts.hasField("MODULE\$", "Lkettle/sample/Color\$;"))
+        assertTrue(facts.hasField("MODULE$", "Lkettle/sample/Color$;"))
         assertTrue(facts.hasField("RED", colorRootDescriptor))
         assertTrue(facts.hasField("GREEN", colorRootDescriptor))
         assertTrue(facts.hasField("BLUE", colorRootDescriptor))
@@ -197,12 +197,12 @@ class EnumRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         write(tmp, "kettle/sample/Color", stubColorBytes())
-        write(tmp, "kettle/sample/Color\$", EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor))
+        write(tmp, "kettle/sample/Color$", EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor))
         val loader = classpathLoader(tmp)
 
         val colorClass = loader.loadClass("kettle.sample.Color")
-        val moduleClass = loader.loadClass("kettle.sample.Color\$")
-        val module = moduleClass.getField("MODULE\$").get(null)
+        val moduleClass = loader.loadClass("kettle.sample.Color$")
+        val module = moduleClass.getField("MODULE$").get(null)
 
         val nativeRed = colorClass.getField("RED").get(null)
         val moduleRed = moduleClass.getField("RED").get(module)
@@ -214,12 +214,12 @@ class EnumRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         write(tmp, "kettle/sample/Color", stubColorBytes())
-        write(tmp, "kettle/sample/Color\$", EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor))
+        write(tmp, "kettle/sample/Color$", EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor))
         val loader = classpathLoader(tmp)
 
         val colorClass = loader.loadClass("kettle.sample.Color")
-        val moduleClass = loader.loadClass("kettle.sample.Color\$")
-        val module = moduleClass.getField("MODULE\$").get(null)
+        val moduleClass = loader.loadClass("kettle.sample.Color$")
+        val module = moduleClass.getField("MODULE$").get(null)
 
         val values = moduleClass.getMethod("values").invoke(module) as Array<*>
         assertEquals(3, values.size)
@@ -233,11 +233,11 @@ class EnumRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         write(tmp, "kettle/sample/Color", stubColorBytes())
-        write(tmp, "kettle/sample/Color\$", EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor))
+        write(tmp, "kettle/sample/Color$", EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor))
         val loader = classpathLoader(tmp)
 
-        val moduleClass = loader.loadClass("kettle.sample.Color\$")
-        val module = moduleClass.getField("MODULE\$").get(null)
+        val moduleClass = loader.loadClass("kettle.sample.Color$")
+        val module = moduleClass.getField("MODULE$").get(null)
 
         val green = moduleClass.getMethod("valueOf", String::class.java).invoke(module, "GREEN")
         assertSame(moduleClass.getField("GREEN").get(module), green)
@@ -253,11 +253,11 @@ class EnumRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         write(tmp, "kettle/sample/Color", stubColorBytes())
-        write(tmp, "kettle/sample/Color\$", EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor))
+        write(tmp, "kettle/sample/Color$", EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor))
         val loader = classpathLoader(tmp)
 
-        val moduleClass = loader.loadClass("kettle.sample.Color\$")
-        val module = moduleClass.getField("MODULE\$").get(null)
+        val moduleClass = loader.loadClass("kettle.sample.Color$")
+        val module = moduleClass.getField("MODULE$").get(null)
 
         val green = moduleClass.getMethod("fromOrdinal", Int::class.javaPrimitiveType).invoke(module, 1)
         assertSame(moduleClass.getField("GREEN").get(module), green)
@@ -273,12 +273,12 @@ class EnumRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         write(tmp, "kettle/sample/Color", stubColorBytes())
-        write(tmp, "kettle/sample/Color\$", EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor))
+        write(tmp, "kettle/sample/Color$", EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor))
         val loader = classpathLoader(tmp)
 
         val colorClass = loader.loadClass("kettle.sample.Color")
-        val moduleClass = loader.loadClass("kettle.sample.Color\$")
-        val module = moduleClass.getField("MODULE\$").get(null)
+        val moduleClass = loader.loadClass("kettle.sample.Color$")
+        val module = moduleClass.getField("MODULE$").get(null)
         val red = colorClass.getField("RED").get(null)
 
         assertEquals(0, moduleClass.getMethod("ordinal", colorClass).invoke(module, red))
@@ -291,10 +291,10 @@ class EnumRuntimeBackingTest {
         val result = EnumRuntimeBacking.apply(colorSpec, stubColorBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         write(tmp, "kettle/sample/Color", result.value.rootBytes)
-        write(tmp, "kettle/sample/Color\$", result.value.moduleBytes)
+        write(tmp, "kettle/sample/Color$", result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val colorClass = loader.loadClass("kettle.sample.Color")
-        val moduleClass = loader.loadClass("kettle.sample.Color\$")
+        val moduleClass = loader.loadClass("kettle.sample.Color$")
         return Triple(loader, colorClass, moduleClass)
     }
 

@@ -276,6 +276,7 @@ class IrModuleExtractor {
         // `KSecondaryConstructor.location` lets the mapper emit a located
         // `UnsupportedConstruct.DEFAULT_ARGUMENT` diagnostic instead of silently dropping it.
         val secondaryConstructors = irClass.declarations
+            .asSequence()
             .filterIsInstance<IrConstructor>()
             .filter { !it.isPrimary }
             .map { ctor ->
@@ -283,7 +284,7 @@ class IrModuleExtractor {
                     params = ctor.kettleRegularParameters().map { it.toKotlin() },
                     location = ctor.locationIn(file),
                 )
-            }
+            }.toList()
         // Generic-outer-refusal detection: an inner class's OWN typeParameters never exposes the captured
         // outer type parameter (e.g. GInner's typeParameters is always just ["Q"]), so the actual signal is
         // whether the OUTER class itself declares its own type parameters.
@@ -365,7 +366,8 @@ class IrModuleExtractor {
             },
             isCompanion = irClass.isCompanion,
             isValueClass = irClass.isValue,
-            primaryConstructorVisibility = irClass.primaryConstructor?.visibility?.toKVisibility() ?: KVisibility.PUBLIC,
+            primaryConstructorVisibility = irClass.primaryConstructor?.visibility?.toKVisibility()
+                ?: KVisibility.PUBLIC,
             isInner = irClass.isInner,
             isOuterGeneric = isOuterGeneric,
             // A Kotlin `sealed class` cannot be instantiated — its Scala 3 counterpart is a
@@ -641,7 +643,9 @@ class IrModuleExtractor {
         }
         val everyStarSubstituted = arguments.indices.all { arguments[it].typeOrNull != null || substitutes[it] != null }
         val typeArguments = if (everyStarSubstituted) {
-            arguments.mapIndexed { index, argument -> argument.typeOrNull?.toKotlin() ?: checkNotNull(substitutes[index]) }
+            arguments.mapIndexed { index, argument ->
+                argument.typeOrNull?.toKotlin() ?: checkNotNull(substitutes[index])
+            }
         } else {
             arguments.mapNotNull { it.typeOrNull?.toKotlin() }
         }

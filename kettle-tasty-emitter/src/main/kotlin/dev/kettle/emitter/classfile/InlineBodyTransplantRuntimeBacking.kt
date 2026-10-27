@@ -1,5 +1,7 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.util.assume
+import dev.kettle.util.nullable
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -59,10 +61,10 @@ internal object InlineBodyTransplantRuntimeBacking {
                     d: String,
                     signature: String?,
                     exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    if (n != name || d != descriptor) return null
-                    if (access and Opcodes.ACC_PUBLIC != 0) return null
-                    if (access and Opcodes.ACC_STATIC != 0) return null
+                ): MethodVisitor? = nullable {
+                    assume(n == name && d == descriptor)
+                    assume(access and Opcodes.ACC_PUBLIC == 0)
+                    assume(access and Opcodes.ACC_STATIC == 0)
                     val capture = CapturingMethodVisitor(hostClassBytes)
                     captured = capture
                     return capture
@@ -76,7 +78,13 @@ internal object InlineBodyTransplantRuntimeBacking {
     /** True when [owner]'s real compiled class declares a PUBLIC member (method or field) named [name]
      *  with [descriptor]. Reads fresh every call -- transplant targets are rare, a dedicated cache would be
      *  premature. */
-    private fun isPublicMember(hostClassBytes: (String) -> ByteArray?, owner: String, name: String, descriptor: String, isField: Boolean): Boolean {
+    private fun isPublicMember(
+        hostClassBytes: (String) -> ByteArray?,
+        owner: String,
+        name: String,
+        descriptor: String,
+        isField: Boolean,
+    ): Boolean {
         val bytes = hostClassBytes(owner) ?: return false
         var found = false
         ClassReader(bytes).accept(
@@ -114,7 +122,8 @@ internal object InlineBodyTransplantRuntimeBacking {
      * accepted instruction as a replay closure in [ops], or setting [rejected] the first time an instruction
      * falls outside the safety whitelist the object KDoc describes.
      */
-    private class CapturingMethodVisitor(private val hostClassBytes: (String) -> ByteArray?) : MethodVisitor(Opcodes.ASM9) {
+    private class CapturingMethodVisitor(private val hostClassBytes: (String) -> ByteArray?) :
+        MethodVisitor(Opcodes.ASM9) {
         val ops = mutableListOf<(MethodVisitor) -> Unit>()
         var rejected: String? = null
             private set
@@ -143,8 +152,7 @@ internal object InlineBodyTransplantRuntimeBacking {
             if (rejected == null) rejected = reason
         }
 
-        private fun isReturnOpcode(opcode: Int) =
-            opcode in Opcodes.IRETURN..Opcodes.RETURN
+        private fun isReturnOpcode(opcode: Int) = opcode in Opcodes.IRETURN..Opcodes.RETURN
 
         /** Appends a non-return instruction and resets [lastInsnWasReturn] -- every capturing branch below
          *  except [visitInsn]'s own return-opcode case goes through this. */
@@ -164,9 +172,9 @@ internal object InlineBodyTransplantRuntimeBacking {
         override fun visitIincInsn(varIndex: Int, increment: Int) {
             if (varIndex == 0) {
                 reject("increments local slot 0 (this)")
-                return
+            } else {
+                track { it.visitIincInsn(varIndex, increment) }
             }
-            track { it.visitIincInsn(varIndex, increment) }
         }
 
         override fun visitInsn(opcode: Int) {
@@ -191,33 +199,52 @@ internal object InlineBodyTransplantRuntimeBacking {
         override fun visitTypeInsn(opcode: Int, type: String) {
             if (opcode == Opcodes.NEW) {
                 reject("allocates a new $type -- object-construction transplant is out of this mechanism's scope")
-                return
+            } else {
+                track { it.visitTypeInsn(opcode, type) }
             }
-            track { it.visitTypeInsn(opcode, type) }
         }
 
-        override fun visitFieldInsn(opcode: Int, owner: String, name: String, descriptor: String) {
-            if (opcode != Opcodes.GETSTATIC && opcode != Opcodes.PUTSTATIC) {
-                reject("accesses instance field $owner.$name -- no safe receiver to read/write it on")
-                return
+        override fun visitFieldInsn(
+            opcode: Int,
+            owner: String,
+            name: String,
+            descriptor: String,
+        ) {
+            when {
+                opcode != Opcodes.GETSTATIC && opcode != Opcodes.PUTSTATIC -> {
+                    reject("accesses instance field $owner.$name -- no safe receiver to read/write it on")
+                }
+
+                !isPublicMember(hostClassBytes, owner, name, descriptor, isField = true) -> {
+                    reject("reads/writes non-public field $owner.$name:$descriptor")
+                }
+
+                else -> {
+                    track { it.visitFieldInsn(opcode, owner, name, descriptor) }
+                }
             }
-            if (!isPublicMember(hostClassBytes, owner, name, descriptor, isField = true)) {
-                reject("reads/writes non-public field $owner.$name:$descriptor")
-                return
-            }
-            track { it.visitFieldInsn(opcode, owner, name, descriptor) }
         }
 
-        override fun visitMethodInsn(opcode: Int, owner: String, name: String, descriptor: String, isInterface: Boolean) {
-            if (opcode == Opcodes.INVOKESPECIAL) {
-                reject("invokespecial $owner.$name$descriptor -- constructor/private/super calls are out of scope")
-                return
+        override fun visitMethodInsn(
+            opcode: Int,
+            owner: String,
+            name: String,
+            descriptor: String,
+            isInterface: Boolean,
+        ) {
+            when {
+                opcode == Opcodes.INVOKESPECIAL -> {
+                    reject("invokespecial $owner.$name$descriptor -- constructor/private/super calls are out of scope")
+                }
+
+                !isPublicMember(hostClassBytes, owner, name, descriptor, isField = false) -> {
+                    reject("calls non-public target $owner.$name$descriptor")
+                }
+
+                else -> {
+                    track { it.visitMethodInsn(opcode, owner, name, descriptor, isInterface) }
+                }
             }
-            if (!isPublicMember(hostClassBytes, owner, name, descriptor, isField = false)) {
-                reject("calls non-public target $owner.$name$descriptor")
-                return
-            }
-            track { it.visitMethodInsn(opcode, owner, name, descriptor, isInterface) }
         }
 
         override fun visitJumpInsn(opcode: Int, label: Label) {
@@ -235,7 +262,12 @@ internal object InlineBodyTransplantRuntimeBacking {
             ops += { it.visitLabel(label) }
         }
 
-        override fun visitTryCatchBlock(start: Label, end: Label, handler: Label, type: String?) {
+        override fun visitTryCatchBlock(
+            start: Label,
+            end: Label,
+            handler: Label,
+            type: String?,
+        ) {
             reject("has a try/catch block -- not supported by this transplant mechanism")
         }
 
@@ -252,11 +284,20 @@ internal object InlineBodyTransplantRuntimeBacking {
             reject("multianewarray $descriptor -- not supported by this transplant mechanism")
         }
 
-        override fun visitTableSwitchInsn(min: Int, max: Int, dflt: Label, vararg labels: Label) {
+        override fun visitTableSwitchInsn(
+            min: Int,
+            max: Int,
+            dflt: Label,
+            vararg labels: Label,
+        ) {
             reject("tableswitch -- not supported by this transplant mechanism")
         }
 
-        override fun visitLookupSwitchInsn(dflt: Label, keys: IntArray, labels: Array<out Label>) {
+        override fun visitLookupSwitchInsn(
+            dflt: Label,
+            keys: IntArray,
+            labels: Array<out Label>,
+        ) {
             reject("lookupswitch -- not supported by this transplant mechanism")
         }
 
@@ -271,7 +312,8 @@ internal object InlineBodyTransplantRuntimeBacking {
             local: Array<out Any>?,
             numStack: Int,
             stack: Array<out Any>?,
-        ) {}
+        ) {
+        }
 
         override fun visitLocalVariable(
             name: String,
@@ -280,7 +322,8 @@ internal object InlineBodyTransplantRuntimeBacking {
             start: Label,
             end: Label,
             index: Int,
-        ) {}
+        ) {
+        }
 
         override fun visitMaxs(maxStack: Int, maxLocals: Int) {}
 
@@ -321,7 +364,9 @@ internal object InlineBodyTransplantRuntimeBacking {
                 "kettle: $hostInternalName declares no private instance method $hostName$hostDescriptor to transplant",
             )
         capture.rejected?.let { reason ->
-            return CaptureResult.skip("kettle: cannot transplant $hostInternalName.$hostName$hostDescriptor -- $reason; skipped")
+            return CaptureResult.skip(
+                "kettle: cannot transplant $hostInternalName.$hostName$hostDescriptor -- $reason; skipped",
+            )
         }
         // Exactly one return instruction, at the very end -- anything else (zero returns, which `capture`'s
         // own whitelist can't actually produce; more than one; or one that isn't last, which would require

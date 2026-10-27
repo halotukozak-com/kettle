@@ -26,7 +26,11 @@ object ConsumerMain {
         )
         // Print each skip/diagnostic on its own line rather than swallowing it -- a silent skip is the
         // failure mode this entry point exists to prevent.
-        derived.skipped.forEach { println("Kettle: skipped $it") }
-        derived.frontEndDiagnostics.forEach { println("Kettle: $it") }
+        for (it in derived.skipped) {
+            println("Kettle: skipped $it")
+        }
+        for (it in derived.frontEndDiagnostics) {
+            println("Kettle: $it")
+        }
     }
 }

@@ -909,6 +909,7 @@ data class RuntimeBackingSpec(
             val valueClassErasureForwarderEntries = classDef
                 ?.takeIf { !it.isValueClass && !it.isTrait }
                 ?.methods
+                ?.asSequence()
                 ?.filter { d ->
                     d.valueClassMangledHost && !d.valueClassMemberBridge && !d.isAbstract && !d.isSuspend &&
                         d.name != CONSTRUCTOR_NAME && d.defaultForward == null && d.operatorAlias == null &&
@@ -923,6 +924,7 @@ data class RuntimeBackingSpec(
                         )
                     }.getOrNull()
                 }.orEmpty()
+                .toList()
             val erasedCtorDescriptor = classDef
                 ?.takeIf {
                     !it.isValueClass && !it.isTrait && it.valueClassErasedCtor && !it.isAbstract && !it.isSealed
@@ -1717,7 +1719,12 @@ data class RuntimeBackingSpec(
                     defaultMethodDescriptor = defaultMethodDescriptor,
                     receiverSource = receiverSource,
                     mask = forward.mask,
-                    droppedParamDescriptors = forward.droppedParams.map { JvmDescriptors.descriptorOf(it.type, typeParamBounds) },
+                    droppedParamDescriptors = forward.droppedParams.map {
+                        JvmDescriptors.descriptorOf(
+                            it.type,
+                            typeParamBounds,
+                        )
+                    },
                     companionOuterInternalName = companionOuterInternalName,
                     companionFieldName = companionFieldName,
                     // A value-class-mangled `$default` target is left on the Kotlin name, same as today --

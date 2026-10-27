@@ -47,63 +47,67 @@ object KettleDoctorReport {
         kettleVersion: String,
         scalaVersion: String,
         cache: DerivedJarCache?,
-    ): DoctorEntry {
-        val fileName = file.name
-        val path = file.path
-        if (!file.isFile || !file.name.endsWith(".jar")) {
-            return DoctorEntry(
-                fileName,
-                path,
+    ): DoctorEntry = when {
+        !file.isFile || !file.name.endsWith(".jar") -> {
+            DoctorEntry(
+                file.name,
+                file.path,
                 DoctorDecision.WOULD_SKIP_NOT_A_JAR,
                 DoctorCacheStatus.NOT_APPLICABLE,
                 "not a jar file; passed through unchanged",
             )
         }
-        if (KotlinJarClassifier.isKotlinRuntimeJar(file)) {
-            return DoctorEntry(
-                fileName,
-                path,
+
+        KotlinJarClassifier.isKotlinRuntimeJar(file) -> {
+            DoctorEntry(
+                file.name,
+                file.path,
                 DoctorDecision.WOULD_SKIP_KOTLIN_RUNTIME,
                 DoctorCacheStatus.NOT_APPLICABLE,
                 "Kotlin runtime jar; passed through unchanged",
             )
         }
-        if (!KotlinJarClassifier.carriesKotlinMetadata(file)) {
-            return DoctorEntry(
-                fileName,
-                path,
+
+        !KotlinJarClassifier.carriesKotlinMetadata(file) -> {
+            DoctorEntry(
+                file.name,
+                file.path,
                 DoctorDecision.WOULD_SKIP_NO_KOTLIN_METADATA,
                 DoctorCacheStatus.NOT_APPLICABLE,
                 "no kotlin/Metadata class; nothing to derive",
             )
         }
-        if (cache == null) {
-            return DoctorEntry(
-                fileName,
-                path,
+
+        cache == null -> {
+            DoctorEntry(
+                file.name,
+                file.path,
                 DoctorDecision.WOULD_SUBSTITUTE,
                 DoctorCacheStatus.TOOL_MANAGED,
                 "carries kotlin/Metadata; derived-jar caching is managed by the build tool",
             )
         }
-        val hash = DerivedJarCache.contentHash(file)
-        val cached = cache.lookup(hash, kettleVersion, scalaVersion)
-        return if (cached != null) {
-            DoctorEntry(
-                fileName,
-                path,
-                DoctorDecision.WOULD_SUBSTITUTE,
-                DoctorCacheStatus.HIT,
-                "carries kotlin/Metadata; derived jar cached as ${cached.name}",
-            )
-        } else {
-            DoctorEntry(
-                fileName,
-                path,
-                DoctorDecision.WOULD_SUBSTITUTE,
-                DoctorCacheStatus.MISS,
-                "carries kotlin/Metadata; would derive, cache key $hash-$kettleVersion-$scalaVersion",
-            )
+
+        else -> {
+            val hash = DerivedJarCache.contentHash(file)
+            val cached = cache.lookup(hash, kettleVersion, scalaVersion)
+            if (cached != null) {
+                DoctorEntry(
+                    file.name,
+                    file.path,
+                    DoctorDecision.WOULD_SUBSTITUTE,
+                    DoctorCacheStatus.HIT,
+                    "carries kotlin/Metadata; derived jar cached as ${cached.name}",
+                )
+            } else {
+                DoctorEntry(
+                    file.name,
+                    file.path,
+                    DoctorDecision.WOULD_SUBSTITUTE,
+                    DoctorCacheStatus.MISS,
+                    "carries kotlin/Metadata; would derive, cache key $hash-$kettleVersion-$scalaVersion",
+                )
+            }
         }
     }
 

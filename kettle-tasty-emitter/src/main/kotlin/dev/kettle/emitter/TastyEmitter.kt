@@ -10,19 +10,11 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /** A pickled class: the complete `.tasty` bytes and the 16 UUID bytes its companion `.class` must carry. */
-data class EmittedClass(
+class EmittedClass(
     val classDef: MinimalClassDef,
     val tastyBytes: ByteArray,
     val uuid: ByteArray,
-) {
-    override fun equals(other: Any?): Boolean = this === other || (
-        other is EmittedClass && classDef == other.classDef &&
-            tastyBytes.contentEquals(other.tastyBytes) && uuid.contentEquals(other.uuid)
-    )
-
-    override fun hashCode(): Int =
-        31 * (31 * classDef.hashCode() + tastyBytes.contentHashCode()) + uuid.contentHashCode()
-}
+)
 
 /**
  * Entry point: `MinimalClassDef` in, a `.tasty` file plus a TASTY-attributed companion `.class` out.

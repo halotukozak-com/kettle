@@ -199,8 +199,9 @@ object DerivedJarAssembler {
  * absent" case -- is directly unit-testable without a full real-jar derivation.
  */
 internal fun checkRuntimeBackingSidecarExpectation(work: Path, expectedSidecarCount: Int) {
-    if (expectedSidecarCount <= 0) return
-    check(
-        Files.walk(work).use { s -> s.anyMatch { it.toString().endsWith(".kettle-backing") } },
-    ) { "emitter wrote no runtime-backing sidecar into $work -- RuntimeBackingPass would silently no-op" }
+    if (expectedSidecarCount > 0) {
+        check(
+            Files.walk(work).use { s -> s.anyMatch { it.toString().endsWith(".kettle-backing") } },
+        ) { "emitter wrote no runtime-backing sidecar into $work -- RuntimeBackingPass would silently no-op" }
+    }
 }

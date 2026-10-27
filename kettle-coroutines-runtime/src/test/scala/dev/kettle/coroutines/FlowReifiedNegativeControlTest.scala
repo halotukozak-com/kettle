@@ -1,9 +1,8 @@
 package dev.kettle.coroutines
 
+import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
-
-import dev.kettle.testkit.ScalaOracle
 
 import java.io.File
 import java.nio.file.{Files, Path}
