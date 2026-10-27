@@ -21,7 +21,6 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.util.assume
 import dev.kettle.util.assumeNotNull
-import dev.kettle.util.assumeNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.catchToNull
@@ -1501,7 +1500,7 @@ data class RuntimeBackingSpec(
             // stable Kotlin @JvmField JVM-ABI convention.
             val fieldForwarders = objectDef.values.mapNotNull { value ->
                 nullable {
-                    assumeNull(value.jvmGetterName)
+                    assume(value.jvmGetterName == null)
                     assumeNotNull(value.jvmFieldName)
                     val host = value.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                     assume(host.isNotEmpty())
