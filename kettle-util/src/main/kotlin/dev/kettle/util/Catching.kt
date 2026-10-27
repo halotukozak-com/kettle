@@ -32,3 +32,11 @@ inline fun <T> runCatchingOrAbort(block: () -> T): T {
         abort()
     }
 }
+
+/** [runCatchingOrAbort], but also [abort]s if [block] returns `null` instead of just propagating it. */
+@OptIn(ExperimentalContracts::class)
+context(_: BreakContext)
+inline fun <T> runCatchingNotNullOrAbort(block: () -> T?): T {
+    contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
+    return assumeNotNull(runCatchingOrAbort(block))
+}
