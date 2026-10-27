@@ -119,11 +119,10 @@ import scala.compiletime.constValueTuple
   println()
   println("=== scala.deriving.Mirror -- typeclass derivation over Kettle-emitted types ===")
 
-  // Mirror support is Phase 10 scope (MIRROR-01, .planning/FEATURE-PARITY.md) -- but this section proves
-  // scala.deriving.Mirror ALREADY works for Kettle-emitted types TODAY, with zero Kettle-side support: Scala
-  // 3's own typer synthesizes a Mirror.Of[T] given instance purely from T's symbol shape (isCase flag, a
-  // companion apply/unapply matching product arity/element types) -- exactly what Kettle's CASE_CLASS and
-  // sealed-hierarchy encoding already produces (DATA-01/SEALED-01..03), with no dedicated Mirror machinery
+  // This section proves scala.deriving.Mirror ALREADY works for Kettle-emitted types TODAY, with zero
+  // Kettle-side support: Scala 3's own typer synthesizes a Mirror.Of[T] given instance purely from T's
+  // symbol shape (isCase flag, a companion apply/unapply matching product arity/element types) -- exactly
+  // what Kettle's case-class and sealed-hierarchy encoding already produces, with no dedicated Mirror machinery
   // needed. This is real derivation-library usage: `summon[Mirror.ProductOf[Point]]` is precisely how
   // libraries like circe/upickle derive an instance FOR an existing type (no `derives` clause required on
   // the type itself).

@@ -60,7 +60,7 @@ import com.example.features.*
   circleSink.accept(Circle(9.0))
   println(s"sink.count() = ${sink.count()}")
 
-  // GENINFER-02 (Phase 16, v1.1): Scala 3 now infers T against a Kettle-emitted GENERIC class's primary
+  // GENINFER-02: Scala 3 now infers T against a Kettle-emitted GENERIC class's primary
   // constructor -- both via `new` and via Creator Applications (bare `Foo(args)`, no `new`). The stale
   // "mis-infers" workaround this file used to carry (tracked in FEATURE-PARITY.md row 27) is fixed; the
   // explicit-type-argument form above still works unchanged, kept as a control.
@@ -152,7 +152,7 @@ import com.example.features.*
   println()
   println("=== v1.1 Extended Kotlin Fidelity ===")
 
-  // DEFARG-01 (Phase 14): copy() partial application. Person's two fields have distinct JVM types (String,
+  // DEFARG-01: copy() partial application. Person's two fields have distinct JVM types (String,
   // Int), so BOTH a leading-field drop and a trailing-field drop survive the mapper's erased-signature
   // collision guard (Point above has two same-JVM-type Int fields, so only the trailing drop would survive
   // there -- a documented limitation, see CopyPartialApplicationAcceptanceTest, not exercised here).
@@ -163,7 +163,7 @@ import com.example.features.*
   assert(personLeading.name == "ann" && personLeading.age == 31, s"DEFARG-01 leading drop: got $personLeading")
   println(s"""person.copy(name = "bob") = $personTrailing, person.copy(age = 31) = $personLeading""")
 
-  // DEFARG-02 (Phase 14): a NON-trailing default (b is defaulted but followed by required c) is omittable
+  // DEFARG-02: a NON-trailing default (b is defaulted but followed by required c) is omittable
   // positionally or by name; the dropped dummy is interleaved at b's ORIGINAL position.
   val middlePositional = middleDefault(1, 3)
   assert(middlePositional == 5, s"DEFARG-02 positional: got $middlePositional")
@@ -171,7 +171,7 @@ import com.example.features.*
   assert(middleNamed == 5, s"DEFARG-02 named: got $middleNamed")
   println(s"middleDefault(1, 3) = $middlePositional, middleDefault(a = 1, c = 3) = $middleNamed")
 
-  // DEFARG-03 (Phase 14): a defaulted PRIMARY constructor parameter -- new Sized(3) uses kotlinc's real
+  // DEFARG-03: a defaulted PRIMARY constructor parameter -- new Sized(3) uses kotlinc's real
   // default h = 5, not a dummy 0. (A defaulted SECONDARY constructor is refused with a located diagnostic
   // instead -- Sized has no secondary constructor, so that refusal is not exercised here; see
   // ConstructorDefaultAcceptanceTest.)
@@ -179,7 +179,7 @@ import com.example.features.*
   assert(sized.area() == 15, s"DEFARG-03: got ${sized.area()}")
   println(s"new Sized(3).area() = ${sized.area()}")
 
-  // DELEG-01 (Phase 12): interface delegation (`class Store : Repo by backing`) -- a delegated method, a
+  // DELEG-01: interface delegation (`class Store : Repo by backing`) -- a delegated method, a
   // delegated val, and a delegated read/write var ALL forward to the backing instance; Store is usable
   // wherever a Repo is expected.
   val store = new Store(new Backing())
@@ -193,7 +193,7 @@ import com.example.features.*
   assert(repoTyped == "row1:3", s"DELEG-01 supertype-typed use: got $repoTyped")
   println(s"store.find(7) = ${store.find(7)}, store.count = ${store.count}, cursor 0->9 (written from Scala), Store as Repo = $repoTyped")
 
-  // TYPEALIAS-01 (Phase 12): a monomorphic typealias resolves transparently in a signature, via Mirror
+  // TYPEALIAS-01: a monomorphic typealias resolves transparently in a signature, via Mirror
   // derivation, and via pattern matching.
   def takeAliased(a: BoxAlias): Int = unboxAliased(a)
   val aliasSignature = takeAliased(AliasedBox(11))
@@ -205,19 +205,19 @@ import com.example.features.*
   assert(aliasMatch == 8, s"TYPEALIAS-01 pattern match: got $aliasMatch")
   println(s"typealias BoxAlias = AliasedBox -- signature=$aliasSignature, Mirror=$aliasMirror, match=$aliasMatch")
 
-  // TYPEALIAS-02 (Phase 12): a function-type typealias is usable as an ordinary Scala function value.
+  // TYPEALIAS-02: a function-type typealias is usable as an ordinary Scala function value.
   val aliasFunction = applyHandler((n: Int) => "n=" + n.toString, 3)
   assert(aliasFunction == "n=3", s"TYPEALIAS-02: got $aliasFunction")
   println(s"""typealias Handler = (Int) -> String -- applyHandler(n => "n="+n, 3) = $aliasFunction""")
 
-  // INNER-01 (Phase 13): a single-level `inner class`, Option B -- the outer instance is a leading
+  // INNER-01: a single-level `inner class`, Option B -- the outer instance is a leading
   // constructor parameter (`new Outer.Inner(outer, n)`), not Scala's own native path-dependent `outer.Inner`.
   val outer = new Outer("L")
   val inner = new Outer.Inner(outer, 5)
   assert(inner.describe() == "L:5", s"INNER-01: got ${inner.describe()}")
   println(s"new Outer.Inner(outer, 5).describe() = ${inner.describe()}")
 
-  // VALCLASS-01 (Phase 17): a `@JvmInline value class` over a primitive AND over String -- erase-everywhere,
+  // VALCLASS-01: a `@JvmInline value class` over a primitive AND over String -- erase-everywhere,
   // so the value-class name (Meters/Name) never appears in a Scala signature, only the underlying Double/String.
   val stretched = raw(stretch(3.0))
   assert(stretched == 6.0, s"VALCLASS-01 primitive-underlying: got $stretched")
@@ -225,7 +225,7 @@ import com.example.features.*
   assert(greeted2 == "hi bob", s"VALCLASS-01 String-underlying: got $greeted2")
   println(s"""raw(stretch(3.0)) = $stretched, nameOf(greetName("bob")) = $greeted2""")
 
-  // VALCLASS-02 (Phase 17): UInt/ULong/UByte/UShort ride the same erase+mangle mechanism -- the RAW
+  // VALCLASS-02: UInt/ULong/UByte/UShort ride the same erase+mangle mechanism -- the RAW
   // round-trip value only, never unsigned-correct arithmetic semantics.
   val addResult = addU(2, 3)
   assert(addResult == 5, s"VALCLASS-02 UInt: got $addResult")
