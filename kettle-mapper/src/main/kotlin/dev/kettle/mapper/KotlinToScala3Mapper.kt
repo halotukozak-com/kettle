@@ -471,24 +471,22 @@ class KotlinToScala3Mapper {
                     )
                 }
 
-                val keptValues = mutableListOf<Scala3ValDef>()
-                for (v in facade.values) {
-                    val targetIndex = companionIndex["$pkg.${v.name}"]
-                    if (targetIndex == null) {
-                        keptValues += v
-                        continue
+                // Every top-level property is kept regardless of a companion-name clash (unlike methods,
+                // it is never re-homed) -- this is a side-effecting notification pass only, so `continue`
+                // was already a no-op skip; the loop is a straight filter-then-notify.
+                facade.values
+                    .filter { companionIndex["$pkg.${it.name}"] != null }
+                    .forEach { v ->
+                        refuse(
+                            UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                            "property",
+                            "$pkg.${facade.simpleName}.${v.name}",
+                            "a top-level property shares its name with companion object ${v.name}; it stays a " +
+                                "package-level member, so selections through ${v.name} may not resolve from Scala",
+                        )
                     }
-                    keptValues += v
-                    refuse(
-                        UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                        "property",
-                        "$pkg.${facade.simpleName}.${v.name}",
-                        "a top-level property shares its name with companion object ${v.name}; it stays a " +
-                            "package-level member, so selections through ${v.name} may not resolve from Scala",
-                    )
-                }
 
-                val reducedFacade = facade.copy(methods = keptMethods, values = keptValues)
+                val reducedFacade = facade.copy(methods = keptMethods, values = facade.values)
                 result[i] = result[i].copy(unit = unit.copy(objectDef = reducedFacade))
                 if (reducedFacade.methods.isEmpty() && reducedFacade.values.isEmpty() &&
                     reducedFacade.typeAliases.isEmpty()
@@ -656,15 +654,17 @@ class KotlinToScala3Mapper {
         val innerOwnNames = inner.typeParameters.map { it.name }.toSet()
         val usedNames = (innerOwnNames + owner.typeParameters.map { it.name }).toMutableSet()
         val renames = mutableMapOf<String, String>()
-        for ((name) in owner.typeParameters) {
-            if (name !in innerOwnNames) continue
-            var candidate = "${name}Outer"
-            while (candidate in usedNames) {
-                candidate += "0"
+        owner.typeParameters
+            .map { it.name }
+            .filter { it in innerOwnNames }
+            .forEach { name ->
+                var candidate = "${name}Outer"
+                while (candidate in usedNames) {
+                    candidate += "0"
+                }
+                usedNames += candidate
+                renames[name] = candidate
             }
-            usedNames += candidate
-            renames[name] = candidate
-        }
 
         fun KTypeRef.renamed(): KTypeRef {
             val self = if (isTypeParameterRef && simpleName in renames) {
@@ -1688,14 +1688,11 @@ class KotlinToScala3Mapper {
         if (((1L shl d) - 1) * suffixes.size > MAX_DEFAULT_SUBSET_CANDIDATES) {
             return singles
         }
-        val followers = buildList {
-            for (bits in 1 until (1 shl d)) {
-                val subset = (0 until d).filter { bits and (1 shl it) != 0 }.map { nonTrailingDefaulted[it] }.toSet()
-                for (suffix in suffixes) {
-                    if (subset.size == 1 && suffix.isEmpty()) continue
-                    add(subset + suffix)
-                }
-            }
+        val followers = (1 until (1 shl d)).flatMap { bits ->
+            val subset = (0 until d).filter { bits and (1 shl it) != 0 }.map { nonTrailingDefaulted[it] }.toSet()
+            suffixes
+                .filterNot { suffix -> subset.size == 1 && suffix.isEmpty() }
+                .map { suffix -> subset + suffix }
         }.sortedWith(compareBy({ it.size }, { dropped -> dropped.sumOf { 1 shl it } }))
         return singles + followers
     }
