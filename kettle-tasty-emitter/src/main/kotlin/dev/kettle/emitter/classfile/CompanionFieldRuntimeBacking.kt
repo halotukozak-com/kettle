@@ -20,23 +20,14 @@ import org.objectweb.asm.Type
  * field is confirmed with the exact expected name, descriptor, and `ACC_STATIC`-ness.
  */
 internal object CompanionFieldRuntimeBacking {
-    /** field-name -> (descriptor, isStatic), read without visiting any code. */
+    /** field-name -> (descriptor, isStatic), built via the shared [readDeclaredMembers] walker. */
     private fun readFields(classBytes: ByteArray): Map<String, Pair<String, Boolean>> {
         val fields = mutableMapOf<String, Pair<String, Boolean>>()
-        ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitField(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    value: Any?,
-                ): FieldVisitor? {
-                    fields[name] = descriptor to (access and Opcodes.ACC_STATIC != 0)
-                    return null
-                }
+        readDeclaredMembers(
+            ClassReader(classBytes),
+            onField = { access, name, descriptor ->
+                fields[name] = descriptor to (access and Opcodes.ACC_STATIC != 0)
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
         return fields
     }

@@ -19,7 +19,6 @@ import org.objectweb.asm.Type
  */
 internal object ValueClassErasureBridgeRuntimeBacking {
     /** [apply]'s payload. [rootBytes] is the augmented root class. */
-    class Applied(val rootBytes: ByteArray, val skipped: List<String>)
 
     /**
      * Resolves [forwarder] against [table]: a non-static scan for its own descriptor, prefixed by
@@ -69,21 +68,12 @@ internal object ValueClassErasureBridgeRuntimeBacking {
      */
     private fun methodAccessFlags(bytes: ByteArray, keys: Set<String>): Map<String, Int> {
         val found = mutableMapOf<String, Int>()
-        ClassReader(bytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    val key = "$name$descriptor"
-                    if (key in keys) found[key] = access
-                    return null
-                }
+        readDeclaredMembers(
+            ClassReader(bytes),
+            onMethod = { access, name, descriptor ->
+                val key = "$name$descriptor"
+                if (key in keys) found[key] = access
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
         return found
     }
@@ -134,7 +124,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
      * actually happened -- a spec carrying only a ctor descriptor must not fall into the "no forwarders"
      * skip below.
      */
-    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<Applied> {
+    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
         require(spec.kind == RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE) {
             "ValueClassErasureBridgeRuntimeBacking.apply called with kind=${spec.kind} -- not a VALUE_CLASS_ERASURE_BRIDGE spec"
         }
@@ -186,6 +176,6 @@ internal object ValueClassErasureBridgeRuntimeBacking {
                 }
             }
         }
-        return BackingResult.Backed(Applied(augmentedRoot, skipped))
+        return BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped))
     }
 }

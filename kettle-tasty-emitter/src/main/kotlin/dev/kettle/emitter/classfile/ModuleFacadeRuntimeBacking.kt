@@ -180,24 +180,15 @@ internal object ModuleFacadeRuntimeBacking {
 
         var hasMarkerCtor = false
         var hasPlainCtor = false
-        ClassReader(bytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    val isAccessible = access and (Opcodes.ACC_PUBLIC or Opcodes.ACC_PROTECTED) != 0
-                    if (name == "<init>" && isAccessible) {
-                        if (descriptor == ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC) hasMarkerCtor = true
-                        if (descriptor == PLAIN_NO_ARG_INIT_DESC) hasPlainCtor = true
-                    }
-                    return null
+        readDeclaredMembers(
+            ClassReader(bytes),
+            onMethod = { access, name, descriptor ->
+                val isAccessible = access and (Opcodes.ACC_PUBLIC or Opcodes.ACC_PROTECTED) != 0
+                if (name == "<init>" && isAccessible) {
+                    if (descriptor == ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC) hasMarkerCtor = true
+                    if (descriptor == PLAIN_NO_ARG_INIT_DESC) hasPlainCtor = true
                 }
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
         return when {
             hasMarkerCtor -> SuperInit(
@@ -300,27 +291,18 @@ internal object ModuleFacadeRuntimeBacking {
 
         val candidateCtorDescriptors = mutableListOf<String>()
         val dispatchCtorDescriptors = mutableListOf<String>()
-        ClassReader(parentBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    val isAccessible = access and (Opcodes.ACC_PUBLIC or Opcodes.ACC_PROTECTED) != 0
-                    if (name == "<init>" && isAccessible && Type.getMethodType(descriptor).argumentTypes.isNotEmpty()) {
-                        if (isKotlinDefaultDispatchCtor(descriptor)) {
-                            dispatchCtorDescriptors += descriptor
-                        } else {
-                            candidateCtorDescriptors += descriptor
-                        }
+        readDeclaredMembers(
+            ClassReader(parentBytes),
+            onMethod = { access, name, descriptor ->
+                val isAccessible = access and (Opcodes.ACC_PUBLIC or Opcodes.ACC_PROTECTED) != 0
+                if (name == "<init>" && isAccessible && Type.getMethodType(descriptor).argumentTypes.isNotEmpty()) {
+                    if (isKotlinDefaultDispatchCtor(descriptor)) {
+                        dispatchCtorDescriptors += descriptor
+                    } else {
+                        candidateCtorDescriptors += descriptor
                     }
-                    return null
                 }
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
         // More than one non-dispatch candidate usually means genuine ambiguity -- EXCEPT when the parent's
         // primary ctor has a Kotlin default-valued parameter: kotlinc's own dispatch-marker sibling then
@@ -373,62 +355,45 @@ internal object ModuleFacadeRuntimeBacking {
         val pool = mutableListOf<SuperCtorArgCandidate>()
         val privateFields = mutableListOf<SuperCtorArgCandidate.PrivateField>()
         for ((className, bytes) in chainNodes) {
-            ClassReader(bytes).accept(
-                object : ClassVisitor(Opcodes.ASM9) {
-                    override fun visitMethod(
-                        access: Int,
-                        name: String,
-                        descriptor: String,
-                        signature: String?,
-                        exceptions: Array<out String>?,
-                    ): MethodVisitor? {
-                        val isAccessible = access and (Opcodes.ACC_PUBLIC or Opcodes.ACC_PROTECTED) != 0
-                        val isStatic = access and Opcodes.ACC_STATIC != 0
-                        val isBridgeOrSynthetic = access and (Opcodes.ACC_BRIDGE or Opcodes.ACC_SYNTHETIC) != 0
-                        val returnDescriptor = splitDescriptor(descriptor).second
-                        when {
-                            name.startsWith("get") && !isStatic && !isBridgeOrSynthetic && isAccessible &&
-                                descriptor.startsWith("()") -> {
-                                pool += SuperCtorArgCandidate.InstanceGetter(name, returnDescriptor)
-                            }
-
-                            name.startsWith($$"access$get") && isStatic && access and Opcodes.ACC_PUBLIC != 0 -> {
-                                val params = Type.getMethodType(descriptor).argumentTypes
-                                val paramInternalName = params
-                                    .singleOrNull()
-                                    ?.descriptor
-                                    ?.takeIf { it.startsWith("L") && it.endsWith(";") }
-                                    ?.removeSurrounding("L", ";")
-                                if (paramInternalName != null && paramInternalName in chainInternalNames) {
-                                    pool += SuperCtorArgCandidate.StaticAccessor(
-                                        className,
-                                        name,
-                                        paramInternalName,
-                                        returnDescriptor,
-                                    )
-                                }
-                            }
-                        }
-                        return null
-                    }
-
-                    override fun visitField(
-                        access: Int,
-                        name: String,
-                        descriptor: String,
-                        signature: String?,
-                        value: Any?,
-                    ): FieldVisitor? {
-                        val isStatic = access and Opcodes.ACC_STATIC != 0
-                        val isPrivate = access and Opcodes.ACC_PRIVATE != 0
-                        val isSynthetic = access and Opcodes.ACC_SYNTHETIC != 0
-                        if (!isStatic && isPrivate && !isSynthetic) {
-                            privateFields += SuperCtorArgCandidate.PrivateField(className, name, descriptor)
-                        }
-                        return null
+            readDeclaredMembers(
+                ClassReader(bytes),
+                onField = { access, name, descriptor ->
+                    val isStatic = access and Opcodes.ACC_STATIC != 0
+                    val isPrivate = access and Opcodes.ACC_PRIVATE != 0
+                    val isSynthetic = access and Opcodes.ACC_SYNTHETIC != 0
+                    if (!isStatic && isPrivate && !isSynthetic) {
+                        privateFields += SuperCtorArgCandidate.PrivateField(className, name, descriptor)
                     }
                 },
-                ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+                onMethod = { access, name, descriptor ->
+                    val isAccessible = access and (Opcodes.ACC_PUBLIC or Opcodes.ACC_PROTECTED) != 0
+                    val isStatic = access and Opcodes.ACC_STATIC != 0
+                    val isBridgeOrSynthetic = access and (Opcodes.ACC_BRIDGE or Opcodes.ACC_SYNTHETIC) != 0
+                    val returnDescriptor = splitDescriptor(descriptor).second
+                    when {
+                        name.startsWith("get") && !isStatic && !isBridgeOrSynthetic && isAccessible &&
+                            descriptor.startsWith("()") -> {
+                            pool += SuperCtorArgCandidate.InstanceGetter(name, returnDescriptor)
+                        }
+
+                        name.startsWith($$"access$get") && isStatic && access and Opcodes.ACC_PUBLIC != 0 -> {
+                            val params = Type.getMethodType(descriptor).argumentTypes
+                            val paramInternalName = params
+                                .singleOrNull()
+                                ?.descriptor
+                                ?.takeIf { it.startsWith("L") && it.endsWith(";") }
+                                ?.removeSurrounding("L", ";")
+                            if (paramInternalName != null && paramInternalName in chainInternalNames) {
+                                pool += SuperCtorArgCandidate.StaticAccessor(
+                                    className,
+                                    name,
+                                    paramInternalName,
+                                    returnDescriptor,
+                                )
+                            }
+                        }
+                    }
+                },
             )
         }
 
@@ -480,59 +445,29 @@ internal object ModuleFacadeRuntimeBacking {
      *  -- a real Kotlin singleton, never a `$package` facade's own synthetic, kotlinc-never-compiled name. */
     private fun declaresInstanceField(hostBytes: ByteArray, hostInternalName: String): Boolean {
         var found = false
-        ClassReader(hostBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitField(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    value: Any?,
-                ): FieldVisitor? {
-                    if (name == "INSTANCE" && access and Opcodes.ACC_STATIC != 0 &&
-                        descriptor == "L$hostInternalName;"
-                    ) {
-                        found = true
-                    }
-                    return null
+        readDeclaredMembers(
+            ClassReader(hostBytes),
+            onField = { access, name, descriptor ->
+                if (name == "INSTANCE" && access and Opcodes.ACC_STATIC != 0 &&
+                    descriptor == "L$hostInternalName;"
+                ) {
+                    found = true
                 }
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
         return found
     }
 
-    /**
-     * Reads [hostClassBytes]' declared method members (name+descriptor -> is-static), using the exact ASM
-     * `SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES` read-back idiom [ClassFileEditor]'s own private
-     * `declaredMembersOf` uses (that function stays private — this is a copy of the idiom, not a visibility
-     * widening).
-     */
+    /** Reads [hostClassBytes]' declared method members (name+descriptor -> is-static, is-public) via the
+     *  shared [readDeclaredMembers] walker. */
     private fun readHostShape(hostClassBytes: ByteArray): HostShape {
         val members = mutableMapOf<String, Pair<Boolean, Boolean>>()
-        ClassReader(hostClassBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    members["$name$descriptor"] =
-                        (access and Opcodes.ACC_STATIC != 0) to (access and Opcodes.ACC_PUBLIC != 0)
-                    return null
-                }
-
-                override fun visitField(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    value: Any?,
-                ): FieldVisitor? = null
+        readDeclaredMembers(
+            ClassReader(hostClassBytes),
+            onMethod = { access, name, descriptor ->
+                members["$name$descriptor"] =
+                    (access and Opcodes.ACC_STATIC != 0) to (access and Opcodes.ACC_PUBLIC != 0)
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
         return HostShape(members)
     }

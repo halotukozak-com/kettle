@@ -87,31 +87,14 @@ internal object InlineBodyTransplantRuntimeBacking {
     ): Boolean {
         val bytes = hostClassBytes(owner) ?: return false
         var found = false
-        ClassReader(bytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    n: String,
-                    d: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    if (!isField && n == name && d == descriptor && access and Opcodes.ACC_PUBLIC != 0) found = true
-                    return null
-                }
-
-                override fun visitField(
-                    access: Int,
-                    n: String,
-                    d: String,
-                    signature: String?,
-                    value: Any?,
-                ): FieldVisitor? {
-                    if (isField && n == name && d == descriptor && access and Opcodes.ACC_PUBLIC != 0) found = true
-                    return null
-                }
+        readDeclaredMembers(
+            ClassReader(bytes),
+            onField = { access, n, d ->
+                if (isField && n == name && d == descriptor && access and Opcodes.ACC_PUBLIC != 0) found = true
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+            onMethod = { access, n, d ->
+                if (!isField && n == name && d == descriptor && access and Opcodes.ACC_PUBLIC != 0) found = true
+            },
         )
         return found
     }
@@ -161,47 +144,35 @@ internal object InlineBodyTransplantRuntimeBacking {
             lastInsnWasReturn = false
         }
 
-        override fun visitVarInsn(opcode: Int, varIndex: Int) {
-            if (varIndex == 0) {
-                reject("reads/writes local slot 0 (this) -- not safe to transplant onto a different receiver")
-                return
-            }
+        override fun visitVarInsn(opcode: Int, varIndex: Int) = if (varIndex == 0) {
+            reject("reads/writes local slot 0 (this) -- not safe to transplant onto a different receiver")
+        } else {
             track { it.visitVarInsn(opcode, varIndex) }
         }
 
-        override fun visitIincInsn(varIndex: Int, increment: Int) {
-            if (varIndex == 0) {
-                reject("increments local slot 0 (this)")
-            } else {
-                track { it.visitIincInsn(varIndex, increment) }
-            }
+        override fun visitIincInsn(varIndex: Int, increment: Int) = if (varIndex == 0) {
+            reject("increments local slot 0 (this)")
+        } else {
+            track { it.visitIincInsn(varIndex, increment) }
         }
 
-        override fun visitInsn(opcode: Int) {
-            if (isReturnOpcode(opcode)) {
-                ops += { it.visitInsn(opcode) }
-                lastReturnIndex = ops.size - 1
-                returnInsnCount++
-                lastInsnWasReturn = true
-            } else {
-                track { it.visitInsn(opcode) }
-            }
+        override fun visitInsn(opcode: Int) = if (isReturnOpcode(opcode)) {
+            ops += { it.visitInsn(opcode) }
+            lastReturnIndex = ops.size - 1
+            returnInsnCount++
+            lastInsnWasReturn = true
+        } else {
+            track { it.visitInsn(opcode) }
         }
 
-        override fun visitIntInsn(opcode: Int, operand: Int) {
-            track { it.visitIntInsn(opcode, operand) }
-        }
+        override fun visitIntInsn(opcode: Int, operand: Int) = track { it.visitIntInsn(opcode, operand) }
 
-        override fun visitLdcInsn(value: Any?) {
-            track { it.visitLdcInsn(value) }
-        }
+        override fun visitLdcInsn(value: Any?) = track { it.visitLdcInsn(value) }
 
-        override fun visitTypeInsn(opcode: Int, type: String) {
-            if (opcode == Opcodes.NEW) {
-                reject("allocates a new $type -- object-construction transplant is out of this mechanism's scope")
-            } else {
-                track { it.visitTypeInsn(opcode, type) }
-            }
+        override fun visitTypeInsn(opcode: Int, type: String) = if (opcode == Opcodes.NEW) {
+            reject("allocates a new $type -- object-construction transplant is out of this mechanism's scope")
+        } else {
+            track { it.visitTypeInsn(opcode, type) }
         }
 
         override fun visitFieldInsn(
@@ -209,19 +180,17 @@ internal object InlineBodyTransplantRuntimeBacking {
             owner: String,
             name: String,
             descriptor: String,
-        ) {
-            when {
-                opcode != Opcodes.GETSTATIC && opcode != Opcodes.PUTSTATIC -> {
-                    reject("accesses instance field $owner.$name -- no safe receiver to read/write it on")
-                }
+        ) = when {
+            opcode != Opcodes.GETSTATIC && opcode != Opcodes.PUTSTATIC -> {
+                reject("accesses instance field $owner.$name -- no safe receiver to read/write it on")
+            }
 
-                !isPublicMember(hostClassBytes, owner, name, descriptor, isField = true) -> {
-                    reject("reads/writes non-public field $owner.$name:$descriptor")
-                }
+            !isPublicMember(hostClassBytes, owner, name, descriptor, isField = true) -> {
+                reject("reads/writes non-public field $owner.$name:$descriptor")
+            }
 
-                else -> {
-                    track { it.visitFieldInsn(opcode, owner, name, descriptor) }
-                }
+            else -> {
+                track { it.visitFieldInsn(opcode, owner, name, descriptor) }
             }
         }
 
@@ -231,25 +200,21 @@ internal object InlineBodyTransplantRuntimeBacking {
             name: String,
             descriptor: String,
             isInterface: Boolean,
-        ) {
-            when {
-                opcode == Opcodes.INVOKESPECIAL -> {
-                    reject("invokespecial $owner.$name$descriptor -- constructor/private/super calls are out of scope")
-                }
+        ) = when {
+            opcode == Opcodes.INVOKESPECIAL -> {
+                reject("invokespecial $owner.$name$descriptor -- constructor/private/super calls are out of scope")
+            }
 
-                !isPublicMember(hostClassBytes, owner, name, descriptor, isField = false) -> {
-                    reject("calls non-public target $owner.$name$descriptor")
-                }
+            !isPublicMember(hostClassBytes, owner, name, descriptor, isField = false) -> {
+                reject("calls non-public target $owner.$name$descriptor")
+            }
 
-                else -> {
-                    track { it.visitMethodInsn(opcode, owner, name, descriptor, isInterface) }
-                }
+            else -> {
+                track { it.visitMethodInsn(opcode, owner, name, descriptor, isInterface) }
             }
         }
 
-        override fun visitJumpInsn(opcode: Int, label: Label) {
-            track { it.visitJumpInsn(opcode, label) }
-        }
+        override fun visitJumpInsn(opcode: Int, label: Label) = track { it.visitJumpInsn(opcode, label) }
 
         // Deliberately NOT routed through track(): a label is a position marker, not executable code --
         // real, measured bug this fixed: a method's own trailing END-of-scope label (always visited when
@@ -267,39 +232,30 @@ internal object InlineBodyTransplantRuntimeBacking {
             end: Label,
             handler: Label,
             type: String?,
-        ) {
-            reject("has a try/catch block -- not supported by this transplant mechanism")
-        }
+        ) = reject("has a try/catch block -- not supported by this transplant mechanism")
 
         override fun visitInvokeDynamicInsn(
             name: String,
             descriptor: String,
             bootstrapMethodHandle: org.objectweb.asm.Handle,
             vararg bootstrapMethodArguments: Any?,
-        ) {
-            reject("invokedynamic $name$descriptor -- not supported by this transplant mechanism")
-        }
+        ) = reject("invokedynamic $name$descriptor -- not supported by this transplant mechanism")
 
-        override fun visitMultiANewArrayInsn(descriptor: String, numDimensions: Int) {
+        override fun visitMultiANewArrayInsn(descriptor: String, numDimensions: Int) =
             reject("multianewarray $descriptor -- not supported by this transplant mechanism")
-        }
 
         override fun visitTableSwitchInsn(
             min: Int,
             max: Int,
             dflt: Label,
             vararg labels: Label,
-        ) {
-            reject("tableswitch -- not supported by this transplant mechanism")
-        }
+        ) = reject("tableswitch -- not supported by this transplant mechanism")
 
         override fun visitLookupSwitchInsn(
             dflt: Label,
             keys: IntArray,
             labels: Array<out Label>,
-        ) {
-            reject("lookupswitch -- not supported by this transplant mechanism")
-        }
+        ) = reject("lookupswitch -- not supported by this transplant mechanism")
 
         // Debug/frame/max info is irrelevant to a transplant (the enclosing method() DSL recomputes
         // frames via COMPUTE_FRAMES and ignores visitMaxs' own arguments) -- silently dropped, never

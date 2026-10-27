@@ -166,23 +166,13 @@ internal object EnumRuntimeBacking {
 
     // ---- Task 2: augmenting kotlinc's root class ----
 
-    /** name -> true for every declared static field of the root's own descriptor, gathered without visiting code. */
+    /** name -> true for every declared static field of the root's own descriptor, built via the shared
+     *  [readDeclaredMembers] walker. */
     private fun readEntryFieldNames(rootClassBytes: ByteArray, rootDescriptor: String): Set<String> {
         val found = mutableSetOf<String>()
-        ClassReader(rootClassBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitField(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    value: Any?,
-                ): FieldVisitor? {
-                    if (descriptor == rootDescriptor) found += name
-                    return null
-                }
-            },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+        readDeclaredMembers(
+            ClassReader(rootClassBytes),
+            onField = { _, name, descriptor -> if (descriptor == rootDescriptor) found += name },
         )
         return found
     }
