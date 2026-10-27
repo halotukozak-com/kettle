@@ -17,6 +17,7 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.assume
+import dev.kettle.util.holds
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import org.jetbrains.kotlin.backend.jvm.lower.getFileClassInfo
@@ -567,14 +568,14 @@ class IrModuleExtractor {
      * hashCode/toString are discarded ONLY when the origin says Kotlin synthesized them — a user override
      * is real user logic and is preserved (its body is handled elsewhere, its signature is not).
      */
-    private fun IrSimpleFunction.isSynthesizedDataClassMember(): Boolean = nullable {
+    private fun IrSimpleFunction.isSynthesizedDataClassMember(): Boolean = holds {
         val simple = name.asString()
         val p = parent
         assume(p is IrClass)
         assume(p.isData)
         simple == "copy" || COMPONENT_N.matches(simple) ||
             (simple in DATA_CLASS_OVERRIDABLE && origin.toString() == SYNTHESIZED_MEMBER_ORIGIN)
-    } ?: false
+    }
 
     /**
      * `values`/`valueOf`/`entries` are Kotlin's own enum statics; Scala 3's equivalents are synthesized
