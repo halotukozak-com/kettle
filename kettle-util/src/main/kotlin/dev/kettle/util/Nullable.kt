@@ -21,6 +21,13 @@ fun assume(pred: Boolean) {
 
 @OptIn(ExperimentalContracts::class)
 context(_: BreakContext)
+fun <T> assumeNull(e: T?) {
+    contract { returns() implies (e == null) }
+    assume(e == null)
+}
+
+@OptIn(ExperimentalContracts::class)
+context(_: BreakContext)
 fun <T> assumeNotNull(e: T?): T {
     contract { returns() implies (e != null) }
     assume(e != null)
@@ -63,3 +70,6 @@ inline fun breakable(op: context(BreakContext) () -> Unit) {
         }
     }
 }
+
+inline fun <T, R : Any> Iterable<T>.mapNullable(transform: context(BreakContext) (T) -> R?): List<R> =
+    mapNotNull { nullable { transform(it) } }

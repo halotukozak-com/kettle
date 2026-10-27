@@ -5,7 +5,7 @@ import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import dev.kettle.util.runCatchingOrNull
+import dev.kettle.util.catchToNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -127,7 +127,7 @@ class MultiFileFacadeFixtureTest {
         val facts = entries.map { (name, bytes) ->
             val node = classNodeOf(bytes)
             val metadataAnn = node.reconstructMetadataAnnotation()
-            val decoded = metadataAnn?.let { runCatchingOrNull { KotlinClassMetadata.readLenient(it) } }
+            val decoded = metadataAnn?.let { catchToNull { KotlinClassMetadata.readLenient(it) } }
             Triple(name, node.sourceFile ?: "-", decoded)
         }
 
