@@ -101,43 +101,16 @@ facade-name sanitization — 12/12 requirements satisfied, milestone audit `tech
 disclosed Arrow ratchet-baseline staleness plus five already-scoped-out kotlinx-html residuals carried
 forward).
 
-## Current Milestone: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes
+## Current State
 
-**Goal:** Fix the 5 real engine gap residuals disclosed (not fixed) during v2.7's own phase closures —
-mirroring the v2.6-sweep → v2.7-fix-milestone sequencing one level deeper, since Phase 102 itself disclosed
-these as its own explicit Scope Decisions rather than folding them into HTMLDSL-01/02.
-
-**Target features (fixable engine gaps, scoped from `102-GATE-EVIDENCE.md`/`.planning/milestones/
-v2.7-MILESTONE-AUDIT.md`):**
-- `kotlinx-html`'s generic-receiver default bridges (`html`/`body`/`div`/`p`/`htmlObject`/`htmlVar` each
-  carry exactly 2 `$default` skip entries — the generic receiver's own type parameter erases to `Object`
-  instead of its `TagConsumer` bound when the `$default` descriptor is computed) (HTMLDSL-03)
-- `kotlinx-html`'s `html` block overload (`FIDELITY-01`) and the curried-call-shape mechanism that
-  generalizes it (Kettle derives a default-argument function's defaulted trailing parameters as flat-arity
-  overloads sharing ONE combined argument list, never two curried lists, blocking the library's own
-  canonical curried call shape for every duplicated tag name) — higher-risk, research-gated: a fix here
-  touches the mapper's own default-argument-overload derivation shape for every function in the engine, not
-  just kotlinx-html (HTMLDSL-04)
-- `kotlinx-html`'s property/function name-split refusal (a name colliding between a top-level property and
-  a top-level function across files is still refused, not merged — Scala cannot hold both a `val` and a
-  `def` of one name in one object) (HTMLDSL-05)
-- `kotlinx-html`'s `body` reachability via a directly-constructed `HTML` receiver, blocked by an unrelated
-  derived-constructor parameter-type mismatch (HTMLDSL-06)
-- `kotlinx-datetime`'s `UtcOffset` and `ktor-client-core`'s `HttpClient` co-located-name reachability,
-  genuinely unmeasured by any prior phase — research determines whether this is fixable or a disclosed
-  non-defect (DATETIME-01)
-
-**Explicitly out of scope** (confirmed by the user 2026-10-24, kept narrow to the actually-disclosed
-residuals):
-- `BOUNDS-02` — stays waiting on upstream `scala/scala3#27176` (milestoned `3.10.1`), per the user's own
-  standing "wait for upstream, don't build a workaround" decision
-- `KMP-08`/`KMP-09` — `.klib` ingestion and Android `.aar` support are genuinely separate binary
-  formats/architecturally new front-ends, not bug fixes
-- The two stale `docs/FEATURE_PARITY.md`/`examples/feature-showcase/README.md` wording items — cosmetic,
-  unrelated to this milestone's own engine-fix focus
-
-Full detail on every gap: `102-GATE-EVIDENCE.md`'s Scope Decisions and
-`.planning/milestones/v2.7-MILESTONE-AUDIT.md`'s tech-debt disclosure.
+v2.8 "kotlinx-html/kotlinx-datetime Residual Gap Fixes" shipped 2026-10-27: 5/5 requirements, 5/5 phases,
+milestone audit `passed` (zero unsatisfied requirements, zero cross-phase integration gaps, 5/5 phases
+Nyquist-compliant — one non-blocking tech-debt item: no test exercises the specific intersection of Phase
+106's trailing-block overload shape and Phase 105's cross-file merge). Full detail: `.planning/MILESTONES.md`
+and [`.planning/milestones/v2.8-ROADMAP.md`](milestones/v2.8-ROADMAP.md). No next engine-gap milestone
+scoped yet — the user's own standing priority is a full repo-wide refactor/cleanup audit (decompose
+oversized files such as `KotlinToScala3Mapper.kt`, remove duplication, minimize comments) before scoping new
+fidelity work; run `/gsd:new-milestone` when ready to scope what's next on the engine side.
 
 ## Core Value
 
@@ -204,7 +177,16 @@ and execute on a real JVM against their real published libraries — each indepe
 `kotlin-logging`'s `scalac` internal-compiler-assertion crash specifically gated behind research-first
 before any fix was attempted, per this project's standing "measure before designing a fix" discipline —
 12/12 requirements satisfied, zero forced ticks, confirmed by a milestone-wide integration check with zero
-cross-phase regressions.
+cross-phase regressions. **v2.8** closed the five real engine gap residuals Phase 102 itself disclosed but
+deliberately did not fix: generic-receiver default-bridge erasure (reaching far beyond its originally-known
+scope — all ~98 kotlinx-html tag builders plus exposed-core/koin-core/kotlin-logging), a directly-constructed
+`HTML` receiver's star-projected constructor-parameter mismatch (measured across 581 substituted star slots
+in 7 real libraries), the cross-file top-level property/function name-split refusal (now merged by erased
+signature, reaching ktor-client-core and kotlinx-serialization-core too), the `html`/FIDELITY-01
+curried-call-shape mechanism (trailing-block default overloads restore the library's own canonical call
+shape), and kotlinx-datetime's `UtcOffset`/ktor-client-core's `HttpClient` reachability (measured and
+confirmed non-defects, previously unmeasured) — 5/5 requirements satisfied, zero forced ticks, confirmed by
+the milestone's first-ever independent `gsd-verifier` pass on every phase.
 
 <details>
 <summary>Previous milestone: v1.1 Extended Kotlin Fidelity (shipped 2026-09-04)</summary>
@@ -1139,6 +1121,23 @@ See `.planning/milestones/v2.1-ROADMAP.md`, `.planning/milestones/v2.1-REQUIREME
   name via a new `mergeCrossFileToplevelCollisions` mapper pass — v2.7 (Phase 102, HTMLDSL-01)
 - ✓ A hyphenated Kotlin source-file name's derived package-object backing class is sanitized the same way
   kotlinc sanitizes it (hyphen to underscore) — v2.7 (Phase 102, HTMLDSL-02)
+- ✓ `kotlinx-html`'s generic-receiver default bridges (`html`/`body`/`div`/`p`/`htmlObject`/`htmlVar`)
+  resolve correctly against the real published jar — v2.8 (Phase 103, HTMLDSL-03) — measured reach far
+  broader than previously known: all ~98 kotlinx-html tag-builder functions, plus exposed-core, koin-core,
+  and kotlin-logging
+- ✓ A directly-constructed `HTML` receiver reaches `body` — star-projected type arguments now kept as their
+  sound substitute on both the metadata and IR producer paths — v2.8 (Phase 104, HTMLDSL-06) — measured
+  across 581 substituted star slots in 11 outer classifiers across 7 real libraries
+- ✓ A name colliding between a top-level property and a top-level function across files merges by erased
+  signature instead of being refused — v2.8 (Phase 105, HTMLDSL-05) — reaches ktor-client-core's SSE and
+  kotlinx-serialization-core's `EmptySerializersModule` beyond the synthetic fixture
+- ✓ `kotlinx-html`'s `html` block overload (`FIDELITY-01`) and the curried-call-shape mechanism that
+  generalizes it — Kettle's default-argument-overload derivation now generates trailing-block overloads
+  with declared-first collision precedence — v2.8 (Phase 106, HTMLDSL-04, narrowed per its own pre-
+  authorized scope note)
+- ✓ `kotlinx-datetime`'s `UtcOffset` and `ktor-client-core`'s `HttpClient` co-located-name reachability,
+  previously unmeasured — v2.8 (Phase 107, DATETIME-01) — measured and confirmed both non-defects, with
+  permanent regression coverage pinning the result
 
 ### Active
 
@@ -1269,24 +1268,18 @@ disclosed-tech-debt follow-up.
   fix correctly consolidated a genuine pre-existing collision in Arrow's own vendored `arrow.atomic` module
   (`AtomicBoolean$package.tasty` + `AtomicInt$package.tasty` → `Atomic$package.tasty`)
 
-**Not yet scoped to any milestone** — disclosed residuals from v2.7's own phases, not fixed in-milestone
-(full detail: `102-GATE-EVIDENCE.md`, `.planning/milestones/v2.7-MILESTONE-AUDIT.md`):
-- [ ] `kotlinx-html`'s generic-receiver default bridges (`html`/`body`/`div`/`p`/`htmlObject`/`htmlVar`)
-  each still carry exactly 2 `$default` skip entries — the generic receiver's own type parameter erases to
-  `Object` instead of its `TagConsumer` bound when the `$default` descriptor is computed, a separate
-  mechanism from Phase 102's own fix
-- [ ] `kotlinx-html`'s `html` block overload (FIDELITY-01) and the curried-call-shape mechanism that
-  generalizes it stay untouched and red by design: Kettle derives a default-argument function's defaulted
-  trailing parameters as flat-arity overloads sharing ONE combined argument list, never two curried lists,
-  blocking the library's own canonical curried call shape for every duplicated tag name, not only `html`
-- [ ] `kotlinx-html`: a name colliding between a top-level property and a top-level function across files
-  is still refused, not merged — Scala cannot hold both a `val` and a `def` of one name in one object
-- [ ] kotlinx-datetime's `UtcOffset` and ktor-client-core's `HttpClient` co-located-name reachability stay
-  genuinely unmeasured — no live test calls the `UtcOffset`-producing site, and no derived `$package$` class
-  currently exposes a callable `UtcOffset(...)` factory at all
-- [ ] A newly-found, unrelated gap (reaching kotlinx-html's `body` via a directly-constructed `HTML`
-  receiver, blocked by an unrelated derived-constructor parameter-type mismatch) was explored and disclosed
-  during Phase 102, never fixed, never pinned as a tripwire
+**Resolved in v2.8** (SHIPPED 2026-10-27, 5/5 requirements, 5/5 phases): all five v2.7-disclosed kotlinx-html/
+kotlinx-datetime residuals below — see Validated above for the full HTMLDSL-03/04/05/06/DATETIME-01
+accounting.
+
+**Not yet scoped to any milestone** — disclosed residual from v2.8's own audit, not fixed in-milestone (full
+detail: `.planning/milestones/v2.8-MILESTONE-AUDIT.md`):
+- [ ] No test/fixture exercises a single declaration that is both reachable via Phase 106's trailing-block
+  overload shape and participates in Phase 105's cross-file property/function or function/function merge.
+  Mechanical code-path analysis (both the integration checker and the audit itself) shows the pipeline
+  stages are strictly ordered and purely overload-key-driven, so the intersection should work correctly
+  through existing machinery with no special-casing — but it is unverified by any real test. Low-risk,
+  recommended as a regression test in a future phase
 
 ### Deferred beyond v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights; v2.0 resolved most of
 this section, see each item)
@@ -1644,6 +1637,21 @@ this section, see each item)
   tech-debt item (`ArrowModuleCompileSmokeTest`'s Arrow coverage ratchet baseline stale by one after a
   correct consolidation) plus five kotlinx-html residuals Phase 102 itself had already scoped out — no new
   gap found by the audit beyond what the phases themselves disclosed.
+- **v2.8 shipped 2026-10-27** — 5 phases (103-107), 15 plans; 88 commits since v2.7 (2026-10-24 → 2026-10-27),
+  229 files changed, +16,583/-2,545 lines. No new production module. Closed all 5 real engine gap residuals
+  Phase 102 itself disclosed but deliberately did not fix, each reaching far beyond its originally-measured
+  scope once fixed (generic-receiver erasure: ~98 tag builders plus 3 other libraries; star-projection
+  substitution: 581 slots across 7 libraries; cross-file name-split merge: 2 more libraries beyond the
+  synthetic fixture). This milestone's own audit was the first time every one of its phases got an
+  independent, fresh `gsd-verifier` pass rather than relying on self-reported gate evidence. See
+  `.planning/MILESTONES.md` for the full shipped summary and `.planning/milestones/v2.8-ROADMAP.md`/
+  `v2.8-REQUIREMENTS.md`/`v2.8-MILESTONE-AUDIT.md` for the archived record.
+- **v2.8 milestone audit** (`.planning/milestones/v2.8-MILESTONE-AUDIT.md`): status `passed` — 5/5
+  requirements satisfied across the 3-source cross-reference, 5/5 phases independently goal-backward
+  verified, zero critical cross-phase gaps (Phases 105/106's shared edits to `KotlinToScala3Mapper.kt`
+  traced at the code level — strictly ordered pipeline, no structural collision), 5/5 phases
+  Nyquist-compliant. One disclosed, non-blocking tech-debt item (the Phase 105/106 intersection has no
+  dedicated regression test) — no critical gap found.
 
 ## Constraints
 
@@ -1778,9 +1786,33 @@ this section, see each item)
 | Sweep waves (Phases 90-92) closed sequentially, each with its own independent `gsd-verifier` pass, rather than parallelizing all three waves at once | A phase's closing plan (collision test + FEATURE_PARITY disclosure + requirement ticks) depends on that wave's own findings being final; parallelizing waves risked a later wave's disclosure contradicting an earlier wave's already-closed one | ✓ Good — zero cross-wave disclosure contradiction found by Phase 93's own closing integration check |
 | moshi-kotlin's whole-jar derivation abort (COMMUNITY-05) accepted as a measured BLOCKED verdict and disclosed as a Known gap, rather than chased to a fix within the sweep | Per the binding scope override, even a derivation-crash-level finding stays diagnostic-only in this milestone — the guard's "zero sidecars could mean either nothing-to-derive or a silent mapper failure" ambiguity is a real, non-trivial engine question, not a quick patch | ✓ Good — disclosed precisely (not a library-specific defect, a general risk for any similarly all-plain-class jar), zero scope creep into a fix |
 | v2.6's milestone archival performed entirely via hand-edit (ROADMAP/REQUIREMENTS/PROJECT/STATE/RETROSPECTIVE), never `gsd-tools milestone complete`, reconfirming the v1.5/v2.4/v2.5-established precedent | Same standing corruption risk; never exercised differently regardless of milestone size or diagnostic-only scope | ✓ Good — `git diff --stat` confirmed only intended files changed at every checkpoint, zero corrupted content committed |
+| HTMLDSL-04's fix narrowed to trailing-block default-overload generation with declared-first collision precedence, rather than a full flat-arity-to-two-curried-lists pickler/mapper rewrite (Phase 106, pre-authorized by REQUIREMENTS.md's own "hypothesis to verify, not a guaranteed fix" framing) | An explicit-argument-plus-braced-block call (`h.body(null) { ... }`) needs a genuine multi-clause `Scala3DefDef`/pickler model change — out of this milestone's measured scope; the narrower trailing-block mechanism restores the library's own canonical curried call shape for the dominant real-world case without that larger rewrite | ✓ Good — measured and disclosed, not forced; the remaining two-curried-list gap re-pinned as a tripwire, not silently dropped |
+| HTMLDSL-03/HTMLDSL-06's cross-library reach measured via a disposable detached-worktree probe (temporary println instrumentation inside the shared mapper/metadata function) before trusting a "this library only" claim (Phases 103/104) | A shared-emitter-function fix's reach is routinely broader than its originally-named scope, per this project's standing measurement-first discipline | ✓ Good — found the fix reached ~98 kotlinx-html tag builders (not 13) plus exposed-core/koin-core/kotlin-logging (Phase 103), and 581 star-projection slots across 7 libraries beyond kotlinx-html (Phase 104) |
+| Every one of v2.8's 5 phases got a fresh, independent `gsd-verifier` pass during the milestone audit itself, not just its own self-reported `GATE-EVIDENCE.md`/`VALIDATION.md` | This milestone had never had that independent step run before this audit — closing the same gap v2.7's audit found and retroactively filled for 3 of its phases | ✓ Good — all 5 independently confirmed `passed`, zero discrepancy against self-reported evidence |
+| v2.8's milestone archival performed entirely via hand-edit for Key Decisions/Context/Active/Validated (ROADMAP/REQUIREMENTS/AUDIT archived via `gsd-tools milestone complete`, but PROJECT.md's own evolution review and STATE.md verification done by hand), reconfirming the v1.5/v2.4/v2.5/v2.6-established precedent | Same standing corruption risk for anything the CLI doesn't fully delegate — PROJECT.md's narrative evolution genuinely requires AI interpretation, not mechanical archival | ✓ Good — `git diff --stat` confirmed only intended files changed at every checkpoint, zero corrupted content committed |
 
 ---
-*Last updated: 2026-10-20 — v2.6 Community Build shipped: 13/13 requirements satisfied, milestone audit
+*Last updated: 2026-10-27 — v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes shipped: 5/5 requirements
+satisfied, milestone audit `passed` (zero cross-phase integration gaps, 5/5 phases independently
+goal-backward verified — this milestone's first-ever independent `gsd-verifier` pass on every phase,
+Nyquist-compliant), archived to `.planning/milestones/v2.8-*`. "Core Value" extended with the v2.8
+accomplishment sentence; "Current Milestone" section replaced with "Current State" (v2.8 closed, no next
+engine-gap milestone scoped yet — user's standing priority is a full repo-wide refactor/cleanup audit
+first); 5 new ✓ Validated requirement lines added (HTMLDSL-03/04/05/06, DATETIME-01); the "Not yet scoped to
+any milestone — disclosed residuals from v2.7's own phases" Active bullet list replaced with a "Resolved in
+v2.8" note plus one new disclosed-residual Active item (the untested Phase 105/106 trailing-block +
+cross-file-merge intersection, from the milestone audit's own tech debt).
+Previously: 2026-10-24 — v2.7 Community Build Gap Fixes shipped: 12/12 requirements satisfied, milestone
+audit `tech_debt` (zero critical cross-phase gaps, 9/9 phases independently goal-backward verified —
+3 phases needed a retroactive `gsd-verifier` pass since they were executed via manual wave orchestration,
+Nyquist-compliant), archived to `.planning/milestones/v2.7-*`. "Core Value" extended with the v2.7
+accomplishment sentence; "Current Milestone" section replaced with "Current State" (v2.7 closed, next
+milestone not yet scoped); 12 new ✓ Validated requirement lines added (TESTINFRA-01, STDLIB-01, SERFIX-01/02,
+EXPOSED-01/02, REFLECT-01, COLL-01, DI-01, LOGCRASH-01, HTMLDSL-01/02); the "Not yet scoped to any
+milestone — disclosed by v2.6's own sweep" Active bullet list replaced with a "Resolved in v2.7" note plus
+5 new disclosed-residual Active items (the five kotlinx-html/kotlinx-datetime gaps that became v2.8's own
+scope) and one post-close tech-debt fix (Arrow coverage ratchet baseline).
+Previously: 2026-10-20 — v2.6 Community Build shipped: 13/13 requirements satisfied, milestone audit
 `passed` (zero cross-phase integration gaps, 5/5 phases independently goal-backward verified,
 Nyquist-compliant), archived to `.planning/milestones/v2.6-*`. "What This Is" and "Core Value" both
 extended with the v2.6 accomplishment sentence; "Current Milestone" section replaced with "Current State"

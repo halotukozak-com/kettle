@@ -1,5 +1,40 @@
 # Milestones
 
+## v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes (Shipped: 2026-10-27)
+
+**Phases completed:** 5 phases (103-107), 15 plans, 88 commits, 229 files changed (16583 insertions, 2545
+deletions). Timeline: 2026-10-24 → 2026-10-27 (3 days).
+
+**Delivered:** Closed all 5 real Kettle engine gap residuals Phase 102 itself disclosed (but deliberately
+did not fix) during v2.7's closure — reaching well beyond each gap's originally-measured scope once fixed.
+
+**Key accomplishments:**
+1. Fixed kotlinx-html's generic-receiver default-bridge erasure (`html`/`body`/`div`/`p`/`htmlObject`/
+   `htmlVar`), and measured the fix's reach as far broader than previously known: all ~98 kotlinx-html
+   tag-builder functions, plus exposed-core, koin-core, and kotlin-logging (Phase 103).
+2. Fixed a directly-constructed `HTML` receiver's constructor parameter-type mismatch by keeping
+   star-projected type arguments as their sound substitute on both the metadata and IR producer paths —
+   measured across 581 substituted star slots in 11 outer classifiers across 7 real libraries (Phase 104).
+3. Fixed the top-level property/function cross-file name-split refusal by merging by erased signature
+   instead of refusing outright, reaching ktor-client-core's SSE and kotlinx-serialization-core's
+   `EmptySerializersModule` beyond the synthetic fixture (Phase 105).
+4. Fixed the `html`/FIDELITY-01 curried-call-shape mechanism: Kettle's default-argument-overload derivation
+   now generates trailing-block overloads with declared-first collision precedence, restoring kotlinx-html's
+   own canonical curried call shape (Phase 106).
+5. Measured kotlinx-datetime's `UtcOffset` and ktor-client-core's `HttpClient` co-located-name reachability
+   from scratch (previously unmeasured) and confirmed both as non-defects, with permanent regression
+   coverage pinning the result (Phase 107).
+6. Ran a full milestone audit (first independent `gsd-verifier` pass this milestone ever had) confirming
+   5/5 requirements satisfied, 5/5 phases verified, clean cross-phase integration between Phases 105 and
+   106's shared edits to `KotlinToScala3Mapper.kt`, and 5/5 Nyquist-compliant validation strategies.
+
+**Known tech debt (non-blocking, tracked for a future milestone):** no test/fixture exercises a single
+declaration that is both reachable via Phase 106's trailing-block overload shape and participates in Phase
+105's cross-file merge — mechanical analysis says it works, but it is unverified. See
+`.planning/milestones/v2.8-MILESTONE-AUDIT.md`.
+
+---
+
 ## v2.7 Community Build Gap Fixes (Shipped: 2026-10-24)
 
 **Phases completed:** 9 phases, 41 plans, 235 commits, 768 files changed (52207 insertions, 10623 deletions)
