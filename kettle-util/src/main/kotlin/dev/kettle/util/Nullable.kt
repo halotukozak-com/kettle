@@ -64,3 +64,6 @@ inline fun breakable(op: context(BreakContext) () -> Unit) {
     }
 }
 
+inline fun <T, R : Any> Iterable<T>.mapNullable(transform: context(BreakContext) (T) -> R?): List<R> =
+    mapNotNull { nullable { transform(it) } }
+

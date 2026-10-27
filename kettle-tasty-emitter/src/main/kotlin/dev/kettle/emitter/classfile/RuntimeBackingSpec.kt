@@ -24,7 +24,9 @@ import dev.kettle.util.assumeNotNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.catchToNull
+import dev.kettle.util.mapNullable
 import dev.kettle.util.runCatchingOrAbort
+import dev.kettle.util.runCatchingNotNullOrAbort
 
 /**
  * Which runtime shape a [RuntimeBackingSpec] describes.
@@ -1292,100 +1294,96 @@ data class RuntimeBackingSpec(
             // disagree about which colliding vararg overload gets which real JVM name.
             val varargTargetNames = VarargOverloadDisambiguation.targetNames(objectDef.methods)
 
-            val methodForwarders = objectDef.methods.mapNotNull { def ->
-                nullable {
-                    // Found 2026-08-29 (feature-showcase example, a batch of many declarations sharing one
-                    // module facade -- masked in every prior single-construct acceptance test, see this
-                    // function's own class-level note below): a synthesized default-forward or
-                    // operator-alias `def` (`def.defaultForward`/`def.operatorAlias` non-null) is NOT an
-                    // ordinary same-named passthrough member -- its real host method is a DIFFERENT
-                    // name/descriptor (a `$default` bounce, or the unaliased operator name), which
-                    // `defaultForwarders`/`operatorAliases` below already builds the correct forwarder for.
-                    // Falling through to an ordinary [Forwarder] here targets a same-named host method that
-                    // never exists (e.g. a bare `greet(String)` when kotlinc only ever compiles
-                    // `greet(String,String)` and `greet$default`), always failing its own verify() check.
-                    // Harmless in isolation -- the correct forwarder from defaultForwarders/operatorAliases
-                    // still gets emitted right after, since a skipped ordinary attempt never calls the ASM
-                    // `method(...)` builder -- but it prints a confusing, wrong "expected ... but that host
-                    // declares under ...: []" skip reason for every default/operator-aliased top-level
-                    // function or plain-object/companion member, real signal noise in a real build log.
-                    // A suspend def (def.isSuspend) is routed into suspendForwarders below instead --
-                    // NAMED distinctly (RuntimeBackingKind.SUSPEND_FORWARD) so a suspend-specific mismatch is
-                    // diagnosed as such, even though the body-emission shape this block would produce is
-                    // otherwise identical (51-03's own measurement).
-                    // A synthesized value-class construction entry (def.isValueClassConstructor) is excluded
-                    // for the exact same reason -- its real host method is `box-impl` on the ROOT class, a
-                    // different name and owner than an ordinary same-named companion forwarder would target,
-                    // which would always fail its own verify() check and print confusing skip noise.
-                    assume(
-                        def.defaultForward == null && def.operatorAlias == null && !def.isSuspend &&
-                            !def.isValueClassConstructor,
-                    )
-                    val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
-                    assume(host.isNotEmpty())
-                    // A def carrying a direct-position Result marker (return, a param, or the receiver) that
-                    // ALSO gets a real DirectBoxBridge must not ALSO get this ordinary forwarder: the
-                    // ordinary shape is typed `Lkotlin/Result;` at the bridged position, a descriptor real
-                    // kotlinc never compiles there, so it would always fail its own verify() and print a
-                    // misleading skip for a member the bridge already backs. Suppression is keyed off
-                    // whether buildDirectBoxBridge ACTUALLY builds for this exact def -- a def whose bridge
-                    // fails to build (a real, measured divergence) keeps its ordinary forwarder here, so its
-                    // own located skip still surfaces rather than going silent.
-                    if (def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() ||
-                        def.directBridgeReceiver
-                    ) {
-                        val bridgeReceiverSource = when {
-                            def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
-                            companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
-                            else -> DefaultReceiverSource.GETSTATIC_INSTANCE
-                        }
-                        assume(
-                            buildDirectBoxBridge(
-                                def,
-                                host = host,
-                                receiverSource = bridgeReceiverSource,
-                                companionOuterInternalName = companionOuterInternalName,
-                                companionFieldName = companionFieldNameFor(host),
-                            ) == null,
-                        )
+            val methodForwarders = objectDef.methods.mapNullable { def ->
+                // Found 2026-08-29 (feature-showcase example, a batch of many declarations sharing one
+                // module facade -- masked in every prior single-construct acceptance test, see this
+                // function's own class-level note below): a synthesized default-forward or
+                // operator-alias `def` (`def.defaultForward`/`def.operatorAlias` non-null) is NOT an
+                // ordinary same-named passthrough member -- its real host method is a DIFFERENT
+                // name/descriptor (a `$default` bounce, or the unaliased operator name), which
+                // `defaultForwarders`/`operatorAliases` below already builds the correct forwarder for.
+                // Falling through to an ordinary [Forwarder] here targets a same-named host method that
+                // never exists (e.g. a bare `greet(String)` when kotlinc only ever compiles
+                // `greet(String,String)` and `greet$default`), always failing its own verify() check.
+                // Harmless in isolation -- the correct forwarder from defaultForwarders/operatorAliases
+                // still gets emitted right after, since a skipped ordinary attempt never calls the ASM
+                // `method(...)` builder -- but it prints a confusing, wrong "expected ... but that host
+                // declares under ...: []" skip reason for every default/operator-aliased top-level
+                // function or plain-object/companion member, real signal noise in a real build log.
+                // A suspend def (def.isSuspend) is routed into suspendForwarders below instead --
+                // NAMED distinctly (RuntimeBackingKind.SUSPEND_FORWARD) so a suspend-specific mismatch is
+                // diagnosed as such, even though the body-emission shape this block would produce is
+                // otherwise identical (51-03's own measurement).
+                // A synthesized value-class construction entry (def.isValueClassConstructor) is excluded
+                // for the exact same reason -- its real host method is `box-impl` on the ROOT class, a
+                // different name and owner than an ordinary same-named companion forwarder would target,
+                // which would always fail its own verify() check and print confusing skip noise.
+                assume(
+                    def.defaultForward == null && def.operatorAlias == null && !def.isSuspend &&
+                        !def.isValueClassConstructor,
+                )
+                val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                assume(host.isNotEmpty())
+                // A def carrying a direct-position Result marker (return, a param, or the receiver) that
+                // ALSO gets a real DirectBoxBridge must not ALSO get this ordinary forwarder: the
+                // ordinary shape is typed `Lkotlin/Result;` at the bridged position, a descriptor real
+                // kotlinc never compiles there, so it would always fail its own verify() and print a
+                // misleading skip for a member the bridge already backs. Suppression is keyed off
+                // whether buildDirectBoxBridge ACTUALLY builds for this exact def -- a def whose bridge
+                // fails to build (a real, measured divergence) keeps its ordinary forwarder here, so its
+                // own located skip still surfaces rather than going silent.
+                if (def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() ||
+                    def.directBridgeReceiver
+                ) {
+                    val bridgeReceiverSource = when {
+                        def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
+                        companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+                        else -> DefaultReceiverSource.GETSTATIC_INSTANCE
                     }
-                    // Kotlin context parameters erase to ORDINARY LEADING JVM method parameters -- measured by
-                    // javap against real kotlinc 2.4.0 output: `context(l: Logger) fun greet(name: String)`
-                    // compiles to `greet(Logger, String)`, i.e. Context, then ExtensionReceiver, then Regular.
-                    // That is exactly the order Scala3TreePickler.defDef() writes the clauses in, so the
-                    // forwarder descriptor built here lines up with the real host method with no other change.
-                    // If it ever did not, the forwarder would be emitted with a descriptor that does not exist
-                    // on the host class -- a NoSuchMethodError at the first real call, which is precisely what
-                    // ContextParameterAcceptanceTest executes to rule out.
-                    // kotlinc erases a BOUNDED method type parameter to its first bound, not to Object. Without
-                    // this map the forwarder's descriptor cannot match the real host method and
-                    // RuntimeBackingSpec skips it (the measured skip: "kettle/sample/MaxOf$.maxOf expected
-                    // kettle/sample/MaxOf.maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;, but
-                    // that host declares under 'maxOf':
-                    // [maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;]").
-                    // FIRST bound only -- the multi-bound self-referencing erasedGlb divergence stays
-                    // refused by KotlinToScala3Mapper's narrowed FBOUNDED_METHOD_TYPE_PARAMETER guard.
-                    // VarargOverloadDisambiguation.descriptorsOf computes typeParamBounds itself.
-                    val descriptors = assumeNotNull(
-                        runCatchingOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) },
-                    )
-                    Forwarder(
-                        name = varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name,
-                        descriptor = descriptors.facade,
-                        hostDescriptor = descriptors.host,
-                        varargElementInternalName = descriptors.varargElementInternalName,
-                        hostInternalName = host,
-                        hostIsStatic = def.jvmOwnerIsStatic,
-                        // An @JvmName-renamed declaration's real compiled method name diverges
-                        // from its Kotlin source name (http4k's `@JvmName("create") operator fun invoke`) --
-                        // target the real name, falling back to `def.name` for every non-diverging member.
-                        hostName = def.jvmMethodName ?: def.name,
-                        companionOuterInternalName = companionOuterInternalName,
-                        companionFieldName = companionFieldNameFor(host),
-                        // A value-class-erased `fun` forwards to kotlinc's name-mangled method.
-                        hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
+                    assume(
+                        buildDirectBoxBridge(
+                            def,
+                            host = host,
+                            receiverSource = bridgeReceiverSource,
+                            companionOuterInternalName = companionOuterInternalName,
+                            companionFieldName = companionFieldNameFor(host),
+                        ) == null,
                     )
                 }
+                // Kotlin context parameters erase to ORDINARY LEADING JVM method parameters -- measured by
+                // javap against real kotlinc 2.4.0 output: `context(l: Logger) fun greet(name: String)`
+                // compiles to `greet(Logger, String)`, i.e. Context, then ExtensionReceiver, then Regular.
+                // That is exactly the order Scala3TreePickler.defDef() writes the clauses in, so the
+                // forwarder descriptor built here lines up with the real host method with no other change.
+                // If it ever did not, the forwarder would be emitted with a descriptor that does not exist
+                // on the host class -- a NoSuchMethodError at the first real call, which is precisely what
+                // ContextParameterAcceptanceTest executes to rule out.
+                // kotlinc erases a BOUNDED method type parameter to its first bound, not to Object. Without
+                // this map the forwarder's descriptor cannot match the real host method and
+                // RuntimeBackingSpec skips it (the measured skip: "kettle/sample/MaxOf$.maxOf expected
+                // kettle/sample/MaxOf.maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;, but
+                // that host declares under 'maxOf':
+                // [maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;]").
+                // FIRST bound only -- the multi-bound self-referencing erasedGlb divergence stays
+                // refused by KotlinToScala3Mapper's narrowed FBOUNDED_METHOD_TYPE_PARAMETER guard.
+                // VarargOverloadDisambiguation.descriptorsOf computes typeParamBounds itself.
+                val descriptors = runCatchingNotNullOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) }
+                Forwarder(
+                    name = varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name,
+                    descriptor = descriptors.facade,
+                    hostDescriptor = descriptors.host,
+                    varargElementInternalName = descriptors.varargElementInternalName,
+                    hostInternalName = host,
+                    hostIsStatic = def.jvmOwnerIsStatic,
+                    // An @JvmName-renamed declaration's real compiled method name diverges
+                    // from its Kotlin source name (http4k's `@JvmName("create") operator fun invoke`) --
+                    // target the real name, falling back to `def.name` for every non-diverging member.
+                    hostName = def.jvmMethodName ?: def.name,
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldNameFor(host),
+                    // A value-class-erased `fun` forwards to kotlinc's name-mangled method.
+                    hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
+                )
             }
             // One Forwarder per suspend member -- the SAME Forwarder-building shape as methodForwarders
             // above (a suspend function's real ABI diverges from an ordinary one only by one extra trailing
@@ -1393,73 +1391,67 @@ data class RuntimeBackingSpec(
             // VarargOverloadDisambiguation.descriptorsOf's suspend-aware branch, 51-01) -- kept as a SEPARATE
             // list so RuntimeBackingKind.SUSPEND_FORWARD's own verify step can diagnose a suspend-specific
             // mismatch distinctly, per SC2 ("fails loud, a located skip").
-            val suspendForwarders = objectDef.methods.mapNotNull { def ->
-                nullable {
-                    assume(def.isSuspend)
-                    val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
-                    assume(host.isNotEmpty())
-                    val descriptors = assumeNotNull(
-                        runCatchingOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) },
-                    )
-                    // A suspend forwarder's own direct-position kotlin.Result PARAMETER needs the identical
-                    // unbox-before-call step DirectBoxBridge builds for an ordinary function -- kotlinc
-                    // erases a direct Result position to bare Object identically whether the function
-                    // suspends or not. Offset by this def's own leading context-parameter/receiver clause
-                    // count: def.directBridgeParamIndices are 0-based into def.params alone, never the full
-                    // descriptor's own parameter list (descriptorsOf prepends contextParams/receiverParam as
-                    // "leading" before "own"). The RETURN position never diverges for a suspend forwarder --
-                    // descriptorsOf already hardcodes it to Object on both facade and host (see its own
-                    // KDoc) -- the box-impl step there is a pure body concern (ModuleFacadeRuntimeBacking),
-                    // never a descriptor one.
-                    val leadingCount = def.contextParams.size + (if (def.receiverParam != null) 1 else 0)
-                    val bridgedParamIndices = def.directBridgeParamIndices.map { it + leadingCount }.toSet()
-                    val hostDescriptor =
-                        DirectBoxBridgeRuntimeBacking.substituteObjectAt(descriptors.host, bridgedParamIndices)
-                    Forwarder(
-                        name = varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name,
-                        descriptor = descriptors.facade,
-                        hostDescriptor = hostDescriptor,
-                        varargElementInternalName = descriptors.varargElementInternalName,
-                        hostInternalName = host,
-                        hostIsStatic = def.jvmOwnerIsStatic,
-                        hostName = def.jvmMethodName ?: def.name,
-                        companionOuterInternalName = companionOuterInternalName,
-                        companionFieldName = companionFieldNameFor(host),
-                        hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
-                        directBridgeReturn = def.directBridgeReturn,
-                        directBridgeParamIndices = bridgedParamIndices,
-                    )
-                }
+            val suspendForwarders = objectDef.methods.mapNullable { def ->
+                assume(def.isSuspend)
+                val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                assume(host.isNotEmpty())
+                val descriptors = runCatchingNotNullOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) }
+                // A suspend forwarder's own direct-position kotlin.Result PARAMETER needs the identical
+                // unbox-before-call step DirectBoxBridge builds for an ordinary function -- kotlinc
+                // erases a direct Result position to bare Object identically whether the function
+                // suspends or not. Offset by this def's own leading context-parameter/receiver clause
+                // count: def.directBridgeParamIndices are 0-based into def.params alone, never the full
+                // descriptor's own parameter list (descriptorsOf prepends contextParams/receiverParam as
+                // "leading" before "own"). The RETURN position never diverges for a suspend forwarder --
+                // descriptorsOf already hardcodes it to Object on both facade and host (see its own
+                // KDoc) -- the box-impl step there is a pure body concern (ModuleFacadeRuntimeBacking),
+                // never a descriptor one.
+                val leadingCount = def.contextParams.size + (if (def.receiverParam != null) 1 else 0)
+                val bridgedParamIndices = def.directBridgeParamIndices.map { it + leadingCount }.toSet()
+                val hostDescriptor =
+                    DirectBoxBridgeRuntimeBacking.substituteObjectAt(descriptors.host, bridgedParamIndices)
+                Forwarder(
+                    name = varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name,
+                    descriptor = descriptors.facade,
+                    hostDescriptor = hostDescriptor,
+                    varargElementInternalName = descriptors.varargElementInternalName,
+                    hostInternalName = host,
+                    hostIsStatic = def.jvmOwnerIsStatic,
+                    hostName = def.jvmMethodName ?: def.name,
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldNameFor(host),
+                    hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
+                    directBridgeReturn = def.directBridgeReturn,
+                    directBridgeParamIndices = bridgedParamIndices,
+                )
             }
             // A top-level/module/companion `val` property (objectDef.values) had NO forwarder
             // at all before this -- only methods were ever walked. Its real JVM host method is Kotlin's own
             // `get<Name>` getter, never the bare property name TASTY calls it by -- forwarding under the
             // bare name is exactly what produced a real, reproduced NoSuchMethodError.
-            val valueForwarders = objectDef.values.mapNotNull { value ->
-                nullable {
-                    // A getter-less, @JvmField-hoisted value has no Kotlin getter to forward
-                    // to at all -- it is routed to fieldForwarders below instead.
-                    assume(value.jvmGetterName != null || value.jvmFieldName == null)
-                    val host = value.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
-                    assume(host.isNotEmpty())
-                    val descriptor = runCatchingOrAbort {
-                        JvmDescriptors.methodDescriptor(emptyList(), value.type)
-                    }
-
-                    Forwarder(
-                        name = value.name,
-                        descriptor = descriptor,
-                        hostInternalName = host,
-                        hostIsStatic = value.jvmOwnerIsStatic,
-                        // value.jvmGetterName, when present, is the REAL compiled getter name straight from
-                        // metadata -- INCLUDING kotlinc's own mangle hash for a value-class-typed property
-                        // (`Duration.Companion.ZERO`'s real `getZERO-UwyO8pc`, measured) -- preferred over
-                        // the unmangled naming-convention guess, which only matches when no mangle applies.
-                        hostName = value.jvmGetterName ?: kotlinGetterName(value.name),
-                        companionOuterInternalName = companionOuterInternalName,
-                        companionFieldName = companionFieldNameFor(host),
-                    )
+            val valueForwarders = objectDef.values.mapNullable { value ->
+                // A getter-less, @JvmField-hoisted value has no Kotlin getter to forward
+                // to at all -- it is routed to fieldForwarders below instead.
+                assume(value.jvmGetterName != null || value.jvmFieldName == null)
+                val host = value.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                assume(host.isNotEmpty())
+                val descriptor = runCatchingOrAbort {
+                    JvmDescriptors.methodDescriptor(emptyList(), value.type)
                 }
+
+                Forwarder(
+                    name = value.name,
+                    descriptor = descriptor,
+                    hostInternalName = host,
+                    hostIsStatic = value.jvmOwnerIsStatic,
+                    // value.jvmGetterName, when present, is the REAL compiled getter name straight from
+                    // metadata -- INCLUDING kotlinc's own mangle hash for a value-class-typed property
+                    // (`Duration.Companion.ZERO`'s real `getZERO-UwyO8pc`, measured) -- preferred over
+                    // the unmangled naming-convention guess, which only matches when no mangle applies.
+                    hostName = value.jvmGetterName ?: kotlinGetterName(value.name),
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldNameFor(host),
+                )
             }
             // A module/object/companion's own MUTABLE value gets a setter forwarder too -- mirrors
             // valueForwarders' own getter shape immediately above, dispatching to the real compiled
@@ -1468,29 +1460,27 @@ data class RuntimeBackingSpec(
             // write (a Kotlin object's own var compiles a PRIVATE static field plus a real PUBLIC INSTANCE
             // setter method -- the field itself may not even be stably visible/named across kotlinc
             // versions).
-            val setterForwarders = objectDef.values.mapNotNull { value ->
-                nullable {
-                    assume(value.isMutable)
-                    val host = value.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
-                    assume(host.isNotEmpty())
-                    val descriptor = runCatchingOrAbort {
-                        JvmDescriptors.methodDescriptor(listOf(value.type), Scala3TypeRef.UNIT)
-                    }
-                    Forwarder(
-                        // The facade's own exposed name must be the REAL JVM-legal, NameTransformer-encoded
-                        // name (`mutable_$eq`), not the bare TASTY-visible `mutable_=` -- real scalac's own
-                        // compiled call site for an assignment invokes the ENCODED name (measured via the
-                        // same mechanism scalaJvmOperatorName's own KDoc documents for an operator alias;
-                        // mutableSetterDefDef's own TASTY DEFDEF name stays unencoded, matching dotc).
-                        name = scalaJvmOperatorName("${value.name}_="),
-                        descriptor = descriptor,
-                        hostInternalName = host,
-                        hostIsStatic = value.jvmOwnerIsStatic,
-                        hostName = kotlinSetterName(value.name),
-                        companionOuterInternalName = companionOuterInternalName,
-                        companionFieldName = companionFieldNameFor(host),
-                    )
+            val setterForwarders = objectDef.values.mapNullable { value ->
+                assume(value.isMutable)
+                val host = value.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                assume(host.isNotEmpty())
+                val descriptor = runCatchingOrAbort {
+                    JvmDescriptors.methodDescriptor(listOf(value.type), Scala3TypeRef.UNIT)
                 }
+                Forwarder(
+                    // The facade's own exposed name must be the REAL JVM-legal, NameTransformer-encoded
+                    // name (`mutable_$eq`), not the bare TASTY-visible `mutable_=` -- real scalac's own
+                    // compiled call site for an assignment invokes the ENCODED name (measured via the
+                    // same mechanism scalaJvmOperatorName's own KDoc documents for an operator alias;
+                    // mutableSetterDefDef's own TASTY DEFDEF name stays unencoded, matching dotc).
+                    name = scalaJvmOperatorName("${value.name}_="),
+                    descriptor = descriptor,
+                    hostInternalName = host,
+                    hostIsStatic = value.jvmOwnerIsStatic,
+                    hostName = kotlinSetterName(value.name),
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldNameFor(host),
+                )
             }
             // A getter-less, @JvmField-hoisted companion val (KmProperty.getterSignature == null,
             // KmProperty.fieldSignature set -- http4k's real Status.OK shape) has no Kotlin getter at all;
@@ -1498,44 +1488,40 @@ data class RuntimeBackingSpec(
             // hoisted onto the immediate OUTER class (companionOuterInternalName); a plain top-level object
             // has no hoisting, so the field sits on the object class itself (host) -- the documented,
             // stable Kotlin @JvmField JVM-ABI convention.
-            val fieldForwarders = objectDef.values.mapNotNull { value ->
-                nullable {
-                    assume(value.jvmGetterName == null)
-                    assumeNotNull(value.jvmFieldName)
-                    val host = value.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
-                    assume(host.isNotEmpty())
-                    val descriptor = runCatchingOrAbort { JvmDescriptors.methodDescriptor(emptyList(), value.type) }
-                    FieldForwarder(
-                        name = value.name,
-                        descriptor = descriptor,
-                        fieldOwnerInternalName = companionOuterInternalName ?: host,
-                        fieldName = value.jvmFieldName.nn(),
-                    )
-                }
+            val fieldForwarders = objectDef.values.mapNullable { value ->
+                assume(value.jvmGetterName == null)
+                assumeNotNull(value.jvmFieldName)
+                val host = value.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                assume(host.isNotEmpty())
+                val descriptor = runCatchingOrAbort { JvmDescriptors.methodDescriptor(emptyList(), value.type) }
+                FieldForwarder(
+                    name = value.name,
+                    descriptor = descriptor,
+                    fieldOwnerInternalName = companionOuterInternalName ?: host,
+                    fieldName = value.jvmFieldName.nn(),
+                )
             }
             // One DefaultForwarder per trailing-default-suffix overload
             // among objectDef.methods (a top-level function, a plain object's own method, or a case/enum
             // class's own companion method) -- see buildDefaultForwarder's own KDoc for the receiver-shape
             // decision (NONE/GETSTATIC_INSTANCE/GETSTATIC_COMPANION_FIELD).
-            val defaultForwarders = objectDef.methods.mapNotNull { def ->
-                nullable {
-                    assumeNotNull(def.defaultForward)
-                    val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
-                    assume(host.isNotEmpty())
-                    val receiverSource = when {
-                        def.receiverParam != null -> DefaultReceiverSource.LOAD_LEADING_PARAM
-                        def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
-                        companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
-                        else -> DefaultReceiverSource.GETSTATIC_INSTANCE
-                    }
-                    buildDefaultForwarder(
-                        def,
-                        host = host,
-                        receiverSource = receiverSource,
-                        companionOuterInternalName = companionOuterInternalName,
-                        companionFieldName = companionFieldNameFor(host),
-                    )
+            val defaultForwarders = objectDef.methods.mapNullable { def ->
+                assumeNotNull(def.defaultForward)
+                val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                assume(host.isNotEmpty())
+                val receiverSource = when {
+                    def.receiverParam != null -> DefaultReceiverSource.LOAD_LEADING_PARAM
+                    def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
+                    companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+                    else -> DefaultReceiverSource.GETSTATIC_INSTANCE
                 }
+                buildDefaultForwarder(
+                    def,
+                    host = host,
+                    receiverSource = receiverSource,
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldNameFor(host),
+                )
             }
             // One OperatorAlias per operator-alias forwarder among objectDef.methods -- a plain
             // Kotlin `object`'s own operator member function (e.g. `object Origin { operator fun plus(...) }`)
@@ -1548,24 +1534,22 @@ data class RuntimeBackingSpec(
             // ordinary LEADING parameter (exactly the same shape the primary, dot-syntax `Forwarder` for the
             // SAME function already targets correctly, proven end-to-end by rung-3 evidence).
             // Same receiver-shape decision as defaultForwarders above.
-            val operatorAliases = objectDef.methods.mapNotNull { def ->
-                nullable {
-                    assume(def.operatorAlias != null && def.receiverParam == null)
-                    val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
-                    assume(host.isNotEmpty())
-                    val receiverSource = when {
-                        def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
-                        companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
-                        else -> DefaultReceiverSource.GETSTATIC_INSTANCE
-                    }
-                    buildOperatorAlias(
-                        def,
-                        host = host,
-                        receiverSource = receiverSource,
-                        companionOuterInternalName = companionOuterInternalName,
-                        companionFieldName = companionFieldNameFor(host),
-                    )
+            val operatorAliases = objectDef.methods.mapNullable { def ->
+                assume(def.operatorAlias != null && def.receiverParam == null)
+                val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                assume(host.isNotEmpty())
+                val receiverSource = when {
+                    def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
+                    companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+                    else -> DefaultReceiverSource.GETSTATIC_INSTANCE
                 }
+                buildOperatorAlias(
+                    def,
+                    host = host,
+                    receiverSource = receiverSource,
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldNameFor(host),
+                )
             }
             // One DirectBoxBridge per top-level/object/companion function carrying any of the three marker
             // fields (Scala3DefDef.directBridgeReturn/directBridgeParamIndices/directBridgeReceiver) -- a
@@ -1575,30 +1559,28 @@ data class RuntimeBackingSpec(
             // DIFFERENT real host shape ($default bounce, unaliased operator method, ...), which this
             // bridge's own bare-Object-descriptor assumption does not hold for. Same receiver-shape decision
             // as operatorAliases immediately above.
-            val directBoxBridges = objectDef.methods.mapNotNull { def ->
-                nullable {
-                    assume(
-                        def.defaultForward == null && def.operatorAlias == null && !def.isSuspend &&
-                            !def.isValueClassConstructor,
-                    )
-                    assume(
-                        def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() || def.directBridgeReceiver,
-                    )
-                    val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
-                    assume(host.isNotEmpty())
-                    val receiverSource = when {
-                        def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
-                        companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
-                        else -> DefaultReceiverSource.GETSTATIC_INSTANCE
-                    }
-                    buildDirectBoxBridge(
-                        def,
-                        host = host,
-                        receiverSource = receiverSource,
-                        companionOuterInternalName = companionOuterInternalName,
-                        companionFieldName = companionFieldNameFor(host),
-                    )
+            val directBoxBridges = objectDef.methods.mapNullable { def ->
+                assume(
+                    def.defaultForward == null && def.operatorAlias == null && !def.isSuspend &&
+                        !def.isValueClassConstructor,
+                )
+                assume(
+                    def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() || def.directBridgeReceiver,
+                )
+                val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                assume(host.isNotEmpty())
+                val receiverSource = when {
+                    def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
+                    companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+                    else -> DefaultReceiverSource.GETSTATIC_INSTANCE
                 }
+                buildDirectBoxBridge(
+                    def,
+                    host = host,
+                    receiverSource = receiverSource,
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldNameFor(host),
+                )
             }
             // The extension-operator gap: an EXTENSION operator's alias
             // (`def.operatorAlias != null && def.receiverParam != null`) reuses the ORDINARY [Forwarder]
@@ -1613,27 +1595,23 @@ data class RuntimeBackingSpec(
             // change needed: [ModuleFacadeRuntimeBacking.apply]'s existing `Forwarder`-processing loop
             // already verifies-against-real-bytes and emits this exact INVOKESTATIC-with-full-descriptor
             // shape.
-            val extensionOperatorAliasForwarders = objectDef.methods.mapNotNull { def ->
-                nullable {
-                    val realName = def.operatorAlias.nn()
-                    assumeNotNull(def.receiverParam)
-                    val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
-                    assume(host.isNotEmpty())
-                    val descriptors = assumeNotNull(
-                        runCatchingOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) },
-                    )
-                    Forwarder(
-                        name = scalaJvmOperatorName(def.name),
-                        descriptor = descriptors.facade,
-                        hostDescriptor = descriptors.host,
-                        varargElementInternalName = descriptors.varargElementInternalName,
-                        hostInternalName = host,
-                        hostIsStatic = def.jvmOwnerIsStatic,
-                        hostName = realName,
-                        companionOuterInternalName = companionOuterInternalName,
-                        companionFieldName = companionFieldNameFor(host),
-                    )
-                }
+            val extensionOperatorAliasForwarders = objectDef.methods.mapNullable { def ->
+                val realName = def.operatorAlias.nn()
+                assumeNotNull(def.receiverParam)
+                val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                assume(host.isNotEmpty())
+                val descriptors = runCatchingNotNullOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) }
+                Forwarder(
+                    name = scalaJvmOperatorName(def.name),
+                    descriptor = descriptors.facade,
+                    hostDescriptor = descriptors.host,
+                    varargElementInternalName = descriptors.varargElementInternalName,
+                    hostInternalName = host,
+                    hostIsStatic = def.jvmOwnerIsStatic,
+                    hostName = realName,
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldNameFor(host),
+                )
             }
             val collisionsResolved = resolveVarargDescriptorCollisions(
                 methodForwarders + valueForwarders + setterForwarders + extensionOperatorAliasForwarders,
@@ -1892,7 +1870,7 @@ data class RuntimeBackingSpec(
          * descriptor is not computable, mirroring every other builder in this file's never-throw contract.
          */
         private fun classMemberSuspendForwarder(def: Scala3DefDef, host: String): Forwarder? = nullable {
-            val descriptors = assumeNotNull(runCatchingOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) })
+            val descriptors = runCatchingNotNullOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) }
             Forwarder(
                 name = def.name,
                 descriptor = descriptors.facade,
