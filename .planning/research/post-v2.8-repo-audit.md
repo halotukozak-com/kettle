@@ -132,7 +132,36 @@ PROJECT.md`'s "### Active" section) at audit time; none overlap v2.8's own close
 
 **Genuine Kettle-side bugs (unfixed, confirmed by a named test/fixture):**
 1. A `Nothing`-typed **class or interface member** (not package-facade) has no forwarder —
-   `NoSuchMethodError` calling e.g. Arrow's `Raise.raise` interface member directly.
+   `NoSuchMethodError` calling e.g. Arrow's `Raise.raise` interface member directly. **INVESTIGATED
+   2026-10-27, root cause isolated, NOT fixed — bigger than a single-sitting change, left for its own
+   scoped plan.** Measured directly: Kettle's own derived `Raise.class` stub (ASM-written classfile,
+   inspected via `javap` on a cached derivation) already carries the EXACT real host descriptor —
+   `public abstract java.lang.Void raise(Error);` — byte-identical to real `arrow-core-jvm`'s own
+   compiled interface. The classfile is not the problem. The TASTY signature Kettle emits for the SAME
+   method declares the Scala-native type `Nothing`, which real dotc unconditionally erases to
+   `scala.runtime.Nothing$` at every call site that reads this TASTY back — producing an
+   `invokeinterface raise(Ljava/lang/Object;)Lscala/runtime/Nothing$;` call site that matches NO real
+   method on ANY actual `Raise` implementation (every one of them, Kettle's own stub included, is
+   `)Ljava/lang/Void;`). So the TASTY and the classfile for the exact same method physically disagree on
+   this one position — the same shape as the already-fixed package-facade case (`ERASURE-02`), but
+   with no forwarder layer available to bridge it: `raise` is abstract, so there is no Kettle-controlled
+   method *body* to patch the way `ModuleFacadeRuntimeBacking.castNothingArg`/`castNothingReturn` patches
+   a facade forwarder's body.
+   The override DIRECTION (a Scala subclass implementing `Raise` with a `Nothing`-typed override) is very
+   likely unaffected already — `Nothing` is Scala's bottom type, a subtype of `java.lang.Void` like every
+   other reference type, so dotc's ordinary covariant-return bridge generation should synthesize the
+   right Void-returning bridge automatically for a real subclass override, with zero Kettle involvement.
+   NOT independently re-measured with a real `scalac` compile in this pass — flagged as the first thing
+   to confirm before planning a fix, since the whole fix shape depends on whether this direction is
+   really already fine.
+   The one coherent fix shape found: type `Raise.raise`'s TASTY return as `java.lang.Void` instead of
+   Scala `Nothing` specifically for a class/interface member position (leaving the already-working
+   package-facade/forwarder case as `Nothing`, since that one IS bridged). This fixes the direct call
+   site but gives up `Nothing`'s "flows into any expected type" ergonomics at exactly this call shape —
+   `val x: Int = someRaise.raise(err)` would stop typechecking, since `java.lang.Void` is not a subtype
+   of `Int`. That tradeoff needs a real decision (and a real `scalac` measurement of the override
+   direction) before implementation, not a mechanical patch — scoping it as its own small plan is the
+   right next step, not folding it into a bigger milestone unexamined.
 2. A companion handle's own static type exposes **none** of the companion's members
    (`Json.Default.configuration` fails to typecheck without an explicit cast) — affects every relocated
    companion, not just `Json.Default`. Test: `KotlinxSerializationJsonRealLibraryConsumerProofTest.kt`.
