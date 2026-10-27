@@ -93,19 +93,20 @@ object DerivedJarAssembler {
                 .filterNot { it.isDirectory }
                 .toList()
             val signed = entries.any { SignedJarHygiene.isSignatureFile(it.name) }
-            for (entry in entries) {
-                if (signed && SignedJarHygiene.isSignatureFile(entry.name)) continue
-                val target = work.resolve(entry.name)
-                Files.createDirectories(target.parent)
-                if (signed && entry.name == "META-INF/MANIFEST.MF") {
-                    val bytes = zip.getInputStream(entry).use { it.readBytes() }
-                    Files.write(target, SignedJarHygiene.stripSignature(bytes))
-                } else {
-                    zip.getInputStream(entry).use { input ->
-                        Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING)
+            entries
+                .filterNot { signed && SignedJarHygiene.isSignatureFile(it.name) }
+                .forEach { entry ->
+                    val target = work.resolve(entry.name)
+                    Files.createDirectories(target.parent)
+                    if (signed && entry.name == "META-INF/MANIFEST.MF") {
+                        val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                        Files.write(target, SignedJarHygiene.stripSignature(bytes))
+                    } else {
+                        zip.getInputStream(entry).use { input ->
+                            Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING)
+                        }
                     }
                 }
-            }
         }
 
         // Deliberately not a hard check(mapped.unsupported.isEmpty()): the mapper's own refuse() already
