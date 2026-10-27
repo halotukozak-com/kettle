@@ -35,34 +35,34 @@ benefits both. Full explanation: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Modules
 
-| Module | Role | Dependency rule |
-|---|---|---|
-| `kettle-model` | Language-neutral intermediate representation plus the Scala 3 tree model. | Zero compiler/Scala dependencies, enforced by `./gradlew :kettle-model:checkModelPurity`. |
-| `kettle-mapper` | Pure Kotlin-to-Scala-3 semantic translation over `kettle-model`. Shared unchanged by both front ends. | Depends only on `kettle-model`. |
-| `kettle-tasty-emitter` | Hand-built TASTY pickler on `tasty-core`, plus the runtime-backing pass that patches `.class` files with the synthetic members a Scala 3 caller needs. | Consumes the Scala 3 tree model, produces `.tasty` bytes + patched class files. |
-| `kettle-compiler-plugin` | Author-side front end: `CompilerPluginRegistrar` + `IrGenerationExtension` that drives the emitter from Kotlin IR at compile time. | `kotlin-compiler` is `compileOnly`. |
-| `kettle-metadata-frontend` | Consumer-side front end: reads `@Metadata` + raw bytecode (ASM) from an already-compiled jar, no kotlinc dependency. | Depends on `kettle-model`, `kotlin-metadata-jvm`, ASM. |
-| `kettle-consumer` | Production derived-jar assembler + headless `ConsumerMain` CLI every delivery layer shells out to. | Depends on `kettle-metadata-frontend`, `kettle-mapper`, `kettle-tasty-emitter`. |
-| `kettle-consumer-support` | Tool-agnostic jar classifier + on-disk derived-jar cache, shared by every consumer-side delivery layer. | Zero project-internal or build-tool dependencies (pure JDK). |
-| `kettle-gradle-plugin` | Gradle wiring for both delivery paths (`dev.kettle` author-side, `dev.kettle.consumer` consumer-side). | References other modules by Maven coordinates only, never as project dependencies. |
-| `kettle-testkit` | Three-tier verification harness (structural, semantic, real-compiler round trip). | Used by every module's tests; not shipped. |
-| `kettle-sbt-plugin` | sbt wiring for the consumer-side path — one `addSbtPlugin(...)` line. | Built with the real `sbt` launcher only; not in `settings.gradle.kts`. |
+| Module                     | Role                                                                                                                                                   | Dependency rule                                                                           |
+|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| `kettle-model`             | Language-neutral intermediate representation plus the Scala 3 tree model.                                                                              | Zero compiler/Scala dependencies, enforced by `./gradlew :kettle-model:checkModelPurity`. |
+| `kettle-mapper`            | Pure Kotlin-to-Scala-3 semantic translation over `kettle-model`. Shared unchanged by both front ends.                                                  | Depends only on `kettle-model`.                                                           |
+| `kettle-tasty-emitter`     | Hand-built TASTY pickler on `tasty-core`, plus the runtime-backing pass that patches `.class` files with the synthetic members a Scala 3 caller needs. | Consumes the Scala 3 tree model, produces `.tasty` bytes + patched class files.           |
+| `kettle-compiler-plugin`   | Author-side front end: `CompilerPluginRegistrar` + `IrGenerationExtension` that drives the emitter from Kotlin IR at compile time.                     | `kotlin-compiler` is `compileOnly`.                                                       |
+| `kettle-metadata-frontend` | Consumer-side front end: reads `@Metadata` + raw bytecode (ASM) from an already-compiled jar, no kotlinc dependency.                                   | Depends on `kettle-model`, `kotlin-metadata-jvm`, ASM.                                    |
+| `kettle-consumer`          | Production derived-jar assembler + headless `ConsumerMain` CLI every delivery layer shells out to.                                                     | Depends on `kettle-metadata-frontend`, `kettle-mapper`, `kettle-tasty-emitter`.           |
+| `kettle-consumer-support`  | Tool-agnostic jar classifier + on-disk derived-jar cache, shared by every consumer-side delivery layer.                                                | Zero project-internal or build-tool dependencies (pure JDK).                              |
+| `kettle-gradle-plugin`     | Gradle wiring for both delivery paths (`dev.kettle` author-side, `dev.kettle.consumer` consumer-side).                                                 | References other modules by Maven coordinates only, never as project dependencies.        |
+| `kettle-testkit`           | Three-tier verification harness (structural, semantic, real-compiler round trip).                                                                      | Used by every module's tests; not shipped.                                                |
+| `kettle-sbt-plugin`        | sbt wiring for the consumer-side path — one `addSbtPlugin(...)` line.                                                                                  | Built with the real `sbt` launcher only; not in `settings.gradle.kts`.                    |
 
 Full detail, including current frozen-boundary status per module: [`docs/MODULES.md`](docs/MODULES.md).
 
 ## Toolchain and pinned versions
 
-| Component           | Version         |
-|---------------------|-----------------|
-| Gradle              | 9.6.1 (wrapper) |
-| JDK (toolchain)     | 21              |
-| Kotlin              | 2.4.20 (build; tested Kotlin lines: see docs/COMPATIBILITY.md) |
-| Scala 3 — LTS floor | 3.9.0           |
-| Scala 3 — latest    | 3.9.0           |
-| tasty-query         | 1.9.0           |
-| tasty-core          | 3.8.4           |
-| JUnit Jupiter       | 5.14.4          |
-| kctfork             | 0.14.0 (0.4.1 / 0.6.0 for the 1.9 / 2.0 test lines) |
+| Component                      | Version                                                                   |
+|--------------------------------|---------------------------------------------------------------------------|
+| Gradle                         | 9.6.1 (wrapper)                                                           |
+| JDK (toolchain)                | 21                                                                        |
+| Kotlin                         | 2.4.20 (build; tested Kotlin lines: see docs/COMPATIBILITY.md)            |
+| Scala 3 — LTS floor            | 3.9.0                                                                     |
+| Scala 3 — latest               | 3.9.0                                                                     |
+| tasty-query                    | 1.9.0                                                                     |
+| tasty-core                     | 3.8.4                                                                     |
+| JUnit Jupiter                  | 5.14.4                                                                    |
+| kctfork                        | 0.14.0 (0.4.1 / 0.6.0 for the 1.9 / 2.0 test lines)                       |
 | sbt (kettle-sbt-plugin target) | 1.10.7 (sbt 1.x line; sbt 2.x out of scope, see `docs/FEATURE_PARITY.md`) |
 
 `tasty-core` is Kettle's own production compile dependency (see below) and deliberately stays at `3.8.4` even
@@ -72,13 +72,13 @@ Kotlin and Scala 3 versions live in `gradle.properties` as Gradle properties; ev
 `gradle/libs.versions.toml`. Version ranges are not permitted in either file: a range would let JUnit resolve to a 6.x
 release, and neither kctfork nor the Kotlin test framework are verified against JUnit 6 yet.
 
-| Property (`gradle.properties`) | Drives                                                                                                                                                                                                      | Override                 |
-|--------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------|
-| `kettleKotlinVersion`          | The Kotlin Gradle Plugin applied to every module, `kotlin-compiler` (compiler-plugin SPI + the compiler kctfork drives), `kotlin-gradle-plugin-api`, and the `kettle.kotlinVersion` fixture system property | `-PkotlinVersion=<X>`    |
-| `kettleKotlinLine19Version`    | An older Kotlin line the test matrix compiles fixtures with and runs the compiler-plugin suite against; never used to build Kettle itself | n/a (edit gradle.properties) |
-| `kettleKotlinLine20Version`    | An older Kotlin line the test matrix compiles fixtures with and runs the compiler-plugin suite against; never used to build Kettle itself | n/a (edit gradle.properties) |
-| `kettleScalaLatestVersion`     | The default Scala 3 version the `scalaOracle` acceptance harness compiles and executes against                                                                                                              | `-PscalaTestVersion=<X>` |
-| `kettleScalaLtsVersion`        | The CI matrix's LTS-floor leg                                                                                                                                                                               | `-PscalaTestVersion=<X>` |
+| Property (`gradle.properties`) | Drives                                                                                                                                                                                                      | Override                     |
+|--------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------|
+| `kettleKotlinVersion`          | The Kotlin Gradle Plugin applied to every module, `kotlin-compiler` (compiler-plugin SPI + the compiler kctfork drives), `kotlin-gradle-plugin-api`, and the `kettle.kotlinVersion` fixture system property | `-PkotlinVersion=<X>`        |
+| `kettleKotlinLine19Version`    | An older Kotlin line the test matrix compiles fixtures with and runs the compiler-plugin suite against; never used to build Kettle itself                                                                   | n/a (edit gradle.properties) |
+| `kettleKotlinLine20Version`    | An older Kotlin line the test matrix compiles fixtures with and runs the compiler-plugin suite against; never used to build Kettle itself                                                                   | n/a (edit gradle.properties) |
+| `kettleScalaLatestVersion`     | The default Scala 3 version the `scalaOracle` acceptance harness compiles and executes against                                                                                                              | `-PscalaTestVersion=<X>`     |
+| `kettleScalaLtsVersion`        | The CI matrix's LTS-floor leg                                                                                                                                                                               | `-PscalaTestVersion=<X>`     |
 
 `tastyCore` in `gradle/libs.versions.toml` is deliberately NOT one of these: it is Kettle's own production compile
 dependency (`kettle-tasty-emitter`'s pickler primitives) and is pinned independently, so changing the test matrix can
