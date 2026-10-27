@@ -41,7 +41,7 @@ in Phase 20's own surface.** Zero production code changed by this plan; `kettle-
 `failures="0" errors="0"` with a fresh (this-session) timestamp on both legs
 (`kettle-metadata-frontend/build/test-results/test/TEST-dev.kettle.metadata.*.xml`). `MetadataClassExtractor`
 (20-04) reconstructs kind, both variance directions, primary/secondary constructors, visibility, modality,
-companion/nested classes; `MetadataMemberExtractor`/`MetadataTypeMapper` (20-03) reconstruct functions,
+companion/nested classes; `MetadataMemberExtractor`/`MetadataTypeMapperImpl` (20-03) reconstruct functions,
 properties, type parameters (with the synthesized implicit `kotlin.Any?` bound — 20-05's bug fix #3);
 `AsmClassFacts`/`JvmSignatureFacts` (20-02) supply the JVM-level facts `@Metadata` omits — `sourceFileOf`,
 `nestingOf`, erased descriptor / `@JvmName` / accessor names straight off the metadata signature objects.

@@ -138,7 +138,7 @@ No divergence was found that would need a `kettle-mapper`/`kettle-tasty-emitter`
 
 ## Decisions Made
 
-- Promoted the existing, already-proven `toAsmInternalName` rather than writing a second copy — one normalization, two call sites (`MetadataClassExtractor`'s own three pre-existing sites, now plus `MetadataTypeMapper`'s one).
+- Promoted the existing, already-proven `toAsmInternalName` rather than writing a second copy — one normalization, two call sites (`MetadataClassExtractor`'s own three pre-existing sites, now plus `MetadataTypeMapperImpl`'s one).
 - Real-miss control built as a hand-authored `KmType` (isolating `classifierRef` directly against an index with no stdlib) rather than contriving an incomplete-classpath variant of the real fixture — no real fixture class naturally references a classifier missing from its own classpath, so this mirrors `DataEnumSealedExtractionTest`'s own established precedent for that situation.
 - Did not add the optional nested `@JvmInline value class` fixture member — the plan itself pre-blessed skipping it ("only if <5 min") in favor of Plan 06's own dedicated value-class fixture, keeping this plan's fixture scoped to exactly the two shapes Arrow's real `Either`/`Ior` force.
 - `-Ycheck:all` ships as the permanent flag (not `-Ycheck:typer`) since it measured clean on both legs — no scope narrowing needed for Plans 02/04.

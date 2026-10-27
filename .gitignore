@@ -65,6 +65,10 @@ examples/coroutines-showcase/project/project/
 .planning/phases/40-generic-array-vararg-support/
 .planning/phases/40.1-query-facade-supertype-fix/
 
+# Same class of stale-evidence-dir bug, confirmed again in v2.0 (Phase 57's own ground-truth spikes
+# regenerate this path on every GradleRunner-based probe run). Same mitigation as above.
+.planning/phases/57-ergonomics-ground-truth-spikes-verdicts/
+
 # v1.6 Phase 44 (SPEED-02): scripts/blanket-gate.sh creates two ephemeral git worktrees
 # (.gate-worktrees/lts, .gate-worktrees/latest) plus two persistent per-leg GRADLE_USER_HOME
 # directories (.gate-worktrees/gradle-home-lts, .gate-worktrees/gradle-home-latest) and a log

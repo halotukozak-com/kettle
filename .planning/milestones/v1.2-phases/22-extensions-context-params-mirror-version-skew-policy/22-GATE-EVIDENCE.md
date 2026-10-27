@@ -362,7 +362,7 @@ Neither shape was refused-with-diagnostic. The refusal path remains available bu
 
 ### Front-end double-diagnostic redundancy (Phase 21's 21-05 finding) — NOT touched
 
-The `MetadataClassExtractor`/`MetadataTypeMapper` double-diagnostic redundancy for a missing sealed
+The `MetadataClassExtractor`/`MetadataTypeMapperImpl` double-diagnostic redundancy for a missing sealed
 subclass remains a known, non-blocking, pre-existing verbosity issue. 22-CONTEXT.md's "Deferred Ideas"
 scoped its cleanup out of this phase; this phase's diagnostic-policy work (22-04) touched
 `MetadataModuleExtractor` only, a different code path, so no opportunistic cleanup applied.

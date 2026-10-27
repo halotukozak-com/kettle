@@ -392,7 +392,7 @@ already only requires "a real fixture," not a real published library.
 ### Existing test coverage for this exact area — none, in this exact module
 
 `kettle-metadata-frontend/src/test` has no test exercising `MetadataModuleExtractor.publicTypeAliases` or
-`MetadataTypeMapper`'s typealias handling at all (`grep -n "typealias\|TypeAlias"` against
+`MetadataTypeMapperImpl`'s typealias handling at all (`grep -n "typealias\|TypeAlias"` against
 `MetadataTypeMappingTest.kt` and `MetadataModuleExtractionTest.kt` returns zero hits). The project's real
 generic-typealias precedent (Arrow's `EitherNel`/`IorNel`) is exercised through the PRODUCER path
 (`kettle-compiler-plugin`'s `ArrowIorAcceptanceTest.kt`, direct source compile), not the CONSUMER path

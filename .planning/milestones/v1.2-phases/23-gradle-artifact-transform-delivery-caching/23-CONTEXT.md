@@ -146,7 +146,7 @@ attribute.
   This phase's fixtures are delivery-mechanism fixtures (small Kotlin jars); if one references a
   nested classifier the gap could surface — keep fixtures to top-level shapes unless a test
   specifically needs otherwise.
-- The `MetadataClassExtractor`/`MetadataTypeMapper` double-diagnostic redundancy (21-05) — known,
+- The `MetadataClassExtractor`/`MetadataTypeMapperImpl` double-diagnostic redundancy (21-05) — known,
   non-blocking, available for cleanup, not required.
 
 ### Bookkeeping discipline (tracked past bug — every phase has hit it)
@@ -266,7 +266,7 @@ attribute.
 
 - sbt / Mill / scala-cli plugins reusing headless `kettle-consumer` — a later milestone (v1.3+).
 - Arrow-as-plain-jar validation + v1.1 fidelity reach — Phase 24.
-- The `MetadataClassExtractor`/`MetadataTypeMapper` double-diagnostic redundancy cleanup — noted,
+- The `MetadataClassExtractor`/`MetadataTypeMapperImpl` double-diagnostic redundancy cleanup — noted,
   not required.
 - A consumer-plugin variant of the showcases — Claude's discretion, not a requirement.
 

@@ -770,7 +770,7 @@ file's own house style (Core Shapes / Extended Fidelity above).
 | Requirement | Status | Evidence pointer |
 |---|---|---|
 | **CSPIKE-01** — go/adjust-scope verdict, both foundation blockers measured | ✅ Validated | `19-SPIKE-VERDICT.md` (verdict: GO) |
-| **EXTRACT-01** — `@Metadata` declaration-surface reconstruction | ✅ Validated | `20-GATE-EVIDENCE.md` criterion 1 — `MetadataClassExtractor`/`MetadataModuleExtractor`/`MetadataMemberExtractor`/`MetadataTypeMapper` |
+| **EXTRACT-01** — `@Metadata` declaration-surface reconstruction | ✅ Validated | `20-GATE-EVIDENCE.md` criterion 1 — `MetadataClassExtractor`/`MetadataModuleExtractor`/`MetadataMemberExtractor`/`MetadataTypeMapperImpl` |
 | **EXTRACT-02** — JVM-level facts via ASM (`PermittedSubclasses` etc.) | ✅ Validated (PermittedSubclasses: captured, unconsumed — see the deferred note below) | `20-GATE-EVIDENCE.md` criterion 1 — `AsmClassFacts`/`JvmSignatureFacts` |
 | **EXTRACT-03** — classpath-wide classifier resolver | ✅ Validated | `20-GATE-EVIDENCE.md` criterion 2 — `ClasspathIndex`/`ResolvedClassifier` |
 | **EXTRACT-04** — metadata-version-skew lenient reading | ✅ Validated (both legs) | `22-GATE-EVIDENCE.md` criterion 3; re-exercised against a REAL second kotlinc major in `24-GATE-EVIDENCE.md` criterion 2 |

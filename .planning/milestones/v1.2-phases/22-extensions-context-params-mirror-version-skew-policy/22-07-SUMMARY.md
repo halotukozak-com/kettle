@@ -223,7 +223,7 @@ hand-revert (documented above) — a known, tracked tool bug, not a deviation in
 2. **`MetadataTypeMapper.classifierRef`'s nested-class-name (dot-vs-`$`) gap** — still unexercised. 22-01's
    fixture used top-level types to sidestep it. A nested classifier in a context-parameter / extension-
    receiver / supertype position from a real library (Phase 24 / Arrow) will trigger it.
-3. **The `MetadataClassExtractor`/`MetadataTypeMapper` double-diagnostic redundancy** (21-05 finding) —
+3. **The `MetadataClassExtractor`/`MetadataTypeMapperImpl` double-diagnostic redundancy** (21-05 finding) —
    untouched (22-04 touched a different code path). Non-blocking verbosity, not a dangling-`@Child` risk.
 4. **DJAR-04 closed via FULL support on both jar shapes** — the refuse-with-diagnostic fallback remains
    available but was never needed; a jar that is BOTH signed AND multi-release was not exercised by a

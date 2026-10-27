@@ -408,7 +408,7 @@ parameter), a synthetic compiler-known `ClassId` with `packageFqName = "kotlin.c
 `simpleName = "SuspendFunction1"`. `IrModuleExtractor.toKTypeRef` (unmodified by this milestone) reads this
 literally: `KTypeRef(packageName = "kotlin.coroutines", simpleName = "SuspendFunction1", typeArguments = [Int, String])`.
 
-### Metadata side (`MetadataMemberExtractor`/`MetadataTypeMapper`)
+### Metadata side (`MetadataMemberExtractor`/`MetadataTypeMapperImpl`)
 
 Confirmed by reading `kotlin/metadata/Attributes.kt:445-459` in this project's own pinned
 `kotlin-metadata-jvm-2.4.0-sources.jar` directly this session — the doc comment on `KmType.isSuspend` states
@@ -442,12 +442,12 @@ NEITHER is currently refused or correctly handled:**
    types pre-FIDELITY-07 (`MissingType: Cannot resolve reference to type kotlin.type.FunctionN`), just for a
    different, still-unfixed classifier.
 2. **Metadata path:** classifier `kotlin/Function2` (with 3 type arguments, including a real
-   `Continuation<String>` argument). Checked against `MetadataTypeMapper`'s own
+   `Continuation<String>` argument). Checked against `MetadataTypeMapperImpl`'s own
    `KOTLIN_FUNCTION_TYPE_CLASSIFIER = Regex("^kotlin/Function[0-9]+$")` → **THIS DOES MATCH** (`Function2`
    satisfies `Function[0-9]+`). So the metadata path today silently treats a suspend function type as an
    ordinary, ALREADY-real `Function2` type — which, unlike the IR path's broken reference, happens to be
    ABI-correct-ish (it IS the real compiled classifier) but **silently drops the `suspend` semantic marker**
-   (`KmType.isSuspend` is never read) — exactly Pitfall 4(b)'s "silent, unsound pass-through," landing
+   (`KmType.isSuspend` is never read) — exactly Pitfall 4 (b)'s "silent, unsound pass-through," landing
    differently per front-end.
 
 **Recommendation for the SC4 fixture/test:** do not write a single "degrades the same way" assertion. Write
@@ -470,12 +470,12 @@ assertEquals("kotlin/Function2", rawKmTypeClassifierOf(higherOrderParamMetadata)
 A plan writing this test should explicitly document (in the test's own KDoc, this project's own established
 "named, not hidden" convention) that **this is a pre-existing, NOT-newly-introduced gap** — Phase 49 adds
 `isSuspend` only to `KFunctionDecl` (a DECLARATION-level fact), and neither `IrModuleExtractor.toKTypeRef`
-nor `MetadataTypeMapper`'s type-classifier logic is touched by this phase at all, so this measurement should
+nor `MetadataTypeMapperImpl`'s type-classifier logic is touched by this phase at all, so this measurement should
 be BYTE-IDENTICAL whether run against `HEAD` before or after this phase's own two one-line extractor edits —
 that identity is itself the falsifiable "did not silently absorb suspend-function-TYPE support" proof SC4
 asks for. A plan may additionally assert this identity directly (run the same type-extraction path with and
 without the `isSuspend`-detection patch, or simply note in the test's own comment that the assertion targets
-code paths (`toKTypeRef`/`MetadataTypeMapper`) this phase's diff never touches, which is a static, inspectable
+code paths (`toKTypeRef`/`MetadataTypeMapperImpl`) this phase's diff never touches, which is a static, inspectable
 fact rather than something requiring a differential compile).
 
 **Do NOT attempt to fix either gap in this phase** — CONTEXT.md's own Deferred section and PITFALLS.md's own
@@ -501,7 +501,7 @@ created in this phase (that's Phase 50).
 |---------|---------|---------|----------------------|
 | `org.jetbrains.kotlin:kotlin-stdlib` | 2.4.0 (`kettleKotlinVersion`) | Source of `Continuation`/`IntrinsicsKt`/`CoroutineSingletons` this phase's SC2 test reads via ASM | Already pinned project-wide |
 | `com.tschuchort:kotlin-compile-testing` (kctfork) | 0.13.0 | `KettleCompilation.compile`/`compileFiles` — the in-process real-kotlinc harness both new tests use | Already a `kettle-compiler-plugin` test dependency, used by every existing `*GroundTruthTest`/`*DifferentialTest` |
-| `org.ow2.asm:asm` | (project-pinned) | Reading real compiled `.class`/jar bytecode in both new tests | Already used by `FacadeJvmGroundTruthTest`, `AsmClassFacts`, `MetadataTypeMapper` |
+| `org.ow2.asm:asm` | (project-pinned) | Reading real compiled `.class`/jar bytecode in both new tests | Already used by `FacadeJvmGroundTruthTest`, `AsmClassFacts`, `MetadataTypeMapperImpl` |
 | `org.jetbrains.kotlin:kotlin-metadata-jvm` | 2.4.0 | Source of `KmFunction.isSuspend`/`KmType.isSuspend` | Already a `kettle-metadata-frontend` dependency |
 
 ## Architecture Patterns
@@ -572,7 +572,7 @@ never a citation to a `.planning/research/*.md` file alone).
 **Warning signs:** A `49-VERDICT.md`/gate-evidence document whose only evidence links are to
 `.planning/research/STACK.md` rather than to `evidence/*.txt` or a named, run test class.
 
-### Pitfall: Assuming `MetadataTypeMapper`'s `Function[0-9]+` regex is suspend-safe because it's a superset match
+### Pitfall: Assuming `MetadataTypeMapperImpl`'s `Function[0-9]+` regex is suspend-safe because it's a superset match
 **What goes wrong:** Someone notices `kotlin/Function2` (the metadata classifier for `suspend (Int) ->
 String`) matches the existing `KOTLIN_FUNCTION_TYPE_CLASSIFIER` regex and concludes the metadata path
 "already handles" suspend function types correctly.

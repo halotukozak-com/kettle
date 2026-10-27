@@ -137,7 +137,7 @@ as `KModuleNormalizer` itself.
 **2. [Rule 1 - Bug] Kotlin built-in classifiers flooded the diagnostics list**
 - **Found during:** Task 2, Test 2 (zero-diagnostics proof) — first real run.
 - **Issue:** every reference to `kotlin.Any`/`Int`/`String`/etc. produced an "unresolved classifier" diagnostic, since these compiler built-ins have no physical `.class` file anywhere.
-- **Fix:** `MetadataTypeMapper`'s new `KOTLIN_BUILTIN_CLASSIFIERS` set, cited and measured via `unzip -l`.
+- **Fix:** `MetadataTypeMapperImpl`'s new `KOTLIN_BUILTIN_CLASSIFIERS` set, cited and measured via `unzip -l`.
 - **Files modified:** `MetadataTypeMapper.kt`
 - **Verification:** `DifferentialEquivalenceTest`'s Test 2 green; `kettle-metadata-frontend:test` green.
 - **Committed in:** `1ab0ef9` (Task 2 commit)

@@ -216,7 +216,7 @@ measured fact per the plan's own explicit "do not assume a direction" instructio
 - **Issue:** The plan's own behavior text asserted "diagnostics contains exactly ONE entry naming ...
   Square". The measured, real front-end behavior produces TWO diagnostics for the same missing entry (see
   Measured Evidence above) -- a double-resolution redundancy already present in the shipped, unchanged
-  `MetadataClassExtractor`/`MetadataTypeMapper` composition, not introduced by this plan.
+  `MetadataClassExtractor`/`MetadataTypeMapperImpl` composition, not introduced by this plan.
 - **Fix:** Updated the test assertion to match the measured count (2) and both distinct reason strings,
   with a KDoc comment explaining the root cause. No production code touched.
 - **Files modified:** `kettle-consumer/src/test/kotlin/dev/kettle/consumer/SealedRefusalTest.kt` only.

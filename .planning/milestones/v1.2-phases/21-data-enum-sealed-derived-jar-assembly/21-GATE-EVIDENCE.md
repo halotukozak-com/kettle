@@ -191,7 +191,7 @@ refusal the mapper itself already tolerates and continues past).
 
 **One measured, named, non-blocking finding, recorded as-measured rather than silently smoothed over**: the
 front end reports the missing `Square` classifier TWICE, not once — a genuine diagnostic-verbosity
-redundancy in the shipped, unchanged `MetadataClassExtractor`/`MetadataTypeMapper` composition (confirmed
+redundancy in the shipped, unchanged `MetadataClassExtractor`/`MetadataTypeMapperImpl` composition (confirmed
 `git log 806e16d..HEAD -- kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataClassExtractor.kt
 kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataTypeMapper.kt` shows zero commits this
 phase — this behavior pre-dates 21-05 and is not a regression it introduced):
@@ -303,7 +303,7 @@ ever invoked.
 ### Front-end double-diagnostic redundancy (Criterion 3's finding, cross-referenced here)
 
 See Criterion 3 above — a missing sealed subclass produces TWO `MetadataDiagnostic` entries, not one, from
-an unchanged, pre-existing `MetadataClassExtractor`/`MetadataTypeMapper` composition. Not a dangling-`@Child`
+an unchanged, pre-existing `MetadataClassExtractor`/`MetadataTypeMapperImpl` composition. Not a dangling-`@Child`
 risk, not a regression this phase introduced, out of this phase's zero-production-code scope to fix.
 
 ### `Mirror` derivation — explicitly NOT ticking CPARITY-05

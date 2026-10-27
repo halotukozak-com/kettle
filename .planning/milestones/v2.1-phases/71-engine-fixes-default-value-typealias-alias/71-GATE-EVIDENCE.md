@@ -178,7 +178,7 @@ green — then confirmed with `git diff --stat ae79b4c7..HEAD` over every one of
 zero lines changed since the phase began.
 
 **Deliberate widening, stated plainly:** generic aliases to platform classes are now emitted ON THE CONSUMER
-PATH ONLY (`kettle-metadata-frontend`'s `MetadataTypeMapper`/`MetadataModuleExtractor`, reached via a real
+PATH ONLY (`kettle-metadata-frontend`'s `MetadataTypeMapperImpl`/`MetadataModuleExtractor`, reached via a real
 derived jar), plus the compiler-plugin/emitter-side generic-alias pickling capability 71-03 built to make the
 consumer-path facade's own alias-named type actually resolvable. The PRODUCER path's own generic-alias refusal
 is deliberately UNCHANGED: `KotlinToScala3Mapper.KTypeAliasDecl.map`'s refusal guard became

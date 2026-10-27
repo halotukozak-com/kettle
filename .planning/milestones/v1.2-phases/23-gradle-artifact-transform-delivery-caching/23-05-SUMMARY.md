@@ -112,7 +112,7 @@ production code. All new code: `kettle-gradle-plugin/src/main/kotlin/dev/kettle/
    fixture.
 2. **`MetadataTypeMapper.classifierRef`'s nested-class-name (dot-vs-`$`) gap** — still unexercised;
    Phase 23 reused only top-level `dataEnumSealed` fixture shapes.
-3. The `MetadataClassExtractor`/`MetadataTypeMapper` double-diagnostic redundancy (21-05) — untouched.
+3. The `MetadataClassExtractor`/`MetadataTypeMapperImpl` double-diagnostic redundancy (21-05) — untouched.
 
 ## Bookkeeping
 
