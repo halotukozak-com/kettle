@@ -276,25 +276,26 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
             }
         }
 
-        for (internalName in index.internalNames(target)) {
-            val bytes = index.bytesOf(internalName) ?: continue
-            val classFile = MetadataReader.read(bytes)
-            when (val metadata = classFile.metadata) {
-                is KotlinClassMetadata.FileFacade -> {
-                    val fileName = AsmClassFacts.sourceFileOf(classFile.node)
-                    registerAliasesOf(internalName, fileName, fileName, metadata.kmPackage.typeAliases)
-                }
+        index.internalNames(target)
+            .asSequence()
+            .mapNotNull { internalName -> index.bytesOf(internalName)?.let { internalName to it } }
+            .forEach { (internalName, bytes) ->
+                val classFile = MetadataReader.read(bytes)
+                when (val metadata = classFile.metadata) {
+                    is KotlinClassMetadata.FileFacade -> {
+                        val fileName = AsmClassFacts.sourceFileOf(classFile.node)
+                        registerAliasesOf(internalName, fileName, fileName, metadata.kmPackage.typeAliases)
+                    }
 
-                is KotlinClassMetadata.MultiFileClassPart -> {
-                    val fileName = AsmClassFacts.sourceFileOf(classFile.node)
-                    val groupKey = multiFileClassPartGroupKey(metadata.facadeClassName, fileName)
-                    registerAliasesOf(internalName, fileName, groupKey, metadata.kmPackage.typeAliases)
-                }
+                    is KotlinClassMetadata.MultiFileClassPart -> {
+                        val fileName = AsmClassFacts.sourceFileOf(classFile.node)
+                        val groupKey = multiFileClassPartGroupKey(metadata.facadeClassName, fileName)
+                        registerAliasesOf(internalName, fileName, groupKey, metadata.kmPackage.typeAliases)
+                    }
 
-                else -> {
+                    else -> {}
                 }
             }
-        }
         return localAliases
     }
 
