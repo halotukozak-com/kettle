@@ -425,7 +425,7 @@ deliberately NOT built solely to close this partial (it is a v1.0 CPARITY-03 con
 the plain-class case, not a v1.1 CPARITY-06 reach item). Cleanly deferrable, carried to a future
 milestone.
 
-### `MetadataClassExtractor`/`MetadataTypeMapper` double-diagnostic redundancy (21-05) — cleanup, not required, still untouched
+### `MetadataClassExtractor`/`MetadataTypeMapperImpl` double-diagnostic redundancy (21-05) — cleanup, not required, still untouched
 
 Confirmed unchanged this phase — no plan in 24-01..24-06 touched this pre-existing, non-blocking
 redundancy. Not required for any Phase-24 requirement.

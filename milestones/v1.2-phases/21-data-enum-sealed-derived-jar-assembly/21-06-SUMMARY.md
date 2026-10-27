@@ -222,7 +222,7 @@ None — no external service configuration required.
   required).
 - `Mirror` derivation (`Mirror.ProductOf`/`Mirror.SumOf`) is proven and available for CPARITY-05's own
   eventual tick in Phase 22, but is explicitly NOT ticked by this plan.
-- The missing-sealed-subclass double-diagnostic redundancy in `MetadataClassExtractor`/`MetadataTypeMapper`
+- The missing-sealed-subclass double-diagnostic redundancy in `MetadataClassExtractor`/`MetadataTypeMapperImpl`
   is a named, minor, non-blocking cleanup opportunity for a future plan — not urgent, not a correctness risk.
 - No blockers identified. `git status --porcelain` confirmed clean throughout; `REQUIREMENTS.md`/
   `ROADMAP.md`/`STATE.md` are mutually consistent (progress counters cross-checked against each other and

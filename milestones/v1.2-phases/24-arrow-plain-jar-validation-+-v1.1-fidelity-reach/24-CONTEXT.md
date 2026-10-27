@@ -248,7 +248,7 @@ standing instruction to continue across milestone boundaries).
 - v1.3 consumer-side Scala 3 compiler plugin reading Kotlin metadata directly (memory
   `project_kettle_v1_2_intent.md`) — post-v1.2.
 - BOUNDS-01 / BOUNDS-02 (deferred to v2 in v1.1) — not revisited here.
-- The `MetadataClassExtractor`/`MetadataTypeMapper` double-diagnostic redundancy (21-05) — cleanup,
+- The `MetadataClassExtractor`/`MetadataTypeMapperImpl` double-diagnostic redundancy (21-05) — cleanup,
   not required.
 
 </deferred>

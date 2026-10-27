@@ -92,7 +92,7 @@ No gaps found. This verification independently re-ran (not merely trusted) the l
 
 All artifacts referenced by the SUMMARYs and `24-GATE-EVIDENCE.md` exist on disk, are non-stub (substantive
 line counts, real fixture code, real assertions), and are wired into the real production pipeline
-(`DerivedJarAssembler`, `dev.kettle.consumer` Gradle plugin, `ClasspathIndex`/`MetadataTypeMapper`). No
+(`DerivedJarAssembler`, `dev.kettle.consumer` Gradle plugin, `ClasspathIndex`/`MetadataTypeMapperImpl`). No
 placeholder or silently-downgraded test was found. Phase 24's goal — Arrow validated end-to-end as its own
 real published jars on both Scala 3 legs, a genuine version-skew slice proven, and the v1.1 fidelity surface
 layered on additively with every gap located and Java-interop-backed — is achieved in the codebase, not

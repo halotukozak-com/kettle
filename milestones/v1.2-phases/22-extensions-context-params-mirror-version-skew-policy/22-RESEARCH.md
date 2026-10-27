@@ -70,7 +70,7 @@ measurement performed against the pinned Kotlin 2.4.0 toolchain during this rese
 - `MetadataTypeMapper.classifierRef`'s nested-class-name (dot-vs-`$`) gap is STILL unexercised — Phase 21
   deliberately used top-level classes to sidestep it. If this phase's fixtures reference a nested classifier,
   this gap WILL surface — test carefully, fix if it does.
-- The `MetadataClassExtractor`/`MetadataTypeMapper` double-diagnostic redundancy for a missing sealed
+- The `MetadataClassExtractor`/`MetadataTypeMapperImpl` double-diagnostic redundancy for a missing sealed
   subclass is a known, non-blocking, pre-existing verbosity issue — available for cleanup, not required.
 
 **Bookkeeping discipline**
@@ -94,7 +94,7 @@ measurement performed against the pinned Kotlin 2.4.0 toolchain during this rese
 - Gradle artifact-transform delivery — Phase 23.
 - Arrow-as-plain-jar validation + v1.1 fidelity reach (value classes, typealiases, inner classes, etc.) —
   Phase 24.
-- The `MetadataClassExtractor`/`MetadataTypeMapper` double-diagnostic redundancy cleanup — noted, not
+- The `MetadataClassExtractor`/`MetadataTypeMapperImpl` double-diagnostic redundancy cleanup — noted, not
   required.
 </user_constraints>
 

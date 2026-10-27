@@ -166,7 +166,7 @@ arose there) and is not exercised by KREFLECT-01's own scope (ordinary primitive
   identically as `kotlin.FunctionN<..., R>`... NOT what the JVM backend actually lowers the call site to").
 - **Consumer-metadata-frontend path**: `kettle-consumer/build.gradle.kts` depends on BOTH
   `project(":kettle-metadata-frontend")` AND `project(":kettle-mapper")` (confirmed, lines 22-25). The
-  front-end here is `kettle-metadata-frontend`'s `MetadataClassExtractor`/`MetadataTypeMapper`, reading the
+  front-end here is `kettle-metadata-frontend`'s `MetadataClassExtractor`/`MetadataTypeMapperImpl`, reading the
   compiled class's `@kotlin.Metadata` protobuf blob — which ALSO preserves the full, arity-specific
   Kotlin-level declared type (this is the exact mechanism `kotlin-reflect` itself uses at the consumer's own
   runtime to reconstruct `.parameters`/`.returnType` even though the JVM descriptor erased them — the

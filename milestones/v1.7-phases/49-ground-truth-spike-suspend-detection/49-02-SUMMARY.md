@@ -79,7 +79,7 @@ construct is measured and pinned as two honestly-disagreeing per-front-end basel
 - The suspend-function-TYPE construct (`suspend (Int) -> String` as a parameter type) is measured and pinned
   SEPARATELY per front-end: IR sees `kotlin.coroutines.SuspendFunction1<Int, String>` (2 type args, no real
   `.class` file, unrefused/unmapped); metadata sees `kotlin.Function2<Int, Continuation<String>, Any?>` (3
-  type args, silently passes the `MetadataTypeMapper` function-type regex as ordinary). Neither is fixed --
+  type args, silently passes the `MetadataTypeMapperImpl` function-type regex as ordinary). Neither is fixed --
   both are honestly pinned as pre-existing gaps, with the two front-ends' disagreement itself asserted
 - A suspend-typed PARAMETER is proven not to make the enclosing declaration itself suspend, on both paths
 - Evidence transcript captures the real measured classifier shapes (matching this plan's own predictions with
