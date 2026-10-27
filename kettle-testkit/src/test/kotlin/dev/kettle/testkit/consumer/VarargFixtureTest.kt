@@ -7,6 +7,7 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.ScalaVersions
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -159,10 +160,10 @@ class VarargFixtureTest {
             ConsumerJarOracle.run(DerivedJarResult(d.jar, d.skipped), outDir, objectFqn, "go")
         }
 
-        val directOutcome = if (directResult.success) runProbe(directOutDir, "kettle.consumer.vararg.DirectProbe") else null
-        val spreadOutcome = if (spreadResult.success) runProbe(spreadOutDir, "kettle.consumer.vararg.SpreadProbe") else null
-        val pairOutcome = if (pairResult.success) runProbe(pairOutDir, "kettle.consumer.vararg.PairProbe") else null
-        val controlOutcome = if (controlResult.success) runProbe(controlOutDir, "kettle.consumer.vararg.ControlProbe") else null
+        val directOutcome = ifOrNull(directResult.success) { runProbe(directOutDir, "kettle.consumer.vararg.DirectProbe") }
+        val spreadOutcome = ifOrNull(spreadResult.success) { runProbe(spreadOutDir, "kettle.consumer.vararg.SpreadProbe") }
+        val pairOutcome = ifOrNull(pairResult.success) { runProbe(pairOutDir, "kettle.consumer.vararg.PairProbe") }
+        val controlOutcome = ifOrNull(controlResult.success) { runProbe(controlOutDir, "kettle.consumer.vararg.ControlProbe") }
 
         // (e) the call-site shape the whole phase turns on.
         val directRefs = if (directResult.success) {
@@ -327,11 +328,11 @@ class VarargFixtureTest {
         }
 
         val mergeStringOutcome =
-            if (mergeStringResult.success) runProbe(mergeStringOutDir, "kettle.consumer.vararg.MergeStringProbe") else null
+            ifOrNull(mergeStringResult.success) { runProbe(mergeStringOutDir, "kettle.consumer.vararg.MergeStringProbe") }
         val mergePairOutcome =
-            if (mergePairResult.success) runProbe(mergePairOutDir, "kettle.consumer.vararg.MergePairProbe") else null
+            ifOrNull(mergePairResult.success) { runProbe(mergePairOutDir, "kettle.consumer.vararg.MergePairProbe") }
         val mergeSpreadOutcome =
-            if (mergeSpreadResult.success) runProbe(mergeSpreadOutDir, "kettle.consumer.vararg.MergeSpreadProbe") else null
+            ifOrNull(mergeSpreadResult.success) { runProbe(mergeSpreadOutDir, "kettle.consumer.vararg.MergeSpreadProbe") }
 
         // (e) the call-site shape: each probe reaches its OWN disambiguated facade name, never EchoKt.
         val mergeStringRefs =
@@ -531,11 +532,11 @@ class VarargFixtureTest {
             ConsumerJarOracle.run(DerivedJarResult(d.jar, d.skipped), outDir, objectFqn, "go")
         }
 
-        val sortedOutcome = if (sortedResult.success) runProbe(sortedOutDir, "kettle.consumer.vararg.SortedProbe") else null
-        val maxOutcome = if (maxResult.success) runProbe(maxOutDir, "kettle.consumer.vararg.MaxProbe") else null
+        val sortedOutcome = ifOrNull(sortedResult.success) { runProbe(sortedOutDir, "kettle.consumer.vararg.SortedProbe") }
+        val maxOutcome = ifOrNull(maxResult.success) { runProbe(maxOutDir, "kettle.consumer.vararg.MaxProbe") }
         val maxSpreadOutcome =
-            if (maxSpreadResult.success) runProbe(maxSpreadOutDir, "kettle.consumer.vararg.MaxSpreadProbe") else null
-        val lengthOutcome = if (lengthResult.success) runProbe(lengthOutDir, "kettle.consumer.vararg.LengthProbe") else null
+            ifOrNull(maxSpreadResult.success) { runProbe(maxSpreadOutDir, "kettle.consumer.vararg.MaxSpreadProbe") }
+        val lengthOutcome = ifOrNull(lengthResult.success) { runProbe(lengthOutDir, "kettle.consumer.vararg.LengthProbe") }
 
         // Call-site shape: the SortedProbe's own call site reaches the facade's Seq-shaped sortedOf, never
         // EchoKt directly.

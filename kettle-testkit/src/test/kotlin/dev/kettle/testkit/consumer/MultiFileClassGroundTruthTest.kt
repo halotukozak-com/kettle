@@ -3,6 +3,7 @@ package dev.kettle.testkit.consumer
 import dev.kettle.metadata.MetadataExtractionResult
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.testkit.ConsumerJarOracle
+import dev.kettle.util.runCatchingOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -83,7 +84,7 @@ private fun factsOf(entry: Pair<String, ByteArray>): ClassFacts {
     val xi = ann?.value<Int>("xi")
     val xs = ann?.value<String>("xs")
     val metadataAnn = node.reconstructMetadataAnnotation()
-    val decoded = metadataAnn?.let { runCatching { KotlinClassMetadata.readLenient(it) }.getOrNull() }
+    val decoded = metadataAnn?.let { runCatchingOrNull { KotlinClassMetadata.readLenient(it) } }
     return ClassFacts(node.name, k, xi, xs, node.sourceFile ?: "-", decoded, node)
 }
 

@@ -24,6 +24,7 @@ import dev.kettle.util.assumeNotNull
 import dev.kettle.util.getOrAbort
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
+import dev.kettle.util.runCatchingOrNull
 
 /**
  * Which runtime shape a [RuntimeBackingSpec] describes.
@@ -806,9 +807,9 @@ data class RuntimeBackingSpec(
                     if (!value.isAbstract || !bridgeable || realGetterName == null || realGetterName == value.name) {
                         null
                     } else {
-                        val descriptor = runCatching {
+                        val descriptor = runCatchingOrNull {
                             JvmDescriptors.methodDescriptor(emptyList(), value.type)
-                        }.getOrNull()
+                        }
                         descriptor?.let {
                             DirectBoxBridge(
                                 name = value.name,
@@ -915,26 +916,26 @@ data class RuntimeBackingSpec(
                         d.name != CONSTRUCTOR_NAME && d.defaultForward == null && d.operatorAlias == null &&
                         d.receiverParam == null && d.contextParams.isEmpty()
                 }?.mapNotNull { d ->
-                    runCatching {
+                    runCatchingOrNull {
                         ValueClassErasureForwarder(
                             d.name,
                             JvmDescriptors.methodDescriptor(d.params.map { it.type }, d.returnType),
                             rootInternalName,
                             d.name,
                         )
-                    }.getOrNull()
+                    }
                 }.orEmpty()
                 .toList()
             val erasedCtorDescriptor = classDef
                 ?.takeIf {
                     !it.isValueClass && !it.isTrait && it.valueClassErasedCtor && !it.isAbstract && !it.isSealed
                 }?.let { cd ->
-                    runCatching {
+                    runCatchingOrNull {
                         JvmDescriptors.methodDescriptor(
                             cd.ctorParams.map { it.type },
                             Scala3TypeRef.UNIT,
                         )
-                    }.getOrNull()
+                    }
                 }
             val valueClassErasureBridgeSpec = classDef
                 ?.takeIf { !it.isValueClass && !it.isTrait }
@@ -1669,7 +1670,7 @@ data class RuntimeBackingSpec(
             // kotlinc erases a bounded type parameter to its bound, so the real `$default` host's
             // slots carry the bound, not Object -- an unbounded one still erases to Object.
             val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
-            return runCatching {
+            return runCatchingOrNull {
                 val descriptor = JvmDescriptors.methodDescriptor(
                     listOfNotNull(def.receiverParam?.type) + def.params.map { it.type },
                     def.returnType,
@@ -1731,7 +1732,7 @@ data class RuntimeBackingSpec(
                     // that shape is unmeasured against this divergence and stays out of scope here.
                     hostName = if (def.valueClassMangledHost) def.name else def.jvmMethodName ?: def.name,
                 )
-            }.getOrNull()
+            }
         }
 
         /**
@@ -1751,7 +1752,7 @@ data class RuntimeBackingSpec(
             companionFieldName: String? = null,
         ): OperatorAlias? {
             val realName = def.operatorAlias ?: return null
-            return runCatching {
+            return runCatchingOrNull {
                 val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
                 OperatorAlias(
                     name = scalaJvmOperatorName(def.name),
@@ -1764,7 +1765,7 @@ data class RuntimeBackingSpec(
                     companionOuterInternalName = companionOuterInternalName,
                     companionFieldName = companionFieldName,
                 )
-            }.getOrNull()
+            }
         }
 
         /**
@@ -1792,7 +1793,7 @@ data class RuntimeBackingSpec(
         ): ValueClassMemberBridge? = if (!def.valueClassMemberBridge) {
             null
         } else {
-            runCatching {
+            runCatchingOrNull {
                 ValueClassMemberBridge(
                     name = def.name,
                     descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType),
@@ -1800,7 +1801,7 @@ data class RuntimeBackingSpec(
                     hostName = def.name,
                     underlyingFieldName = underlyingFieldName,
                 )
-            }.getOrNull()
+            }
         }
 
         /**
@@ -1822,7 +1823,7 @@ data class RuntimeBackingSpec(
         ): ValueClassMemberBridge? = if (!value.valueClassMemberBridge) {
             null
         } else {
-            runCatching {
+            runCatchingOrNull {
                 ValueClassMemberBridge(
                     name = value.name,
                     descriptor = JvmDescriptors.methodDescriptor(emptyList(), value.type),
@@ -1830,7 +1831,7 @@ data class RuntimeBackingSpec(
                     hostName = kotlinGetterName(value.name),
                     underlyingFieldName = underlyingFieldName,
                 )
-            }.getOrNull()
+            }
         }
 
         /**
@@ -1858,7 +1859,7 @@ data class RuntimeBackingSpec(
             ) {
                 return null
             }
-            return runCatching {
+            return runCatchingOrNull {
                 val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
                 val all = leading + def.params.map { it.type } + listOfNotNull(def.trailingUsingParam?.type)
                 val bridged = (if (def.directBridgeReceiver) setOf(def.contextParams.size) else emptySet()) +
@@ -1885,7 +1886,7 @@ data class RuntimeBackingSpec(
                     companionOuterInternalName = companionOuterInternalName,
                     companionFieldName = companionFieldName,
                 )
-            }.getOrNull()
+            }
         }
 
         /**
@@ -1895,9 +1896,9 @@ data class RuntimeBackingSpec(
          * checks kotlinc's real compiled descriptor (see [SuspendRuntimeBacking]). Returns null when [def]'s
          * descriptor is not computable, mirroring every other builder in this file's never-throw contract.
          */
-        private fun classMemberSuspendForwarder(def: Scala3DefDef, host: String): Forwarder? {
-            val descriptors = runCatching { VarargOverloadDisambiguation.descriptorsOf(def) }.getOrNull() ?: return null
-            return Forwarder(
+        private fun classMemberSuspendForwarder(def: Scala3DefDef, host: String): Forwarder? = nullable {
+            val descriptors = runCatchingOrNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
+            Forwarder(
                 name = def.name,
                 descriptor = descriptors.facade,
                 hostDescriptor = descriptors.host,
@@ -1918,20 +1919,23 @@ data class RuntimeBackingSpec(
          * is needed and cannot drift. Mirrors [buildDefaultForwarder]/[buildOperatorAlias]'s own never-throw
          * contract: a computation failure drops just this one forwarder.
          */
-        private fun buildCtorDefaultForwarder(def: Scala3DefDef, classDef: Scala3ClassDef): CtorDefaultForwarder? {
-            val forward = def.defaultForward ?: return null
-            return runCatching {
-                val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, Scala3TypeRef.UNIT)
-                val fullParamDescriptors = classDef.ctorParams.joinToString("") { JvmDescriptors.descriptorOf(it.type) }
-                val defaultCtorDescriptor = "($fullParamDescriptors" + "I$DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR)V"
-                CtorDefaultForwarder(
-                    descriptor = descriptor,
-                    defaultCtorDescriptor = defaultCtorDescriptor,
-                    mask = forward.mask,
-                    droppedParamDescriptors = forward.droppedParams.map { JvmDescriptors.descriptorOf(it.type) },
-                )
-            }.getOrNull()
-        }
+        private fun buildCtorDefaultForwarder(def: Scala3DefDef, classDef: Scala3ClassDef): CtorDefaultForwarder? =
+            nullable {
+                val forward = def.defaultForward.nn()
+                return runCatchingOrNull {
+                    val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, Scala3TypeRef.UNIT)
+                    val fullParamDescriptors = classDef.ctorParams.joinToString(
+                        "",
+                    ) { JvmDescriptors.descriptorOf(it.type) }
+                    val defaultCtorDescriptor = "($fullParamDescriptors" + "I$DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR)V"
+                    CtorDefaultForwarder(
+                        descriptor = descriptor,
+                        defaultCtorDescriptor = defaultCtorDescriptor,
+                        mask = forward.mask,
+                        droppedParamDescriptors = forward.droppedParams.map { JvmDescriptors.descriptorOf(it.type) },
+                    )
+                }
+            }
 
         /** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName]. A
          *  name already shaped like `isValid` (its 3rd char not lowercase) keeps its own name verbatim --
@@ -1988,8 +1992,7 @@ data class RuntimeBackingSpec(
          *  method name real scalac itself would emit/expect for it -- see [OPERATOR_CHAR_ENCODINGS]'s own KDoc. */
         private fun scalaJvmOperatorName(name: String): String = name
             .map { ch ->
-                OPERATOR_CHAR_ENCODINGS[ch]
-                    ?: ch.toString()
+                OPERATOR_CHAR_ENCODINGS[ch] ?: ch.toString()
             }.joinToString("")
 
         /** Renders one [Forwarder] line under [directive] (`"forwarder"` or `"suspendforwarder"`) --
