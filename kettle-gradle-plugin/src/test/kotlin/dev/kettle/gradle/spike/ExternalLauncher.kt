@@ -54,8 +54,8 @@ object ExternalLauncher {
      *  must never be rewritten. */
     const val SCALA_CLI_EVIDENCE_DIR_PROPERTY: String = "kettle.scalaCliEvidence.dir"
 
-    /** A SEPARATE evidence dir from every other `*_EVIDENCE_DIR_PROPERTY` above -- Phase 57's own BSP-export
-     *  and Zinc recompile-set probes write here. */
+    /** A SEPARATE evidence dir from every other `*_EVIDENCE_DIR_PROPERTY` above -- the BSP-export and Zinc
+     *  recompile-set probes write here. */
     const val ERGONOMICS_EVIDENCE_DIR_PROPERTY: String = "kettle.ergonomicsEvidence.dir"
     const val DEFAULT_TIMEOUT_MINUTES: Long = 10L
 
@@ -254,7 +254,7 @@ object ExternalLauncher {
     }
 
     /** Twin of [recordEvidence] that writes to `<kettle.ergonomicsEvidence.dir>/<fileName>` instead --
-     *  keeps Phase 57's evidence out of the other verdict-cited evidence dirs. */
+     *  keeps this evidence out of the other verdict-cited evidence dirs. */
     fun recordErgonomicsEvidence(fileName: String, content: String,): Path {
         val dirProperty = requireNotNull(System.getProperty(ERGONOMICS_EVIDENCE_DIR_PROPERTY)) {
             "$ERGONOMICS_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"

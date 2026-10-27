@@ -15,18 +15,17 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * Phase 51's closing acceptance proof (SUSPEND-02): `suspend fun` support, tested end to end -- real kotlinc
- * 2.4.0 -> real Kettle plugin -> real scalac -> real JVM, driven through `kettle-runtime`'s own real
- * `Future.fromSuspend` extension (Phase 50's output). Every prior 51-0N plan
- * (51-01 pickler primitives, 51-02 mapper wiring, 51-03 runtime backing) is proven only at the unit/golden-byte
- * level -- ROADMAP SC3/SC4 both require REAL execution, which is what this class proves.
+ * `suspend fun` support, tested end to end -- real kotlinc 2.4.0 -> real Kettle plugin -> real scalac ->
+ * real JVM, driven through `kettle-runtime`'s own real `Future.fromSuspend` extension. Every prior layer
+ * (pickler primitives, mapper wiring, runtime backing) is proven only at the unit/golden-byte level -- this
+ * class proves REAL execution instead.
  *
  * **SC3** (this project's own named highest-probability regression class -- forced boxing/erasure-descriptor
  * mismatch on a PRIMITIVE suspend return): `answer()`/`greetString()`/`triple(x)` below.
  *
  * **SC4** (all three compounding scenarios, independently measured, a named refusal an equally acceptable
  * outcome for any of them): suspend+context-param (`greetSuspend`, proven working), suspend+default-argument
- * (`greetDefault`, 51-02's mapper-unit-level refusal confirmed to reach a real end-to-end compile here too),
+ * (`greetDefault`, the mapper-unit-level refusal confirmed to reach a real end-to-end compile here too),
  * suspend+value-class-parameter (`addMeter`, measured against a real fixture -- see that test's own KDoc for
  * the real, quoted outcome).
  */

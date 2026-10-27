@@ -145,7 +145,7 @@ class SuspendDetectionDifferentialTest {
     @Test
     fun `SC4 -- a suspend-typed PARAMETER does not make its enclosing declaration suspend`() {
         // This is the assertion that makes "not silently absorbed as suspend support for a structurally
-        // different construct" (ROADMAP.md's Phase 49 SC4 wording) mechanically checkable.
+        // different construct" mechanically checkable.
         assertFalse(functionNamed(oracle, "higherOrder").isSuspend)
         assertFalse(functionNamed(metadata.module, "higherOrder").isSuspend)
     }
