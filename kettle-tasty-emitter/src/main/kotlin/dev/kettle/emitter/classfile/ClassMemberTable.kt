@@ -41,40 +41,70 @@ internal class ClassMemberTable(
             val methods = mutableMapOf<String, Boolean>()
             val instanceFields = mutableMapOf<String, String>()
             val finalInstanceMethods = mutableSetOf<String>()
-            ClassReader(classBytes).accept(
-                object : ClassVisitor(Opcodes.ASM9) {
-                    override fun visitMethod(
-                        access: Int,
-                        name: String,
-                        descriptor: String,
-                        signature: String?,
-                        exceptions: Array<out String>?,
-                    ): MethodVisitor? {
-                        methods["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
-                        if (
-                            access and Opcodes.ACC_FINAL != 0 &&
-                            access and Opcodes.ACC_STATIC == 0 &&
-                            access and Opcodes.ACC_PRIVATE == 0
-                        ) {
-                            finalInstanceMethods += "$name$descriptor"
-                        }
-                        return null
-                    }
-
-                    override fun visitField(
-                        access: Int,
-                        name: String,
-                        descriptor: String,
-                        signature: String?,
-                        value: Any?,
-                    ): FieldVisitor? {
-                        if (access and Opcodes.ACC_STATIC == 0) instanceFields[name] = descriptor
-                        return null
+            readDeclaredMembers(
+                ClassReader(classBytes),
+                onField = { access, name, descriptor ->
+                    if (access and Opcodes.ACC_STATIC == 0) instanceFields[name] = descriptor
+                },
+                onMethod = { access, name, descriptor ->
+                    methods["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
+                    if (
+                        access and Opcodes.ACC_FINAL != 0 &&
+                        access and Opcodes.ACC_STATIC == 0 &&
+                        access and Opcodes.ACC_PRIVATE == 0
+                    ) {
+                        finalInstanceMethods += "$name$descriptor"
                     }
                 },
-                ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
             )
             return ClassMemberTable(methods, instanceFields, finalInstanceMethods)
         }
     }
+}
+
+/**
+ * One ASM pass over [reader]'s declared fields, methods and (optionally) `PermittedSubclasses` entries,
+ * visiting neither code nor debug info nor frames -- the single read-back mechanism shared by every "what
+ * does this class already declare" scan in this package: [ClassMemberTable.read] above,
+ * [CaseClassRuntimeBacking]'s `readHostShape` and `readRootShape`, [ModuleFacadeRuntimeBacking]'s own
+ * `readHostShape`/`declaresInstanceField`/`resolveSuperInit`/`getterSourcedSuperInit`, [ClassFileEditor]'s
+ * `declaredMembersOf`/`addPermittedSubclass`, and each `*RuntimeBacking` file's own member/field scan. Each
+ * caller passes only the callback(s) its own shape needs; every callback defaults to a no-op.
+ */
+internal fun readDeclaredMembers(
+    reader: ClassReader,
+    onField: (access: Int, name: String, descriptor: String) -> Unit = { _, _, _ -> },
+    onMethod: (access: Int, name: String, descriptor: String) -> Unit = { _, _, _ -> },
+    onPermittedSubclass: (permittedSubclassName: String) -> Unit = {},
+) {
+    reader.accept(
+        object : ClassVisitor(Opcodes.ASM9) {
+            override fun visitField(
+                access: Int,
+                name: String,
+                descriptor: String,
+                signature: String?,
+                value: Any?,
+            ): FieldVisitor? {
+                onField(access, name, descriptor)
+                return null
+            }
+
+            override fun visitMethod(
+                access: Int,
+                name: String,
+                descriptor: String,
+                signature: String?,
+                exceptions: Array<out String>?,
+            ): MethodVisitor? {
+                onMethod(access, name, descriptor)
+                return null
+            }
+
+            override fun visitPermittedSubclass(permittedSubclassName: String) {
+                onPermittedSubclass(permittedSubclassName)
+            }
+        },
+        ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+    )
 }

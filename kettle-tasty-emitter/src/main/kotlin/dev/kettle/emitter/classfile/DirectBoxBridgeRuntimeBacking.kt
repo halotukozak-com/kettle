@@ -3,7 +3,6 @@ package dev.kettle.emitter.classfile
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.BOX_IMPL_DESCRIPTOR
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.RESULT_INTERNAL_NAME
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.readStaticMembers
-import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.nn
 import dev.kettle.util.reason
@@ -40,7 +39,6 @@ import org.objectweb.asm.Type
 internal object DirectBoxBridgeRuntimeBacking {
     /** [apply]'s payload, for [RuntimeBackingKind.DIRECT_BOX_BRIDGE] (patches a real root class
      *  directly). [rootBytes] is the augmented root class. */
-    class Applied(val rootBytes: ByteArray, val skipped: List<String>)
 
     private const val RESULT_INTERNAL_NAME = "kotlin/Result"
     private const val BOX_IMPL_DESCRIPTOR = "(Ljava/lang/Object;)Lkotlin/Result;"
@@ -104,32 +102,14 @@ internal object DirectBoxBridgeRuntimeBacking {
         visitInsn(Opcodes.ARETURN)
     }
 
-    /** name+descriptor -> true when declared `ACC_STATIC`, read without visiting any code -- the same
-     *  deliberate duplicate idiom [OperatorAliasRuntimeBacking]/[ModuleFacadeRuntimeBacking] already use. */
+    /** name+descriptor -> true when declared `ACC_STATIC`, built via the shared [readDeclaredMembers] walker. */
     private fun readStaticMembers(classBytes: ByteArray): Map<String, Boolean> {
         val members = mutableMapOf<String, Boolean>()
-        ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    members["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
-                    return null
-                }
-
-                override fun visitField(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    value: Any?,
-                ): FieldVisitor? = null
+        readDeclaredMembers(
+            ClassReader(classBytes),
+            onMethod = { access, name, descriptor ->
+                members["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
         return members
     }
@@ -167,20 +147,11 @@ internal object DirectBoxBridgeRuntimeBacking {
     fun isPublicTarget(bridge: RuntimeBackingSpec.DirectBoxBridge, hostClassBytes: ByteArray): Boolean {
         val key = "${bridge.hostName}${bridge.hostDescriptor}"
         var found = false
-        ClassReader(hostClassBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    n: String,
-                    d: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    if ("$n$d" == key && access and Opcodes.ACC_PUBLIC != 0) found = true
-                    return null
-                }
+        readDeclaredMembers(
+            ClassReader(hostClassBytes),
+            onMethod = { access, n, d ->
+                if ("$n$d" == key && access and Opcodes.ACC_PUBLIC != 0) found = true
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
         return found
     }
@@ -197,7 +168,9 @@ internal object DirectBoxBridgeRuntimeBacking {
         bridge: RuntimeBackingSpec.DirectBoxBridge,
         ops: List<MethodVisitor.() -> Unit>,
     ) {
-        ops.forEach { it() }
+        for (op in ops) {
+            op()
+        }
         if (bridge.returnBridged) {
             visitMethodInsn(Opcodes.INVOKESTATIC, RESULT_INTERNAL_NAME, "box-impl", BOX_IMPL_DESCRIPTOR, false)
         }
@@ -256,7 +229,7 @@ internal object DirectBoxBridgeRuntimeBacking {
         }
 
         var slot = 1
-        Type.getArgumentTypes(bridge.descriptor).forEachIndexed { index, argType ->
+        for ((index, argType) in Type.getArgumentTypes(bridge.descriptor).withIndex()) {
             visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
             if (index in bridge.paramBridgedIndices) {
                 visitMethodInsn(
@@ -335,36 +308,19 @@ internal object DirectBoxBridgeRuntimeBacking {
         visitInsn(Type.getReturnType(bridge.hostDescriptor).getOpcode(Opcodes.IRETURN))
     }
 
-    /** True when [name]+[descriptor] is declared `ACC_ABSTRACT` on [classBytes], read without visiting any
-     *  code -- the same deliberate duplicate idiom this file's own [readStaticMembers] already uses. */
+    /** True when [name]+[descriptor] is declared `ACC_ABSTRACT` on [classBytes], built via the shared
+     *  [readDeclaredMembers] walker. */
     private fun isAbstractMember(
         classBytes: ByteArray,
         name: String,
         descriptor: String,
     ): Boolean {
         var found = false
-        ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    n: String,
-                    d: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    if (n == name && d == descriptor && access and Opcodes.ACC_ABSTRACT != 0) found = true
-                    return null
-                }
-
-                override fun visitField(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    value: Any?,
-                ): FieldVisitor? = null
+        readDeclaredMembers(
+            ClassReader(classBytes),
+            onMethod = { access, n, d ->
+                if (n == name && d == descriptor && access and Opcodes.ACC_ABSTRACT != 0) found = true
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
         return found
     }
@@ -390,7 +346,7 @@ internal object DirectBoxBridgeRuntimeBacking {
      * unaffected, while a NEW subclass overriding only the typed method now inherits a working
      * implementation of the erased one too.
      */
-    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<Applied> {
+    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
         require(spec.kind == RuntimeBackingKind.DIRECT_BOX_BRIDGE) {
             "DirectBoxBridgeRuntimeBacking.apply called with kind=${spec.kind} -- not a DIRECT_BOX_BRIDGE spec"
         }
@@ -418,17 +374,17 @@ internal object DirectBoxBridgeRuntimeBacking {
         )
 
         val augmentedRoot = ClassFileEditor.augment(strippedRoot, addInterfaces = emptyList()) {
-            ok.forEach { bridge ->
+            for (bridge in ok) {
                 method(bridge.name, bridge.descriptor) {
                     this.emitBody(bridge, hostIsInterface)
                 }
             }
-            reverseTargets.forEach { bridge ->
+            for (bridge in reverseTargets) {
                 method(bridge.hostName, bridge.hostDescriptor) {
                     this.emitReverseBody(bridge, spec.rootInternalName, hostIsInterface)
                 }
             }
         }
-        return BackingResult.Backed(Applied(augmentedRoot, skipped))
+        return BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped))
     }
 }

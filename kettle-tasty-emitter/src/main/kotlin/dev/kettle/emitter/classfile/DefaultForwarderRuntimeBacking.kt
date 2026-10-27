@@ -22,37 +22,14 @@ import org.objectweb.asm.Type
  * alongside the real method, and the dummy value passed for a dropped (mask-bit-set) parameter is ignored.
  */
 internal object DefaultForwarderRuntimeBacking {
-    /** [apply]'s payload, for [RuntimeBackingKind.DEFAULT_FORWARD] (patches a real root class directly).
-     *  [rootBytes] is the augmented root class. */
-    class Applied(val rootBytes: ByteArray, val skipped: List<String>)
-
-    /** name+descriptor -> true when declared `ACC_STATIC`, read without visiting any code — the same idiom
-     *  [ModuleFacadeRuntimeBacking]/[ClassFileEditor] already use. A deliberate, documented duplicate (like
-     *  [CaseClassRuntimeBacking]/[EnumRuntimeBacking]'s own `pushInt`), not a visibility widening. */
+    /** name+descriptor -> true when declared `ACC_STATIC`, built via the shared [readDeclaredMembers] walker. */
     private fun readStaticMembers(classBytes: ByteArray): Map<String, Boolean> {
         val members = mutableMapOf<String, Boolean>()
-        ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    members["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
-                    return null
-                }
-
-                override fun visitField(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    value: Any?,
-                ): FieldVisitor? = null
+        readDeclaredMembers(
+            ClassReader(classBytes),
+            onMethod = { access, name, descriptor ->
+                members["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
         return members
     }
@@ -205,7 +182,7 @@ internal object DefaultForwarderRuntimeBacking {
         spec: RuntimeBackingSpec,
         rootClassBytes: ByteArray,
         hostClassBytes: (String) -> ByteArray? = { null },
-    ): BackingResult<Applied> {
+    ): BackingResult<RootBytesWithSkips> {
         require(spec.kind == RuntimeBackingKind.DEFAULT_FORWARD) {
             "DefaultForwarderRuntimeBacking.apply called with kind=${spec.kind} -- not a DEFAULT_FORWARD spec"
         }
@@ -239,6 +216,6 @@ internal object DefaultForwarderRuntimeBacking {
                 }
             }
         }
-        return BackingResult.Backed(Applied(augmentedRoot, skipped))
+        return BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped))
     }
 }

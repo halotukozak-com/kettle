@@ -26,35 +26,17 @@ import org.objectweb.asm.Type
 internal object CtorDefaultForwarderRuntimeBacking {
     /** [apply]'s payload (patches a real root class directly, exactly like [DefaultForwarderRuntimeBacking]).
      *  [rootBytes] is the augmented root class. */
-    class Applied(val rootBytes: ByteArray, val skipped: List<String>)
 
     /** `<init>` descriptor -> true when declared NON-static (an `<init>` is never static; kept for symmetry
-     *  with [DefaultForwarderRuntimeBacking.readStaticMembers]'s own idiom), read without visiting any code.
-     *  A deliberate, documented duplicate, not a visibility widening. */
+     *  with [DefaultForwarderRuntimeBacking.readStaticMembers]'s own shape), built via the shared
+     *  [readDeclaredMembers] walker. */
     private fun readInstanceInitDescriptors(classBytes: ByteArray): Map<String, Boolean> {
         val members = mutableMapOf<String, Boolean>()
-        ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    if (name == "<init>") members[descriptor] = access and Opcodes.ACC_STATIC == 0
-                    return null
-                }
-
-                override fun visitField(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    value: Any?,
-                ): FieldVisitor? = null
+        readDeclaredMembers(
+            ClassReader(classBytes),
+            onMethod = { access, name, descriptor ->
+                if (name == "<init>") members[descriptor] = access and Opcodes.ACC_STATIC == 0
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
         return members
     }
@@ -152,7 +134,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
      * before being emitted; a failing one is SKIPPED with a reason, never emitted as bytecode that lies,
      * and never aborts the others.
      */
-    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<Applied> {
+    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
         require(spec.kind == RuntimeBackingKind.CTOR_DEFAULT_FORWARD) {
             "CtorDefaultForwarderRuntimeBacking.apply called with kind=${spec.kind} -- not a CTOR_DEFAULT_FORWARD spec"
         }
@@ -176,6 +158,6 @@ internal object CtorDefaultForwarderRuntimeBacking {
                 }
             }
         }
-        return BackingResult.Backed(Applied(augmentedRoot, skipped))
+        return BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped))
     }
 }

@@ -25,33 +25,14 @@ import org.objectweb.asm.Opcodes
  * forwarder's own generic skip reason.
  */
 internal object SuspendRuntimeBacking {
-    /** name+descriptor -> true when declared `ACC_STATIC`, read without visiting any code -- the same
-     *  idiom [ModuleFacadeRuntimeBacking]/[DefaultForwarderRuntimeBacking] already use. A deliberate,
-     *  documented duplicate, not a visibility widening. */
+    /** name+descriptor -> true when declared `ACC_STATIC`, built via the shared [readDeclaredMembers] walker. */
     private fun readMembers(classBytes: ByteArray): Map<String, Boolean> {
         val members = mutableMapOf<String, Boolean>()
-        ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    members["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
-                    return null
-                }
-
-                override fun visitField(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    value: Any?,
-                ): FieldVisitor? = null
+        readDeclaredMembers(
+            ClassReader(classBytes),
+            onMethod = { access, name, descriptor ->
+                members["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
         return members
     }

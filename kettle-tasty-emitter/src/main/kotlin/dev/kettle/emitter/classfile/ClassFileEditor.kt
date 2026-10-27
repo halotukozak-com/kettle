@@ -110,34 +110,13 @@ object ClassFileEditor {
             if (type1 == type2) type1 else OBJECT_INTERNAL_NAME
     }
 
-    /** name+descriptor pairs already declared on [reader]'s class, gathered without visiting any code. */
+    /** name+descriptor pairs already declared on [reader]'s class, via the shared [readDeclaredMembers] walker. */
     private fun declaredMembersOf(reader: ClassReader): MutableSet<String> {
         val declared = mutableSetOf<String>()
-        reader.accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    declared += "$name$descriptor"
-                    return null
-                }
-
-                override fun visitField(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    value: Any?,
-                ): FieldVisitor? {
-                    declared += "$name$descriptor"
-                    return null
-                }
-            },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+        readDeclaredMembers(
+            reader,
+            onField = { _, name, descriptor -> declared += "$name$descriptor" },
+            onMethod = { _, name, descriptor -> declared += "$name$descriptor" },
         )
         return declared
     }
@@ -343,35 +322,74 @@ object ClassFileEditor {
         init.visitVarInsn(Opcodes.ALOAD, 0)
         for (arg in superInitArgs) {
             when (arg) {
-                is SuperCtorArg.ConstNull -> init.visitInsn(Opcodes.ACONST_NULL)
+                is SuperCtorArg.ConstNull -> {
+                    init.visitInsn(Opcodes.ACONST_NULL)
+                }
+
                 is SuperCtorArg.HostGetter -> {
                     init.visitFieldInsn(
-                        Opcodes.GETSTATIC, arg.hostInternalName, "INSTANCE", "L${arg.hostInternalName};",
+                        Opcodes.GETSTATIC,
+                        arg.hostInternalName,
+                        "INSTANCE",
+                        "L${arg.hostInternalName};",
                     )
                     init.visitMethodInsn(
-                        Opcodes.INVOKEVIRTUAL, arg.hostInternalName, arg.getterName, "()${arg.descriptor}", false,
+                        Opcodes.INVOKEVIRTUAL,
+                        arg.hostInternalName,
+                        arg.getterName,
+                        "()${arg.descriptor}",
+                        false,
                     )
                 }
+
                 is SuperCtorArg.HostStaticAccessor -> {
                     init.visitFieldInsn(
-                        Opcodes.GETSTATIC, arg.hostInternalName, "INSTANCE", "L${arg.hostInternalName};",
+                        Opcodes.GETSTATIC,
+                        arg.hostInternalName,
+                        "INSTANCE",
+                        "L${arg.hostInternalName};",
                     )
                     init.visitMethodInsn(
-                        Opcodes.INVOKESTATIC, arg.ownerInternalName, arg.accessorName,
-                        "(L${arg.paramInternalName};)${arg.descriptor}", false,
+                        Opcodes.INVOKESTATIC,
+                        arg.ownerInternalName,
+                        arg.accessorName,
+                        "(L${arg.paramInternalName};)${arg.descriptor}",
+                        false,
                     )
                 }
+
                 is SuperCtorArg.HostPrivateField -> {
                     init.visitLdcInsn(Type.getObjectType(arg.ownerInternalName))
                     init.visitLdcInsn(arg.fieldName)
-                    init.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Class", "getDeclaredField",
-                        "(Ljava/lang/String;)Ljava/lang/reflect/Field;", false)
+                    init.visitMethodInsn(
+                        Opcodes.INVOKEVIRTUAL,
+                        "java/lang/Class",
+                        "getDeclaredField",
+                        "(Ljava/lang/String;)Ljava/lang/reflect/Field;",
+                        false,
+                    )
                     init.visitInsn(Opcodes.DUP)
                     init.visitInsn(Opcodes.ICONST_1)
-                    init.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/reflect/Field", "setAccessible", "(Z)V", false)
-                    init.visitFieldInsn(Opcodes.GETSTATIC, arg.hostInternalName, "INSTANCE", "L${arg.hostInternalName};")
-                    init.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/reflect/Field", "get",
-                        "(Ljava/lang/Object;)Ljava/lang/Object;", false)
+                    init.visitMethodInsn(
+                        Opcodes.INVOKEVIRTUAL,
+                        "java/lang/reflect/Field",
+                        "setAccessible",
+                        "(Z)V",
+                        false,
+                    )
+                    init.visitFieldInsn(
+                        Opcodes.GETSTATIC,
+                        arg.hostInternalName,
+                        "INSTANCE",
+                        "L${arg.hostInternalName};",
+                    )
+                    init.visitMethodInsn(
+                        Opcodes.INVOKEVIRTUAL,
+                        "java/lang/reflect/Field",
+                        "get",
+                        "(Ljava/lang/Object;)Ljava/lang/Object;",
+                        false,
+                    )
                     init.visitTypeInsn(Opcodes.CHECKCAST, Type.getType(arg.descriptor).internalName)
                 }
             }
@@ -394,7 +412,9 @@ object ClassFileEditor {
         clinit.visitInsn(Opcodes.DUP)
         clinit.visitMethodInsn(Opcodes.INVOKESPECIAL, internalName, "<init>", "()V", false)
         clinit.visitFieldInsn(Opcodes.PUTSTATIC, internalName, "MODULE$", selfDescriptor)
-        emitter.clinitAppends().forEach { append -> clinit.append() }
+        for (append in emitter.clinitAppends()) {
+            clinit.append()
+        }
         clinit.visitInsn(Opcodes.RETURN)
         clinit.visitMaxs(0, 0)
         clinit.visitEnd()
@@ -437,17 +457,14 @@ object ClassFileEditor {
      * reader-to-writer copy plus one extra `visitPermittedSubclass` call is the whole change.
      */
     fun addPermittedSubclass(classBytes: ByteArray, permittedSubclass: String): PermittedSubclassPatch {
-        val probe = ClassReader(classBytes)
         var sawAttribute = false
         var alreadyPresent = false
-        probe.accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitPermittedSubclass(permittedSubclassName: String) {
-                    sawAttribute = true
-                    if (permittedSubclassName == permittedSubclass) alreadyPresent = true
-                }
+        readDeclaredMembers(
+            ClassReader(classBytes),
+            onPermittedSubclass = { permittedSubclassName ->
+                sawAttribute = true
+                if (permittedSubclassName == permittedSubclass) alreadyPresent = true
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
         return when {
             !sawAttribute -> {
