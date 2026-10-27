@@ -3,34 +3,14 @@ package dev.kettle.emitter.support
 import dotty.tools.tasty.TastyReader
 import java.nio.charset.StandardCharsets
 
-data class TastySection(
+class TastySection(
     val nameRef: Int,
     val name: String,
     val byteLength: Int,
     val bytes: ByteArray,
-) {
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is TastySection) return false
+)
 
-        if (nameRef != other.nameRef) return false
-        if (byteLength != other.byteLength) return false
-        if (name != other.name) return false
-        if (!bytes.contentEquals(other.bytes)) return false
-
-        return true
-    }
-
-    override fun hashCode(): Int {
-        var result = nameRef
-        result = 31 * result + byteLength
-        result = 31 * result + name.hashCode()
-        result = 31 * result + bytes.contentHashCode()
-        return result
-    }
-}
-
-data class TastyFileLayout(
+class TastyFileLayout(
     val majorVersion: Int,
     val minorVersion: Int,
     val experimentalVersion: Int,
@@ -44,38 +24,6 @@ data class TastyFileLayout(
     val sectionNames: List<String> get() = sections.map { it.name }
 
     fun section(name: String): TastySection? = sections.firstOrNull { it.name == name }
-
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is TastyFileLayout) return false
-
-        if (majorVersion != other.majorVersion) return false
-        if (minorVersion != other.minorVersion) return false
-        if (experimentalVersion != other.experimentalVersion) return false
-        if (headerByteLength != other.headerByteLength) return false
-        if (toolingVersion != other.toolingVersion) return false
-        if (uuid != other.uuid) return false
-        if (names != other.names) return false
-        if (!nameTableBytes.contentEquals(other.nameTableBytes)) return false
-        if (sections != other.sections) return false
-        if (sectionNames != other.sectionNames) return false
-
-        return true
-    }
-
-    override fun hashCode(): Int {
-        var result = majorVersion
-        result = 31 * result + minorVersion
-        result = 31 * result + experimentalVersion
-        result = 31 * result + headerByteLength
-        result = 31 * result + toolingVersion.hashCode()
-        result = 31 * result + uuid.hashCode()
-        result = 31 * result + names.hashCode()
-        result = 31 * result + nameTableBytes.contentHashCode()
-        result = 31 * result + sections.hashCode()
-        result = 31 * result + sectionNames.hashCode()
-        return result
-    }
 }
 
 object TastyDump {
@@ -153,12 +101,12 @@ object TastyDump {
         // header + name-table length nat + name-table bytes are a contiguous prefix
         val firstSectionStart = bytes.size - layout.sections.sumOf { sectionEncodedSize(it) }
         out.write(bytes, 0, firstSectionStart)
-        for ((nameRef, name, byteLength, bytes1) in layout.sections) {
-            if (name in keep) {
-                val buf = dotty.tools.tasty.TastyBuffer(byteLength + 8)
-                buf.writeNat(nameRef)
-                buf.writeNat(byteLength)
-                buf.writeBytes(bytes1, bytes1.size)
+        for (section in layout.sections) {
+            if (section.name in keep) {
+                val buf = dotty.tools.tasty.TastyBuffer(section.byteLength + 8)
+                buf.writeNat(section.nameRef)
+                buf.writeNat(section.byteLength)
+                buf.writeBytes(section.bytes, section.bytes.size)
                 out.write(buf.bytes(), 0, buf.length())
             }
         }

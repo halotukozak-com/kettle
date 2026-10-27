@@ -200,9 +200,7 @@ class CaseClassRuntimeBackingTest {
     // ---- Task 1: the Point$ module class ----
 
     @Test
-    fun `moduleClass declares MODULE dollar and the case-class protocol methods`(
-        @TempDir tmp: Path,
-    ) {
+    fun `moduleClass declares MODULE dollar and the case-class protocol methods`() {
         val bytes = CaseClassRuntimeBacking.moduleClass(pointSpec, pointCtorDescriptor)
         val facts = ClassFileFacts.read(bytes)
 
@@ -230,7 +228,13 @@ class CaseClassRuntimeBackingTest {
         val bytes = CaseClassRuntimeBacking.moduleClass(
             spec,
             pointCtorDescriptor,
-            hostClassBytes = { host -> if (host == "kettle/sample/Point") stubPointWithCompanionFieldBytes() else null },
+            hostClassBytes = { host ->
+                if (host == "kettle/sample/Point") {
+                    stubPointWithCompanionFieldBytes()
+                } else {
+                    null
+                }
+            },
             skippedForwarders = skipped,
         )
         assertTrue(skipped.isEmpty(), "unexpected skips: $skipped")

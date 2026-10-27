@@ -50,7 +50,7 @@ internal class InheritedPropertyNames private constructor(
 
         /** Kotlin built-ins with no physical `.class`, keyed by their metadata spelling (both the short and
          *  the `kotlin/collections/` form appear in real metadata), to the JVM class kotlinc maps them to. */
-        private val BUILTIN_JVM_CLASSES: Map<ClassName, String> = HashMap<ClassName, String>().apply {
+        private val BUILTIN_JVM_CLASSES: Map<ClassName, String> = buildMap {
             put("kotlin/CharSequence", "java/lang/CharSequence")
             put("kotlin/Comparable", "java/lang/Comparable")
             put("kotlin/Number", "java/lang/Number")
@@ -75,7 +75,7 @@ internal class InheritedPropertyNames private constructor(
                 "ListIterator" to "java/util/ListIterator",
                 "MutableListIterator" to "java/util/ListIterator",
             )
-            collections.forEach { (simple, jvm) ->
+            for ((simple, jvm) in collections) {
                 put("kotlin/collections/$simple", jvm)
                 put("kotlin/$simple", jvm)
             }
@@ -96,7 +96,7 @@ internal class InheritedPropertyNames private constructor(
             val pending = java.util.ArrayDeque<String>()
 
             fun enqueueKotlinSupertypes(of: KmClass) {
-                of.supertypes.forEach { supertype ->
+                for (supertype in of.supertypes) {
                     when (val name = (supertype.classifier as? KmClassifier.Class)?.name) {
                         null -> incomplete = true
                         KOTLIN_ANY -> Unit
@@ -109,30 +109,33 @@ internal class InheritedPropertyNames private constructor(
             while (pending.isNotEmpty()) {
                 val internalName = pending.removeFirst()
                 // Kotlin sees java.lang.Object as kotlin.Any, which declares no properties.
-                if (internalName == JAVA_OBJECT || !visited.add(internalName)) continue
-                when (val resolved = index.resolve(internalName)) {
-                    null -> {
-                        incomplete = true
-                    }
+                if (internalName != JAVA_OBJECT && visited.add(internalName)) {
+                    when (val resolved = index.resolve(internalName)) {
+                        null -> {
+                            incomplete = true
+                        }
 
-                    is ResolvedClassifier.KotlinAuthored -> {
-                        resolved.kmClass.properties
-                            .filter {
-                                it.visibility !in INVISIBLE && it.receiverParameterType == null &&
-                                    it.contextParameters.isEmpty()
-                            }.mapTo(kotlinPropertyNames) { it.name }
-                        enqueueKotlinSupertypes(resolved.kmClass)
-                    }
+                        is ResolvedClassifier.KotlinAuthored -> {
+                            resolved.kmClass.properties
+                                .asSequence()
+                                .filter {
+                                    it.visibility !in INVISIBLE && it.receiverParameterType == null &&
+                                        it.contextParameters.isEmpty()
+                                }.mapTo(kotlinPropertyNames) { it.name }
+                            enqueueKotlinSupertypes(resolved.kmClass)
+                        }
 
-                    is ResolvedClassifier.JavaOrMetadataless -> {
-                        val node = resolved.classFile.node
-                        node.methods
-                            .orEmpty()
-                            .filter {
-                                it.desc.startsWith("()") &&
-                                    it.access and (Opcodes.ACC_STATIC or Opcodes.ACC_PRIVATE) == 0
-                            }.mapTo(jvmNoArgMethodNames) { it.name }
-                        listOfNotNull(node.superName).plus(node.interfaces.orEmpty()).forEach { pending += it }
+                        is ResolvedClassifier.JavaOrMetadataless -> {
+                            val node = resolved.classFile.node
+                            node.methods
+                                .orEmpty()
+                                .asSequence()
+                                .filter {
+                                    it.desc.startsWith("()") &&
+                                        it.access and (Opcodes.ACC_STATIC or Opcodes.ACC_PRIVATE) == 0
+                                }.mapTo(jvmNoArgMethodNames) { it.name }
+                            listOfNotNull(node.superName).plus(node.interfaces.orEmpty()).forEach { pending += it }
+                        }
                     }
                 }
             }

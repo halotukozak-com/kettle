@@ -256,18 +256,24 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
         val throwaway = MetadataTypeMapper(index, MetadataDiagnostics())
         val localAliases = mutableMapOf<ClassName, String>()
 
-        fun registerAliasesOf(internalName: String, fileName: String, groupKey: String, aliases: List<KmTypeAlias>) {
-            if (fileName.isEmpty() || aliases.isEmpty()) return
-            val facadeBaseName = KFileDecl(packageNameOf(internalName), groupKey).facadeBaseName
-            val packageSlash = internalName.substringBeforeLast('/', "")
-            aliases
-                .asSequence()
-                .filter { it.visibility == kotlin.metadata.Visibility.PUBLIC }
-                .filter { it.typeParameters.isEmpty() || throwaway.expandsToPlatformClass(it.expandedType) }
-                .forEach { alias ->
-                    val key = if (packageSlash.isEmpty()) alias.name else "$packageSlash/${alias.name}"
-                    localAliases[key] = facadeBaseName
-                }
+        fun registerAliasesOf(
+            internalName: String,
+            fileName: String,
+            groupKey: String,
+            aliases: List<KmTypeAlias>,
+        ) {
+            if (fileName.isNotEmpty() && aliases.isNotEmpty()) {
+                val facadeBaseName = KFileDecl(packageNameOf(internalName), groupKey).facadeBaseName
+                val packageSlash = internalName.substringBeforeLast('/', "")
+                aliases
+                    .asSequence()
+                    .filter { it.visibility == kotlin.metadata.Visibility.PUBLIC }
+                    .filter { it.typeParameters.isEmpty() || throwaway.expandsToPlatformClass(it.expandedType) }
+                    .forEach { alias ->
+                        val key = if (packageSlash.isEmpty()) alias.name else "$packageSlash/${alias.name}"
+                        localAliases[key] = facadeBaseName
+                    }
+            }
         }
 
         for (internalName in index.internalNames(target)) {
@@ -285,7 +291,8 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     registerAliasesOf(internalName, fileName, groupKey, metadata.kmPackage.typeAliases)
                 }
 
-                else -> Unit
+                else -> {
+                }
             }
         }
         return localAliases
@@ -329,10 +336,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
  * and fires exactly as before; only the front-end's OWN spurious diagnostic is gone. */
 
 context(location: KSourceLocation)
-private fun publicTypeAliases(
-    aliases: List<kotlin.metadata.KmTypeAlias>,
-    types: MetadataTypeMapper,
-): List<KTypeAliasDecl> = types.run {
+private fun publicTypeAliases(aliases: List<KmTypeAlias>, types: MetadataTypeMapper): List<KTypeAliasDecl> = types.run {
     aliases
         .asSequence()
         .filter { it.visibility.toKotlin() == KVisibility.PUBLIC }

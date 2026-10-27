@@ -26,9 +26,15 @@ internal class ClassMemberTable(
 ) {
     /** Real names of methods declared as `<hostName>-<suffix><descriptor>` with the given staticness --
      *  a kotlinc name-mangle keyed off an erased value-class parameter, receiver, or property type. */
-    fun mangledCandidates(hostName: String, descriptor: String, static: Boolean): List<String> = methods.entries
+    fun mangledCandidates(
+        hostName: String,
+        descriptor: String,
+        static: Boolean,
+    ): List<String> = methods.entries
+        .asSequence()
         .filter { (key, isStatic) -> isStatic == static && key.startsWith("$hostName-") && key.endsWith(descriptor) }
         .map { it.key.removeSuffix(descriptor) }
+        .toList()
 
     companion object {
         fun read(classBytes: ByteArray): ClassMemberTable {

@@ -170,7 +170,11 @@ class KotlinToScala3Mapper {
     private fun mergeCrossFileToplevelCollisions(
         perFile: List<Pair<KFileDecl, List<MappedUnit>>>,
     ): List<Pair<KFileDecl, List<MappedUnit>>> {
-        data class FacadeRef(val fileIndex: Int, val unitIndex: Int, val file: KFileDecl)
+        data class FacadeRef(
+            val fileIndex: Int,
+            val unitIndex: Int,
+            val file: KFileDecl,
+        )
 
         fun isFacadeUnit(unit: Scala3SourceUnit): Boolean {
             val facade = unit.objectDef
@@ -187,7 +191,12 @@ class KotlinToScala3Mapper {
             }
         }
 
-        val byPackage = facadeRefs.groupBy { perFile[it.fileIndex].second[it.unitIndex].unit.objectDef!!.packageName }
+        val byPackage = facadeRefs.groupBy {
+            perFile[it.fileIndex]
+                .second[it.unitIndex]
+                .unit.objectDef!!
+                .packageName
+        }
         if (byPackage.values.none { it.size > 1 }) return perFile
 
         val working = perFile.map { (_, units) -> units.toMutableList() }
@@ -204,8 +213,20 @@ class KotlinToScala3Mapper {
             if (refs.size < 2) continue
 
             val initialByRef = refs.associateWith { objectDefAt(it) }
-            val methodNamesByRef = refs.associateWith { ref -> initialByRef.getValue(ref).methods.map { it.name }.distinct() }
-            val valueNamesByRef = refs.associateWith { ref -> initialByRef.getValue(ref).values.map { it.name }.toSet() }
+            val methodNamesByRef = refs.associateWith { ref ->
+                initialByRef
+                    .getValue(ref)
+                    .methods
+                    .map { it.name }
+                    .distinct()
+            }
+            val valueNamesByRef = refs.associateWith { ref ->
+                initialByRef
+                    .getValue(ref)
+                    .values
+                    .map { it.name }
+                    .toSet()
+            }
             val allNames = (methodNamesByRef.values.flatten() + valueNamesByRef.values.flatten()).distinct()
 
             for (name in allNames) {
@@ -240,21 +261,32 @@ class KotlinToScala3Mapper {
                     val propertyKey = "$name()"
                     for (ref in methodContributors) {
                         val facade = objectDefAt(ref)
-                        val clashing = facade.methods.filter { it.name == name && JvmErasure.overloadKey(it) == propertyKey }
+                        val clashing = facade.methods.filter {
+                            it.name == name &&
+                                JvmErasure.overloadKey(it) == propertyKey
+                        }
                         if (clashing.isEmpty()) continue
-                        for (def in clashing) {
+                        for ((name1) in clashing) {
                             context(KSourceLocation(ref.file.fileName, 0)) {
                                 refuse(
                                     UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                     "function",
-                                    "$pkg.${facade.simpleName}.${def.name}",
+                                    "$pkg.${facade.simpleName}.$name1",
                                     "takes no arguments, so it has the same erased JVM signature $propertyKey as the getter " +
                                         "of the top-level property $name in package $pkg; one Scala object cannot hold two " +
                                         "members with one erased signature, so this overload is skipped and the property is kept",
                                 )
                             }
                         }
-                        updateFacade(ref, facade.copy(methods = facade.methods.filterNot { it.name == name && JvmErasure.overloadKey(it) == propertyKey }))
+                        updateFacade(
+                            ref,
+                            facade.copy(
+                                methods = facade.methods.filterNot {
+                                    it.name == name &&
+                                        JvmErasure.overloadKey(it) == propertyKey
+                                },
+                            ),
+                        )
                     }
                 }
 
@@ -268,7 +300,9 @@ class KotlinToScala3Mapper {
                     val facade = objectDefAt(ref)
                     val updatedMethods = facade.methods.map { m ->
                         if (m.name == name) {
-                            m.copy(jvmOwnerInternalName = m.jvmOwnerInternalName.ifEmpty { facade.jvmFacadeInternalName })
+                            m.copy(
+                                jvmOwnerInternalName = m.jvmOwnerInternalName.ifEmpty { facade.jvmFacadeInternalName },
+                            )
                         } else {
                             m
                         }
@@ -277,7 +311,9 @@ class KotlinToScala3Mapper {
                 }
 
                 var hostFacade = objectDefAt(hostRef)
-                val seen = hostFacade.methods.filter { it.name == name }.mapTo(mutableSetOf()) { JvmErasure.overloadKey(it) }
+                val seen = hostFacade.methods.filter { it.name == name }.mapTo(
+                    mutableSetOf(),
+                ) { JvmErasure.overloadKey(it) }
 
                 for (ref in nonHostRefs) {
                     val originFacade = objectDefAt(ref)
@@ -311,8 +347,13 @@ class KotlinToScala3Mapper {
 
                 if (valueRef != null && valueRef != hostRef) {
                     val origin = objectDefAt(valueRef)
-                    val movingValues = origin.values.filter { it.name == name }
-                        .map { it.copy(jvmOwnerInternalName = it.jvmOwnerInternalName.ifEmpty { origin.jvmFacadeInternalName }) }
+                    val movingValues = origin.values
+                        .filter { it.name == name }
+                        .map {
+                            it.copy(
+                                jvmOwnerInternalName = it.jvmOwnerInternalName.ifEmpty { origin.jvmFacadeInternalName },
+                            )
+                        }
                     updateFacade(valueRef, origin.copy(values = origin.values.filterNot { it.name == name }))
                     val host = objectDefAt(hostRef)
                     updateFacade(hostRef, host.copy(values = host.values + movingValues))
@@ -324,7 +365,8 @@ class KotlinToScala3Mapper {
             file to working[fileIndex].filter { mappedUnit ->
                 val objectDef = mappedUnit.unit.objectDef
                 !isFacadeUnit(mappedUnit.unit) ||
-                    objectDef!!.methods.isNotEmpty() || objectDef.values.isNotEmpty() || objectDef.typeAliases.isNotEmpty()
+                    objectDef!!.methods.isNotEmpty() || objectDef.values.isNotEmpty() ||
+                    objectDef.typeAliases.isNotEmpty()
             }
         }
     }
@@ -706,8 +748,10 @@ class KotlinToScala3Mapper {
                     // handled below (the structural NESTED_CLASS representability limit).
                     .filter {
                         it.visibility == KVisibility.PUBLIC ||
-                            (it.visibility == KVisibility.INTERNAL &&
-                                (it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE))
+                            (
+                                it.visibility == KVisibility.INTERNAL &&
+                                    (it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE)
+                            )
                     }
                     // An inner class of a generic outer is promoted here, BEFORE the refusal pass below --
                     // the outer's own type parameters become genuinely the inner's own, so a promoted
@@ -1591,7 +1635,9 @@ class KotlinToScala3Mapper {
      */
     context(location: KSourceLocation)
     private fun resolveDefaultOverloadCollisions(defs: List<Scala3DefDef>, ownerFullName: String): List<Scala3DefDef> {
-        val declaredKeys = defs.filter { it.defaultForward == null }.mapTo(mutableSetOf()) { JvmErasure.overloadKey(it) }
+        val declaredKeys = defs.filter { it.defaultForward == null }.mapTo(
+            mutableSetOf(),
+        ) { JvmErasure.overloadKey(it) }
         return defs
             .fold(emptySet<String>() to emptyList<Scala3DefDef>()) { (seen, kept), def ->
                 val key = JvmErasure.overloadKey(def)
@@ -2140,6 +2186,7 @@ class KotlinToScala3Mapper {
                 val nonTrailingDefaulted = (0 until trailingRunStart).filter { valueParameters[it].hasDefault }
                 val suffixes = listOf(emptySet<Int>()) +
                     (1..trailingDefaultRun).map { k -> (params.size - k until params.size).toSet() }
+
                 fun forwarderDropping(dropped: Set<Int>): Scala3DefDef = primary.copy(
                     params = params.filterIndexed { i, _ -> i !in dropped },
                     isAbstract = false,

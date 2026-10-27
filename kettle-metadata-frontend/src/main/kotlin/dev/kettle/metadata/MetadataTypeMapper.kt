@@ -7,6 +7,9 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.util.assume
+import dev.kettle.util.nn
+import dev.kettle.util.nullable
 import org.objectweb.asm.Opcodes
 import kotlin.metadata.ClassName
 import kotlin.metadata.KmClass
@@ -114,10 +117,9 @@ private val KOTLIN_FUNCTION_TYPE_CLASSIFIER: Regex = Regex("^kotlin/Function[0-9
  */
 private val KOTLIN_REFLECT_FUNCTION_TYPE_CLASSIFIER: Regex = Regex("^kotlin/reflect/KFunction[0-9]+$")
 
-private fun ClassName.isKnownUnbackedBuiltin(): Boolean =
-    this in KOTLIN_BUILTIN_CLASSIFIERS ||
-        KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(this) ||
-        KOTLIN_REFLECT_FUNCTION_TYPE_CLASSIFIER.matches(this)
+private fun ClassName.isKnownUnbackedBuiltin(): Boolean = this in KOTLIN_BUILTIN_CLASSIFIERS ||
+    KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(this) ||
+    KOTLIN_REFLECT_FUNCTION_TYPE_CLASSIFIER.matches(this)
 
 /** Members of [KOTLIN_BUILTIN_CLASSIFIERS] that are interfaces; they never resolve, so their kind is known
  * by name. */
@@ -251,7 +253,11 @@ class MetadataTypeMapper(
      * a different arity than the declaration without a sound reason for every slot.
      */
     context(location: KSourceLocation, scope: TypeParameterScope)
-    private fun typeArgumentsOf(packageName: String, type: KmType, target: KmClass?): List<KTypeRef> {
+    private fun typeArgumentsOf(
+        packageName: String,
+        type: KmType,
+        target: KmClass?,
+    ): List<KTypeRef> {
         val substitutes = type.arguments.mapIndexed { index, projection ->
             if (projection.type != null) {
                 null
@@ -265,9 +271,15 @@ class MetadataTypeMapper(
                 }
             }
         }
-        val everyStarSubstituted = type.arguments.indices.all { type.arguments[it].type != null || substitutes[it] != null }
+        val everyStarSubstituted = type.arguments.indices.all {
+            type.arguments[it].type != null ||
+                substitutes[it] != null
+        }
         return if (everyStarSubstituted) {
-            type.arguments.mapIndexed { index, projection -> projection.type?.toKotlin() ?: checkNotNull(substitutes[index]) }
+            type.arguments.mapIndexed { index, projection ->
+                projection.type?.toKotlin()
+                    ?: checkNotNull(substitutes[index])
+            }
         } else {
             type.arguments.mapNotNull { it.type?.toKotlin() }
         }
@@ -295,12 +307,19 @@ class MetadataTypeMapper(
         // Mirrors the IR front end's `ClassKind.INTERFACE` check. An annotation carries ASM's
         // ACC_INTERFACE but is not an interface here, matching IR's own ANNOTATION_CLASS kind.
         val isInterface = when (resolved) {
-            is ResolvedClassifier.KotlinAuthored -> resolved.isInterface
-            is ResolvedClassifier.JavaOrMetadataless ->
+            is ResolvedClassifier.KotlinAuthored -> {
+                resolved.isInterface
+            }
+
+            is ResolvedClassifier.JavaOrMetadataless -> {
                 resolved.isInterface && (resolved.classFile.node.access and Opcodes.ACC_ANNOTATION) == 0
-            null -> name in KOTLIN_BUILTIN_INTERFACES ||
-                KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(name) ||
-                KOTLIN_REFLECT_FUNCTION_TYPE_CLASSIFIER.matches(name)
+            }
+
+            null -> {
+                name in KOTLIN_BUILTIN_INTERFACES ||
+                    KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(name) ||
+                    KOTLIN_REFLECT_FUNCTION_TYPE_CLASSIFIER.matches(name)
+            }
         }
         return KTypeRef(
             packageName = packageName,
@@ -343,26 +362,29 @@ class MetadataTypeMapper(
      * of [localAliases] (public, emittable, declared in this very jar).
      */
     context(location: KSourceLocation, scope: TypeParameterScope)
-    private fun abbreviationOf(type: KmType): KTypeAbbreviation? {
-        val abbreviated = type.abbreviatedType ?: return null
-        val aliasClassifier = abbreviated.classifier as? KmClassifier.TypeAlias ?: return null
-        val facadeBaseName = localAliases[aliasClassifier.name] ?: return null
-        if (!expandsToPlatformClass(type)) return null
+    private fun abbreviationOf(type: KmType): KTypeAbbreviation? = nullable {
+        val abbreviated = type.abbreviatedType.nn()
+        val aliasClassifier = (abbreviated.classifier as? KmClassifier.TypeAlias).nn()
+        val facadeBaseName = localAliases[aliasClassifier.name].nn()
+        assume(expandsToPlatformClass(type))
         val (packageName, simpleName) = splitClassName(aliasClassifier.name)
         return KTypeAbbreviation(
             packageName = packageName,
             simpleName = simpleName,
             // Same star-projection-drop rule as classifierRef's own typeArguments.
-            typeArguments = abbreviated.arguments.asSequence().mapNotNull { it.type?.toKotlin() }.toList(),
+            typeArguments = abbreviated.arguments
+                .asSequence()
+                .mapNotNull { it.type?.toKotlin() }
+                .toList(),
             facadeBaseName = facadeBaseName,
         )
     }
 
     /** Resolves a value class's single primary-constructor parameter type. */
     context(location: KSourceLocation)
-    private fun valueClassUnderlyingOf(kmClass: KmClass): KTypeRef? {
-        val primaryCtor = kmClass.constructors.firstOrNull { !it.isSecondary } ?: return null
-        val param = primaryCtor.valueParameters.singleOrNull() ?: return null
+    private fun valueClassUnderlyingOf(kmClass: KmClass): KTypeRef? = nullable {
+        val primaryCtor = kmClass.constructors.firstOrNull { !it.isSecondary }.nn()
+        val param = primaryCtor.valueParameters.singleOrNull().nn()
         // A fresh scope rooted at the RESOLVED class's own type parameters — this is a foreign class read
         // via cross-class resolution, so the caller's scope (a different declaration entirely) does not apply.
         val ownScope = TypeParameterScope.EMPTY.push(kmClass.typeParameters)

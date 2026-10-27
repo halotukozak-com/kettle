@@ -1,5 +1,7 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBacking.resolve
+import dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBacking.widenErasedCtor
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.MethodVisitor
@@ -24,11 +26,15 @@ internal object ValueClassErasureBridgeRuntimeBacking {
      * [RuntimeBackingSpec.ValueClassErasureForwarder.hostName]. Zero or more than one candidate is a
      * located skip -- never a crash, never emitted bytecode.
      */
-    private fun resolve(forwarder: RuntimeBackingSpec.ValueClassErasureForwarder, table: ClassMemberTable): BackingResult<String> {
+    private fun resolve(
+        forwarder: RuntimeBackingSpec.ValueClassErasureForwarder,
+        table: ClassMemberTable,
+    ): BackingResult<String> {
         val loc = "${forwarder.hostInternalName}.${forwarder.name}${forwarder.descriptor}"
         val candidates = table.mangledCandidates(forwarder.hostName, forwarder.descriptor, static = false)
         return when (candidates.size) {
             1 -> BackingResult.Backed(candidates.single())
+
             else -> BackingResult.Skipped(
                 "kettle: value-class erasure forwarder $loc: expected exactly one non-static method matching " +
                     "'${forwarder.hostName}-*${forwarder.descriptor}', found ${candidates.size}: " +
@@ -40,7 +46,11 @@ internal object ValueClassErasureBridgeRuntimeBacking {
     /** Emits [forwarder]'s whole body into [mv]: `ALOAD 0`; load every declared parameter from local
      *  slots; `INVOKEVIRTUAL` [target]; return [forwarder]'s own return type (identical to [target]'s --
      *  only the name diverges, by construction). */
-    private fun emitBody(mv: MethodVisitor, forwarder: RuntimeBackingSpec.ValueClassErasureForwarder, target: String) {
+    private fun emitBody(
+        mv: MethodVisitor,
+        forwarder: RuntimeBackingSpec.ValueClassErasureForwarder,
+        target: String,
+    ) {
         with(mv) {
             visitVarInsn(Opcodes.ALOAD, 0)
             Type.getArgumentTypes(forwarder.descriptor).fold(1) { slot, argType ->
@@ -139,20 +149,26 @@ internal object ValueClassErasureBridgeRuntimeBacking {
                 }
             }
 
-            is BackingResult.Skipped -> skipped += widenResult.reason
+            is BackingResult.Skipped -> {
+                skipped += widenResult.reason
+            }
         }
         val table = ClassMemberTable.read(bytes)
         val ready = spec.valueClassErasureForwarders
+            .asSequence()
             .filterNot { "${it.name}${it.descriptor}" in table.methods }
             .mapNotNull { forwarder ->
                 when (val result = resolve(forwarder, table)) {
-                    is BackingResult.Backed -> forwarder to result.value
+                    is BackingResult.Backed -> {
+                        forwarder to result.value
+                    }
+
                     is BackingResult.Skipped -> {
                         skipped += result.reason
                         null
                     }
                 }
-            }
+            }.toList()
         if (ready.isEmpty() && !ctorWidened) {
             return BackingResult.Skipped(
                 skipped.firstOrNull()
@@ -163,7 +179,11 @@ internal object ValueClassErasureBridgeRuntimeBacking {
             bytes
         } else {
             ClassFileEditor.augment(bytes) {
-                ready.forEach { (forwarder, target) -> method(forwarder.name, forwarder.descriptor) { emitBody(this, forwarder, target) } }
+                for ((forwarder, target) in ready) {
+                    method(forwarder.name, forwarder.descriptor) {
+                        emitBody(this, forwarder, target)
+                    }
+                }
             }
         }
         return BackingResult.Backed(Applied(augmentedRoot, skipped))

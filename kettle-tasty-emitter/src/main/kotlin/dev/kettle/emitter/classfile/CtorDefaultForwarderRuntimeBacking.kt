@@ -170,7 +170,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
         }
 
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
-            ok.forEach { forwarder ->
+            for (forwarder in ok) {
                 method("<init>", forwarder.descriptor) {
                     emitBody(this, forwarder, spec.rootInternalName)
                 }

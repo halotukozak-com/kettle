@@ -104,57 +104,55 @@ internal object OperatorAliasRuntimeBacking {
      * method's — no dummy values, no mask, no marker, unlike [DefaultForwarderRuntimeBacking.emitBody]), and
      * return its result directly (same return type, no conversion).
      */
-    fun emitBody(mv: MethodVisitor, alias: RuntimeBackingSpec.OperatorAlias) {
-        with(mv) {
-            when (alias.receiverSource) {
-                DefaultReceiverSource.NONE -> {}
+    fun emitBody(mv: MethodVisitor, alias: RuntimeBackingSpec.OperatorAlias) = with(mv) {
+        when (alias.receiverSource) {
+            DefaultReceiverSource.NONE -> {}
 
-                DefaultReceiverSource.ALOAD_THIS -> {
-                    visitVarInsn(Opcodes.ALOAD, 0)
-                }
-
-                DefaultReceiverSource.GETSTATIC_INSTANCE -> {
-                    visitFieldInsn(Opcodes.GETSTATIC, alias.hostInternalName, "INSTANCE", "L${alias.hostInternalName};")
-                }
-
-                DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
-                    visitFieldInsn(
-                        Opcodes.GETSTATIC,
-                        requireNotNull(alias.companionOuterInternalName) {
-                            "${alias.name}: GETSTATIC_COMPANION_FIELD needs a companionOuterInternalName"
-                        },
-                        requireNotNull(alias.companionFieldName) {
-                            "${alias.name}: GETSTATIC_COMPANION_FIELD needs a companionFieldName"
-                        },
-                        "L${alias.hostInternalName};",
-                    )
-                }
-
-                // An OperatorAlias never actually carries LOAD_LEADING_PARAM in
-                // practice -- an EXTENSION operator's alias is routed through the ordinary Forwarder shape
-                // instead (`extensionOperatorAliasForwarders`, RuntimeBackingSpec.kt), never OperatorAlias.
-                // This branch exists only so the shared DefaultReceiverSource `when` stays exhaustive.
-                DefaultReceiverSource.LOAD_LEADING_PARAM -> {
-                    error(
-                        "${alias.name}: OperatorAlias never carries LOAD_LEADING_PARAM -- see extensionOperatorAliasForwarders",
-                    )
-                }
+            DefaultReceiverSource.ALOAD_THIS -> {
+                visitVarInsn(Opcodes.ALOAD, 0)
             }
 
-            var slot = 1
-            for (argType in Type.getArgumentTypes(alias.descriptor)) {
-                visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
-                slot += argType.size
+            DefaultReceiverSource.GETSTATIC_INSTANCE -> {
+                visitFieldInsn(Opcodes.GETSTATIC, alias.hostInternalName, "INSTANCE", "L${alias.hostInternalName};")
             }
-            visitMethodInsn(
-                Opcodes.INVOKEVIRTUAL,
-                alias.hostInternalName,
-                alias.realMethodName,
-                alias.descriptor,
-                false,
-            )
-            visitInsn(Type.getReturnType(alias.descriptor).getOpcode(Opcodes.IRETURN))
+
+            DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
+                visitFieldInsn(
+                    Opcodes.GETSTATIC,
+                    requireNotNull(alias.companionOuterInternalName) {
+                        "${alias.name}: GETSTATIC_COMPANION_FIELD needs a companionOuterInternalName"
+                    },
+                    requireNotNull(alias.companionFieldName) {
+                        "${alias.name}: GETSTATIC_COMPANION_FIELD needs a companionFieldName"
+                    },
+                    "L${alias.hostInternalName};",
+                )
+            }
+
+            // An OperatorAlias never actually carries LOAD_LEADING_PARAM in
+            // practice -- an EXTENSION operator's alias is routed through the ordinary Forwarder shape
+            // instead (`extensionOperatorAliasForwarders`, RuntimeBackingSpec.kt), never OperatorAlias.
+            // This branch exists only so the shared DefaultReceiverSource `when` stays exhaustive.
+            DefaultReceiverSource.LOAD_LEADING_PARAM -> {
+                error(
+                    "${alias.name}: OperatorAlias never carries LOAD_LEADING_PARAM -- see extensionOperatorAliasForwarders",
+                )
+            }
         }
+
+        var slot = 1
+        for (argType in Type.getArgumentTypes(alias.descriptor)) {
+            visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
+            slot += argType.size
+        }
+        visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            alias.hostInternalName,
+            alias.realMethodName,
+            alias.descriptor,
+            false,
+        )
+        visitInsn(Type.getReturnType(alias.descriptor).getOpcode(Opcodes.IRETURN))
     }
 
     /**
@@ -184,7 +182,7 @@ internal object OperatorAliasRuntimeBacking {
         }
 
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
-            ok.forEach { alias ->
+            for (alias in ok) {
                 method(alias.name, alias.descriptor) {
                     emitBody(this, alias)
                 }

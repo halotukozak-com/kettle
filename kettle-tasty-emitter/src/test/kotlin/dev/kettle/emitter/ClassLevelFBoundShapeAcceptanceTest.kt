@@ -25,13 +25,6 @@ import java.nio.file.Path
  * unpickling.
  */
 class ClassLevelFBoundShapeAcceptanceTest {
-    private fun decodedRoot(unit: Scala3SourceUnit): AstNode {
-        val bytes = Scala3TastyEmitter().emit(unit).tastyBytes
-        val layout = TastyDump.parse(bytes)
-        val tree = AstDecoder.decode(layout.section("ASTs")!!.bytes, layout.names)
-        return tree.single()
-    }
-
     private fun classLevelTypeParamT(root: AstNode, className: String): AstNode {
         val cls = descendants(root).first { it.tag == TastyFormat.TYPEDEF() && it.name == className }
         val template = cls.children.first { it.tag == TastyFormat.TEMPLATE() }
@@ -59,9 +52,13 @@ class ClassLevelFBoundShapeAcceptanceTest {
         node.children.forEach { append(render(it, depth + 1)) }
     }
 
-    private fun symbolRefTargets(node: AstNode, asts: ByteArray, names: List<String>): List<String> =
-        descendants(node).filter { it.tag == TastyFormat.TYPEREFsymbol() }
-            .map { AstAddress.definitionAt(asts, names, it.nameRef!!) }
+    private fun symbolRefTargets(
+        node: AstNode,
+        asts: ByteArray,
+        names: List<String>
+    ): List<String> = descendants(node)
+        .filter { it.tag == TastyFormat.TYPEREFsymbol() }
+        .map { AstAddress.definitionAt(asts, names, it.nameRef!!) }
 
     @Test
     fun `Sorter's class-level type parameter pickles with the native address-based self-reference shape`() {
@@ -141,7 +138,10 @@ class ClassLevelFBoundShapeAcceptanceTest {
         )
         println("[ClassLevelFBoundShapeAcceptanceTest] Sorter consumer compiler output:\n$result")
 
-        assertTrue(result.success, "real scalac rejected a consumer of Kettle's class-level f-bounded Sorter:\n" + result.output)
+        assertTrue(
+            result.success,
+            "real scalac rejected a consumer of Kettle's class-level f-bounded Sorter:\n" + result.output,
+        )
         assertFalse(
             result.output.contains("Cyclic reference"),
             "expected no cyclic-reference diagnostic:\n" + result.output,
@@ -174,7 +174,10 @@ class ClassLevelFBoundShapeAcceptanceTest {
         )
         println("[ClassLevelFBoundShapeAcceptanceTest] Builder consumer compiler output:\n$result")
 
-        assertTrue(result.success, "real scalac rejected a subclass/consumer of Kettle's CRTP Builder:\n" + result.output)
+        assertTrue(
+            result.success,
+            "real scalac rejected a subclass/consumer of Kettle's CRTP Builder:\n" + result.output,
+        )
         assertFalse(
             result.output.contains("Cyclic reference"),
             "expected no cyclic-reference diagnostic:\n" + result.output,
@@ -198,7 +201,11 @@ class ClassLevelFBoundShapeAcceptanceTest {
         )
     }
 
-    private fun writeUnit(tmp: Path, unit: Scala3SourceUnit, dirName: String): Path {
+    private fun writeUnit(
+        tmp: Path,
+        unit: Scala3SourceUnit,
+        dirName: String
+    ): Path {
         val outDir = tmp.resolve(dirName)
         Scala3TastyEmitter().writeTo(unit, outDir, createRootClassFile = true)
         return outDir

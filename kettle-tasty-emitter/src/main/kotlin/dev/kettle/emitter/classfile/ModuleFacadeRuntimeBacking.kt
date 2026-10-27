@@ -5,8 +5,15 @@ import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.emitSuspendCheckedBoxReturn
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.emitTransplantedBody
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.emitUnboxImpl
+import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.castNothingArg
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.getterSourcedSuperInit
+import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.isKotlinDefaultDispatchCtor
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgs
+import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsBridgingNothing
+import dev.kettle.util.abort
+import dev.kettle.util.assume
+import dev.kettle.util.nn
+import dev.kettle.util.nullable
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -287,9 +294,9 @@ internal object ModuleFacadeRuntimeBacking {
         parentBytes: ByteArray,
         rootInternalName: String,
         hostClassBytes: (String) -> ByteArray?,
-    ): SuperInit? {
+    ): SuperInit? = nullable {
         val parentReader = ClassReader(parentBytes)
-        if (parentReader.access and Opcodes.ACC_ABSTRACT != 0) return null
+        assume(parentReader.access and Opcodes.ACC_ABSTRACT == 0)
 
         val candidateCtorDescriptors = mutableListOf<String>()
         val dispatchCtorDescriptors = mutableListOf<String>()
@@ -335,16 +342,16 @@ internal object ModuleFacadeRuntimeBacking {
                 val fullArityMatches = candidateCtorDescriptors.filter { candidate ->
                     dispatchCtorDescriptors.any { it == candidate.withTrailingMarkerAndMask() }
                 }
-                fullArityMatches.singleOrNull() ?: return null
+                fullArityMatches.singleOrNull().nn()
             }
 
             else -> {
-                return null
+                abort()
             }
         }
 
-        val rootBytes = hostClassBytes(rootInternalName) ?: return null
-        if (!declaresInstanceField(rootBytes, rootInternalName)) return null
+        val rootBytes = hostClassBytes(rootInternalName).nn()
+        assume(declaresInstanceField(rootBytes, rootInternalName))
 
         // Walk rootInternalName's own superclass chain (root first), stopping at java.lang.Object, an
         // unreadable class, or MAX_SUPERCLASS_CHAIN_HOPS -- never visiting java.lang.Object itself, which is
@@ -431,11 +438,11 @@ internal object ModuleFacadeRuntimeBacking {
                 }
 
                 accessible.isEmpty() && (paramDescriptor.startsWith("L") || paramDescriptor.startsWith("[")) -> {
-                    privateFields.singleOrNull { it.returnDescriptor == paramDescriptor } ?: return null
+                    privateFields.singleOrNull { it.returnDescriptor == paramDescriptor }.nn()
                 }
 
                 else -> {
-                    return null
+                    abort()
                 }
             }
             args += when (match) {
@@ -463,7 +470,7 @@ internal object ModuleFacadeRuntimeBacking {
                 }
             }
         }
-        return SuperInit(parentInternalName, ctorDescriptor, args)
+        SuperInit(parentInternalName, ctorDescriptor, args)
     }
 
     /** True when [hostBytes] declares a `public static final INSTANCE` field of exactly `L<hostInternalName>;`
@@ -669,7 +676,9 @@ internal object ModuleFacadeRuntimeBacking {
                 // misdescribe the method's own real shape -- and dotc's own call-site erasure never reads it.
                 method(name, descriptor) {
                     if (transplantOps != null) {
-                        transplantOps.forEach { it(this) }
+                        for (it in transplantOps) {
+                            it(this)
+                        }
                     } else if (hostIsStatic) {
                         if (varargElementInternalName != null) {
                             loadArgsBridgingTrailingSeq(
@@ -822,10 +831,10 @@ internal object ModuleFacadeRuntimeBacking {
                 )
                 if (reason != null) {
                     skippedMembers += reason
-                    continue
-                }
-                method(forwarder.name, forwarder.descriptor) {
-                    emitBody(forwarder)
+                } else {
+                    method(forwarder.name, forwarder.descriptor) {
+                        emitBody(forwarder)
+                    }
                 }
             }
 
@@ -838,10 +847,10 @@ internal object ModuleFacadeRuntimeBacking {
                 val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
                 if (reason != null) {
                     skippedMembers += reason
-                    continue
-                }
-                method(alias.name, alias.descriptor) {
-                    OperatorAliasRuntimeBacking.emitBody(this, alias)
+                } else {
+                    method(alias.name, alias.descriptor) {
+                        OperatorAliasRuntimeBacking.emitBody(this, alias)
+                    }
                 }
             }
 
@@ -904,10 +913,10 @@ internal object ModuleFacadeRuntimeBacking {
                 )
                 if (reason != null) {
                     skippedMembers += reason
-                    continue
-                }
-                method(forwarder.name, forwarder.descriptor) {
-                    CompanionFieldRuntimeBacking.emitBody(this, forwarder)
+                } else {
+                    method(forwarder.name, forwarder.descriptor) {
+                        CompanionFieldRuntimeBacking.emitBody(this, forwarder)
+                    }
                 }
             }
 

@@ -42,7 +42,7 @@ import org.objectweb.asm.Type
  */
 internal object CaseClassRuntimeBacking {
     private const val PRODUCT_INTERNAL_NAME = "scala/Product"
-    private const val MIRROR_PRODUCT_INTERNAL_NAME = "scala/deriving/Mirror\$Product"
+    private const val MIRROR_PRODUCT_INTERNAL_NAME = $$"scala/deriving/Mirror$Product"
     private const val SERIALIZABLE_INTERNAL_NAME = "java/io/Serializable"
     private const val BOXES_RUNTIME_INTERNAL_NAME = "scala/runtime/BoxesRunTime"
 
@@ -293,14 +293,13 @@ internal object CaseClassRuntimeBacking {
                 visitInsn(Opcodes.ARETURN)
             }
 
-            for (forwarder in spec.forwarders) {
-                val (name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName) = forwarder
-                if (forwarder.varargElementInternalName != null) {
+            for ((name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, _, _, varargElementInternalName) in spec.forwarders) {
+                if (varargElementInternalName != null) {
                     // Seq-to-array forwarding is implemented for module facades only -- without this, the
                     // Seq-shaped facade descriptor would simply fail the shape.members lookup below and
                     // produce a confusing "expected ... but that host declares under ..." message for a
                     // shape that is deliberately unsupported here.
-                    skippedForwarders += "kettle: $module.${forwarder.name} has a repeated (vararg) parameter; " +
+                    skippedForwarders += "kettle: $module.$name has a repeated (vararg) parameter; " +
                         "Seq-to-array forwarding is implemented for module facades only; skipped"
                     continue
                 }
@@ -602,7 +601,7 @@ internal object CaseClassRuntimeBacking {
                 visitMethodInsn(
                     Opcodes.INVOKESTATIC,
                     PRODUCT_INTERNAL_NAME,
-                    "productIterator\$",
+                    "productIterator$",
                     "(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;",
                     true,
                 )
@@ -614,7 +613,7 @@ internal object CaseClassRuntimeBacking {
                 visitMethodInsn(
                     Opcodes.INVOKESTATIC,
                     PRODUCT_INTERNAL_NAME,
-                    "productElementNames\$",
+                    "productElementNames$",
                     "(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;",
                     true,
                 )

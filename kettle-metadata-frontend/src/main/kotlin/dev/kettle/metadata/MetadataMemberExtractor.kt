@@ -5,6 +5,9 @@ import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.util.assume
+import dev.kettle.util.nn
+import dev.kettle.util.nullable
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
 import kotlin.metadata.KmProperty
@@ -217,12 +220,12 @@ class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val
      *  returned as `Ljava/lang/Integer;`): kotlinc boxes a delegated member that overrides a generic `T` return,
      *  and the metadata descriptor is what it actually compiled -- including for classfile-less built-in
      *  supertypes (`List`, `Function1`) where no interface signature can be read. */
-    private fun returnsOwnBox(type: KmType, descriptor: String?): Boolean {
-        if (descriptor == null || type.isNullable) return false
-        val classifier = (type.classifier as? KmClassifier.Class)?.name ?: return false
-        val box = PRIMITIVE_BOX_DESCRIPTORS[classifier] ?: return false
-        return descriptor.substringAfterLast(')') == box
-    }
+    private fun returnsOwnBox(type: KmType, descriptor: String?): Boolean = nullable {
+        assume(descriptor != null && !type.isNullable)
+        val classifier = (type.classifier as? KmClassifier.Class)?.name.nn()
+        val box = PRIMITIVE_BOX_DESCRIPTORS[classifier].nn()
+        descriptor.substringAfterLast(')') == box
+    } ?: false
 
     /**
      * Filter decision: kind-based. A data class's own `copy`/`componentN`/`equals`/`hashCode`/`toString`

@@ -316,9 +316,10 @@ class DefaultForwarderRuntimeBackingTest {
                     descriptor: String,
                     signature: String?,
                     exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    if (name != inMethod || descriptor != inDescriptor) return null
-                    return object : MethodVisitor(Opcodes.ASM9) {
+                ): MethodVisitor? = if (name != inMethod || descriptor != inDescriptor) {
+                    null
+                } else {
+                    object : MethodVisitor(Opcodes.ASM9) {
                         override fun visitMethodInsn(
                             opcode: Int,
                             owner: String,
@@ -398,9 +399,10 @@ class DefaultForwarderRuntimeBackingTest {
                     descriptor: String,
                     signature: String?,
                     exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    if (name != inMethod || descriptor != inDescriptor) return null
-                    return object : MethodVisitor(Opcodes.ASM9) {
+                ): MethodVisitor? = if (name != inMethod || descriptor != inDescriptor) {
+                    null
+                } else {
+                    object : MethodVisitor(Opcodes.ASM9) {
                         override fun visitMethodInsn(
                             opcode: Int,
                             owner: String,
@@ -422,7 +424,11 @@ class DefaultForwarderRuntimeBackingTest {
 
     /** A plain class declaring one public static method under [methodName]/[descriptor] -- the minimal
      *  real-bytes host [DefaultForwarderRuntimeBacking.verify]/[DefaultForwarderRuntimeBacking.apply] read. */
-    private fun classWithStaticMethod(internalName: String, methodName: String, descriptor: String): ByteArray {
+    private fun classWithStaticMethod(
+        internalName: String,
+        methodName: String,
+        descriptor: String,
+    ): ByteArray {
         val cw = ClassWriter(0)
         cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
         val ctor = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)

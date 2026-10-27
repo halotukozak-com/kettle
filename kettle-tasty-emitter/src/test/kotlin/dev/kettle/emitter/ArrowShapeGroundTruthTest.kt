@@ -323,10 +323,10 @@ class ArrowShapeGroundTruthTest {
         val NESTED_CLASS_TASTY_FILE_LAYOUT: List<String> = listOf(
             "kettle/ref/Outer.tasty",
             "kettle/ref/Outer.class",
-            "kettle/ref/Outer\$Inner.class",
-            "kettle/ref/Outer\$Inner\$.class",
-            "kettle/ref/Outer\$Other.class",
-            "kettle/ref/Outer\$Other\$.class",
+            $$"kettle/ref/Outer$Inner.class",
+            $$"kettle/ref/Outer$Inner$.class",
+            $$"kettle/ref/Outer$Other.class",
+            $$"kettle/ref/Outer$Other$.class",
             // OUTER_SOURCE also declares User (the cross-file reference site) in the same physical file --
             // it gets its own, entirely separate .tasty, exactly like any other top-level class.
             "kettle/ref/User.tasty",
@@ -411,7 +411,7 @@ class ArrowShapeGroundTruthTest {
         // The top-level `extension` clause compiles into the file's own $package facade, a SEPARATE
         // .tasty from the class Poly (exactly the shape ExtensionGroundTruthTest already measured for a
         // top-level extension) -- decoded here as a second file.
-        val pkg = compile("Poly.scala", POLY_SOURCE, "kettle/ref/Poly\$package.tasty")
+        val pkg = compile("Poly.scala", POLY_SOURCE, $$"kettle/ref/Poly$package.tasty")
         val boxed = defDefNamed(pkg.tree, "boxed")
         val boxedTypeParam = boxed.child(TastyFormat.TYPEPARAM())!!
         assertEquals(
