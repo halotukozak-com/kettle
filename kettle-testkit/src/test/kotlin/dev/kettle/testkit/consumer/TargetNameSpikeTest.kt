@@ -2,6 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -96,7 +97,7 @@ class TargetNameSpikeTest {
         val stage1Dir = tmp.resolve("stage1")
         val arm1 = compileStage1(stage1Dir)
         val libFacadeFile = stage1Dir.resolve("kettle/spike/Lib\$.class")
-        val arm1Facts = if (arm1.success && Files.exists(libFacadeFile)) ClassFileFacts.read(libFacadeFile) else null
+        val arm1Facts = ifOrNull(arm1.success && Files.exists(libFacadeFile)) { ClassFileFacts.read(libFacadeFile) }
         report.appendLine("=== ARM 1: real JVM names (stage1) ===")
         report.appendLine(stage1Source())
         report.appendLine("compile.success = ${arm1.success}, errorCount = ${arm1.errorCount}")

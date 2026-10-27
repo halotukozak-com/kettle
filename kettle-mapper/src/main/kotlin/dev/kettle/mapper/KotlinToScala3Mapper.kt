@@ -32,6 +32,7 @@ import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.util.BreakContext
 import dev.kettle.util.abort
 import dev.kettle.util.assume
+import dev.kettle.util.ifOrNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.reason
@@ -209,8 +210,8 @@ class KotlinToScala3Mapper {
                 working[ref.fileIndex][ref.unitIndex].copy(unit = unit.copy(objectDef = newObjectDef))
         }
 
-        fun processPackage(pkg: String, refs: List<FacadeRef>) {
-            if (refs.size < 2) return
+        for ((pkg, refs) in byPackage) {
+            if (refs.size < 2) continue
 
             val initialByRef = refs.associateWith { objectDefAt(it) }
             val methodNamesByRef = refs.associateWith { ref ->
@@ -229,11 +230,11 @@ class KotlinToScala3Mapper {
             }
             val allNames = (methodNamesByRef.values.flatten() + valueNamesByRef.values.flatten()).distinct()
 
-            fun processName(name: String) {
+            for (name in allNames) {
                 val methodContributors = refs.filter { name in methodNamesByRef.getValue(it) }
                 val valueContributors = refs.filter { name in valueNamesByRef.getValue(it) }
                 val contributors = (methodContributors + valueContributors).distinct()
-                if (contributors.size < 2) return
+                if (contributors.size < 2) continue
 
                 val ordered = contributors.sortedBy { initialByRef.getValue(it).simpleName }
 
@@ -251,7 +252,7 @@ class KotlinToScala3Mapper {
                             )
                         }
                     }
-                    return
+                    continue
                 }
                 val valueRef = valueContributors.singleOrNull()
                 if (valueRef != null) {
@@ -265,29 +266,28 @@ class KotlinToScala3Mapper {
                             it.name == name &&
                                 JvmErasure.overloadKey(it) == propertyKey
                         }
-                        if (clashing.isNotEmpty()) {
-                            for ((name1) in clashing) {
-                                context(KSourceLocation(ref.file.fileName, 0)) {
-                                    refuse(
-                                        UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                                        "function",
-                                        "$pkg.${facade.simpleName}.$name1",
-                                        "takes no arguments, so it has the same erased JVM signature $propertyKey as the getter " +
-                                            "of the top-level property $name in package $pkg; one Scala object cannot hold two " +
-                                            "members with one erased signature, so this overload is skipped and the property is kept",
-                                    )
-                                }
+                        if (clashing.isEmpty()) continue
+                        for ((name1) in clashing) {
+                            context(KSourceLocation(ref.file.fileName, 0)) {
+                                refuse(
+                                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                                    "function",
+                                    "$pkg.${facade.simpleName}.$name1",
+                                    "takes no arguments, so it has the same erased JVM signature $propertyKey as the getter " +
+                                        "of the top-level property $name in package $pkg; one Scala object cannot hold two " +
+                                        "members with one erased signature, so this overload is skipped and the property is kept",
+                                )
                             }
-                            updateFacade(
-                                ref,
-                                facade.copy(
-                                    methods = facade.methods.filterNot {
-                                        it.name == name &&
-                                            JvmErasure.overloadKey(it) == propertyKey
-                                    },
-                                ),
-                            )
                         }
+                        updateFacade(
+                            ref,
+                            facade.copy(
+                                methods = facade.methods.filterNot {
+                                    it.name == name &&
+                                        JvmErasure.overloadKey(it) == propertyKey
+                                },
+                            ),
+                        )
                     }
                 }
 
@@ -319,30 +319,30 @@ class KotlinToScala3Mapper {
                 for (ref in nonHostRefs) {
                     val originFacade = objectDefAt(ref)
                     val moving = originFacade.methods.filter { it.name == name }
-                    if (moving.isNotEmpty()) {
-                        updateFacade(ref, originFacade.copy(methods = originFacade.methods.filterNot { it.name == name }))
+                    if (moving.isEmpty()) continue
 
-                        val keptMoving = mutableListOf<Scala3DefDef>()
-                        for (def in moving) {
-                            val key = JvmErasure.overloadKey(def)
-                            if (key in seen) {
-                                context(KSourceLocation(ref.file.fileName, 0)) {
-                                    refuse(
-                                        UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                                        "function",
-                                        "$pkg.${originFacade.simpleName}.${def.name}",
-                                        "is declared in another file of package $pkg with the same erased " +
-                                            "JVM signature $key; Scala 3 cannot hold both in one package, so " +
-                                            "this copy is skipped",
-                                    )
-                                }
-                            } else {
-                                seen += key
-                                keptMoving += def
+                    updateFacade(ref, originFacade.copy(methods = originFacade.methods.filterNot { it.name == name }))
+
+                    val keptMoving = mutableListOf<Scala3DefDef>()
+                    for (def in moving) {
+                        val key = JvmErasure.overloadKey(def)
+                        if (key in seen) {
+                            context(KSourceLocation(ref.file.fileName, 0)) {
+                                refuse(
+                                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                                    "function",
+                                    "$pkg.${originFacade.simpleName}.${def.name}",
+                                    "is declared in another file of package $pkg with the same erased " +
+                                        "JVM signature $key; Scala 3 cannot hold both in one package, so " +
+                                        "this copy is skipped",
+                                )
                             }
+                        } else {
+                            seen += key
+                            keptMoving += def
                         }
-                        hostFacade = hostFacade.copy(methods = hostFacade.methods + keptMoving)
                     }
+                    hostFacade = hostFacade.copy(methods = hostFacade.methods + keptMoving)
                 }
                 updateFacade(hostRef, hostFacade)
 
@@ -361,11 +361,7 @@ class KotlinToScala3Mapper {
                     updateFacade(hostRef, host.copy(values = host.values + movingValues))
                 }
             }
-
-            allNames.forEach(::processName)
         }
-
-        byPackage.forEach { (pkg, refs) -> processPackage(pkg, refs) }
 
         return perFile.mapIndexed { fileIndex, (file, _) ->
             file to working[fileIndex].filter { mappedUnit ->
@@ -419,59 +415,62 @@ class KotlinToScala3Mapper {
                     val targetIndex = companionIndex["$pkg.${m.name}"]
                     if (targetIndex == null) {
                         keptMethods += m
-                    } else {
-                        val eligible = m.receiverParam == null &&
-                            m.contextParams.isEmpty() &&
-                            !m.isSuspend &&
-                            m.operatorAlias == null &&
-                            m.copyOverload == null &&
-                            !(m.valueClassMangledHost && m.defaultForward != null)
-                        if (!eligible) {
-                            val reason = when {
-                                m.receiverParam != null -> "extension receiver"
-                                m.contextParams.isNotEmpty() -> "context parameters"
-                                m.isSuspend -> "suspend"
-                                m.operatorAlias != null -> "operator alias"
-                                m.valueClassMangledHost && m.defaultForward != null -> "value-class mangled default"
-                                else -> "synthesized copy overload"
-                            }
-                            keptMethods += m
-                            refuse(
-                                UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                                "function",
-                                "$pkg.${facade.simpleName}.${m.name}",
-                                "shares its name with companion object ${m.name} but cannot be re-homed there as " +
-                                    "apply ($reason); it stays a package-level member, so selections through " +
-                                    "${m.name} may not resolve from Scala",
-                            )
-                        } else {
-                            val moved = m.copy(
-                                name = "apply",
-                                jvmMethodName = m.jvmMethodName ?: m.name,
-                                jvmOwnerInternalName = m.jvmOwnerInternalName.ifEmpty { facade.jvmFacadeInternalName },
-                                jvmOwnerIsStatic = true,
-                            )
-                            val key = JvmErasure.overloadKey(moved)
-                            val targetUnit = result[targetIndex].unit
-                            val targetObjectDef = targetUnit.objectDef!!
-                            if (targetObjectDef.methods.any { JvmErasure.overloadKey(it) == key }) {
-                                refuse(
-                                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                                    "function",
-                                    "$pkg.${facade.simpleName}.${m.name}",
-                                    "re-homing it onto companion object ${m.name} as apply would produce the JVM " +
-                                        "signature $key, which an existing apply already occupies; this overload is " +
-                                        "skipped",
-                                )
-                            } else {
-                                result[targetIndex] = result[targetIndex].copy(
-                                    unit = targetUnit.copy(
-                                        objectDef = targetObjectDef.copy(methods = targetObjectDef.methods + moved),
-                                    ),
-                                )
-                            }
-                        }
+                        continue
                     }
+
+                    val eligible = m.receiverParam == null &&
+                        m.contextParams.isEmpty() &&
+                        !m.isSuspend &&
+                        m.operatorAlias == null &&
+                        m.copyOverload == null &&
+                        !(m.valueClassMangledHost && m.defaultForward != null)
+                    if (!eligible) {
+                        val reason = when {
+                            m.receiverParam != null -> "extension receiver"
+                            m.contextParams.isNotEmpty() -> "context parameters"
+                            m.isSuspend -> "suspend"
+                            m.operatorAlias != null -> "operator alias"
+                            m.valueClassMangledHost && m.defaultForward != null -> "value-class mangled default"
+                            else -> "synthesized copy overload"
+                        }
+                        keptMethods += m
+                        refuse(
+                            UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                            "function",
+                            "$pkg.${facade.simpleName}.${m.name}",
+                            "shares its name with companion object ${m.name} but cannot be re-homed there as " +
+                                "apply ($reason); it stays a package-level member, so selections through " +
+                                "${m.name} may not resolve from Scala",
+                        )
+                        continue
+                    }
+
+                    val moved = m.copy(
+                        name = "apply",
+                        jvmMethodName = m.jvmMethodName ?: m.name,
+                        jvmOwnerInternalName = m.jvmOwnerInternalName.ifEmpty { facade.jvmFacadeInternalName },
+                        jvmOwnerIsStatic = true,
+                    )
+                    val key = JvmErasure.overloadKey(moved)
+                    val targetUnit = result[targetIndex].unit
+                    val targetObjectDef = targetUnit.objectDef!!
+                    if (targetObjectDef.methods.any { JvmErasure.overloadKey(it) == key }) {
+                        refuse(
+                            UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                            "function",
+                            "$pkg.${facade.simpleName}.${m.name}",
+                            "re-homing it onto companion object ${m.name} as apply would produce the JVM " +
+                                "signature $key, which an existing apply already occupies; this overload is " +
+                                "skipped",
+                        )
+                        continue
+                    }
+
+                    result[targetIndex] = result[targetIndex].copy(
+                        unit = targetUnit.copy(
+                            objectDef = targetObjectDef.copy(methods = targetObjectDef.methods + moved),
+                        ),
+                    )
                 }
 
                 // Every top-level property is kept regardless of a companion-name clash (unlike methods,
@@ -1354,7 +1353,7 @@ class KotlinToScala3Mapper {
                 val nonTrailingDefaulted = (0 until trailingRunStart).filter { primaryConstructorParams[it].hasDefault }
                 val suffixes = listOf(emptySet<Int>()) +
                     (1..trailingDefaultRun).map { k -> (mappedCtorParams.size - k until mappedCtorParams.size).toSet() }
-                defaultOverloadDroppedIndexSets(nonTrailingDefaulted, suffixes).forEach { dropped ->
+                for (dropped in defaultOverloadDroppedIndexSets(nonTrailingDefaulted, suffixes)) {
                     ctorOverloads += ctorTemplate.copy(
                         params = mappedCtorParams.filterIndexed { i, _ -> i !in dropped },
                         defaultForward = Scala3DefaultForward(
@@ -2310,7 +2309,7 @@ class KotlinToScala3Mapper {
     ): Scala3ValDef? = nullable {
         context(location) {
             // kotlinc erases a table-stakes value class at a class property's field and accessors.
-            val erased = if (eraseValueClass) Scala3TypeMapping.tableStakesValueClassUnderlying(type) else null
+            val erased = ifOrNull(eraseValueClass) { Scala3TypeMapping.tableStakesValueClassUnderlying(type) }
             if (erased == null) type.refuseAndAbortIfUnrepresentable("property", "$ownerFullName.$name")
             // Mirrors KFunctionDecl.map's own `valueClassMemberBridge` computation -- a property getter
             // has no params/receiver/suspend shape to gap-check (unlike a method), so this is simply

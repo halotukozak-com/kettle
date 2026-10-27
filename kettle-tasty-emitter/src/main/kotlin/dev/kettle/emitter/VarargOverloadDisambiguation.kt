@@ -3,6 +3,7 @@ package dev.kettle.emitter
 import dev.kettle.emitter.classfile.JvmDescriptors
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.runCatchingOrNull
 
 /**
  * The one place BOTH the pickler and the runtime-backing forwarder consult to decide which same-named
@@ -86,7 +87,7 @@ internal object VarargOverloadDisambiguation {
         // consumer already tolerates it (RuntimeBackingSpec's own per-forwarder runCatching contract) --
         // never propagate the exception into a caller that computes this for a WHOLE object's members.
         val withDescriptors = methods.mapNotNull { def ->
-            runCatching { descriptorsOf(def) }.getOrNull()?.let { def to it }
+            runCatchingOrNull { descriptorsOf(def) }?.let { def to it }
         }
         val existingNames = methods.map { it.name }.toSet()
         val result = mutableMapOf<String, String>()

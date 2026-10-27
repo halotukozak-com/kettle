@@ -2,6 +2,7 @@ package dev.kettle.emitter.stdlib
 
 import dev.kettle.emitter.model.QualifiedRef
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.runCatchingOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -83,7 +84,7 @@ class StdlibSymbolsTest {
     fun `a truncated classpath resolves Any but not Product, which is why the whole classpath is required`() {
         val truncated = StdlibSymbols.open(listOf(ScalaOracle.scala3LibraryJar))
         // Any keeps working, which is exactly what makes the mistake hard to notice.
-        assertEquals("scala.Any", runCatching { truncated.resolve(QualifiedRef.ANY).dottedName }.getOrNull())
+        assertEquals("scala.Any", runCatchingOrNull { truncated.resolve(QualifiedRef.ANY).dottedName })
         assertThrows(StdlibResolutionException::class.java) {
             truncated.resolve(QualifiedRef.PRODUCT)
         }

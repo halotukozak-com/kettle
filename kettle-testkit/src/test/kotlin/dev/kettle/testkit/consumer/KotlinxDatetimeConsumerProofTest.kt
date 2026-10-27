@@ -4,6 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.runCatchingOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -73,7 +74,7 @@ private fun classEntriesOf(jar: Path): List<Pair<String, ByteArray>> = ZipFile(j
 private fun factsOf(entry: Pair<String, ByteArray>): DatetimeClassFacts {
     val node = classNodeOf(entry.second)
     val metadataAnn = node.reconstructMetadataAnnotation()
-    val decoded = metadataAnn?.let { runCatching { KotlinClassMetadata.readLenient(it) }.getOrNull() }
+    val decoded = metadataAnn?.let { runCatchingOrNull { KotlinClassMetadata.readLenient(it) } }
     return DatetimeClassFacts(node.name, node.sourceFile ?: "-", decoded)
 }
 
