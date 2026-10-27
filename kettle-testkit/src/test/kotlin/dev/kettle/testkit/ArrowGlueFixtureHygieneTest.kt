@@ -50,7 +50,7 @@ class ArrowGlueFixtureHygieneTest {
                 .toList()
             val classEntries = names.filter { it.endsWith(".class") }
             assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar: $names")
-            classEntries.forEach { entryName ->
+            for (entryName in classEntries) {
                 val entry = zip.getEntry(entryName) ?: error("$entryName not found in jar")
                 val bytes = zip.getInputStream(entry).use { it.readBytes() }
                 val text = String(bytes, StandardCharsets.ISO_8859_1)

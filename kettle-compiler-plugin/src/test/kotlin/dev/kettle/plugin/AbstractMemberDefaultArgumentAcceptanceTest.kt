@@ -86,7 +86,11 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
             """
     }
 
-    private fun compileConsumer(tmp: Path, name: String, classesDir: Path) = ScalaOracle.compile(
+    private fun compileConsumer(
+        tmp: Path,
+        name: String,
+        classesDir: Path
+    ) = ScalaOracle.compile(
         mapOf("$name.scala" to CONSUMER_SOURCE.trimIndent()),
         Files.createDirectories(tmp.resolve(name)),
         extraClasspath = listOf(classesDir, kotlinStdlibJar),
@@ -108,7 +112,8 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         )
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -138,12 +143,16 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
      */
     private fun assertPatchedBytecode(classesDir: Path, legName: String) {
         val facts = ClassFileFacts.readAll(classesDir)
-        val svcBar = facts.getValue("kettle/sample/Svc").methods
+        val svcBar = facts
+            .getValue("kettle/sample/Svc")
+            .methods
             .single { it.name == "bar" && it.descriptor == "()Ljava/lang/String;" }
         assertFalse(svcBar.access and Opcodes.ACC_ABSTRACT != 0, "expected a concrete bar()")
         assertTrue(svcBar.access and Opcodes.ACC_PUBLIC != 0, "expected ACC_PUBLIC bar()")
 
-        val baseBaz = facts.getValue("kettle/sample/Base").methods
+        val baseBaz = facts
+            .getValue("kettle/sample/Base")
+            .methods
             .single { it.name == "baz" && it.descriptor == "()I" }
         assertFalse(baseBaz.access and Opcodes.ACC_ABSTRACT != 0, "expected a concrete baz()")
         assertTrue(baseBaz.access and Opcodes.ACC_PUBLIC != 0, "expected ACC_PUBLIC baz()")
@@ -168,7 +177,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
 
         val destDir = Path.of("build/ground-truth/abstract-default-patched", legName)
         if (Files.exists(destDir)) destDir.toFile().deleteRecursively()
-        listOf("kettle/sample/Svc.class", "kettle/sample/Base.class").forEach { rel ->
+        for (rel in listOf("kettle/sample/Svc.class", "kettle/sample/Base.class")) {
             val dest = destDir.resolve(rel)
             Files.createDirectories(dest.parent)
             Files.copy(classesDir.resolve(rel), dest, StandardCopyOption.REPLACE_EXISTING)
@@ -187,12 +196,16 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
     // DEFAULTIMPLS-SEEN: yes (58-01) -- the informational -Xjvm-default=disable leg moves both bridges to
     // Svc$DefaultImpls; the runtime-backing fallback must still find and call them.
     @Test
-    fun `-Xjvm-default=disable still resolves via the Svc DefaultImpls fallback`(@TempDir tmp: Path) {
+    fun `-Xjvm-default=disable still resolves via the Svc DefaultImpls fallback`(
+        @TempDir tmp: Path
+    ) {
         runLeg(tmp, "jvm21-disable", "21", extraArgs = listOf("-Xjvm-default=disable"))
     }
 
     @Test
-    fun `a Scala class implementing the interface calls the defaulted overload`(@TempDir tmp: Path) {
+    fun `a Scala class implementing the interface calls the defaulted overload`(
+        @TempDir tmp: Path
+    ) {
         val out = KettleEmittedClasspath.from(
             tmp,
             "AbstractDefaults.kt" to FIXTURE_SOURCE.trimIndent(),
@@ -200,7 +213,8 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         )
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -216,7 +230,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
                 def two(a: String, b: Int) = a + b
               .bar()
               def runGreeting: String = (new Greeting {}).hello()
-            """.trimIndent()
+        """.trimIndent()
         val compiled = ScalaOracle.compile(
             mapOf("ScalaImplementorCheck.scala" to source),
             consumerOut,

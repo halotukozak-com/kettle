@@ -2,6 +2,8 @@ package dev.kettle.consumer
 
 import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.TastyAttributionPass
+import dev.kettle.util.assume
+import dev.kettle.util.nullable
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.extension
@@ -47,10 +49,10 @@ object MultiReleaseJarSupport {
      * Walks `[rootDir]/META-INF/versions` for every `<N>/<relpath>.class` entry and, when the base
      * `[rootDir]/<relpath>` has a sibling `.tasty`, patches the versioned copy with that `.tasty`'s UUID.
      */
-    fun patchVersionedCopies(rootDir: Path): Report {
-        if (!Files.isDirectory(rootDir)) return Report()
+    fun patchVersionedCopies(rootDir: Path): Report = nullable {
+        assume(Files.isDirectory(rootDir))
         val versionsRoot = rootDir.resolve("META-INF").resolve("versions")
-        if (!Files.isDirectory(versionsRoot)) return Report()
+        assume(Files.isDirectory(versionsRoot))
 
         val patched = mutableListOf<Path>()
         val alreadyAttributed = mutableListOf<Path>()
@@ -73,7 +75,7 @@ object MultiReleaseJarSupport {
                             skippedNoBaseTasty.add(versionedClass)
                         } else {
                             val versionedBytes = Files.readAllBytes(versionedClass)
-                            if (hasTastyAttribute(versionedBytes)) {
+                            if (versionedBytes.hasTastyAttribute()) {
                                 alreadyAttributed.add(versionedClass)
                             } else {
                                 val uuid = TastyAttributionPass.uuidOf(Files.readAllBytes(baseTasty))
@@ -87,11 +89,11 @@ object MultiReleaseJarSupport {
                     }
                 }
         }
-        return Report(patched, alreadyAttributed, skippedNoBaseTasty)
-    }
+        Report(patched, alreadyAttributed, skippedNoBaseTasty)
+    } ?: Report()
 
     /** Mirrors [TastyAttributionPass]'s own `alreadyAttributed` check: a fresh `TASTY` UTF8 constant
      *  anywhere in the byte stream is a sufficient, cheap signal that the class is already attributed. */
-    private fun hasTastyAttribute(classBytes: ByteArray): Boolean =
-        String(classBytes, Charsets.ISO_8859_1).contains(TASTY_ATTRIBUTE_NAME)
+    private fun ByteArray.hasTastyAttribute(): Boolean =
+        String(this, Charsets.ISO_8859_1).contains(TASTY_ATTRIBUTE_NAME)
 }

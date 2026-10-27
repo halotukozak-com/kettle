@@ -78,7 +78,7 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
         // ever applied, this callback simply never fires (inert, not an error) -- withId is lazy regardless
         // of apply order.
         project.plugins.withId("scala") {
-            listOf("compileClasspath", "runtimeClasspath").forEach { name ->
+            for (name in listOf("compileClasspath", "runtimeClasspath")) {
                 project.configurations.named(name) { config ->
                     config.attributes { it.attribute(kettleDerived, true) }
                 }
@@ -86,16 +86,18 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
             kettleDoctor.configure { task ->
                 task.compileEntries.from(
                     project.configurations.named("compileClasspath").map { config ->
-                        config.incoming.artifactView { view ->
-                            view.attributes { it.attribute(kettleDerived, false) }
-                        }.files
+                        config.incoming
+                            .artifactView { view ->
+                                view.attributes { it.attribute(kettleDerived, false) }
+                            }.files
                     },
                 )
                 task.runtimeEntries.from(
                     project.configurations.named("runtimeClasspath").map { config ->
-                        config.incoming.artifactView { view ->
-                            view.attributes { it.attribute(kettleDerived, false) }
-                        }.files
+                        config.incoming
+                            .artifactView { view ->
+                                view.attributes { it.attribute(kettleDerived, false) }
+                            }.files
                     },
                 )
             }

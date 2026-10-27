@@ -63,8 +63,9 @@ class DerivedJarCache(private val cacheRoot: File) {
             val digest = MessageDigest.getInstance("SHA-256")
             jar.inputStream().use { input ->
                 val buf = ByteArray(8192)
-                generateSequence { input.read(buf).takeIf { it >= 0 } }
-                    .forEach { read -> digest.update(buf, 0, read) }
+                for (read in generateSequence { input.read(buf).takeIf { it >= 0 } }) {
+                    digest.update(buf, 0, read)
+                }
             }
             return digest.digest().joinToString("") { "%02x".format(it) }
         }

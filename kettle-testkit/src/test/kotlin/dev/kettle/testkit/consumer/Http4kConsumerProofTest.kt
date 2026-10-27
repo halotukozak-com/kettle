@@ -97,13 +97,17 @@ class Http4kConsumerProofTest {
         val report = buildString {
             appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
             appendLine("resolved kettle.http4kJvm.files:")
-            http4kFiles.forEach { appendLine("  $it") }
+            for (it in http4kFiles) {
+                appendLine("  $it")
+            }
             appendLine()
             outcome.fold(
                 onSuccess = { d ->
                     appendLine("RESULT: derivation SUCCEEDED")
                     appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
-                    d.frontEndDiagnostics.forEach { appendLine("  $it") }
+                    for (it in d.frontEndDiagnostics) {
+                        appendLine("  $it")
+                    }
                     appendLine("skipped (${d.skipped.size}): ${d.skipped}")
                     appendLine(
                         "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
@@ -112,7 +116,9 @@ class Http4kConsumerProofTest {
                             "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
                     )
                     appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
-                    d.mapperUnsupported.forEach { appendLine("  ${it.render()}") }
+                    for (it in d.mapperUnsupported) {
+                        appendLine("  ${it.render()}")
+                    }
                     appendLine(
                         "total .tasty entries in the derived jar = " +
                             "${DerivedTastyInspector.tastyEntries(d.jar).size}",
@@ -164,9 +170,11 @@ class Http4kConsumerProofTest {
             buildString {
                 appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
                 appendLine("mapperUnsupported grouped by construct (${d.mapperUnsupported.size} total):")
-                grouped.forEach { (construct, entries) ->
+                for ((construct, entries) in grouped) {
                     appendLine("  $construct (${entries.size}):")
-                    entries.forEach { appendLine("    ${it.render()}") }
+                    for (it in entries) {
+                        appendLine("    ${it.render()}")
+                    }
                 }
             },
         )
@@ -250,7 +258,9 @@ class Http4kConsumerProofTest {
                 appendLine("reader: ${tastySweep.readerDescription}")
                 appendLine("total .tasty entries (denominator) = $totalEntries")
                 appendLine("failure count = ${failures.size}")
-                failures.forEach { f -> appendLine("  ${f.entry} (${f.byteLength} bytes): ${f.detail}") }
+                for ((entry, byteLength, detail) in failures) {
+                    appendLine("  $entry ($byteLength bytes): $detail")
+                }
             },
         )
 
@@ -416,9 +426,12 @@ class Http4kConsumerProofTest {
             val entry = zip.getEntry(queryFacadeEntryName)
                 ?: error(
                     "no $queryFacadeEntryName found in ${d.jar}; org/http4k/lens/ entries present were: " +
-                        zip.entries().asSequence()
+                        zip
+                            .entries()
+                            .asSequence()
                             .filter { it.name.startsWith("org/http4k/lens/") }
-                            .map { it.name }.toList(),
+                            .map { it.name }
+                            .toList(),
                 )
             zip.getInputStream(entry).use { it.readBytes() }
         }
@@ -500,11 +513,15 @@ class Http4kConsumerProofTest {
                 appendLine("derived facade's own declared methods:")
                 facts.methods.forEach { appendLine("  ${it.name}${it.descriptor} access=${it.access}") }
                 appendLine()
-                appendLine("d.skipped entries mentioning 'Query' (decline-detector, must be empty): $queryMentioningSkips")
+                appendLine(
+                    "d.skipped entries mentioning 'Query' (decline-detector, must be empty): $queryMentioningSkips",
+                )
                 appendLine()
                 appendLine("=== COMPILE ATTEMPT 1 -- JVM-getter spelling (lens.getMeta().getLocation()) ===")
                 appendLine(probeSrcGetterSpelling)
-                appendLine("compile.success=${resultGetterSpelling.success} errorCount=${resultGetterSpelling.errorCount}")
+                appendLine(
+                    "compile.success=${resultGetterSpelling.success} errorCount=${resultGetterSpelling.errorCount}",
+                )
                 appendLine(resultGetterSpelling.output)
                 appendLine()
                 if (useIdiomaticSpelling) {
@@ -899,7 +916,10 @@ class Http4kConsumerProofTest {
             paramMetaTastyPresent,
             "expected org/http4k/lens/ParamMeta.tasty (EnumParam's owning unit) to be derived; entries: ${entries.keys}",
         )
-        assertFalse(hasCyclicReference, "expected no Cyclic reference compiling the EnumParam consumer:\n${result.output}")
+        assertFalse(
+            hasCyclicReference,
+            "expected no Cyclic reference compiling the EnumParam consumer:\n${result.output}",
+        )
         assertFalse(hasMatchError162, "expected no MatchError: 162 compiling the EnumParam consumer:\n${result.output}")
         assertTrue(
             result.success,

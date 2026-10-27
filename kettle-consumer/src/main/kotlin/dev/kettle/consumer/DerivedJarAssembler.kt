@@ -93,9 +93,8 @@ object DerivedJarAssembler {
                 .filterNot { it.isDirectory }
                 .toList()
             val signed = entries.any { SignedJarHygiene.isSignatureFile(it.name) }
-            entries
-                .filterNot { signed && SignedJarHygiene.isSignatureFile(it.name) }
-                .forEach { entry ->
+            for (entry in entries) {
+                if (!signed || !SignedJarHygiene.isSignatureFile(entry.name)) {
                     val target = work.resolve(entry.name)
                     Files.createDirectories(target.parent)
                     if (signed && entry.name == "META-INF/MANIFEST.MF") {
@@ -107,6 +106,7 @@ object DerivedJarAssembler {
                         }
                     }
                 }
+            }
         }
 
         // Deliberately not a hard check(mapped.unsupported.isEmpty()): the mapper's own refuse() already

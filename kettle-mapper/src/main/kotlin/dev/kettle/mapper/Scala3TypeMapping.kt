@@ -2,7 +2,7 @@ package dev.kettle.mapper
 
 import dev.kettle.mapper.Scala3TypeMapping.BUILTINS
 import dev.kettle.mapper.Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES
-import dev.kettle.mapper.Scala3TypeMapping.isKotlinFunctionType
+import dev.kettle.mapper.Scala3TypeMapping.PRIMITIVE_ARRAY_ELEMENTS
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
@@ -301,7 +301,10 @@ object Scala3TypeMapping {
         // never crashes a construct-lookup caller that passes no fallbackConstruct.
         else -> {
             ref.typeArguments.firstNotNullOfOrNull { unrepresentableConstruct(it) }
-                ?: ref.abbreviation?.typeArguments.orEmpty().firstNotNullOfOrNull { unrepresentableConstruct(it) }
+                ?: ref.abbreviation
+                    ?.typeArguments
+                    .orEmpty()
+                    .firstNotNullOfOrNull { unrepresentableConstruct(it) }
         }
     }
 
@@ -349,7 +352,10 @@ object Scala3TypeMapping {
         // alias to a generic value class) are checked last.
         else -> {
             ref.typeArguments.firstNotNullOfOrNull { unrepresentableReason(it) }
-                ?: ref.abbreviation?.typeArguments.orEmpty().firstNotNullOfOrNull { unrepresentableReason(it) }
+                ?: ref.abbreviation
+                    ?.typeArguments
+                    .orEmpty()
+                    .firstNotNullOfOrNull { unrepresentableReason(it) }
         }
     }
 
@@ -401,7 +407,11 @@ object Scala3TypeMapping {
 
         // kotlinc flattens every level of a nested chain to the root's JVM type, interfaces or not.
         val chain = generateSequence(ref) { it.valueClassUnderlying?.takeIf { u -> u.isValueClass } }.toList()
-        if (chain.size > 1) chain.forEach { level -> assume(level.typeArguments.isEmpty()) }
+        if (chain.size > 1) {
+            for ((_, _, typeArguments) in chain) {
+                assume(typeArguments.isEmpty())
+            }
+        }
         val underlying = chain.last().valueClassUnderlying.nn()
         assume(!underlying.isValueClass)
         assume(unrepresentableReason(underlying) == null)

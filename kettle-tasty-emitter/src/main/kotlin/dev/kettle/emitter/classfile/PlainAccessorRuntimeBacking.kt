@@ -67,13 +67,13 @@ internal object PlainAccessorRuntimeBacking {
      *  IncompatibleClassChangeError, and kotlinc's own final Java-interop bridges (`size()` over
      *  `getSize()`) already dispatch virtually to the subclass's getter, so no accessor is needed there. */
     private fun inheritedFinalMethods(rootClassBytes: ByteArray, hostClassBytes: (String) -> ByteArray?): Set<String> {
-        val firstHostBytes = ClassReader(rootClassBytes).superName
+        val firstHostBytes = ClassReader(rootClassBytes)
+            .superName
             ?.takeIf { it != OBJECT_INTERNAL_NAME }
             ?.let(hostClassBytes)
         return generateSequence(firstHostBytes) { bytes ->
             ClassReader(bytes).superName?.takeIf { it != OBJECT_INTERNAL_NAME }?.let(hostClassBytes)
-        }
-            .take(MAX_SUPERCLASS_CHAIN_HOPS)
+        }.take(MAX_SUPERCLASS_CHAIN_HOPS)
             .flatMap { ClassMemberTable.read(it).finalInstanceMethods }
             .toSet()
     }

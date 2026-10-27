@@ -137,11 +137,15 @@ class MillPluginArrowValidationTest {
             append(buildMillText)
             appendLine()
             appendLine("COMPILE CLASSPATH")
-            compileCp.forEach { appendLine(it) }
+            for (it in compileCp) {
+                appendLine(it)
+            }
             appendLine("COMPILE CLASSPATH END")
             appendLine()
             appendLine("RUN CLASSPATH")
-            runCp.forEach { appendLine(it) }
+            for (it in runCp) {
+                appendLine(it)
+            }
             appendLine("RUN CLASSPATH END")
             appendLine()
             appendLine("--- compileClasspath derived Arrow entry ---")
@@ -164,11 +168,17 @@ class MillPluginArrowValidationTest {
             appendLine("probe jar sha256: $kotlinStdlibSha256")
             appendLine(
                 "kotlin-stdlib sha256 match: " +
-                    "${if (compileFindings.kotlinStdlibMatch && runFindings.kotlinStdlibMatch) "yes" else "no"}",
+                    if (compileFindings.kotlinStdlibMatch && runFindings.kotlinStdlibMatch) "yes" else "no",
             )
             appendLine()
             appendLine("--- Kettle: skipped lines (data, not a failure by itself) ---")
-            if (skipLines.isEmpty()) appendLine("(none)") else skipLines.forEach { appendLine(it) }
+            if (skipLines.isEmpty()) {
+                appendLine("(none)")
+            } else {
+                for (it in skipLines) {
+                    appendLine(it)
+                }
+            }
             appendLine()
             appendLine("--- mill show probe.compileClasspath output ---")
             appendLine(compileCpResult.output)
