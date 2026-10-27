@@ -272,8 +272,7 @@ class MetadataTypeMapper(
             }
         }
         val everyStarSubstituted = type.arguments.indices.all {
-            type.arguments[it].type != null ||
-                substitutes[it] != null
+            type.arguments[it].type != null || substitutes[it] != null
         }
         return if (everyStarSubstituted) {
             type.arguments.mapIndexed { index, projection ->
