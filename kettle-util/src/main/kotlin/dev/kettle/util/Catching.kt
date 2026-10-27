@@ -9,11 +9,26 @@ import kotlin.contracts.contract
  * `runCatching(block).getOrNull()`.
  */
 @OptIn(ExperimentalContracts::class)
-inline fun <T> runCatchingOrNull(block: () -> T): T? {
+inline fun <T> catchToNull(block: () -> T): T? {
     contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
     return try {
         block()
     } catch (e: Throwable) {
         null
+    }
+}
+
+/**
+ * Runs [block], returning its result, or [abort]s (within an enclosing [nullable]/[breakable]) if it
+ * throws.
+ */
+@OptIn(ExperimentalContracts::class)
+context(_: BreakContext)
+inline fun <T> runCatchingOrAbort(block: () -> T): T {
+    contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
+    return try {
+        block()
+    } catch (e: Throwable) {
+        abort()
     }
 }
