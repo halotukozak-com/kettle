@@ -300,10 +300,7 @@ artifacts.add(nestedClassifierFixtureElements.name, nestedClassifierFixtureJar)
 // three sibling jars (arrow-atomic-jvm, arrow-annotations-jvm, arrow-exception-utils-jvm) and
 // kotlin-stdlib (matching kettleKotlinVersion) as a resolved file list to :kettle-testkit:test -- this
 // never builds Arrow, it is a pure Maven-Central resolve.
-val arrowCoreProbe = configurations.create("arrowCoreProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
+val arrowCoreProbe = resolvableProbe("arrowCoreProbe")
 
 // The arrowGlueFixture source set. A seventh, PARALLEL plain-kotlinc library (package
 // com.example.arrowglue, distinct from every prior fixture package) providing the Main.scala-mirroring
@@ -381,10 +378,7 @@ artifacts.add(zincBumpFixtureV2Elements.name, zincBumpFixtureV2Jar)
 
 // A REAL kotlinc (kettlePinnedKotlinVersion), invoked in genuine multiplatform mode -- shared by the
 // pinned-line version-skew build below and the actual-typealias multiplatform fixtures further down.
-val kotlinPinnedCompiler = configurations.create("kotlinPinnedCompiler") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
+val kotlinPinnedCompiler = resolvableProbe("kotlinPinnedCompiler")
 val kotlinPinnedStdlib = detachedJarProbe("kotlinPinnedStdlib")
 
 // The version-skew fixture: a small, PARALLEL plain-kotlinc library (package kettle.skew, distinct from
@@ -482,15 +476,9 @@ fun registerRealKotlincSkewBuild(
 // The REAL older-line kotlinc binaries and their matching stdlibs -- resolved from Maven Central, never
 // built. The `Compiler` configuration carries K2JVMCompiler + everything it needs to run; the `Stdlib`
 // configuration is the single matching-line stdlib jar fed to `-classpath` alongside `-no-stdlib`.
-val kotlin19Compiler = configurations.create("kotlin19Compiler") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
+val kotlin19Compiler = resolvableProbe("kotlin19Compiler")
 val kotlin19Stdlib = detachedJarProbe("kotlin19Stdlib")
-val kotlin20Compiler = configurations.create("kotlin20Compiler") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
+val kotlin20Compiler = resolvableProbe("kotlin20Compiler")
 val kotlin20Stdlib = detachedJarProbe("kotlin20Stdlib")
 
 val skewFixtureKt24Jar = registerRealKotlincSkewBuild(
@@ -876,101 +864,54 @@ artifacts.add(a1FixtureElements.name, a1FixtureJar)
 // dev.forkhandles:result4k/values4k are `provided`, NOT transitive).
 // Nothing in this project builds http4k; this is a pure Maven-Central resolve. 6.58.0.0 is the exact
 // version the real bug reproduction needs; do NOT float it.
-val http4kProbe = configurations.create("http4kProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
+val http4kProbe = resolvableProbe("http4kProbe")
 
 // A resolvable, non-consumable configuration exposing the REAL published
 // com.squareup.okhttp3:okhttp-jvm:5.5.0 jar plus its real transitive com.squareup.okio:okio-jvm and
 // kotlin-stdlib, as a resolved file list to :kettle-testkit:test -- nothing in this project builds
 // OkHttp, this is a pure Maven-Central resolve. Version 5.5.0 is the exact version the real crash was
 // reproduced against; do NOT float it.
-val okhttpProbe = configurations.create("okhttpProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
+val okhttpProbe = resolvableProbe("okhttpProbe")
 
 // The REAL published org.http4k:http4k-format-jackson:6.58.0.0 and its compile-scope closure
 // (http4k-format-core, http4k-realtime-core, http4k-core, jackson-module-kotlin, jackson-databind).
 // Pure Maven-Central resolve; do NOT float the version.
-val http4kFormatJacksonProbe = configurations.create("http4kFormatJacksonProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
+val http4kFormatJacksonProbe = resolvableProbe("http4kFormatJacksonProbe")
 
 // A resolvable, non-consumable configuration exposing the REAL
 // published org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0 plus kotlin-stdlib (MEASURED: its POM's
 // ONLY <dependency> is org.jetbrains.kotlin:kotlin-stdlib, compile scope -- no kotlinx-serialization).
 // Nothing in this project builds kotlinx-datetime; this is a pure Maven-Central resolve. 0.8.0 is the
 // exact version the "Toplevel definition" collision was reproduced against; do NOT float it.
-val kotlinxDatetimeProbe = configurations.create("kotlinxDatetimeProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
+val kotlinxDatetimeProbe = resolvableProbe("kotlinxDatetimeProbe")
 
 // Resolvable, non-consumable configurations exposing the REAL published
 // org.jetbrains.kotlinx:atomicfu-jvm:0.33.0, org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0
 // and io.ktor:ktor-client-core-jvm:3.6.0 jars plus kotlin-stdlib. Nothing in this project builds any of
 // these; pure Maven-Central resolves, mirroring kotlinxDatetimeProbe exactly. These are the exact pinned
 // versions each real library's own expect/actual surface was measured against -- do NOT float them.
-val atomicfuProbe = configurations.create("atomicfuProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
-val kotlinxSerializationCoreProbe = configurations.create("kotlinxSerializationCoreProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
-val ktorClientCoreProbe = configurations.create("ktorClientCoreProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
+val atomicfuProbe = resolvableProbe("atomicfuProbe")
+val kotlinxSerializationCoreProbe = resolvableProbe("kotlinxSerializationCoreProbe")
+val ktorClientCoreProbe = resolvableProbe("ktorClientCoreProbe")
 
 // Real published Kotlin/JVM libraries for the real-library consumer sweep, resolved (never built) from
 // Maven Central. Exact pins; do NOT float them.
-val kotlinxSerializationJsonProbe = configurations.create("kotlinxSerializationJsonProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
-val jacksonModuleKotlinProbe = configurations.create("jacksonModuleKotlinProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
-val moshiKotlinProbe = configurations.create("moshiKotlinProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
-val exposedCoreProbe = configurations.create("exposedCoreProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
-val kotlinxCollectionsImmutableProbe = configurations.create("kotlinxCollectionsImmutableProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
-val kotlinLoggingProbe = configurations.create("kotlinLoggingProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
-val kotlinxHtmlProbe = configurations.create("kotlinxHtmlProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
-val koinCoreProbe = configurations.create("koinCoreProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
-val kotlinxCoroutinesCoreProbe = configurations.create("kotlinxCoroutinesCoreProbe") {
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
+val kotlinxSerializationJsonProbe = resolvableProbe("kotlinxSerializationJsonProbe")
+val jacksonModuleKotlinProbe = resolvableProbe("jacksonModuleKotlinProbe")
+val moshiKotlinProbe = resolvableProbe("moshiKotlinProbe")
+val exposedCoreProbe = resolvableProbe("exposedCoreProbe")
+val kotlinxCollectionsImmutableProbe = resolvableProbe("kotlinxCollectionsImmutableProbe")
+val kotlinLoggingProbe = resolvableProbe("kotlinLoggingProbe")
+val kotlinxHtmlProbe = resolvableProbe("kotlinxHtmlProbe")
+val koinCoreProbe = resolvableProbe("koinCoreProbe")
+val kotlinxCoroutinesCoreProbe = resolvableProbe("kotlinxCoroutinesCoreProbe")
 
 dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.query)
     implementation(libs.asm)
 
+    testImplementation(project(":kettle-util"))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
     // DataEnumSealedFixtureHygieneTest: ClassNode-level InnerClasses/SourceFile reads

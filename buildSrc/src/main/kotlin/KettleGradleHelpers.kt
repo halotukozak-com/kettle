@@ -18,6 +18,16 @@ fun Project.detachedJarProbe(name: String): Configuration = configurations.creat
 }
 
 /**
+ * A resolvable, non-consumable configuration left fully transitive -- unlike [detachedJarProbe], this
+ * pulls in a real published library's own dependency graph (its own `kotlin-stdlib`, its own transitive
+ * libraries), not just one bare jar.
+ */
+fun Project.resolvableProbe(name: String): Configuration = configurations.create(name) {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
+
+/**
  * Registers a task that fails the build if this module resolves any artifact whose filename contains
  * one of [forbidden]'s substrings, on any of its four standard classpaths (compile/runtime/test-compile/
  * test-runtime). Used to keep an architectural boundary (e.g. "no Kotlin compiler on this classpath")
