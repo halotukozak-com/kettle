@@ -193,6 +193,7 @@ class MetadataClassExtractor(
                 // yields no signal for that interface -- not a refusal, since the ordinary unconditional
                 // primitive-erasure path already produces a representable (if unfixed) result.
                 val primitiveBoundOverridePositions = candidates
+                    .asSequence()
                     .filter { !it.isAny && it.isInterface }
                     .flatMap { candidate ->
                         val name = (candidate.type.classifier as? KmClassifier.Class)?.name
