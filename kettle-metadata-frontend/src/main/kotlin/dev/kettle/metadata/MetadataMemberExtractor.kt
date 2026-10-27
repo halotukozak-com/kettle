@@ -75,7 +75,7 @@ data class OwnerFacts(val isData: Boolean, val kind: KDeclKind) {
  * an ASM scan, never a name heuristic.
  */
 class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics: MetadataDiagnostics) :
-    MetadataTypeConversions by types {
+    MetadataTypeMapper by types {
     @OptIn(ExperimentalContextParameters::class)
     context(location: KSourceLocation, scope: TypeParameterScope)
     fun extractFunction(

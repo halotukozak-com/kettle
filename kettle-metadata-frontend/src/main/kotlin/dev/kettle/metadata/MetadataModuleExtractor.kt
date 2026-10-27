@@ -41,7 +41,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
         // public, emittable local `typealias` this jar declares -- the jar-locality scoping precondition
         // `MetadataTypeMapper.abbreviationOf` needs to know about BEFORE it maps a single use site.
         val localAliases = localAliasesOf(target)
-        val types = MetadataTypeMapper(index, diagnostics, localAliases)
+        val types = MetadataTypeMapperImpl(index, diagnostics, localAliases)
         val members = MetadataMemberExtractor(types, diagnostics)
         val classExtractor = MetadataClassExtractor(index, types, members, diagnostics)
 
@@ -131,7 +131,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                         group.properties += metadata.kmPackage.properties.mapNotNull {
                             members.extractProperty(it, internalName, owner = OwnerFacts.NONE)
                         }
-                        group.typeAliases += publicTypeAliases(metadata.kmPackage.typeAliases, types)
+                        group.typeAliases += types.publicTypeAliases(metadata.kmPackage.typeAliases)
                     }
                 }
 
@@ -178,7 +178,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                         group.properties += metadata.kmPackage.properties.mapNotNull {
                             members.extractProperty(it, facadeInternalName, owner = OwnerFacts.NONE)
                         }
-                        group.typeAliases += publicTypeAliases(metadata.kmPackage.typeAliases, types)
+                        group.typeAliases += types.publicTypeAliases(metadata.kmPackage.typeAliases)
                     }
                 }
 
@@ -245,15 +245,15 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
      * the same spelling [kotlin.metadata.KmClassifier.TypeAlias.name] carries), mapped to the facade base
      * name ([KFileDecl.facadeBaseName]) the alias will land under. "Emittable" here means either the alias is
      * non-generic (`typeParameters.isEmpty()`, the ordinary case) OR its expanded type resolves
-     * [MetadataTypeMapper.expandsToPlatformClass] -- a GENERIC platform-class alias (`AtomicRef<T>`) is the
-     * one case [abbreviationOf][MetadataTypeMapper] needs to recognize even though `kettle-mapper` separately
+     * [MetadataTypeMapperImpl.expandsToPlatformClass] -- a GENERIC platform-class alias (`AtomicRef<T>`) is the
+     * one case [abbreviationOf][MetadataTypeMapperImpl] needs to recognize even though `kettle-mapper` separately
      * refuses every generic alias's own DECLARATION downstream; that refusal is orthogonal to recovering its
-     * use-site name here. A throwaway [MetadataTypeMapper] (fresh, unshared [MetadataDiagnostics]) computes
-     * [MetadataTypeMapper.expandsToPlatformClass] without leaking a diagnostic from this pre-pass -- the real
+     * use-site name here. A throwaway [MetadataTypeMapperImpl] (fresh, unshared [MetadataDiagnostics]) computes
+     * [MetadataTypeMapperImpl.expandsToPlatformClass] without leaking a diagnostic from this pre-pass -- the real
      * mapper built afterwards re-derives every per-class diagnostic on its own, real pass.
      */
     private fun localAliasesOf(target: Path): Map<ClassName, String> {
-        val throwaway = MetadataTypeMapper(index, MetadataDiagnostics())
+        val throwaway = MetadataTypeMapperImpl(index, MetadataDiagnostics())
         val localAliases = mutableMapOf<ClassName, String>()
 
         fun registerAliasesOf(
@@ -268,7 +268,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                 aliases
                     .asSequence()
                     .filter { it.visibility == kotlin.metadata.Visibility.PUBLIC }
-                    .filter { it.typeParameters.isEmpty() || throwaway.expandsToPlatformClass(it.expandedType) }
+                    .filter { it.typeParameters.isEmpty() || with(throwaway) { it.expandedType.expandsToPlatformClass() } }
                     .forEach { alias ->
                         val key = if (packageSlash.isEmpty()) alias.name else "$packageSlash/${alias.name}"
                         localAliases[key] = facadeBaseName
@@ -276,7 +276,8 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
             }
         }
 
-        index.internalNames(target)
+        index
+            .internalNames(target)
             .asSequence()
             .mapNotNull { internalName -> index.bytesOf(internalName)?.let { internalName to it } }
             .forEach { (internalName, bytes) ->
@@ -337,19 +338,17 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
  * and fires exactly as before; only the front-end's OWN spurious diagnostic is gone. */
 
 context(location: KSourceLocation)
-private fun publicTypeAliases(aliases: List<KmTypeAlias>, types: MetadataTypeMapper): List<KTypeAliasDecl> = types.run {
-    aliases
-        .asSequence()
-        .filter { it.visibility.toKotlin() == KVisibility.PUBLIC }
-        .map { alias ->
-            with(TypeParameterScope.EMPTY.push(alias.typeParameters)) {
-                KTypeAliasDecl(
-                    name = alias.name,
-                    target = alias.expandedType.toKotlin(),
-                    typeParameterNames = alias.typeParameters.map { it.name },
-                    location = location,
-                    expandsToPlatformClass = expandsToPlatformClass(alias.expandedType),
-                )
-            }
-        }.toList()
-}
+private fun MetadataTypeMapper.publicTypeAliases(aliases: List<KmTypeAlias>): List<KTypeAliasDecl> = aliases
+    .asSequence()
+    .filter { it.visibility.toKotlin() == KVisibility.PUBLIC }
+    .map { alias ->
+        with(TypeParameterScope.EMPTY.push(alias.typeParameters)) {
+            KTypeAliasDecl(
+                name = alias.name,
+                target = alias.expandedType.toKotlin(),
+                typeParameterNames = alias.typeParameters.map { it.name },
+                location = location,
+                expandsToPlatformClass = alias.expandedType.expandsToPlatformClass(),
+            )
+        }
+    }.toList()

@@ -22,7 +22,7 @@ import java.nio.file.Path
 class MetadataClassExtractionTest {
     private val index = ClasspathIndex.of(listOf(coreFixtureJar, kotlinStdlibJar))
     private val diagnostics = MetadataDiagnostics()
-    private val types = MetadataTypeMapper(index, diagnostics)
+    private val types = MetadataTypeMapperImpl(index, diagnostics)
     private val members = MetadataMemberExtractor(types, diagnostics)
     private val extractor = MetadataClassExtractor(index, types, members, diagnostics)
 
@@ -140,7 +140,7 @@ class MetadataClassExtractionTest {
 
         val isolatedIndex = ClasspathIndex.of(listOf(tempDir))
         val isolatedDiagnostics = MetadataDiagnostics()
-        val isolatedTypes = MetadataTypeMapper(isolatedIndex, isolatedDiagnostics)
+        val isolatedTypes = MetadataTypeMapperImpl(isolatedIndex, isolatedDiagnostics)
         val isolatedMembers = MetadataMemberExtractor(isolatedTypes, isolatedDiagnostics)
         val isolatedExtractor =
             MetadataClassExtractor(isolatedIndex, isolatedTypes, isolatedMembers, isolatedDiagnostics)

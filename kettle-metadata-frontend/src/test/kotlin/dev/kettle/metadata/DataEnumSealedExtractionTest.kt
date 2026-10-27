@@ -80,7 +80,7 @@ class DataEnumSealedExtractionTest {
         // merely the member's kind or name.
         val index = ClasspathIndex.of(listOf(dataEnumSealedFixtureJar, kotlinStdlibJar))
         val diagnostics = MetadataDiagnostics()
-        val types = MetadataTypeMapper(index, diagnostics)
+        val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataMemberExtractor(types, diagnostics)
         val intType = KmType().apply { classifier = KmClassifier.Class("kotlin/Int") }
         val copy = KmFunction("copy").apply {

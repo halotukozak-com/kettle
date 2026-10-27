@@ -34,7 +34,7 @@ import kotlin.metadata.modality
 class MetadataMemberExtractionTest {
     private val index = ClasspathIndex.of(listOf(coreFixtureJar, kotlinStdlibJar))
     private val diagnostics = MetadataDiagnostics()
-    private val types = MetadataTypeMapper(index, diagnostics)
+    private val types = MetadataTypeMapperImpl(index, diagnostics)
     private val extractor = MetadataMemberExtractor(types, diagnostics)
 
     private fun intType(): KmType = KmType().apply { classifier = KmClassifier.Class("kotlin/Int") }
@@ -45,7 +45,8 @@ class MetadataMemberExtractionTest {
     private class ReachHarness {
         val index: ClasspathIndex = ClasspathIndex.of(listOf(reachFixtureJar, kotlinStdlibJar))
         val diagnostics: MetadataDiagnostics = MetadataDiagnostics()
-        val extractor: MetadataMemberExtractor = MetadataMemberExtractor(MetadataTypeMapper(index, diagnostics), diagnostics)
+        val extractor: MetadataMemberExtractor =
+            MetadataMemberExtractor(MetadataTypeMapperImpl(index, diagnostics), diagnostics)
     }
 
     @Test
@@ -125,7 +126,7 @@ class MetadataMemberExtractionTest {
     @Test
     fun `an extension property and a contextual property are both skipped with a recorded diagnostic`() {
         val localDiagnostics = MetadataDiagnostics()
-        val localTypes = MetadataTypeMapper(index, localDiagnostics)
+        val localTypes = MetadataTypeMapperImpl(index, localDiagnostics)
         val localExtractor = MetadataMemberExtractor(localTypes, localDiagnostics)
 
         val extensionProperty = KmProperty("ext").apply {
@@ -345,6 +346,11 @@ class MetadataMemberExtractionTest {
 
         assertNull(decl)
         assertEquals(1, h.diagnostics.all.size)
-        assertTrue(h.diagnostics.all.single().reason.contains("FAKE_OVERRIDE"))
+        assertTrue(
+            h.diagnostics.all
+                .single()
+                .reason
+                .contains("FAKE_OVERRIDE"),
+        )
     }
 }

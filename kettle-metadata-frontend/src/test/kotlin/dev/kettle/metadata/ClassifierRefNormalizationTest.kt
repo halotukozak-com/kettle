@@ -97,7 +97,7 @@ class ClassifierRefNormalizationTest {
         // "kettle/nested/DoesNotExist" is not, and can never be, present there.
         val index = ClasspathIndex.of(listOf(nestedClassifierFixtureJar))
         val diagnostics = MetadataDiagnostics()
-        val types = MetadataTypeMapper(index, diagnostics)
+        val types = MetadataTypeMapperImpl(index, diagnostics)
         val missingType = KmType().apply { classifier = KmClassifier.Class("kettle/nested/DoesNotExist") }
 
         val ref = types.run { context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { missingType.toKotlin() } }
@@ -121,7 +121,7 @@ class ClassifierRefNormalizationTest {
         // already does for kotlin/Function0..22.
         val index = ClasspathIndex.of(listOf(nestedClassifierFixtureJar))
         val diagnostics = MetadataDiagnostics()
-        val types = MetadataTypeMapper(index, diagnostics)
+        val types = MetadataTypeMapperImpl(index, diagnostics)
         val kFunction1Type = KmType().apply { classifier = KmClassifier.Class("kotlin/reflect/KFunction1") }
 
         val ref = types.run { context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { kFunction1Type.toKotlin() } }

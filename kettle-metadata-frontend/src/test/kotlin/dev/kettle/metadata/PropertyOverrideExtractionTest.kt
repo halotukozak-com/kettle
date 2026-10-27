@@ -17,20 +17,24 @@ import java.nio.file.Path
 class PropertyOverrideExtractionTest {
     private val overrideFixtureJar: Path = Path.of(
         System.getProperty("kettle.overrideFixture.jar")
-            ?: error("system property kettle.overrideFixture.jar is not set -- see kettle-metadata-frontend/build.gradle.kts"),
+            ?: error(
+                "system property kettle.overrideFixture.jar is not set -- see kettle-metadata-frontend/build.gradle.kts",
+            ),
     )
 
     private fun extract(internalName: String, classpath: List<Path>): KClassDecl {
         val index = ClasspathIndex.of(classpath)
         val diagnostics = MetadataDiagnostics()
-        val types = MetadataTypeMapper(index, diagnostics)
+        val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataClassExtractor(index, types, MetadataMemberExtractor(types, diagnostics), diagnostics)
         val resolved = index.resolve(internalName) as ResolvedClassifier.KotlinAuthored
         return requireNotNull(extractor.extractClass(resolved.classFile, resolved.kmClass))
     }
 
-    private fun overrideFlags(internalName: String, classpath: List<Path> = listOf(overrideFixtureJar, kotlinStdlibJar)) =
-        extract(internalName, classpath).properties.associate { it.name to it.isOverride }
+    private fun overrideFlags(
+        internalName: String,
+        classpath: List<Path> = listOf(overrideFixtureJar, kotlinStdlibJar)
+    ) = extract(internalName, classpath).properties.associate { it.name to it.isOverride }
 
     @Test
     fun `fresh abstract and concrete properties of a root class are not overrides`() {
@@ -51,7 +55,15 @@ class PropertyOverrideExtractionTest {
         val index = ClasspathIndex.of(classpath)
         val km = (index.resolve("kettle/overridefixture/StillAbstract") as ResolvedClassifier.KotlinAuthored).kmClass
         assertEquals(true, InheritedPropertyNames.of(km, index).overrides("note", "getNote"))
-        assertEquals(false, extract("kettle/overridefixture/StillAbstract", classpath).properties.single { it.name == "note" }.isOverride)
+        assertEquals(
+            false,
+            extract("kettle/overridefixture/StillAbstract", classpath)
+                .properties
+                .single {
+                    it.name ==
+                        "note"
+                }.isOverride,
+        )
     }
 
     @Test
@@ -66,7 +78,10 @@ class PropertyOverrideExtractionTest {
 
     @Test
     fun `the real stdlib AbstractList size is an override`() {
-        val size = extract("kotlin/collections/AbstractList", listOf(kotlinStdlibJar)).properties.single { it.name == "size" }
+        val size = extract("kotlin/collections/AbstractList", listOf(kotlinStdlibJar)).properties.single {
+            it.name ==
+                "size"
+        }
         assertEquals(true to true, size.isAbstract to size.isOverride)
     }
 
@@ -79,11 +94,19 @@ class PropertyOverrideExtractionTest {
     @Test
     fun `an unreadable supertype leaves the answer unknown and an abstract property counts as an override`() {
         val withoutStdlib = listOf(overrideFixtureJar)
-        val km = (ClasspathIndex.of(withoutStdlib).resolve("kettle/overridefixture/SizedList") as ResolvedClassifier.KotlinAuthored).kmClass
+        val km = (
+            ClasspathIndex
+                .of(
+                    withoutStdlib,
+                ).resolve("kettle/overridefixture/SizedList") as ResolvedClassifier.KotlinAuthored
+        ).kmClass
         val inherited = InheritedPropertyNames.of(km, ClasspathIndex.of(withoutStdlib))
         assertNull(inherited.overrides("size", "getSize"))
         assertNull(inherited.overrides("own", "getOwn"))
 
-        assertEquals(mapOf("size" to true, "own" to false), overrideFlags("kettle/overridefixture/SizedList", withoutStdlib))
+        assertEquals(
+            mapOf("size" to true, "own" to false),
+            overrideFlags("kettle/overridefixture/SizedList", withoutStdlib),
+        )
     }
 }

@@ -25,7 +25,7 @@ class CollectionSupertypeClassifierExtractionTest {
     private fun extract(internalName: String): Pair<KClassDecl, MetadataDiagnostics> {
         val index = ClasspathIndex.of(listOf(fixtureJar, kotlinStdlibJar))
         val diagnostics = MetadataDiagnostics()
-        val types = MetadataTypeMapper(index, diagnostics)
+        val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataClassExtractor(index, types, MetadataMemberExtractor(types, diagnostics), diagnostics)
         val resolved = index.resolve(internalName) as ResolvedClassifier.KotlinAuthored
         val decl = requireNotNull(extractor.extractClass(resolved.classFile, resolved.kmClass))

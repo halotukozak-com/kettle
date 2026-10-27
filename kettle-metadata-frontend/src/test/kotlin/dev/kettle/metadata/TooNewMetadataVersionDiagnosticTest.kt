@@ -1,5 +1,6 @@
 package dev.kettle.metadata
 
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -56,7 +57,7 @@ class TooNewMetadataVersionDiagnosticTest {
     }
 
     private fun patchEveryClass(out: Path): Path =
-        rebuiltCoreJar(out) { _, bytes -> if (hasMetadata(bytes)) patchMetadataVersion(bytes, tooNewMv) else null }
+        rebuiltCoreJar(out) { _, bytes -> ifOrNull(hasMetadata(bytes)) { patchMetadataVersion(bytes, tooNewMv) } }
 
     private fun extract(jar: Path): MetadataExtractionResult =
         MetadataModuleExtractor.extractFrom(jar, listOf(kotlinStdlibJar))
@@ -104,7 +105,7 @@ class TooNewMetadataVersionDiagnosticTest {
         @TempDir tmp: Path,
     ) {
         val jar = rebuiltCoreJar(tmp.resolve("one-too-new.jar")) { name, bytes ->
-            if (name == "kettle/core/Point.class") patchMetadataVersion(bytes, tooNewMv) else null
+            ifOrNull(name == "kettle/core/Point.class") { patchMetadataVersion(bytes, tooNewMv) }
         }
         val result = extract(jar)
 

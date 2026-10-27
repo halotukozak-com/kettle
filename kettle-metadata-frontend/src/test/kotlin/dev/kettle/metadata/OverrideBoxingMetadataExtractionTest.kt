@@ -28,7 +28,7 @@ import kotlin.metadata.kind
 class OverrideBoxingMetadataExtractionTest {
     private val index = ClasspathIndex.of(listOf(reachFixtureJar, kotlinStdlibJar))
     private val diagnostics = MetadataDiagnostics()
-    private val types = MetadataTypeMapper(index, diagnostics)
+    private val types = MetadataTypeMapperImpl(index, diagnostics)
     private val members = MetadataMemberExtractor(types, diagnostics)
     private val extractor = MetadataClassExtractor(index, types, members, diagnostics)
 
