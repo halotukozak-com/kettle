@@ -64,54 +64,54 @@ class ClassPickler(private val names: NameTableWriter) {
         val parentPackageRef = names.qualified(parent.packageName)
 
         val parentTypeRef = buffer {
-            it.writeByte(TastyFormat.TYPEREF())
-            it.writeNat(parentSimpleRef)
-            it.writeByte(TastyFormat.TERMREFpkg())
-            it.writeNat(parentPackageRef)
+            writeByte(TastyFormat.TYPEREF())
+            writeNat(parentSimpleRef)
+            writeByte(TastyFormat.TERMREFpkg())
+            writeNat(parentPackageRef)
         }
 
         val selectInContent = buffer {
-            it.writeNat(parentCtorRef)
-            it.writeByte(TastyFormat.NEW())
-            it.writeBytes(parentTypeRef, parentTypeRef.size)
-            it.writeBytes(parentTypeRef, parentTypeRef.size) // owner type, in place of dotc's SHAREDtype
+            writeNat(parentCtorRef)
+            writeByte(TastyFormat.NEW())
+            writeBytes(parentTypeRef, parentTypeRef.size)
+            writeBytes(parentTypeRef, parentTypeRef.size) // owner type, in place of dotc's SHAREDtype
         }
         val parentApply = lengthFramed(TastyFormat.APPLY(), lengthFramed(TastyFormat.SELECTin(), selectInContent))
 
         val constructor = lengthFramed(
             TastyFormat.DEFDEF(),
             buffer {
-                it.writeNat(initRef)
-                it.writeByte(TastyFormat.EMPTYCLAUSE())
-                it.writeByte(TastyFormat.TYPEREF())
-                it.writeNat(unitRef)
-                it.writeByte(TastyFormat.TERMREFpkg())
-                it.writeNat(scalaPackageRef)
-                it.writeByte(TastyFormat.STABLE())
+                writeNat(initRef)
+                writeByte(TastyFormat.EMPTYCLAUSE())
+                writeByte(TastyFormat.TYPEREF())
+                writeNat(unitRef)
+                writeByte(TastyFormat.TERMREFpkg())
+                writeNat(scalaPackageRef)
+                writeByte(TastyFormat.STABLE())
             },
         )
 
         val template = lengthFramed(TastyFormat.TEMPLATE(), parentApply + constructor)
         val typeDef = lengthFramed(
             TastyFormat.TYPEDEF(),
-            buffer { it.writeNat(classNameRef) } + template,
+            buffer { writeNat(classNameRef) } + template,
         )
         val packageContent = buffer {
-            it.writeByte(TastyFormat.TERMREFpkg())
-            it.writeNat(packageRef)
+            writeByte(TastyFormat.TERMREFpkg())
+            writeNat(packageRef)
         } + typeDef
         return lengthFramed(TastyFormat.PACKAGE(), packageContent)
     }
 
     private fun lengthFramed(tag: Int, content: ByteArray): ByteArray = buffer {
-        it.writeByte(tag)
-        it.writeNat(content.size)
-        it.writeBytes(content, content.size)
+        writeByte(tag)
+        writeNat(content.size)
+        writeBytes(content, content.size)
     }
 
-    private inline fun buffer(write: (TastyBuffer) -> Unit): ByteArray {
+    private inline fun buffer(write: TastyBuffer.() -> Unit): ByteArray {
         val buf = TastyBuffer(64)
-        write(buf)
+        buf.write()
         return buf.bytes().copyOf(buf.length())
     }
 
