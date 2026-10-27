@@ -60,6 +60,10 @@ examples/coroutines-showcase/project/project/
 .planning/phases/32-requestbody-fidelity-bytearray-abstract/
 .planning/phases/33-multifile-class-facade-merging/
 .planning/phases/34.1-a1-tag-confusion-family-fix/
+.planning/phases/38-companion-surface-backing/
+.planning/phases/39-default-parameter-bridge-exposure/
+.planning/phases/40-generic-array-vararg-support/
+.planning/phases/40.1-query-facade-supertype-fix/
 
 # v1.6 Phase 44 (SPEED-02): scripts/blanket-gate.sh creates two ephemeral git worktrees
 # (.gate-worktrees/lts, .gate-worktrees/latest) plus two persistent per-leg GRADLE_USER_HOME
