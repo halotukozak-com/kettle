@@ -92,9 +92,9 @@ data class Scala3TypeRef(
         val CHILD_ANNOTATION: Scala3TypeRef = Scala3TypeRef("scala.annotation.internal", "Child")
 
         /** The real, production dotted name a suspend-derived DEFDEF's return type unions against --
-         *  `kettle-runtime`'s own opaque type (Phase 50), referenced by name only (mirrors [MIRROR]'s own
-         *  bare package-rooted reference pattern; see 51-RESEARCH.md's "Resolved" section for why the
-         *  mangled companion this type's own `object` compiles to does not affect this type-position use). */
+         *  `kettle-runtime`'s own opaque type, referenced by name only (mirrors [MIRROR]'s own bare
+         *  package-rooted reference pattern -- the mangled companion this type's own `object` compiles
+         *  to does not affect this type-position use). */
         val COROUTINE_SUSPENDED: Scala3TypeRef = Scala3TypeRef("dev.kettle.runtime", "CoroutineSuspended")
 
         /** `kotlin.coroutines.Continuation[T]`, referenced directly rather than via `kettle-runtime`'s own

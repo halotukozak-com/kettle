@@ -53,16 +53,16 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     /**
      * A `suspend fun` that ALSO carries a Kotlin default-valued parameter. The trailing synthetic
      * `Continuation` parameter this milestone's suspend-mapping machinery appends and kotlinc's own
-     * `<name>$default` mask-based overload synthesis have never been measured together — SC4
-     * (`.planning/ROADMAP.md` Phase 51) explicitly sanctions a named, located refusal for this exact
-     * compounding scenario rather than risking an unverified emitted shape.
+     * `<name>$default` mask-based overload synthesis have never been measured together, so this is a
+     * named, located refusal for this exact compounding scenario rather than risking an unverified
+     * emitted shape.
      */
     SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING("suspend function with a default-valued parameter", "SUSPEND-02"),
 
     /**
      * A `suspend fun` whose own erased shape is ALSO a value-class-mangled host (a `@JvmInline value class`
-     * parameter or return in a direct, non-nullable position). 51-04's own real end-to-end measurement found
-     * `SuspendRuntimeBacking.verify` (51-03) performs an EXACT host-name/descriptor lookup only -- unlike the
+     * parameter or return in a direct, non-nullable position). Real end-to-end measurement found
+     * `SuspendRuntimeBacking.verify` performs an EXACT host-name/descriptor lookup only -- unlike the
      * ordinary-forwarder path, it never consults `Forwarder.hostNameResolution`/`KOTLIN_VALUE_CLASS_MANGLED` --
      * so a value-class-erased suspend function's real compiled host method (kotlinc's own `<name>-<hash>`
      * mangled name) is never found, and the suspend forwarder is silently SKIPPED (a real, located
