@@ -98,31 +98,31 @@ subprojects {
 // build that settings.gradle.kts's pluginManagement version override took effect (a plugin's own version is
 // not visible in any dependency report).
 val kettleResolvedKotlinVersion: String =
-    (findProperty("kotlinVersion") as String?)
-        ?: (findProperty("kettleKotlinVersion") as String?)
+    findTypedProperty<String>("kotlinVersion")
+        ?: findTypedProperty<String>("kettleKotlinVersion")
         ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
 
 val kettleResolvedScalaTestVersion: String =
-    (findProperty("scalaTestVersion") as String?)
-        ?: (findProperty("kettleScalaLatestVersion") as String?)
+    findTypedProperty<String>("scalaTestVersion")
+        ?: findTypedProperty<String>("kettleScalaLatestVersion")
         ?: error("Neither -PscalaTestVersion nor kettleScalaLatestVersion (gradle.properties) is set")
 
 val kettleResolvedScalaLtsVersion: String =
-    (findProperty("kettleScalaLtsVersion") as String?)
+    findTypedProperty<String>("kettleScalaLtsVersion")
         ?: error("kettleScalaLtsVersion is not set in gradle.properties")
 
 val kettleKotlinLine19Version: String =
-    (findProperty("kettleKotlinLine19Version") as String?)
+    findTypedProperty<String>("kettleKotlinLine19Version")
         ?: error("kettleKotlinLine19Version is not set in gradle.properties")
 
 val kettleKotlinLine20Version: String =
-    (findProperty("kettleKotlinLine20Version") as String?)
+    findTypedProperty<String>("kettleKotlinLine20Version")
         ?: error("kettleKotlinLine20Version is not set in gradle.properties")
 
 // The CURRENT line as CONFIGURED in gradle.properties, not the -P override -- the matrix is the configured
 // list of three lines, not whichever single leg this particular invocation happens to be running.
 val kettleKotlinCurrentConfiguredVersion: String =
-    (findProperty("kettleKotlinVersion") as String?)
+    findTypedProperty<String>("kettleKotlinVersion")
         ?: error("kettleKotlinVersion is not set in gradle.properties")
 
 // Under this repo's default `org.gradle.parallel=true`, Gradle 9 refuses ANY resolution of a configuration

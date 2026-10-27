@@ -12,8 +12,8 @@ kotlin {
 // gradle.properties (kettleScalaLatestVersion / kettleScalaLtsVersion); -PscalaTestVersion=<X> overrides
 // per invocation.
 val scalaTestVersion: String =
-    (findProperty("scalaTestVersion") as String?)
-        ?: (findProperty("kettleScalaLatestVersion") as String?)
+    findTypedProperty<String>("scalaTestVersion")
+        ?: findTypedProperty<String>("kettleScalaLatestVersion")
         ?: error("Neither -PscalaTestVersion nor kettleScalaLatestVersion (gradle.properties) is set")
 
 // Resolved independently of the test classpath so the oracle's Scala version is exactly
@@ -103,8 +103,7 @@ dependencies {
     "mutableObjectFixtureImplementation"(kotlin("stdlib"))
 }
 
-val mutableObjectFixtureJar =
-    tasks.register<Jar>("mutableObjectFixtureJar") {
+val mutableObjectFixtureJar = tasks.register<Jar>("mutableObjectFixtureJar") {
         group = "build"
         description = "Packages the plain-kotlinc mutable-object fixture (kettle.mutableobj.*)."
         archiveClassifier.set("mutable-object-fixture")

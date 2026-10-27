@@ -31,27 +31,25 @@ gradlePlugin {
 // The single Kotlin version knob (default kettleKotlinVersion in gradle.properties,
 // -PkotlinVersion=<X> to override). Deliberately a hand-built coordinate string rather than a version-catalog
 // alias: alias versions are baked in at TOML-parse time and cannot be overridden per invocation.
-val kotlinVersion: String =
-    (findProperty("kotlinVersion") as String?)
-        ?: (findProperty("kettleKotlinVersion") as String?)
-        ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
+val kotlinVersion: String = findTypedProperty<String>("kotlinVersion")
+    ?: findTypedProperty<String>("kettleKotlinVersion")
+    ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
 
 // The plugin must name a *version* of dev.kettle:kettle-compiler-plugin for kotlinc's
 // compilerPluginClasspath. Generated from project.version rather than hardcoded so the coordinate can never
 // drift from the version this build actually publishes.
 val kettleVersionResourceDir = layout.buildDirectory.dir("generated/kettle-version-resources")
 
-val kettleVersionResource =
-    tasks.register<WriteProperties>("kettleVersionResource") {
-        destinationFile.set(kettleVersionResourceDir.map { it.file("dev/kettle/gradle/kettle-version.properties") })
-        property("version", project.version.toString())
-        // KettleConsumerGradlePlugin resolves `kotlin-stdlib:<this>` as an always-on classifier-
-        // resolution root for KettleDerivedJarTransform (real Arrow's derived package facades reference
-        // kotlin.jvm.functions.FunctionN / kotlin.Unit, which @InputArtifactDependencies alone -- compile
-        // scope only -- does not carry). Any recent stdlib serves; pinning to the build's own kotlin
-        // version keeps it deterministic and offline-friendly.
-        property("kotlinVersion", kotlinVersion)
-    }
+val kettleVersionResource = tasks.register<WriteProperties>("kettleVersionResource") {
+    destinationFile.set(kettleVersionResourceDir.map { it.file("dev/kettle/gradle/kettle-version.properties") })
+    property("version", project.version.toString())
+    // KettleConsumerGradlePlugin resolves `kotlin-stdlib:<this>` as an always-on classifier-
+    // resolution root for KettleDerivedJarTransform (real Arrow's derived package facades reference
+    // kotlin.jvm.functions.FunctionN / kotlin.Unit, which @InputArtifactDependencies alone -- compile
+    // scope only -- does not carry). Any recent stdlib serves; pinning to the build's own kotlin
+    // version keeps it deterministic and offline-friendly.
+    property("kotlinVersion", kotlinVersion)
+}
 
 sourceSets.named("main") {
     resources.srcDir(kettleVersionResourceDir)
@@ -65,16 +63,14 @@ tasks.named<ProcessResources>("processResources") {
 // kettle-compiler-plugin/kettle-testkit so the matrix property behaves identically in every module).
 // The default and both matrix legs live in gradle.properties (kettleScalaLatestVersion /
 // kettleScalaLtsVersion); -PscalaTestVersion=<X> overrides per invocation.
-val scalaTestVersion: String =
-    (findProperty("scalaTestVersion") as String?)
-        ?: (findProperty("kettleScalaLatestVersion") as String?)
-        ?: error("Neither -PscalaTestVersion nor kettleScalaLatestVersion (gradle.properties) is set")
+val scalaTestVersion: String = findTypedProperty<String>("scalaTestVersion")
+    ?: findTypedProperty<String>("kettleScalaLatestVersion")
+    ?: error("Neither -PscalaTestVersion nor kettleScalaLatestVersion (gradle.properties) is set")
 
-val scalaOracle =
-    configurations.create("scalaOracle") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-    }
+val scalaOracle = configurations.create("scalaOracle") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
 
 // A resolvable, non-consumed, non-transitive configuration pointing at kettle-testkit's
 // dataEnumSealedFixtureElements -- the SAME real, plain-kotlinc-built jar (package kettle.dataenum, class
@@ -127,14 +123,23 @@ dependencies {
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 
-    add("consumerFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "dataEnumSealedFixtureElements")))
+    add(
+        "consumerFixture",
+        project(mapOf("path" to ":kettle-testkit", "configuration" to "dataEnumSealedFixtureElements")),
+    )
 
     add("kotlinStdlibProbe", "org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion")
 
     add("arrowGlueFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "arrowGlueFixtureElements")))
 
-    add("zincBumpFixtureV1", project(mapOf("path" to ":kettle-testkit", "configuration" to "zincBumpFixtureV1Elements")))
-    add("zincBumpFixtureV2", project(mapOf("path" to ":kettle-testkit", "configuration" to "zincBumpFixtureV2Elements")))
+    add(
+        "zincBumpFixtureV1",
+        project(mapOf("path" to ":kettle-testkit", "configuration" to "zincBumpFixtureV1Elements")),
+    )
+    add(
+        "zincBumpFixtureV2",
+        project(mapOf("path" to ":kettle-testkit", "configuration" to "zincBumpFixtureV2Elements")),
+    )
 }
 
 // The functional test runs a real Gradle build that resolves dev.kettle artifacts by coordinate, so
@@ -144,8 +149,7 @@ dependencies {
 // KotlinCompilerPluginSupportPlugin invisible to the injected dev.kettle plugin classloader
 // (NoClassDefFoundError), so the functional test resolves id("dev.kettle") from this build-local repo by
 // Maven coordinate instead, exactly as a real consumer would.
-val kettleTestRepoPublishTasks =
-    listOf(
+val kettleTestRepoPublishTasks = listOf(
         ":kettle-model",
         // Load-bearing transitive dependency: kettle-mapper/kettle-metadata-frontend/kettle-tasty-emitter
         // each have implementation(project(":kettle-util")), a real Maven <dependency> in their published
@@ -184,17 +188,17 @@ tasks.test {
     systemProperty("kettle.version", project.version.toString())
     systemProperty("kettle.kotlinVersion", kotlinVersion)
     // Kotlin/Native-target KMP probe: auto (run if the toolchain is already present) | true | false.
-    systemProperty("kettle.kmpNativeProbe", (findProperty("kmpNativeProbe") as String?) ?: "auto")
+    systemProperty("kettle.kmpNativeProbe", findTypedProperty<String>("kmpNativeProbe") ?: "auto")
     // The REAL external build-tool launchers the spike probes shell out to.
     // Overridable with -PsbtLauncher / -PmillLauncher; the probe tests `assumeTrue` (skip) only when the
     // binary is genuinely absent -- a launcher that RUNS and fails is a loud failure, never a skip.
     systemProperty(
         "kettle.sbtLauncher",
-        (findProperty("sbtLauncher") as String?) ?: "/opt/homebrew/bin/sbt",
+        findTypedProperty<String>("sbtLauncher") ?: "/opt/homebrew/bin/sbt",
     )
     systemProperty(
         "kettle.millLauncher",
-        (findProperty("millLauncher") as String?) ?: "/opt/homebrew/bin/mill",
+        findTypedProperty<String>("millLauncher") ?: "/opt/homebrew/bin/mill",
     )
     // Every probe writes its captured tool output here so the verdict's claims are backed by
     // committed evidence, not just an in-memory assertion.
@@ -247,7 +251,7 @@ tasks.test {
     // genuinely absent -- a launcher that RUNS and fails is a loud failure, never a skip.
     systemProperty(
         "kettle.scalaCliLauncher",
-        (findProperty("scalaCliLauncher") as String?) ?: "/opt/homebrew/bin/scala-cli",
+        findTypedProperty<String>("scalaCliLauncher") ?: "/opt/homebrew/bin/scala-cli",
     )
     // This evidence dir is kept SEPARATE from the spike-probe, sbt-delivery and mill-delivery evidence
     // dirs so their committed, verdict-cited evidence files are never overwritten.

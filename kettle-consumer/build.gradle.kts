@@ -142,22 +142,20 @@ tasks.test {
 // gate that genuinely can fire, not a guess that never matches anything. The last two are defensive
 // entries for the "consumer depends on a published org.gradle:* module" shape (gradle-core-api-*.jar,
 // gradle-base-services-*.jar) which does not occur on this project today.
-val forbiddenConsumerArtifacts =
-    listOf(
-        "gradle-api-",
-        "gradle-test-kit-",
-        "gradle-installation-beacon-",
-        "gradle-core-api-",
-        "gradle-base-services-",
-    )
+val forbiddenConsumerArtifacts = listOf(
+    "gradle-api-",
+    "gradle-test-kit-",
+    "gradle-installation-beacon-",
+    "gradle-core-api-",
+    "gradle-base-services-",
+)
 
-val checkConsumerPurity =
-    registerPurityGate(
-        taskName = "checkConsumerPurity",
-        moduleName = ":kettle-consumer",
-        kind = "org.gradle",
-        forbidden = forbiddenConsumerArtifacts,
-    )
+val checkConsumerPurity = registerPurityGate(
+    taskName = "checkConsumerPurity",
+    moduleName = ":kettle-consumer",
+    kind = "org.gradle",
+    forbidden = forbiddenConsumerArtifacts,
+)
 
 tasks.named("check") {
     dependsOn(checkConsumerPurity)

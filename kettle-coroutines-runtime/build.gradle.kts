@@ -32,16 +32,16 @@ kotlin {
     jvmToolchain(21)
 }
 
-val runtimeScalaVersion: String = (findProperty("scalaTestVersion") as String?)
-    ?: (findProperty("kettleScalaLtsVersion") as String?)
+val runtimeScalaVersion: String = findTypedProperty<String>("scalaTestVersion")
+    ?: findTypedProperty<String>("kettleScalaLtsVersion")
     ?: error("Neither -PscalaTestVersion nor kettleScalaLtsVersion (gradle.properties) is set")
 
 scala {
     scalaVersion = runtimeScalaVersion
 }
 
-val kotlinVersion: String = (findProperty("kotlinVersion") as String?)
-    ?: (findProperty("kettleKotlinVersion") as String?)
+val kotlinVersion: String = findTypedProperty<String>("kotlinVersion")
+    ?: findTypedProperty<String>("kettleKotlinVersion")
     ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
 
 // kotlin-stdlib is compileOnly, not implementation: at RUNTIME this module relies solely on
