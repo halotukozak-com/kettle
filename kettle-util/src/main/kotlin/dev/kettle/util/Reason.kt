@@ -1,6 +1,7 @@
 package dev.kettle.util
 
 import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.ExperimentalExtendedContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlin.coroutines.cancellation.CancellationException
@@ -16,24 +17,26 @@ class ReasonContext
  * Like [assume], but for the "String? reason, or null when it's fine" shape used throughout this codebase:
  * aborts [reason]'s block with [diagnostic]'s result when [pred] is false, otherwise continues.
  */
-@OptIn(ExperimentalContracts::class)
+@OptIn(ExperimentalContracts::class, ExperimentalExtendedContracts::class)
 context(_: ReasonContext)
 inline fun assume(pred: Boolean, diagnostic: () -> String) {
     contract {
         returns() implies (pred)
         callsInPlace(diagnostic, InvocationKind.AT_MOST_ONCE)
+        (!pred) holdsIn diagnostic
     }
     if (!pred) throw ReasonBreak(diagnostic())
 }
 
 /** Like [assumeNotNull], but for [reason]'s block: [diagnostic]'s result becomes the returned reason when
  *  [this@nn] is null. */
-@OptIn(ExperimentalContracts::class)
+@OptIn(ExperimentalContracts::class, ExperimentalExtendedContracts::class)
 context(_: ReasonContext)
 inline fun <T> T?.nn(diagnostic: () -> String): T {
     contract {
         returns() implies (this@nn != null)
         callsInPlace(diagnostic, InvocationKind.AT_MOST_ONCE)
+        (this@nn == null) holdsIn diagnostic
     }
     assume(this != null, diagnostic)
     return this
