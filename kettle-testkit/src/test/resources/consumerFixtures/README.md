@@ -40,14 +40,17 @@ Each subfolder here is one test, discovered and run by `ConsumerFixtureFactoryTe
     via a singular `.jar` property (a synthetic "frozen evidence" fixture jar), since unlike a real library's
     `.files` list it never transitively bundles kotlin-stdlib on its own, and the original test explicitly
     added it to the derivation/compile classpath.
-  - `secondaryLibrary` (optional) -- two-stage derive: `library` is derived first (the "primary"), and its
-    derived jar plus siblings become extra classpath for deriving `secondaryLibrary` (always resolved via a
-    singular `kettle.<secondaryLibrary>.jar` property, since every observed secondary stage is a synthetic,
-    hand-built glue fixture over the primary's real jar, e.g. `arrowGlueFixture` over `arrowCore`). The
-    secondary's own derived jar becomes the actual compile/run target that `entryPoint` resolves against; the
-    primary's derived jar plus its siblings become extra runtime classpath.
-  - `description` (optional, free text) -- what this fixture proves, replacing the KDoc a hand-written
-    `@Test` method used to carry. Shown in the test's own display name and printed in diagnostics.
+  - `secondaryLibraries` (optional, comma-separated) -- chained multi-stage derive: `library` is derived
+    first (stage 0), then each name here is derived in order as its own stage, with the previous stage's
+    derived jar plus its own siblings becoming extra classpath for the next. Every entry is always
+    resolved via a singular `kettle.<name>.jar` property, since every observed later stage is a synthetic,
+    hand-built glue fixture over an earlier stage's real jar (e.g. `arrowGlueFixture` over `arrowCore`).
+    The last stage's derived jar becomes the actual compile/run target that `entryPoint` resolves against;
+    every earlier stage's derived jar plus its siblings become extra runtime classpath. A single-entry list
+    is the common case today, but the mechanism chains to any number of stages.
+  - `description` (required, free text, one line) -- what this fixture proves, replacing the KDoc a
+    hand-written `@Test` method used to carry. Shown in the test's own display name and printed in
+    diagnostics.
 - One or more `*.scala` files -- the real Scala 3 consumer source(s), compiled together against the derived
   jar. Real, syntax-highlighted source files, never a Kotlin string literal.
 - `expected.check` -- the expected text, per `expect` above.

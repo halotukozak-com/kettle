@@ -26,7 +26,7 @@ class ConsumerFixtureFactoryTest {
         check(fixtures.isNotEmpty()) { "no fixture folders found under $root" }
         return fixtures.map { dir ->
             val description = ConsumerFixtureSpec.parse(dir.resolve("setup.properties")).description
-            val displayName = if (description != null) "${dir.name} -- $description" else dir.name
+            val displayName = "${dir.name} -- $description"
             DynamicTest.dynamicTest(displayName) {
                 val tmp = Files.createTempDirectory("kettle-consumer-fixture-${dir.name}")
                 val result = ConsumerFixtureRunner.run(dir, tmp)

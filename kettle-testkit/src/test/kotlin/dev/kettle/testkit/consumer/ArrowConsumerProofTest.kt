@@ -118,7 +118,7 @@ private fun classBytesFromJar(jar: Path, entry: String): ByteArray = ZipFile(jar
  *
  * The four round-trip proofs whose only assertion is the executed value (Either `parsePositive`, Option
  * `lookupGreeting`, the three-way Ior match, and `-Ycheck:all`) live as `consumerFixtures/arrow-*` folders,
- * using `ConsumerFixture`'s `secondaryLibrary` two-stage derive (the real `arrowCore` jar derived first,
+ * using `ConsumerFixture`'s `secondaryLibraries` chained derive (the real `arrowCore` jar derived first,
  * then `arrowGlueFixture` derived against it) -- see `ConsumerFixtureFactoryTest`. Every other round-trip
  * test below additionally asserts on [ClassFileFacts] (which facade/overload a compiled reference resolves
  * to, or a derived class's own patched descriptor), a genuine invariant the executed value alone does not
