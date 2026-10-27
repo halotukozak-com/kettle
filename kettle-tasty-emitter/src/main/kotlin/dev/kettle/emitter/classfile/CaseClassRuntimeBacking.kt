@@ -301,9 +301,7 @@ internal object CaseClassRuntimeBacking {
                     // shape that is deliberately unsupported here.
                     skippedForwarders += "kettle: $module.$name has a repeated (vararg) parameter; " +
                         "Seq-to-array forwarding is implemented for module facades only; skipped"
-                    continue
-                }
-                when (val shape = shapeOf(hostInternalName)) {
+                } else when (val shape = shapeOf(hostInternalName)) {
                     null -> {
                         skippedForwarders +=
                             "kettle: $module.$name forwards to $hostInternalName, " +
