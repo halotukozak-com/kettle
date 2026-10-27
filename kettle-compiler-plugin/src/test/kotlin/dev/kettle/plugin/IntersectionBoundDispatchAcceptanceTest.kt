@@ -227,7 +227,7 @@ class IntersectionBoundDispatchAcceptanceTest {
 
         val groundTruthDir = Path.of("build/ground-truth/intersection-bound")
         Files.createDirectories(groundTruthDir)
-        listOf(
+        for (fileName in listOf(
             "MixedPick.class",
             "MixedPick$.class",
             "Describe.class",
@@ -235,7 +235,7 @@ class IntersectionBoundDispatchAcceptanceTest {
             "DescribeReversed.class",
             "DescribeReversed$.class",
             "Pick.class",
-        ).forEach { fileName ->
+        )) {
             Files.copy(
                 out.classesDir.resolve("kettle/sample/$fileName"),
                 groundTruthDir.resolve(fileName),

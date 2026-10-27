@@ -81,18 +81,22 @@ class ClassFileEditorTest {
     fun `a module class exposes a non-null MODULE dollar`(
         @TempDir tmp: Path,
     ) {
-        val bytes = ClassFileEditor.moduleClass("kettle/fixture/Widget\$", emptyList()) {}
+        val bytes = ClassFileEditor.moduleClass("kettle/fixture/Widget$", emptyList()) {}
 
-        val loaded = load(tmp, "kettle/fixture/Widget\$", bytes)
-        val moduleField = loaded.getField("MODULE\$")
+        val loaded = load(tmp, "kettle/fixture/Widget$", bytes)
+        val moduleField = loaded.getField("MODULE$")
         assertNotNull(moduleField.get(null))
     }
 
     /** Writes every entry of [classes] under [tmp], then loads [targetInternalName] through a single
      *  shared [URLClassLoader] -- lets a multi-class fixture (a real parent plus a real singleton plus
      *  the emitted facade) resolve each other by ordinary lazy classloading. */
-    private fun loadAll(tmp: Path, classes: Map<String, ByteArray>, targetInternalName: String): Class<*> {
-        classes.forEach { (internalName, bytes) ->
+    private fun loadAll(
+        tmp: Path,
+        classes: Map<String, ByteArray>,
+        targetInternalName: String
+    ): Class<*> {
+        for ((internalName, bytes) in classes) {
             val classFile = tmp.resolve("$internalName.class")
             Files.createDirectories(classFile.parent)
             Files.write(classFile, bytes)
@@ -177,7 +181,7 @@ class ClassFileEditorTest {
 
         val accessor = writer.visitMethod(
             Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-            "access\$getN\$p",
+            $$"access$getN$p",
             "(Lkettle/fixture/Base;)I",
             null,
             null,
@@ -299,7 +303,7 @@ class ClassFileEditorTest {
         @TempDir tmp: Path,
     ) {
         val bytes = ClassFileEditor.moduleClass(
-            "kettle/fixture/Host\$",
+            "kettle/fixture/Host$",
             interfaces = emptyList(),
             superInternalName = "kettle/fixture/Base",
             superInitDescriptor = "(Ljava/lang/String;I)V",
@@ -308,7 +312,7 @@ class ClassFileEditorTest {
                 ClassFileEditor.SuperCtorArg.HostStaticAccessor(
                     hostInternalName = "kettle/fixture/Host",
                     ownerInternalName = "kettle/fixture/Base",
-                    accessorName = "access\$getN\$p",
+                    accessorName = $$"access$getN$p",
                     paramInternalName = "kettle/fixture/Base",
                     descriptor = "I",
                 ),
@@ -322,11 +326,11 @@ class ClassFileEditorTest {
             mapOf(
                 "kettle/fixture/Base" to baseFixtureBytes(),
                 "kettle/fixture/Host" to hostFixtureBytes(),
-                "kettle/fixture/Host\$" to bytes,
+                "kettle/fixture/Host$" to bytes,
             ),
-            "kettle/fixture/Host\$",
+            "kettle/fixture/Host$",
         )
-        val module = loaded.getField("MODULE\$").get(null)
+        val module = loaded.getField("MODULE$").get(null)
         assertNotNull(module)
 
         val hostClass = Class.forName("kettle.fixture.Host", true, loaded.classLoader)
@@ -335,14 +339,18 @@ class ClassFileEditorTest {
         val describeOnHost = hostClass.getMethod("describe").invoke(hostInstance)
         val describeOnModule = loaded.getMethod("describe").invoke(module)
         assertEquals("real-tag/7", describeOnHost)
-        assertEquals(describeOnHost, describeOnModule, "the facade's inherited state must be a real copy of the host's, not a fabricated value")
+        assertEquals(
+            describeOnHost,
+            describeOnModule,
+            "the facade's inherited state must be a real copy of the host's, not a fabricated value",
+        )
     }
 
     @Test
     fun `a super-init argument plan that does not match the super constructor descriptor is refused, never emitted`() {
         assertThrows(IllegalArgumentException::class.java) {
             ClassFileEditor.moduleClass(
-                "kettle/fixture/Host\$",
+                "kettle/fixture/Host$",
                 interfaces = emptyList(),
                 superInternalName = "kettle/fixture/Base",
                 superInitDescriptor = "(Ljava/lang/String;I)V",
@@ -354,7 +362,7 @@ class ClassFileEditorTest {
 
         assertThrows(IllegalArgumentException::class.java) {
             ClassFileEditor.moduleClass(
-                "kettle/fixture/Host\$",
+                "kettle/fixture/Host$",
                 interfaces = emptyList(),
                 superInternalName = "kettle/fixture/Base",
                 superInitDescriptor = "(Ljava/lang/String;I)V",
@@ -373,7 +381,7 @@ class ClassFileEditorTest {
         val (markerBytes, markerBaseBytes) = markerFixtureBytes()
 
         val bytes = ClassFileEditor.moduleClass(
-            "kettle/fixture/MarkerHost\$",
+            "kettle/fixture/MarkerHost$",
             interfaces = emptyList(),
             superInternalName = "kettle/fixture/MarkerBase",
             superInitDescriptor = ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC,
@@ -391,11 +399,11 @@ class ClassFileEditorTest {
             mapOf(
                 "kotlin/jvm/internal/DefaultConstructorMarker" to markerBytes,
                 "kettle/fixture/MarkerBase" to markerBaseBytes,
-                "kettle/fixture/MarkerHost\$" to bytes,
+                "kettle/fixture/MarkerHost$" to bytes,
             ),
-            "kettle/fixture/MarkerHost\$",
+            "kettle/fixture/MarkerHost$",
         )
-        assertNotNull(loaded.getField("MODULE\$").get(null))
+        assertNotNull(loaded.getField("MODULE$").get(null))
     }
 
     /** `kettle/fixture/PrivBase` -- mirrors `BiDiPathLensSpec`'s real shape: a package-visible `tag` field
@@ -558,7 +566,7 @@ class ClassFileEditorTest {
         @TempDir tmp: Path,
     ) {
         val bytes = ClassFileEditor.moduleClass(
-            "kettle/fixture/PrivHost\$",
+            "kettle/fixture/PrivHost$",
             interfaces = emptyList(),
             superInternalName = "kettle/fixture/PrivBase",
             superInitDescriptor = "(Ljava/lang/String;Ljava/util/List;)V",
@@ -580,11 +588,11 @@ class ClassFileEditorTest {
             mapOf(
                 "kettle/fixture/PrivBase" to privBaseFixtureBytes(),
                 "kettle/fixture/PrivHost" to privHostFixtureBytes(),
-                "kettle/fixture/PrivHost\$" to bytes,
+                "kettle/fixture/PrivHost$" to bytes,
             ),
-            "kettle/fixture/PrivHost\$",
+            "kettle/fixture/PrivHost$",
         )
-        val module = loaded.getField("MODULE\$").get(null)
+        val module = loaded.getField("MODULE$").get(null)
         assertNotNull(module)
 
         val hostClass = Class.forName("kettle.fixture.PrivHost", true, loaded.classLoader)
@@ -599,7 +607,8 @@ class ClassFileEditorTest {
             "the facade's inherited state must be a real copy of the host's, not a fabricated value",
         )
 
-        val sinkField = Class.forName("kettle.fixture.PrivBase", true, loaded.classLoader)
+        val sinkField = Class
+            .forName("kettle.fixture.PrivBase", true, loaded.classLoader)
             .getDeclaredField("sink")
             .apply { isAccessible = true }
         assertSame(
@@ -612,7 +621,12 @@ class ClassFileEditorTest {
     @Test
     fun `a HostPrivateField with a primitive descriptor is refused`() {
         assertThrows(IllegalArgumentException::class.java) {
-            ClassFileEditor.SuperCtorArg.HostPrivateField("kettle/fixture/PrivHost", "kettle/fixture/PrivBase", "n", "I")
+            ClassFileEditor.SuperCtorArg.HostPrivateField(
+                "kettle/fixture/PrivHost",
+                "kettle/fixture/PrivBase",
+                "n",
+                "I",
+            )
         }
     }
 
@@ -685,7 +699,9 @@ class ClassFileEditorTest {
             "java/lang/Object",
             null,
         )
-        permitted.forEach { writer.visitPermittedSubclass(it) }
+        for (it in permitted) {
+            writer.visitPermittedSubclass(it)
+        }
         writer.visitEnd()
         return writer.toByteArray()
     }
@@ -708,18 +724,18 @@ class ClassFileEditorTest {
     fun `addPermittedSubclass appends to an existing PermittedSubclasses attribute`() {
         val parent = sealedParentBytes("kettle/fixture/Toggle", listOf("kettle/fixture/On"))
 
-        val patch = ClassFileEditor.addPermittedSubclass(parent, "kettle/fixture/Off\$")
+        val patch = ClassFileEditor.addPermittedSubclass(parent, "kettle/fixture/Off$")
 
         assertTrue(patch is ClassFileEditor.PermittedSubclassPatch.Patched, "expected Patched, got $patch")
         val patched = (patch as ClassFileEditor.PermittedSubclassPatch.Patched).classBytes
-        assertEquals(listOf("kettle/fixture/On", "kettle/fixture/Off\$"), permittedSubclassesOf(patched))
+        assertEquals(listOf("kettle/fixture/On", "kettle/fixture/Off$"), permittedSubclassesOf(patched))
     }
 
     @Test
     fun `addPermittedSubclass is a no-op when the name is already listed`() {
-        val parent = sealedParentBytes("kettle/fixture/Toggle", listOf("kettle/fixture/On", "kettle/fixture/Off\$"))
+        val parent = sealedParentBytes("kettle/fixture/Toggle", listOf("kettle/fixture/On", "kettle/fixture/Off$"))
 
-        val patch = ClassFileEditor.addPermittedSubclass(parent, "kettle/fixture/Off\$")
+        val patch = ClassFileEditor.addPermittedSubclass(parent, "kettle/fixture/Off$")
 
         assertEquals(ClassFileEditor.PermittedSubclassPatch.AlreadyListed, patch)
     }
@@ -728,7 +744,7 @@ class ClassFileEditorTest {
     fun `addPermittedSubclass does nothing when the parent has no PermittedSubclasses attribute at all`() {
         val plain = KettleClassFileWriter.emptyClass("kettle/fixture/Toggle")
 
-        val patch = ClassFileEditor.addPermittedSubclass(plain, "kettle/fixture/Off\$")
+        val patch = ClassFileEditor.addPermittedSubclass(plain, "kettle/fixture/Off$")
 
         assertEquals(ClassFileEditor.PermittedSubclassPatch.NoAttribute, patch)
     }

@@ -100,7 +100,7 @@ class ConsumerMainTest {
             workRoot = Files.createTempDirectory("consumer-main-test-cross-check"),
             outJar = tmp.resolve("cross-check.jar"),
         )
-        result.skipped.forEach { skip ->
+        for (skip in result.skipped) {
             assertTrue(output.contains(skip), "expected the skipped entry '$skip' to be printed, got:\n$output")
         }
         assertEquals(

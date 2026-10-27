@@ -78,13 +78,14 @@ class CtorDefaultForwarderRuntimeBackingTest {
         private fun classWithOnlyFullArityInit(): ByteArray {
             val writer = ClassWriter(0)
             writer.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/Sized", null, "java/lang/Object", null)
-            val mv = writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(II)V", null, null)
-            mv.visitCode()
-            mv.visitVarInsn(Opcodes.ALOAD, 0)
-            mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-            mv.visitInsn(Opcodes.RETURN)
-            mv.visitMaxs(0, 0)
-            mv.visitEnd()
+            with(writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(II)V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
             writer.visitEnd()
             return writer.toByteArray()
         }
