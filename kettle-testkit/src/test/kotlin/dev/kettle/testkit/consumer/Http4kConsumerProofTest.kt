@@ -186,10 +186,10 @@ class Http4kConsumerProofTest {
         // `sealed class` -- confirmed via `javap` against the real jar (`public class`, public constructor,
         // vs. `BodyMode`'s `public abstract class`). Its nested `object`s are correctly, intentionally
         // refused by Kettle's long-standing "an object nested in a class body is not representable"
-        // structural limit (unrelated to this phase). This assertion's premise was wrong from whenever this
-        // line was first written; it only surfaced as a visible failure once Phase 97's own EXPOSED-01 fix
-        // (`83e2d647`) qualified the refusal's `declarationName`, giving the `startsWith` check below
-        // something real to match for the first time. Dropped from the named set below; `BodyMode`
+        // structural limit. This assertion's premise was wrong from whenever this line was first written;
+        // it only surfaced as a visible failure once a later fix qualified the refusal's `declarationName`,
+        // giving the `startsWith` check below something real to match for the first time. Dropped from the
+        // named set below; `BodyMode`
         // (genuinely sealed) and `ServerConfig` (zero offending entries either way) remain.
         val namedHierarchyRefusals = d.mapperUnsupported.filter { feature ->
             (

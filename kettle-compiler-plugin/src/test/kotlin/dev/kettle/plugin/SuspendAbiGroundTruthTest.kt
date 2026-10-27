@@ -19,12 +19,9 @@ import java.nio.file.Path
 import kotlin.io.path.name
 
 /**
- * Phase 49's OWN, re-runnable measurement against the exact pinned `kotlin-compiler-embeddable`/
- * `kotlin-stdlib` 2.4.0 toolchain this repo builds with -- NOT a citation of
- * `.planning/research/STACK.md`, which is a different session's evidence. If a future kotlinc bump
- * changes the suspend ABI or the `COROUTINE_SUSPENDED` accessor, THIS test is what goes red, and
- * `.planning/phases/49-ground-truth-spike-suspend-detection/49-VERDICT.md` is what must then be
- * re-derived.
+ * A re-runnable measurement against the exact pinned `kotlin-compiler-embeddable`/`kotlin-stdlib` 2.4.0
+ * toolchain this repo builds with. If a future kotlinc bump changes the suspend ABI or the
+ * `COROUTINE_SUSPENDED` accessor, THIS test is what goes red.
  *
  * SC1 (the first four tests): the suspend calling convention
  * (`(...Lkotlin/coroutines/Continuation;)Ljava/lang/Object;`) does not depend on whether a function
@@ -221,7 +218,7 @@ class SuspendAbiGroundTruthTest {
      * Pinned MEASUREMENT of a JVM access-control asymmetry, not a bug. Core reflection checks the
      * resolved method's DECLARING class (package-private); real `invokestatic` against the public
      * facade, and `MethodHandles.publicLookup()`, both check the symbolic reference's class (public)
-     * and succeed. Phase 50 must therefore bind the sentinel by a normal compiled call to
+     * and succeed. The real implementation must therefore bind the sentinel by a normal compiled call to
      * `kotlin.coroutines.intrinsics.IntrinsicsKt.getCOROUTINE_SUSPENDED()`, never by
      * `getMethod(...).invoke(...)`.
      */

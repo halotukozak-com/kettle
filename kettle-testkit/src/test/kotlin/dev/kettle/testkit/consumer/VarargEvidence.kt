@@ -9,7 +9,7 @@ import java.nio.file.Path
  * directory system property it reads.
  *
  * Writes into `<kettle.varargEvidence.dir>` (wired by `kettle-testkit/build.gradle.kts`'s
- * `tasks.test`) -- Phase 40's own `evidence/` directory, distinct from [DefaultBridgeEvidence]'s.
+ * `tasks.test`) -- its own `evidence/` directory, distinct from [DefaultBridgeEvidence]'s.
  *
  * Do NOT modify, generalise or delete [DefaultBridgeEvidence]/[CompanionEvidence] -- their own evidence
  * files cite them.
