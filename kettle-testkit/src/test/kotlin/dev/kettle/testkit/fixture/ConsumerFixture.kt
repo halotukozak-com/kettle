@@ -44,13 +44,13 @@ data class ConsumerFixtureSpec(
     /** Required only when [library] resolves to a `kettle.<library>.files` list rather than a single
      *  `kettle.<library>.jar` property -- picks which resolved file is the main jar to derive. */
     val mainJar: String?,
-    /** When set, [library] is derived first (the "primary"), and its derived jar plus siblings become
-     *  extra classpath for deriving this fixture -- always resolved via a singular
-     *  `kettle.<secondaryLibrary>.jar` property, since every observed secondary stage is a synthetic,
-     *  hand-built glue fixture over the primary's real jar (e.g. `arrowGlueFixture` over `arrowCore`).
-     *  The secondary's own derived jar becomes the actual compile/run target; the primary's derived jar
-     *  plus its siblings become extra runtime classpath. */
-    val secondaryLibrary: String?,
+    /** When non-empty, [library] is derived first (stage 0), then each name here is derived in order as
+     *  its own stage -- each stage's own derived jar plus its own siblings becoming extra classpath for
+     *  the next. Every entry is always resolved via a singular `kettle.<name>.jar` property, since every
+     *  observed later stage is a synthetic, hand-built glue fixture over an earlier stage's real jar (e.g.
+     *  `arrowGlueFixture` over `arrowCore`). The last stage's derived jar becomes the actual compile/run
+     *  target; every earlier stage's derived jar plus its siblings become extra runtime classpath. */
+    val secondaryLibraries: List<String>,
     val entryPointFqn: String,
     val entryPointMethod: String,
     val expect: Expect,
@@ -66,10 +66,10 @@ data class ConsumerFixtureSpec(
      *  unlike a real third-party library's `kettle.<library>.files` list, never transitively bundles
      *  kotlin-stdlib on its own. */
     val includeKotlinStdlib: Boolean,
-    /** Optional free-text explanation of what this fixture proves -- the folder-fixture replacement for
+    /** Required free-text explanation of what this fixture proves -- the folder-fixture replacement for
      *  the KDoc a hand-written `@Test` method used to carry. Printed in diagnostics and the test's own
      *  display name; never parsed or matched against. */
-    val description: String?,
+    val description: String,
 ) {
     companion object {
         /** Parses a fixture folder's `setup.properties`. Required keys: `library`, `entryPoint`
@@ -78,8 +78,8 @@ data class ConsumerFixtureSpec(
          *  when `library` resolves to a `kettle.<library>.files` list rather than a single
          *  `kettle.<library>.jar` property. Optional: `scalaOptions` (space-separated, defaults to
          *  `-Werror`), `extraJarProperties` (comma-separated system property names), `includeKotlinStdlib`
-         *  (`true`/`false`, defaults false), `secondaryLibrary` (two-stage derive, see its own property
-         *  KDoc), `description` (free text). */
+         *  (`true`/`false`, defaults false), `secondaryLibraries` (chained multi-stage derive, see its
+         *  own property KDoc). Also required: `description` (free text, one line). */
         fun parse(setupFile: Path): ConsumerFixtureSpec {
             val props = Properties()
             Files.newBufferedReader(setupFile).use(props::load)
@@ -94,7 +94,8 @@ data class ConsumerFixtureSpec(
             return ConsumerFixtureSpec(
                 library = require("library"),
                 mainJar = props.getProperty("mainJar")?.trim()?.ifBlank { null },
-                secondaryLibrary = props.getProperty("secondaryLibrary")?.trim()?.ifBlank { null },
+                secondaryLibraries = props.getProperty("secondaryLibraries")?.trim()?.split(",")
+                    ?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList(),
                 entryPointFqn = entryPoint.substring(0, lastDot),
                 entryPointMethod = entryPoint.substring(lastDot + 1),
                 extraJarProperties = props.getProperty("extraJarProperties")?.trim()?.split(",")
@@ -109,7 +110,7 @@ data class ConsumerFixtureSpec(
                 },
                 scalaOptions = props.getProperty("scalaOptions")?.trim()?.split(Regex("\\s+"))
                     ?.filter { it.isNotBlank() } ?: listOf("-Werror"),
-                description = props.getProperty("description")?.trim()?.ifBlank { null },
+                description = require("description"),
             )
         }
     }
@@ -145,7 +146,7 @@ object ConsumerFixtureRunner {
         fun log(line: String) {
             diagnostics.appendLine(line)
         }
-        spec.description?.let { log("[${dir.name}] description: $it") }
+        log("[${dir.name}] description: ${spec.description}")
 
         val singleJarProperty = "kettle.${spec.library}.jar"
         val filesProperty = "kettle.${spec.library}.files"
@@ -172,40 +173,47 @@ object ConsumerFixtureRunner {
         } + (if (spec.includeKotlinStdlib) listOf(ConsumerJarOracle.kotlinStdlibJar) else emptyList())
         val siblings = files.filterNot { it == libJar } + extraJars
 
+        val isChained = spec.secondaryLibraries.isNotEmpty()
         val derived = DerivedJarAssembler.assemble(
             plainJar = libJar,
             classpath = siblings,
-            workRoot = tmp.resolve(if (spec.secondaryLibrary != null) "primary-work" else "work"),
-            outJar = tmp.resolve(if (spec.secondaryLibrary != null) "primary-derived.jar" else "derived.jar"),
+            workRoot = tmp.resolve(if (isChained) "stage0-work" else "work"),
+            outJar = tmp.resolve(if (isChained) "stage0-derived.jar" else "derived.jar"),
         )
         log("[${dir.name}] derived jar: ${derived.jar}")
         log("[${dir.name}] skipped (${derived.skipped.size}): ${derived.skipped}")
         log("[${dir.name}] mapperUnsupported (${derived.mapperUnsupported.size}): ${derived.mapperUnsupported.map { it.render() }}")
 
-        // Two-stage derive: the primary's derived jar plus its siblings become extra classpath for
-        // deriving the secondary (always a singular-jar synthetic glue fixture); the secondary's own
-        // derived jar becomes the actual compile/run target.
-        val (finalDerivedJar, finalSkipped, finalSiblings) = spec.secondaryLibrary?.let { secondaryLibrary ->
+        // Chained derive: each name in secondaryLibraries is derived in turn, with the previous stage's
+        // derived jar plus its own siblings becoming extra classpath for the next (always a singular-jar
+        // synthetic glue fixture). The last stage's derived jar becomes the actual compile/run target;
+        // every earlier stage's derived jar plus its siblings become extra runtime classpath.
+        data class Stage(val jar: Path, val skipped: List<String>, val siblings: List<Path>)
+        var stage = Stage(derived.jar, derived.skipped, siblings)
+        spec.secondaryLibraries.forEachIndexed { index, secondaryLibrary ->
+            val stageNum = index + 1
+            val isLast = stageNum == spec.secondaryLibraries.size
             val secondaryJarProperty = "kettle.$secondaryLibrary.jar"
             val secondaryJar = Path.of(
                 System.getProperty(secondaryJarProperty)
                     ?: error("$secondaryJarProperty is not set -- the test task must inject it"),
             )
-            val secondarySiblings = listOf(derived.jar) + siblings
-            val secondary = DerivedJarAssembler.assemble(
+            val stageSiblings = listOf(stage.jar) + stage.siblings
+            val next = DerivedJarAssembler.assemble(
                 plainJar = secondaryJar,
-                classpath = secondarySiblings,
-                workRoot = tmp.resolve("secondary-work"),
-                outJar = tmp.resolve("derived.jar"),
+                classpath = stageSiblings,
+                workRoot = tmp.resolve("stage$stageNum-work"),
+                outJar = tmp.resolve(if (isLast) "derived.jar" else "stage$stageNum-derived.jar"),
             )
-            log("[${dir.name}] secondary derived jar: ${secondary.jar}")
-            log("[${dir.name}] secondary skipped (${secondary.skipped.size}): ${secondary.skipped}")
+            log("[${dir.name}] stage$stageNum ($secondaryLibrary) derived jar: ${next.jar}")
+            log("[${dir.name}] stage$stageNum skipped (${next.skipped.size}): ${next.skipped}")
             log(
-                "[${dir.name}] secondary mapperUnsupported (${secondary.mapperUnsupported.size}): " +
-                    secondary.mapperUnsupported.map { it.render() }.toString(),
+                "[${dir.name}] stage$stageNum mapperUnsupported (${next.mapperUnsupported.size}): " +
+                    next.mapperUnsupported.map { it.render() }.toString(),
             )
-            Triple(secondary.jar, secondary.skipped, secondarySiblings)
-        } ?: Triple(derived.jar, derived.skipped, siblings)
+            stage = Stage(next.jar, next.skipped, stageSiblings)
+        }
+        val (finalDerivedJar, finalSkipped, finalSiblings) = Triple(stage.jar, stage.skipped, stage.siblings)
 
         val derivedResult = DerivedJarResult(finalDerivedJar, finalSkipped, extraRuntimeJars = finalSiblings)
         val outDir = tmp.resolve("out")
