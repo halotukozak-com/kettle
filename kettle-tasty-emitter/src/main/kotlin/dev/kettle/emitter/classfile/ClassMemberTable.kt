@@ -108,3 +108,28 @@ internal fun readDeclaredMembers(
         ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
     )
 }
+
+/**
+ * `GETSTATIC <companionOuterInternalName>.<companionFieldName> : <descriptor>` -- the receiver load every
+ * `DefaultReceiverSource.GETSTATIC_COMPANION_FIELD` branch needs, shared by
+ * [DefaultForwarderRuntimeBacking], [OperatorAliasRuntimeBacking] and [DirectBoxBridgeRuntimeBacking]. Both
+ * fields are required at this receiver shape -- a `null` here is a real bug in spec construction, not a
+ * legitimately missing value, hence the loud [requireNotNull] rather than a graceful skip.
+ */
+internal fun MethodVisitor.visitCompanionFieldGetStatic(
+    name: String,
+    companionOuterInternalName: String?,
+    companionFieldName: String?,
+    descriptor: String,
+) {
+    visitFieldInsn(
+        Opcodes.GETSTATIC,
+        requireNotNull(companionOuterInternalName) {
+            "$name: GETSTATIC_COMPANION_FIELD needs a companionOuterInternalName"
+        },
+        requireNotNull(companionFieldName) {
+            "$name: GETSTATIC_COMPANION_FIELD needs a companionFieldName"
+        },
+        descriptor,
+    )
+}

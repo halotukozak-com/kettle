@@ -205,14 +205,10 @@ internal object DirectBoxBridgeRuntimeBacking {
             }
 
             DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
-                visitFieldInsn(
-                    Opcodes.GETSTATIC,
-                    requireNotNull(bridge.companionOuterInternalName) {
-                        "${bridge.name}: GETSTATIC_COMPANION_FIELD needs a companionOuterInternalName"
-                    },
-                    requireNotNull(bridge.companionFieldName) {
-                        "${bridge.name}: GETSTATIC_COMPANION_FIELD needs a companionFieldName"
-                    },
+                visitCompanionFieldGetStatic(
+                    bridge.name,
+                    bridge.companionOuterInternalName,
+                    bridge.companionFieldName,
                     "L${bridge.hostInternalName};",
                 )
             }
