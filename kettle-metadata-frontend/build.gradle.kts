@@ -49,8 +49,7 @@ val forbiddenFrontendArtifacts =
         "kctfork",
     )
 
-val checkFrontendPurity =
-    registerPurityGate(
+val checkFrontendPurity = registerPurityGate(
         taskName = "checkFrontendPurity",
         moduleName = ":kettle-metadata-frontend",
         kind = "compiler/Scala",

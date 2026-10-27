@@ -1,4 +1,5 @@
-import org.gradle.api.artifacts.dsl.DependencyHandler
+@file:Suppress("UnstableApiUsage")
+
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
@@ -42,31 +43,30 @@ kotlin.target.compilations.named("test") {
 // The single Kotlin version knob (default kettleKotlinVersion in gradle.properties,
 // -PkotlinVersion=<X> to override). Deliberately a hand-built coordinate string rather than a version-catalog
 // alias: alias versions are baked in at TOML-parse time and cannot be overridden per invocation.
-val kotlinVersion: String = (findProperty("kotlinVersion") as String?)
-    ?: (findProperty("kettleKotlinVersion") as String?)
+val kotlinVersion: String = findTypedProperty<String>("kotlinVersion")
+    ?: findTypedProperty<String>("kettleKotlinVersion")
     ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
 
 // The two older real-kotlinc lines (gradle.properties) this plugin's own bytecode must also
 // run inside, since its compiled classes load into whichever live compiler invokes them. Read exactly
 // like kotlinVersion above, but never selected with -PkotlinVersion -- that flag only ever changes
 // kotlinVersion's own single build-time pin.
-val kettleKotlinLine19Version: String = (findProperty("kettleKotlinLine19Version") as String?)
+val kettleKotlinLine19Version: String = findTypedProperty<String>("kettleKotlinLine19Version")
     ?: error("kettleKotlinLine19Version (gradle.properties) is not set")
-val kettleKotlinLine20Version: String = (findProperty("kettleKotlinLine20Version") as String?)
+val kettleKotlinLine20Version: String = findTypedProperty<String>("kettleKotlinLine20Version")
     ?: error("kettleKotlinLine20Version (gradle.properties) is not set")
 
 // Which Scala 3 version the acceptance oracle runs with (ScalaOracle, mirrored verbatim from
 // kettle-tasty-emitter). The default and both matrix legs live in gradle.properties
 // (kettleScalaLatestVersion / kettleScalaLtsVersion); -PscalaTestVersion=<X> overrides per invocation.
-val scalaTestVersion: String = (findProperty("scalaTestVersion") as String?)
-    ?: (findProperty("kettleScalaLatestVersion") as String?)
+val scalaTestVersion: String = findTypedProperty<String>("scalaTestVersion")
+    ?: findTypedProperty<String>("kettleScalaLatestVersion")
     ?: error("Neither -PscalaTestVersion nor kettleScalaLatestVersion (gradle.properties) is set")
 
-val scalaOracle =
-    configurations.create("scalaOracle") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-    }
+val scalaOracle = configurations.create("scalaOracle") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
 
 // Version-matched kotlin-stdlib/kotlin-reflect for the OLDER-line kctfork fixture compiles
 // only (never the default `test` task). kctfork's own `HostEnvironment` scan otherwise always finds this
@@ -113,8 +113,9 @@ kotlin.target.compilations.named("mainKt20") {
 configurations.configureEach {
     if (name.startsWith("mainKt19") || name.startsWith("testKt19")) {
         resolutionStrategy.eachDependency {
-            if (requested.group == "org.jetbrains.kotlin" &&
-                (requested.name.startsWith("kotlin-compiler") || requested.name.startsWith("kotlin-annotation-processing"))
+            if (requested.group == "org.jetbrains.kotlin" && (requested.name.startsWith("kotlin-compiler") || requested.name.startsWith(
+                    "kotlin-annotation-processing",
+                ))
             ) {
                 useVersion(kettleKotlinLine19Version)
                 because("kettle-compiler-plugin mainKt19/testKt19 line pin")
@@ -123,8 +124,9 @@ configurations.configureEach {
     }
     if (name.startsWith("mainKt20") || name.startsWith("testKt20")) {
         resolutionStrategy.eachDependency {
-            if (requested.group == "org.jetbrains.kotlin" &&
-                (requested.name.startsWith("kotlin-compiler") || requested.name.startsWith("kotlin-annotation-processing"))
+            if (requested.group == "org.jetbrains.kotlin" && (requested.name.startsWith("kotlin-compiler") || requested.name.startsWith(
+                    "kotlin-annotation-processing",
+                ))
             ) {
                 useVersion(kettleKotlinLine20Version)
                 because("kettle-compiler-plugin mainKt20/testKt20 line pin")
@@ -136,7 +138,7 @@ configurations.configureEach {
 // The four production-module dependencies every main-shaped source set needs, declared once since all
 // three (default main, mainKt19, mainKt20) compile the identical shared src/main/kotlin against them.
 fun DependencyHandler.kettlePluginMainDeps(configurationName: String) {
-    listOf(":kettle-util", ":kettle-model", ":kettle-mapper", ":kettle-tasty-emitter").forEach {
+    for (it in listOf(":kettle-util", ":kettle-model", ":kettle-mapper", ":kettle-tasty-emitter")) {
         add(configurationName, project(it))
     }
 }
@@ -175,9 +177,7 @@ val knownLedgerCategories =
 
 fun readKotlinLineLedger(line: String): List<LedgerEntry> {
     val text = providers.fileContents(layout.projectDirectory.file("kotlin-line-exclusions/$line.txt")).asText.get()
-    return text.lines()
-        .map { it.trim() }
-        .filter { it.isNotEmpty() && !it.startsWith("#") }
+    return text.lines().asSequence().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
         .map { entryLine ->
             val fields = entryLine.split("|").map { it.trim() }
             if (fields.size != 3) {
@@ -191,7 +191,7 @@ fun readKotlinLineLedger(line: String): List<LedgerEntry> {
                 error("kotlin-line-exclusions/$line.txt: entry carries no reason: $entryLine")
             }
             LedgerEntry(target, category, reason)
-        }
+        }.toList()
 }
 
 val ledgerKt19 = readKotlinLineLedger("kt19")
@@ -208,11 +208,15 @@ val testKt20 = sourceSets.create("testKt20")
 
 kotlin.sourceSets.named("testKt19") {
     kotlin.setSrcDirs(listOf("src/test/kotlin"))
-    apiAbsentKt19.forEach { kotlin.exclude("**/$it.kt") }
+    for (it in apiAbsentKt19) {
+        kotlin.exclude("**/$it.kt")
+    }
 }
 kotlin.sourceSets.named("testKt20") {
     kotlin.setSrcDirs(listOf("src/test/kotlin"))
-    apiAbsentKt20.forEach { kotlin.exclude("**/$it.kt") }
+    for (it in apiAbsentKt20) {
+        kotlin.exclude("**/$it.kt")
+    }
 }
 testKt19.resources.setSrcDirs(listOf("src/test/resources"))
 testKt20.resources.setSrcDirs(listOf("src/test/resources"))
@@ -283,8 +287,7 @@ val nestedClassifierFixtureSrcDir =
 
 // The fidelity-reach fixture's ORIGINAL SOURCES, for FidelityReachDifferentialTest's
 // IR oracle over the same kettle.reach.* .kt files the fixture jar was built from.
-val reachFixtureSrcDir =
-    rootProject.layout.projectDirectory.dir("kettle-testkit/src/reachFixture/kotlin")
+val reachFixtureSrcDir = rootProject.layout.projectDirectory.dir("kettle-testkit/src/reachFixture/kotlin")
 
 // Shared by the default `test` task and the per-line `testKt19`/`testKt20` tasks: the
 // Scala oracle, fixture source dirs, and derived-stdlib classpath reordering are identical across all
@@ -352,7 +355,9 @@ tasks.register<Test>("testKt19") {
     classpath = sourceSets["testKt19"].runtimeClasspath
     configureKettlePluginTest()
     filter {
-        runtimeExcludedKt19.forEach { excludeTestsMatching("dev.kettle.plugin." + it.replace('#', '.')) }
+        for (it in runtimeExcludedKt19) {
+            excludeTestsMatching("dev.kettle.plugin." + it.replace('#', '.'))
+        }
     }
     // Captured at configuration time (configuration-cache-safe, mirrors the scalaOracleFiles
     // capture in configureKettlePluginTest()) -- selects the two jars by file-name prefix at execution
@@ -379,7 +384,9 @@ tasks.register<Test>("testKt20") {
     classpath = sourceSets["testKt20"].runtimeClasspath
     configureKettlePluginTest()
     filter {
-        runtimeExcludedKt20.forEach { excludeTestsMatching("dev.kettle.plugin." + it.replace('#', '.')) }
+        for (it in runtimeExcludedKt20) {
+            excludeTestsMatching("dev.kettle.plugin." + it.replace('#', '.'))
+        }
     }
     // Same mechanism as testKt19 above, scoped to kettleKotlinLine20Version's own jars.
     val kctforkFixtureKt20Files = files(kctforkFixtureKt20)

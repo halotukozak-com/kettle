@@ -1,3 +1,4 @@
+
 plugins {
     id("org.jetbrains.kotlin.jvm")
 }
@@ -24,8 +25,7 @@ tasks.test {
 
 // kettle-model is the language-neutral seam between "reading Kotlin" and "writing TASTY".
 // It must stay resolvable without any Kotlin-compiler or Scala artifact on any of its classpaths.
-val forbiddenModelArtifacts =
-    listOf(
+val forbiddenModelArtifacts = listOf(
         "kotlin-compiler",
         "kotlin-scripting",
         "scala3-",
@@ -39,8 +39,7 @@ val forbiddenModelArtifacts =
         "kctfork",
     )
 
-val checkModelPurity =
-    registerPurityGate(
+val checkModelPurity = registerPurityGate(
         taskName = "checkModelPurity",
         moduleName = ":kettle-model",
         kind = "compiler/Scala",

@@ -13,8 +13,8 @@ kotlin {
 // gradle.properties (kettleScalaLatestVersion / kettleScalaLtsVersion); -PscalaTestVersion=<X> overrides
 // per invocation.
 val scalaTestVersion: String =
-    (findProperty("scalaTestVersion") as String?)
-        ?: (findProperty("kettleScalaLatestVersion") as String?)
+    findTypedProperty<String>("scalaTestVersion")
+        ?: findTypedProperty<String>("kettleScalaLatestVersion")
         ?: error("Neither -PscalaTestVersion nor kettleScalaLatestVersion (gradle.properties) is set")
 
 // Resolved independently of the test classpath so the oracle's Scala version is exactly
@@ -28,16 +28,16 @@ val scalaOracle =
 // The single pinned Kotlin version (gradle.properties), used to resolve a REAL kotlinc for the
 // multiplatform actual-typealias fixture below -- never floated independently of that knob.
 val kettlePinnedKotlinVersion: String =
-    (findProperty("kettleKotlinVersion") as String?)
+    findTypedProperty<String>("kettleKotlinVersion")
         ?: error("kettleKotlinVersion (gradle.properties) is not set")
 
 // The two older real-kotlinc lines (gradle.properties) used by the version-skew fixture below -- never a
 // hardcoded literal, mirroring kettlePinnedKotlinVersion's own pattern.
 val kettleKotlinLine19Version: String =
-    (findProperty("kettleKotlinLine19Version") as String?)
+    findTypedProperty<String>("kettleKotlinLine19Version")
         ?: error("kettleKotlinLine19Version (gradle.properties) is not set")
 val kettleKotlinLine20Version: String =
-    (findProperty("kettleKotlinLine20Version") as String?)
+    findTypedProperty<String>("kettleKotlinLine20Version")
         ?: error("kettleKotlinLine20Version (gradle.properties) is not set")
 
 // The plain-kotlinc toy library the consumer-side spike points Kettle at. Its own
@@ -45,28 +45,25 @@ val kettleKotlinLine20Version: String =
 // it is compiled by the ordinary Kotlin Gradle Plugin — no Kettle compiler plugin is applied anywhere.
 val toyFixture: SourceSet = sourceSets.create("toyFixture")
 
-val toyFixtureJar =
-    tasks.register<Jar>("toyFixtureJar") {
-        group = "build"
-        description = "Packages the plain-kotlinc toy library (kettle.sample.*) the consumer-side spike consumes."
-        archiveClassifier.set("toy-fixture")
-        from(toyFixture.output)
-    }
+val toyFixtureJar = tasks.register<Jar>("toyFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc toy library (kettle.sample.*) the consumer-side spike consumes."
+    archiveClassifier.set("toy-fixture")
+    from(toyFixture.output)
+}
 
-val toyFixtureElements =
-    configurations.create("toyFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val toyFixtureElements = configurations.create("toyFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(toyFixtureElements.name, toyFixtureJar)
 
 // The same toy sources stamped with an OLDER @Metadata version, so the version-skew matrix has a real
 // backward-compat point rather than only a synthetic patch. The Kotlin COMPILER is unchanged
 // (kettleKotlinVersion stays the single knob) — only the metadata version it stamps is lowered.
-val toyFixtureOld: SourceSet =
-    sourceSets.create("toyFixtureOld") {
-        kotlin.setSrcDirs(listOf("src/toyFixture/kotlin"))
-    }
+val toyFixtureOld: SourceSet = sourceSets.create("toyFixtureOld") {
+    kotlin.setSrcDirs(listOf("src/toyFixture/kotlin"))
+}
 
 tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileToyFixtureOldKotlin") {
     compilerOptions.freeCompilerArgs.add("-Xmetadata-version=2.0.0")
@@ -80,11 +77,10 @@ val toyFixtureOldJar =
         from(toyFixtureOld.output)
     }
 
-val toyFixtureOldElements =
-    configurations.create("toyFixtureOldElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val toyFixtureOldElements = configurations.create("toyFixtureOldElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(toyFixtureOldElements.name, toyFixtureOldJar)
 
 // The CORE-SURFACE fixture. A second, PARALLEL plain-kotlinc
@@ -92,19 +88,17 @@ artifacts.add(toyFixtureOldElements.name, toyFixtureOldJar)
 // on one classpath). toyFixture/toyFixtureOld are frozen evidence and are NOT edited.
 val coreFixture: SourceSet = sourceSets.create("coreFixture")
 
-val coreFixtureJar =
-    tasks.register<Jar>("coreFixtureJar") {
-        group = "build"
-        description = "Packages the plain-kotlinc core-surface fixture (kettle.core.*)."
-        archiveClassifier.set("core-fixture")
-        from(coreFixture.output)
-    }
+val coreFixtureJar = tasks.register<Jar>("coreFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc core-surface fixture (kettle.core.*)."
+    archiveClassifier.set("core-fixture")
+    from(coreFixture.output)
+}
 
-val coreFixtureElements =
-    configurations.create("coreFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val coreFixtureElements = configurations.create("coreFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(coreFixtureElements.name, coreFixtureJar)
 
 // The DATA/ENUM/SEALED fixture. A third, PARALLEL plain-kotlinc library
@@ -113,20 +107,18 @@ artifacts.add(coreFixtureElements.name, coreFixtureJar)
 // toyFixtureOld/coreFixture are frozen evidence and are NOT edited.
 val dataEnumSealedFixture: SourceSet = sourceSets.create("dataEnumSealedFixture")
 
-val dataEnumSealedFixtureJar =
-    tasks.register<Jar>("dataEnumSealedFixtureJar") {
-        group = "build"
-        description =
-            "Packages the plain-kotlinc data/enum/sealed fixture (kettle.dataenum.*)."
-        archiveClassifier.set("data-enum-sealed-fixture")
-        from(dataEnumSealedFixture.output)
-    }
+val dataEnumSealedFixtureJar = tasks.register<Jar>("dataEnumSealedFixtureJar") {
+    group = "build"
+    description =
+        "Packages the plain-kotlinc data/enum/sealed fixture (kettle.dataenum.*)."
+    archiveClassifier.set("data-enum-sealed-fixture")
+    from(dataEnumSealedFixture.output)
+}
 
-val dataEnumSealedFixtureElements =
-    configurations.create("dataEnumSealedFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val dataEnumSealedFixtureElements = configurations.create("dataEnumSealedFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(dataEnumSealedFixtureElements.name, dataEnumSealedFixtureJar)
 
 // The EXTENSION-FUNCTION / CONTEXT-PARAMETER fixture. A fourth, PARALLEL
@@ -135,20 +127,18 @@ artifacts.add(dataEnumSealedFixtureElements.name, dataEnumSealedFixtureJar)
 // coreFixture/dataEnumSealedFixture are frozen evidence and are NOT edited.
 val extContextFixture: SourceSet = sourceSets.create("extContextFixture")
 
-val extContextFixtureJar =
-    tasks.register<Jar>("extContextFixtureJar") {
-        group = "build"
-        description =
-            "Packages the plain-kotlinc extension-function/context-parameter fixture (kettle.extctx.*)."
-        archiveClassifier.set("ext-context-fixture")
-        from(extContextFixture.output)
-    }
+val extContextFixtureJar = tasks.register<Jar>("extContextFixtureJar") {
+    group = "build"
+    description =
+        "Packages the plain-kotlinc extension-function/context-parameter fixture (kettle.extctx.*)."
+    archiveClassifier.set("ext-context-fixture")
+    from(extContextFixture.output)
+}
 
-val extContextFixtureElements =
-    configurations.create("extContextFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val extContextFixtureElements = configurations.create("extContextFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(extContextFixtureElements.name, extContextFixtureJar)
 
 // A fifth, PARALLEL plain-kotlinc library (package kettle.signed,
@@ -159,19 +149,17 @@ artifacts.add(extContextFixtureElements.name, extContextFixtureJar)
 //                               assembler's signature-stripping / manifest-regeneration logic runs against.
 val signedFixture: SourceSet = sourceSets.create("signedFixture")
 
-val signedFixtureJar =
-    tasks.register<Jar>("signedFixtureJar") {
-        group = "build"
-        description = "Packages the plain-kotlinc signed-jar fixture (kettle.signed.*) -- UNSIGNED base."
-        archiveClassifier.set("signed-fixture")
-        from(signedFixture.output)
-    }
+val signedFixtureJar = tasks.register<Jar>("signedFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc signed-jar fixture (kettle.signed.*) -- UNSIGNED base."
+    archiveClassifier.set("signed-fixture")
+    from(signedFixture.output)
+}
 
-val signedFixtureElements =
-    configurations.create("signedFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val signedFixtureElements = configurations.create("signedFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(signedFixtureElements.name, signedFixtureJar)
 
 val jdkBin = "${System.getProperty("java.home")}/bin"
@@ -180,66 +168,63 @@ val signedFixtureSignedJarFile = layout.buildDirectory.file("fixtures/signed-fix
 
 // A throwaway self-signed keystore -- all values supplied as flags, zero interactive prompts. Regenerated
 // from scratch each run (keytool -genkeypair fails if the alias already exists), never committed.
-val generateSigningKeystore =
-    tasks.register<Exec>("generateSigningKeystore") {
-        group = "build"
-        description = "Generates a throwaway self-signed RSA keystore for the signed-jar fixture."
-        val ks = signingKeystore.get().asFile
-        outputs.file(ks)
-        doFirst {
-            ks.parentFile.mkdirs()
-            ks.delete()
-        }
-        executable = "$jdkBin/keytool"
-        args(
-            "-genkeypair",
-            "-alias", "kettle-test",
-            "-keyalg", "RSA",
-            "-keysize", "2048",
-            "-validity", "3650",
-            "-storepass", "kettletest",
-            "-keypass", "kettletest",
-            "-dname", "CN=Kettle Test, OU=Test, O=Test, L=Test, ST=Test, C=US",
-            "-keystore", ks.absolutePath,
-        )
+val generateSigningKeystore = tasks.register<Exec>("generateSigningKeystore") {
+    group = "build"
+    description = "Generates a throwaway self-signed RSA keystore for the signed-jar fixture."
+    val ks = signingKeystore.get().asFile
+    outputs.file(ks)
+    doFirst {
+        ks.parentFile.mkdirs()
+        ks.delete()
     }
+    executable = "$jdkBin/keytool"
+    args(
+        "-genkeypair",
+        "-alias", "kettle-test",
+        "-keyalg", "RSA",
+        "-keysize", "2048",
+        "-validity", "3650",
+        "-storepass", "kettletest",
+        "-keypass", "kettletest",
+        "-dname", "CN=Kettle Test, OU=Test, O=Test, L=Test, ST=Test, C=US",
+        "-keystore", ks.absolutePath,
+    )
+}
 
 // Copies signedFixtureJar's output to a separate file and runs the REAL jarsigner against the COPY --
 // the unsigned Jar task's own output file is never signed in place.
-val signedFixtureSignedJar =
-    tasks.register<Exec>("signedFixtureSignedJar") {
-        group = "build"
-        description = "Produces a byte-authentic self-signed copy of signedFixtureJar via the JDK's jarsigner."
-        dependsOn(signedFixtureJar, generateSigningKeystore)
-        val srcJar = signedFixtureJar.flatMap { it.archiveFile }
-        inputs.file(srcJar)
-        inputs.file(signingKeystore)
-        val outFile = signedFixtureSignedJarFile.get().asFile
-        // Captured at configuration time: reading the script-level `signingKeystore` from inside doFirst
-        // drags the build-script object into the cached task state, which the configuration cache cannot
-        // serialize. Same shape generateSigningKeystore above already uses for its own `ks`.
-        val keystoreFile = signingKeystore.get().asFile
-        outputs.file(outFile)
-        executable = "$jdkBin/jarsigner"
-        doFirst {
-            outFile.parentFile.mkdirs()
-            srcJar.get().asFile.copyTo(outFile, overwrite = true)
-            setArgs(
-                listOf(
-                    "-keystore", keystoreFile.absolutePath,
-                    "-storepass", "kettletest",
-                    outFile.absolutePath,
-                    "kettle-test",
-                ),
-            )
-        }
+val signedFixtureSignedJar = tasks.register<Exec>("signedFixtureSignedJar") {
+    group = "build"
+    description = "Produces a byte-authentic self-signed copy of signedFixtureJar via the JDK's jarsigner."
+    dependsOn(signedFixtureJar, generateSigningKeystore)
+    val srcJar = signedFixtureJar.flatMap { it.archiveFile }
+    inputs.file(srcJar)
+    inputs.file(signingKeystore)
+    val outFile = signedFixtureSignedJarFile.get().asFile
+    // Captured at configuration time: reading the script-level `signingKeystore` from inside doFirst
+    // drags the build-script object into the cached task state, which the configuration cache cannot
+    // serialize. Same shape generateSigningKeystore above already uses for its own `ks`.
+    val keystoreFile = signingKeystore.get().asFile
+    outputs.file(outFile)
+    executable = "$jdkBin/jarsigner"
+    doFirst {
+        outFile.parentFile.mkdirs()
+        srcJar.get().asFile.copyTo(outFile, overwrite = true)
+        setArgs(
+            listOf(
+                "-keystore", keystoreFile.absolutePath,
+                "-storepass", "kettletest",
+                outFile.absolutePath,
+                "kettle-test",
+            ),
+        )
     }
+}
 
-val signedFixtureSignedElements =
-    configurations.create("signedFixtureSignedElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val signedFixtureSignedElements = configurations.create("signedFixtureSignedElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(signedFixtureSignedElements.name, signedFixtureSignedJarFile) {
     builtBy(signedFixtureSignedJar)
 }
@@ -254,42 +239,39 @@ artifacts.add(signedFixtureSignedElements.name, signedFixtureSignedJarFile) {
 //                                    MultiReleaseJarSupport.patchVersionedCopies logic runs against.
 val mrjarFixture: SourceSet = sourceSets.create("mrjarFixture")
 
-val mrjarFixtureJar =
-    tasks.register<Jar>("mrjarFixtureJar") {
-        group = "build"
-        description = "Packages the plain-kotlinc MRJAR fixture (kettle.mrjar.*) -- single-release base."
-        archiveClassifier.set("mrjar-fixture")
-        from(mrjarFixture.output)
-    }
+val mrjarFixtureJar = tasks.register<Jar>("mrjarFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc MRJAR fixture (kettle.mrjar.*) -- single-release base."
+    archiveClassifier.set("mrjar-fixture")
+    from(mrjarFixture.output)
+}
 
-val mrjarFixtureMultiReleaseJar =
-    tasks.register<Jar>("mrjarFixtureMultiReleaseJar") {
-        group = "build"
-        description =
-            "Builds the toy MULTI-RELEASE jar: every mrjarFixtureJar entry plus a byte-for-byte " +
-                "API-identical copy of kettle/mrjar/Coupon.class under META-INF/versions/9/, Multi-Release: true."
-        dependsOn(mrjarFixtureJar)
-        archiveClassifier.set("mrjar-fixture-mr")
-        manifest {
-            attributes("Manifest-Version" to "1.0", "Multi-Release" to "true")
-        }
-        val baseJar = mrjarFixtureJar.flatMap { it.archiveFile }
-        // Every base entry except the stub manifest the base Jar task wrote (this task writes its own).
-        from(zipTree(baseJar)) {
-            exclude("META-INF/MANIFEST.MF")
-        }
-        // The API-identical versioned copy: the SAME compiled Coupon.class bytes, at the versions/9 path.
-        from(zipTree(baseJar)) {
-            include("kettle/mrjar/Coupon.class")
-            into("META-INF/versions/9")
-        }
+val mrjarFixtureMultiReleaseJar = tasks.register<Jar>("mrjarFixtureMultiReleaseJar") {
+    group = "build"
+    description =
+        "Builds the toy MULTI-RELEASE jar: every mrjarFixtureJar entry plus a byte-for-byte " +
+            "API-identical copy of kettle/mrjar/Coupon.class under META-INF/versions/9/, Multi-Release: true."
+    dependsOn(mrjarFixtureJar)
+    archiveClassifier.set("mrjar-fixture-mr")
+    manifest {
+        attributes("Manifest-Version" to "1.0", "Multi-Release" to "true")
     }
+    val baseJar = mrjarFixtureJar.flatMap { it.archiveFile }
+    // Every base entry except the stub manifest the base Jar task wrote (this task writes its own).
+    from(zipTree(baseJar)) {
+        exclude("META-INF/MANIFEST.MF")
+    }
+    // The API-identical versioned copy: the SAME compiled Coupon.class bytes, at the versions/9 path.
+    from(zipTree(baseJar)) {
+        include("kettle/mrjar/Coupon.class")
+        into("META-INF/versions/9")
+    }
+}
 
-val mrjarFixtureElements =
-    configurations.create("mrjarFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val mrjarFixtureElements = configurations.create("mrjarFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(mrjarFixtureElements.name, mrjarFixtureMultiReleaseJar)
 
 // The NESTED-CLASSIFIER fixture (kettle.nested.*, distinct from every prior fixture
@@ -299,20 +281,18 @@ artifacts.add(mrjarFixtureElements.name, mrjarFixtureMultiReleaseJar)
 // source sets are frozen evidence and are NOT edited.
 val nestedClassifierFixture: SourceSet = sourceSets.create("nestedClassifierFixture")
 
-val nestedClassifierFixtureJar =
-    tasks.register<Jar>("nestedClassifierFixtureJar") {
-        group = "build"
-        description =
-            "Packages the plain-kotlinc nested-classifier fixture (kettle.nested.*)."
-        archiveClassifier.set("nested-classifier-fixture")
-        from(nestedClassifierFixture.output)
-    }
+val nestedClassifierFixtureJar = tasks.register<Jar>("nestedClassifierFixtureJar") {
+    group = "build"
+    description =
+        "Packages the plain-kotlinc nested-classifier fixture (kettle.nested.*)."
+    archiveClassifier.set("nested-classifier-fixture")
+    from(nestedClassifierFixture.output)
+}
 
-val nestedClassifierFixtureElements =
-    configurations.create("nestedClassifierFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val nestedClassifierFixtureElements = configurations.create("nestedClassifierFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(nestedClassifierFixtureElements.name, nestedClassifierFixtureJar)
 
 // A resolvable, non-consumable configuration exposing
@@ -320,11 +300,10 @@ artifacts.add(nestedClassifierFixtureElements.name, nestedClassifierFixtureJar)
 // three sibling jars (arrow-atomic-jvm, arrow-annotations-jvm, arrow-exception-utils-jvm) and
 // kotlin-stdlib (matching kettleKotlinVersion) as a resolved file list to :kettle-testkit:test -- this
 // never builds Arrow, it is a pure Maven-Central resolve.
-val arrowCoreProbe =
-    configurations.create("arrowCoreProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
+val arrowCoreProbe = configurations.create("arrowCoreProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
 
 // The arrowGlueFixture source set. A seventh, PARALLEL plain-kotlinc library (package
 // com.example.arrowglue, distinct from every prior fixture package) providing the Main.scala-mirroring
@@ -333,20 +312,18 @@ val arrowCoreProbe =
 // ArrowConsumerProofTest. Every prior fixture's source sets are frozen evidence and are NOT edited.
 val arrowGlueFixture: SourceSet = sourceSets.create("arrowGlueFixture")
 
-val arrowGlueFixtureJar =
-    tasks.register<Jar>("arrowGlueFixtureJar") {
-        group = "build"
-        description =
-            "Packages the plain-kotlinc Arrow glue fixture (com.example.arrowglue.*)."
-        archiveClassifier.set("arrow-glue-fixture")
-        from(arrowGlueFixture.output)
-    }
+val arrowGlueFixtureJar = tasks.register<Jar>("arrowGlueFixtureJar") {
+    group = "build"
+    description =
+        "Packages the plain-kotlinc Arrow glue fixture (com.example.arrowglue.*)."
+    archiveClassifier.set("arrow-glue-fixture")
+    from(arrowGlueFixture.output)
+}
 
-val arrowGlueFixtureElements =
-    configurations.create("arrowGlueFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val arrowGlueFixtureElements = configurations.create("arrowGlueFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(arrowGlueFixtureElements.name, arrowGlueFixtureJar)
 
 // Plain-kotlinc glue fixture for koin-core: builds a real Module via the real, reified `single<T>{}`
@@ -355,19 +332,17 @@ artifacts.add(arrowGlueFixtureElements.name, arrowGlueFixtureJar)
 // going through Scala's call into those reified members.
 val koinModuleFixture: SourceSet = sourceSets.create("koinModuleFixture")
 
-val koinModuleFixtureJar =
-    tasks.register<Jar>("koinModuleFixtureJar") {
-        group = "build"
-        description = "Packages the plain-kotlinc koin-core glue fixture (kettle.koinglue.*)."
-        archiveClassifier.set("koin-module-fixture")
-        from(koinModuleFixture.output)
-    }
+val koinModuleFixtureJar = tasks.register<Jar>("koinModuleFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc koin-core glue fixture (kettle.koinglue.*)."
+    archiveClassifier.set("koin-module-fixture")
+    from(koinModuleFixture.output)
+}
 
-val koinModuleFixtureElements =
-    configurations.create("koinModuleFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val koinModuleFixtureElements = configurations.create("koinModuleFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(koinModuleFixtureElements.name, koinModuleFixtureJar)
 
 // The ZINC-BUMP fixture. Two PARALLEL plain-kotlinc source sets, same
@@ -376,45 +351,40 @@ artifacts.add(koinModuleFixtureElements.name, koinModuleFixtureJar)
 // and :1.1.
 val zincBumpFixtureV1: SourceSet = sourceSets.create("zincBumpFixtureV1")
 
-val zincBumpFixtureV1Jar =
-    tasks.register<Jar>("zincBumpFixtureV1Jar") {
-        group = "build"
-        description = "Packages the zinc-bump fixture (kettle.zincbump.*), version 1 (before the bump)."
-        archiveClassifier.set("zinc-bump-fixture-v1")
-        from(zincBumpFixtureV1.output)
-    }
+val zincBumpFixtureV1Jar = tasks.register<Jar>("zincBumpFixtureV1Jar") {
+    group = "build"
+    description = "Packages the zinc-bump fixture (kettle.zincbump.*), version 1 (before the bump)."
+    archiveClassifier.set("zinc-bump-fixture-v1")
+    from(zincBumpFixtureV1.output)
+}
 
-val zincBumpFixtureV1Elements =
-    configurations.create("zincBumpFixtureV1Elements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val zincBumpFixtureV1Elements = configurations.create("zincBumpFixtureV1Elements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(zincBumpFixtureV1Elements.name, zincBumpFixtureV1Jar)
 
 val zincBumpFixtureV2: SourceSet = sourceSets.create("zincBumpFixtureV2")
 
-val zincBumpFixtureV2Jar =
-    tasks.register<Jar>("zincBumpFixtureV2Jar") {
-        group = "build"
-        description = "Packages the zinc-bump fixture (kettle.zincbump.*), version 2 (after the bump)."
-        archiveClassifier.set("zinc-bump-fixture-v2")
-        from(zincBumpFixtureV2.output)
-    }
+val zincBumpFixtureV2Jar = tasks.register<Jar>("zincBumpFixtureV2Jar") {
+    group = "build"
+    description = "Packages the zinc-bump fixture (kettle.zincbump.*), version 2 (after the bump)."
+    archiveClassifier.set("zinc-bump-fixture-v2")
+    from(zincBumpFixtureV2.output)
+}
 
-val zincBumpFixtureV2Elements =
-    configurations.create("zincBumpFixtureV2Elements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val zincBumpFixtureV2Elements = configurations.create("zincBumpFixtureV2Elements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(zincBumpFixtureV2Elements.name, zincBumpFixtureV2Jar)
 
 // A REAL kotlinc (kettlePinnedKotlinVersion), invoked in genuine multiplatform mode -- shared by the
 // pinned-line version-skew build below and the actual-typealias multiplatform fixtures further down.
-val kotlinPinnedCompiler =
-    configurations.create("kotlinPinnedCompiler") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
+val kotlinPinnedCompiler = configurations.create("kotlinPinnedCompiler") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
 val kotlinPinnedStdlib = detachedJarProbe("kotlinPinnedStdlib")
 
 // The version-skew fixture: a small, PARALLEL plain-kotlinc library (package kettle.skew, distinct from
@@ -512,34 +482,29 @@ fun registerRealKotlincSkewBuild(
 // The REAL older-line kotlinc binaries and their matching stdlibs -- resolved from Maven Central, never
 // built. The `Compiler` configuration carries K2JVMCompiler + everything it needs to run; the `Stdlib`
 // configuration is the single matching-line stdlib jar fed to `-classpath` alongside `-no-stdlib`.
-val kotlin19Compiler =
-    configurations.create("kotlin19Compiler") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
+val kotlin19Compiler = configurations.create("kotlin19Compiler") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
 val kotlin19Stdlib = detachedJarProbe("kotlin19Stdlib")
-val kotlin20Compiler =
-    configurations.create("kotlin20Compiler") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
+val kotlin20Compiler = configurations.create("kotlin20Compiler") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
 val kotlin20Stdlib = detachedJarProbe("kotlin20Stdlib")
 
-val skewFixtureKt24Jar =
-    registerRealKotlincSkewBuild(
-        "Kt24", kotlinPinnedCompiler, kotlinPinnedStdlib, kettlePinnedKotlinVersion,
-        languageVersion = null,
-    )
-val skewFixtureKt19Jar =
-    registerRealKotlincSkewBuild(
-        "Kt19", kotlin19Compiler, kotlin19Stdlib, kettleKotlinLine19Version,
-        languageVersion = kettleKotlinLine19Version.split('.').take(2).joinToString("."),
-    )
-val skewFixtureKt20Jar =
-    registerRealKotlincSkewBuild(
-        "Kt20", kotlin20Compiler, kotlin20Stdlib, kettleKotlinLine20Version,
-        languageVersion = kettleKotlinLine20Version.split('.').take(2).joinToString("."),
-    )
+val skewFixtureKt24Jar = registerRealKotlincSkewBuild(
+    "Kt24", kotlinPinnedCompiler, kotlinPinnedStdlib, kettlePinnedKotlinVersion,
+    languageVersion = null,
+)
+val skewFixtureKt19Jar = registerRealKotlincSkewBuild(
+    "Kt19", kotlin19Compiler, kotlin19Stdlib, kettleKotlinLine19Version,
+    languageVersion = kettleKotlinLine19Version.split('.').take(2).joinToString("."),
+)
+val skewFixtureKt20Jar = registerRealKotlincSkewBuild(
+    "Kt20", kotlin20Compiler, kotlin20Stdlib, kettleKotlinLine20Version,
+    languageVersion = kettleKotlinLine20Version.split('.').take(2).joinToString("."),
+)
 
 // A ninth, PARALLEL plain-kotlinc
 // library (package kettle.reach, distinct from every prior fixture package). Carries a fidelity
@@ -550,20 +515,18 @@ val skewFixtureKt20Jar =
 // Every prior fixture's source sets are frozen evidence and are NOT edited.
 val reachFixture: SourceSet = sourceSets.create("reachFixture")
 
-val reachFixtureJar =
-    tasks.register<Jar>("reachFixtureJar") {
-        group = "build"
-        description =
-            "Packages the plain-kotlinc fidelity-reach fixture (kettle.reach.*)."
-        archiveClassifier.set("reach-fixture")
-        from(reachFixture.output)
-    }
+val reachFixtureJar = tasks.register<Jar>("reachFixtureJar") {
+    group = "build"
+    description =
+        "Packages the plain-kotlinc fidelity-reach fixture (kettle.reach.*)."
+    archiveClassifier.set("reach-fixture")
+    from(reachFixture.output)
+}
 
-val reachFixtureElements =
-    configurations.create("reachFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val reachFixtureElements = configurations.create("reachFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(reachFixtureElements.name, reachFixtureJar)
 
 // An ELEVENTH, PARALLEL plain-kotlinc fixture (package kettle.corrupt,
@@ -575,20 +538,18 @@ artifacts.add(reachFixtureElements.name, reachFixtureJar)
 // Every prior fixture's source sets are frozen evidence and are NOT edited.
 val corruptFixture: SourceSet = sourceSets.create("corruptFixture")
 
-val corruptFixtureJar =
-    tasks.register<Jar>("corruptFixtureJar") {
-        group = "build"
-        description =
-            "Packages the plain-kotlinc ABSTRACT-tag-terminated fixture (kettle.corrupt.*)."
-        archiveClassifier.set("corrupt-fixture")
-        from(corruptFixture.output)
-    }
+val corruptFixtureJar = tasks.register<Jar>("corruptFixtureJar") {
+    group = "build"
+    description =
+        "Packages the plain-kotlinc ABSTRACT-tag-terminated fixture (kettle.corrupt.*)."
+    archiveClassifier.set("corrupt-fixture")
+    from(corruptFixture.output)
+}
 
-val corruptFixtureElements =
-    configurations.create("corruptFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val corruptFixtureElements = configurations.create("corruptFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(corruptFixtureElements.name, corruptFixtureJar)
 
 // A TWELFTH, PARALLEL plain-kotlinc fixture (package kettle.dataobj,
@@ -598,19 +559,17 @@ artifacts.add(corruptFixtureElements.name, corruptFixtureJar)
 // Every prior fixture's source sets are frozen evidence and are NOT edited.
 val dataObjectFixture: SourceSet = sourceSets.create("dataObjectFixture")
 
-val dataObjectFixtureJar =
-    tasks.register<Jar>("dataObjectFixtureJar") {
-        group = "build"
-        description = "Packages the plain-kotlinc `data object` fixture (kettle.dataobj.*)."
-        archiveClassifier.set("data-object-fixture")
-        from(dataObjectFixture.output)
-    }
+val dataObjectFixtureJar = tasks.register<Jar>("dataObjectFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc `data object` fixture (kettle.dataobj.*)."
+    archiveClassifier.set("data-object-fixture")
+    from(dataObjectFixture.output)
+}
 
-val dataObjectFixtureElements =
-    configurations.create("dataObjectFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val dataObjectFixtureElements = configurations.create("dataObjectFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(dataObjectFixtureElements.name, dataObjectFixtureJar)
 
 // The companion-surface fixture (`kettle.companion.*`) — a @JvmField-hoisted
@@ -618,19 +577,17 @@ artifacts.add(dataObjectFixtureElements.name, dataObjectFixtureJar)
 // non-diverging negative control. Same non-purity-scanned, plain-kotlinc shape as every fixture above.
 val companionFixture: SourceSet = sourceSets.create("companionFixture")
 
-val companionFixtureJar =
-    tasks.register<Jar>("companionFixtureJar") {
-        group = "build"
-        description = "Packages the plain-kotlinc companion-surface fixture (kettle.companion.*)."
-        archiveClassifier.set("companion-fixture")
-        from(companionFixture.output)
-    }
+val companionFixtureJar = tasks.register<Jar>("companionFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc companion-surface fixture (kettle.companion.*)."
+    archiveClassifier.set("companion-fixture")
+    from(companionFixture.output)
+}
 
-val companionFixtureElements =
-    configurations.create("companionFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val companionFixtureElements = configurations.create("companionFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(companionFixtureElements.name, companionFixtureJar)
 
 // The default-parameter-bridge fixture (`kettle.defaultbridge.*`) -- a real,
@@ -640,20 +597,18 @@ artifacts.add(companionFixtureElements.name, companionFixtureJar)
 // every fixture above.
 val defaultBridgeFixture: SourceSet = sourceSets.create("defaultBridgeFixture")
 
-val defaultBridgeFixtureJar =
-    tasks.register<Jar>("defaultBridgeFixtureJar") {
-        group = "build"
-        description =
-            "Packages the plain-kotlinc default-parameter-bridge fixture (kettle.defaultbridge.*)."
-        archiveClassifier.set("default-bridge-fixture")
-        from(defaultBridgeFixture.output)
-    }
+val defaultBridgeFixtureJar = tasks.register<Jar>("defaultBridgeFixtureJar") {
+    group = "build"
+    description =
+        "Packages the plain-kotlinc default-parameter-bridge fixture (kettle.defaultbridge.*)."
+    archiveClassifier.set("default-bridge-fixture")
+    from(defaultBridgeFixture.output)
+}
 
-val defaultBridgeFixtureElements =
-    configurations.create("defaultBridgeFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val defaultBridgeFixtureElements = configurations.create("defaultBridgeFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(defaultBridgeFixtureElements.name, defaultBridgeFixtureJar)
 
 // The generic-array vararg fixture (`kettle.vararg.*`) -- a real, kotlinc-compiled
@@ -662,19 +617,17 @@ artifacts.add(defaultBridgeFixtureElements.name, defaultBridgeFixtureJar)
 // must stay refused. Same non-purity-scanned, plain-kotlinc shape as every fixture above.
 val varargFixture: SourceSet = sourceSets.create("varargFixture")
 
-val varargFixtureJar =
-    tasks.register<Jar>("varargFixtureJar") {
-        group = "build"
-        description = "Packages the plain-kotlinc generic-array vararg fixture (kettle.vararg.*)."
-        archiveClassifier.set("vararg-fixture")
-        from(varargFixture.output)
-    }
+val varargFixtureJar = tasks.register<Jar>("varargFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc generic-array vararg fixture (kettle.vararg.*)."
+    archiveClassifier.set("vararg-fixture")
+    from(varargFixture.output)
+}
 
-val varargFixtureElements =
-    configurations.create("varargFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val varargFixtureElements = configurations.create("varargFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(varargFixtureElements.name, varargFixtureJar)
 
 // Plain-kotlinc target types for the JSON/reflection real-library consumer proofs (`kettle.reflectivetarget.*`):
@@ -682,19 +635,17 @@ artifacts.add(varargFixtureElements.name, varargFixtureJar)
 // parameter a reflective constructor must honour. Never derived; only placed on the consumer classpath.
 val reflectiveTargetFixture: SourceSet = sourceSets.create("reflectiveTargetFixture")
 
-val reflectiveTargetFixtureJar =
-    tasks.register<Jar>("reflectiveTargetFixtureJar") {
-        group = "build"
-        description = "Packages the plain-kotlinc reflective-target fixture (kettle.reflectivetarget.*)."
-        archiveClassifier.set("reflective-target-fixture")
-        from(reflectiveTargetFixture.output)
-    }
+val reflectiveTargetFixtureJar = tasks.register<Jar>("reflectiveTargetFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc reflective-target fixture (kettle.reflectivetarget.*)."
+    archiveClassifier.set("reflective-target-fixture")
+    from(reflectiveTargetFixture.output)
+}
 
-val reflectiveTargetFixtureElements =
-    configurations.create("reflectiveTargetFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val reflectiveTargetFixtureElements = configurations.create("reflectiveTargetFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(reflectiveTargetFixtureElements.name, reflectiveTargetFixtureJar)
 
 // The genuinely all-plain fixture (`kettle.plainonly.*`): one class, a public zero-arg
@@ -704,19 +655,17 @@ artifacts.add(reflectiveTargetFixtureElements.name, reflectiveTargetFixtureJar)
 // fixture above.
 val plainOnlyFixture: SourceSet = sourceSets.create("plainOnlyFixture")
 
-val plainOnlyFixtureJar =
-    tasks.register<Jar>("plainOnlyFixtureJar") {
-        group = "build"
-        description = "Packages the plain-kotlinc all-plain fixture (kettle.plainonly.*)."
-        archiveClassifier.set("plain-only-fixture")
-        from(plainOnlyFixture.output)
-    }
+val plainOnlyFixtureJar = tasks.register<Jar>("plainOnlyFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc all-plain fixture (kettle.plainonly.*)."
+    archiveClassifier.set("plain-only-fixture")
+    from(plainOnlyFixture.output)
+}
 
-val plainOnlyFixtureElements =
-    configurations.create("plainOnlyFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val plainOnlyFixtureElements = configurations.create("plainOnlyFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(plainOnlyFixtureElements.name, plainOnlyFixtureJar)
 
 // kotlinPinnedCompiler/kotlinPinnedStdlib are declared above the skew section now (the pinned-line skew jar
@@ -725,60 +674,57 @@ val actualTypeAliasFixtureCommonDir = file("src/actualTypeAliasFixture/common")
 val actualTypeAliasFixtureJvmDir = file("src/actualTypeAliasFixture/jvm")
 val actualTypeAliasFixtureClassesDir = layout.buildDirectory.dir("actual-typealias/classes")
 
-val actualTypeAliasFixtureClasses =
-    tasks.register<JavaExec>("actualTypeAliasFixtureClasses") {
-        group = "build"
-        description =
-            "Compiles the kettle.aliasfix.* sources with a REAL kotlinc in -Xmulti-platform mode " +
-                "(actual typealias AtomicRef<T> = AtomicReference<T>)."
-        val commonDir = actualTypeAliasFixtureCommonDir
-        val jvmDir = actualTypeAliasFixtureJvmDir
-        inputs.dir(commonDir).withPropertyName("actualTypeAliasFixtureCommonSources")
-        inputs.dir(jvmDir).withPropertyName("actualTypeAliasFixtureJvmSources")
-        inputs.files(kotlinPinnedCompiler).withPropertyName("kotlinPinnedCompiler")
-        inputs.files(kotlinPinnedStdlib).withPropertyName("kotlinPinnedStdlib")
-        val outDir = actualTypeAliasFixtureClassesDir
-        val pinnedStdlib = files(kotlinPinnedStdlib)
-        outputs.dir(outDir).withPropertyName("actualTypeAliasFixtureClasses")
+val actualTypeAliasFixtureClasses = tasks.register<JavaExec>("actualTypeAliasFixtureClasses") {
+    group = "build"
+    description =
+        "Compiles the kettle.aliasfix.* sources with a REAL kotlinc in -Xmulti-platform mode " +
+            "(actual typealias AtomicRef<T> = AtomicReference<T>)."
+    val commonDir = actualTypeAliasFixtureCommonDir
+    val jvmDir = actualTypeAliasFixtureJvmDir
+    inputs.dir(commonDir).withPropertyName("actualTypeAliasFixtureCommonSources")
+    inputs.dir(jvmDir).withPropertyName("actualTypeAliasFixtureJvmSources")
+    inputs.files(kotlinPinnedCompiler).withPropertyName("kotlinPinnedCompiler")
+    inputs.files(kotlinPinnedStdlib).withPropertyName("kotlinPinnedStdlib")
+    val outDir = actualTypeAliasFixtureClassesDir
+    val pinnedStdlib = files(kotlinPinnedStdlib)
+    outputs.dir(outDir).withPropertyName("actualTypeAliasFixtureClasses")
 
-        classpath(kotlinPinnedCompiler)
-        mainClass.set("org.jetbrains.kotlin.cli.jvm.K2JVMCompiler")
-        timeout.set(Duration.ofSeconds(180))
-        doFirst {
-            val dir = outDir.get().asFile
-            dir.deleteRecursively()
-            dir.mkdirs()
-            // Explicit FILE paths, not directories: -Xcommon-sources matches a source file by its exact
-            // given path, and a directory argument re-expands to a canonicalized path that does not match.
-            val commonFiles = commonDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-            val jvmFiles = jvmDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-            setArgs(
-                listOf(
-                    "-d", dir.absolutePath,
-                    "-no-stdlib",
-                    "-classpath", pinnedStdlib.asPath,
-                    "-Xmulti-platform",
-                    "-Xexpect-actual-classes",
-                    "-Xcommon-sources=" + commonFiles.joinToString(",") { it.absolutePath },
-                ) + commonFiles.map { it.absolutePath } + jvmFiles.map { it.absolutePath },
-            )
-        }
+    classpath(kotlinPinnedCompiler)
+    mainClass.set("org.jetbrains.kotlin.cli.jvm.K2JVMCompiler")
+    timeout.set(Duration.ofSeconds(180))
+    doFirst {
+        val dir = outDir.get().asFile
+        dir.deleteRecursively()
+        dir.mkdirs()
+        // Explicit FILE paths, not directories: -Xcommon-sources matches a source file by its exact
+        // given path, and a directory argument re-expands to a canonicalized path that does not match.
+        val commonFiles = commonDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        val jvmFiles = jvmDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        setArgs(
+            listOf(
+                "-d", dir.absolutePath,
+                "-no-stdlib",
+                "-classpath", pinnedStdlib.asPath,
+                "-Xmulti-platform",
+                "-Xexpect-actual-classes",
+                "-Xcommon-sources=" + commonFiles.joinToString(",") { it.absolutePath },
+            ) + commonFiles.map { it.absolutePath } + jvmFiles.map { it.absolutePath },
+        )
     }
+}
 
-val actualTypeAliasFixtureJar =
-    tasks.register<Jar>("actualTypeAliasFixtureJar") {
-        group = "build"
-        description = "Packages the real multiplatform-compiled actual-typealias fixture (kettle.aliasfix.*)."
-        dependsOn(actualTypeAliasFixtureClasses)
-        archiveClassifier.set("actual-typealias-fixture")
-        from(actualTypeAliasFixtureClassesDir)
-    }
+val actualTypeAliasFixtureJar = tasks.register<Jar>("actualTypeAliasFixtureJar") {
+    group = "build"
+    description = "Packages the real multiplatform-compiled actual-typealias fixture (kettle.aliasfix.*)."
+    dependsOn(actualTypeAliasFixtureClasses)
+    archiveClassifier.set("actual-typealias-fixture")
+    from(actualTypeAliasFixtureClassesDir)
+}
 
-val actualTypeAliasFixtureElements =
-    configurations.create("actualTypeAliasFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val actualTypeAliasFixtureElements = configurations.create("actualTypeAliasFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(actualTypeAliasFixtureElements.name, actualTypeAliasFixtureJar)
 
 // A SECOND, PARALLEL real-multiplatform-kotlinc fixture (package kettle.monoalias, distinct from
@@ -789,54 +735,53 @@ val actualMonoAliasFixtureCommonDir = file("src/actualMonoAliasFixture/common")
 val actualMonoAliasFixtureJvmDir = file("src/actualMonoAliasFixture/jvm")
 val actualMonoAliasFixtureClassesDir = layout.buildDirectory.dir("actual-mono-alias/classes")
 
-val actualMonoAliasFixtureClasses =
-    tasks.register<JavaExec>("actualMonoAliasFixtureClasses") {
-        group = "build"
-        description =
-            "Compiles the kettle.monoalias.* sources with a real kotlinc in -Xmulti-platform mode " +
-                "(monomorphic actual typealiases)."
-        val commonDir = actualMonoAliasFixtureCommonDir
-        val jvmDir = actualMonoAliasFixtureJvmDir
-        inputs.dir(commonDir).withPropertyName("actualMonoAliasFixtureCommonSources")
-        inputs.dir(jvmDir).withPropertyName("actualMonoAliasFixtureJvmSources")
-        inputs.files(kotlinPinnedCompiler).withPropertyName("kotlinPinnedCompiler")
-        inputs.files(kotlinPinnedStdlib).withPropertyName("kotlinPinnedStdlib")
-        val outDir = actualMonoAliasFixtureClassesDir
-        val pinnedStdlib = files(kotlinPinnedStdlib)
-        outputs.dir(outDir).withPropertyName("actualMonoAliasFixtureClasses")
+val actualMonoAliasFixtureClasses = tasks.register<JavaExec>("actualMonoAliasFixtureClasses") {
+    group = "build"
+    description =
+        "Compiles the kettle.monoalias.* sources with a real kotlinc in -Xmulti-platform mode " +
+            "(monomorphic actual typealiases)."
+    val commonDir = actualMonoAliasFixtureCommonDir
+    val jvmDir = actualMonoAliasFixtureJvmDir
+    inputs.dir(commonDir).withPropertyName("actualMonoAliasFixtureCommonSources")
+    inputs.dir(jvmDir).withPropertyName("actualMonoAliasFixtureJvmSources")
+    inputs.files(kotlinPinnedCompiler).withPropertyName("kotlinPinnedCompiler")
+    inputs.files(kotlinPinnedStdlib).withPropertyName("kotlinPinnedStdlib")
+    val outDir = actualMonoAliasFixtureClassesDir
+    val pinnedStdlib = files(kotlinPinnedStdlib)
+    outputs.dir(outDir).withPropertyName("actualMonoAliasFixtureClasses")
 
-        classpath(kotlinPinnedCompiler)
-        mainClass.set("org.jetbrains.kotlin.cli.jvm.K2JVMCompiler")
-        timeout.set(Duration.ofSeconds(180))
-        doFirst {
-            val dir = outDir.get().asFile
-            dir.deleteRecursively()
-            dir.mkdirs()
-            // Explicit FILE paths, not directories: -Xcommon-sources matches a source file by its exact
-            // given path, and a directory argument re-expands to a canonicalized path that does not match.
-            val commonFiles = commonDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-            val jvmFiles = jvmDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-            setArgs(
-                listOf(
-                    "-d", dir.absolutePath,
-                    "-no-stdlib",
-                    "-classpath", pinnedStdlib.asPath,
-                    "-Xmulti-platform",
-                    "-Xexpect-actual-classes",
-                    "-Xcommon-sources=" + commonFiles.joinToString(",") { it.absolutePath },
-                ) + commonFiles.map { it.absolutePath } + jvmFiles.map { it.absolutePath },
-            )
-        }
+    classpath(kotlinPinnedCompiler)
+    mainClass.set("org.jetbrains.kotlin.cli.jvm.K2JVMCompiler")
+    timeout.set(Duration.ofSeconds(180))
+    doFirst {
+        val dir = outDir.get().asFile
+        dir.deleteRecursively()
+        dir.mkdirs()
+        // Explicit FILE paths, not directories: -Xcommon-sources matches a source file by its exact
+        // given path, and a directory argument re-expands to a canonicalized path that does not match.
+        val commonFiles = commonDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        val jvmFiles = jvmDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        setArgs(
+            listOf(
+                "-d", dir.absolutePath,
+                "-no-stdlib",
+                "-classpath", pinnedStdlib.asPath,
+                "-Xmulti-platform",
+                "-Xexpect-actual-classes",
+                "-Xcommon-sources=" + commonFiles.joinToString(",") { it.absolutePath },
+            ) + commonFiles.map { it.absolutePath } + jvmFiles.map { it.absolutePath },
+        )
     }
+}
 
-val actualMonoAliasFixtureJar =
-    tasks.register<Jar>("actualMonoAliasFixtureJar") {
-        group = "build"
-        description = "Packages the real multiplatform-compiled monomorphic actual-typealias fixture (kettle.monoalias.*)."
-        dependsOn(actualMonoAliasFixtureClasses)
-        archiveClassifier.set("actual-mono-alias-fixture")
-        from(actualMonoAliasFixtureClassesDir)
-    }
+val actualMonoAliasFixtureJar = tasks.register<Jar>("actualMonoAliasFixtureJar") {
+    group = "build"
+    description =
+        "Packages the real multiplatform-compiled monomorphic actual-typealias fixture (kettle.monoalias.*)."
+    dependsOn(actualMonoAliasFixtureClasses)
+    archiveClassifier.set("actual-mono-alias-fixture")
+    from(actualMonoAliasFixtureClassesDir)
+}
 
 // A THIRTEENTH, PARALLEL plain-kotlinc fixture (package
 // kettle.requestbody, distinct from every prior fixture package) carrying real triggering shapes: an
@@ -847,19 +792,17 @@ val actualMonoAliasFixtureJar =
 // Every prior fixture's source sets are frozen evidence and are NOT edited.
 val requestBodyFixture: SourceSet = sourceSets.create("requestBodyFixture")
 
-val requestBodyFixtureJar =
-    tasks.register<Jar>("requestBodyFixtureJar") {
-        group = "build"
-        description = "Packages the plain-kotlinc RequestBody-shaped fixture (kettle.requestbody.*)."
-        archiveClassifier.set("request-body-fixture")
-        from(requestBodyFixture.output)
-    }
+val requestBodyFixtureJar = tasks.register<Jar>("requestBodyFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc RequestBody-shaped fixture (kettle.requestbody.*)."
+    archiveClassifier.set("request-body-fixture")
+    from(requestBodyFixture.output)
+}
 
-val requestBodyFixtureElements =
-    configurations.create("requestBodyFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val requestBodyFixtureElements = configurations.create("requestBodyFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(requestBodyFixtureElements.name, requestBodyFixtureJar)
 
 // A FOURTEENTH, PARALLEL plain-kotlinc fixture (package kettle.multifile,
@@ -890,25 +833,23 @@ artifacts.add(multifileFixtureElements.name, multifileFixtureJar)
 // top-level functions declared in a second file of the same package.
 val nameSplitFixture: SourceSet = sourceSets.create("nameSplitFixture")
 
-val nameSplitFixtureJar =
-    tasks.register<Jar>("nameSplitFixtureJar") {
-        group = "build"
-        description = "Packages the plain-kotlinc property/function name-split fixture (kettle.namesplit.*)."
-        archiveClassifier.set("name-split-fixture")
-        from(nameSplitFixture.output)
-    }
+val nameSplitFixtureJar = tasks.register<Jar>("nameSplitFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc property/function name-split fixture (kettle.namesplit.*)."
+    archiveClassifier.set("name-split-fixture")
+    from(nameSplitFixture.output)
+}
 
 // A plain-kotlinc fixture (package kettle.trailingblock) whose functions end in a defaulted block after
 // defaulted leading parameters, the shape Kotlin calls with a trailing lambda alone.
 val trailingBlockFixture: SourceSet = sourceSets.create("trailingBlockFixture")
 
-val trailingBlockFixtureJar =
-    tasks.register<Jar>("trailingBlockFixtureJar") {
-        group = "build"
-        description = "Packages the plain-kotlinc trailing-block default fixture (kettle.trailingblock.*)."
-        archiveClassifier.set("trailing-block-fixture")
-        from(trailingBlockFixture.output)
-    }
+val trailingBlockFixtureJar = tasks.register<Jar>("trailingBlockFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc trailing-block default fixture (kettle.trailingblock.*)."
+    archiveClassifier.set("trailing-block-fixture")
+    from(trailingBlockFixture.output)
+}
 
 // A FIFTEENTH, PARALLEL plain-kotlinc fixture (package kettle.a1,
 // distinct from every prior fixture package) carrying BOTH triggering shapes of the "A1 tag-confusion
@@ -917,19 +858,17 @@ val trailingBlockFixtureJar =
 // MergeB.kt pair stays byte-unchanged.
 val a1Fixture: SourceSet = sourceSets.create("a1Fixture")
 
-val a1FixtureJar =
-    tasks.register<Jar>("a1FixtureJar") {
-        group = "build"
-        description = "Packages the plain-kotlinc A1 tag-confusion fixture (kettle.a1.*)."
-        archiveClassifier.set("a1-fixture")
-        from(a1Fixture.output)
-    }
+val a1FixtureJar = tasks.register<Jar>("a1FixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc A1 tag-confusion fixture (kettle.a1.*)."
+    archiveClassifier.set("a1-fixture")
+    from(a1Fixture.output)
+}
 
-val a1FixtureElements =
-    configurations.create("a1FixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
+val a1FixtureElements = configurations.create("a1FixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
 artifacts.add(a1FixtureElements.name, a1FixtureJar)
 
 // A resolvable, non-consumable configuration exposing the REAL published
@@ -937,111 +876,95 @@ artifacts.add(a1FixtureElements.name, a1FixtureJar)
 // dev.forkhandles:result4k/values4k are `provided`, NOT transitive).
 // Nothing in this project builds http4k; this is a pure Maven-Central resolve. 6.58.0.0 is the exact
 // version the real bug reproduction needs; do NOT float it.
-val http4kProbe =
-    configurations.create("http4kProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
+val http4kProbe = configurations.create("http4kProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
 
 // A resolvable, non-consumable configuration exposing the REAL published
 // com.squareup.okhttp3:okhttp-jvm:5.5.0 jar plus its real transitive com.squareup.okio:okio-jvm and
 // kotlin-stdlib, as a resolved file list to :kettle-testkit:test -- nothing in this project builds
 // OkHttp, this is a pure Maven-Central resolve. Version 5.5.0 is the exact version the real crash was
 // reproduced against; do NOT float it.
-val okhttpProbe =
-    configurations.create("okhttpProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
+val okhttpProbe = configurations.create("okhttpProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
 
 // The REAL published org.http4k:http4k-format-jackson:6.58.0.0 and its compile-scope closure
 // (http4k-format-core, http4k-realtime-core, http4k-core, jackson-module-kotlin, jackson-databind).
 // Pure Maven-Central resolve; do NOT float the version.
-val http4kFormatJacksonProbe =
-    configurations.create("http4kFormatJacksonProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
+val http4kFormatJacksonProbe = configurations.create("http4kFormatJacksonProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
 
 // A resolvable, non-consumable configuration exposing the REAL
 // published org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0 plus kotlin-stdlib (MEASURED: its POM's
 // ONLY <dependency> is org.jetbrains.kotlin:kotlin-stdlib, compile scope -- no kotlinx-serialization).
 // Nothing in this project builds kotlinx-datetime; this is a pure Maven-Central resolve. 0.8.0 is the
 // exact version the "Toplevel definition" collision was reproduced against; do NOT float it.
-val kotlinxDatetimeProbe =
-    configurations.create("kotlinxDatetimeProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
+val kotlinxDatetimeProbe = configurations.create("kotlinxDatetimeProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
 
 // Resolvable, non-consumable configurations exposing the REAL published
 // org.jetbrains.kotlinx:atomicfu-jvm:0.33.0, org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0
 // and io.ktor:ktor-client-core-jvm:3.6.0 jars plus kotlin-stdlib. Nothing in this project builds any of
 // these; pure Maven-Central resolves, mirroring kotlinxDatetimeProbe exactly. These are the exact pinned
 // versions each real library's own expect/actual surface was measured against -- do NOT float them.
-val atomicfuProbe =
-    configurations.create("atomicfuProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
-val kotlinxSerializationCoreProbe =
-    configurations.create("kotlinxSerializationCoreProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
-val ktorClientCoreProbe =
-    configurations.create("ktorClientCoreProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
+val atomicfuProbe = configurations.create("atomicfuProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
+val kotlinxSerializationCoreProbe = configurations.create("kotlinxSerializationCoreProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
+val ktorClientCoreProbe = configurations.create("ktorClientCoreProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
 
 // Real published Kotlin/JVM libraries for the real-library consumer sweep, resolved (never built) from
 // Maven Central. Exact pins; do NOT float them.
-val kotlinxSerializationJsonProbe =
-    configurations.create("kotlinxSerializationJsonProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
-val jacksonModuleKotlinProbe =
-    configurations.create("jacksonModuleKotlinProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
-val moshiKotlinProbe =
-    configurations.create("moshiKotlinProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
-val exposedCoreProbe =
-    configurations.create("exposedCoreProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
-val kotlinxCollectionsImmutableProbe =
-    configurations.create("kotlinxCollectionsImmutableProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
-val kotlinLoggingProbe =
-    configurations.create("kotlinLoggingProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
-val kotlinxHtmlProbe =
-    configurations.create("kotlinxHtmlProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
-val koinCoreProbe =
-    configurations.create("koinCoreProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
-val kotlinxCoroutinesCoreProbe =
-    configurations.create("kotlinxCoroutinesCoreProbe") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
+val kotlinxSerializationJsonProbe = configurations.create("kotlinxSerializationJsonProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
+val jacksonModuleKotlinProbe = configurations.create("jacksonModuleKotlinProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
+val moshiKotlinProbe = configurations.create("moshiKotlinProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
+val exposedCoreProbe = configurations.create("exposedCoreProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
+val kotlinxCollectionsImmutableProbe = configurations.create("kotlinxCollectionsImmutableProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
+val kotlinLoggingProbe = configurations.create("kotlinLoggingProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
+val kotlinxHtmlProbe = configurations.create("kotlinxHtmlProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
+val koinCoreProbe = configurations.create("koinCoreProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
+val kotlinxCoroutinesCoreProbe = configurations.create("kotlinxCoroutinesCoreProbe") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
 
 dependencies {
     implementation(project(":kettle-model"))

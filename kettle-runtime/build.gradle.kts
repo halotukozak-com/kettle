@@ -36,16 +36,16 @@ kotlin {
 // Defaults to the LTS floor so the jar stays usable by every supported Scala 3 consumer; -PscalaTestVersion
 // lets each CI leg compile and test it with that leg's compiler. The val must not be named `scalaVersion`:
 // inside `scala {}` that name resolves to the extension property itself (circular evaluation).
-val runtimeScalaVersion: String = (findProperty("scalaTestVersion") as String?)
-    ?: (findProperty("kettleScalaLtsVersion") as String?)
+val runtimeScalaVersion: String = findTypedProperty<String>("scalaTestVersion")
+    ?: findTypedProperty<String>("kettleScalaLtsVersion")
     ?: error("Neither -PscalaTestVersion nor kettleScalaLtsVersion (gradle.properties) is set")
 
 scala {
     scalaVersion = runtimeScalaVersion
 }
 
-val kotlinVersion: String = (findProperty("kotlinVersion") as String?)
-    ?: (findProperty("kettleKotlinVersion") as String?)
+val kotlinVersion: String = findTypedProperty<String>("kotlinVersion")
+    ?: findTypedProperty<String>("kettleKotlinVersion")
     ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
 
 dependencies {
@@ -227,8 +227,7 @@ tasks.test {
 // kotlinx-coroutines legitimately and are not part of what this module ships or tests against.
 val forbiddenRuntimeArtifacts = listOf("kotlinx-coroutines")
 
-val checkRuntimePurity =
-    registerPurityGate(
+val checkRuntimePurity = registerPurityGate(
         taskName = "checkRuntimePurity",
         moduleName = ":kettle-runtime",
         kind = "kotlinx-coroutines or project",

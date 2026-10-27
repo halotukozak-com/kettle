@@ -22,22 +22,20 @@ tasks.test {
 // Mirrors :kettle-consumer's checkConsumerPurity exactly -- the same
 // four-classpath artifact-filename scan. This module MUST stay resolvable from sbt/Mill/scala-cli in
 // later phases, so it must never accidentally pick up a Gradle (or any build-tool) API jar.
-val forbiddenConsumerSupportArtifacts =
-    listOf(
-        "gradle-api-",
-        "gradle-test-kit-",
-        "gradle-installation-beacon-",
-        "gradle-core-api-",
-        "gradle-base-services-",
-    )
+val forbiddenConsumerSupportArtifacts = listOf(
+    "gradle-api-",
+    "gradle-test-kit-",
+    "gradle-installation-beacon-",
+    "gradle-core-api-",
+    "gradle-base-services-",
+)
 
-val checkConsumerSupportPurity =
-    registerPurityGate(
-        taskName = "checkConsumerSupportPurity",
-        moduleName = ":kettle-consumer-support",
-        kind = "build-tool API",
-        forbidden = forbiddenConsumerSupportArtifacts,
-    )
+val checkConsumerSupportPurity = registerPurityGate(
+    taskName = "checkConsumerSupportPurity",
+    moduleName = ":kettle-consumer-support",
+    kind = "build-tool API",
+    forbidden = forbiddenConsumerSupportArtifacts,
+)
 
 tasks.named("check") {
     dependsOn(checkConsumerSupportPurity)
