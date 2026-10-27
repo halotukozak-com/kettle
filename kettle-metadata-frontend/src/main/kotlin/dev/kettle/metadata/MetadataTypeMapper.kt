@@ -183,6 +183,33 @@ class TypeParameterScope private constructor(private val frames: List<Map<Int, S
 }
 
 /**
+ * [MetadataTypeMapper]'s own public surface, extracted so a composing class (e.g. [MetadataClassExtractor],
+ * [MetadataMemberExtractor]) can delegate to a held instance (`: MetadataTypeConversions by types`) and call
+ * [toKotlin] and friends unqualified, instead of wrapping every call site in `types.run { ... }`. This is
+ * purely a dispatch-receiver convenience: the `context(KSourceLocation, TypeParameterScope)` parameters
+ * [toKotlin] (on [KmType]/[KmTypeParameter]/[KmValueParameter]) still require remain exactly as declared --
+ * delegation resolves the receiver, never a context value, so a caller still needs those two values in
+ * scope (an enclosing `context(...)` parameter list, or an explicit `context(...) { }` block) exactly as
+ * before this interface existed.
+ */
+interface MetadataTypeConversions {
+    context(location: KSourceLocation, scope: TypeParameterScope)
+    fun KmType.toKotlin(): KTypeRef
+
+    fun expandsToPlatformClass(type: KmType): Boolean
+
+    context(location: KSourceLocation, scope: TypeParameterScope)
+    fun KmTypeParameter.toKotlin(): KTypeParam
+
+    context(location: KSourceLocation, scope: TypeParameterScope)
+    fun KmValueParameter.toKotlin(): KValueParam
+
+    fun Visibility.toKotlin(): KVisibility
+
+    fun KmVariance.toKotlin(): KVariance
+}
+
+/**
  * Maps the leaf level of the metadata tree — types, type parameters, value parameters and visibility — onto
  * `kettle-model`. Each function here structurally mirrors `IrModuleExtractor`'s own
  * `toKTypeRef`/`toKTypeParam`/`toKValueParam`/`toKVisibility`/`toKVariance`, with the metadata source
@@ -200,11 +227,12 @@ class TypeParameterScope private constructor(private val frames: List<Map<Int, S
  * own `ArrayList`/`HashMap`/etc.) is never in this map, so it keeps expanding with no abbreviation, exactly
  * as it always has.
  */
+@OptIn(ExperimentalContextParameters::class)
 class MetadataTypeMapper(
     private val index: ClasspathIndex,
     private val diagnostics: MetadataDiagnostics,
     private val localAliases: Map<ClassName, String> = emptyMap(),
-) {
+) : MetadataTypeConversions {
     /**
      * `type.classifier` is already fully expanded by the Kotlin compiler at every use site — reading
      * `.classifier` directly and ignoring `.abbreviatedType` reproduces `IrModuleExtractor`'s own
@@ -214,7 +242,7 @@ class MetadataTypeMapper(
      * site keeps `abbreviation == null`, unchanged from before this field existed.
      */
     context(location: KSourceLocation, scope: TypeParameterScope)
-    fun KmType.toKotlin(): KTypeRef = when (val classifier = classifier) {
+    override fun KmType.toKotlin(): KTypeRef = when (val classifier = classifier) {
         is KmClassifier.TypeParameter -> {
             typeParameterRef(classifier.id)
         }
@@ -276,8 +304,7 @@ class MetadataTypeMapper(
         }
         return if (everyStarSubstituted) {
             type.arguments.mapIndexed { index, projection ->
-                projection.type?.toKotlin()
-                    ?: checkNotNull(substitutes[index])
+                projection.type?.toKotlin() ?: checkNotNull(substitutes[index])
             }
         } else {
             type.arguments.mapNotNull { it.type?.toKotlin() }
@@ -345,7 +372,7 @@ class MetadataTypeMapper(
      * [abbreviationOf]'s own KDoc); it only answers "does this type's real classifier resolve as Java, not
      * Kotlin-authored metadata".
      */
-    internal fun expandsToPlatformClass(type: KmType): Boolean {
+    override fun expandsToPlatformClass(type: KmType): Boolean {
         val classifier = type.classifier
         return classifier is KmClassifier.Class &&
             !classifier.name.isKnownUnbackedBuiltin() &&
@@ -416,7 +443,7 @@ class MetadataTypeMapper(
      * synthesis, applied here so `KTypeParam.upperBounds` matches the IR oracle exactly.
      */
     context(location: KSourceLocation, scope: TypeParameterScope)
-    fun KmTypeParameter.toKotlin(): KTypeParam = KTypeParam(
+    override fun KmTypeParameter.toKotlin(): KTypeParam = KTypeParam(
         name = name,
         variance = variance.toKotlin(),
         upperBounds = upperBounds.takeIf { it.isNotEmpty() }?.map { it.toKotlin() }
@@ -428,7 +455,7 @@ class MetadataTypeMapper(
     )
 
     context(location: KSourceLocation, scope: TypeParameterScope)
-    fun KmValueParameter.toKotlin(): KValueParam = KValueParam(
+    override fun KmValueParameter.toKotlin(): KValueParam = KValueParam(
         name = name,
         type = type.toKotlin(),
         hasDefault = declaresDefaultValue,
@@ -440,7 +467,7 @@ class MetadataTypeMapper(
      * match — still hidden from a Scala consumer). `Visibility.LOCAL` is structurally unreachable at this
      * layer (a local declaration lives inside a function body, which metadata does not model at all) but
      * falls through the same defensive `else`, per this project's "never assume, always defend" convention. */
-    fun Visibility.toKotlin(): KVisibility = when (this) {
+    override fun Visibility.toKotlin(): KVisibility = when (this) {
         Visibility.PUBLIC -> KVisibility.PUBLIC
         Visibility.PROTECTED -> KVisibility.PROTECTED
         Visibility.INTERNAL -> KVisibility.INTERNAL
@@ -452,7 +479,7 @@ class MetadataTypeMapper(
     /** Declaration-site (or use-site projection) variance, carried verbatim in both directions:
      * `Crate<out T>`'s `T` is `KmVariance.OUT`, `Sink<in T>`'s `T` is `KmVariance.IN`. `KmVariance`'s three
      * cases map 1:1 onto `KVariance`'s. */
-    fun KmVariance.toKotlin(): KVariance = when (this) {
+    override fun KmVariance.toKotlin(): KVariance = when (this) {
         KmVariance.INVARIANT -> KVariance.INVARIANT
         KmVariance.IN -> KVariance.IN
         KmVariance.OUT -> KVariance.OUT

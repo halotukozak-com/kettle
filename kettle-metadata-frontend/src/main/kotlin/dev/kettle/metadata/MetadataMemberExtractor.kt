@@ -74,69 +74,68 @@ data class OwnerFacts(val isData: Boolean, val kind: KDeclKind) {
  * `KmProperty`/`KmFunction` argument already in hand, via `JvmSignatureFacts.kt`'s extension facts — never
  * an ASM scan, never a name heuristic.
  */
-class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val diagnostics: MetadataDiagnostics) {
+class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics: MetadataDiagnostics) :
+    MetadataTypeConversions by types {
     @OptIn(ExperimentalContextParameters::class)
     context(location: KSourceLocation, scope: TypeParameterScope)
     fun extractFunction(
         fn: KmFunction,
         ownerInternalName: String,
         owner: OwnerFacts = OwnerFacts.NONE,
-    ): KFunctionDecl? = types.run {
-        when (fn.kind) {
-            MemberKind.FAKE_OVERRIDE -> {
-                diagnostics.skip(fn.name, "MemberKind.${fn.kind} function, not a declared member")
-            }
+    ): KFunctionDecl? = when (fn.kind) {
+        MemberKind.FAKE_OVERRIDE -> {
+            diagnostics.skip(fn.name, "MemberKind.${fn.kind} function, not a declared member")
+        }
 
-            else if (isSynthesizedMember(fn.kind, owner)) -> {
-                // Kotlin's own synthesized data-class member (copy/componentN/equals/hashCode/toString) --
-                // expected, not a refusal: dropped silently, exactly as
-                // IrModuleExtractor.isSynthesizedDataClassMember drops it, never touching `diagnostics`.
-                null
-            }
+        else if (isSynthesizedMember(fn.kind, owner)) -> {
+            // Kotlin's own synthesized data-class member (copy/componentN/equals/hashCode/toString) --
+            // expected, not a refusal: dropped silently, exactly as
+            // IrModuleExtractor.isSynthesizedDataClassMember drops it, never touching `diagnostics`.
+            null
+        }
 
-            else -> {
-                // Push BEFORE mapping the return/value/receiver/context types, exactly as the numeric-id scope
-                // stack requires: this function's own type parameters (if any) must be resolvable while mapping its
-                // own signature.
-                context(scope.push(fn.typeParameters)) {
-                    // metadata's `valueParameters` already excludes the receiver/context parameters (they are separate,
-                    // first-class fields) -- unlike IR's flat `parameters` list, no `IrParameterKind` partition is
-                    // needed, so `skippedParameterKinds` stays empty (trivial, as today).
-                    val takenNames = fn.valueParameters.map { it.name } + fn.contextParameters.map { it.name }
-                    val returnType = fn.returnType.toKotlin().let { rt ->
-                        if (fn.kind == MemberKind.DELEGATION && returnsOwnBox(fn.returnType, fn.erasedDescriptor())) {
-                            rt.copy(overridesPrimitiveGenericSupertypeMember = true)
-                        } else {
-                            rt
-                        }
+        else -> {
+            // Push BEFORE mapping the return/value/receiver/context types, exactly as the numeric-id scope
+            // stack requires: this function's own type parameters (if any) must be resolvable while mapping its
+            // own signature.
+            context(scope.push(fn.typeParameters)) {
+                // metadata's `valueParameters` already excludes the receiver/context parameters (they are separate,
+                // first-class fields) -- unlike IR's flat `parameters` list, no `IrParameterKind` partition is
+                // needed, so `skippedParameterKinds` stays empty (trivial, as today).
+                val takenNames = fn.valueParameters.map { it.name } + fn.contextParameters.map { it.name }
+                val returnType = fn.returnType.toKotlin().let { rt ->
+                    if (fn.kind == MemberKind.DELEGATION && returnsOwnBox(fn.returnType, fn.erasedDescriptor())) {
+                        rt.copy(overridesPrimitiveGenericSupertypeMember = true)
+                    } else {
+                        rt
                     }
-                    KFunctionDecl(
-                        name = fn.name,
-                        returnType = returnType,
-                        typeParameters = fn.typeParameters.map { it.toKotlin() },
-                        valueParameters = fn.valueParameters.map { it.toKotlin() },
-                        extensionReceiver = fn.receiverParameterType?.let { receiverType ->
-                            KValueParam(name = receiverName(takenNames), type = receiverType.toKotlin())
-                        },
-                        // Named, Kotlin 2.2+ metadata (`KmFunction.contextParameters`) -- unlike the receiver, these are
-                        // named at the metadata level already, matching IR's own behavior exactly, so no synthesis is
-                        // needed here. The older, unnamed `KmFunction.contextReceiverTypes` fallback is deliberately not
-                        // wired: kotlin-metadata-jvm 2.4.0's own KDoc on that field says it "is no longer being read or
-                        // written" -- it is permanently empty on this pinned version, and any legacy unnamed context
-                        // receiver is already represented as a "_"-named entry inside `contextParameters` itself (same
-                        // KDoc). Reading it would be untestable dead code.
-                        contextParameters = fn.contextParameters.map { it.toKotlin() },
-                        hasParameterClause = true,
-                        isAbstract = fn.modality == Modality.ABSTRACT,
-                        visibility = fn.visibility.toKotlin(),
-                        skippedParameterKinds = emptyList(),
-                        location = location,
-                        jvmOwnerInternalName = ownerInternalName,
-                        isOperator = fn.isOperator,
-                        isSuspend = fn.isSuspend,
-                        jvmMethodName = fn.jvmName()?.takeIf { it != fn.name },
-                    )
                 }
+                KFunctionDecl(
+                    name = fn.name,
+                    returnType = returnType,
+                    typeParameters = fn.typeParameters.map { it.toKotlin() },
+                    valueParameters = fn.valueParameters.map { it.toKotlin() },
+                    extensionReceiver = fn.receiverParameterType?.let { receiverType ->
+                        KValueParam(name = receiverName(takenNames), type = receiverType.toKotlin())
+                    },
+                    // Named, Kotlin 2.2+ metadata (`KmFunction.contextParameters`) -- unlike the receiver, these are
+                    // named at the metadata level already, matching IR's own behavior exactly, so no synthesis is
+                    // needed here. The older, unnamed `KmFunction.contextReceiverTypes` fallback is deliberately not
+                    // wired: kotlin-metadata-jvm 2.4.0's own KDoc on that field says it "is no longer being read or
+                    // written" -- it is permanently empty on this pinned version, and any legacy unnamed context
+                    // receiver is already represented as a "_"-named entry inside `contextParameters` itself (same
+                    // KDoc). Reading it would be untestable dead code.
+                    contextParameters = fn.contextParameters.map { it.toKotlin() },
+                    hasParameterClause = true,
+                    isAbstract = fn.modality == Modality.ABSTRACT,
+                    visibility = fn.visibility.toKotlin(),
+                    skippedParameterKinds = emptyList(),
+                    location = location,
+                    jvmOwnerInternalName = ownerInternalName,
+                    isOperator = fn.isOperator,
+                    isSuspend = fn.isSuspend,
+                    jvmMethodName = fn.jvmName()?.takeIf { it != fn.name },
+                )
             }
         }
     }
@@ -154,54 +153,52 @@ class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val
         property: KmProperty,
         ownerInternalName: String,
         owner: OwnerFacts = OwnerFacts.NONE,
-    ): KPropertyDecl? = types.run {
-        when {
-            property.receiverParameterType != null -> {
-                diagnostics.skip(
-                    property.name,
-                    "extension property (has a receiver type) is not representable here",
-                )
-            }
+    ): KPropertyDecl? = when {
+        property.receiverParameterType != null -> {
+            diagnostics.skip(
+                property.name,
+                "extension property (has a receiver type) is not representable here",
+            )
+        }
 
-            property.contextParameters.isNotEmpty() -> {
-                diagnostics.skip(
-                    property.name,
-                    "contextual property (has context parameters) is not representable here",
-                )
-            }
+        property.contextParameters.isNotEmpty() -> {
+            diagnostics.skip(
+                property.name,
+                "contextual property (has context parameters) is not representable here",
+            )
+        }
 
-            property.kind == MemberKind.FAKE_OVERRIDE -> {
-                diagnostics.skip(property.name, "MemberKind.${property.kind} property, not a declared member")
-            }
+        property.kind == MemberKind.FAKE_OVERRIDE -> {
+            diagnostics.skip(property.name, "MemberKind.${property.kind} property, not a declared member")
+        }
 
-            isSynthesizedMember(property.kind, owner) -> {
-                // A data class's own properties are plain declared vals, and an enum's `entries` never
-                // surfaces in `KmClass.properties` at all, so this branch is unexercised in practice -- kept
-                // for symmetry with extractFunction's own filter, to degrade safely rather than silently
-                // mis-map if a synthesized property ever does appear.
-                null
-            }
+        isSynthesizedMember(property.kind, owner) -> {
+            // A data class's own properties are plain declared vals, and an enum's `entries` never
+            // surfaces in `KmClass.properties` at all, so this branch is unexercised in practice -- kept
+            // for symmetry with extractFunction's own filter, to degrade safely rather than silently
+            // mis-map if a synthesized property ever does appear.
+            null
+        }
 
-            else -> {
-                val getterDescriptor = property.getterSignature?.descriptor
-                val boxedReturn =
-                    property.kind == MemberKind.DELEGATION && returnsOwnBox(property.returnType, getterDescriptor)
-                val type = property.returnType.toKotlin().let { t ->
-                    if (boxedReturn) t.copy(overridesPrimitiveGenericSupertypeMember = true) else t
-                }
-                KPropertyDecl(
-                    name = property.name,
-                    type = type,
-                    isMutable = property.isVar,
-                    isAbstract = property.modality == Modality.ABSTRACT,
-                    visibility = property.visibility.toKotlin(),
-                    location = location,
-                    jvmOwnerInternalName = ownerInternalName,
-                    jvmGetterName = property.getterName(),
-                    jvmFieldName = property.fieldName(),
-                    isOverride = property.kind == MemberKind.DELEGATION,
-                )
+        else -> {
+            val getterDescriptor = property.getterSignature?.descriptor
+            val boxedReturn =
+                property.kind == MemberKind.DELEGATION && returnsOwnBox(property.returnType, getterDescriptor)
+            val type = property.returnType.toKotlin().let { t ->
+                if (boxedReturn) t.copy(overridesPrimitiveGenericSupertypeMember = true) else t
             }
+            KPropertyDecl(
+                name = property.name,
+                type = type,
+                isMutable = property.isVar,
+                isAbstract = property.modality == Modality.ABSTRACT,
+                visibility = property.visibility.toKotlin(),
+                location = location,
+                jvmOwnerInternalName = ownerInternalName,
+                jvmGetterName = property.getterName(),
+                jvmFieldName = property.fieldName(),
+                isOverride = property.kind == MemberKind.DELEGATION,
+            )
         }
     }
 
@@ -212,9 +209,7 @@ class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val
      * equivalent (see [RECEIVER_BASE_NAME]'s own KDoc).
      */
     private fun receiverName(takenNames: List<String>): String =
-        generateSequence(RECEIVER_BASE_NAME) { it + "_" }.first {
-            it !in takenNames
-        }
+        generateSequence(RECEIVER_BASE_NAME) { it + "_" }.first { it !in takenNames }
 
     /** True when [descriptor]'s return is the JVM box of [type]'s own non-null primitive classifier (`kotlin/Int`
      *  returned as `Ljava/lang/Integer;`): kotlinc boxes a delegated member that overrides a generic `T` return,

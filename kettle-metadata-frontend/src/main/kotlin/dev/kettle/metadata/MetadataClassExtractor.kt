@@ -79,10 +79,10 @@ private val COLLECTION_SUPERTYPE_CLASSIFIERS: Set<ClassName> =
  */
 class MetadataClassExtractor(
     private val index: ClasspathIndex,
-    private val types: MetadataTypeMapper,
+    types: MetadataTypeMapper,
     private val members: MetadataMemberExtractor,
     private val diagnostics: MetadataDiagnostics,
-) {
+) : MetadataTypeConversions by types {
     /** One resolved candidate off `kmClass.supertypes`, prior to the `kotlin.Any` drop rule. */
     private data class SupertypeCandidate(
         val type: KmType,
@@ -95,41 +95,24 @@ class MetadataClassExtractor(
         kmClass: KmClass,
         ownerInternalName: String? = null,
         outerScope: TypeParameterScope = TypeParameterScope.EMPTY,
-    ): KClassDecl? = types.run {
-        context(locationOf(classFile.node)) {
+    ): KClassDecl? = context(locationOf(classFile.node)) {
             // Out-of-scope guard first, same semantics as IrModuleExtractor.extractClass: a single unsupported
             // declaration is skipped, never aborts the whole module's extraction. The skip is located at the
             // declaration's own SourceFile, never silent/unlocated. A `value class` is no longer excluded
             // here -- see isValueClass below.
             if (kmClass.kind == ClassKind.ANNOTATION_CLASS || kmClass.kind == ClassKind.ENUM_ENTRY) {
                 diagnostics.skip(kmClass.name, "out of scope: ANNOTATION_CLASS/ENUM_ENTRY")
-                return null
             }
             val (packageName, simpleName) = splitClassName(kmClass.name)
             context(outerScope.push(kmClass.typeParameters)) {
                 val kind = when (kmClass.kind) {
-                    ClassKind.CLASS -> {
-                        KDeclKind.CLASS
-                    }
-
-                    ClassKind.INTERFACE -> {
-                        KDeclKind.INTERFACE
-                    }
-
-                    ClassKind.OBJECT, ClassKind.COMPANION_OBJECT -> {
-                        KDeclKind.OBJECT
-                    }
-
-                    ClassKind.ENUM_CLASS -> {
-                        KDeclKind.ENUM_CLASS
-                    }
-
-                    else -> {
-                        // Defensive backstop only -- the guard above already returns null for every ClassKind
-                        // this branch could otherwise reach (ANNOTATION_CLASS/ENUM_ENTRY).
-                        diagnostics.skip(kmClass.name, "unhandled ClassKind ${kmClass.kind}")
-                        return null
-                    }
+                    ClassKind.CLASS -> KDeclKind.CLASS
+                    ClassKind.INTERFACE -> KDeclKind.INTERFACE
+                    ClassKind.OBJECT, ClassKind.COMPANION_OBJECT -> KDeclKind.OBJECT
+                    ClassKind.ENUM_CLASS -> KDeclKind.ENUM_CLASS
+                    // Defensive backstop only -- the guard above already returns null for every ClassKind
+                    // this branch could otherwise reach (ANNOTATION_CLASS/ENUM_ENTRY).
+                    else -> return diagnostics.skip(kmClass.name, "unhandled ClassKind ${kmClass.kind}")
                 }
                 val isCompanion = kmClass.kind == ClassKind.COMPANION_OBJECT
 
@@ -416,10 +399,9 @@ class MetadataClassExtractor(
                 )
             }
         }
-    }
 
     context(location: KSourceLocation, scope: TypeParameterScope)
-    private fun ClassName.toKSealedSubclass(): KSealedSubclass = types.run {
+    private fun ClassName.toKSealedSubclass(): KSealedSubclass {
         val resolved = index.resolve(toAsmInternalName()) ?: diagnostics.skip(
             this@toKSealedSubclass,
             "unresolved sealed subclass on the classpath",
