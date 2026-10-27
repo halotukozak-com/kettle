@@ -98,14 +98,10 @@ internal object OperatorAliasRuntimeBacking {
             }
 
             DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
-                visitFieldInsn(
-                    Opcodes.GETSTATIC,
-                    requireNotNull(alias.companionOuterInternalName) {
-                        "${alias.name}: GETSTATIC_COMPANION_FIELD needs a companionOuterInternalName"
-                    },
-                    requireNotNull(alias.companionFieldName) {
-                        "${alias.name}: GETSTATIC_COMPANION_FIELD needs a companionFieldName"
-                    },
+                visitCompanionFieldGetStatic(
+                    alias.name,
+                    alias.companionOuterInternalName,
+                    alias.companionFieldName,
                     "L${alias.hostInternalName};",
                 )
             }

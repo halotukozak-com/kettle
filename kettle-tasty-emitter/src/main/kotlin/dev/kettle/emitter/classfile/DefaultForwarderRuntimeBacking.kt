@@ -107,14 +107,10 @@ internal object DefaultForwarderRuntimeBacking {
             }
 
             DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
-                visitFieldInsn(
-                    Opcodes.GETSTATIC,
-                    requireNotNull(forwarder.companionOuterInternalName) {
-                        "${forwarder.name}: GETSTATIC_COMPANION_FIELD needs a companionOuterInternalName"
-                    },
-                    requireNotNull(forwarder.companionFieldName) {
-                        "${forwarder.name}: GETSTATIC_COMPANION_FIELD needs a companionFieldName"
-                    },
+                visitCompanionFieldGetStatic(
+                    forwarder.name,
+                    forwarder.companionOuterInternalName,
+                    forwarder.companionFieldName,
                     "L${forwarder.hostInternalName};",
                 )
             }
