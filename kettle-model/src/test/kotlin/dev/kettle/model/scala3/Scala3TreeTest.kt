@@ -631,10 +631,14 @@ class Scala3TreeTest {
     fun `a nestedObjects entry with an operator-alias apply forwarder is a legitimate standalone singleton, not an orphaned companion`() {
         // A real Kotlin `operator fun invoke(...)` forwards through the operator-alias mechanism to a
         // Scala method literally named "apply" -- a genuine business method, not CaseClassSynthesis output.
-        // The discriminator must key off `operatorAlias == null`, not mere method name, or every such
-        // singleton would be wrongly rejected as an "orphaned companion".
+        // The discriminator must key off `synthesis is Scala3OperatorAlias`, not mere method name, or every
+        // such singleton would be wrongly rejected as an "orphaned companion".
         val aliasedApply =
-            Scala3DefDef(name = "apply", returnType = Scala3TypeRef(pkg, "Body"), operatorAlias = "invoke")
+            Scala3DefDef(
+                name = "apply",
+                returnType = Scala3TypeRef(pkg, "Body"),
+                synthesis = Scala3OperatorAlias("invoke"),
+            )
         val obj = objectDef(
             "BodyMode",
         ).copy(nestedObjects = listOf(objectDef("Memory").copy(methods = listOf(aliasedApply))))
