@@ -162,36 +162,21 @@ data class Scala3Param(
 /**
  * A method: `DEFDEF <name> <typeParams> (<params> | EMPTYCLAUSE | nothing) <returnType>`.
  *
- * [hasParamClause] exists as a separate flag because the two zero-param shapes pickle differently:
- *  - `def greet(): String`  -> one EMPTY parameter clause  -> `EMPTYCLAUSE` byte
- *  - `def name: String`     -> NO parameter clause at all  -> no byte
- * Collapsing the two would change the emitted signature.
+ * [hasParamClause] is separate because the two zero-param shapes pickle differently: `def greet(): String`
+ * emits one EMPTYCLAUSE byte, `def name: String` emits none. Collapsing them changes the signature.
  *
- * No body field — deliberately, and permanently. A body-less `DEFDEF` already satisfies method-body
- * fidelity for ordinary instance/companion methods: TASTY drives the CALLER's typechecking, while at
- * runtime the JVM resolves the call by descriptor against kotlinc's own real, already-correct `.class`
- * bytecode, which Kettle ships untouched alongside its TASTY sidecar. `match` exhaustiveness for a Scala 3
- * consumer is a property of the SEALED/`@Child` TYPE declaration, checked when scalac typechecks the
- * consumer's OWN source — not of the producing method's body tree, which no non-inline consumer ever
- * re-typechecks.
+ * No body field, permanently: TASTY drives the caller's typechecking; the JVM resolves the call by
+ * descriptor against kotlinc's own untouched `.class` bytecode. `match` exhaustiveness is a property of
+ * the consumer's own SEALED/`@Child` type declaration, not of the producing method's body, which no
+ * non-inline consumer re-typechecks. Exceptions: `inline` members ARE re-typechecked at the call site, and
+ * Kettle's own synthesized module/facade stubs (`KettleClassFileWriter.emptyClass()`) need a real `MODULE$`
+ * plus per-member forwarders (`ModuleFacadeRuntimeBacking`) or a top-level call throws `NoSuchFieldError`.
  *
- * Two boundary conditions stay out of scope: `inline` members ARE re-typechecked at the call site, so a
- * body-less `DEFDEF` would NOT suffice if inline support is ever picked up. And this only covers classes
- * carrying kotlinc's own real bytecode — it does NOT extend to Kettle's own synthesized module/facade stubs
- * (`KettleClassFileWriter.emptyClass()`), where a top-level or extension function called through
- * `Ext$package$` would otherwise throw `NoSuchFieldError: ... MODULE$` at runtime;
- * `dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking` closes that by building a real `MODULE$` plus
- * one thin `INVOKESTATIC`/`INVOKEVIRTUAL` forwarder per member into [jvmOwnerInternalName] /
- * [jvmOwnerIsStatic] below.
- *
- * [receiverParam] is parameter clause 1 of a Scala 3 extension method:
- *   receiver + zero own params -> PARAM(receiver), EMPTYCLAUSE, <returnType>, EXTENSION
- *   receiver + N own params    -> PARAM(receiver), SPLITCLAUSE, PARAM x N, <returnType>, EXTENSION
- * SPLITCLAUSE appears ONLY between the receiver clause and a NON-EMPTY own clause; EMPTYCLAUSE is already an
- * unambiguous tag and needs no separator before it. The EXTENSION modifier byte is written LAST, after the
- * return type — the same trailing-flags position `Scala3TreePickler.pickleClass()` already uses for
- * CASE/ENUM/SEALED/TRAIT/ABSTRACT. There is NO grouping construct: two Kotlin extension functions sharing a
- * receiver type each become one independent [Scala3DefDef] carrying its own receiver copy.
+ * [receiverParam] is extension-method parameter clause 1: zero own params ->
+ * `PARAM(receiver), EMPTYCLAUSE, <returnType>, EXTENSION`; N own params -> `PARAM(receiver), SPLITCLAUSE,
+ * PARAM x N, <returnType>, EXTENSION`. SPLITCLAUSE separates the receiver clause from a non-empty own
+ * clause only. EXTENSION is written last, like `Scala3TreePickler.pickleClass()`'s other trailing flags.
+ * No grouping construct: each extension function becomes its own [Scala3DefDef] with its own receiver copy.
  */
 
 /**
@@ -730,32 +715,26 @@ data class Scala3ObjectDef(
      */
     val nestedClasses: List<Scala3ClassDef> = emptyList(),
     /**
-     * Each [nestedClasses] entry's OWN companion, carrying its `apply`/`unapply`/`copy` surface, PLUS
-     * `Mirror.Product` only when that nested class has zero type params (Kettle does not yet emit the
-     * generic-Mirror TASTY shape). Emitted as the `VALDEF <Inner>` + `TYPEDEF <Inner>$` half of the triple
-     * `TYPEDEF(Inner), VALDEF(Inner), TYPEDEF(Inner$)`.
+     * Each [nestedClasses] entry's OWN companion: `apply`/`unapply`/`copy`, plus `Mirror.Product` only when
+     * zero type params (no generic-Mirror TASTY shape yet). Emitted as the `VALDEF <Inner>` + `TYPEDEF
+     * <Inner>$` half of `TYPEDEF(Inner), VALDEF(Inner), TYPEDEF(Inner$)`.
      *
      * An entry may ALSO be a standalone nested SINGLETON with no `nestedClasses` sibling — a Kotlin
-     * `object`/`data object` that is a sealed-hierarchy child declared in its parent's class body (http4k's
-     * real `sealed class BodyMode { data object Memory }` shape, and equally a `sealed interface`-parented
-     * one, e.g. `ServerConfig.StopMode`). It is emitted as a plain Scala 3 `object` member of the parent's
-     * companion, never a `case object`. Such an entry is distinguished from a malformed/mismatched one by
-     * its OWN [methods]: a standalone nested singleton is routed through `mapObjectDef`, which never
-     * synthesises a GENUINE `apply`/`unapply`, whereas a nested class's own companion (the pre-existing
-     * paired shape — `kettle-mapper`'s own `nestedCaseCompanion`) ALWAYS carries a synthesised `apply` via
-     * `CaseClassSynthesis.companionMembers`, unconditionally, with [Scala3DefDef.operatorAlias] left `null`
-     * (it is a real entity, not a forwarder).
+     * `object`/`data object` sealed-hierarchy child declared in its parent's class body (http4k's `sealed
+     * class BodyMode { data object Memory }`, equally a `sealed interface`-parented one like
+     * `ServerConfig.StopMode`). Emitted as a plain `object`, never `case object`. Distinguished by its OWN
+     * [methods]: a standalone singleton is routed through `mapObjectDef`, which never synthesises a genuine
+     * `apply`/`unapply`; a nested class's own companion ALWAYS carries one via
+     * `CaseClassSynthesis.companionMembers` with [Scala3DefDef.operatorAlias] left `null` (a real entity,
+     * not a forwarder).
      *
-     * A standalone nested singleton CAN legitimately carry a method NAMED `"apply"` without being an
-     * orphaned companion — e.g. a Kotlin `operator fun invoke(...)` forwarded through the operator-alias
-     * mechanism (`KotlinToScala3Mapper.OPERATOR_ALIAS_MAP["invoke"] = "apply"`) to a Scala method literally
-     * named `"apply"`, which is a genuine business method, not case-class synthesis. The discriminator
-     * therefore checks [Scala3DefDef.operatorAlias] is `null` on the `"apply"` method, not merely its name:
-     * `CaseClassSynthesis`'s own `apply` NEVER sets `operatorAlias`, while an operator-alias forwarder
-     * ALWAYS does (`operatorAlias = fn.name`, i.e. `"invoke"` or `"get"`). A `classParent`-based check was
-     * considered and rejected: it would misclassify a legitimate standalone singleton whose sealed parent
-     * is a `sealed interface` (no `classParent`, only a `traitParents` entry) as a malformed/mismatched
-     * entry. See the `init` block below for the exact check.
+     * A standalone singleton CAN still carry a method literally named `"apply"` without being an orphaned
+     * companion — an operator-alias forwarder (`operator fun invoke(...)` -> `OPERATOR_ALIAS_MAP["invoke"]
+     * = "apply"`) is a genuine business method, not synthesis. So the discriminator checks
+     * [Scala3DefDef.operatorAlias] is `null`, not the name alone: synthesis never sets it, a forwarder
+     * always does (`operatorAlias = "invoke"`/`"get"`). A `classParent`-based check was rejected: it would
+     * misclassify a `sealed interface`-parented singleton, which has no `classParent`, only `traitParents`.
+     * See the `init` block below for the exact check.
      */
     val nestedObjects: List<Scala3ObjectDef> = emptyList(),
 ) {
