@@ -6,6 +6,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
@@ -71,7 +72,10 @@ class PropertyNameBridgeClassHostTest {
             isAbstract = true,
             values = listOf(Scala3ValDef("kindLike", Scala3TypeRef.STRING, isAbstract = true, jvmGetterName = "getKindLike")),
         )
-        val spec = requireNotNull(RuntimeBackingSpec.of(Scala3SourceUnit("kettle.sample", "AbstractBody", classDef, objectDef = null)))
+        val spec = assertInstanceOf(
+            RuntimeBackingSpec.DirectBoxBridgeRoot::class.java,
+            requireNotNull(RuntimeBackingSpec.of(Scala3SourceUnit("kettle.sample", "AbstractBody", classDef, objectDef = null))),
+        )
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, abstractHostBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(emptyList<String>(), result.value.skipped)

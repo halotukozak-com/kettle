@@ -2,7 +2,6 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.EnumRuntimeBacking
-import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
@@ -27,13 +26,12 @@ import java.nio.file.Path
  * `CaseClassRuntimeBackingTest` (04-11): byte inspection alone cannot detect a `VerifyError`.
  */
 class EnumRuntimeBackingTest {
-    private val colorSpec = RuntimeBackingSpec(
-        kind = RuntimeBackingKind.ENUM,
-        rootInternalName = "kettle/sample/Color",
-        moduleInternalName = "kettle/sample/Color$",
-        simpleName = "Color",
-        entryNames = listOf("RED", "GREEN", "BLUE"),
-    )
+    private val colorSpec = RuntimeBackingSpec.EnumClass(
+rootInternalName = "kettle/sample/Color",
+moduleInternalName = "kettle/sample/Color$",
+simpleName = "Color",
+entryNames = listOf("RED", "GREEN", "BLUE"),
+)
 
     private val colorRootDescriptor = "Lkettle/sample/Color;"
 

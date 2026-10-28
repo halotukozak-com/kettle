@@ -1,6 +1,5 @@
 package dev.kettle.emitter.fixture
 
-import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KClassDecl
@@ -39,7 +38,7 @@ sealed interface RuntimeBackingSpecFixtureSpec {
     val description: String?
 
     /** Routes a hand-built value-class [KClassDecl] through the real `KModule.map()` mapper, finds the
-     *  resulting [RuntimeBackingKind.VALUE_CLASS] spec, and renders its one accessor's own forwarder
+     *  resulting [RuntimeBackingSpec.ValueClass] spec, and renders its one accessor's own forwarder
      *  descriptor. */
     data class KotlinValueClass(
         val packageName: String,
@@ -50,7 +49,7 @@ sealed interface RuntimeBackingSpecFixtureSpec {
     ) : RuntimeBackingSpecFixtureSpec
 
     /** Builds a [Scala3SourceUnit] directly (bypassing the mapper), finds the resulting
-     *  [RuntimeBackingKind.MODULE_FACADE] spec, and renders the named suspend forwarder's own fields. */
+     *  [RuntimeBackingSpec.ModuleFacade] spec, and renders the named suspend forwarder's own fields. */
     data class SuspendForwarder(
         val objectPackageName: String,
         val objectSimpleName: String,
@@ -218,7 +217,7 @@ object RuntimeBackingSpecFixtureRunner {
                     .units
                     .single()
                     .unit
-                val runtimeSpec = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.VALUE_CLASS }
+                val runtimeSpec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
                 val accessor = runtimeSpec.accessors.single()
                 "descriptor: (${accessor.descriptor})L${runtimeSpec.rootInternalName};"
             }
@@ -246,8 +245,8 @@ object RuntimeBackingSpecFixtureRunner {
                     rootName = spec.objectSimpleName,
                     objectDef = objectDef,
                 )
-                val runtimeSpec = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
-                val forwarder = runtimeSpec.suspendForwarders.single { it.name == spec.methodName }
+                val runtimeSpec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+                val forwarder = runtimeSpec.facade.suspendForwarders.single { it.name == spec.methodName }
                 buildString {
                     appendLine("descriptor: ${forwarder.descriptor}")
                     appendLine("hostDescriptor: ${forwarder.hostDescriptor}")

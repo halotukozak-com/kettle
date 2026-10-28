@@ -5,7 +5,6 @@ import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.DefaultReceiverSource
-import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.testkit.ClassFileFacts
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -339,12 +338,11 @@ class DefaultForwarderRuntimeBackingTest {
         return found
     }
 
-    private fun defaultForwarderSpec(rootInternalName: String): RuntimeBackingSpec = RuntimeBackingSpec(
-        kind = RuntimeBackingKind.DEFAULT_FORWARD,
-        rootInternalName = rootInternalName,
-        moduleInternalName = "",
-        simpleName = "Svc",
-        defaultForwarders = listOf(
+    private fun defaultForwarderSpec(rootInternalName: String): RuntimeBackingSpec.DefaultForward = RuntimeBackingSpec.DefaultForward(
+rootInternalName = rootInternalName,
+moduleInternalName = "",
+simpleName = "Svc",
+defaultForwarders = listOf(
             RuntimeBackingSpec.DefaultForwarder(
                 name = "bar",
                 descriptor = "()Ljava/lang/String;",
@@ -355,7 +353,7 @@ class DefaultForwarderRuntimeBackingTest {
                 droppedParamDescriptors = listOf("I"),
             ),
         ),
-    )
+)
 
     @Test
     fun `a DEFAULT_FORWARD spec applied to an interface root emits a non-abstract method whose INVOKESTATIC is interface-flagged`() {
@@ -454,12 +452,11 @@ class DefaultForwarderRuntimeBackingTest {
         // the mapper gave it), while its body must INVOKESTATIC the REAL host's "Cfg$default", never an
         // "apply$default" that kotlinc never compiles.
         val root = "kettle/sample/CfgFactoryKt"
-        val spec = RuntimeBackingSpec(
-            kind = RuntimeBackingKind.DEFAULT_FORWARD,
-            rootInternalName = root,
-            moduleInternalName = "",
-            simpleName = "Cfg",
-            defaultForwarders = listOf(
+        val spec = RuntimeBackingSpec.DefaultForward(
+rootInternalName = root,
+moduleInternalName = "",
+simpleName = "Cfg",
+defaultForwarders = listOf(
                 RuntimeBackingSpec.DefaultForwarder(
                     name = "apply",
                     hostName = "Cfg",
@@ -471,7 +468,7 @@ class DefaultForwarderRuntimeBackingTest {
                     droppedParamDescriptors = listOf("Lkettle/sample/Cfg;"),
                 ),
             ),
-        )
+)
         val rootBytes = classWithStaticMethod(
             root,
             $$"Cfg$default",

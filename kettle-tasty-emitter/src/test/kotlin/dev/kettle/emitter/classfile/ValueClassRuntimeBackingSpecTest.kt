@@ -20,7 +20,7 @@ import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 
 /**
- * A public-primary-constructor derived value class gets a real `RuntimeBackingKind.VALUE_CLASS` spec whose
+ * A public-primary-constructor derived value class gets a real `RuntimeBackingSpec.ValueClass` spec whose
  * lone accessor is its underlying field, and [ValueClassRuntimeBacking.apply] patches a companion `apply`
  * whose body `INVOKESTATIC`s the real `box-impl` and returns directly. A non-public constructor gets
  * neither the spec nor the method.
@@ -89,7 +89,7 @@ class ValueClassRuntimeBackingSpecTest {
     @Test
     fun `allFor builds a VALUE_CLASS spec with the underlying field as its lone accessor`() {
         val unit = mapMeters()
-        val spec = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.VALUE_CLASS }
+        val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
         assertEquals("kettle/sample/Meters", spec.rootInternalName)
         assertEquals("kettle/sample/Meters\$", spec.moduleInternalName)
         assertEquals(listOf(RuntimeBackingSpec.Accessor("v", "D")), spec.accessors)
@@ -98,24 +98,24 @@ class ValueClassRuntimeBackingSpecTest {
     @Test
     fun `the companion's own MODULE_FACADE spec carries no ordinary forwarder for the synthesized apply`() {
         val unit = mapMeters()
-        val facade = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
+        val facade = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         assertTrue(
-            facade.forwarders.none { it.name == "apply" },
+            facade.facade.forwarders.none { it.name == "apply" },
             "the synthesized value-class apply must not ALSO be treated as an ordinary companion forwarder: " +
-                facade.forwarders,
+                facade.facade.forwarders,
         )
     }
 
     @Test
     fun `a non-public-constructor value class gets no VALUE_CLASS spec at all`() {
         val unit = mapMeters(KVisibility.INTERNAL)
-        assertNull(RuntimeBackingSpec.allFor(unit).firstOrNull { it.kind == RuntimeBackingKind.VALUE_CLASS })
+        assertNull(RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().firstOrNull())
     }
 
     @Test
     fun `ValueClassRuntimeBacking patches a real apply that INVOKESTATICs box-impl and returns directly`() {
         val unit = mapMeters()
-        val spec = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.VALUE_CLASS }
+        val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
 
         // The base companion module -- MODULE_FACADE would already have written this before this kind's
         // own sidecar runs; built fresh here with zero members to isolate what THIS augmentation adds.
@@ -153,7 +153,7 @@ class ValueClassRuntimeBackingSpecTest {
 
     @Test
     fun `a nested value class's VALUE_CLASS spec and patched apply use the chain's flattened root type`() {
-        val spec = RuntimeBackingSpec.allFor(mapNestedOuter()).single { it.kind == RuntimeBackingKind.VALUE_CLASS }
+        val spec = RuntimeBackingSpec.allFor(mapNestedOuter()).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
         assertEquals(listOf(RuntimeBackingSpec.Accessor("i", "I")), spec.accessors)
         val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName, emptyList()) {}
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
@@ -171,7 +171,7 @@ class ValueClassRuntimeBackingSpecTest {
     @Test
     fun `ValueClassRuntimeBacking is skipped, never crashes, when the spec carries the wrong accessor count`() {
         val unit = mapMeters()
-        val spec = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.VALUE_CLASS }
+        val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
         val bogus = spec.copy(accessors = emptyList())
         val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName, emptyList()) {}
 
