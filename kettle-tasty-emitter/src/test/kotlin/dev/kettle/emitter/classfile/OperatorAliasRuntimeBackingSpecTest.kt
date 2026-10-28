@@ -10,6 +10,7 @@ import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -125,7 +126,7 @@ class OperatorAliasRuntimeBackingSpecTest {
                     descriptor: String,
                     signature: String?,
                     exceptions: Array<out String>?,
-                ): MethodVisitor? = if (name == methodName && descriptor == methodDescriptor) recorder else null
+                ): MethodVisitor? = ifOrNull(name == methodName && descriptor == methodDescriptor) { recorder }
             },
             0,
         )
@@ -173,10 +174,8 @@ class OperatorAliasRuntimeBackingSpecTest {
         }
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == "kettle/extctx/PointKt") {
+            ifOrNull(host == "kettle/extctx/PointKt") {
                 pointKtBytes
-            } else {
-                null
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -220,10 +219,8 @@ class OperatorAliasRuntimeBackingSpecTest {
         val bogusSpec = realSpec.copy(forwarders = listOf(bogus))
 
         val result = ModuleFacadeRuntimeBacking.apply(bogusSpec) { host ->
-            if (host == "kettle/extctx/PointKt") {
+            ifOrNull(host == "kettle/extctx/PointKt") {
                 pointKtBytes
-            } else {
-                null
             }
         }
         check(result is BackingResult.Backed) {
