@@ -1,16 +1,19 @@
 package dev.kettle.runtime.support
 
-import kotlin.Result
 import kotlin.coroutines.{Continuation, CoroutineContext, EmptyCoroutineContext}
 
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.logging.{Handler, Logger, LogRecord}
+import java.util.logging.{Handler, LogRecord, Logger}
+import scala.annotation.targetName
 import scala.jdk.CollectionConverters.*
 
 object DiscardingContinuation extends Continuation[Any]:
+  @targetName("getContext")
   override val context: CoroutineContext = EmptyCoroutineContext
 
-  override def resumeWith(result: Result[Any]): Unit = ()
+  // Real JVM param is raw Object, like FutureContinuation's own resumeWith -- Result<T> never actually
+  // boxes as a Result instance at this boundary.
+  override def resumeWith(result: Object): Unit = ()
 
 // Holds a strong reference to the logger: java.util.logging keeps loggers only weakly.
 final class WarningCapture(loggerName: String) extends AutoCloseable:
