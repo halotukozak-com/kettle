@@ -12,10 +12,9 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * The cheap Wave-0 combined sanity probe (23-RESEARCH.md Open Question 1): a single leg, `compileScala`
- * only, no JVM execution yet (that is 23-02's job) -- proves the built-in `scala` plugin and the real
- * `dev.kettle.derived` transform work together in ONE project before any richer acceptance test is built
- * on top of an unverified combination.
+ * The cheap combined sanity probe: a single leg, `compileScala` only, no JVM execution yet -- proves
+ * the built-in `scala` plugin and the real `dev.kettle.derived` transform work together in ONE project
+ * before any richer acceptance test is built on top of an unverified combination.
  */
 class ConsumerTransformSanityProbeTest {
     @Test

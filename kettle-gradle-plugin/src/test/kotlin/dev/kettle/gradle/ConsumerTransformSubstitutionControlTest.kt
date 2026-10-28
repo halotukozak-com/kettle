@@ -10,9 +10,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * ROADMAP success criterion 4's "substitution, not prepend" clause, as a dedicated negative control
- * independent of [ConsumerTransformAcceptanceTest]'s positive path — the permanent regression guard for
- * `23-RESEARCH.md` Pitfall 2 (`runtimeClasspath` silently un-substituted).
+ * The "substitution, not prepend" requirement, as a dedicated negative control independent of
+ * [ConsumerTransformAcceptanceTest]'s positive path — the permanent regression guard against
+ * `runtimeClasspath` silently un-substituted.
  *
  * Mirrors [ScalaConsumerDependencyTest]'s `.tasty`-removed negative-control discipline: the derived-jar
  * substitution seen in the acceptance test must be caused by the plugin's attribute request, not an

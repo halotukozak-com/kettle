@@ -97,8 +97,8 @@ class ArrowTransformAcceptanceTest {
                 "no ${KettleConsumerSampleProject.ARROW_GLUE_NAME}*-kettle-derived.jar on the resolved runtimeClasspath: $names",
             )
 
-        // Open Question 4 (24-RESEARCH.md): the Arrow sibling jars may be derived OR pass through — either
-        // is acceptable, the build is green either way. Record which happened for the SUMMARY.
+        // The Arrow sibling jars may be derived OR pass through — either is acceptable, the build is
+        // green either way. Record which happened below.
         val siblingOutcome = ARROW_SIBLING_NAMES.associateWith { sibling ->
             when {
                 names.any { it.startsWith(sibling) && it.endsWith("-kettle-derived.jar") } -> "derived"

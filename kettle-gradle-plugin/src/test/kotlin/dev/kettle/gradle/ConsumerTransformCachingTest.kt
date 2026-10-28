@@ -13,14 +13,13 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * DELIVER-02's cache-key mechanics, proven with real, isolated-Gradle-user-home `GradleRunner` builds
- * (23-RESEARCH.md §"DELIVER-02 cache-key mechanics"):
+ * The derived-jar cache-key mechanics, proven with real, isolated-Gradle-user-home `GradleRunner` builds:
  *
  *  1. a second consecutive build of the same consumer project does NOT re-run the transform;
  *  2. touching an unrelated source file does NOT re-run the transform;
  *  3. a dependency-jar content-hash change re-runs the transform for that jar (cache MISS on the new hash);
  *  4. a Scala-version `@Input`-parameter change re-runs the transform (cache MISS on the differing parameter,
- *     even though the jar's content hash is identical) — DELIVER-02's "every derived jar regenerates".
+ *     even though the jar's content hash is identical) — every derived jar regenerates.
  *
  * Each scenario uses a fresh `@TempDir` Gradle user home via [GradleRunner.withTestKitDir] so a warm
  * developer/CI machine transform cache (which lives in the real global `~/.gradle/caches/.../transforms/`)
