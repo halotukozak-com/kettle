@@ -495,18 +495,18 @@ internal object ModuleFacadeRuntimeBacking {
 
     /**
      * Builds [spec]'s module class with a real `MODULE$` plus one forwarding method per member in
-     * [spec.forwarders], verified against the real host class bytes [hostClassBytes] supplies.
+     * [spec.facade.forwarders], verified against the real host class bytes [hostClassBytes] supplies.
      *
      * @param hostClassBytes reads the real, kotlinc-emitted `.class` for a host internal name, or null when
      *   that class does not exist in the compiler output. A member whose host is missing, or whose exact
      *   name+descriptor is not declared on that host with the expected staticness, is SKIPPED with a
      *   reason — never forwarded blind.
      */
-    fun apply(spec: RuntimeBackingSpec, hostClassBytes: (String) -> ByteArray?): BackingResult<Applied> {
-        if (spec.kind != RuntimeBackingKind.MODULE_FACADE || spec.moduleInternalName.isBlank()) {
+    fun apply(spec: RuntimeBackingSpec.ModuleFacade, hostClassBytes: (String) -> ByteArray?): BackingResult<Applied> {
+        if (spec.moduleInternalName.isBlank()) {
             return BackingResult.Skipped(
-                "kettle: ModuleFacadeRuntimeBacking.apply called with kind=${spec.kind}, " +
-                    "moduleInternalName='${spec.moduleInternalName}' -- not a MODULE_FACADE spec",
+                "kettle: ModuleFacadeRuntimeBacking.apply called with " +
+                    "moduleInternalName='${spec.moduleInternalName}' -- not a usable ModuleFacade spec",
             )
         }
 
@@ -541,7 +541,7 @@ internal object ModuleFacadeRuntimeBacking {
             // inline-body target) can only be told apart by walking this same verify chain, and a
             // resolve-then-emit split keeps that chain in one place instead of re-deriving
             // effectiveHostName/transplantOps inside the emission loop below.
-            val resolvedForwarders = spec.forwarders.mapNotNull { forwarder ->
+            val resolvedForwarders = spec.facade.forwarders.mapNotNull { forwarder ->
                 val (name, _, hostInternalName, hostIsStatic, hostName, _, _, hostNameResolution, hostDescriptor, _) = forwarder
                 val shape = shapeOf(hostInternalName)
                 if (shape == null) {
@@ -708,12 +708,12 @@ internal object ModuleFacadeRuntimeBacking {
             }
 
             // One thin forwarder per suspend member -- IDENTICAL loadArgs/INVOKESTATIC|INVOKEVIRTUAL/
-            // emitReturn body shape the spec.forwarders loop above already uses (51-03's own measurement: a
+            // emitReturn body shape the spec.facade.forwarders loop above already uses (51-03's own measurement: a
             // suspend forwarder's real ABI, one extra trailing reference parameter and an Object return, is
             // already handled correctly by this SAME mechanism with zero new emission code). Verified by
             // SuspendRuntimeBacking.verify FIRST, whose own skip reason is "suspend forwarder"-prefixed, so a
             // suspend-specific real-descriptor mismatch is diagnosable as such in a build log (SC2).
-            for (forwarder in spec.suspendForwarders) {
+            for (forwarder in spec.facade.suspendForwarders) {
                 val reason = SuspendRuntimeBacking.verify(forwarder, hostClassBytes(forwarder.hostInternalName))
                 if (reason != null) {
                     skippedMembers += reason
@@ -784,7 +784,7 @@ internal object ModuleFacadeRuntimeBacking {
             // DefaultForwarderRuntimeBacking, just landing on THIS (facade/module/companion) class
             // instead of a real root class. Verified against the real host's own compiled bytes before
             // being emitted -- never bytecode that lies.
-            for (forwarder in spec.defaultForwarders) {
+            for (forwarder in spec.facade.defaultForwarders) {
                 val reason = DefaultForwarderRuntimeBacking.verify(
                     forwarder,
                     hostClassBytes(forwarder.hostInternalName),
@@ -803,7 +803,7 @@ internal object ModuleFacadeRuntimeBacking {
             // to the real, unchanged, plain-named method (INVOKEVIRTUAL, no mask/dummy suffix) instead
             // of bouncing through kotlinc's own `$default`. Verified against the real host's own
             // compiled bytes before being emitted -- never bytecode that lies.
-            for (alias in spec.operatorAliases) {
+            for (alias in spec.facade.operatorAliases) {
                 val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
                 if (reason != null) {
                     skippedMembers += reason
@@ -823,7 +823,7 @@ internal object ModuleFacadeRuntimeBacking {
             // compiled to a `private` JVM method) -- `verify` below only confirms EXISTENCE and
             // staticness, never public-ness, so a bridge whose real target is private needs the exact
             // same transplant-or-skip treatment the ordinary forwarders loop above already applies.
-            val resolvedBridges = spec.directBoxBridges.mapNotNull { bridge ->
+            val resolvedBridges = spec.facade.directBoxBridges.mapNotNull { bridge ->
                 nullable {
                     val hostBytesForBridge = hostClassBytes(bridge.hostInternalName)
                     val reason = DirectBoxBridgeRuntimeBacking.verify(bridge, hostBytesForBridge)
@@ -874,10 +874,10 @@ internal object ModuleFacadeRuntimeBacking {
             }
 
             // One new method per getter-less, @JvmField-hoisted companion val -- identical
-            // verify-then-emit shape to spec.operatorAliases just above, targeting a real STATIC FIELD
+            // verify-then-emit shape to spec.facade.operatorAliases just above, targeting a real STATIC FIELD
             // instead of a real method. Verified against the real field owner's own compiled bytes
             // before being emitted -- never bytecode that lies.
-            for (forwarder in spec.fieldForwarders) {
+            for (forwarder in spec.facade.fieldForwarders) {
                 val reason = CompanionFieldRuntimeBacking.verify(
                     forwarder,
                     hostClassBytes(forwarder.fieldOwnerInternalName),
@@ -916,6 +916,6 @@ internal object ModuleFacadeRuntimeBacking {
             }
         }
 
-        return BackingResult.Backed(Applied(moduleBytes, skippedMembers + spec.varargCollisionDiagnostics))
+        return BackingResult.Backed(Applied(moduleBytes, skippedMembers + spec.facade.varargCollisionDiagnostics))
     }
 }

@@ -130,17 +130,14 @@ internal object ValueClassMemberBridgeRuntimeBacking {
     }
 
     /**
-     * [RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE] only: augments [rootClassBytes] directly with one new
-     * instance method per resolvable [RuntimeBackingSpec.valueClassMemberBridges] entry. A bridge whose
+     * [RuntimeBackingSpec.ValueClassMemberBridgeRoot] only: augments [rootClassBytes] directly with one new
+     * instance method per resolvable [RuntimeBackingSpec.ValueClassMemberBridgeRoot.valueClassMemberBridges] entry. A bridge whose
      * name+descriptor the root already declares is dropped SILENTLY (not a skip reason) -- kotlinc itself
      * already gave it a real dispatchable form, so patching one in would be redundant, not wrong. Every
      * other entry is [resolve]d against the SAME real class bytes, read once; a failing one is skipped with
      * a reason, never emitted as bytecode that lies, and never aborts the others.
      */
-    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
-        require(spec.kind == RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE) {
-            "ValueClassMemberBridgeRuntimeBacking.apply called with kind=${spec.kind} -- not a VALUE_CLASS_MEMBER_BRIDGE spec"
-        }
+    fun apply(spec: RuntimeBackingSpec.ValueClassMemberBridgeRoot, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
         val table = ClassMemberTable.read(rootClassBytes)
         val skipped = mutableListOf<String>()
         val ready = spec.valueClassMemberBridges

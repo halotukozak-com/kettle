@@ -43,16 +43,16 @@ object RuntimeBackingPass {
             try {
                 val spec = RuntimeBackingSpec.parse(Files.readString(sidecar))
                 val rootClassFile = rootDir.resolve(spec.rootInternalName + ".class")
-                // A MODULE_FACADE spec has NO root class of its own to require -- a $package facade's
+                // A ModuleFacade spec has NO root class of its own to require -- a $package facade's
                 // "root" is Kettle's own synthetic name (e.g. Tops$package), which kotlinc never writes; a
                 // plain object's root class DOES exist but carries none of the module class's own members,
                 // so requiring it here would wrongly gate facade backing on an irrelevant file. Only
-                // CASE_CLASS/ENUM need their real root class present before augmenting it.
-                if (spec.kind != RuntimeBackingKind.MODULE_FACADE && !Files.exists(rootClassFile)) {
+                // CaseClass/EnumClass need their real root class present before augmenting it.
+                if (spec !is RuntimeBackingSpec.ModuleFacade && !Files.exists(rootClassFile)) {
                     skippedReasons += "kettle: ${spec.rootInternalName}.class not found; runtime backing skipped"
                 } else {
-                    when (spec.kind) {
-                        RuntimeBackingKind.CASE_CLASS -> {
+                    when (spec) {
+                        is RuntimeBackingSpec.CaseClass -> {
                             // A hostClassBytes reader, exactly like MODULE_FACADE's own below,
                             // so a companion's own extra methods (beyond synthesized apply/unapply) can be
                             // verified against their real host before being forwarded.
@@ -83,7 +83,7 @@ object RuntimeBackingPass {
                             }
                         }
 
-                        RuntimeBackingKind.PLAIN_ACCESSORS -> {
+                        is RuntimeBackingSpec.PlainAccessors -> {
                             when (
                                 val result = PlainAccessorRuntimeBacking.apply(
                                     spec,
@@ -106,7 +106,7 @@ object RuntimeBackingPass {
                             }
                         }
 
-                        RuntimeBackingKind.DEFAULT_FORWARD -> {
+                        is RuntimeBackingSpec.DefaultForward -> {
                             // An ordinary Kotlin class member method's (default-value half)
                             // trailing-default-suffix overload patches its own real root class directly --
                             // no facade indirection, unlike MODULE_FACADE/CASE_CLASS/ENUM's own
@@ -138,7 +138,7 @@ object RuntimeBackingPass {
                             }
                         }
 
-                        RuntimeBackingKind.OPERATOR_ALIAS -> {
+                        is RuntimeBackingSpec.OperatorAliasRoot -> {
                             // An ordinary Kotlin class member operator function's alias
                             // patches its own real root class directly -- no facade indirection, unlike
                             // MODULE_FACADE/CASE_CLASS's own operatorAliases (which land on a
@@ -160,7 +160,7 @@ object RuntimeBackingPass {
                             }
                         }
 
-                        RuntimeBackingKind.DIRECT_BOX_BRIDGE -> {
+                        is RuntimeBackingSpec.DirectBoxBridgeRoot -> {
                             // A direct-position kotlin.Result box/unbox bridge for a Kotlin class member
                             // method patches its own real root class directly -- no facade indirection,
                             // exactly parallel to OPERATOR_ALIAS above (its own facade-route sibling lands
@@ -182,7 +182,7 @@ object RuntimeBackingPass {
                             }
                         }
 
-                        RuntimeBackingKind.CTOR_DEFAULT_FORWARD -> {
+                        is RuntimeBackingSpec.CtorDefaultForward -> {
                             // A reduced-arity constructor overload patches its own real root
                             // class directly -- no facade indirection, exactly parallel to DEFAULT_FORWARD/
                             // OPERATOR_ALIAS above, except the body INVOKESPECIALs kotlinc's own real
@@ -206,7 +206,7 @@ object RuntimeBackingPass {
                             }
                         }
 
-                        RuntimeBackingKind.ENUM -> {
+                        is RuntimeBackingSpec.EnumClass -> {
                             when (val result = EnumRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))) {
                                 is BackingResult.Backed -> {
                                     Files.write(rootClassFile, result.value.rootBytes)
@@ -223,7 +223,7 @@ object RuntimeBackingPass {
                             }
                         }
 
-                        RuntimeBackingKind.SUSPEND_FORWARD -> {
+                        is RuntimeBackingSpec.SuspendForward -> {
                             // A class or interface's own suspend members are called straight through TASTY
                             // onto the real root class, so this only checks each descriptor against
                             // kotlinc's output and never writes.
@@ -242,7 +242,7 @@ object RuntimeBackingPass {
                             }
                         }
 
-                        RuntimeBackingKind.VALUE_CLASS -> {
+                        is RuntimeBackingSpec.ValueClass -> {
                             // Deliberately AUGMENTS an already-written companion module class rather than
                             // building one fresh: companionFacadeSpec's own MODULE_FACADE sidecar
                             // ("...module_facade...") sorts before this one's ("...value_class...") in the
@@ -272,7 +272,7 @@ object RuntimeBackingPass {
                             }
                         }
 
-                        RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE -> {
+                        is RuntimeBackingSpec.ValueClassMemberBridgeRoot -> {
                             // A value class's own marked member patches its own real root class directly --
                             // no facade indirection, structurally identical to DIRECT_BOX_BRIDGE above.
                             when (
@@ -293,7 +293,7 @@ object RuntimeBackingPass {
                             }
                         }
 
-                        RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE -> {
+                        is RuntimeBackingSpec.ValueClassErasureBridge -> {
                             // An ordinary class's own member calling into a value-class-erased parameter
                             // patches its own real root class directly -- no facade indirection, structurally
                             // identical to VALUE_CLASS_MEMBER_BRIDGE above (that one's own sibling, for a
@@ -316,7 +316,7 @@ object RuntimeBackingPass {
                             }
                         }
 
-                        RuntimeBackingKind.MODULE_FACADE -> {
+                        is RuntimeBackingSpec.ModuleFacade -> {
                             when (
                                 val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
                                     rootDir

@@ -10,8 +10,8 @@ import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 
 /**
- * Suspend-specific real-host descriptor verification for [RuntimeBackingSpec.suspendForwarders]
- * ([RuntimeBackingKind.SUSPEND_FORWARD]) -- modeled directly on
+ * Suspend-specific real-host descriptor verification for [RuntimeBackingSpec.SuspendForward.suspendForwarders]
+ * ([RuntimeBackingSpec.SuspendForward]) -- modeled directly on
  * [DefaultForwarderRuntimeBacking.verify]'s shape (the same DESCRIPTOR SAFETY RULE every runtime-backing
  * file in this package follows: never trust a computed descriptor over the real class file).
  *

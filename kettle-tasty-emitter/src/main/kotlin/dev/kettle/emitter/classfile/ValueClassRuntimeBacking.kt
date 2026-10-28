@@ -11,7 +11,7 @@ import org.objectweb.asm.Type
  *
  * AUGMENTS the companion module class [ModuleFacadeRuntimeBacking] already wrote (`MODULE$` plus any
  * ordinary companion members) rather than building it fresh a second time -- see
- * [RuntimeBackingKind.VALUE_CLASS]'s own KDoc for the sidecar-ordering dependency this relies on. Never
+ * [RuntimeBackingSpec.ValueClass]'s own KDoc for the sidecar-ordering dependency this relies on. Never
  * touches the root class: construction needs no change there, only a new companion entry point.
  */
 internal object ValueClassRuntimeBacking {
@@ -23,7 +23,7 @@ internal object ValueClassRuntimeBacking {
      * parameters, one entry here. `apply`'s own descriptor is rebuilt from it directly, never trusted from
      * anywhere else, mirroring every other runtime-backing kind's descriptor-safety rule.
      */
-    fun apply(spec: RuntimeBackingSpec, moduleClassBytes: ByteArray): BackingResult<Applied> {
+    fun apply(spec: RuntimeBackingSpec.ValueClass, moduleClassBytes: ByteArray): BackingResult<Applied> {
         val underlying = spec.accessors.singleOrNull() ?: return BackingResult.Skipped(
             "kettle: ${spec.moduleInternalName} value-class construction spec carries " +
                 "${spec.accessors.size} accessors, expected exactly 1; skipped",

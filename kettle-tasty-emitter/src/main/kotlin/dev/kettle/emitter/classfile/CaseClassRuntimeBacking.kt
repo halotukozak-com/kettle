@@ -201,7 +201,7 @@ internal object CaseClassRuntimeBacking {
      * actually carries forwarders — an empty `spec.forwarders` list emits nothing here regardless.
      */
     fun moduleClass(
-        spec: RuntimeBackingSpec,
+        spec: RuntimeBackingSpec.CaseClass,
         ctorDescriptor: String,
         hostClassBytes: (String) -> ByteArray? = { null },
         skippedForwarders: MutableList<String> = mutableListOf(),
@@ -275,7 +275,7 @@ internal object CaseClassRuntimeBacking {
                 visitInsn(Opcodes.ARETURN)
             }
 
-            for ((name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, _, _, varargElementInternalName) in spec.forwarders) {
+            for ((name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, _, _, varargElementInternalName) in spec.facade?.forwarders.orEmpty()) {
                 if (varargElementInternalName != null) {
                     // Seq-to-array forwarding is implemented for module facades only -- without this, the
                     // Seq-shaped facade descriptor would simply fail the shape.members lookup below and
@@ -364,7 +364,7 @@ internal object CaseClassRuntimeBacking {
             // One new reduced-arity INSTANCE method per trailing-default-suffix overload among the
             // companion's own methods -- identical shape to ModuleFacadeRuntimeBacking's own use of
             // DefaultForwarderRuntimeBacking, just landing on THIS (case-class companion) module class.
-            for (forwarder in spec.defaultForwarders) {
+            for (forwarder in spec.facade?.defaultForwarders.orEmpty()) {
                 val reason = DefaultForwarderRuntimeBacking.verify(
                     forwarder,
                     hostClassBytes(forwarder.hostInternalName),
@@ -381,7 +381,7 @@ internal object CaseClassRuntimeBacking {
             // One new INSTANCE method per operator-alias forwarder among the companion's own methods --
             // identical shape to ModuleFacadeRuntimeBacking's own use of OperatorAliasRuntimeBacking, just
             // landing on THIS (case-class companion) module class.
-            for (alias in spec.operatorAliases) {
+            for (alias in spec.facade?.operatorAliases.orEmpty()) {
                 val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
                 if (reason != null) {
                     skippedForwarders += reason
@@ -395,7 +395,7 @@ internal object CaseClassRuntimeBacking {
             // One new method per getter-less, field-backed companion val (the companion type-handle val
             // among them) -- identical shape to ModuleFacadeRuntimeBacking's own use of
             // CompanionFieldRuntimeBacking, just landing on THIS (case-class companion) module class.
-            for (forwarder in spec.fieldForwarders) {
+            for (forwarder in spec.facade?.fieldForwarders.orEmpty()) {
                 val reason = CompanionFieldRuntimeBacking.verify(
                     forwarder,
                     hostClassBytes(forwarder.fieldOwnerInternalName),
@@ -471,7 +471,7 @@ internal object CaseClassRuntimeBacking {
      * bytecode that lies.
      */
     fun apply(
-        spec: RuntimeBackingSpec,
+        spec: RuntimeBackingSpec.CaseClass,
         rootClassBytes: ByteArray,
         hostClassBytes: (String) -> ByteArray? = { null },
     ): BackingResult<Applied> {

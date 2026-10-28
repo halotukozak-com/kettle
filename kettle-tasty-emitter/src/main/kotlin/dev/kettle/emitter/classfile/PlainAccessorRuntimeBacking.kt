@@ -119,13 +119,10 @@ internal object PlainAccessorRuntimeBacking {
      * bridge already dispatches virtually to this class's own getter.
      */
     fun apply(
-        spec: RuntimeBackingSpec,
+        spec: RuntimeBackingSpec.PlainAccessors,
         rootClassBytes: ByteArray,
         hostClassBytes: (String) -> ByteArray? = { null },
     ): BackingResult<ByteArray> {
-        require(spec.kind == RuntimeBackingKind.PLAIN_ACCESSORS) {
-            "PlainAccessorRuntimeBacking.apply called with kind=${spec.kind} -- not a PLAIN_ACCESSORS spec"
-        }
         val root = spec.rootInternalName
         val table = ClassMemberTable.read(rootClassBytes)
         val fieldDescriptors = table.instanceFields
