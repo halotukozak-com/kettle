@@ -18,9 +18,9 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
- * ARROW-01's literal wording, proven against a real, PACKAGED, Gradle-built JAR: "A real Scala 3 project
- * can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves/typechecks it via
- * generated TASTY with no Java-interop fallback."
+ * Proven against a real, PACKAGED, Gradle-built JAR: a real Scala 3 project can add a Kotlin library built
+ * with Kettle as a dependency, and `scalac` resolves/typechecks it via generated TASTY with no Java-interop
+ * fallback.
  *
  * **This is the only test in the repository that puts a real, Gradle-built, packaged JAR on a real
  * `scalac` classpath.** Every other acceptance test across Phases 2-8 compiles a Scala 3 consumer against

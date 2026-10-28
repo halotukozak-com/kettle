@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.streams.asSequence
 
 /**
- * METALS-01's sbt half: does a real sbt native BSP export, and a real sbt-bloop `bloopInstall` export,
+ * Does a real sbt native BSP export, and a real sbt-bloop `bloopInstall` export,
  * report Kettle's classpath substitution -- or the ORIGINAL, unmodified jar? A positive control from the
  * SAME project (`export Compile / fullClasspath`) proves any NOT_VISIBLE finding is attributable to the
  * BSP path itself, not a broken plugin. No BSP-layer result is asserted VISIBLE: NOT_VISIBLE is a recorded

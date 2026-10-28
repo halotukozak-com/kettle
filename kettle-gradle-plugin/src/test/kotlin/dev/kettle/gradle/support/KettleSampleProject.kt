@@ -8,7 +8,7 @@ import kotlin.streams.asSequence
 
 /**
  * A minimal, self-contained Kotlin Gradle project that applies the Kettle plugin — the subject of
- * TYPE-01's functional test.
+ * `KettleGradlePluginFunctionalTest`.
  *
  * Resolution: both the Gradle plugin and the compiler plugin are resolved by Maven coordinate from
  * [testRepo], the build-local repository the outer build publishes into — the same route a real consumer
