@@ -398,11 +398,11 @@ class Http4kConsumerProofTest {
     }
 
     /**
-     * QUERYFACADE-01's own permanent real-http4k rung-3 acceptance test. Two falsifiable observables:
+     * A permanent real-http4k rung-3 acceptance test. Two falsifiable observables:
      *
      * 1. Structural -- the derived `org/http4k/lens/Query$.class`'s real `super_class` is
-     *    `org/http4k/lens/BiDiLensSpec`. 37-04's own evidence recorded it as `java/lang/Object`
-     *    (`evidence/37-04-lens-rung3-scala-3.8.4.txt`) -- that is the pre-fix baseline this test inverts.
+     *    `org/http4k/lens/BiDiLensSpec`. The pre-fix baseline recorded it as `java/lang/Object` -- that is
+     *    the baseline this test inverts.
      * 2. Behavioural -- a Scala 3 consumer calls `org.http4k.lens.LensSpecKt.string(org.http4k.lens.Query)`,
      *    the exact call that produced the measured `VerifyError: Type 'org/http4k/lens/Query$' ... is not
      *    assignable to 'org/http4k/lens/BiDiLensSpec'`, builds a required lens from it, and reads the

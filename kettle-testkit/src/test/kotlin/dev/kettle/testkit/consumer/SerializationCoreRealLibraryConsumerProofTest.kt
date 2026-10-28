@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 private fun declarationNameOf(message: String): String = message.removePrefix("kettle: ").substringBefore(' ')
 
 /**
- * KMP-06, real library 2/3: the real, unmodified `org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0`
+ * Real library 2/3: the real, unmodified `org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0`
  * jar is derived through the REAL production [DerivedJarAssembler], compiled against by a real Scala 3
  * consumer under `-Werror`, and executed on a real JVM. Exercises a real, two-part multifile
  * `SerializersKt` facade (`SerializersKt__SerializersKt` = common half, `SerializersKt__SerializersJvmKt` =

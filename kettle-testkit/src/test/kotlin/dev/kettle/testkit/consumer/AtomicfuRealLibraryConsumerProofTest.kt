@@ -22,7 +22,7 @@ private fun declarationNameOf(message: String): String {
 }
 
 /**
- * KMP-06, real library 1/3: the real, unmodified `org.jetbrains.kotlinx:atomicfu-jvm:0.33.0` jar is derived
+ * Real library 1/3: the real, unmodified `org.jetbrains.kotlinx:atomicfu-jvm:0.33.0` jar is derived
  * through the REAL production [DerivedJarAssembler], compiled against by a real Scala 3 consumer under
  * `-Werror`, and executed on a real JVM. Exercises `actual class` (`AtomicInt`/`AtomicLong`/
  * `AtomicBoolean`/`AtomicRef`), `actual fun` (`atomic(...)`), `actual var` (`value`), two monomorphic
