@@ -195,9 +195,9 @@ object DerivedJarAssembler {
  * written one into [work], or RuntimeBackingPass would silently no-op over a mapper/emission regression
  * that dropped backing it should have produced. Skipped when [expectedSidecarCount] is zero -- a jar whose
  * every class is plain legitimately needs no sidecar at all, and that is not a sign anything went wrong.
- * Extracted as its own function (no behavior change from the pre-existing inline check) so the guard's own
- * decision boundary -- both the "nothing expected, nothing required" case and the "something expected but
- * absent" case -- is directly unit-testable without a full real-jar derivation.
+ * This is a separate function so the guard's own decision boundary -- both the "nothing expected, nothing
+ * required" case and the "something expected but absent" case -- is directly unit-testable without a full
+ * real-jar derivation.
  */
 internal fun checkRuntimeBackingSidecarExpectation(work: Path, expectedSidecarCount: Int) {
     if (expectedSidecarCount > 0) {

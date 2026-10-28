@@ -15,14 +15,14 @@ import kotlin.io.path.outputStream
 import kotlin.metadata.jvm.JvmMetadataVersion
 
 /**
- * EXTRACT-04's genuinely-unshipped half (`19-SPIKE-VERDICT.md` §2): a dependency jar compiled with a
+ * The lenient-metadata-version-handling half: a dependency jar compiled with a
  * `@Metadata` version NEWER than Kettle's pinned reader must read leniently, stay fully usable, and emit
  * EXACTLY ONE module-level diagnostic -- never one per class, never an abort. The already-shipped
- * `@Metadata`-less-class refusal (`MetadataModuleExtractor.kt:132`) is a SEPARATE, per-class channel and is
+ * `@Metadata`-less-class refusal (in `MetadataModuleExtractor.kt`) is a SEPARATE, per-class channel and is
  * unaffected.
  *
  * Fixture technique: a temp-file COPY of the pinned `coreFixture` jar with `.class` entries' `mv` array
- * ASM-patched to a synthetic too-new version (`[99, 0, 0]`), reusing the Phase-19 `patchMetadataVersion`
+ * ASM-patched to a synthetic too-new version (`[99, 0, 0]`), reusing the `patchMetadataVersion`
  * helper -- no new Gradle-level fixture, no new source set. The original fixture jar is never mutated.
  */
 class TooNewMetadataVersionDiagnosticTest {
