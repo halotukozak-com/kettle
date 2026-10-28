@@ -1,5 +1,8 @@
 package dev.kettle.model.scala3
 
+import dev.kettle.model.scala3.JvmErasureTable.PRIMITIVES
+import dev.kettle.model.scala3.JvmErasureTable.REFERENCE_ALIASES
+
 /**
  * The JVM-erasure descriptor table shared by every module that turns a [Scala3TypeRef] into its exact
  * erased JVM descriptor or internal name (TASTY carries types by name; bytecode carries them by
@@ -49,11 +52,9 @@ object JvmErasureTable {
 
     /** The JVM internal name of [ref], recursing through the [Scala3TypeRef.owner] chain and `$`-joining. */
     val internalNameOf = DeepRecursiveFunction<Scala3TypeRef, String> { ref ->
-        val aliasExpansion = ref.aliasExpansion
-        val owner = ref.owner
         when {
-            aliasExpansion != null -> callRecursive(aliasExpansion)
-            owner != null -> callRecursive(owner) + "$" + ref.simpleName
+            ref.aliasExpansion != null -> callRecursive(ref.aliasExpansion)
+            ref.owner != null -> callRecursive(ref.owner) + "$" + ref.simpleName
             ref.packageName.isEmpty() -> ref.simpleName
             else -> ref.packageName.replace('.', '/') + "/" + ref.simpleName
         }
@@ -77,11 +78,10 @@ object JvmErasureTable {
     val descriptorOf = DeepRecursiveFunction<
         Triple<Scala3TypeRef, Map<String, Scala3TypeRef>, Map<String, String>>,
         String,
-        > { (ref, typeParamBounds, hostAliases) ->
-        val aliasExpansion = ref.aliasExpansion
+    > { (ref, typeParamBounds, hostAliases) ->
         when {
-            aliasExpansion != null -> {
-                callRecursive(Triple(aliasExpansion, typeParamBounds, hostAliases))
+            ref.aliasExpansion != null -> {
+                callRecursive(Triple(ref.aliasExpansion, typeParamBounds, hostAliases))
             }
 
             ref.isTypeParamRef -> {

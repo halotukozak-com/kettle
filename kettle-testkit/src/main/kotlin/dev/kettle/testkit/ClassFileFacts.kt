@@ -35,13 +35,11 @@ data class ClassFacts(
     val fields: List<DeclaredMember>,
 ) {
     fun hasMethod(name: String, descriptor: String): Boolean = methods.any {
-        it.name == name &&
-            it.descriptor == descriptor
+        it.name == name && it.descriptor == descriptor
     }
 
     fun hasField(name: String, descriptor: String): Boolean = fields.any {
-        it.name == name &&
-            it.descriptor == descriptor
+        it.name == name && it.descriptor == descriptor
     }
 
     /** name+descriptor pairs, e.g. `x()I`, `copy(II)Lkettle/gt/Point;` — for readable assertion messages. */
