@@ -694,8 +694,15 @@ class KotlinToScala3Mapper {
         )
     }
 
-    /** Declares the Kotlin companion's own class as a member-less nested type plus a field-backed `val` of it,
-     *  so `Owner.Companion` resolves in type AND value position; erases to the real `Owner$Companion`. */
+    /** Declares the Kotlin companion's own class as a nested type plus a field-backed `val` of it, so
+     *  `Owner.Companion` resolves in type AND value position; erases to the real `Owner$Companion`. The
+     *  handle extends whatever the companion itself really extends (`Object` for the overwhelmingly common
+     *  unnamed companion, but a companion explicitly declared `: Outer(...)` -- kotlinx-serialization's
+     *  `Json.Default : Json(...)` -- really does extend the outer class at the real JVM level too, and the
+     *  handle must mirror that so a direct member select like `Json.Default.configuration` resolves via
+     *  ordinary inheritance instead of needing an explicit cast). Falls back to `Object`, unchanged, for
+     *  any superclass this mapper can't represent as a type -- a handle's own supertype is never worth
+     *  aborting the whole derivation over. */
     private fun Scala3ObjectDef.withCompanionHandle(
         pkg: String,
         ownerSimpleName: String,
@@ -708,11 +715,15 @@ class KotlinToScala3Mapper {
             this
         } else {
             val ownerPath = if (pkg.isEmpty()) ownerSimpleName else "${pkg.replace('.', '/')}/$ownerSimpleName"
+            val handleParent = companion.superClass
+                ?.takeIf { Scala3TypeMapping.unrepresentableReason(it) == null }
+                ?.toScala3()
+                ?: Scala3TypeRef.OBJECT
             copy(
                 nestedClasses = nestedClasses + Scala3ClassDef(
                     pkg,
                     name,
-                    classParent = Scala3TypeRef.OBJECT,
+                    classParent = handleParent,
                     owner = owner,
                 ),
                 values = values + Scala3ValDef(
