@@ -7,17 +7,16 @@ import dev.kettle.consumer.support.{DerivedJarCache, KettleDoctorReport}
 import scala.jdk.CollectionConverters.*
 
 /**
- * MILL-01/02/03: a Scala 3 Mill module adds ONE build-header import line plus ONE trait mixin
+ * A Scala 3 Mill module adds ONE build-header import line plus ONE trait mixin
  * (`with KettleModule`) and its plain Kotlin `mvnDeps` are substituted with Kettle-derived
- * (TASTY-carrying) jars on BOTH the compile-time and run-time classpaths (28-02's job -- this plan
- * carries NO substitution logic; see the module scaladoc's own acceptance bar).
+ * (TASTY-carrying) jars on BOTH the compile-time and run-time classpaths.
  *
- * PER-MODULE, NOT PROJECT-WIDE (28-RESEARCH Pitfall 2): Mill has no auto-trigger concept for module
+ * PER-MODULE, NOT PROJECT-WIDE: Mill has no auto-trigger concept for module
  * mixins. A consumer adds `with KettleModule` to EVERY Scala module in their build.mill -- unlike
  * sbt's AutoPlugin `trigger = allRequirements` or Gradle's plugin `apply`. This is a documented,
  * disclosed UX difference, not a shortcoming to hide.
  *
- * ISOLATION (MILL-01): `dev.kettle:kettle-consumer` resolves ONLY into [kettleToolClasspath], a
+ * ISOLATION: `dev.kettle:kettle-consumer` resolves ONLY into [kettleToolClasspath], a
  * separate resolution result that is NEVER added to the module's own compile- or run-classpath, and
  * derivation runs out-of-process. Mill's own docs (extending/running-jvm-code.html) state that a genuine
  * subprocess "isolates the execution from the main build, effectively preventing classpath
@@ -51,14 +50,14 @@ trait KettleModule extends ScalaModule {
 
   /**
    * APPENDS the kettle tool repo to the consumer's own resolver chain -- never replaces it. Exactly
-   * parallel to kettle-sbt-plugin's `resolvers ++=` (27-RESEARCH Pitfall A: a replacing assignment
+   * parallel to kettle-sbt-plugin's `resolvers ++=` (a replacing assignment
    * would break Maven Central resolution for the consumer's own dependencies).
    *
    * FALLBACK LADDER RUNG 2 (measured against real Mill 1.0.6): `CoursierModule.repositories`'s real
    * signature is `Task[Seq[String]]` (repository URL strings), NOT `Task[Seq[coursier.Repository]]` as
-   * 28-RESEARCH's skeleton assumed -- the primary-rung form failed real compilation with "Found:
-   * Seq[String | coursier.maven.MavenRepository] / Required: Task.Simple[Seq[String]]". Recorded
-   * verbatim in the SUMMARY; build.mill's own `repositories` override needed the identical fix.
+   * initially assumed -- the primary-rung form failed real compilation with "Found:
+   * Seq[String | coursier.maven.MavenRepository] / Required: Task.Simple[Seq[String]]". build.mill's own
+   * `repositories` override needed the identical fix.
    */
   override def repositories: Task.Simple[Seq[String]] = Task {
     if kettleToolRepo.isEmpty then super.repositories()
@@ -101,10 +100,11 @@ trait KettleModule extends ScalaModule {
   def kettleDoctorRunEntries: T[Seq[PathRef]] = Task(resolvedRunMvnDeps())
 
   /**
-   * MILL-01: BOTH targets are wired from the start. ROADMAP SC1's explicit "BOTH `compileClasspath`
+   * BOTH targets are wired from the start. ROADMAP SC1's explicit "BOTH `compileClasspath`
    * and `runClasspath`" bar exists because a compile-only override is the exact historical Gradle
-   * mistake 23-RESEARCH Q4 recorded and 27-02 re-hit on sbt (where `run`'s forked classpath came from
-   * a different task pair than `compile`'s). There is deliberately no intermediate compile-only state.
+   * mistake this project already made once, and later hit again on sbt (where `run`'s forked classpath
+   * came from a different task pair than `compile`'s). There is deliberately no intermediate compile-only
+   * state.
    *
    * Each override passes its OWN `Task.dest` (PITFALLS #7). The two targets therefore each land their
    * own copy of the derived jar; the SECOND one is a DerivedJarCache hit, not a second derivation, and
