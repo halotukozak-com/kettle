@@ -151,7 +151,7 @@ internal object CaseClassRuntimeBacking {
     ) {
         visitTypeInsn(Opcodes.NEW, rootInternalName)
         visitInsn(Opcodes.DUP)
-        accessors.withIndex().fold(1) { slot, (index, accessor) ->
+        accessors.foldIndexed(1) { index, slot, accessor ->
             val type = Type.getType(accessor.descriptor)
             if (index in suppliedIndices) {
                 visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
@@ -373,7 +373,7 @@ internal object CaseClassRuntimeBacking {
                     skippedForwarders += reason
                 } else {
                     method(forwarder.name, forwarder.descriptor) {
-                        this.emitBody(forwarder)
+                        emitBody(forwarder)
                     }
                 }
             }
@@ -404,7 +404,7 @@ internal object CaseClassRuntimeBacking {
                     skippedForwarders += reason
                 } else {
                     method(forwarder.name, forwarder.descriptor) {
-                        this.emitBody(forwarder)
+                        emitBody(forwarder)
                     }
                 }
             }

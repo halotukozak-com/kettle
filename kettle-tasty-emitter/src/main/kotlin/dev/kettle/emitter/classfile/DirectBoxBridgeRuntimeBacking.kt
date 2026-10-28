@@ -2,13 +2,11 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.BOX_IMPL_DESCRIPTOR
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.RESULT_INTERNAL_NAME
-import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.readStaticMembers
 import dev.kettle.util.assume
 import dev.kettle.util.nn
+import dev.kettle.util.onFalse
 import dev.kettle.util.reason
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
@@ -224,8 +222,7 @@ internal object DirectBoxBridgeRuntimeBacking {
             }
         }
 
-        var slot = 1
-        for ((index, argType) in Type.getArgumentTypes(bridge.descriptor).withIndex()) {
+        Type.getArgumentTypes(bridge.descriptor).foldIndexed(1) { index, slot, argType ->
             visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
             if (index in bridge.paramBridgedIndices) {
                 visitMethodInsn(
@@ -236,7 +233,7 @@ internal object DirectBoxBridgeRuntimeBacking {
                     false,
                 )
             }
-            slot += argType.size
+            slot + argType.size
         }
 
         // ALOAD_THIS means the real target lives on THIS SAME class -- for RuntimeBackingKind
@@ -349,8 +346,9 @@ internal object DirectBoxBridgeRuntimeBacking {
         val skipped = mutableListOf<String>()
         val ok = spec.directBoxBridges.filter { bridge ->
             val reason = verify(bridge, rootClassBytes)
-            if (reason != null) skipped += reason
-            reason == null
+            (reason == null).onFalse {
+                skipped += reason
+            }
         }
         if (ok.isEmpty()) {
             return BackingResult.Skipped(
@@ -372,12 +370,12 @@ internal object DirectBoxBridgeRuntimeBacking {
         val augmentedRoot = ClassFileEditor.augment(strippedRoot, addInterfaces = emptyList()) {
             for (bridge in ok) {
                 method(bridge.name, bridge.descriptor) {
-                    this.emitBody(bridge, hostIsInterface)
+                    emitBody(bridge, hostIsInterface)
                 }
             }
             for (bridge in reverseTargets) {
                 method(bridge.hostName, bridge.hostDescriptor) {
-                    this.emitReverseBody(bridge, spec.rootInternalName, hostIsInterface)
+                    emitReverseBody(bridge, spec.rootInternalName, hostIsInterface)
                 }
             }
         }
