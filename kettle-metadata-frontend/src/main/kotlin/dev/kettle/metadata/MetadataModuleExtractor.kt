@@ -37,7 +37,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
     /** [target] is one root already present in [index]: a jar, or an exploded directory of `.class` files. */
     fun extract(target: Path): MetadataExtractionResult = context(KSourceLocation.UNKNOWN) {
         val diagnostics = MetadataDiagnostics()
-        // KMP-05: a pre-pass over `target`'s own entries, BEFORE the main pass below, registering every
+        // A pre-pass over `target`'s own entries, BEFORE the main pass below, registering every
         // public, emittable local `typealias` this jar declares -- the jar-locality scoping precondition
         // `MetadataTypeMapper.abbreviationOf` needs to know about BEFORE it maps a single use site.
         val localAliases = localAliasesOf(target)
@@ -239,7 +239,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
         if (facadeInternalName.isEmpty()) fallbackFileName else facadeInternalName.substringAfterLast('/') + ".kt"
 
     /**
-     * KMP-05's jar-locality pre-pass: every PUBLIC, emittable top-level `typealias` [target] itself declares,
+     * The jar-locality pre-pass: every PUBLIC, emittable top-level `typealias` [target] itself declares,
      * keyed by its own metadata [ClassName] (e.g. `"kettle/aliasfix/AtomicRef"`, slash-package + bare name --
      * the same spelling [kotlin.metadata.KmClassifier.TypeAlias.name] carries), mapped to the facade base
      * name ([KFileDecl.facadeBaseName]) the alias will land under. "Emittable" here means either the alias is

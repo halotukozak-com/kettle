@@ -42,10 +42,10 @@ private fun pairNamed(methods: List<Scala3DefDef>, name: String): Pair<Scala3Def
 }
 
 /**
- * SUSPEND-02 coverage at the MAPPER level ONLY (51-02): hand-built [KModule] fixtures run straight through
+ * Coverage at the MAPPER level ONLY: hand-built [KModule] fixtures run straight through
  * [KotlinToScala3Mapper], no TASTY bytes involved and no scalac invoked -- this is the first point in the
  * whole pipeline where `isSuspend` changes `KFunctionDecl.map`'s output at all. Structured exactly like
- * [ContextParameterMappingTest]. TASTY/JVM proof is 51-03/51-04's job.
+ * [ContextParameterMappingTest]. TASTY/JVM proof happens elsewhere (`kettle-tasty-emitter`'s suspend tests).
  */
 class SuspendMappingTest {
     private fun mapModule(module: KModule) = module.map()
@@ -220,9 +220,9 @@ class SuspendMappingTest {
     }
 
     /**
-     * SUSPEND-04 negative control (53-03): [KFunctionDecl.map] is the SAME call site for top-level, object,
+     * Negative control: [KFunctionDecl.map] is the SAME call site for top-level, object,
      * AND class/interface members ([KotlinToScala3Mapper.mapClassDef]'s `functions.flatMap { it.map(...) }`),
-     * so the existing `isSuspend && valueClassMangledHost` refusal (51-02) already fires here too -- re-measured
+     * so the existing `isSuspend && valueClassMangledHost` refusal already fires here too -- re-measured
      * on a class-body member rather than assumed from the top-level/extension precedent.
      */
     @Test
