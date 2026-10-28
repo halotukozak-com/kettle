@@ -42,7 +42,7 @@ class SuspendAbiConstructionAcceptanceTest {
 
         // kettle-runtime is needed only on the CONSUMER's own classpath, to call Future.fromSuspend
         // -- never on the derived facade's own compile classpath (the trailing `using` clause references
-        // kotlin.coroutines.Continuation[T] directly, per 51-CONTEXT.md's locked decision).
+        // kotlin.coroutines.Continuation[T] directly).
         val kettleRuntimeJar: Path by lazy {
             Paths.get(
                 Class

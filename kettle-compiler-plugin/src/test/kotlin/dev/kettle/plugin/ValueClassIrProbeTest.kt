@@ -339,10 +339,10 @@ class ValueClassIrProbeTest {
          * class like `Meters`, which DOES expose a public `getV()D`). The functional, IR-relevant fact —
          * whether a user function taking/returning `UInt` mangles and erases exactly like `Meters` does — is
          * `true`: `addU(a: UInt, b: UInt): UInt` compiles to a MANGLED `addU-feOb9K0(II)I`, param+return both
-         * erased to `int`, the same shape as `stretch`/`raw`. So Open Question 2 resolves YES for the
-         * table-stakes erase+mangle mechanism VALCLASS-02 needs; the missing public getter is irrelevant to
-         * that mechanism (Kettle never surfaces a value-class getter — see `Scala3TypeMapping`'s erase-to-
-         * underlying design in `17-RESEARCH.md`).
+         * erased to `int`, the same shape as `stretch`/`raw`. So the open question resolves YES for the
+         * table-stakes erase+mangle mechanism this needs; the missing public getter is irrelevant to
+         * that mechanism (Kettle never surfaces a value-class getter — see `Scala3TypeMapping`'s own
+         * erase-to-underlying design).
          */
         const val UINT_IR_MATCHES_SOURCE_VC: Boolean = true
         const val UINT_UNDERLYING: String = "kotlin.Int"
@@ -358,19 +358,19 @@ class ValueClassIrProbeTest {
          * MEASURED: `kettle/sample/Ordinal` (`@JvmInline value class Ordinal(val v: Int) : Comparable<Ordinal>`)
          * carries `java/lang/Comparable` in its compiled `.class` `interfaces` list — the supertype survives
          * to the JVM class file regardless of whether it survives Kettle's own extraction. So
-         * [IFACE_VC_DETECTABLE_FROM_CLASSFILE] is `true`: the open question for 17-03 is only whether
+         * [IFACE_VC_DETECTABLE_FROM_CLASSFILE] is `true`: the remaining open question is only whether
          * `classSymbol.owner.superTypes` is ALSO reachable in Kotlin IR at `IrType.toKTypeRef` time — which
          * it trivially is, since `classSymbol.owner` (an `IrClass`) already exposes `.superTypes` and this
          * codebase already reads that same property elsewhere on the SAME `owner` (`IrModuleExtractor.kt`'s
          * `extractClass`, `irClass.superTypes.partition { ... }`, confirming `superTypes` is an ordinary,
-         * always-populated `IrClass` property, not something that requires a not-yet-run phase). 17-03 can
-         * therefore add a TARGETED guard (see `17-VALUE-CLASS-VERDICT.md`), not a documented hole.
+         * always-populated `IrClass` property, not something that requires a not-yet-run phase). A
+         * TARGETED guard can therefore be added, not a documented hole.
          *
          * A SEPARATE, surprising measured fact: `bump(o: Ordinal): Ordinal`'s real compiled descriptor
          * STILL erases to `(I)I` (mangled `bump-3ee8mFU`) — direct-position erase is NOT suppressed merely
-         * because the value class implements an interface. `17-CONTEXT.md`'s deferred list keeps
-         * interface-implementing value classes refused in v1.1 regardless (a scope decision, not a
-         * functional necessity this measurement reveals) — recorded verbatim in the verdict.
+         * because the value class implements an interface. Interface-implementing value classes stay
+         * refused in v1.1 regardless (a scope decision, not a functional necessity this measurement
+         * reveals).
          */
         val IFACE_VC_SUPERTYPES: List<String> = listOf("java.lang.Comparable")
         const val IFACE_VC_DETECTABLE_FROM_CLASSFILE: Boolean = true

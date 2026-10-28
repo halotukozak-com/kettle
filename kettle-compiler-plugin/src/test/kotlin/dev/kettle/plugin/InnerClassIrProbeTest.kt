@@ -215,7 +215,7 @@ class InnerClassIrProbeTest {
 
         /**
          * `kettle/sample/GOuter$GInner`'s measured `<init>` descriptor — the generic-outer sub-case this
-         * phase REFUSES either way (13-RESEARCH.md § Still Refuse), measured so 13-02 knows how to DETECT
+         * refuses either way, measured here so the detection logic knows how to DETECT
          * it. `P` erases to `Object` on the outer type reference; `Q` erases to `Object` on the inner's own
          * declared parameter.
          */
@@ -333,10 +333,9 @@ class InnerClassIrProbeTest {
     fun `the extractor folds the outer instance in as the leading constructor parameter`(
         @TempDir tmp: Path,
     ) {
-        // BEFORE 13-02 (pinned by this test's own prior revision, see 13-01-SUMMARY.md): `Inner`'s
-        // extracted `primaryConstructorParams` contained ONLY its own declared `n` parameter — the outer
-        // was ABSENT, with no diagnostic anywhere. This was the silent drop INNER-01 exists to close. As of
-        // 13-02 (Option B), the outer instance is folded in as the LEADING parameter, synthesized as
+        // BEFORE this fix: `Inner`'s extracted `primaryConstructorParams` contained ONLY its own declared
+        // `n` parameter — the outer was ABSENT, with no diagnostic anywhere, a silent drop. Now the outer
+        // instance is folded in as the LEADING parameter, synthesized as
         // `"outer"` (`IrModuleExtractor.OUTER_BASE_NAME`), so this assertion now measures
         // `listOf("outer", "n")` — the deliberate inversion that proves the fix landed.
         val (_, modules) = compileFixtures(tmp)
@@ -454,13 +453,13 @@ class InnerClassIrProbeTest {
         // Per ExtensionReceiverIrProbeTest's own measurement of the SAME parameter KIND (IrParameterKind) for
         // extension receivers (MEASURED_EXTENSION_RECEIVER_IR_NAME = "<this>"), a DispatchReceiver
         // parameter's IR `name` is a compiler-internal synthetic and is NOT guaranteed to be a legal Scala
-        // identifier. 13-02 therefore MUST NOT reuse the raw IR name for the synthesized outer parameter; it
-        // must synthesize a collision-safe name via the receiverName()/RECEIVER_BASE_NAME idiom
-        // (IrModuleExtractor.kt lines ~100-120, ~360-382) exactly as it already does for the extension
-        // receiver, mirrored with a new sibling constant (13-RESEARCH.md §2 proposes `OUTER_BASE_NAME`).
+        // identifier. The synthesized outer parameter therefore MUST NOT reuse the raw IR name; it
+        // must synthesize a collision-safe name via the receiverName()/RECEIVER_BASE_NAME idiom, exactly
+        // as it already does for the extension receiver, mirrored with a new sibling constant
+        // (`OUTER_BASE_NAME`).
         //
         // This test asserts something real: RECEIVER_BASE_NAME is a pinned, publicly-visible precedent the
-        // sibling constant 13-02 adds should follow.
+        // sibling constant should follow.
         assertEquals(
             "self",
             IrModuleExtractor.RECEIVER_BASE_NAME,

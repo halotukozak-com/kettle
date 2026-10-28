@@ -36,14 +36,14 @@ import java.nio.file.Paths
  *
  * **What this class proves:** top-level (module-facade-forwarded) execution via implicit `given` and
  * explicit `using`, a two-context-parameter clause, a genuine negative control, class-member (non-forwarded)
- * execution, the zero-own-parameter `[PARAM(GIVEN), EMPTYCLAUSE]` clause shape, and — since 10-04 measured
- * the context+extension-receiver combination is MAPPED, not refused — that combination's own execution too.
+ * execution, the zero-own-parameter `[PARAM(GIVEN), EMPTYCLAUSE]` clause shape, and — since the
+ * context+extension-receiver combination is measured to be MAPPED, not refused — that combination's own
+ * execution too.
  *
  * **What this class does NOT prove:** `arrow.core.raise`'s own context-receiver-shaped `Raise` DSL
- * translation (explicitly out of scope per 10-CONTEXT.md and FIDELITY-07's tracked residual note), and it
- * does not prove the literal `Foo ?=> R` context-function-VALUE encoding (deliberately not implemented —
- * 10-02 measured identical erasure and identical caller syntax for the cheaper `using`-clause shape, see
- * above). Only 10-06, this phase's closing plan, may tick CTXREC-01 in `.planning/REQUIREMENTS.md`.
+ * translation (explicitly out of scope), and it does not prove the literal `Foo ?=> R`
+ * context-function-VALUE encoding (deliberately not implemented — measured identical erasure and identical
+ * caller syntax for the cheaper `using`-clause shape, see above).
  */
 class ContextParameterAcceptanceTest {
     private companion object {
@@ -290,9 +290,9 @@ class ContextParameterAcceptanceTest {
     fun `a contextual extension function -- the context+extension-receiver combination -- executes correctly, MAPPED per 10-04's verdict`(
         @TempDir tmp: Path,
     ) {
-        // 10-04-SUMMARY.md: the context+extension-receiver combination is MAPPED, not refused (10-02
-        // measured EXTENSION_WITH_USING_IS_REPRODUCIBLE == true, 10-03 wired the pickler for it, 10-04's
-        // mapper adds zero refusal logic). This is the positive execution proof: a real Kotlin
+        // The context+extension-receiver combination is MAPPED, not refused (measured
+        // EXTENSION_WITH_USING_IS_REPRODUCIBLE == true; the pickler and mapper need zero refusal logic
+        // for it). This is the positive execution proof: a real Kotlin
         // `context(logger: Logger2) fun Box.described(): String`, forwarded through Kettle's real
         // MODULE_FACADE runtime backing, called with `given Logger2` in scope.
         val out = memberFixture(tmp)
