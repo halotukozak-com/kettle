@@ -5,8 +5,8 @@ import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.model.scala3.Scala3OperatorAlias
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -48,7 +48,7 @@ private val LOGGER_REF = KTypeRef(PKG, "Logger")
  * structurally IDENTICAL to the ordinary top-level-function `Forwarder` shape (`hostIsStatic=true ->
  * INVOKESTATIC`, full `contextParams + receiverParam + params` descriptor) that `plus`'s own dot-syntax
  * forwarder already uses and already proved executes correctly end to end. This fix therefore needs ONLY
- * a composition change in `RuntimeBackingSpec.facadeForwarders` (route a `def.operatorAlias != null &&
+ * a composition change in `RuntimeBackingSpec.facadeForwarders` (route a `def.synthesis is Scala3OperatorAlias &&
  * def.receiverParam != null` entry into a `Forwarder`, not `buildOperatorAlias`'s `OperatorAlias`) -- zero new
  * `DefaultReceiverSource` variant, zero `OperatorAliasRuntimeBacking.kt`/`ModuleFacadeRuntimeBacking.kt`
  * changes, since the INVOKESTATIC-with-full-descriptor path already exists and is already real-class-file
@@ -78,7 +78,7 @@ class ExtensionOperatorAliasMapperTest {
         assertEquals(listOf("plus", "+"), methods.map { it.name })
 
         val alias = methods.single { it.name == "+" }
-        assertEquals("plus", alias.operatorAlias)
+        assertEquals("plus", (alias.synthesis as Scala3OperatorAlias).realMethodName)
         assertEquals("self", alias.receiverParam?.name, "the alias must carry the SAME receiver clause as the primary")
         assertEquals(listOf("other"), alias.params.map { it.name })
         assertTrue(alias.hasParamClause, "a binary/infix alias keeps its ordinary () parameter clause")
@@ -107,7 +107,7 @@ class ExtensionOperatorAliasMapperTest {
             .methods
         assertEquals(listOf("doubled", "plus", "+"), methods.map { it.name })
         val doubledMapped = methods.single { it.name == "doubled" }
-        assertNull(doubledMapped.operatorAlias, "a non-operator extension function must never get an alias")
+        assertTrue(doubledMapped.synthesis !is Scala3OperatorAlias, "a non-operator extension function must never get an alias")
     }
 
     @Test
@@ -135,7 +135,7 @@ class ExtensionOperatorAliasMapperTest {
             },
             "no alias -- the early-return still fires whenever a context parameter is present",
         )
-        assertNull(methods.single().operatorAlias)
+        assertTrue(methods.single().synthesis !is Scala3OperatorAlias)
     }
 
     @Test

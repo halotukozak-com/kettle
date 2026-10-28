@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.scala3.Scala3OperatorAlias
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -43,7 +44,7 @@ class OperatorAliasMappingTest {
             .methods
         assertEquals(listOf("plus", "+"), methods.map { it.name })
         val alias = methods.single { it.name == "+" }
-        assertEquals("plus", alias.operatorAlias)
+        assertEquals("plus", (alias.synthesis as Scala3OperatorAlias).realMethodName)
         assertEquals(listOf("other"), alias.params.map { it.name })
         assertEquals(methods.single { it.name == "plus" }.returnType, alias.returnType)
         assertTrue(alias.hasParamClause, "a binary/infix alias keeps its ordinary () parameter clause")
@@ -143,6 +144,6 @@ class OperatorAliasMappingTest {
             .methods
         assertEquals(listOf("get", "apply", "invoke", "plain"), methods.map { it.name })
         val alias = methods.single { it.name == "apply" }
-        assertEquals("get", alias.operatorAlias, "the EARLIER (get's) alias must survive, not invoke's")
+        assertEquals("get", (alias.synthesis as Scala3OperatorAlias).realMethodName, "the EARLIER (get's) alias must survive, not invoke's")
     }
 }

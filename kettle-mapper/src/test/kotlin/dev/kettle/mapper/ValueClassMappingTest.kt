@@ -13,6 +13,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.Scala3ValueClassConstructor
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -970,8 +971,8 @@ class ValueClassMappingTest {
         val applyMember = objectDef!!.methods.singleOrNull { it.name == "apply" }
         assertTrue(applyMember != null, "UserId's companion must declare an apply member")
         assertTrue(
-            applyMember!!.isValueClassConstructor,
-            "the synthesized apply must be marked isValueClassConstructor",
+            applyMember!!.synthesis is Scala3ValueClassConstructor,
+            "the synthesized apply must be marked with a Scala3ValueClassConstructor synthesis",
         )
         assertEquals(1, applyMember.params.size)
         assertEquals("UserId", applyMember.returnType.simpleName)

@@ -36,10 +36,10 @@ internal object VarargOverloadDisambiguation {
      * rebuild the array from a `Seq`, only builds reference arrays, so no forwarder can be emitted for it at
      * all. `typeParamBounds` is computed internally, so no caller has to supply it.
      *
-     * [Scala3DefDef.isSuspend]: the return component is hardcoded [Scala3TypeRef.OBJECT], never derived
+     * [Scala3DefDef.suspendClause]: the return component is hardcoded [Scala3TypeRef.OBJECT], never derived
      * from [Scala3DefDef.returnType]'s own erasure rule (real dotc's own `T | CoroutineSuspended` erasure is
      * unconditionally `Object` for every `T`, matching the real compiled Kotlin ABI), and
-     * [Scala3DefDef.trailingUsingParam]'s own type is
+     * [Scala3DefDef.suspendClause]'s own param type is
      * appended AFTER [own] (and after the vararg-Seq substitution, if any) for BOTH [facade] and [host] --
      * no divergence between them for the trailing/return components beyond the Nothing/Void and
      * vararg Seq/Array splits above.
@@ -48,8 +48,8 @@ internal object VarargOverloadDisambiguation {
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
         val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
         val own = def.params.map { it.type }
-        val trailing = listOfNotNull(def.trailingUsingParam?.type)
-        val effectiveReturn = if (def.isSuspend) Scala3TypeRef.OBJECT else def.returnType
+        val trailing = listOfNotNull(def.suspendClause?.param?.type)
+        val effectiveReturn = if (def.suspendClause != null) Scala3TypeRef.OBJECT else def.returnType
         val host = JvmDescriptors.methodDescriptor(
             leading + own + trailing,
             effectiveReturn,

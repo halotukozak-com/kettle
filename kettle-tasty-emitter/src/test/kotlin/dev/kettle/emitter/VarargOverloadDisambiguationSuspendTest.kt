@@ -3,6 +3,7 @@ package dev.kettle.emitter
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.SuspendClause
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -27,8 +28,7 @@ class VarargOverloadDisambiguationSuspendTest {
                 name = "answer",
                 returnType = Scala3TypeRef.INT,
                 params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
-                trailingUsingParam = Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT)),
-                isSuspend = true,
+                suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
             ),
         )
         val descriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def))
@@ -44,8 +44,7 @@ class VarargOverloadDisambiguationSuspendTest {
                 name = "greet",
                 returnType = Scala3TypeRef.STRING,
                 params = emptyList(),
-                trailingUsingParam = Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
-                isSuspend = true,
+                suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.STRING))),
             ),
         )
         val descriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def))
@@ -64,8 +63,7 @@ class VarargOverloadDisambiguationSuspendTest {
                 contextParams = listOf(Scala3Param("logger", loggerType)),
                 receiverParam = Scala3Param("b", boxType),
                 params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
-                trailingUsingParam = Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT)),
-                isSuspend = true,
+                suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
             ),
         )
         val descriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def))

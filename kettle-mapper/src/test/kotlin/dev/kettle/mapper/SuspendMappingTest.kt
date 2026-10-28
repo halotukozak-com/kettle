@@ -10,6 +10,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3TypeRef
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -34,9 +35,9 @@ private val CONTINUATION_OF_INT_REF = KTypeRef("kotlin.coroutines", "Continuatio
 private fun pairNamed(methods: List<Scala3DefDef>, name: String): Pair<Scala3DefDef, Scala3DefDef> {
     val matches = methods.filter { it.name == name }
     assertEquals(2, matches.size, "expected exactly two members named $name, got: $matches")
-    assertEquals(1, matches.count { it.isSuspend }, "expected exactly one suspend member named $name")
-    val suspendDef = matches.single { it.isSuspend }
-    val plainDef = matches.single { !it.isSuspend }
+    assertEquals(1, matches.count { it.suspendClause != null }, "expected exactly one suspend member named $name")
+    val suspendDef = matches.single { it.suspendClause != null }
+    val plainDef = matches.single { it.suspendClause == null }
     return suspendDef to plainDef
 }
 
@@ -61,10 +62,10 @@ class SuspendMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertTrue(method.isSuspend)
+        assertTrue(method.suspendClause != null)
         assertEquals(Scala3TypeRef.INT, method.returnType)
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.trailingUsingParam?.type)
-        assertEquals("\$completion", method.trailingUsingParam?.name)
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.suspendClause?.param?.type)
+        assertEquals("\$completion", method.suspendClause?.param?.name)
     }
 
     @Test
@@ -87,7 +88,7 @@ class SuspendMappingTest {
             .single()
         assertEquals(listOf("T"), method.typeParams.map { it.name })
         assertEquals(listOf("x"), method.params.map { it.name })
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.typeParam("T")), method.trailingUsingParam?.type)
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.typeParam("T")), method.suspendClause?.param?.type)
     }
 
     @Test
@@ -102,7 +103,7 @@ class SuspendMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.UNIT), method.trailingUsingParam?.type)
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.UNIT), method.suspendClause?.param?.type)
     }
 
     @Test
@@ -117,8 +118,8 @@ class SuspendMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertTrue(!method.isSuspend)
-        assertNull(method.trailingUsingParam)
+        assertTrue(method.suspendClause == null)
+        assertNull(method.suspendClause?.param)
     }
 
     @Test
@@ -139,8 +140,8 @@ class SuspendMappingTest {
             .methods
             .single()
         assertEquals(listOf("logger"), method.contextParams.map { it.name })
-        assertTrue(method.isSuspend)
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), method.trailingUsingParam?.type)
+        assertTrue(method.suspendClause != null)
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), method.suspendClause?.param?.type)
     }
 
     @Test
@@ -156,8 +157,8 @@ class SuspendMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertTrue(method.isSuspend)
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.trailingUsingParam?.type)
+        assertTrue(method.suspendClause != null)
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.suspendClause?.param?.type)
     }
 
     @Test
@@ -198,7 +199,7 @@ class SuspendMappingTest {
             .unit.objectDef!!
             .methods
         assertEquals(2, methods.size)
-        assertTrue(methods.none { it.isSuspend })
+        assertTrue(methods.none { it.suspendClause != null })
     }
 
     /** SUSPEND-03: a suspend extension function composes receiverParam and the trailing Continuation on one def. */
@@ -219,13 +220,13 @@ class SuspendMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertTrue(method.isSuspend)
+        assertTrue(method.suspendClause != null)
         assertTrue(method.isExtension)
         assertEquals("self", method.receiverParam?.name)
         assertEquals(Scala3TypeRef.INT, method.receiverParam?.type)
         assertTrue(method.params.isEmpty())
-        assertEquals("\$completion", method.trailingUsingParam?.name)
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.trailingUsingParam?.type)
+        assertEquals("\$completion", method.suspendClause?.param?.name)
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.suspendClause?.param?.type)
         assertEquals(Scala3TypeRef.INT, method.returnType)
     }
 
@@ -252,8 +253,8 @@ class SuspendMappingTest {
         assertEquals(listOf("logger"), method.contextParams.map { it.name })
         assertEquals("self", method.receiverParam?.name)
         assertEquals(listOf("x"), method.params.map { it.name })
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), method.trailingUsingParam?.type)
-        assertTrue(method.isSuspend)
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), method.suspendClause?.param?.type)
+        assertTrue(method.suspendClause != null)
     }
 
     /**
@@ -324,10 +325,10 @@ class SuspendMappingTest {
                 .methods,
             "load",
         )
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), suspendDef.trailingUsingParam?.type)
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), suspendDef.suspendClause?.param?.type)
         assertEquals(listOf("id", "tag"), suspendDef.params.map { it.name })
-        assertNull(plainDef.trailingUsingParam)
-        assertTrue(!plainDef.isSuspend)
+        assertNull(plainDef.suspendClause?.param)
+        assertTrue(plainDef.suspendClause == null)
         assertEquals(listOf("id"), plainDef.params.map { it.name })
     }
 
@@ -356,8 +357,8 @@ class SuspendMappingTest {
         val plainKey = JvmErasure.overloadKey(plainDef)
         assertNotEquals(plainKey, suspendKey, "the trailing Continuation must distinguish the suspend twin")
         assertEquals(plainKey.dropLast(1) + "Lkotlin/coroutines/Continuation;)", suspendKey)
-        assertNull(plainDef.defaultForward)
-        assertNull(suspendDef.defaultForward)
+        assertTrue(plainDef.synthesis !is Scala3DefaultForward)
+        assertTrue(suspendDef.synthesis !is Scala3DefaultForward)
     }
 
     @Test
@@ -382,9 +383,9 @@ class SuspendMappingTest {
         )
         assertEquals(1, plainDef.params.size)
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), plainDef.params.single().type)
-        assertNull(plainDef.trailingUsingParam)
+        assertNull(plainDef.suspendClause?.param)
         assertTrue(suspendDef.params.isEmpty())
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), suspendDef.trailingUsingParam?.type)
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), suspendDef.suspendClause?.param?.type)
         assertEquals("edge(Lkotlin/coroutines/Continuation;)", JvmErasure.overloadKey(plainDef))
         assertEquals(JvmErasure.overloadKey(plainDef), JvmErasure.overloadKey(suspendDef))
     }
