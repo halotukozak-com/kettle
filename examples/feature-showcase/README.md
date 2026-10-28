@@ -1,10 +1,11 @@
 # Kettle feature showcase
 
-A real, independently-buildable example project (same shape as `../arrow-showcase`) that consumes a Kettle-built Kotlin
+A real, independently-buildable example project that consumes a Kettle-built Kotlin
 library from Scala 3 -- not string-embedded test fixtures. Genuinely built and run end-to-end (real `kotlinc`, the real
-Kettle compiler plugin, a real `scalac`, real JVM execution) as part of maintaining it. Where `arrow-showcase` proves
-Kettle against a real third-party library (Arrow), this example is Kettle's own complete feature map: one row per
-Kotlin construct, demonstrated (or, where genuinely unsupported, explicitly not) in one place.
+Kettle compiler plugin, a real `scalac`, real JVM execution) as part of maintaining it. Where
+[`consumer-showcase`](../consumer-showcase/README.md) proves Kettle against real third-party libraries (Arrow among
+them) via the consumer-side path, this example is Kettle's own complete feature map on the author-side compiler-plugin
+path: one row per Kotlin construct, demonstrated (or, where genuinely unsupported, explicitly not) in one place.
 
 ## Feature map
 
@@ -58,8 +59,7 @@ cd examples/feature-showcase
 ./run.sh
 ```
 
-`run.sh` does exactly three things, each a real build/compile/execute step (identical structure to
-`../arrow-showcase/run.sh`):
+`run.sh` does exactly three things, each a real build/compile/execute step:
 
 1. `./gradlew ... publishAllPublicationsToKettleTestRepoRepository` at the repo root -- publishes Kettle's own modules
    to a build-local Maven repo (`build/kettle-test-repo`).

@@ -146,9 +146,7 @@ Kettle is validated against real, published Arrow on **both** delivery paths:
 - **Author-side**: a pinned subset of real `arrow-core` source — Arrow 2.2.3, vendored at
   `kettle-compiler-plugin/src/test/resources/arrow/`, with full provenance in that directory's `ARROW-PIN.md`.
   [`examples/feature-showcase/`](examples/feature-showcase/README.md) demonstrates every shipped Kotlin
-  construct end to end (real kotlinc → real Kettle plugin → real `scalac` → real JVM execution);
-  [`examples/arrow-showcase/`](examples/arrow-showcase/) does the same against real vendored Arrow (no
-  standalone README in that directory — see its `kotlin-lib/` and `scala-consumer/` subprojects directly).
+  construct end to end (real kotlinc → real Kettle plugin → real `scalac` → real JVM execution).
 - **Consumer-side**: real published `io.arrow-kt:arrow-core:2.2.3` from Maven Central — zero Kettle anywhere
   in Arrow's own build — consumed via the Gradle `dev.kettle.consumer` plugin and via the `kettle-sbt-plugin`
   sbt plugin, both compiling `-Werror` and executing `Either`/`Option`/`Ior`/extension-function/variance
@@ -170,7 +168,7 @@ Run it yourself:
 
 ```bash
 ./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.Arrow*" -PscalaTestVersion=3.3.8
-cd examples/feature-showcase && ./run.sh     # or examples/arrow-showcase
+cd examples/feature-showcase && ./run.sh
 ```
 
 ## Status

@@ -4,14 +4,14 @@
 producer-side step at all: a single Scala 3 [sbt](https://www.scala-sbt.org/) project, one
 `addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % ...)` line, and real, already-published, unmodified
 Kotlin/Java-interop libraries pulled straight from Maven Central. Unlike
-[`arrow-showcase`](../arrow-showcase/README.md) and [`feature-showcase`](../feature-showcase/README.md), there
+[`feature-showcase`](../feature-showcase/README.md), there
 is no `kotlin-lib` module here, no vendored source, and nothing built with `kotlinc` at all.
 
 The original plan was FOUR real Kotlin libraries (Arrow, kotlinx-datetime, http4k, OkHttp) wired into one
 real service. Trying that surfaced **five separate, real Kettle engine gaps** -- none of them this example's
-bug, all of them genuine and disclosed, exactly the way [`arrow-showcase`](../arrow-showcase/README.md)'s
-own "What this proves, and what it found" section treats its own findings. Only **Arrow** survived intact at
-first; the REST server and client used plain JDK APIs instead, and date/time used plain `java.time`.
+bug, all of them genuine and disclosed below, in this README's own "What this found" section. Only
+**Arrow** survived intact at first; the REST server and client used plain JDK APIs instead, and date/time
+used plain `java.time`.
 
 **All four libraries now run for real.** `EventApi`'s REST server is real
 `org.http4k.core.{Request,Response}` served by `org.http4k.server.SunHttp`; `Event`'s domain date/time type is
