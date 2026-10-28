@@ -17,14 +17,14 @@ class ToSuspendTest:
 
   @Test
   def `completes synchronously from an already-successful Future`(): Unit =
-    val future = Future.fromSuspend(toSuspend(Future.successful(42)))
+    val future = Future.fromSuspend(Future.successful(42).toSuspend)
     assertTrue(future.isCompleted)
     assertEquals(42, await(future))
 
   @Test
   def `completes synchronously from an already-failed Future with the original exception`(): Unit =
     val boom = new RuntimeException("sync boom")
-    val future = Future.fromSuspend(toSuspend(Future.failed[Int](boom)))
+    val future = Future.fromSuspend(Future.failed[Int](boom).toSuspend)
     assertTrue(future.isCompleted)
     val thrown = assertThrows(classOf[RuntimeException], () => await(future))
     assertSame(boom, thrown)
@@ -33,7 +33,7 @@ class ToSuspendTest:
   def `suspends and resumes with success once the underlying Future later completes, on the completing thread`(): Unit = {
     val promise = Promise[Int]()
     val resumer = new AtomicReference[Thread]()
-    val future = Future.fromSuspend(toSuspend(promise.future))
+    val future = Future.fromSuspend(promise.future.toSuspend)
 
     assertFalse(future.isCompleted)
     new Thread(() => {
@@ -51,7 +51,7 @@ class ToSuspendTest:
     val promise = Promise[Int]()
     val resumer = new AtomicReference[Thread]()
     val boom = new RuntimeException("async boom")
-    val future = Future.fromSuspend(toSuspend(promise.future))
+    val future = Future.fromSuspend(promise.future.toSuspend)
 
     assertFalse(future.isCompleted)
     new Thread(() => {
@@ -62,4 +62,4 @@ class ToSuspendTest:
     val thrown = assertThrows(classOf[RuntimeException], () => await(future))
     assertSame(boom, thrown)
     assertNotSame(Thread.currentThread(), resumer.get())
-}
+  }

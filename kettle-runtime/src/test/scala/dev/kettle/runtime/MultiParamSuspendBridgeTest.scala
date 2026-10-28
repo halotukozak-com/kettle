@@ -50,7 +50,7 @@ class MultiParamSuspendBridgeTest:
     val resumer = new AtomicReference[Thread]()
     val future = Future.fromSuspend[Integer]: c ?=>
       SuspendFixtureKt
-        .callSuspend2(0, 0, suspend2[Integer, Integer, Integer]((_, _) => toSuspend(promise.future)), c)
+        .callSuspend2(0, 0, suspend2[Integer, Integer, Integer]((_, _) => promise.future.toSuspend), c)
         .asInstanceOf[Integer | CoroutineSuspended]
 
     assertFalse(future.isCompleted)
@@ -61,4 +61,4 @@ class MultiParamSuspendBridgeTest:
     }).start()
     assertEquals(55, await[Integer](future))
     assertNotSame(Thread.currentThread(), resumer.get())
-}
+  }
