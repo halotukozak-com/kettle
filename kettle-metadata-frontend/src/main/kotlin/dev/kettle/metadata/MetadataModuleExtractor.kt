@@ -159,9 +159,8 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                         // The merge is UNCONDITIONAL rather than collision-triggered: real Kotlin always merges
                         // same-facade parts; this repo's own `Utils` pair has disjoint names and must still merge.
                         // The resulting `KFileDecl.fileName` is a synthetic string, and that is safe: the ONLY
-                        // consumer of its shape is `KFileDecl.facadeBaseName`
-                        // (`kettle-model/.../KotlinDecls.kt:499`), which uppercases the stem to name the emitted
-                        // `<Base>$package` module; nothing parses it structurally.
+                        // consumer of its shape is `KFileDecl.facadeBaseName`, which uppercases the stem to
+                        // name the emitted `<Base>$package` module; nothing parses it structurally.
                         // Per-member `KSourceLocation` still uses each part's OWN `fileName`: grouping changed,
                         // diagnostic location quality did not.
                         // The empty-`facadeInternalName` fallback keeps today's `SourceFile` behaviour for
