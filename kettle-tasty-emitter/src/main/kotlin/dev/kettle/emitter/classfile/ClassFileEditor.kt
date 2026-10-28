@@ -46,7 +46,8 @@ object ClassFileEditor {
 
     /** Builder handed to callers so no other file needs ASM types in its signature. */
     class Emitter internal constructor(private val cv: ClassVisitor, private val declared: MutableSet<String>) {
-        private val clinitAppends = mutableListOf<MethodVisitor.() -> Unit>()
+        val clinitAppends: List<MethodVisitor.() -> Unit>
+            field = mutableListOf<MethodVisitor.() -> Unit>()
 
         /** True when a member named [name] with [descriptor] is already declared on the class being built. */
         fun alreadyDeclares(name: String, descriptor: String): Boolean = memberKey(name, descriptor) in declared
@@ -90,9 +91,6 @@ object ClassFileEditor {
         fun appendToClinit(body: MethodVisitor.() -> Unit) {
             clinitAppends += body
         }
-
-        /** [moduleClass]'s own read of what [appendToClinit] registered. */
-        internal fun clinitAppends(): List<MethodVisitor.() -> Unit> = clinitAppends
 
         private fun memberKey(name: String, descriptor: String): String = "$name$descriptor"
     }
@@ -410,7 +408,7 @@ object ClassFileEditor {
                 visitInsn(Opcodes.DUP)
                 visitMethodInsn(Opcodes.INVOKESPECIAL, internalName, "<init>", "()V", false)
                 visitFieldInsn(Opcodes.PUTSTATIC, internalName, "MODULE$", selfDescriptor)
-                for (append in emitter.clinitAppends()) {
+                for (append in emitter.clinitAppends) {
                     append()
                 }
                 visitInsn(Opcodes.RETURN)

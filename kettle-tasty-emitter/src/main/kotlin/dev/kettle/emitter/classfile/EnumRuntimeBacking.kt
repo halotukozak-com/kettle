@@ -3,8 +3,6 @@ package dev.kettle.emitter.classfile
 import dev.kettle.emitter.classfile.EnumRuntimeBacking.pushInt
 import dev.kettle.emitter.classfile.EnumRuntimeBacking.throwIndexOutOfBounds
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -167,13 +165,11 @@ internal object EnumRuntimeBacking {
 
     /** name -> true for every declared static field of the root's own descriptor, built via the shared
      *  [readDeclaredMembers] walker. */
-    private fun readEntryFieldNames(rootClassBytes: ByteArray, rootDescriptor: String): Set<String> {
-        val found = mutableSetOf<String>()
+    private fun readEntryFieldNames(rootClassBytes: ByteArray, rootDescriptor: String): Set<String> = buildSet {
         readDeclaredMembers(
             ClassReader(rootClassBytes),
-            onField = { _, name, descriptor -> if (descriptor == rootDescriptor) found += name },
+            onField = { _, name, descriptor -> if (descriptor == rootDescriptor) this += name },
         )
-        return found
     }
 
     /**

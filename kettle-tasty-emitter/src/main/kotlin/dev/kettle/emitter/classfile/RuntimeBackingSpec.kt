@@ -1,7 +1,18 @@
 package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.VarargOverloadDisambiguation
-import dev.kettle.emitter.classfile.RuntimeBackingKind.*
+import dev.kettle.emitter.classfile.RuntimeBackingKind.CASE_CLASS
+import dev.kettle.emitter.classfile.RuntimeBackingKind.CTOR_DEFAULT_FORWARD
+import dev.kettle.emitter.classfile.RuntimeBackingKind.DEFAULT_FORWARD
+import dev.kettle.emitter.classfile.RuntimeBackingKind.DIRECT_BOX_BRIDGE
+import dev.kettle.emitter.classfile.RuntimeBackingKind.ENUM
+import dev.kettle.emitter.classfile.RuntimeBackingKind.MODULE_FACADE
+import dev.kettle.emitter.classfile.RuntimeBackingKind.OPERATOR_ALIAS
+import dev.kettle.emitter.classfile.RuntimeBackingKind.PLAIN_ACCESSORS
+import dev.kettle.emitter.classfile.RuntimeBackingKind.SUSPEND_FORWARD
+import dev.kettle.emitter.classfile.RuntimeBackingKind.VALUE_CLASS
+import dev.kettle.emitter.classfile.RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE
+import dev.kettle.emitter.classfile.RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.OPERATOR_CHAR_ENCODINGS
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.buildDefaultForwarder
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.buildDirectBoxBridge
@@ -868,41 +879,27 @@ data class RuntimeBackingSpec(
             // (`cd.values`, e.g. `kotlin.Result.isFailure`/`isSuccess`) -- the two
             // `buildValueClassMemberBridge` overloads share the exact same bridge shape (zero-arg for a
             // property, since a getter is always zero-arg).
-            val valueClassMemberBridgeSpec = classDef
-                ?.takeIf { it.isValueClass }
-                ?.let { cd ->
-                    cd.ctorParams.singleOrNull()?.let { underlying ->
-                        (
-                            cd.methods
-                                .asSequence()
-                                .mapNotNull { def ->
-                                    buildValueClassMemberBridge(
-                                        def,
-                                        host = rootInternalName,
-                                        underlying.name,
-                                    )
-                                } +
-                                cd.values
-                                    .asSequence()
-                                    .mapNotNull { value ->
-                                        buildValueClassMemberBridge(
-                                            value,
-                                            host = rootInternalName,
-                                            underlying.name,
-                                        )
-                                    }
-                        ).toList()
+            val valueClassMemberBridgeSpec = run {
+                val cd = classDef?.takeIf { it.isValueClass } ?: return@run null
+                val underlying = cd.ctorParams.singleOrNull() ?: return@run null
+                val entries = buildList {
+                    for (def in cd.methods) {
+                        buildValueClassMemberBridge(def, host = rootInternalName, underlying.name)?.let(::add)
                     }
-                }?.takeIf { it.isNotEmpty() }
-                ?.let { entries ->
+                    for (value in cd.values) {
+                        buildValueClassMemberBridge(value, host = rootInternalName, underlying.name)?.let(::add)
+                    }
+                }
+                entries.takeIf { it.isNotEmpty() }?.let { nonEmptyEntries ->
                     RuntimeBackingSpec(
                         kind = VALUE_CLASS_MEMBER_BRIDGE,
                         rootInternalName = rootInternalName,
                         moduleInternalName = "",
                         simpleName = unit.rootName,
-                        valueClassMemberBridges = entries,
+                        valueClassMemberBridges = nonEmptyEntries,
                     )
                 }
+            }
 
             // [VALUE_CLASS_ERASURE_BRIDGE]'s own root-direct spec -- [VALUE_CLASS_MEMBER_BRIDGE]'s sibling
             // for any OTHER class's own member (never a value class's own, and never already covered by a
@@ -2045,14 +2042,11 @@ data class RuntimeBackingSpec(
                     }
                 // Omitted whenever hostName == name (every pre-existing forwarder, and still every forwarder
                 // with no real-host divergence): keeps the line 7/10-part shape byte-identical to before.
-                val hostSuffix =
-                    if (hostName !=
-                        name
-                    ) {
-                        " ${SidecarSuffixTag.HOST.token} $hostName"
-                    } else {
-                        ""
-                    }
+                val hostSuffix = if (hostName != name) {
+                    " ${SidecarSuffixTag.HOST.token} $hostName"
+                } else {
+                    ""
+                }
                 lines += "defaultforward $name $descriptor $hostInternalName " +
                     "$defaultMethodDescriptor $mask $receiverText " +
                     droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix

@@ -115,17 +115,16 @@ object RuntimeBackingPass {
                             // reader CASE_CLASS uses above lets an interface member's forwarder fall back to
                             // a real `$DefaultImpls` sibling class when kotlinc's own `-Xjvm-default=disable`
                             // moved its `$default` bridge there instead of the interface itself.
-                            when (
-                                val result = DefaultForwarderRuntimeBacking.apply(
-                                    spec,
-                                    Files.readAllBytes(rootClassFile),
-                                ) { host ->
-                                    rootDir
-                                        .resolve("$host.class")
-                                        .takeIf(Files::exists)
-                                        ?.let(Files::readAllBytes)
-                                }
-                            ) {
+                            val result = DefaultForwarderRuntimeBacking.apply(
+                                spec,
+                                Files.readAllBytes(rootClassFile),
+                            ) { host ->
+                                rootDir
+                                    .resolve("$host.class")
+                                    .takeIf(Files::exists)
+                                    ?.let(Files::readAllBytes)
+                            }
+                            when (result) {
                                 is BackingResult.Backed -> {
                                     Files.write(rootClassFile, result.value.rootBytes)
                                     backedFiles.add(rootClassFile)
@@ -144,10 +143,9 @@ object RuntimeBackingPass {
                             // MODULE_FACADE/CASE_CLASS's own operatorAliases (which land on a
                             // Kettle-authored companion/module class and are applied inside THEIR OWN
                             // branches above, not here). Exactly parallel to DEFAULT_FORWARD above.
-                            when (
-                                val result =
-                                    OperatorAliasRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
-                            ) {
+                            val result =
+                                OperatorAliasRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                            when (result) {
                                 is BackingResult.Backed -> {
                                     Files.write(rootClassFile, result.value.rootBytes)
                                     backedFiles.add(rootClassFile)

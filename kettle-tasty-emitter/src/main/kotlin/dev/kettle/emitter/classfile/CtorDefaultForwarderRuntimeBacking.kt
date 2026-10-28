@@ -4,8 +4,6 @@ import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.reason
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -140,24 +138,26 @@ internal object CtorDefaultForwarderRuntimeBacking {
         }
         val skipped = mutableListOf<String>()
         val ok = spec.ctorDefaultForwarders.filter { forwarder ->
-            val reason = verify(forwarder, rootClassBytes)
-            if (reason != null) skipped += reason
-            reason == null
+            verify(forwarder, rootClassBytes)?.let { skipped += it } == null
         }
-        if (ok.isEmpty()) {
-            return BackingResult.Skipped(
-                skipped.firstOrNull()
-                    ?: "kettle: ${spec.rootInternalName} has no representable ctor-default forwarders; skipped",
-            )
-        }
+        return when {
+            ok.isEmpty() -> {
+                BackingResult.Skipped(
+                    skipped.firstOrNull()
+                        ?: "kettle: ${spec.rootInternalName} has no representable ctor-default forwarders; skipped",
+                )
+            }
 
-        val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
-            for (forwarder in ok) {
-                method("<init>", forwarder.descriptor) {
-                    emitBody(this, forwarder, spec.rootInternalName)
+            else -> {
+                val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
+                    for (forwarder in ok) {
+                        method("<init>", forwarder.descriptor) {
+                            emitBody(this, forwarder, spec.rootInternalName)
+                        }
+                    }
                 }
+                BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped))
             }
         }
-        return BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped))
     }
 }
