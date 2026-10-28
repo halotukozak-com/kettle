@@ -237,8 +237,8 @@ import com.example.features.*
   assert(shortResult == 9, s"VALCLASS-02 UShort: got $shortResult")
   println(s"addU(2,3) = $addResult, wideU(2L,3L) = $wideResult, byteU(7) = $byteResult, shortU(9) = $shortResult")
 
-  // BOUNDS-01 (intersection-bound runtime round-trip) and BOUNDS-02 (class-level + method-level f-bounds)
-  // are both deferred to v2 -- see .planning/REQUIREMENTS.md's v2+ list. Not demonstrated in this showcase.
+  // Intersection-bound runtime round-trip and class-level + method-level f-bounds are both deferred to
+  // v2. Not demonstrated in this showcase.
 
   println()
   println("Done.")

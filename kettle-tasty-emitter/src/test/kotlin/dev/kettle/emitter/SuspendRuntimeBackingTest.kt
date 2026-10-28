@@ -74,7 +74,7 @@ class SuspendRuntimeBackingTest {
     /**
      * `kettle/sample/SuspKt`: a real, hand-built (ASM `ClassWriter`, no kotlinc involved) STATIC method
      * `public static Object answer(int, Continuation)` that ignores its `Continuation` argument entirely and
-     * returns a fixed sentinel `String` -- the exact real ABI shape `49-VERDICT.md` measured for a
+     * returns a fixed sentinel `String` -- the exact real ABI shape measured for a
      * synchronous-fast-path suspend function (`(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;`).
      */
     private fun stubSuspKtBytes(): ByteArray {

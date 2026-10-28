@@ -8,13 +8,12 @@ import org.junit.jupiter.api.Test
 /**
  * **MEASUREMENT ONLY — this file carries NO requirement ID.**
  *
- * **This shape is a COMPARISON REFERENCE, NOT A TARGET.** `17-RESEARCH.md` recommends erase-everywhere
+ * **This shape is a COMPARISON REFERENCE, NOT A TARGET.** The recommended approach is erase-everywhere
  * (the value-class name never appears in emitted TASTY; a Scala consumer sees `Double`/`Int`/`String`).
  * `Scala3TreePickler` has zero `opaque type` / `AnyVal` support (`grep -n 'opaque\|OPAQUE'
- * kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt` → 0 hits) and Phase
- * 17 is not adding any. This dump exists so the gap between what Kettle emits (nothing — the type is
- * erased) and what a native Scala `opaque type` would look like is a written, measured fact for a future
- * v2.
+ * kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt` → 0 hits). This dump
+ * exists so the gap between what Kettle emits (nothing — the type is erased) and what a native Scala
+ * `opaque type` would look like is a written, measured fact for a future v2.
  *
  * If a future Scala 3 bump changes these bytes, THIS test — not the pickler — is what must be re-measured.
  *

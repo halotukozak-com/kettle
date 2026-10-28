@@ -125,9 +125,9 @@ class SbtPluginArrowValidationTest {
                 "expected string. output:\n${runResult.output}",
         )
 
-        // 27-RESEARCH's classpath-roots gap: a "Kettle: skipped " line for an Arrow class would mean
-        // ConsumerMain's roots were missing an Arrow sibling or kotlin-stdlib (24-03's own measured
-        // finding) -- record, never silently ignore, every such line across all four invocations.
+        // A "Kettle: skipped " line for an Arrow class would mean ConsumerMain's roots were missing an
+        // Arrow sibling or kotlin-stdlib -- record, never silently ignore, every such line across all
+        // four invocations.
         val allOutputs = listOf(
             exportCompileResult.output,
             exportRuntimeResult.output,
@@ -220,8 +220,8 @@ class SbtPluginArrowValidationTest {
  *  needed because, unlike Gradle's `<originalName>-kettle-derived.jar` naming, a DERIVED sbt classpath
  *  entry's filename is content-hash-based (`<sha256>-<kettleVersion>-<scalaVersion>.jar`) and carries no
  *  trace of the original artifact name, so sibling identification must be by CONTENT (a class only that
- *  artifact carries), never by filename, on the derived side. Open Question 4 (24-RESEARCH.md): either
- *  outcome (derived or passed-through) is acceptable -- RECORDED, never asserted. */
+ *  artifact carries), never by filename, on the derived side. Either outcome (derived or passed-through)
+ *  is acceptable -- RECORDED, never asserted. */
 private val ARROW_SIBLING_MARKERS = linkedMapOf(
     "arrow-atomic-jvm" to "arrow/atomic/AtomicKt.class",
     "arrow-annotations-jvm" to "arrow/optics/OpticsTarget.class",

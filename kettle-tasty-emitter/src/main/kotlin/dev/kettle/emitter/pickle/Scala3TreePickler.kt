@@ -507,7 +507,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // parameterized by def.trailingUsingParam instead of def.contextParams, and positioned AFTER
         // `clause` (the ordinary own params) rather than before it. The SPLITCLAUSE rule mirrors
         // contextSplitClause's own "only between two non-empty clauses" rule -- measured directly for this
-        // TRAILING position by TrailingUsingClauseGroundTruthTest (51-01-PLAN.md Task 1), not assumed by
+        // TRAILING position by TrailingUsingClauseGroundTruthTest, not assumed by
         // analogy: TRAILING_USING_NONEMPTY_OWN_CLAUSE_TAGS there is [..own PARAMs.., SPLITCLAUSE, PARAM],
         // the identical shape this contextSplitClause-style rule already produces.
         val trailingUsingClause = def.trailingUsingParam?.let { tp ->

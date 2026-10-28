@@ -13,13 +13,13 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * DATA-02 acceptance for the two Kotlin enum constructs `SimpleEnumAcceptanceTest`'s parameterless `Color`
+ * Acceptance for the two Kotlin enum constructs `SimpleEnumAcceptanceTest`'s parameterless `Color`
  * does not exercise: entries with constructor arguments, and entries with a per-entry anonymous-class body
- * override (04-RESEARCH.md Pitfall 1).
+ * override.
  *
- * The name `EnumClassCaseAcceptanceTest` is inherited from 04-VALIDATION.md's verification map and is kept
- * for traceability, but its subject changed: this class does NOT test the Scala 3 "class case" TASTY shape
- * (04-02 Decision A rejected that shape outright — every Kotlin enum entry, including a parameterised one
+ * The name `EnumClassCaseAcceptanceTest` is historical and kept for traceability, but its subject changed:
+ * this class does NOT test the Scala 3 "class case" TASTY shape
+ * (Decision A rejected that shape outright — every Kotlin enum entry, including a parameterised one
  * or one with a body override, is emitted as a plain companion `val`, never a nested case class). It tests
  * the two Kotlin constructs that would plausibly have needed the class-case shape, proving they both still
  * flow through the real pipeline under the simple-case shape Kettle actually emits, and it pins Decision A
@@ -32,10 +32,8 @@ import java.nio.file.Path
  *
  * **What this class does NOT prove:** runtime behaviour. `Planet.EARTH.mass` and `State.WAITING` all
  * TYPECHECK here but would throw `NoSuchMethodError` if actually EXECUTED, because Kettle authors
- * `Planet$.class`/`State$.class` as empty carriers with no `MODULE$` and no method bodies. 04-09 is the plan
- * that gives the companion a real runtime backing and makes these calls actually runnable.
- *
- * DATA-02 therefore stays `[ ]` Pending in REQUIREMENTS.md after this plan.
+ * `Planet$.class`/`State$.class` as empty carriers with no `MODULE$` and no method bodies. A later fix
+ * gives the companion a real runtime backing and makes these calls actually runnable.
  */
 class EnumClassCaseAcceptanceTest {
     private fun consumerResult(

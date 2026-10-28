@@ -39,7 +39,7 @@ class ArrowOptionAcceptanceTest {
         /**
          * Test-harness-only classpath addition: `ScalaOracle`'s own invocation classpath is Scala-only, but a
          * real consumer of a Kettle-built Kotlin library gets `kotlin-stdlib` transitively
-         * (07-RESEARCH.md Pitfall 2 / `MethodBodyAcceptanceTest`).
+         * (`MethodBodyAcceptanceTest`'s own idiom).
          */
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
@@ -186,8 +186,8 @@ class ArrowOptionAcceptanceTest {
         val warnings = ArrowEmittedClasspath.warningsMentioning("Option")
         val refusedToSeal = warnings.any { it.contains("exhaustiveness") || it.contains("open type") }
         if (refusedToSeal) {
-            // The 08-04 registry refused to seal Option -- a passing, visible record of the limitation,
-            // never a silently dropped test. See 08-08-SUMMARY.md's reachability survey.
+            // The registry refused to seal Option -- a passing, visible record of the limitation,
+            // never a silently dropped test.
             assertTrue(true, "Option was refused sealing by the registry; warnings: $warnings")
             return
         }

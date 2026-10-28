@@ -3,13 +3,12 @@ package dev.kettle.emitter
 import dotty.tools.tasty.TastyFormat
 
 /**
- * The Scala 3 enum TASTY shape Kettle's DATA-02 pickler (04-06) must reproduce.
+ * The Scala 3 enum TASTY shape Kettle's pickler must reproduce.
  *
  * Measured directly from a real, pinned `scala3-compiler_3` in this repo — never from recollection
- * or from `-Yprint-tasty` (broken for multi-field/enum-bearing sources on 3.8.4, see 04-RESEARCH.md
- * Pitfall 2). Mirrors `Scala3ShapeGroundTruthTest`'s structure (03-01) and `CaseClassGroundTruthTest`'s
- * (04-01 Task 1): if one of these fails after a Scala 3 bump, the pickler — not the test — is what has
- * to change.
+ * or from `-Yprint-tasty` (broken for multi-field/enum-bearing sources on 3.8.4). Mirrors
+ * `Scala3ShapeGroundTruthTest`'s and `CaseClassGroundTruthTest`'s structure: if one of these fails
+ * after a Scala 3 bump, the pickler — not the test — is what has to change.
  *
  * ### Measured `@Child` annotation node sequence (one per enum case, on the sealed root TYPEDEF)
  *

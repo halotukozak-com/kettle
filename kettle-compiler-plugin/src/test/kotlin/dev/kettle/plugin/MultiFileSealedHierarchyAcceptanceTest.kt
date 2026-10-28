@@ -12,7 +12,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * SEALED-02, proven the way ROADMAP.md words it: sealed hierarchy subclass discovery is complete across
+ * Proven the way ROADMAP.md words it: sealed hierarchy subclass discovery is complete across
  * multiple Kotlin FILES within the same module, before TASTY is ever emitted — from real Kotlin source,
  * through the real Kettle compiler plugin, into TASTY a real scalac resolves and exhaustiveness-checks.
  *

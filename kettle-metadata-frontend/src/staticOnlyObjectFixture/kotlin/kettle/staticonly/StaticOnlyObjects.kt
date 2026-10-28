@@ -1,7 +1,7 @@
 package kettle.staticonly
 
 /**
- * Every member is `@JvmStatic` -- confirmed by `javap -p` (this phase's own research session) to compile
+ * Every member is `@JvmStatic` -- confirmed by `javap -p` to compile
  * with ZERO instance-dispatchable twin for either member; only the private no-arg constructor stays
  * non-static. Generalizes koin-core's `KoinJavaComponent` shape beyond that one real library.
  */

@@ -12,8 +12,7 @@ import java.nio.file.Path
 import java.security.MessageDigest
 
 /**
- * Turns 23-RESEARCH.md's Q5 measurement ("Dependency-verification interaction") into a permanent,
- * automated regression guard.
+ * Turns the dependency-verification interaction measurement into a permanent, automated regression guard.
  *
  * The measured finding: Gradle's dependency verification checksums the artifacts **as downloaded from a
  * repository**; an artifact transform runs strictly AFTER that download+verify step, on a build-local,

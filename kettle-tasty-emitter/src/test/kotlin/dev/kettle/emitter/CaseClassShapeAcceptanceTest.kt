@@ -180,8 +180,8 @@ class CaseClassShapeAcceptanceTest {
         assertTrue("apply" in declared, "missing companion member apply, declared were: $declared")
         assertTrue("unapply" in declared, "missing companion member unapply, declared were: $declared")
         // unapply is the Scala 3 identity shape (T => T, an irrefutable product match), never
-        // Option-wrapping — 04-RESEARCH.md's "State of the Art" and CaseClassGroundTruthTest (04-01) both
-        // confirm this is what real scalac itself emits for a case class's default unapply.
+        // Option-wrapping — CaseClassGroundTruthTest confirms this is what real scalac itself emits
+        // for a case class's default unapply.
         assertFalse(
             UNIT.objectDef!!
                 .methods

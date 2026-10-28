@@ -14,15 +14,14 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Proves the TASTY shape `Scala3TreePickler.defDef()` learned in 10-03 Task 2 (CTXREC-01's leading `using`
- * clause) — through a REAL scalac, over hand-built `Scala3SourceUnit`s only. Mirrors
+ * Proves the TASTY shape `Scala3TreePickler.defDef()` learned for a leading `using`
+ * clause — through a REAL scalac, over hand-built `Scala3SourceUnit`s only. Mirrors
  * `ExtensionShapeAcceptanceTest`'s exact structure and `ScalaOracle` usage: every unit is emitted once into
  * one shared `dep` directory, then a real Scala 3 consumer is compiled against it.
  *
  * This proves the TASTY shape and `given`-resolution from HAND-BUILT `Scala3SourceUnit`s only; it proves
- * NOTHING about real Kotlin source (10-04/10-05's job) and NOTHING about runtime execution (10-05's job,
- * once `RuntimeBackingSpec` builds a forwarder with the right descriptor). `CTXREC-01` deliberately stays
- * `[ ]` Pending in `.planning/REQUIREMENTS.md` after this plan — only 10-06 may close it.
+ * NOTHING about real Kotlin source and NOTHING about runtime execution (that needs `RuntimeBackingSpec`
+ * to build a forwarder with the right descriptor).
  *
  * `Logger` is emitted as an EMPTY marker trait (`Scala3ClassDef(isTrait = true)` with no members): the
  * context mechanism under test is `using`/`given` resolution, not any of `Logger`'s own members, and an

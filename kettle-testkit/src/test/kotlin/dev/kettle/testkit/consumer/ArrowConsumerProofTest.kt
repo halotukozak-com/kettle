@@ -784,7 +784,7 @@ class ArrowConsumerProofTest {
 
     /**
      * `RaiseContextualKt.bind` combines a context parameter (`ResultRaise`) with a direct `kotlin.Result`
-     * extension receiver at once -- the exact shape 88-RESEARCH.md's Open Question 1 asked about. `given
+     * extension receiver at once. `given
      * ResultRaise = raise` puts the raise scope's own context parameter into scope so the unqualified
      * `start.bind()` resolves it implicitly; the named `import` picks this specific `bind` out of the
      * `context` package's overload family (never the unrelated suspend sibling).

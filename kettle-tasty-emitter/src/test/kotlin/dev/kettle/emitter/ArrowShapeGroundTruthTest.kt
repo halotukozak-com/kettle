@@ -14,9 +14,8 @@ import java.nio.file.Path
 
 /**
  * The Scala 3 TASTY shapes real Arrow source forces Kettle to emit for the first time. Measured directly
- * from the pinned `scala3-compiler_3` in this repo -- never from recollection or from `08-RESEARCH.md`.
- * Consumed by 08-06 (applied generics, method-level type parameters) and 08-07 (nested classes). If one of
- * these fails after a Scala 3 bump, the pickler -- not this test -- is what has to change.
+ * from the pinned `scala3-compiler_3` in this repo -- never from recollection. If one of these fails
+ * after a Scala 3 bump, the pickler -- not this test -- is what has to change.
  *
  * The applied-generic-type-in-a-signature-position measurement this file used to carry (`Applied.scala`,
  * `unwrap`'s PARAM `b`) is migrated to the folder-per-test TASTY-dump fixture
@@ -119,7 +118,7 @@ import java.nio.file.Path
  * member of an OBJECT, reached via a stable `THIS` path) -- `SELECTtpt` over an applied (wildcarded) `Outer`
  * type has no `THIS`/owner-module machinery in it at all. `NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME` is
  * therefore `false`: the measured cross-reference shape does NOT reuse the existing owner-qualified
- * `OBJECTCLASS` chain. See the class-level feasibility verdict in `08-03-SUMMARY.md`.
+ * `OBJECTCLASS` chain.
  *
  * ### Measured: a `@Child` argument naming a nested class child
  *

@@ -12,7 +12,7 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * FIDELITY-13 (`.planning/REQUIREMENTS.md`), the Kotlin-produces-it direction: a Kotlin `object` case of a
+ * The Kotlin-produces-it direction: a Kotlin `object` case of a
  * sealed hierarchy pattern-matches correctly from Scala 3 when the value was produced by REAL KOTLIN CODE
  * (e.g. a function that returns the singleton), not only when a Scala source file constructs it literally.
  *
