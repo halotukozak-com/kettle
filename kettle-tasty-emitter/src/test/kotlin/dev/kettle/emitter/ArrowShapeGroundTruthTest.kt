@@ -14,9 +14,9 @@ import java.nio.file.Path
 
 /**
  * The Scala 3 TASTY shapes real Arrow source forces Kettle to emit for the first time. Measured directly
- * from the pinned `scala3-compiler_3` in this repo -- never from recollection or from `08-RESEARCH.md`.
- * Consumed by 08-06 (applied generics, method-level type parameters) and 08-07 (nested classes). If one of
- * these fails after a Scala 3 bump, the pickler -- not this test -- is what has to change.
+ * from the pinned `scala3-compiler_3` in this repo -- never from recollection. Covers applied generics,
+ * method-level type parameters, and nested classes. If one of these fails after a Scala 3 bump, the
+ * pickler -- not this test -- is what has to change.
  *
  * ### Measured: an applied generic type in a signature position (`Applied.scala`, `unwrap`'s PARAM `b`)
  *
@@ -37,11 +37,10 @@ import java.nio.file.Path
  * real difference is that real scalac wraps each tycon/argument component in an `IDENTtpt(name)` sugar
  * node (preserving the identifier the programmer literally wrote) around the semantic `TYPEREF`, whereas
  * Kettle's existing `Scala3TreePickler.appliedType()`/`typeRef()` writer emits a bare `TYPEREF` with no
- * `IDENTtpt` wrapper. This is not a new shape 08-06 must add: it is the SAME kind of deliberate,
- * real-scalac-accepted simplification already established for constructor parameters (04-04's own class
- * KDoc: "constructor parameter types stay TYPEREF, not IDENTtpt"). No fixture in this file exercises
- * whether dotc rejects the unwrapped form; 08-06 inherits that same accepted-simplification precedent
- * rather than re-deriving it.
+ * `IDENTtpt` wrapper. This is the SAME kind of deliberate, real-scalac-accepted simplification already
+ * established for constructor parameters ("constructor parameter types stay TYPEREF, not IDENTtpt"). No
+ * fixture in this file exercises whether dotc rejects the unwrapped form; Kettle inherits that same
+ * accepted-simplification precedent rather than re-deriving it.
  *
  * A nested applied argument (`nested`'s `b: Box[Box[Int]]`) proves recursion: the inner `Box[Int]` argument
  * is a second, un-wrapped `APPLIEDtpt` (an applied compound expression never gets the `IDENTtpt` sugar
@@ -61,8 +60,8 @@ import java.nio.file.Path
  * No `PRIVATE`/`LOCAL`/variance flags -- this is byte-for-byte `Scala3TreePickler.constructorLevelTypeParam`'s
  * shape (`TYPEPARAM name TYPEBOUNDStpt(lo, hi)`, no flags), NOT `classLevelTypeParam`'s (which carries
  * `PRIVATE LOCAL [variance]`). `Scala3TreePickler.defDef()` already calls `constructorLevelTypeParam` for
- * `def.typeParams` -- so 08-06 needs no new pickler branch for this shape, only a mapper that actually
- * populates `Scala3DefDef.typeParams` for a Kotlin generic function. `TYPEPARAM` sits BEFORE `PARAM` in the
+ * `def.typeParams` -- so this shape needs no new pickler branch, only a mapper that actually populates
+ * `Scala3DefDef.typeParams` for a Kotlin generic function. `TYPEPARAM` sits BEFORE `PARAM` in the
  * DEFDEF's child list, confirming `defDef`'s existing "name, then typeParams, then receiver, then clause"
  * order matches real scalac.
  *
@@ -117,8 +116,8 @@ import java.nio.file.Path
  * nested classes AND both their companions. Separate `.class` files exist per JVM requirement
  * (`Outer.class`, `Outer$Inner.class`, `Outer$Inner$.class`, `Outer$Other.class`, `Outer$Other$.class`) but
  * there is NO `Outer$Inner.tasty` or `Outer$Other.tasty`. Confirmed identical on both matrix legs (3.3.8,
- * 3.8.4). This means `Scala3SourceUnit`'s one-`.tasty`-per-unit shape does NOT need to change for 08-07;
- * only `Scala3ClassDef` needs a new recursive field (e.g. `nestedClasses: List<Scala3ClassDef>`).
+ * 3.8.4). This means `Scala3SourceUnit`'s one-`.tasty`-per-unit shape does NOT need to change for nested
+ * classes; only `Scala3ClassDef` needs a new recursive field (e.g. `nestedClasses: List<Scala3ClassDef>`).
  *
  * **Cross-file reference.** `Outer.Inner[String]` (the plan's originally-proposed syntax) does NOT compile
  * from a sibling top-level class: `Outer` is a plain class with no companion object, so it has no stable
@@ -140,7 +139,7 @@ import java.nio.file.Path
  * member of an OBJECT, reached via a stable `THIS` path) -- `SELECTtpt` over an applied (wildcarded) `Outer`
  * type has no `THIS`/owner-module machinery in it at all. `NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME` is
  * therefore `false`: the measured cross-reference shape does NOT reuse the existing owner-qualified
- * `OBJECTCLASS` chain. See the class-level feasibility verdict in `08-03-SUMMARY.md`.
+ * `OBJECTCLASS` chain.
  *
  * ### Measured: a `@Child` argument naming a nested class child
  *
@@ -291,7 +290,7 @@ class ArrowShapeGroundTruthTest {
         /** Marks a `scala.annotation.internal.Child` annotation constructor selection, however it is referenced. */
         private const val CHILD_CTOR_MARKER: String = "scala.annotation.internal.Child"
 
-        /** The literal measured head tag for a declared applied generic type. Assert against 04-01's own constant too. */
+        /** The literal measured head tag for a declared applied generic type. */
         const val APPLIED_TPT_TAG: Int = 162 // TastyFormat.APPLIEDtpt() -- Scala3TreePickler.APPLIED_TYPE_TAG hardcodes 162
 
         /**
@@ -351,7 +350,7 @@ class ArrowShapeGroundTruthTest {
 
         /**
          * A method-level TYPEPARAM's flag set differs from a class-level one (`classLevelTypeParam` writes
-         * `PRIVATE LOCAL [variance]`; a method-level TYPEPARAM writes none of those). 08-06 must therefore
+         * `PRIVATE LOCAL [variance]`; a method-level TYPEPARAM writes none of those), so the mapper must
          * use `constructorLevelTypeParam` for `Scala3DefDef.typeParams`, which `Scala3TreePickler.defDef()`
          * already does — no new pickler branch needed, only a mapper that populates the field.
          */
@@ -410,8 +409,8 @@ class ArrowShapeGroundTruthTest {
          * exactly ONE `.tasty` file exists (`kettle/ref/Outer.tasty`) carrying `Outer` AND both nested
          * classes AND both nested companions; separate `.class` files exist (JVM requires one class file
          * per nested class) but there is NO separate `.tasty` per nested class. Confirmed identical on both
-         * matrix legs. This means `Scala3SourceUnit`'s one-`.tasty`-per-unit shape is UNCHANGED by 08-07;
-         * only `Scala3ClassDef` needs a new recursive field.
+         * matrix legs. This means `Scala3SourceUnit`'s one-`.tasty`-per-unit shape is UNCHANGED for nested
+         * classes; only `Scala3ClassDef` needs a new recursive field.
          */
         val NESTED_CLASS_TASTY_FILE_LAYOUT: List<String> = listOf(
             "kettle/ref/Outer.tasty",
@@ -455,7 +454,7 @@ class ArrowShapeGroundTruthTest {
          * The measured cross-reference shape (see [NESTED_CLASS_REFERENCE_TAGS]) does NOT reuse the
          * existing owner-qualified `OBJECTCLASS` (`<owner>$`) chain `ownerModuleTypeRef` already writes for
          * a member of an OBJECT: a `SELECTtpt` type projection over an applied `Outer` has no `THIS`/module
-         * reference in it anywhere. 08-07 cannot reuse `ownerReference`/`ownerModuleTypeRef` unmodified for
+         * reference in it anywhere. `ownerReference`/`ownerModuleTypeRef` cannot be reused unmodified for
          * a class-nested (non-companion) reference.
          */
         const val NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME: Boolean = false
@@ -469,8 +468,7 @@ class ArrowShapeGroundTruthTest {
          * shortcut here regardless of what byte tag it happens to be -- it needs a genuinely fresh,
          * by-name-only nested-class argument shape, which -- per [NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME]
          * -- is not simply `ownerModuleTypeRef` reused. This constant records the OBSERVED tag (a
-         * back-reference), not a shape 08-07 can target directly; see 08-03-SUMMARY.md's feasibility
-         * verdict for what 08-07 should build instead.
+         * back-reference), not the shape Kettle's own pickler needs to target directly.
          */
         val NESTED_CHILD_ARGUMENT_TAGS: List<Int> = listOf(TastyFormat.SHAREDtype())
     }
@@ -683,9 +681,9 @@ class ArrowShapeGroundTruthTest {
             )
         }
 
-        // Compared against 05-01's top-level CLASS_CHILD_ARGUMENT_TAGS -- a nested child's argument is
-        // NOT the plain TYPEREF -> TERMREFpkg shape a top-level case-class child uses, because it has no
-        // simple package-qualified name.
+        // Compared against SealedGroundTruthTest's top-level CLASS_CHILD_ARGUMENT_TAGS -- a nested child's
+        // argument is NOT the plain TYPEREF -> TERMREFpkg shape a top-level case-class child uses, because
+        // it has no simple package-qualified name.
         assertFalse(
             NESTED_CHILD_ARGUMENT_TAGS == SealedGroundTruthTest.CLASS_CHILD_ARGUMENT_TAGS,
             "a nested-class @Child argument must differ from the top-level class-child shape (05-01) -- " +
