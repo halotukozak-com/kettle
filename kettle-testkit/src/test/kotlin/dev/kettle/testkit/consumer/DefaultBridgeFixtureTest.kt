@@ -4,6 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -99,7 +100,7 @@ class DefaultBridgeFixtureTest {
             plainOutDir,
             listOf(d.jar),
         )
-        val plainOutcome = if (plainResult.success) {
+        val plainOutcome = ifOrNull(plainResult.success) {
             runCatching {
                 ConsumerJarOracle.run(
                     DerivedJarResult(d.jar, d.skipped),
@@ -108,8 +109,6 @@ class DefaultBridgeFixtureTest {
                     "plain",
                 )
             }
-        } else {
-            null
         }
 
         // The trigger under test: an extension function's reduced-arity default call, compiled in its own,
@@ -126,7 +125,7 @@ class DefaultBridgeFixtureTest {
             reducedOutDir,
             listOf(d.jar),
         )
-        val reducedOutcome = if (reducedResult.success) {
+        val reducedOutcome = ifOrNull(reducedResult.success) {
             runCatching {
                 ConsumerJarOracle.run(
                     DerivedJarResult(d.jar, d.skipped),
@@ -135,8 +134,6 @@ class DefaultBridgeFixtureTest {
                     "reduced",
                 )
             }
-        } else {
-            null
         }
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()

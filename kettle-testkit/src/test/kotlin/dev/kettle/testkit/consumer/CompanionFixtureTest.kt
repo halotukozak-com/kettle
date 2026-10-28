@@ -4,6 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -391,7 +392,7 @@ class CompanionFixtureTest {
         val outDir = tmp.resolve("out-witness")
         val result = ConsumerJarOracle.compileAgainst(mapOf("WitnessProbe.scala" to src), outDir, listOf(d.jar))
 
-        val outcome = if (result.success) {
+        val outcome = ifOrNull(result.success) {
             runCatching {
                 ConsumerJarOracle.run(
                     DerivedJarResult(d.jar, d.skipped),
@@ -400,8 +401,6 @@ class CompanionFixtureTest {
                     "go",
                 )
             }
-        } else {
-            null
         }
 
         CompanionEvidence.record(

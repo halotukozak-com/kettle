@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.asInstanceOf
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -903,7 +904,7 @@ class ValueClassIrProbeTest {
             initAccess[name] = info.methods.single { it.name == "<init>" }.access
 
             val kcf = MetadataReader.read(bytes)
-            val kmClass = (kcf.metadata as? KotlinClassMetadata.Class)?.kmClass
+            val kmClass = kcf.metadata.asInstanceOf<KotlinClassMetadata.Class>()?.kmClass
                 ?: error("$name carries no readable Kotlin @Metadata; kettle-metadata-frontend cannot see it")
             val primaryCtor = kmClass.constructors.firstOrNull { !it.isSecondary }
                 ?: error("$name's metadata carries no primary constructor")

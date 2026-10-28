@@ -1,6 +1,7 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.util.asInstanceOf
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
@@ -112,7 +113,7 @@ class DataClassIrOriginTest {
     }
 
     private fun IrDeclaration.describe(): String {
-        val name = (this as? IrDeclarationWithName)?.name?.asString() ?: this::class.simpleName.orEmpty()
+        val name = asInstanceOf<IrDeclarationWithName>()?.name?.asString() ?: this::class.simpleName.orEmpty()
         return "$name origin=$origin"
     }
 
