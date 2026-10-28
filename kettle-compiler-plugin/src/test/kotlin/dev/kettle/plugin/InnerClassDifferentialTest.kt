@@ -1,6 +1,6 @@
 package dev.kettle.plugin
 
-import dev.kettle.mapper.map
+import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataExtractionResult
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.KClassDecl
@@ -141,15 +141,22 @@ class InnerClassDifferentialTest {
 
     /** Maps [module] through the shared `KotlinToScala3Mapper` and returns the mapped nested
      *  [Scala3ClassDef] named [nestedSimpleName], hosted under [outerSimpleName]'s companion object. */
-    private fun mappedNestedClass(module: KModule, outerSimpleName: String, nestedSimpleName: String): Scala3ClassDef {
-        val mapped = module.map()
+    private fun mappedNestedClass(
+        module: KModule,
+        outerSimpleName: String,
+        nestedSimpleName: String
+    ): Scala3ClassDef {
+        val mapped = module.mapped()
         // Mapping the WHOLE reach fixture module also re-maps every OTHER already-refused construct
         // (out-of-slice value-class shapes, etc.) -- only $outerSimpleName.$nestedSimpleName's own
         // diagnostics matter here.
         val relevant = mapped.unsupported.filter {
             it.declarationName.contains(outerSimpleName) || it.declarationName.contains(nestedSimpleName)
         }
-        assertTrue(relevant.isEmpty(), "unexpected mapper diagnostics for $outerSimpleName.$nestedSimpleName: $relevant")
+        assertTrue(
+            relevant.isEmpty(),
+            "unexpected mapper diagnostics for $outerSimpleName.$nestedSimpleName: $relevant",
+        )
         val objectDef = mapped.units
             .map { it.unit }
             .mapNotNull { it.objectDef }

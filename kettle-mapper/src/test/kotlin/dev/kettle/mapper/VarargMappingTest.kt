@@ -1,6 +1,5 @@
 package dev.kettle.mapper
 
-import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -29,7 +28,7 @@ private val INT_ARRAY = KTypeRef("kotlin", "IntArray")
  * Mirrors `DefaultArgumentMappingTest`'s harness idiom.
  */
 class VarargMappingTest {
-    private fun mapModule(module: KModule) = module.map()
+    private fun mapModule(module: KModule) = module.mapped()
 
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
         val holder = KClassDecl(PKG, holderName, KDeclKind.CLASS, functions = listOf(fn))
@@ -51,7 +50,11 @@ class VarargMappingTest {
         )
         val result = mapHolder(fn)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val param = result.methods().single { it.name == "echo" }.params.single()
+        val param = result
+            .methods()
+            .single { it.name == "echo" }
+            .params
+            .single()
         assertTrue(param.isVararg)
         assertEquals(Scala3TypeRef.array(Scala3TypeRef("java.lang", "String")), param.type)
     }
@@ -65,9 +68,18 @@ class VarargMappingTest {
         )
         val result = mapHolder(fn)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val param = result.methods().single { it.name == "echoPairs" }.params.single()
+        val param = result
+            .methods()
+            .single { it.name == "echoPairs" }
+            .params
+            .single()
         assertTrue(param.isVararg)
-        assertEquals("Pair", param.type.typeArguments.single().simpleName)
+        assertEquals(
+            "Pair",
+            param.type.typeArguments
+                .single()
+                .simpleName,
+        )
     }
 
     @Test
@@ -79,7 +91,11 @@ class VarargMappingTest {
         )
         val result = mapHolder(fn)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val param = result.methods().single { it.name == "countArray" }.params.single()
+        val param = result
+            .methods()
+            .single { it.name == "countArray" }
+            .params
+            .single()
         assertFalse(param.isVararg)
         assertEquals(Scala3TypeRef.array(Scala3TypeRef("java.lang", "String")), param.type)
     }

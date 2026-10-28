@@ -1,6 +1,6 @@
 package dev.kettle.plugin
 
-import dev.kettle.mapper.map
+import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFunctionDecl
@@ -159,7 +159,8 @@ class SuspendOverloadRuntimeRoundTripTest {
             val out = fixture(tmp)
             assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
             assertTrue(
-                out.attribution.runtimeBacking.skipped.isEmpty(),
+                out.attribution.runtimeBacking.skipped
+                    .isEmpty(),
                 "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
             )
             val compiled = compileConsumer(tmp, name, source, out.classesDir)
@@ -278,8 +279,9 @@ class SuspendOverloadRuntimeRoundTripTest {
             return facadeTastyFile.removeSuffix(".tasty").replace('/', '.')
         }
 
-        fun openInspector(out: KettleEmittedOutput): TastyInspector =
-            TastyInspector.open(listOf(out.classesDir, kotlinStdlibJar, kettleRuntimeJar) + ScalaOracle.classpathEntries)
+        fun openInspector(out: KettleEmittedOutput): TastyInspector = TastyInspector.open(
+            listOf(out.classesDir, kotlinStdlibJar, kettleRuntimeJar) + ScalaOracle.classpathEntries,
+        )
 
         /** Asserts exactly one suspend/one non-suspend [KFunctionDecl] named [name], returns them. */
         fun assertIrPair(decls: List<KFunctionDecl>, name: String) {
@@ -305,16 +307,28 @@ class SuspendOverloadRuntimeRoundTripTest {
         fun topLevelFunctionsNamed(module: KModule, name: String): List<KFunctionDecl> =
             module.files.flatMap { it.topLevelFunctions }.filter { it.name == name }
 
-        fun classFunctionsNamed(module: KModule, className: String, name: String): List<KFunctionDecl> {
+        fun classFunctionsNamed(
+            module: KModule,
+            className: String,
+            name: String
+        ): List<KFunctionDecl> {
             val cls: KClassDecl = module.files.flatMap { it.classes }.single { it.simpleName == className }
             return cls.functions.filter { it.name == name }
         }
 
-        fun mappedFacadeMethods(module: KModule): List<Scala3DefDef> =
-            module.map().units.single { it.unit.objectDef != null }.unit.objectDef!!.methods
+        fun mappedFacadeMethods(module: KModule): List<Scala3DefDef> = module
+            .mapped()
+            .units
+            .single { it.unit.objectDef != null }
+            .unit.objectDef!!
+            .methods
 
-        fun mappedClassMethods(module: KModule, simpleName: String): List<Scala3DefDef> =
-            module.map().units.single { it.unit.classDef?.simpleName == simpleName }.unit.classDef!!.methods
+        fun mappedClassMethods(module: KModule, simpleName: String): List<Scala3DefDef> = module
+            .mapped()
+            .units
+            .single { it.unit.classDef?.simpleName == simpleName }
+            .unit.classDef!!
+            .methods
     }
 
     // ---- Task 1: real-pipeline ground truth, SC1, front-end differential, edge case -------------------
@@ -343,7 +357,8 @@ class SuspendOverloadRuntimeRoundTripTest {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -360,7 +375,10 @@ class SuspendOverloadRuntimeRoundTripTest {
             "fetch (I)Ljava/lang/String;",
             "fetch (ILkettle/sample/Gate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         )) {
-            assertTrue(facade.methods.containsKey(nameDesc), "expected facade to declare $nameDesc; had: ${facade.methods.keys}")
+            assertTrue(
+                facade.methods.containsKey(nameDesc),
+                "expected facade to declare $nameDesc; had: ${facade.methods.keys}",
+            )
         }
 
         val svc = classes["kettle/sample/Svc"]
@@ -389,7 +407,10 @@ class SuspendOverloadRuntimeRoundTripTest {
             assertEquals(2, signed.size, "expected two signed names for '$name'; got: $signed")
             assertEquals(2, signed.toSet().size, "expected two DISTINCT signed names for '$name'; got: $signed")
             val suspendOne = signed.singleOrNull { it.contains("kotlin.coroutines.Continuation") }
-            assertTrue(suspendOne != null, "expected exactly one '$name' signed name to carry kotlin.coroutines.Continuation; got: $signed")
+            assertTrue(
+                suspendOne != null,
+                "expected exactly one '$name' signed name to carry kotlin.coroutines.Continuation; got: $signed",
+            )
             assertTrue(
                 suspendOne!!.contains("java.lang.Object"),
                 "expected the suspend '$name' signed name to end in java.lang.Object; got: $suspendOne",
@@ -403,7 +424,10 @@ class SuspendOverloadRuntimeRoundTripTest {
             assertEquals(2, signed.size, "expected two signed names for Svc.'$name'; got: $signed")
             assertEquals(2, signed.toSet().size, "expected two DISTINCT signed names for Svc.'$name'; got: $signed")
             val suspendOne = signed.singleOrNull { it.contains("kotlin.coroutines.Continuation") }
-            assertTrue(suspendOne != null, "expected exactly one Svc.'$name' signed name to carry kotlin.coroutines.Continuation; got: $signed")
+            assertTrue(
+                suspendOne != null,
+                "expected exactly one Svc.'$name' signed name to carry kotlin.coroutines.Continuation; got: $signed",
+            )
             assertTrue(
                 suspendOne!!.contains("java.lang.Object"),
                 "expected the suspend Svc.'$name' signed name to end in java.lang.Object; got: $suspendOne",
@@ -416,7 +440,10 @@ class SuspendOverloadRuntimeRoundTripTest {
         assertEquals(2, pingSigned.size, "expected two signed names for Api.ping; got: $pingSigned")
         assertEquals(2, pingSigned.toSet().size, "expected two DISTINCT signed names for Api.ping; got: $pingSigned")
         val pingSuspend = pingSigned.singleOrNull { it.contains("kotlin.coroutines.Continuation") }
-        assertTrue(pingSuspend != null, "expected exactly one Api.ping signed name to carry kotlin.coroutines.Continuation; got: $pingSigned")
+        assertTrue(
+            pingSuspend != null,
+            "expected exactly one Api.ping signed name to carry kotlin.coroutines.Continuation; got: $pingSigned",
+        )
         assertTrue(
             pingSuspend!!.contains("java.lang.Object"),
             "expected the suspend Api.ping signed name to end in java.lang.Object; got: $pingSuspend",
@@ -460,8 +487,10 @@ class SuspendOverloadRuntimeRoundTripTest {
     ) {
         val out = fixture(tmp, EDGE_FIXTURE_SOURCE)
         val edgeWarnings = out.kettleWarnings.filter { it.contains("edge") }
-        val edgeSkips = out.attribution.runtimeBacking.skipped.filter { it.contains("edge") }
-        val edgeVerified = out.attribution.runtimeBacking.verified.filter { it.contains("edge") }
+        val edgeSkips = out.attribution.runtimeBacking.skipped
+            .filter { it.contains("edge") }
+        val edgeVerified = out.attribution.runtimeBacking.verified
+            .filter { it.contains("edge") }
         println("edge kettleWarnings (all): ${out.kettleWarnings}")
         println("edge warnings naming 'edge': $edgeWarnings")
         println("edge runtimeBacking.skipped naming 'edge': $edgeSkips")
@@ -469,7 +498,10 @@ class SuspendOverloadRuntimeRoundTripTest {
 
         val classes = compiledClasses(out.classesDir)
         val facadeClass = classes["kettle/sample/SuspendOverloadsKt"]
-        assertTrue(facadeClass != null, "expected facade kettle/sample/SuspendOverloadsKt; classes were: ${classes.keys}")
+        assertTrue(
+            facadeClass != null,
+            "expected facade kettle/sample/SuspendOverloadsKt; classes were: ${classes.keys}",
+        )
         val edgeDescriptors = facadeClass!!.methods.keys.filter { it.startsWith("edge ") }
         println("kotlinc's real edge descriptors: $edgeDescriptors")
         assertEquals(2, edgeDescriptors.size, "expected two real kotlinc 'edge' descriptors; got: $edgeDescriptors")
@@ -721,7 +753,11 @@ class SuspendOverloadRuntimeRoundTripTest {
             "expected a plain load call site; sites were: $loadSites",
         )
         assertTrue(
-            loadSites.any { it.endsWith(".load (ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;") },
+            loadSites.any {
+                it.endsWith(
+                    ".load (ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+                )
+            },
             "expected a suspend load call site; sites were: $loadSites",
         )
 

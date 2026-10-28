@@ -2,7 +2,7 @@ package dev.kettle.emitter.fixture
 
 import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
-import dev.kettle.mapper.map
+import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -70,9 +70,9 @@ sealed interface RuntimeBackingSpecFixtureSpec {
         fun parse(setupFile: Path): RuntimeBackingSpecFixtureSpec {
             val props = Properties()
             Files.newBufferedReader(setupFile).use(props::load)
-            fun require(key: String): String =
-                props.getProperty(key)?.trim()?.ifBlank { null }
-                    ?: error("$setupFile is missing required key '$key'")
+
+            fun require(key: String): String = props.getProperty(key)?.trim()?.ifBlank { null }
+                ?: error("$setupFile is missing required key '$key'")
             val description = props.getProperty("description")?.trim()?.ifBlank { null }
 
             return when (val pipeline = require("pipeline").lowercase()) {
@@ -87,9 +87,15 @@ sealed interface RuntimeBackingSpecFixtureSpec {
                         description = description,
                     )
                 }
+
                 "suspend-forwarder" -> {
-                    val params = props.getProperty("params")?.trim()?.ifBlank { null }
-                        ?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() }
+                    val params = props
+                        .getProperty("params")
+                        ?.trim()
+                        ?.ifBlank { null }
+                        ?.split(",")
+                        ?.map { it.trim() }
+                        ?.filter { it.isNotBlank() }
                         ?.map { entry -> splitPair(setupFile, entry, "params entry") }
                         ?.map { (n, t) -> n to parseScala3TypeRef(t) }
                         ?: emptyList()
@@ -102,17 +108,29 @@ sealed interface RuntimeBackingSpecFixtureSpec {
                         params = params,
                         continuationType = parseScala3TypeRef(require("continuationType")),
                         directBridgeReturn = props.getProperty("directBridgeReturn")?.trim()?.toBoolean() ?: false,
-                        directBridgeParamIndices = props.getProperty("directBridgeParamIndices")
-                            ?.trim()?.ifBlank { null }?.split(",")?.map { it.trim().toInt() }?.toSet()
+                        directBridgeParamIndices = props
+                            .getProperty("directBridgeParamIndices")
+                            ?.trim()
+                            ?.ifBlank { null }
+                            ?.split(",")
+                            ?.map { it.trim().toInt() }
+                            ?.toSet()
                             ?: emptySet(),
                         description = description,
                     )
                 }
-                else -> error("$setupFile's pipeline must be kotlin-value-class|suspend-forwarder, got '$pipeline'")
+
+                else -> {
+                    error("$setupFile's pipeline must be kotlin-value-class|suspend-forwarder, got '$pipeline'")
+                }
             }
         }
 
-        private fun splitPair(setupFile: Path, raw: String, keyLabel: String): Pair<String, String> {
+        private fun splitPair(
+            setupFile: Path,
+            raw: String,
+            keyLabel: String
+        ): Pair<String, String> {
             val idx = raw.indexOf(':')
             check(idx > 0) { "$setupFile's $keyLabel '$raw' must be 'name:type'" }
             return raw.substring(0, idx).trim() to raw.substring(idx + 1).trim()
@@ -144,7 +162,9 @@ private fun splitTopLevelCommas(s: String): List<String> {
     for ((i, c) in s.withIndex()) {
         when (c) {
             '<' -> depth++
+
             '>' -> depth--
+
             ',' -> if (depth == 0) {
                 parts += s.substring(start, i)
                 start = i + 1
@@ -161,17 +181,24 @@ private fun parseKTypeRef(raw: String): KTypeRef =
 private fun parseScala3TypeRef(raw: String): Scala3TypeRef =
     parseTypeRefGeneric(raw) { pkg, simple, args -> Scala3TypeRef(pkg, simple, typeArguments = args) }
 
-data class RuntimeBackingSpecFixtureResult(val passed: Boolean, val failureMessage: String, val diagnostics: String)
+data class RuntimeBackingSpecFixtureResult(
+    val passed: Boolean,
+    val failureMessage: String,
+    val diagnostics: String
+)
 
 object RuntimeBackingSpecFixtureRunner {
     fun run(dir: Path): RuntimeBackingSpecFixtureResult {
         val spec = RuntimeBackingSpecFixtureSpec.parse(dir.resolve("setup.properties"))
         val expectedCheck = dir.resolve("expected.check").readText().trim()
         val diagnostics = StringBuilder()
+
         fun log(line: String) {
             diagnostics.appendLine(line)
         }
+
         fun fail(message: String) = RuntimeBackingSpecFixtureResult(false, message, diagnostics.toString())
+
         fun pass() = RuntimeBackingSpecFixtureResult(true, "", diagnostics.toString())
         spec.description?.let { log("[${dir.name}] description: $it") }
 
@@ -184,8 +211,9 @@ object RuntimeBackingSpecFixtureRunner {
                     isValueClass = true,
                     primaryConstructorParams = listOf(KValueParam(spec.paramName, spec.paramType)),
                 )
-                val unit = KModule(listOf(KFileDecl(spec.packageName, "${spec.simpleName}.kt", classes = listOf(classDecl))))
-                    .map()
+                val unit = KModule(
+                    listOf(KFileDecl(spec.packageName, "${spec.simpleName}.kt", classes = listOf(classDecl))),
+                ).mapped()
                     .units
                     .single()
                     .unit
@@ -241,7 +269,8 @@ object RuntimeBackingSpecFixtureRunner {
     fun discover(root: Path): List<Path> {
         if (!Files.isDirectory(root)) return emptyList()
         return Files.list(root).use { stream ->
-            stream.filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }
+            stream
+                .filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }
                 .sorted(compareBy { it.name })
                 .toList()
         }

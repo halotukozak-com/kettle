@@ -1,6 +1,5 @@
 package dev.kettle.mapper
 
-import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -33,7 +32,6 @@ import org.junit.jupiter.params.provider.MethodSource
  * under a real package ("bounds") instead -- only the package prefix differs from the numbers above.
  */
 class JvmErasureTest {
-
     @ParameterizedTest
     @MethodSource("boundTable")
     fun `descriptorOf pins the kotlinc multi-bound ground truth, table-level`(
@@ -57,7 +55,11 @@ class JvmErasureTest {
     ) {
         val result = mapPickShape(shapeName, bounds)
         assertTrue(result.unsupported.isEmpty(), "unexpected refusal: ${result.unsupported}")
-        val def = result.units.single().unit.classDef!!.methods.single { it.name == "pick" }
+        val def = result.units
+            .single()
+            .unit.classDef!!
+            .methods
+            .single { it.name == "pick" }
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
         val actual = "(" + def.params.joinToString("") { JvmErasure.descriptorOf(it.type to typeParamBounds) } +
             ")" + JvmErasure.descriptorOf(def.returnType to typeParamBounds)
@@ -109,7 +111,11 @@ class JvmErasureTest {
             listOf(KTypeRef("bounds", "A"), KTypeRef("bounds", "Base")),
         )
         assertTrue(result.unsupported.isEmpty(), "unexpected refusal: ${result.unsupported}")
-        val def = result.units.single().unit.classDef!!.methods.single { it.name == "pick" }
+        val def = result.units
+            .single()
+            .unit.classDef!!
+            .methods
+            .single { it.name == "pick" }
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
         val actual = "(" + def.params.joinToString("") { JvmErasure.descriptorOf(it.type to typeParamBounds) } +
             ")" + JvmErasure.descriptorOf(def.returnType to typeParamBounds)
@@ -143,7 +149,11 @@ class JvmErasureTest {
         val refusals = result.unsupported.filter { it.construct == UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER }
         assertEquals(1, refusals.size, "expected exactly one refusal: ${result.unsupported}")
         assertTrue(
-            result.units.single().unit.classDef!!.methods.none { it.name == "pick" },
+            result.units
+                .single()
+                .unit.classDef!!
+                .methods
+                .none { it.name == "pick" },
             "the refused method must not survive",
         )
     }
@@ -162,7 +172,7 @@ class JvmErasureTest {
             )
             val decl = KClassDecl("bounds", shapeName, KDeclKind.CLASS, functions = listOf(fn))
             val module = KModule(listOf(KFileDecl("bounds", "$shapeName.kt", classes = listOf(decl))))
-            return module.map()
+            return module.mapped()
         }
 
         @JvmStatic

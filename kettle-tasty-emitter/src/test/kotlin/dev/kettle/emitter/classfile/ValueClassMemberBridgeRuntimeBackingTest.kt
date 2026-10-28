@@ -1,6 +1,6 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.mapper.map
+import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -33,7 +33,8 @@ import java.nio.file.Path
  */
 class ValueClassMemberBridgeRuntimeBackingTest {
     private val PKG = "kettle.sample"
-    private val metersRef = KTypeRef(PKG, "Meters", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Double"))
+    private val metersRef =
+        KTypeRef(PKG, "Meters", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Double"))
 
     /** Builds a value class named Meters, with a Comparable<Meters> supertype when [withComparable]. */
     private fun mapMeters(
@@ -57,7 +58,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             functions = functions(metersSelfRef),
         )
         val file = KFileDecl(PKG, "Meters.kt", classes = listOf(meters))
-        val mapped = KModule(listOf(file)).map()
+        val mapped = KModule(listOf(file)).mapped()
         return mapped.units.single().unit
     }
 
@@ -99,7 +100,13 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             listOf(
                 RuntimeBackingSpec.ValueClassMemberBridge("plus", "(D)D", "kettle/sample/Meters", "plus", "v"),
                 RuntimeBackingSpec.ValueClassMemberBridge("scaled", "(I)D", "kettle/sample/Meters", "scaled", "v"),
-                RuntimeBackingSpec.ValueClassMemberBridge("compareTo", "(D)I", "kettle/sample/Meters", "compareTo", "v"),
+                RuntimeBackingSpec.ValueClassMemberBridge(
+                    "compareTo",
+                    "(D)I",
+                    "kettle/sample/Meters",
+                    "compareTo",
+                    "v",
+                ),
             ),
             spec.valueClassMemberBridges,
         )
@@ -127,7 +134,9 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 )
             },
         )
-        assertNull(RuntimeBackingSpec.allFor(unit).firstOrNull { it.kind == RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE })
+        assertNull(
+            RuntimeBackingSpec.allFor(unit).firstOrNull { it.kind == RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE },
+        )
     }
 
     @Test
@@ -136,7 +145,8 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         val internalUnit = mapMeters(visibility = KVisibility.INTERNAL, functions = plusOnly)
         val publicUnit = mapMeters(visibility = KVisibility.PUBLIC, functions = plusOnly)
 
-        val internalValueClassSpec = RuntimeBackingSpec.allFor(internalUnit)
+        val internalValueClassSpec = RuntimeBackingSpec
+            .allFor(internalUnit)
             .singleOrNull { it.kind == RuntimeBackingKind.VALUE_CLASS }
         assertNull(internalValueClassSpec, "an internal-constructor value class must not get a VALUE_CLASS spec")
 
@@ -162,7 +172,13 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             valueClassMemberBridges = listOf(
                 RuntimeBackingSpec.ValueClassMemberBridge("plus", "(D)D", "kettle/sample/Meters", "plus", "v"),
                 RuntimeBackingSpec.ValueClassMemberBridge("scaled", "(I)D", "kettle/sample/Meters", "scaled", "v"),
-                RuntimeBackingSpec.ValueClassMemberBridge("compareTo", "(D)I", "kettle/sample/Meters", "compareTo", "v"),
+                RuntimeBackingSpec.ValueClassMemberBridge(
+                    "compareTo",
+                    "(D)I",
+                    "kettle/sample/Meters",
+                    "compareTo",
+                    "v",
+                ),
             ),
         )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
@@ -187,11 +203,18 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         valueClassMemberBridges = bridges.toList(),
     )
 
-    private data class StubMethod(val name: String, val descriptor: String, val isStatic: Boolean)
+    private data class StubMethod(
+        val name: String,
+        val descriptor: String,
+        val isStatic: Boolean
+    )
 
     private fun stubReturn(mv: MethodVisitor, returnType: Type) {
         when (returnType.sort) {
-            Type.VOID -> mv.visitInsn(Opcodes.RETURN)
+            Type.VOID -> {
+                mv.visitInsn(Opcodes.RETURN)
+            }
+
             Type.OBJECT, Type.ARRAY -> {
                 mv.visitInsn(Opcodes.ACONST_NULL)
                 mv.visitInsn(Opcodes.ARETURN)
@@ -229,7 +252,14 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         methods: List<StubMethod> = emptyList(),
     ): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            internalName,
+            null,
+            "java/lang/Object",
+            null,
+        )
 
         val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
         init.visitCode()
@@ -256,7 +286,11 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         return cw.toByteArray()
     }
 
-    private fun instructionsOf(classBytes: ByteArray, methodName: String, methodDescriptor: String): List<String> {
+    private fun instructionsOf(
+        classBytes: ByteArray,
+        methodName: String,
+        methodDescriptor: String
+    ): List<String> {
         val insns = mutableListOf<String>()
         ClassReader(classBytes).accept(
             object : ClassVisitor(Opcodes.ASM9) {
@@ -276,7 +310,12 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                             insns += "INSN_$opcode"
                         }
 
-                        override fun visitFieldInsn(opcode: Int, owner: String, name: String, descriptor: String) {
+                        override fun visitFieldInsn(
+                            opcode: Int,
+                            owner: String,
+                            name: String,
+                            descriptor: String
+                        ) {
                             insns += "FIELD_$opcode $owner.$name:$descriptor"
                         }
 
@@ -304,7 +343,11 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         return insns
     }
 
-    private fun isStaticMethod(classBytes: ByteArray, methodName: String, methodDescriptor: String): Boolean {
+    private fun isStaticMethod(
+        classBytes: ByteArray,
+        methodName: String,
+        methodDescriptor: String
+    ): Boolean {
         var static = false
         var found = false
         ClassReader(classBytes).accept(
@@ -331,7 +374,12 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
     @Test
     fun `shape 1 -- exact body, one value param`() {
-        val root = buildRootBytes(ROOT, fields = listOf("v"), methods = listOf(StubMethod("plus-AbCdEf1", "(DD)D", isStatic = true)))
+        val root =
+            buildRootBytes(
+                ROOT,
+                fields = listOf("v"),
+                methods = listOf(StubMethod("plus-AbCdEf1", "(DD)D", isStatic = true)),
+            )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
@@ -349,7 +397,12 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
     @Test
     fun `shape 1 -- slot math, two double params`() {
-        val root = buildRootBytes(ROOT, fields = listOf("v"), methods = listOf(StubMethod("between-Zz9", "(DDD)D", isStatic = true)))
+        val root =
+            buildRootBytes(
+                ROOT,
+                fields = listOf("v"),
+                methods = listOf(StubMethod("between-Zz9", "(DDD)D", isStatic = true)),
+            )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("between", "(DD)D")), root)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
@@ -387,7 +440,12 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
     @Test
     fun `shape 1 -- -impl suffix`() {
-        val root = buildRootBytes(ROOT, fields = listOf("v"), methods = listOf(StubMethod("scaled-impl", "(DI)D", isStatic = true)))
+        val root =
+            buildRootBytes(
+                ROOT,
+                fields = listOf("v"),
+                methods = listOf(StubMethod("scaled-impl", "(DI)D", isStatic = true)),
+            )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("scaled", "(I)D")), root)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
@@ -499,7 +557,10 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             fields = listOf("w"),
             methods = listOf(StubMethod("compareTo-LRDsOJo", "(D)I", isStatic = false)),
         )
-        val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("compareTo", "(D)I", underlyingFieldName = "v")), root)
+        val result = ValueClassMemberBridgeRuntimeBacking.apply(
+            specFor(bridge("compareTo", "(D)I", underlyingFieldName = "v")),
+            root,
+        )
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
             listOf(
@@ -579,7 +640,12 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
     @Test
     fun `skip -- wrong-descriptor instance method only`() {
-        val root = buildRootBytes(ROOT, fields = listOf("v"), methods = listOf(StubMethod("plus-A", "(DD)D", isStatic = false)))
+        val root =
+            buildRootBytes(
+                ROOT,
+                fields = listOf("v"),
+                methods = listOf(StubMethod("plus-A", "(DD)D", isStatic = false)),
+            )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
         assertTrue(result.reason.contains("found 0"), "reason was: ${result.reason}")
@@ -587,7 +653,8 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
     @Test
     fun `skip -- missing field on the shape-1 path`() {
-        val root = buildRootBytes(ROOT, fields = listOf("w"), methods = listOf(StubMethod("plus-A", "(DD)D", isStatic = true)))
+        val root =
+            buildRootBytes(ROOT, fields = listOf("w"), methods = listOf(StubMethod("plus-A", "(DD)D", isStatic = true)))
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
         assertTrue(result.reason.contains("no instance field 'v'"), "reason was: ${result.reason}")
@@ -595,7 +662,8 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
     @Test
     fun `partial -- one good and one bad bridge in the same spec`() {
-        val root = buildRootBytes(ROOT, fields = listOf("v"), methods = listOf(StubMethod("plus-A", "(DD)D", isStatic = true)))
+        val root =
+            buildRootBytes(ROOT, fields = listOf("v"), methods = listOf(StubMethod("plus-A", "(DD)D", isStatic = true)))
         val result = ValueClassMemberBridgeRuntimeBacking.apply(
             specFor(bridge("plus", "(D)D"), bridge("scaled", "(I)D")),
             root,
@@ -669,12 +737,21 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             root,
         )
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skipped.isEmpty(), "the already-declared bridge must be dropped silently, not skipped-with-reason: ${result.value.skipped}")
-        assertEquals(originalPlus, instructionsOf(result.value.rootBytes, "plus", "(D)D"), "plus's own body must stay untouched")
+        assertTrue(
+            result.value.skipped.isEmpty(),
+            "the already-declared bridge must be dropped silently, not skipped-with-reason: ${result.value.skipped}",
+        )
+        assertEquals(
+            originalPlus,
+            instructionsOf(result.value.rootBytes, "plus", "(D)D"),
+            "plus's own body must stay untouched",
+        )
     }
 
     @Test
-    fun `pass integration -- RuntimeBackingPass patches a real class from its sidecar`(@TempDir tempDir: Path) {
+    fun `pass integration -- RuntimeBackingPass patches a real class from its sidecar`(
+        @TempDir tempDir: Path
+    ) {
         val root = buildRootBytes(
             ROOT,
             fields = listOf("v"),
@@ -688,7 +765,8 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         Files.createDirectories(classFile.parent)
         Files.write(classFile, root)
 
-        val spec = specFor(bridge("plus", "(D)D", hostName = "plus"), bridge("compareTo", "(D)I", hostName = "compareTo"))
+        val spec =
+            specFor(bridge("plus", "(D)D", hostName = "plus"), bridge("compareTo", "(D)I", hostName = "compareTo"))
         val sidecar = tempDir.resolve("$ROOT.value_class_member_bridge.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 

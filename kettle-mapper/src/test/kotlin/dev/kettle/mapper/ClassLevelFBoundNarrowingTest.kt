@@ -1,6 +1,5 @@
 package dev.kettle.mapper
 
-import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -26,7 +25,7 @@ class ClassLevelFBoundNarrowingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
         KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
 
-    private fun mapModule(module: KModule) = module.map()
+    private fun mapModule(module: KModule) = module.mapped()
 
     private fun classRefusals(result: MappedModule) = result.unsupported.filter {
         it.construct == UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND
@@ -45,8 +44,13 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = mapModule(fileWith(decl))
 
-        assertTrue(classRefusals(result).isEmpty(), "self-referencing single bound must not be refused: ${result.unsupported}")
-        val classDef = result.units.single().unit.classDef
+        assertTrue(
+            classRefusals(result).isEmpty(),
+            "self-referencing single bound must not be refused: ${result.unsupported}",
+        )
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         val typeParam = classDef.typeParams.single { it.name == "T" }
         assertTrue(typeParam.upperBound.isApplied, "Sorter's own upper bound must stay applied")
@@ -65,8 +69,13 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = mapModule(fileWith(decl))
 
-        assertTrue(classRefusals(result).isEmpty(), "CRTP self-referencing bound must not be refused: ${result.unsupported}")
-        val classDef = result.units.single().unit.classDef
+        assertTrue(
+            classRefusals(result).isEmpty(),
+            "CRTP self-referencing bound must not be refused: ${result.unsupported}",
+        )
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         val typeParam = classDef.typeParams.single { it.name == "T" }
         assertTrue(typeParam.upperBound.isApplied, "Builder's own upper bound must stay applied")
@@ -85,8 +94,13 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = mapModule(fileWith(decl))
 
-        assertTrue(classRefusals(result).isEmpty(), "self-referencing Enum bound must not be refused: ${result.unsupported}")
-        val classDef = result.units.single().unit.classDef
+        assertTrue(
+            classRefusals(result).isEmpty(),
+            "self-referencing Enum bound must not be refused: ${result.unsupported}",
+        )
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         val typeParam = classDef.typeParams.single { it.name == "T" }
         assertTrue(typeParam.upperBound.isApplied, "EnumBox's own upper bound must stay applied")
@@ -110,8 +124,13 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = mapModule(fileWith(decl))
 
-        assertTrue(classRefusals(result).isEmpty(), "a bound with no type-parameter reference must not be refused: ${result.unsupported}")
-        val classDef = result.units.single().unit.classDef
+        assertTrue(
+            classRefusals(result).isEmpty(),
+            "a bound with no type-parameter reference must not be refused: ${result.unsupported}",
+        )
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         val typeParam = classDef.typeParams.single { it.name == "T" }
         assertTrue(typeParam.upperBound.isApplied, "Labeled's own upper bound must stay applied")
@@ -130,8 +149,13 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = mapModule(fileWith(decl))
 
-        assertTrue(classRefusals(result).isEmpty(), "a plain non-applied bound must not be refused: ${result.unsupported}")
-        val classDef = result.units.single().unit.classDef
+        assertTrue(
+            classRefusals(result).isEmpty(),
+            "a plain non-applied bound must not be refused: ${result.unsupported}",
+        )
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         val typeParam = classDef.typeParams.single { it.name == "T" }
         assertTrue(!typeParam.upperBound.isApplied, "Named's own upper bound must stay non-applied")

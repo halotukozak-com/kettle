@@ -1,16 +1,16 @@
 package dev.kettle.consumer
 
-import dev.kettle.mapper.map
+import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.tree.ClassNode
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 import java.io.BufferedOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -81,19 +81,25 @@ class PermittedSubclassesDisagreementTest {
     fun `real fixture -- Shape and Polygon keep sealing with PermittedSubclasses consumed`() {
         val originalHashBefore = sha256(dataEnumSealedFixtureJar)
         val result = MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, listOf(kotlinStdlibJar))
-        val shapeDecl = result.module.files.flatMap { it.classes }.single { it.simpleName == "Shape" }
+        val shapeDecl = result.module.files
+            .flatMap { it.classes }
+            .single { it.simpleName == "Shape" }
         assertTrue(
             shapeDecl.permittedSubclasses.isNotEmpty(),
             "expected the real fixture's Shape to carry a non-empty PermittedSubclasses",
         )
 
-        val mapped = result.module.map()
+        val mapped = result.module.mapped()
         assertFalse(
             mapped.unsupported.any { it.reason.contains("PermittedSubclasses") },
             "expected no PermittedSubclasses-related refusal on the clean fixture, got: ${mapped.unsupported}",
         )
-        val shapeClassDef = mapped.units.first { it.unit.classDef?.simpleName == "Shape" }.unit.classDef!!
-        val polygonClassDef = mapped.units.first { it.unit.classDef?.simpleName == "Polygon" }.unit.classDef!!
+        val shapeClassDef = mapped.units
+            .first { it.unit.classDef?.simpleName == "Shape" }
+            .unit.classDef!!
+        val polygonClassDef = mapped.units
+            .first { it.unit.classDef?.simpleName == "Polygon" }
+            .unit.classDef!!
         assertTrue(shapeClassDef.isSealed, "expected Shape to stay sealed")
         assertTrue(polygonClassDef.isSealed, "expected Polygon to stay sealed")
 
@@ -105,14 +111,16 @@ class PermittedSubclassesDisagreementTest {
     }
 
     @Test
-    fun `a PermittedSubclasses list missing a real child refuses to seal Shape`(@TempDir tmp: Path) {
+    fun `a PermittedSubclasses list missing a real child refuses to seal Shape`(
+        @TempDir tmp: Path
+    ) {
         val originalHashBefore = sha256(dataEnumSealedFixtureJar)
         var removed = ""
         val patched = patchedJar(tmp.resolve("missing-child.jar")) { permitted ->
             removed = permitted.removeAt(0)
         }
         val module = MetadataModuleExtractor.extractFrom(patched, listOf(kotlinStdlibJar)).module
-        val mapped = module.map()
+        val mapped = module.mapped()
 
         val refusals = mapped.unsupported.filter {
             it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE &&
@@ -123,20 +131,28 @@ class PermittedSubclassesDisagreementTest {
         assertTrue(reason.contains("PermittedSubclasses"), "got: $reason")
         assertTrue(reason.contains(removed), "expected reason to name the removed entry '$removed', got: $reason")
 
-        val shapeClassDef = mapped.units.first { it.unit.classDef?.simpleName == "Shape" }.unit.classDef!!
+        val shapeClassDef = mapped.units
+            .first { it.unit.classDef?.simpleName == "Shape" }
+            .unit.classDef!!
         assertFalse(shapeClassDef.isSealed, "expected Shape to be emitted unsealed")
 
-        assertEquals(originalHashBefore, sha256(dataEnumSealedFixtureJar), "the original fixture jar must never be mutated")
+        assertEquals(
+            originalHashBefore,
+            sha256(dataEnumSealedFixtureJar),
+            "the original fixture jar must never be mutated",
+        )
     }
 
     @Test
-    fun `a PermittedSubclasses list with an unknown extra entry refuses to seal Shape`(@TempDir tmp: Path) {
+    fun `a PermittedSubclasses list with an unknown extra entry refuses to seal Shape`(
+        @TempDir tmp: Path
+    ) {
         val originalHashBefore = sha256(dataEnumSealedFixtureJar)
         val patched = patchedJar(tmp.resolve("extra-child.jar")) { permitted ->
             permitted.add("kettle/dataenum/Phantom")
         }
         val module = MetadataModuleExtractor.extractFrom(patched, listOf(kotlinStdlibJar)).module
-        val mapped = module.map()
+        val mapped = module.mapped()
 
         val refusals = mapped.unsupported.filter {
             it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE &&
@@ -146,9 +162,15 @@ class PermittedSubclassesDisagreementTest {
         val reason = refusals.single().reason
         assertTrue(reason.contains("kettle/dataenum/Phantom"), "got: $reason")
 
-        val shapeClassDef = mapped.units.first { it.unit.classDef?.simpleName == "Shape" }.unit.classDef!!
+        val shapeClassDef = mapped.units
+            .first { it.unit.classDef?.simpleName == "Shape" }
+            .unit.classDef!!
         assertFalse(shapeClassDef.isSealed, "expected Shape to be emitted unsealed")
 
-        assertEquals(originalHashBefore, sha256(dataEnumSealedFixtureJar), "the original fixture jar must never be mutated")
+        assertEquals(
+            originalHashBefore,
+            sha256(dataEnumSealedFixtureJar),
+            "the original fixture jar must never be mutated",
+        )
     }
 }

@@ -1,6 +1,5 @@
 package dev.kettle.mapper
 
-import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -42,7 +41,7 @@ class InternalNestedInterfaceAcceptanceTest {
             superClass = ANY_REF,
             superInterfaces = listOf(KTypeRef(PKG, "Op.OpBoolean")),
         )
-        return fileWith(op, comparisonOp).map()
+        return fileWith(op, comparisonOp).mapped()
     }
 
     @Test
@@ -56,7 +55,9 @@ class InternalNestedInterfaceAcceptanceTest {
                 "${opUnit.objectDef?.nestedClasses?.map { it.simpleName }}",
         )
 
-        val comparisonOpClassDef = result.units.single { it.unit.rootName == "ComparisonOp" }.unit.classDef!!
+        val comparisonOpClassDef = result.units
+            .single { it.unit.rootName == "ComparisonOp" }
+            .unit.classDef!!
         assertTrue(
             comparisonOpClassDef.traitParents.any { it.simpleName == "OpBoolean" },
             "expected ComparisonOp's traitParents to reference OpBoolean (this half already holds on the " +
@@ -89,11 +90,14 @@ class InternalNestedInterfaceAcceptanceTest {
             superInterfaces = listOf(KTypeRef(PKG, "Owner.PublicMarker")),
         )
 
-        val result = fileWith(owner, sibling).map()
+        val result = fileWith(owner, sibling).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         assertTrue(
-            result.units.single { it.unit.rootName == "Owner" }.unit.objectDef
-                ?.nestedClasses?.any { it.simpleName == "PublicMarker" } == true,
+            result.units
+                .single { it.unit.rootName == "Owner" }
+                .unit.objectDef
+                ?.nestedClasses
+                ?.any { it.simpleName == "PublicMarker" } == true,
         )
     }
 }

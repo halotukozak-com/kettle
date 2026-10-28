@@ -1,6 +1,6 @@
 package dev.kettle.consumer
 
-import dev.kettle.mapper.map
+import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -121,7 +121,7 @@ class SealedRefusalTest {
     ) {
         val mutilated = mutilatedJar(tmp.resolve("mutilated.jar"), omittedEntry)
         val module = MetadataModuleExtractor.extractFrom(mutilated, listOf(kotlinStdlibJar)).module
-        val mapped = module.map()
+        val mapped = module.mapped()
 
         val sealedRefusals = mapped.unsupported.filter {
             it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
@@ -148,7 +148,7 @@ class SealedRefusalTest {
     ) {
         val mutilated = mutilatedJar(tmp.resolve("mutilated.jar"), omittedEntry)
         val module = MetadataModuleExtractor.extractFrom(mutilated, listOf(kotlinStdlibJar)).module
-        val mapped = module.map()
+        val mapped = module.mapped()
 
         val polygonUnit = mapped.units.singleOrNull { it.unit.classDef?.simpleName == "Polygon" }
         assertTrue(
@@ -190,7 +190,7 @@ class SealedRefusalTest {
     ) {
         val mutilated = mutilatedJar(tmp.resolve("mutilated.jar"), omittedEntry)
         val module = MetadataModuleExtractor.extractFrom(mutilated, listOf(kotlinStdlibJar)).module
-        val mapped = module.map()
+        val mapped = module.mapped()
 
         val shapeUnit = mapped.units.singleOrNull { it.unit.classDef?.simpleName == "Shape" }
         assertTrue(

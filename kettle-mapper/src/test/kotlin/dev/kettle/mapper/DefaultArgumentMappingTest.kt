@@ -1,6 +1,5 @@
 package dev.kettle.mapper
 
-import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -39,7 +38,7 @@ private val FUNCTION1_REF = KTypeRef("kotlin", "Function1", typeArguments = list
  * budget's silent fallback.
  */
 class DefaultArgumentMappingTest {
-    private fun mapModule(module: KModule) = module.map()
+    private fun mapModule(module: KModule) = module.mapped()
 
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
         val holder = KClassDecl(PKG, holderName, KDeclKind.CLASS, functions = listOf(fn))
@@ -53,7 +52,11 @@ class DefaultArgumentMappingTest {
         return mapModule(KModule(listOf(file)))
     }
 
-    private fun mapAbstractHolder(fn: KFunctionDecl, kind: KDeclKind, holderName: String): MappedModule {
+    private fun mapAbstractHolder(
+        fn: KFunctionDecl,
+        kind: KDeclKind,
+        holderName: String
+    ): MappedModule {
         val holder = KClassDecl(PKG, holderName, kind, functions = listOf(fn), isAbstract = true)
         val file = KFileDecl(PKG, "$holderName.kt", classes = listOf(holder))
         return mapModule(KModule(listOf(file)))
@@ -393,7 +396,11 @@ class DefaultArgumentMappingTest {
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val overloads = result.methods().filter { it.name == "atBudget" }
-        assertEquals(64, overloads.size, "at budget: the full power set of the six non-trailing defaults must be emitted")
+        assertEquals(
+            64,
+            overloads.size,
+            "at budget: the full power set of the six non-trailing defaults must be emitted",
+        )
         val masks = overloads.mapNotNull { it.defaultForward?.mask }.toSet()
         assertEquals(63, masks.size, "every non-empty subset mask must be distinct")
     }
@@ -752,15 +759,23 @@ class DefaultArgumentMappingTest {
                 ),
             ),
         )
-        val sameErasure = result.methods()
+        val sameErasure = result
+            .methods()
             .filter { it.name == "run" && JvmErasure.overloadKey(it) == "run(Ljava/lang/String;)" }
         assertEquals(1, sameErasure.size, "exactly one run def must erase to (String): $sameErasure")
         val survivor = sameErasure.single()
         assertEquals(listOf("other"), survivor.params.map { it.name })
         assertEquals(null, survivor.defaultForward)
         val refusals = result.unsupported.filter { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
-        assertEquals(1, refusals.size, "the synthesized run(label) overload must be refused, not kept beside the declared one")
-        assertTrue(refusals.single().render().contains("kettle.sample.Holder.run"), "render was: ${refusals.single().render()}")
+        assertEquals(
+            1,
+            refusals.size,
+            "the synthesized run(label) overload must be refused, not kept beside the declared one",
+        )
+        assertTrue(
+            refusals.single().render().contains("kettle.sample.Holder.run"),
+            "render was: ${refusals.single().render()}",
+        )
 
         // Same precedence, trailing-block shape: run2(label = default, block = default) synthesizes a
         // block-only candidate that erases the same as the real run2(block) declared after it.
@@ -781,7 +796,8 @@ class DefaultArgumentMappingTest {
                 ),
             ),
         )
-        val sameErasure2 = result2.methods()
+        val sameErasure2 = result2
+            .methods()
             .filter { it.name == "run2" && JvmErasure.overloadKey(it) == "run2(Lkotlin/jvm/functions/Function0;)" }
         assertEquals(1, sameErasure2.size, "exactly one run2 def must erase to (Function0): $sameErasure2")
         assertEquals(null, sameErasure2.single().defaultForward, "the declared run2(block) must be the survivor")
