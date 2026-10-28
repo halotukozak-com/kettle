@@ -11,6 +11,8 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.model.scala3.Scala3DefaultForward
+import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3Variance
@@ -607,7 +609,9 @@ class KotlinToScala3MapperTest {
         assertTrue(fullArity.isAbstract, "the full-arity def must stay deferred")
         val reduced = withDefaultOverloads.single { it.params.size == 1 }
         assertFalse(reduced.isAbstract, "the reduced-arity forwarder must be concrete")
-        val plusMethods = unit.classDef!!.methods.filter { it.name == "plus" || it.operatorAlias == "plus" }
+        val plusMethods = unit.classDef!!.methods.filter {
+            it.name == "plus" || (it.synthesis as? Scala3OperatorAlias)?.realMethodName == "plus"
+        }
         assertEquals(1, plusMethods.size, "an abstract operator function must get no extra symbolic alias")
         assertTrue(plusMethods.single().isAbstract)
     }
@@ -630,11 +634,11 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(decl)
         // the default-argument forwarder (the reduced-arity overload of withDefault)
-        val forwarders = unit.classDef!!.methods.filter { it.name == "withDefault" && it.defaultForward != null }
+        val forwarders = unit.classDef!!.methods.filter { it.name == "withDefault" && it.synthesis is Scala3DefaultForward }
         assertTrue(forwarders.isNotEmpty(), "expected at least one synthesized default-argument forwarder")
         assertTrue(forwarders.all { !it.isAbstract })
         // the synthesized constructor overload (dropping the trailing defaulted ctor param)
-        val ctorOverloads = unit.classDef!!.methods.filter { it.name == "<init>" && it.defaultForward != null }
+        val ctorOverloads = unit.classDef!!.methods.filter { it.name == "<init>" && it.synthesis is Scala3DefaultForward }
         assertTrue(ctorOverloads.isNotEmpty(), "expected at least one synthesized constructor overload")
         assertTrue(ctorOverloads.all { !it.isAbstract })
     }

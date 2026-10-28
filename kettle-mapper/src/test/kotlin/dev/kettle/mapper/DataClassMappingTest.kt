@@ -7,6 +7,7 @@ import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.model.scala3.Scala3CopyOverload
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeAlias
@@ -105,7 +106,7 @@ class DataClassMappingTest {
         )
         assertEquals(
             listOf(null, listOf(0), emptyList<Int>()),
-            copies.map { it.copyOverload?.suppliedIndices },
+            copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices },
         )
         val byName = methods.associateBy { it.name }
         assertEquals(Scala3TypeRef.INT, byName.getValue("_1").returnType)
@@ -140,7 +141,7 @@ class DataClassMappingTest {
         val copies = unit.classDef!!.methods.filter { it.name == "copy" }
         assertEquals(
             listOf(null, listOf(0), emptyList<Int>(), listOf(1)),
-            copies.map { it.copyOverload?.suppliedIndices },
+            copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices },
         )
         assertEquals(
             listOf(

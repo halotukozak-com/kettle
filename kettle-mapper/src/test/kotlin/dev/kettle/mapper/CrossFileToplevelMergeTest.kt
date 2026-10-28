@@ -9,10 +9,10 @@ import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3TypeRef
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -237,8 +237,8 @@ class CrossFileToplevelMergeTest {
         for (receiver in listOf(Scala3TypeRef(PKG, "Consumer"), Scala3TypeRef(PKG, "Html"))) {
             val receiverOverloads = overloads.filter { it.receiverParam?.type == receiver }
             assertEquals(2, receiverOverloads.size)
-            assertTrue(receiverOverloads.any { it.defaultForward == null })
-            assertTrue(receiverOverloads.any { it.defaultForward != null })
+            assertTrue(receiverOverloads.any { it.synthesis !is Scala3DefaultForward })
+            assertTrue(receiverOverloads.any { it.synthesis is Scala3DefaultForward })
         }
 
         val htmlOverloads = overloads.filter { it.receiverParam?.type == Scala3TypeRef(PKG, "Html") }
@@ -364,7 +364,7 @@ class CrossFileToplevelMergeTest {
         val tagOverloads = host.methods.filter { it.name == "tag" }
         assertEquals(1, tagOverloads.size)
         assertEquals(1, tagOverloads.single().params.size)
-        assertNull(tagOverloads.single().defaultForward)
+        assertTrue(tagOverloads.single().synthesis !is Scala3DefaultForward)
         assertEquals(1, result.unsupported.count { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION })
     }
 

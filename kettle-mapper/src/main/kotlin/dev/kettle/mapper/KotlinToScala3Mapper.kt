@@ -19,16 +19,20 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.intermediate.UnsupportedFeature
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.Scala3ClassDef
+import dev.kettle.model.scala3.Scala3CopyOverload
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3ObjectDef
+import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
+import dev.kettle.model.scala3.Scala3ValueClassConstructor
 import dev.kettle.model.scala3.Scala3Variance
+import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.util.BreakContext
 import dev.kettle.util.abort
 import dev.kettle.util.assume
@@ -430,16 +434,16 @@ class KotlinToScala3Mapper {
                     }
 
                     val eligible =
-                        m.receiverParam == null && m.contextParams.isEmpty() && !m.isSuspend && m.operatorAlias == null &&
-                            m.copyOverload == null &&
-                            !(m.valueClassMangledHost && m.defaultForward != null)
+                        m.receiverParam == null && m.contextParams.isEmpty() && m.suspendClause == null &&
+                            m.synthesis !is Scala3OperatorAlias && m.synthesis !is Scala3CopyOverload &&
+                            !(m.valueClassMangledHost && m.synthesis is Scala3DefaultForward)
                     if (!eligible) {
                         val reason = when {
                             m.receiverParam != null -> "extension receiver"
                             m.contextParams.isNotEmpty() -> "context parameters"
-                            m.isSuspend -> "suspend"
-                            m.operatorAlias != null -> "operator alias"
-                            m.valueClassMangledHost && m.defaultForward != null -> "value-class mangled default"
+                            m.suspendClause != null -> "suspend"
+                            m.synthesis is Scala3OperatorAlias -> "operator alias"
+                            m.valueClassMangledHost && m.synthesis is Scala3DefaultForward -> "value-class mangled default"
                             else -> "synthesized copy overload"
                         }
                         keptMethods += m
@@ -1149,7 +1153,7 @@ class KotlinToScala3Mapper {
                         name = "apply",
                         returnType = selfType,
                         params = listOf(Scala3Param(underlying.name, underlying.type)),
-                        isValueClassConstructor = true,
+                        synthesis = Scala3ValueClassConstructor,
                     ),
                 )
             } else {
@@ -1360,7 +1364,7 @@ class KotlinToScala3Mapper {
                     val keepCount = mappedCtorParams.size - dropCount
                     ctorOverloads += ctorTemplate.copy(
                         params = mappedCtorParams.subList(0, keepCount).toList(),
-                        defaultForward = Scala3DefaultForward(
+                        synthesis = Scala3DefaultForward(
                             droppedParams = mappedCtorParams.subList(keepCount, mappedCtorParams.size).toList(),
                             mask = (keepCount until mappedCtorParams.size).sumOf { 1 shl it },
                         ),
@@ -1379,7 +1383,7 @@ class KotlinToScala3Mapper {
                 for (dropped in defaultOverloadDroppedIndexSets(nonTrailingDefaulted, suffixes)) {
                     ctorOverloads += ctorTemplate.copy(
                         params = mappedCtorParams.filterIndexed { i, _ -> i !in dropped },
-                        defaultForward = Scala3DefaultForward(
+                        synthesis = Scala3DefaultForward(
                             droppedParams = dropped.sorted().map { mappedCtorParams[it] },
                             mask = dropped.sumOf { 1 shl it },
                         ),
@@ -1624,14 +1628,15 @@ class KotlinToScala3Mapper {
             val seenSignatures = mutableSetOf<Triple<String, Scala3TypeRef?, List<Scala3TypeRef>>>()
             mapNotNull { method ->
                 val signature = Triple(method.name, method.receiverParam?.type, method.params.map { it.type })
-                if (seenSignatures.add(signature) || method.operatorAlias == null) {
+                val alias = method.synthesis as? Scala3OperatorAlias
+                if (seenSignatures.add(signature) || alias == null) {
                     method
                 } else {
                     refuse(
                         UnsupportedConstruct.MEMBER_NAME_COLLISION,
                         "operator alias",
                         "$ownerFullName.${method.name}",
-                        "the Scala alias '${method.name}' for Kotlin operator '${method.operatorAlias}' collides " +
+                        "the Scala alias '${method.name}' for Kotlin operator '${alias.realMethodName}' collides " +
                             "with another already-mapped member of the same signature on the same owner; the " +
                             "alias is skipped, the original plain-named Kotlin method is unaffected",
                     )
@@ -1656,12 +1661,13 @@ class KotlinToScala3Mapper {
      */
     context(location: KSourceLocation)
     private fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: String): List<Scala3DefDef> {
-        val declaredKeys = filter { it.defaultForward == null }.mapTo(mutableSetOf()) { JvmErasure.overloadKey(it) }
+        val declaredKeys =
+            filter { it.synthesis !is Scala3DefaultForward }.mapTo(mutableSetOf()) { JvmErasure.overloadKey(it) }
 
         return fold(emptySet<String>() to emptyList<Scala3DefDef>()) { (seen, kept), def ->
             val key = JvmErasure.overloadKey(def)
             when {
-                def.defaultForward == null -> {
+                def.synthesis !is Scala3DefaultForward -> {
                     (seen + key) to (kept + def)
                 }
 
@@ -2131,8 +2137,7 @@ class KotlinToScala3Mapper {
                 valueClassMangledHost = realHostNameMangled,
                 isAbstract = isAbstract,
                 jvmMethodName = jvmMethodName,
-                trailingUsingParam = trailingUsingParam,
-                isSuspend = isSuspend,
+                suspendClause = trailingUsingParam?.let(::SuspendClause),
                 directBridgeReturn = directBridgeReturn,
                 directBridgeParamIndices = directBridgeParamIndices,
                 directBridgeReceiver = directBridgeReceiver,
@@ -2162,7 +2167,7 @@ class KotlinToScala3Mapper {
                         primary.copy(
                             params = params.subList(0, keepCount).toList(),
                             isAbstract = false,
-                            defaultForward = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
+                            synthesis = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
                             // A dropped-suffix overload's own params list shrinks -- keep only indices
                             // that still exist, so Scala3DefDef's own indices-in-range invariant never
                             // trips. DIRECT_BOX_BRIDGE never bridges a defaultForward sibling anyway
@@ -2199,7 +2204,7 @@ class KotlinToScala3Mapper {
                 fun forwarderDropping(dropped: Set<Int>): Scala3DefDef = primary.copy(
                     params = params.filterIndexed { i, _ -> i !in dropped },
                     isAbstract = false,
-                    defaultForward = Scala3DefaultForward(
+                    synthesis = Scala3DefaultForward(
                         droppedParams = dropped.sorted().map { params[it] },
                         mask = dropped.sumOf { 1 shl it },
                     ),
@@ -2265,7 +2270,7 @@ class KotlinToScala3Mapper {
                     val isUnaryAlias = aliasName.startsWith("unary_")
                     forwarders += primary.copy(
                         name = aliasName,
-                        operatorAlias = name,
+                        synthesis = Scala3OperatorAlias(name),
                         hasParamClause = !isUnaryAlias || primary.receiverParam != null,
                     )
                 }
