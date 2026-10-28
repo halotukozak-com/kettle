@@ -302,7 +302,17 @@ sealed interface RuntimeBackingSpec {
         val varargCollisionDiagnostics: List<String> = emptyList(),
         val suspendForwarders: List<Forwarder> = emptyList(),
         val directBoxBridges: List<DirectBoxBridge> = emptyList(),
-    )
+    ) {
+        /** True when every forwarder-group list is empty -- the sidecar text prints zero lines for such a
+         *  value either way, so [CaseClass.facade] collapses it to null rather than an empty instance. */
+        fun isEmpty(): Boolean = forwarders.isEmpty() &&
+            defaultForwarders.isEmpty() &&
+            operatorAliases.isEmpty() &&
+            fieldForwarders.isEmpty() &&
+            varargCollisionDiagnostics.isEmpty() &&
+            suspendForwarders.isEmpty() &&
+            directBoxBridges.isEmpty()
+    }
 
     /**
      * One synthesized partial-`copy` overload's runtime backing: a NEW instance method named
@@ -676,7 +686,7 @@ sealed interface RuntimeBackingSpec {
                     // declared with none) or it declares nothing beyond apply/unapply.
                     val facade = objectDef?.let {
                         facadeForwarders(it, companionOuterInternalName = rootInternalName)
-                    }
+                    }?.takeUnless { it.isEmpty() }
                     CaseClass(
                         rootInternalName = rootInternalName,
                         moduleInternalName = moduleInternalName,
@@ -2412,6 +2422,10 @@ sealed interface RuntimeBackingSpec {
                     moduleInternalName = requiredModule,
                     simpleName = requiredSimple,
                     accessors = accessors,
+                    // The sidecar text has no way to distinguish "no companion at all" from "a companion
+                    // that contributes nothing beyond apply/unapply" -- both print zero forwarder-group
+                    // lines. Collapsing an all-empty group back to null matches allFor's own convention
+                    // and keeps render-then-parse idempotent for a spec built with facade = null.
                     facade = FacadeForwarders(
                         forwarders = forwarders,
                         defaultForwarders = defaultForwarders,
@@ -2420,7 +2434,7 @@ sealed interface RuntimeBackingSpec {
                         varargCollisionDiagnostics = varargCollisionDiagnostics,
                         suspendForwarders = suspendForwarders,
                         directBoxBridges = directBoxBridges,
-                    ),
+                    ).takeUnless { it.isEmpty() },
                     copyOverloads = copyOverloads,
                 )
 
