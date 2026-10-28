@@ -3,7 +3,13 @@ import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.ProjectDependency
+import org.gradle.api.attributes.Bundling
+import org.gradle.api.attributes.Category
+import org.gradle.api.attributes.LibraryElements
+import org.gradle.api.attributes.Usage
+import org.gradle.api.attributes.java.TargetJvmEnvironment
 import org.gradle.api.tasks.TaskProvider
+import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.withType
 
 /**
@@ -15,6 +21,29 @@ fun Project.detachedJarProbe(name: String): Configuration = configurations.creat
     isCanBeConsumed = false
     isCanBeResolved = true
     isTransitive = false
+}
+
+/**
+ * Resolves the real, published `:kettle-consumer` runtime jar (`ConsumerMain`'s home) for a [DeriveKettleJar]
+ * task, without dragging `:kettle-consumer`'s own compileOnly/dependency surface along. NEVER added to
+ * compileClasspath/runtimeClasspath/testCompileClasspath/testRuntimeClasspath -- shared by `kettle-runtime`
+ * and `kettle-coroutines-runtime`, a byte-for-byte duplicate configuration block in both before this
+ * extraction.
+ */
+fun Project.kettleConsumerTool(): Configuration {
+    val configuration = configurations.create("kettleConsumerTool") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+            attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+            attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.STANDARD_JVM))
+        }
+    }
+    dependencies.add("kettleConsumerTool", project(":kettle-consumer"))
+    return configuration
 }
 
 /**
