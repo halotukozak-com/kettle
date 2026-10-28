@@ -130,6 +130,22 @@ class CompanionHandleMappingTest {
     }
 
     @Test
+    fun `a companion explicitly extending its outer class gets a handle that extends it too`() {
+        // kotlinx-serialization's real shape: `companion object Default : Json(...)`, so
+        // `Json.Default.configuration` resolves via ordinary inheritance from `Json` with no cast needed.
+        val widgetRef = KTypeRef(PKG, "Widget")
+        val companion = KClassDecl(PKG, "Default", KDeclKind.OBJECT, isCompanion = true, superClass = widgetRef)
+        val widget = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(companion))
+
+        val result = mapModule(fileWith(widget))
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+
+        val objectDef = result.units.single().unit.objectDef!!
+        val handleClass = objectDef.nestedClasses.single { it.simpleName == "Default" }
+        assertEquals(Scala3TypeRef(PKG, "Widget"), handleClass.classParent)
+    }
+
+    @Test
     fun `a class without a companion gets no handle`() {
         val widget = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF)
 
