@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.assume
+import dev.kettle.util.asInstanceOf
 import dev.kettle.util.ifOrNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
@@ -320,7 +321,7 @@ class MetadataTypeMapperImpl(
         // toAsmInternalName() normalizes the lookup key only; `name` itself (and packageName/simpleName
         // below) stays untouched, so KTypeRef's own dot-nested simpleName is unaffected.
         val resolved = if (name.isKnownUnbackedBuiltin()) null else index.resolve(name.toAsmInternalName())
-        val kmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
+        val kmClass = resolved.asInstanceOf<ResolvedClassifier.KotlinAuthored>()?.kmClass
         val typeArguments = typeArgumentsOf(packageName, type, kmClass)
         if (resolved == null && !name.isKnownUnbackedBuiltin()) {
             // Never a crash: an unresolved classifier still yields a legal KTypeRef built from the name
@@ -387,7 +388,7 @@ class MetadataTypeMapperImpl(
     context(location: KSourceLocation, scope: TypeParameterScope)
     private fun abbreviationOf(type: KmType): KTypeAbbreviation? = nullable {
         val abbreviated = type.abbreviatedType.nn()
-        val aliasClassifier = (abbreviated.classifier as? KmClassifier.TypeAlias).nn()
+        val aliasClassifier = abbreviated.classifier.asInstanceOf<KmClassifier.TypeAlias>().nn()
         val facadeBaseName = localAliases[aliasClassifier.name].nn()
         assume(type.expandsToPlatformClass())
         val (packageName, simpleName) = splitClassName(aliasClassifier.name)
