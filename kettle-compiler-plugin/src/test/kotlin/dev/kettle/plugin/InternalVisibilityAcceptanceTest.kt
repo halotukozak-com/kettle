@@ -13,13 +13,13 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * FIDELITY-06 (`.planning/FEATURE-PARITY.md`): a Kotlin `internal` declaration should not leak into a Scala
- * 3 consumer's visible surface. Without Kettle, raw Kotlin bytecode compiles `internal` to a PUBLIC method
- * with a mangled name (e.g. `foo$module_kettle_sample`) -- visible, callable, and confusing from any JVM
- * caller including a plain-Java-interop Scala consumer, breaking encapsulation.
+ * A Kotlin `internal` declaration should not leak into a Scala 3 consumer's visible surface. Without
+ * Kettle, raw Kotlin bytecode compiles `internal` to a PUBLIC method with a mangled name (e.g.
+ * `foo$module_kettle_sample`) -- visible, callable, and confusing from any JVM caller including a
+ * plain-Java-interop Scala consumer, breaking encapsulation.
  *
- * Verification-first probe (the MIRROR-01/named-argument/FUTURE-11 precedent): `KotlinToScala3Mapper`
- * already filters every mapped declaration list down to `KVisibility.PUBLIC` only (grep-verified across all
+ * Verification-first probe: `KotlinToScala3Mapper` already filters every mapped declaration list down to
+ * `KVisibility.PUBLIC` only (grep-verified across all
  * 10 call sites in `KotlinToScala3Mapper.kt`) -- an `internal` (or `protected`/`private`) declaration is
  * absent from Kettle-emitted TASTY entirely, not merely renamed. This is arguably a CLEANER outcome than the
  * literal "Scala 3 package-private" shape this row originally imagined: a Scala consumer of Kettle-emitted

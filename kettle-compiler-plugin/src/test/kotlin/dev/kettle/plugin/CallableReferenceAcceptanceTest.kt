@@ -12,16 +12,16 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * FUTURE-10 (`.planning/FEATURE-PARITY.md`), the FUNCTION-TYPE half only: a Kotlin function that expects an
- * ordinary function-type argument (`(A) -> B`) is callable from Scala 3 passing a Kotlin TOP-LEVEL FUNCTION
- * REFERENCE (`::foo`), not just a lambda literal.
+ * The FUNCTION-TYPE half only: a Kotlin function that expects an ordinary function-type argument
+ * (`(A) -> B`) is callable from Scala 3 passing a Kotlin TOP-LEVEL FUNCTION REFERENCE (`::foo`), not just a
+ * lambda literal.
  *
- * Verification-first probe (the FIDELITY-07/FUTURE-07/FUTURE-11 precedent): when a Kotlin callable reference
- * (`::square`) is used where an ordinary function type (`(Int) -> Int`) is expected -- as opposed to being
- * explicitly typed as a reflective `KFunction1`, which requires the separate `kotlin-reflect` runtime
- * library and is NOT what this class tests -- kotlinc compiles it to a synthetic class implementing
- * `kotlin.jvm.functions.FunctionN` directly, calling straight through to the real function. This is the
- * EXACT SAME shape FIDELITY-07 already made representable for an ordinary lambda literal, so a Scala caller
+ * Verification-first probe: when a Kotlin callable reference (`::square`) is used where an ordinary
+ * function type (`(Int) -> Int`) is expected -- as opposed to being explicitly typed as a reflective
+ * `KFunction1`, which requires the separate `kotlin-reflect` runtime library and is NOT what this class
+ * tests -- kotlinc compiles it to a synthetic class implementing `kotlin.jvm.functions.FunctionN` directly,
+ * calling straight through to the real function. This is the EXACT SAME shape already made representable
+ * for an ordinary lambda literal, so a Scala caller
  * should already be able to pass a Kotlin-emitted `(A) -> B`-typed value where the Kotlin side happens to
  * have been built from a callable reference, not a lambda -- the Scala caller's own syntax is unaffected
  * either way (it always just passes a Scala lambda literal; SAM conversion, not reference syntax, is
