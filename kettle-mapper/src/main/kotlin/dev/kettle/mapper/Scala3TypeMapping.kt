@@ -7,6 +7,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.assume
+import dev.kettle.util.ifOrNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 
@@ -455,10 +456,8 @@ object Scala3TypeMapping {
         // a generic supertype's own bare type parameter, bound here to a primitive -- real kotlinc's
         // specialized override is ALWAYS boxed there too (`Integer of()`, never `int of()`); the two
         // triggers never disagree where they could both apply, so a plain `||` is enough.
-        val nullableBox = if (isNullable || overridesPrimitiveGenericSupertypeMember) {
+        val nullableBox = ifOrNull(isNullable || overridesPrimitiveGenericSupertypeMember) {
             NULLABLE_PRIMITIVE_BOXES[dottedName]
-        } else {
-            null
         }
         val builtin = BUILTINS[dottedName]
         // One of Kotlin's 8 JVM-primitive-array types -> scala.Array[<element>], via the already-proven
@@ -480,14 +479,14 @@ object Scala3TypeMapping {
             simpleName.contains('.') -> ownerQualified(packageName, simpleName, mappedArguments)
 
             // kotlin.FunctionN -> the REAL kotlin.jvm.functions.FunctionN -- see isKotlinFunctionType.
-            this.isKotlinFunctionType() -> Scala3TypeRef(
+            isKotlinFunctionType() -> Scala3TypeRef(
                 packageName = KOTLIN_REAL_FUNCTION_PACKAGE,
                 simpleName = simpleName,
                 typeArguments = mappedArguments,
             )
 
             // KFunction<R> has exactly one type parameter, so only the return-type argument survives.
-            this.isKotlinReflectFunctionType() -> Scala3TypeRef(
+            isKotlinReflectFunctionType() -> Scala3TypeRef(
                 packageName = "kotlin.reflect",
                 simpleName = "KFunction",
                 typeArguments = listOf(mappedArguments.last()),

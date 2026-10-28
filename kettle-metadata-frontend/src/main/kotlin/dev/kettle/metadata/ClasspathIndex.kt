@@ -1,6 +1,7 @@
 package dev.kettle.metadata
 
 import dev.kettle.util.assumeNotNull
+import dev.kettle.util.ifOrNull
 import dev.kettle.util.nullable
 import org.objectweb.asm.Opcodes
 import java.io.File
@@ -103,15 +104,13 @@ class ClasspathIndex private constructor(
      * prefixes (e.g. an incomplete third-party classpath) must still diagnose as genuinely unresolved, never
      * silently paper over a real classpath gap.
      */
-    private fun bootstrapBytesOf(internalName: String): ByteArray? = if (internalName.startsWith("java/") ||
-        internalName.startsWith("javax/")
+    private fun bootstrapBytesOf(internalName: String): ByteArray? = ifOrNull(
+        internalName.startsWith("java/") || internalName.startsWith("javax/"),
     ) {
         ClassLoader
             .getPlatformClassLoader()
             .getResourceAsStream("$internalName.class")
             ?.use { it.readBytes() }
-    } else {
-        null
     }
 
     companion object {

@@ -9,6 +9,7 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.util.ifOrNull
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import kotlin.metadata.ClassKind
@@ -210,14 +211,13 @@ class MetadataClassExtractor(
             val primaryCtor = kmClass.constructors.firstOrNull { !it.isSecondary }
             val declaredCtorParams = primaryCtor?.valueParameters.orEmpty().map { it.toKotlin() }
             val isInner = kmClass.isInner
-            val outerParam = if (isInner && ownerInternalName != null) {
+            val outerParam = ifOrNull(isInner && ownerInternalName != null) {
                 KValueParam(
                     name = outerParamName(declaredCtorParams.map { it.name }),
                     type = outerTypeRefOf(ownerInternalName),
                 )
-            } else {
-                null
             }
+
             val ctorParams = listOfNotNull(outerParam) + declaredCtorParams
             val isOuterGeneric = isInner && ownerInternalName != null &&
                 index.kmClassOf(ownerInternalName)?.typeParameters?.isNotEmpty() == true
@@ -361,8 +361,9 @@ class MetadataClassExtractor(
                         // a companion's own class file always carries an INSTANCE getter, so the ASM check
                         // below returns false for it by construction.
                         val getterName = decl.jvmGetterName
-                        if (kind == KDeclKind.OBJECT && getterName != null &&
-                            classFile.hasStaticOnlyGetter(getterName)
+                        if (kind == KDeclKind.OBJECT && getterName != null && classFile.hasStaticOnlyGetter(
+                                getterName,
+                            )
                         ) {
                             decl.copy(jvmGetterIsStatic = true)
                         } else {
@@ -375,10 +376,7 @@ class MetadataClassExtractor(
                         // property keeps `false`: aliasing every concrete override would re-shape the TASTY
                         // of each jar-derived one (e.g. IntRange.start, UIntArray.size), unverified here.
                         if (decl.isAbstract) {
-                            decl.copy(
-                                isOverride =
-                                    inheritedProperties.overrides(decl.name, decl.jvmGetterName) ?: true,
-                            )
+                            decl.copy(isOverride = inheritedProperties.overrides(decl.name, decl.jvmGetterName) ?: true)
                         } else {
                             decl
                         }
@@ -445,18 +443,14 @@ class MetadataClassExtractor(
             .asSequence()
             .mapNotNull { fn ->
                 val classifier = fn.returnType.classifier
-                if (classifier is KmClassifier.TypeParameter && classifier.id in primitiveBoundParamIds) {
+                ifOrNull(classifier is KmClassifier.TypeParameter && classifier.id in primitiveBoundParamIds) {
                     fn.name to fn.valueParameters.size
-                } else {
-                    null
                 }
             }.toSet()
     }
 
     private fun outerParamName(takenNames: List<String>): String =
-        generateSequence(OUTER_BASE_NAME) { it + "_" }.first {
-            it !in takenNames
-        }
+        generateSequence(OUTER_BASE_NAME) { it + "_" }.first { it !in takenNames }
 
     /** Builds a [KTypeRef] purely from an ASM/JVM internal name (never a metadata `KmType`), converting the
      * owning-chain `$` to `.` to match [KTypeRef]'s own dot-nested simpleName convention. The only caller is
