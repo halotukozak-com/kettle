@@ -1,13 +1,13 @@
 package dev.kettle.testkit.consumer
 
-import dev.kettle.mapper.map
+import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KModule
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.objectweb.asm.ClassReader
 import org.junit.jupiter.api.Test
+import org.objectweb.asm.ClassReader
 import java.io.File
 import java.nio.file.Path
 import java.util.zip.ZipFile
@@ -43,9 +43,17 @@ class PermittedSubclassesRealLibraryTest {
     ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     /** One measured library: its main jar (extraction target) plus every other resolved jar (classpath). */
-    private data class LibraryProbe(val label: String, val libJar: Path, val classpath: List<Path>)
+    private data class LibraryProbe(
+        val label: String,
+        val libJar: Path,
+        val classpath: List<Path>
+    )
 
-    private fun probeFor(property: String, label: String, mainJarPrefix: String): LibraryProbe? {
+    private fun probeFor(
+        property: String,
+        label: String,
+        mainJarPrefix: String
+    ): LibraryProbe? {
         val files = resolveFiles(property)
         if (files.isEmpty()) return null
         val libJar = files.singleOrNull { it.fileName.toString().startsWith(mainJarPrefix) }
@@ -60,7 +68,7 @@ class PermittedSubclassesRealLibraryTest {
         val withAttribute = sealed.filter { it.decl.permittedSubclasses.isNotEmpty() }
         val maxMajor = sealed.mapNotNull { majorVersionOf(probe.libJar, it.internalName) }.maxOrNull() ?: 0
 
-        val mapped = result.module.map()
+        val mapped = result.module.mapped()
         val disagreements = mapped.unsupported.count { it.reason.contains("PermittedSubclasses") }
 
         assertEquals(

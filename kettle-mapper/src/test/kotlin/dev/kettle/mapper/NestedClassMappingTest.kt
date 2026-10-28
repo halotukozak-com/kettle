@@ -1,6 +1,5 @@
 package dev.kettle.mapper
 
-import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KEnumEntry
@@ -37,7 +36,7 @@ class NestedClassMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
         KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
 
-    private fun mapModule(module: KModule) = module.map()
+    private fun mapModule(module: KModule) = module.mapped()
 
     @Test
     fun `a nested public class becomes a companion nestedClasses entry`() {

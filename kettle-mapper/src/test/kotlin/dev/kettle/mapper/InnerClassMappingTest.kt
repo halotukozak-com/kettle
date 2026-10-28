@@ -1,6 +1,5 @@
 package dev.kettle.mapper
 
-import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -34,7 +33,7 @@ class InnerClassMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
         KModule(listOf(KFileDecl(PKG, "Inner.kt", classes = classes.toList())))
 
-    private fun mapModule(module: KModule) = module.map()
+    private fun mapModule(module: KModule) = module.mapped()
 
     @Test
     fun `a single-level non-generic-outer inner class flows through the existing companion routing with no refusal`() {
@@ -148,7 +147,11 @@ class InnerClassMappingTest {
 
         val typeParamNames = mappedInner.typeParams.map { it.name }
         assertEquals(2, typeParamNames.size, "renaming must never collapse two distinct parameters into one")
-        assertEquals(typeParamNames.size, typeParamNames.toSet().size, "no duplicate type parameter names: $typeParamNames")
+        assertEquals(
+            typeParamNames.size,
+            typeParamNames.toSet().size,
+            "no duplicate type parameter names: $typeParamNames",
+        )
         assertTrue("P" in typeParamNames, "the inner's own declared P must survive unrenamed: $typeParamNames")
         val promotedName = typeParamNames.first { it != "P" }
 

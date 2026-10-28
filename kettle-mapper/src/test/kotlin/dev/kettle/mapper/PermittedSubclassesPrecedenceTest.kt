@@ -21,10 +21,7 @@ private const val PKG = "kettle.sample"
  * different -> refuse to seal, never pick a side.
  */
 class PermittedSubclassesPrecedenceTest {
-    private fun shapeWith(
-        sealedSubclasses: List<KSealedSubclass>,
-        permittedSubclasses: List<String>,
-    ) = KClassDecl(
+    private fun shapeWith(sealedSubclasses: List<KSealedSubclass>, permittedSubclasses: List<String>,) = KClassDecl(
         PKG,
         "Shape",
         KDeclKind.CLASS,
@@ -120,13 +117,15 @@ class PermittedSubclassesPrecedenceTest {
             permittedSubclasses = listOf("kettle/sample/Circle", "kettle/sample/Phantom"),
         ).copy(isAbstract = true)
         val module = KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = listOf(shape, circle))))
-        val result = module.map()
+        val result = module.mapped()
 
         val refusals = result.unsupported.filter { it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE }
         assertEquals(1, refusals.size, "expected exactly one refusal, got: ${result.unsupported}")
         assertEquals("kettle.sample.Shape", refusals.single().declarationName)
 
-        val shapeClassDef = result.units.first { it.unit.rootName == "Shape" }.unit.classDef!!
+        val shapeClassDef = result.units
+            .first { it.unit.rootName == "Shape" }
+            .unit.classDef!!
         assertFalse(shapeClassDef.isSealed)
     }
 }

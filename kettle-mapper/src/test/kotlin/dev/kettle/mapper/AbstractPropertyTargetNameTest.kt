@@ -31,45 +31,77 @@ class AbstractPropertyTargetNameTest {
     )
 
     private fun mapOne(decl: KClassDecl): Scala3SourceUnit {
-        val result = KModule(listOf(KFileDecl(pkg, "Fixture.kt", classes = listOf(decl)))).map()
+        val result = KModule(listOf(KFileDecl(pkg, "Fixture.kt", classes = listOf(decl)))).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         return result.units.single().unit
     }
 
-    private fun abstractClass(name: String, vararg props: KPropertyDecl, nested: List<KClassDecl> = emptyList()) =
-        KClassDecl(
-            pkg,
-            name,
-            KDeclKind.CLASS,
-            isAbstract = true,
-            superClass = anyRef,
-            properties = props.toList(),
-            nested = nested,
-        )
+    private fun abstractClass(
+        name: String,
+        vararg props: KPropertyDecl,
+        nested: List<KClassDecl> = emptyList()
+    ) = KClassDecl(
+        pkg,
+        name,
+        KDeclKind.CLASS,
+        isAbstract = true,
+        superClass = anyRef,
+        properties = props.toList(),
+        nested = nested,
+    )
 
     @Test
     fun `a fresh abstract property of a top-level class carries no targetName`() {
         val unit = mapOne(abstractClass("AbstractBody", abstractProp("kindLike")))
-        assertEquals(null, unit.classDef!!.values.single().targetName)
+        assertEquals(
+            null,
+            unit.classDef!!
+                .values
+                .single()
+                .targetName,
+        )
     }
 
     @Test
     fun `an abstract override of a top-level class keeps its targetName`() {
         val unit = mapOne(abstractClass("AbstractList", abstractProp("size", isOverride = true)))
-        assertEquals("getSize", unit.classDef!!.values.single().targetName)
+        assertEquals(
+            "getSize",
+            unit.classDef!!
+                .values
+                .single()
+                .targetName,
+        )
     }
 
     @Test
     fun `an interface's abstract property keeps its targetName`() {
-        val decl = KClassDecl(pkg, "Continuation", KDeclKind.INTERFACE, isAbstract = true, properties = listOf(abstractProp("context")))
-        assertEquals("getContext", mapOne(decl).classDef!!.values.single().targetName)
+        val decl =
+            KClassDecl(
+                pkg,
+                "Continuation",
+                KDeclKind.INTERFACE,
+                isAbstract = true,
+                properties = listOf(abstractProp("context")),
+            )
+        assertEquals(
+            "getContext",
+            mapOne(decl)
+                .classDef!!
+                .values
+                .single()
+                .targetName,
+        )
     }
 
     @Test
     fun `a nested class's fresh abstract property keeps its targetName -- no bridge reaches it`() {
         val inner = abstractClass("Inner", abstractProp("label"))
         val unit = mapOne(KClassDecl(pkg, "Outer", KDeclKind.CLASS, superClass = anyRef, nested = listOf(inner)))
-        val nestedValues = unit.objectDef!!.nestedClasses.single { it.simpleName == "Inner" }.values
+        val nestedValues = unit.objectDef!!
+            .nestedClasses
+            .single { it.simpleName == "Inner" }
+            .values
         assertEquals("getLabel", nestedValues.single().targetName)
     }
 }

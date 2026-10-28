@@ -1,7 +1,7 @@
 package dev.kettle.plugin
 
 import dev.kettle.emitter.Scala3TastyEmitter
-import dev.kettle.mapper.map
+import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.intermediate.UnsupportedFeature
@@ -44,7 +44,7 @@ class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
         }
 
         else -> {
-            val mapped = module.map()
+            val mapped = module.mapped()
             for (it in mapped.unsupported) {
                 warn(it.render())
             }

@@ -1,6 +1,6 @@
 package dev.kettle.plugin
 
-import dev.kettle.mapper.map
+import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.ir.IrModuleExtractor
@@ -417,7 +417,7 @@ class InnerClassIrProbeTest {
         @TempDir tmp: Path,
     ) {
         val (_, modules) = compileFixtures(tmp)
-        val mapped = modules.single().map()
+        val mapped = modules.single().mapped()
         assertTrue(
             mapped.unsupported.isEmpty(),
             "expected the generic-outer inner class to map with no located diagnostic: ${mapped.diagnostics}",
@@ -435,7 +435,10 @@ class InnerClassIrProbeTest {
         )
         assertEquals(
             listOf("P"),
-            ginner.ctorParams.first().type.typeArguments.map { it.simpleName },
+            ginner.ctorParams
+                .first()
+                .type.typeArguments
+                .map { it.simpleName },
             "the folded outer constructor parameter must apply the promoted type parameter explicitly",
         )
     }

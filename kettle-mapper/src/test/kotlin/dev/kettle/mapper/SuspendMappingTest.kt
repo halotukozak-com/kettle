@@ -1,6 +1,5 @@
 package dev.kettle.mapper
 
-import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -48,7 +47,7 @@ private fun pairNamed(methods: List<Scala3DefDef>, name: String): Pair<Scala3Def
  * [ContextParameterMappingTest]. TASTY/JVM proof happens elsewhere (`kettle-tasty-emitter`'s suspend tests).
  */
 class SuspendMappingTest {
-    private fun mapModule(module: KModule) = module.map()
+    private fun mapModule(module: KModule) = module.mapped()
 
     @Test
     fun `a suspend function with zero params and a primitive return maps isSuspend and a Continuation completion param`() {
@@ -57,7 +56,11 @@ class SuspendMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val method = result.units.single().unit.objectDef!!.methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single()
         assertTrue(method.isSuspend)
         assertEquals(Scala3TypeRef.INT, method.returnType)
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.trailingUsingParam?.type)
@@ -77,7 +80,11 @@ class SuspendMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val method = result.units.single().unit.objectDef!!.methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single()
         assertEquals(listOf("T"), method.typeParams.map { it.name })
         assertEquals(listOf("x"), method.params.map { it.name })
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.typeParam("T")), method.trailingUsingParam?.type)
@@ -90,7 +97,11 @@ class SuspendMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val method = result.units.single().unit.objectDef!!.methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single()
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.UNIT), method.trailingUsingParam?.type)
     }
 
@@ -101,7 +112,11 @@ class SuspendMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val method = result.units.single().unit.objectDef!!.methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single()
         assertTrue(!method.isSuspend)
         assertNull(method.trailingUsingParam)
     }
@@ -118,7 +133,11 @@ class SuspendMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val method = result.units.single().unit.objectDef!!.methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single()
         assertEquals(listOf("logger"), method.contextParams.map { it.name })
         assertTrue(method.isSuspend)
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), method.trailingUsingParam?.type)
@@ -132,7 +151,11 @@ class SuspendMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val method = result.units.single().unit.objectDef!!.methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single()
         assertTrue(method.isSuspend)
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.trailingUsingParam?.type)
     }
@@ -152,7 +175,10 @@ class SuspendMappingTest {
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING, unsupported.construct)
         assertTrue(unsupported.render().contains("greet"))
-        val methods = result.units.single().unit.objectDef!!.methods
+        val methods = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
         assertEquals(listOf("plain"), methods.map { it.name })
     }
 
@@ -167,7 +193,10 @@ class SuspendMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.objectDef!!.methods
+        val methods = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
         assertEquals(2, methods.size)
         assertTrue(methods.none { it.isSuspend })
     }
@@ -185,7 +214,11 @@ class SuspendMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val method = result.units.single().unit.objectDef!!.methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single()
         assertTrue(method.isSuspend)
         assertTrue(method.isExtension)
         assertEquals("self", method.receiverParam?.name)
@@ -211,7 +244,11 @@ class SuspendMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val method = result.units.single().unit.objectDef!!.methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single()
         assertEquals(listOf("logger"), method.contextParams.map { it.name })
         assertEquals("self", method.receiverParam?.name)
         assertEquals(listOf("x"), method.params.map { it.name })
@@ -241,7 +278,10 @@ class SuspendMappingTest {
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING, unsupported.construct)
         assertTrue(unsupported.render().contains("lengthSuspend"))
-        val methods = result.units.single { it.unit.classDef?.simpleName == "Track" }.unit.classDef!!.methods
+        val methods = result.units
+            .single { it.unit.classDef?.simpleName == "Track" }
+            .unit.classDef!!
+            .methods
         assertEquals(listOf("ok"), methods.map { it.name })
     }
 
@@ -256,7 +296,10 @@ class SuspendMappingTest {
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING, unsupported.construct)
         assertTrue(unsupported.render().contains("lengthSuspend"))
-        val methods = result.units.single { it.unit.classDef?.simpleName == "Track" }.unit.classDef!!.methods
+        val methods = result.units
+            .single { it.unit.classDef?.simpleName == "Track" }
+            .unit.classDef!!
+            .methods
         assertEquals(listOf("ok"), methods.map { it.name })
     }
 
@@ -274,7 +317,13 @@ class SuspendMappingTest {
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
-        val (suspendDef, plainDef) = pairNamed(result.units.single().unit.objectDef!!.methods, "load")
+        val (suspendDef, plainDef) = pairNamed(
+            result.units
+                .single()
+                .unit.objectDef!!
+                .methods,
+            "load",
+        )
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), suspendDef.trailingUsingParam?.type)
         assertEquals(listOf("id", "tag"), suspendDef.params.map { it.name })
         assertNull(plainDef.trailingUsingParam)
@@ -296,7 +345,13 @@ class SuspendMappingTest {
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
-        val (suspendDef, plainDef) = pairNamed(result.units.single().unit.objectDef!!.methods, "tally")
+        val (suspendDef, plainDef) = pairNamed(
+            result.units
+                .single()
+                .unit.objectDef!!
+                .methods,
+            "tally",
+        )
         val suspendKey = JvmErasure.overloadKey(suspendDef)
         val plainKey = JvmErasure.overloadKey(plainDef)
         assertNotEquals(plainKey, suspendKey, "the trailing Continuation must distinguish the suspend twin")
@@ -318,7 +373,13 @@ class SuspendMappingTest {
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
-        val (suspendDef, plainDef) = pairNamed(result.units.single().unit.objectDef!!.methods, "edge")
+        val (suspendDef, plainDef) = pairNamed(
+            result.units
+                .single()
+                .unit.objectDef!!
+                .methods,
+            "edge",
+        )
         assertEquals(1, plainDef.params.size)
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), plainDef.params.single().type)
         assertNull(plainDef.trailingUsingParam)
@@ -343,7 +404,10 @@ class SuspendMappingTest {
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
-        val methods = result.units.single { it.unit.classDef?.simpleName == "Svc" }.unit.classDef!!.methods
+        val methods = result.units
+            .single { it.unit.classDef?.simpleName == "Svc" }
+            .unit.classDef!!
+            .methods
         pairNamed(methods, "get")
     }
 
@@ -363,7 +427,10 @@ class SuspendMappingTest {
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
-        val methods = result.units.single { it.unit.classDef?.simpleName == "Svc" }.unit.classDef!!.methods
+        val methods = result.units
+            .single { it.unit.classDef?.simpleName == "Svc" }
+            .unit.classDef!!
+            .methods
         pairNamed(methods, "get")
     }
 }

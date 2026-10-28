@@ -34,7 +34,7 @@ class PlatformTypeAliasMappingTest {
                 topLevelTypeAliases = aliases.toList(),
             ),
         ),
-    ).map()
+    ).mapped()
 
     @Test
     fun `a use site written through a platform-class alias maps to the alias name, carrying its expansion`() {
@@ -94,7 +94,9 @@ class PlatformTypeAliasMappingTest {
             ),
         )
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units
+            .single()
+            .unit.objectDef!!
         assertEquals($$"Tops$package", objectDef.simpleName)
         val alias = objectDef.typeAliases.single()
         assertEquals("AtomicRef", alias.name)

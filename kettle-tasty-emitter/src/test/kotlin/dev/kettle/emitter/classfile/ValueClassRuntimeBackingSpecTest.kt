@@ -1,6 +1,6 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.mapper.map
+import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -38,11 +38,15 @@ class ValueClassRuntimeBackingSpecTest {
             primaryConstructorParams = listOf(KValueParam("v", KTypeRef("kotlin", "Double"))),
         )
         val file = KFileDecl(PKG, "Meters.kt", classes = listOf(meters))
-        val mapped = KModule(listOf(file)).map()
+        val mapped = KModule(listOf(file)).mapped()
         return mapped.units.single().unit
     }
 
-    private fun instructionsOf(classBytes: ByteArray, methodName: String, methodDescriptor: String): List<String> {
+    private fun instructionsOf(
+        classBytes: ByteArray,
+        methodName: String,
+        methodDescriptor: String
+    ): List<String> {
         val insns = mutableListOf<String>()
         ClassReader(classBytes).accept(
             object : ClassVisitor(Opcodes.ASM9) {
@@ -140,7 +144,11 @@ class ValueClassRuntimeBackingSpecTest {
             isValueClass = true,
             primaryConstructorParams = listOf(KValueParam("i", inner)),
         )
-        return KModule(listOf(KFileDecl(PKG, "Outer.kt", classes = listOf(outer)))).map().units.single().unit
+        return KModule(listOf(KFileDecl(PKG, "Outer.kt", classes = listOf(outer))))
+            .mapped()
+            .units
+            .single()
+            .unit
     }
 
     @Test

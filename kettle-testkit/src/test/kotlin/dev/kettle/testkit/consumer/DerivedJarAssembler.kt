@@ -2,7 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.emitter.Scala3TastyEmitter
 import dev.kettle.emitter.classfile.TastyAttributionPass
-import dev.kettle.mapper.map
+import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.testkit.DerivedJarResult
 import java.io.BufferedOutputStream
@@ -60,7 +60,7 @@ object DerivedJarAssembler {
         }
 
         // 3. Map the hand-built KModule to the emitter's Scala3SourceUnit model.
-        val mapped = module.map()
+        val mapped = module.mapped()
         check(mapped.unsupported.isEmpty()) { mapped.diagnostics.joinToString("\n") }
 
         // 4. Emit each unit's .tasty (+ carrier class files, + .kettle-backing sidecars) into the SAME

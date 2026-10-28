@@ -1,6 +1,5 @@
 package dev.kettle.mapper
 
-import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KEnumEntry
@@ -32,7 +31,7 @@ class NestedObjectSealedChildTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
         KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
 
-    private fun mapModule(module: KModule) = module.map()
+    private fun mapModule(module: KModule) = module.mapped()
 
     private fun sealedBody2(memIsData: Boolean = false): KClassDecl {
         val mem = KClassDecl(PKG, "Mem", KDeclKind.OBJECT, isData = memIsData, superClass = KTypeRef(PKG, "Body2"))

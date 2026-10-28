@@ -29,14 +29,12 @@ class KettleCommandLineProcessor : CommandLineProcessor {
         option: AbstractCliOption,
         value: String,
         configuration: CompilerConfiguration,
-    ) {
-        when (option.optionName) {
-            OUTPUT_DIR_OPTION -> configuration.put(KettleConfigurationKeys.OUTPUT_DIR, value)
+    ) = when (option.optionName) {
+        OUTPUT_DIR_OPTION -> configuration.put(KettleConfigurationKeys.OUTPUT_DIR, value)
 
-            else -> throw CliOptionProcessingException(
-                "Unknown option for ${KettlePluginCoordinates.PLUGIN_ID}: ${option.optionName}",
-            )
-        }
+        else -> throw CliOptionProcessingException(
+            "Unknown option for ${KettlePluginCoordinates.PLUGIN_ID}: ${option.optionName}",
+        )
     }
 
     companion object {

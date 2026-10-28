@@ -1,6 +1,5 @@
 package dev.kettle.mapper
 
-import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KEnumEntry
@@ -47,12 +46,16 @@ class NestedTypeReferenceRefusalAcceptanceTest {
             functions = listOf(f, g),
         )
 
-        val result = fileWith(outer).map()
-        val classDef = result.units.single().unit.classDef!!
+        val result = fileWith(outer).mapped()
+        val classDef = result.units
+            .single()
+            .unit.classDef!!
 
         assertTrue(
             classDef.methods.none { it.name == "f" },
-            "f still mapped with a dangling reference to the refused nested enum E: ${classDef.methods.map { it.name }}",
+            "f still mapped with a dangling reference to the refused nested enum E: ${classDef.methods.map {
+                it.name
+            }}",
         )
         assertTrue(
             classDef.methods.any { it.name == "g" },
@@ -84,10 +87,16 @@ class NestedTypeReferenceRefusalAcceptanceTest {
             functions = listOf(h),
         )
 
-        val result = fileWith(outer2).map()
+        val result = fileWith(outer2).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        assertTrue(result.units.single().unit.classDef!!.methods.any { it.name == "h" })
+        assertTrue(
+            result.units
+                .single()
+                .unit.classDef!!
+                .methods
+                .any { it.name == "h" },
+        )
     }
 
     /**
@@ -103,8 +112,10 @@ class NestedTypeReferenceRefusalAcceptanceTest {
         val crossFn = KFunctionDecl("uses", INT_REF, valueParameters = listOf(KValueParam("x", KTypeRef(PKG, "A.E2"))))
         val b = KClassDecl(PKG, "B", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(crossFn))
 
-        val result = fileWith(a, b).map()
-        val bClassDef = result.units.single { it.unit.rootName == "B" }.unit.classDef!!
+        val result = fileWith(a, b).mapped()
+        val bClassDef = result.units
+            .single { it.unit.rootName == "B" }
+            .unit.classDef!!
 
         assertTrue(
             bClassDef.methods.none { it.name == "uses" },

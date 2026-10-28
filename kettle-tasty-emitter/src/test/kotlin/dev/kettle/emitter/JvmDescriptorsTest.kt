@@ -1,7 +1,7 @@
 package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.JvmDescriptors
-import dev.kettle.mapper.map
+import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -379,9 +379,13 @@ class JvmDescriptorsTest {
                     ),
                 ),
             ),
-        ).map()
+        ).mapped()
         assertTrue(module.unsupported.isEmpty(), "unexpected refusal: ${module.unsupported}")
-        val def = module.units.single().unit.classDef!!.methods.single { it.name == "sortedOf" }
+        val def = module.units
+            .single()
+            .unit.classDef!!
+            .methods
+            .single { it.name == "sortedOf" }
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
         assertEquals("([Ljava/lang/Comparable;)Ljava/util/List;", descriptors?.host)
         assertEquals("java/lang/Comparable", descriptors?.varargElementInternalName)
@@ -422,7 +426,11 @@ class JvmDescriptorsTest {
     ) {
         val result = mapPickShape(shapeName, bounds)
         assertTrue(result.unsupported.isEmpty(), "unexpected refusal: ${result.unsupported}")
-        val def = result.units.single().unit.classDef!!.methods.single { it.name == "pick" }
+        val def = result.units
+            .single()
+            .unit.classDef!!
+            .methods
+            .single { it.name == "pick" }
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
         assertEquals(expected, descriptors?.host, shapeName)
         assertEquals(descriptors?.host, descriptors?.facade, "no vararg in this shape -- facade must equal host")
@@ -511,7 +519,7 @@ class JvmDescriptorsTest {
                     ),
                 ),
             ),
-        ).map()
+        ).mapped()
 
         @JvmStatic
         fun boundTable(): List<Array<Any?>> = listOf(

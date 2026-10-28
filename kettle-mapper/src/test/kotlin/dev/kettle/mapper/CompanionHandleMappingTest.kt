@@ -28,7 +28,7 @@ class CompanionHandleMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
         KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
 
-    private fun mapModule(module: KModule) = module.map()
+    private fun mapModule(module: KModule) = module.mapped()
 
     @Test
     fun `a plain class with a companion gets a nested handle class and a field-backed val`() {
@@ -39,7 +39,9 @@ class CompanionHandleMappingTest {
         val result = mapModule(fileWith(widget))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units
+            .single()
+            .unit.objectDef!!
         val owner = Scala3TypeRef(PKG, "Widget")
 
         val handleClass = objectDef.nestedClasses.single { it.simpleName == "Companion" }
@@ -65,7 +67,9 @@ class CompanionHandleMappingTest {
         val result = mapModule(fileWith(body))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units
+            .single()
+            .unit.objectDef!!
         assertTrue(objectDef.nestedClasses.any { it.simpleName == "Companion" })
         assertTrue(objectDef.values.any { it.name == "Companion" })
     }
@@ -85,7 +89,9 @@ class CompanionHandleMappingTest {
         val result = mapModule(fileWith(point))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units
+            .single()
+            .unit.objectDef!!
         assertTrue(objectDef.nestedClasses.any { it.simpleName == "Companion" })
         assertTrue(objectDef.values.any { it.name == "Companion" })
         assertTrue(objectDef.methods.any { it.name == "apply" })
@@ -107,7 +113,9 @@ class CompanionHandleMappingTest {
         val result = mapModule(fileWith(widget))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units
+            .single()
+            .unit.objectDef!!
         assertEquals(listOf("Inner", "Companion"), objectDef.nestedClasses.map { it.simpleName })
     }
 
@@ -119,7 +127,9 @@ class CompanionHandleMappingTest {
         val result = mapModule(fileWith(widget))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units
+            .single()
+            .unit.objectDef!!
         val owner = Scala3TypeRef(PKG, "Widget")
 
         assertTrue(objectDef.nestedClasses.any { it.simpleName == "Factory" })
@@ -140,7 +150,9 @@ class CompanionHandleMappingTest {
         val result = mapModule(fileWith(widget))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units
+            .single()
+            .unit.objectDef!!
         val handleClass = objectDef.nestedClasses.single { it.simpleName == "Default" }
         assertEquals(Scala3TypeRef(PKG, "Widget"), handleClass.classParent)
     }
@@ -152,7 +164,9 @@ class CompanionHandleMappingTest {
         val result = mapModule(fileWith(widget))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
-        val objectDef = result.units.single().unit.objectDef
+        val objectDef = result.units
+            .single()
+            .unit.objectDef
         assertNull(objectDef)
     }
 
@@ -164,7 +178,9 @@ class CompanionHandleMappingTest {
         val result = mapModule(fileWith(widget))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units
+            .single()
+            .unit.objectDef!!
         assertEquals(listOf("Inner"), objectDef.nestedClasses.map { it.simpleName })
         assertFalse(objectDef.values.any { it.name == "Companion" })
     }

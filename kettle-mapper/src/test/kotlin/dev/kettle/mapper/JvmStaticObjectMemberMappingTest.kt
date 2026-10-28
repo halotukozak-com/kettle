@@ -1,6 +1,5 @@
 package dev.kettle.mapper
 
-import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -22,7 +21,7 @@ private val ANY_REF = KTypeRef("kotlin", "Any")
  *  `jvmOwnerIsStatic` outcome for a plain object's own static-only function, while a companion's value
  *  keeps the existing instance-dispatch shape. */
 class JvmStaticObjectMemberMappingTest {
-    private fun mapModule(module: KModule) = module.map()
+    private fun mapModule(module: KModule) = module.mapped()
 
     @Test
     fun `a plain object's static getter maps to a static-dispatch value`() {
@@ -38,7 +37,11 @@ class JvmStaticObjectMemberMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val value = result.units.single().unit.objectDef!!.values.single { it.name == "answer" }
+        val value = result.units
+            .single()
+            .unit.objectDef!!
+            .values
+            .single { it.name == "answer" }
         assertTrue(value.jvmOwnerIsStatic, "expected a static-getter object property to map jvmOwnerIsStatic = true")
     }
 
@@ -55,7 +58,11 @@ class JvmStaticObjectMemberMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val value = result.units.single().unit.objectDef!!.values.single { it.name == "plain" }
+        val value = result.units
+            .single()
+            .unit.objectDef!!
+            .values
+            .single { it.name == "plain" }
         assertFalse(value.jvmOwnerIsStatic, "an ordinary object property must stay instance-dispatched")
     }
 
@@ -73,7 +80,11 @@ class JvmStaticObjectMemberMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val value = result.units.single().unit.objectDef!!.values.single { it.name == "shared" }
+        val value = result.units
+            .single()
+            .unit.objectDef!!
+            .values
+            .single { it.name == "shared" }
         assertFalse(value.jvmOwnerIsStatic, "a companion property must stay instance-dispatched")
     }
 
@@ -94,7 +105,11 @@ class JvmStaticObjectMemberMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.objectDef!!.methods.filter { it.name == "get" }
+        val methods = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .filter { it.name == "get" }
         assertTrue(
             methods.size >= 2,
             "expected the full-arity method plus a synthesized reduced-arity default overload, got: $methods",

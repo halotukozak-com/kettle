@@ -1,6 +1,5 @@
 package dev.kettle.mapper
 
-import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KSourceLocation
@@ -37,7 +36,7 @@ class TypeAliasMappingTest {
                 topLevelTypeAliases = aliases.toList(),
             ),
         ),
-    ).map()
+    ).mapped()
 
     @Test
     fun `a monomorphic alias becomes a Scala3TypeAlias in the package module`() {

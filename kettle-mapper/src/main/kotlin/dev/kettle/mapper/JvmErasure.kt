@@ -55,12 +55,12 @@ internal object JvmErasure {
     )
 
     /** The JVM internal name of [ref], recursing through the [Scala3TypeRef.owner] chain and `$`-joining. */
-    fun internalNameOf(ref: Scala3TypeRef): String {
+    val internalNameOf = DeepRecursiveFunction<Scala3TypeRef, String> { ref ->
         val aliasExpansion = ref.aliasExpansion
         val owner = ref.owner
-        return when {
-            aliasExpansion != null -> internalNameOf(aliasExpansion)
-            owner != null -> internalNameOf(owner) + "$" + ref.simpleName
+        when {
+            aliasExpansion != null -> callRecursive(aliasExpansion)
+            owner != null -> callRecursive(owner) + "$" + ref.simpleName
             ref.packageName.isEmpty() -> ref.simpleName
             else -> ref.packageName.replace('.', '/') + "/" + ref.simpleName
         }
@@ -89,7 +89,7 @@ internal object JvmErasure {
                 }
 
                 ref.isNested -> {
-                    "L${internalNameOf(ref)};"
+                    "L${internalNameOf.callRecursive(ref)};"
                 }
 
                 else -> {

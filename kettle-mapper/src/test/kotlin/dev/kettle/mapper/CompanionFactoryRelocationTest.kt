@@ -36,7 +36,7 @@ private val PLAIN_REF = KTypeRef(PKG, "Plain")
  * diagnostic instead.
  */
 class CompanionFactoryRelocationTest {
-    private fun mapModule(module: KModule) = module.map()
+    private fun mapModule(module: KModule) = module.mapped()
 
     private fun companionClass(
         ownerName: String,

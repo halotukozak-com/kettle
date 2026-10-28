@@ -30,7 +30,7 @@ class KotlinToScala3MapperTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
         KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
 
-    private fun mapModule(module: KModule) = module.map()
+    private fun mapModule(module: KModule) = module.mapped()
 
     private fun mapOne(vararg classes: KClassDecl): Scala3SourceUnit {
         val result = mapModule(fileWith(*classes))
@@ -42,7 +42,7 @@ class KotlinToScala3MapperTest {
 
     @Test
     fun `empty module maps to no units and no diagnostics`() {
-        val result = KModule(emptyList()).map()
+        val result = KModule(emptyList()).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(result.diagnostics.isEmpty())
     }

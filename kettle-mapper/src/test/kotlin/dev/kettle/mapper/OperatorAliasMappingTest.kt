@@ -1,6 +1,5 @@
 package dev.kettle.mapper
 
-import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -23,7 +22,7 @@ private val INT_REF = KTypeRef("kotlin", "Int")
  * resulting [dev.kettle.model.scala3.Scala3SourceUnit] and on `result.unsupported`.
  */
 class OperatorAliasMappingTest {
-    private fun mapModule(module: KModule) = module.map()
+    private fun mapModule(module: KModule) = module.mapped()
 
     @Test
     fun `an operator plus function gets an extra plus alias forwarding to the real method`() {

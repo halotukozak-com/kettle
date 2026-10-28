@@ -2,7 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
-import dev.kettle.mapper.map
+import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -33,7 +33,7 @@ class MoshiKotlinRealLibraryConsumerProofTest {
     private val files: List<Path> = (
         System.getProperty("kettle.moshiKotlinJvm.files")
             ?: error("kettle.moshiKotlinJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val libJar: Path = files.singleOrNull { it.fileName.toString() == "moshi-kotlin-1.15.2.jar" }
         ?: error("expected exactly one moshi-kotlin-1.15.2.jar (exact filename) in the resolved file list: $files")
@@ -97,7 +97,7 @@ class MoshiKotlinRealLibraryConsumerProofTest {
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `moshi-kotlin's own two real units need zero RuntimeBackingSpec sidecars -- the guard's positive signal, measured directly`() {
         val extracted = MetadataModuleExtractor.extractFrom(libJar, siblings)
-        val mapped = extracted.module.map()
+        val mapped = extracted.module.mapped()
         val expectedSidecarCount = mapped.units.sumOf { RuntimeBackingSpec.allFor(it.unit).size }
         println("MOSHI-KOTLIN-EXPECTED-SIDECAR-COUNT: $expectedSidecarCount")
         assertEquals(

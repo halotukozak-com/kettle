@@ -1,6 +1,5 @@
 package dev.kettle.mapper
 
-import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -28,7 +27,7 @@ private val MONEY_REF = KTypeRef(PKG, "Money")
  * straight through [KotlinToScala3Mapper], no TASTY bytes involved and no scalac invoked.
  */
 class ExtensionMappingTest {
-    private fun mapModule(module: KModule) = module.map()
+    private fun mapModule(module: KModule) = module.mapped()
 
     @Test
     fun `a top-level extension function maps into the package facade with its receiver as clause 1`() {
