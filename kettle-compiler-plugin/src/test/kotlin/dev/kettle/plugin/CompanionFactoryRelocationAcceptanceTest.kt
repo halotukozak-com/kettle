@@ -234,12 +234,8 @@ class CompanionFactoryRelocationAcceptanceTest {
         assertEquals("type?:5", outcome.result)
     }
 
-    // The companion handle's own static type is a member-less nested type (it declares no members at
-    // all), so a real member of the companion singleton is reached through an explicit
-    // `asInstanceOf[Cfg]`, never through a bare selection on the handle itself. When this tripwire fails
-    // (the handle starts exposing Cfg's members), restore a real value assertion.
     @Test
-    fun `the companion handle's own static type does not expose the companion's members`(@TempDir tmp: Path) {
+    fun `the companion handle's own static type exposes the companion's real supertype members`(@TempDir tmp: Path) {
         val outcome = compileAndRun(
             tmp,
             "CfgDefaultMemberAccessProbe",
@@ -252,15 +248,10 @@ class CompanionFactoryRelocationAcceptanceTest {
         )
         assertCleanEmission(outcome)
         assertTrue(
-            !outcome.compiled.success,
-            "expected the measured member-less-handle compile failure to still reproduce; if it now " +
-                "compiles, the handle exposes Cfg's members again -- restore a real value assertion\n\n" +
-                outcome.compiled.output,
+            outcome.compiled.success,
+            "consumer compilation against Kettle TASTY failed:\n" + outcome.compiled.output,
         )
-        assertTrue(
-            outcome.compiled.output.contains("value tag is not a member of kettle.sample.Cfg.Default"),
-            "expected the real measured 'is not a member' error fragment; actual output:\n\n" + outcome.compiled.output,
-        )
+        assertEquals("type", outcome.result)
     }
 
     @Test
