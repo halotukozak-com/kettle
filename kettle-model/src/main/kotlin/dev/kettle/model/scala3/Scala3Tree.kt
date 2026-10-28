@@ -180,6 +180,14 @@ data class Scala3Param(
  */
 
 /**
+ * What a [Scala3DefDef] IS beyond an ordinary, unmodified-from-Kotlin method: exactly one of these kinds,
+ * carried in [Scala3DefDef.synthesis] (`null` for an ordinary method). A sealed type makes "exactly one of
+ * these, or none" a property of the type itself rather than a set of require()s cross-checking four
+ * separately-nullable fields for mutual exclusion.
+ */
+sealed interface Scala3DefDefSynthesis
+
+/**
  * Marks a [Scala3DefDef] as a SYNTHESIZED trailing-default-suffix overload, deliberately scoped to a
  * strict trailing run of Kotlin-defaulted parameters — see `KotlinToScala3Mapper.mapFunction`'s own KDoc
  * for the full scope statement.
@@ -199,7 +207,37 @@ data class Scala3DefaultForward(
      * parameter: a trailing run, or a single non-trailing index.
      */
     val mask: Int,
-)
+) : Scala3DefDefSynthesis {
+    init {
+        require(droppedParams.isNotEmpty()) {
+            "a trailing-default-suffix overload must drop at least one parameter"
+        }
+    }
+}
+
+/**
+ * Marks a [Scala3DefDef] as a SYNTHESIZED operator-alias forwarder: [realMethodName] is the ORIGINAL
+ * Kotlin method name to forward to — this `Scala3DefDef`'s own `name`/`params`/`returnType`/
+ * `receiverParam`/`jvmOwner*` are otherwise IDENTICAL to the real method's (same descriptor), so
+ * `kettle-tasty-emitter`'s runtime backing needs no dummy values or mask (unlike [Scala3DefaultForward]) —
+ * just a pure pass-through call to the real method under this different name.
+ */
+data class Scala3OperatorAlias(val realMethodName: String) : Scala3DefDefSynthesis {
+    init {
+        require(realMethodName.isNotBlank()) { "operatorAlias name must not be blank" }
+    }
+}
+
+/**
+ * Marks a [Scala3DefDef] as a SYNTHESIZED value-class companion `apply(underlying: U): V` -- the sole
+ * construction entry point a derived `@JvmInline value class` supports, present only when its primary
+ * constructor is public. Adds NO new TASTY shape (an ordinary companion method through the existing
+ * pickler machinery); it exists purely so `RuntimeBackingSpec`/`ValueClassRuntimeBacking` know this
+ * method's real body must `INVOKESTATIC` the root class's `box-impl`, and so the facade-forwarder walk
+ * does not ALSO try to forward it as an ordinary same-named companion method (which never exists on any
+ * real compiled host).
+ */
+object Scala3ValueClassConstructor : Scala3DefDefSynthesis
 
 /**
  * The TASTY/JVM name of a constructor DEFDEF. A [Scala3DefDef] carrying this name in
@@ -210,7 +248,7 @@ data class Scala3DefaultForward(
  * synthesized overload this file already models ([Scala3DefaultForward]/[Scala3CopyOverload]) — measured
  * to need no new writer, no new node kind, no new modifier flag.
  *
- * [Scala3DefDef.defaultForward] is REUSED for a constructor overload rather than adding a new marker type
+ * [Scala3DefaultForward] is REUSED for a constructor overload rather than adding a new marker type
  * — a constructor overload is distinguished purely by `name == CONSTRUCTOR_NAME`; when so,
  * `kettle-tasty-emitter`'s runtime backing (`CtorDefaultForwarderRuntimeBacking`) knows the forward targets
  * kotlinc's own real marker+mask `<init>` via `INVOKESPECIAL` constructor chaining, never a static
@@ -234,7 +272,23 @@ const val CONSTRUCTOR_NAME: String = "<init>"
  * pre-existing generic `Scala3TreePickler.defDef()` writer, and the pickler never reads this field. It
  * exists purely as the signal `kettle-tasty-emitter`'s runtime backing needs.
  */
-data class Scala3CopyOverload(val suppliedIndices: List<Int>)
+data class Scala3CopyOverload(val suppliedIndices: List<Int>) : Scala3DefDefSynthesis {
+    init {
+        require(suppliedIndices == suppliedIndices.sorted()) {
+            "copyOverload.suppliedIndices must be in ascending constructor-parameter order, got $suppliedIndices"
+        }
+    }
+}
+
+/**
+ * The trailing `using Continuation[T]` clause of a suspend-derived [Scala3DefDef], written by
+ * `Scala3TreePickler.defDef()` strictly AFTER [Scala3DefDef.params] (the ordinary own clause) and BEFORE
+ * [Scala3DefDef.returnType] — the opposite end of the DEFDEF from [Scala3DefDef.contextParams], which
+ * stays leading-only and semantically distinct (real Kotlin `context(...)`, never suspend's
+ * `Continuation`). [Scala3DefDef.suspendClause] being non-null IS the suspend signal — there is no
+ * separate boolean to keep paired with it.
+ */
+data class SuspendClause(val param: Scala3Param)
 
 data class Scala3DefDef(
     val name: String,
@@ -260,40 +314,16 @@ data class Scala3DefDef(
      *  method on a Kotlin `object` singleton reached through its `INSTANCE` field. */
     val jvmOwnerIsStatic: Boolean = true,
     /**
-     * Non-null ONLY on a SYNTHESIZED trailing-default-suffix overload: `KotlinToScala3Mapper.mapFunction`
-     * builds one extra `Scala3DefDef` per dropped trailing default parameter, alongside the ordinary,
-     * unchanged full-arity one (which always keeps this null). A `Scala3DefDef` with fewer [params] pickles
-     * as an ordinary Scala overload through the EXISTING `Scala3TreePickler` machinery — this field adds NO
-     * new TASTY shape and the pickler never reads it. It exists purely as the signal
-     * `kettle-tasty-emitter`'s runtime backing needs to know it must synthesize a REAL forwarding method
-     * body (load supplied params, push a dummy for each [Scala3DefaultForward.droppedParams],
-     * `INVOKESTATIC` kotlinc's own real `<name>$default`) rather than relying on any real kotlinc-compiled
-     * method of this exact (reduced) descriptor, which never exists.
+     * What this `Scala3DefDef` is beyond an ordinary, unmodified-from-Kotlin method, or `null` for an
+     * ordinary one. Exactly one of [Scala3DefaultForward]/[Scala3OperatorAlias]/[Scala3CopyOverload]/
+     * [Scala3ValueClassConstructor] — mutual exclusion is a property of the sealed type, not of a
+     * require() cross-checking four separately-nullable fields. None of these add a new TASTY shape: a
+     * reduced-arity or differently-named `Scala3DefDef` pickles as an ordinary Scala overload/method
+     * through the EXISTING `Scala3TreePickler` machinery, which never reads this field. It exists purely
+     * as the signal `kettle-tasty-emitter`'s runtime backing needs to know which real-method forwarding
+     * body to synthesize.
      */
-    val defaultForward: Scala3DefaultForward? = null,
-    /**
-     * Non-null ONLY on a SYNTHESIZED operator-alias forwarder: `KotlinToScala3Mapper.mapFunction` builds
-     * one extra `Scala3DefDef`, alongside the ordinary Kotlin-named method (which always keeps this null),
-     * when the Kotlin function carries `operator` and its name is one of the recognized aliasable
-     * conventions (`plus` -> `+`, `get`/`invoke` -> `apply`, `set` -> `update`, ...). [operatorAlias] is the
-     * ORIGINAL Kotlin method name to forward to — this `Scala3DefDef`'s own `name`/`params`/`returnType`/
-     * `receiverParam`/`jvmOwner*` are otherwise IDENTICAL to the real method's (same descriptor), so
-     * `kettle-tasty-emitter`'s runtime backing needs no dummy values or mask (unlike [defaultForward]) —
-     * just a pure pass-through call to the real method under this different name.
-     */
-    val operatorAlias: String? = null,
-    /**
-     * Non-null ONLY on a SYNTHESIZED partial-`copy` overload: `CaseClassSynthesis` builds one extra
-     * `Scala3DefDef` named `copy` per omittable constructor-parameter set, alongside the ordinary, unchanged
-     * full-arity `copy` (which always keeps this null). A `Scala3DefDef` with fewer [params] pickles as an
-     * ordinary Scala overload through the EXISTING `Scala3TreePickler` machinery — this field adds NO new
-     * TASTY shape and the pickler never reads it. It exists purely as the signal `kettle-tasty-emitter`'s
-     * runtime backing needs to know it must synthesize a REAL reduced-arity `copy` body sourcing every
-     * omitted argument from `ALOAD 0; GETFIELD this.<field>` (Scala's own omitted-`copy`-argument
-     * semantics), rather than relying on any real kotlinc-compiled method of this exact reduced descriptor,
-     * which never exists (there is no kotlinc `copy$default$N` to forward to).
-     */
-    val copyOverload: Scala3CopyOverload? = null,
+    val synthesis: Scala3DefDefSynthesis? = null,
     /**
      * True when at least one parameter or the return type was a `@JvmInline value class` erased to its
      * underlying primitive/`String` by `Scala3TypeMapping.tableStakesValueClassUnderlying`. The real
@@ -326,37 +356,18 @@ data class Scala3DefDef(
      *  name when `@JvmName` made it diverge from the Kotlin source name, else null. */
     val jvmMethodName: String? = null,
     /**
-     * Non-null ONLY on a suspend-derived DEFDEF: the trailing `using Continuation[T]` clause slot, written
-     * by `Scala3TreePickler.defDef()` strictly AFTER [params] (the ordinary own clause) and BEFORE
-     * [returnType] — the opposite end of the DEFDEF from [contextParams], which stays leading-only and
-     * semantically distinct (real Kotlin `context(...)`, never suspend's `Continuation`). Its own
-     * `SPLITCLAUSE`-vs-none separator follows the SAME rule [contextParams]' own leading clause already
-     * uses (measured against a trailing clause specifically by `TrailingUsingClauseGroundTruthTest`).
-     */
-    val trailingUsingParam: Scala3Param? = null,
-    /**
-     * True ONLY on a suspend-derived DEFDEF, cross-validated against [trailingUsingParam] below. Drives two
-     * special cases nowhere else touches:
+     * Non-null ONLY on a suspend-derived DEFDEF; `suspendClause != null` IS the suspend signal, replacing
+     * a separately-paired boolean. Drives two special cases nowhere else touches:
      *  - `Scala3TreePickler.defDef()`: pickles [returnType] wrapped as `ORtype(<returnType>,
      *    CoroutineSuspended)` instead of the bare type.
      *  - `VarargOverloadDisambiguation.descriptorsOf`: the computed descriptor's return component is
      *    hardcoded `Ljava/lang/Object;`, never derived from [returnType]'s own erasure rule (real dotc's
      *    own `T | CoroutineSuspended` erasure is unconditionally `Object` for every `T`, confirmed against
-     *    real `dotc` source), and [trailingUsingParam] is appended AFTER [params]
+     *    real `dotc` source), and [SuspendClause.param] is appended AFTER [params]
      *    when building the descriptor, mirroring how [contextParams] is already prepended BEFORE
      *    [receiverParam]/[params].
      */
-    val isSuspend: Boolean = false,
-    /**
-     * True ONLY on a SYNTHESIZED value-class companion `apply(underlying: U): V` -- the sole construction
-     * entry point a derived `@JvmInline value class` supports, present only when its primary constructor
-     * is public. Adds NO new TASTY shape (an ordinary companion method through the existing pickler
-     * machinery); it exists purely so `RuntimeBackingSpec`/`ValueClassRuntimeBacking` know this method's
-     * real body must `INVOKESTATIC` the root class's `box-impl`, and so the facade-forwarder walk does not
-     * ALSO try to forward it as an ordinary same-named companion method (which never exists on any real
-     * compiled host).
-     */
-    val isValueClassConstructor: Boolean = false,
+    val suspendClause: SuspendClause? = null,
     /**
      * True ONLY when this def's own return type is a DIRECT, non-nullable `kotlin.Result<T>` reference --
      * a position real kotlinc compiles to a bare `java.lang.Object` (never `Lkotlin/Result;`, never a
@@ -393,35 +404,18 @@ data class Scala3DefDef(
 ) {
     init {
         require(name.isNotBlank()) { "Scala3DefDef needs a name" }
-        require((trailingUsingParam != null) == isSuspend) {
-            "$name: trailingUsingParam and isSuspend must be set together"
-        }
-        require(!valueClassMangledHost || operatorAlias == null) {
+        require(!valueClassMangledHost || synthesis !is Scala3OperatorAlias) {
             "$name carries valueClassMangledHost alongside an operatorAlias -- a synthesized forwarder is exactly one kind"
         }
         require(hasParamClause || params.isEmpty()) {
             "$name declares ${params.size} parameters but hasParamClause=false"
         }
-        require(defaultForward == null || defaultForward.droppedParams.isNotEmpty()) {
-            "$name carries a defaultForward with zero droppedParams; a trailing-default overload must drop at least one parameter"
-        }
-        require(operatorAlias == null || operatorAlias.isNotBlank()) {
-            "$name carries a blank operatorAlias"
-        }
-        require(defaultForward == null || operatorAlias == null) {
-            "$name carries both a defaultForward and an operatorAlias -- a synthesized forwarder is exactly one kind"
-        }
-        require(copyOverload == null || name == "copy") {
+        require(synthesis !is Scala3CopyOverload || name == "copy") {
             "$name carries a copyOverload but is not named copy; only CaseClassSynthesis synthesizes these"
         }
-        require(copyOverload == null || copyOverload.suppliedIndices == copyOverload.suppliedIndices.sorted()) {
-            "$name: copyOverload.suppliedIndices must be in ascending constructor-parameter order, got ${copyOverload?.suppliedIndices}"
-        }
-        require(copyOverload == null || copyOverload.suppliedIndices.size == params.size) {
-            "$name: copyOverload supplies ${copyOverload?.suppliedIndices?.size} indices but the DefDef declares ${params.size} parameters"
-        }
-        require(copyOverload == null || (defaultForward == null && operatorAlias == null)) {
-            "$name carries a copyOverload alongside a defaultForward/operatorAlias -- a synthesized forwarder is exactly one kind"
+        require(synthesis !is Scala3CopyOverload || synthesis.suppliedIndices.size == params.size) {
+            "$name: copyOverload supplies ${(synthesis as? Scala3CopyOverload)?.suppliedIndices?.size} indices " +
+                "but the DefDef declares ${params.size} parameters"
         }
         require(receiverParam == null || hasParamClause) {
             "$name declares an extension receiver but hasParamClause=false; a Kotlin-derived extension " +
@@ -602,8 +596,8 @@ data class Scala3ClassDef(
      * True for a derived `@JvmInline value class` root -- forced [isAbstract], real `<init>` JVM-private,
      * constructed (if at all) only through a companion `apply` forwarding to the real `box-impl` static
      * factory. `RuntimeBackingSpec.allFor` reads this to know a companion `apply` member marked
-     * [Scala3DefDef.isValueClassConstructor] needs its bytecode body patched to `box-impl`, not treated as
-     * an ordinary forwarder.
+     * [Scala3DefDef.synthesis] of type [Scala3ValueClassConstructor] needs its bytecode body patched to
+     * `box-impl`, not treated as an ordinary forwarder.
      */
     val isValueClass: Boolean = false,
     /**
@@ -724,14 +718,14 @@ data class Scala3ObjectDef(
      * `ServerConfig.StopMode`). Emitted as a plain `object`, never `case object`. Distinguished by its OWN
      * [methods]: a standalone singleton is routed through `mapObjectDef`, which never synthesises a genuine
      * `apply`/`unapply`; a nested class's own companion ALWAYS carries one via
-     * `CaseClassSynthesis.companionMembers` with [Scala3DefDef.operatorAlias] left `null` (a real entity,
+     * `CaseClassSynthesis.companionMembers` with [Scala3DefDef.synthesis] left `null` (a real entity,
      * not a forwarder).
      *
      * A standalone singleton CAN still carry a method literally named `"apply"` without being an orphaned
      * companion — an operator-alias forwarder (`operator fun invoke(...)` -> `OPERATOR_ALIAS_MAP["invoke"]
      * = "apply"`) is a genuine business method, not synthesis. So the discriminator checks
-     * [Scala3DefDef.operatorAlias] is `null`, not the name alone: synthesis never sets it, a forwarder
-     * always does (`operatorAlias = "invoke"`/`"get"`). A `classParent`-based check was rejected: it would
+     * [Scala3DefDef.synthesis] is not a [Scala3OperatorAlias], not the name alone: synthesis never sets
+     * it, a forwarder always does. A `classParent`-based check was rejected: it would
      * misclassify a `sealed interface`-parented singleton, which has no `classParent`, only `traitParents`.
      * See the `init` block below for the exact check.
      */
@@ -762,13 +756,13 @@ data class Scala3ObjectDef(
         // Every nestedObjects entry is EITHER (a) a nested class's own companion (paired with a same-named
         // nestedClasses entry, ALWAYS carrying a synthesised `apply`) OR (b) a standalone nested singleton
         // (NEVER carrying a GENUINE `apply` — see [nestedObjects]'s own KDoc above for why
-        // `operatorAlias == null` rather than mere method-name is the safe discriminator).
+        // "synthesis is not a Scala3OperatorAlias" rather than mere method-name is the safe discriminator).
         val nestedClassNames = nestedClasses.map { it.simpleName }.toSet()
         val unpaired = nestedObjects.filterNot { it.simpleName in nestedClassNames }
         val unpairedLooksLikeOrphanedCompanion = unpaired.filter {
             it.methods.any { m ->
                 m.name == "apply" &&
-                    m.operatorAlias == null
+                    m.synthesis !is Scala3OperatorAlias
             }
         }
         require(unpairedLooksLikeOrphanedCompanion.isEmpty()) {
