@@ -28,35 +28,30 @@ import dev.kettle.util.nullable
 /**
  * Which runtime shape a [RuntimeBackingSpec] describes.
  *
- * [RuntimeBackingKind.DEFAULT_FORWARD] (default-value half) is the one kind that patches a
- * REAL, already kotlinc-compiled root class DIRECTLY, rather than a Kettle-authored facade/module class:
- * an ordinary Kotlin class member method with a trailing-default-suffix overload is called straight
- * through TASTY onto its own real root class (no facade indirection at all, unlike a top-level function or
- * a plain `object`'s own methods), so the new reduced-arity overload must be added to that SAME real class.
- * See [DefaultForwarderRuntimeBacking] for the shared body-emission logic, and
+ * [RuntimeBackingKind.DEFAULT_FORWARD] patches a real, already kotlinc-compiled root class DIRECTLY
+ * (no facade indirection, unlike a top-level function or a plain `object`'s methods): an ordinary Kotlin
+ * class member method with a trailing-default-suffix overload is called straight through TASTY onto its
+ * own root class, so the new reduced-arity overload must land on that SAME class. See
+ * [DefaultForwarderRuntimeBacking] for the shared body-emission logic, and
  * [ModuleFacadeRuntimeBacking]/[CaseClassRuntimeBacking] for the sibling case (a facade/module/companion
  * class's own [RuntimeBackingSpec.defaultForwarders]) that reuses the identical bytecode shape but targets
  * a DIFFERENT (Kettle-authored) class.
  *
- * [RuntimeBackingKind.OPERATOR_ALIAS] is [DEFAULT_FORWARD]'s own sibling: an ordinary Kotlin
- * class member operator function (e.g. `operator fun plus(other: Vec): Vec`) is likewise called straight
- * through TASTY onto its own real root class, so its extra Scala-symbolic-named alias method
- * (`RuntimeBackingSpec.operatorAliases`) must land there too — patched DIRECTLY onto the real root class,
- * simpler than [DEFAULT_FORWARD] since every parameter is always supplied (no dummy values, no mask). A
- * plain Kotlin `object`'s (or companion's) own operator member function reaches the FACADE path instead —
+ * [RuntimeBackingKind.OPERATOR_ALIAS] is [DEFAULT_FORWARD]'s sibling: an ordinary Kotlin class member
+ * operator function (e.g. `operator fun plus(other: Vec): Vec`) is likewise root-direct, so its extra
+ * Scala-symbolic-named alias method (`RuntimeBackingSpec.operatorAliases`) lands there too — simpler than
+ * [DEFAULT_FORWARD] since every parameter is always supplied (no dummy values, no mask). A plain Kotlin
+ * `object`'s (or companion's) own operator member reaches the FACADE path instead —
  * [RuntimeBackingSpec.operatorAliases] sits on a [MODULE_FACADE]/[CASE_CLASS] spec exactly the way
- * [RuntimeBackingSpec.defaultForwarders] already does — see [OperatorAliasRuntimeBacking] for the shared
- * body-emission logic.
+ * [RuntimeBackingSpec.defaultForwarders] already does — see [OperatorAliasRuntimeBacking].
  *
- * [RuntimeBackingKind.CTOR_DEFAULT_FORWARD] is [DEFAULT_FORWARD]'s constructor sibling: a Kotlin class
- * whose PRIMARY constructor carries a defaulted parameter gets one reduced-arity `Scala3DefDef` named
- * [CONSTRUCTOR_NAME] per omittable parameter set (`KotlinToScala3Mapper.mapClassDef`), appended to
- * `Scala3ClassDef.methods` exactly like [DEFAULT_FORWARD]'s own trailing-default-suffix overloads —
- * patched DIRECTLY onto the real, kotlinc-compiled root class, never a facade. Structurally DIFFERENT from
- * [DEFAULT_FORWARD] in exactly one way (ctor default ABI: marker-mask): kotlinc never compiles a static
- * `<init>$default` (a JVM `<init>` can never be `INVOKESTATIC`d), so the new constructor overload's body
- * `INVOKESPECIAL`s kotlinc's own real, already-compiled marker+mask `<init>` instead — see
- * [CtorDefaultForwarderRuntimeBacking].
+ * [RuntimeBackingKind.CTOR_DEFAULT_FORWARD] is [DEFAULT_FORWARD]'s constructor sibling, root-direct the
+ * same way: a Kotlin class whose PRIMARY constructor carries a defaulted parameter gets one reduced-arity
+ * `Scala3DefDef` named [CONSTRUCTOR_NAME] per omittable parameter set (`KotlinToScala3Mapper.mapClassDef`),
+ * appended to `Scala3ClassDef.methods`. Structurally different from [DEFAULT_FORWARD] in one way (ctor
+ * default ABI: marker-mask): kotlinc never compiles a static `<init>$default` (a JVM `<init>` can't be
+ * `INVOKESTATIC`d), so the new overload's body `INVOKESPECIAL`s kotlinc's own real marker+mask `<init>`
+ * instead — see [CtorDefaultForwarderRuntimeBacking].
  *
  * [RuntimeBackingKind.SUSPEND_FORWARD] names TWO related but distinct shapes sharing [suspendForwarders]:
  * as [spec.kind], a class or interface root's OWN suspend members (abstract and concrete alike), verified
@@ -64,45 +59,42 @@ import dev.kettle.util.nullable
  * [RuntimeBackingPass]'s own branch. As a list ON a [MODULE_FACADE]/[CASE_CLASS] spec (never its own
  * `kind`), a top-level/object/companion suspend member's facade forwarder, backed the same way an ordinary
  * [forwarders] entry is (reusing [ModuleFacadeRuntimeBacking]'s `loadArgs`/`INVOKESTATIC`/`INVOKEVIRTUAL`
- * shape unchanged — a suspend forwarder's real ABI needs no new emission code, only this distinct
- * classification so a mismatch is diagnosed as suspend-specific in a build log).
+ * shape unchanged — only the classification differs, so a mismatch is diagnosed as suspend-specific).
  *
  * [RuntimeBackingKind.VALUE_CLASS] patches a derived `@JvmInline value class`'s companion `apply` --
- * synthesized by `KotlinToScala3Mapper` only when the class's primary constructor is public -- to
- * `INVOKESTATIC` the real, kotlinc-compiled static `box-impl` factory and return its result directly. Its
- * own sidecar filename (`value_class`) is a deliberate ordering choice: it sorts AFTER
- * [MODULE_FACADE]'s (`module_facade`) in [RuntimeBackingPass]'s alphabetical sidecar walk, so the
- * companion module class already exists (with `MODULE$`) by the time this AUGMENTS it, rather than
- * building the module fresh the way [CASE_CLASS]/[ENUM]/[MODULE_FACADE] do -- see [ValueClassRuntimeBacking].
+ * synthesized by `KotlinToScala3Mapper` only when the primary constructor is public -- to `INVOKESTATIC`
+ * the real, kotlinc-compiled static `box-impl` factory and return its result directly. Its sidecar
+ * filename (`value_class`) is a deliberate ordering choice: it sorts AFTER [MODULE_FACADE]'s
+ * (`module_facade`) in [RuntimeBackingPass]'s alphabetical sidecar walk, so the companion module class
+ * already exists (with `MODULE$`) by the time this AUGMENTS it, rather than building it fresh the way
+ * [CASE_CLASS]/[ENUM]/[MODULE_FACADE] do -- see [ValueClassRuntimeBacking].
  *
- * [RuntimeBackingKind.DIRECT_BOX_BRIDGE] patches a NEW method whose descriptor is the TASTY-declared
- * one (real `kotlin.Result[T]` at every bridged position) but whose BODY calls the real, kotlinc-compiled
- * host method under ITS OWN real descriptor (bare `java.lang.Object` at those same positions -- kotlinc
- * never boxes a DIRECT, non-nullable `Result<T>` position itself), `INVOKESTATIC kotlin/Result.box-impl`
- * on its raw return when [RuntimeBackingSpec.DirectBoxBridge.returnBridged], and `INVOKEVIRTUAL
- * kotlin/Result.unbox-impl` on each marked incoming argument BEFORE the real call — see
- * [DirectBoxBridgeRuntimeBacking]. As its own dedicated `kind` (this enum entry), it patches a real,
- * kotlinc-compiled ROOT class directly for a class member method -- no facade indirection, mirroring
- * [OPERATOR_ALIAS]. A top-level/object/companion function's own bridge instead rides on
- * [RuntimeBackingSpec.directBoxBridges], a list carried directly on the SAME [MODULE_FACADE]/[CASE_CLASS]
- * spec [facadeForwarders]'s ordinary [forwarders] already builds for it, and is applied in the SAME pass
- * ([ModuleFacadeRuntimeBacking]) -- no extra sidecar-ordering dependency needed there, unlike [VALUE_CLASS].
+ * [RuntimeBackingKind.DIRECT_BOX_BRIDGE] patches a NEW method whose descriptor is the TASTY-declared one
+ * (real `kotlin.Result[T]` at every bridged position) but whose BODY calls the real, kotlinc-compiled host
+ * method under ITS OWN descriptor (bare `java.lang.Object` at those positions -- kotlinc never boxes a
+ * direct, non-nullable `Result<T>` position itself): `INVOKESTATIC kotlin/Result.box-impl` on the raw
+ * return when [RuntimeBackingSpec.DirectBoxBridge.returnBridged], `INVOKEVIRTUAL kotlin/Result.unbox-impl`
+ * on each marked argument BEFORE the real call — see [DirectBoxBridgeRuntimeBacking]. As its own `kind`
+ * (this entry), it's root-direct for a class member method, mirroring [OPERATOR_ALIAS]. A
+ * top-level/object/companion function's bridge instead rides on [RuntimeBackingSpec.directBoxBridges], a
+ * list on the SAME [MODULE_FACADE]/[CASE_CLASS] spec [facadeForwarders]'s ordinary [forwarders] already
+ * builds, applied in the SAME pass ([ModuleFacadeRuntimeBacking]) -- no extra sidecar-ordering dependency,
+ * unlike [VALUE_CLASS].
  *
- * [RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE] patches a real instance method onto a `@JvmInline
- * value class`'s own root class for a member whose real compiled form has a different name: it
- * `INVOKEVIRTUAL`s the real name-mangled instance form when one exists, otherwise `GETFIELD`s the
- * underlying value and `INVOKESTATIC`s the real static twin -- see [ValueClassMemberBridgeRuntimeBacking].
- * Root-direct only.
+ * [RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE] patches a real instance method onto a `@JvmInline value
+ * class`'s own root for a member whose compiled form has a different name: `INVOKEVIRTUAL`s the real
+ * name-mangled instance form when one exists, otherwise `GETFIELD`s the underlying value and
+ * `INVOKESTATIC`s the real static twin -- see [ValueClassMemberBridgeRuntimeBacking]. Root-direct only.
  *
  * [RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE] patches a plain-named instance method onto an ORDINARY
- * class's own real root for a member whose parameter (or return type, or receiver) erases through a value
- * class (`def.valueClassMangledHost`): it `INVOKEVIRTUAL`s the real, kotlinc-compiled `<name>-<hash>`
- * instance method -- see [ValueClassErasureBridgeRuntimeBacking]. [VALUE_CLASS_MEMBER_BRIDGE]'s own sibling,
- * never both at once ([VALUE_CLASS_MEMBER_BRIDGE] is a value class's OWN member; this is any other class's
- * member calling INTO a value-class-erased parameter). Root-direct only. The SAME spec/kind also carries
- * [RuntimeBackingSpec.erasedCtorDescriptor] when the class's own primary constructor erased a value-class
- * parameter -- kotlinc compiles that constructor PRIVATE, so [ValueClassErasureBridgeRuntimeBacking] widens
- * it to PUBLIC before a Scala `new`/`apply`/`copy` can link against it.
+ * class's own root for a member whose parameter (or return type, or receiver) erases through a value class
+ * (`def.valueClassMangledHost`): `INVOKEVIRTUAL`s the real, kotlinc-compiled `<name>-<hash>` instance
+ * method -- see [ValueClassErasureBridgeRuntimeBacking]. [VALUE_CLASS_MEMBER_BRIDGE]'s sibling, never both
+ * at once ([VALUE_CLASS_MEMBER_BRIDGE] is a value class's OWN member; this is another class's member
+ * calling INTO a value-class-erased parameter). Root-direct only. The same spec/kind also carries
+ * [RuntimeBackingSpec.erasedCtorDescriptor] when the primary constructor erased a value-class parameter --
+ * kotlinc compiles that constructor PRIVATE, so [ValueClassErasureBridgeRuntimeBacking] widens it to
+ * PUBLIC before a Scala `new`/`apply`/`copy` can link against it.
  */
 enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS, CTOR_DEFAULT_FORWARD, SUSPEND_FORWARD, VALUE_CLASS, DIRECT_BOX_BRIDGE, VALUE_CLASS_MEMBER_BRIDGE, VALUE_CLASS_ERASURE_BRIDGE }
 
