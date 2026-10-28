@@ -1,6 +1,6 @@
 package dev.kettle.runtime
 
-import kotlin.`Result$Failure` => KResultFailure
+import kotlin.`Result$Failure` as KResultFailure
 import kotlin.coroutines.{Continuation, CoroutineContext, EmptyCoroutineContext}
 
 import java.util.logging.Logger

@@ -1,6 +1,6 @@
 package dev.kettle.runtime
 
-import kotlin.`Result$Failure` => KResultFailure
+import kotlin.`Result$Failure` as KResultFailure
 import kotlin.coroutines.Continuation
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -37,13 +37,14 @@ def suspend3[T1, T2, T3, R](
 // otherwise registers a callback that resumes the ambient Continuation and returns CoroutineSuspended.
 // `parasitic` by default -- the continuation resumes directly on whichever thread completes `future`,
 // matching a real suspend fun's own thread-affinity (no extra dispatch unless the caller asks for one).
-def toSuspend[T](future: Future[T])(using ec: ExecutionContext = ExecutionContext.parasitic): Suspend[T] =
-  continuation ?=>
-    future.value match
-      case Some(Success(value)) => value
-      case Some(Failure(e)) => throw e
-      case None =>
-        future.onComplete:
-          case Success(value) => continuation.resumeWith(value.asInstanceOf[Object])
-          case Failure(e) => continuation.resumeWith(new KResultFailure(e))
-        CoroutineSuspended.instance
+extension [T](future: Future[T])
+  def toSuspend(using ec: ExecutionContext = ExecutionContext.parasitic): Suspend[T] =
+    continuation ?=>
+      future.value match
+        case Some(Success(value)) => value
+        case Some(Failure(e)) => throw e
+        case None =>
+          future.onComplete:
+            case Success(value) => continuation.resumeWith(value.asInstanceOf[Object])
+            case Failure(e) => continuation.resumeWith(new KResultFailure(e))
+          CoroutineSuspended.instance
