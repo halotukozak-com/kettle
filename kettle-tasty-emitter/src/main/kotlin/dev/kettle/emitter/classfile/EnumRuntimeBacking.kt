@@ -20,18 +20,17 @@ import org.objectweb.asm.Type
  * identical reason: method BODIES for a branching runtime protocol need `Type`/`Opcodes` directly, not
  * just the declaration-level `Emitter` surface [ClassFileEditor] exposes.
  *
- * [pushInt]/[throwIndexOutOfBounds] below are DELIBERATE, documented duplicates of the identically-named
- * private helpers in [CaseClassRuntimeBacking] rather than a factored-out shared file — keeping these two
- * runtime backing files independently readable per-requirement was judged worth the duplication.
+ * [pushInt]/[throwIndexOutOfBounds] below are DELIBERATE duplicates of the identically-named private
+ * helpers in [CaseClassRuntimeBacking], not a shared file — keeping each runtime-backing file
+ * independently readable was judged worth the duplication.
  *
  * Deliberately NOT emitted on the root class, and why (do not "complete" this inventory without new
  * measured evidence):
- *  - `ordinal`/`equals`/`hashCode` on the ROOT class: these are final, inherited from `java.lang.Enum`,
- *    and a final inherited method DOES satisfy an interface's abstract method under normal JVM interface
- *    dispatch — the same mechanism every `java.lang.Enum` subclass in existence uses to satisfy
- *    `Comparable<T>`'s abstract `compareTo` via `Enum`'s own final `compareTo`. No bridge is needed for
- *    `ordinal()`/`equals()`/`hashCode()` to satisfy `scala.reflect.Enum`/`scala.Equals`'s abstract
- *    requirements.
+ *  - `ordinal`/`equals`/`hashCode` on the ROOT class: these are final, inherited from `java.lang.Enum`.
+ *    A final inherited method satisfies an interface's abstract method under normal JVM interface
+ *    dispatch — the same mechanism every `java.lang.Enum` subclass uses to satisfy `Comparable<T>`'s
+ *    abstract `compareTo` via `Enum`'s own final one. No bridge is needed here either, for
+ *    `scala.reflect.Enum`/`scala.Equals`'s abstract requirements.
  *  - `toString`/`values`/`valueOf` on the ROOT class: kotlinc's own versions are already correct for a
  *    Scala consumer and [ClassFileEditor.Emitter.method] silently skips already-declared members anyway.
  *  - `productArity`/`productElement` are constant (always `0`) / always-throwing: only PARAMETERLESS enums
