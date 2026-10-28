@@ -1,27 +1,7 @@
-import org.gradle.api.DefaultTask
-import org.gradle.api.attributes.Bundling
-import org.gradle.api.attributes.Category
-import org.gradle.api.attributes.LibraryElements
-import org.gradle.api.attributes.Usage
-import org.gradle.api.attributes.java.TargetJvmEnvironment
-import org.gradle.api.file.ConfigurableFileCollection
-import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.provider.Property
-import org.gradle.api.tasks.Classpath
-import org.gradle.api.tasks.InputFiles
-import org.gradle.api.tasks.Nested
-import org.gradle.api.tasks.OutputFile
-import org.gradle.api.tasks.PathSensitive
-import org.gradle.api.tasks.PathSensitivity
-import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.scala.ScalaCompile
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.jvm.toolchain.JavaLanguageVersion
-import org.gradle.jvm.toolchain.JavaLauncher
 import org.gradle.process.CommandLineArgumentProvider
-import org.gradle.process.ExecOperations
-import java.io.ByteArrayOutputStream
-import javax.inject.Inject
 
 plugins {
     scala
@@ -55,79 +35,7 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
-// Resolves the real, published :kettle-consumer runtime jar (ConsumerMain's home) without dragging its own
-// compileOnly/dependency surface along. NEVER added to compileClasspath/runtimeClasspath/testCompileClasspath/
-// testRuntimeClasspath (the four configurations checkRuntimePurity scans for project dependencies below) --
-// this is its own separate, tool-only configuration, exactly mirroring kettle-coroutines-runtime's own
-// kettleConsumerTool.
-val kettleConsumerTool = configurations.create("kettleConsumerTool") {
-    isCanBeConsumed = false
-    isCanBeResolved = true
-    attributes {
-        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
-        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
-        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
-        attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.STANDARD_JVM))
-    }
-}
-
-dependencies {
-    add("kettleConsumerTool", project(":kettle-consumer"))
-}
-
-/**
- * Derives TASTY for the WHOLE real `kotlin-stdlib` jar through the unmodified
- * `dev.kettle.consumer.ConsumerMain` (`ConsumerMain <plainJar> <outJar> [<classpathRoot> ...]`) -- the exact
- * same mechanism and task shape as kettle-coroutines-runtime's own `deriveCoroutinesJar`. A whole-jar
- * `kotlin-stdlib` derivation used to abort in `KotlinToScala3Mapper` on an extension-receiver unary operator
- * (`operator fun T.unaryMinus()`); the mapper now keeps `hasParamClause = true` for that specific
- * combination instead of violating `Scala3DefDef`'s own invariant, so the whole jar derives today with only
- * soft, disclosed skips.
- */
-abstract class DeriveKettleJar
-    @Inject
-    constructor(private val exec: ExecOperations) : DefaultTask() {
-        @get:InputFiles
-        @get:PathSensitive(PathSensitivity.NAME_ONLY)
-        abstract val sourceJar: ConfigurableFileCollection
-
-        @get:Classpath
-        abstract val toolClasspath: ConfigurableFileCollection
-
-        @get:Classpath
-        abstract val classpathRoots: ConfigurableFileCollection
-
-        @get:Nested
-        abstract val launcher: Property<JavaLauncher>
-
-        @get:OutputFile
-        abstract val derivedJar: RegularFileProperty
-
-        @get:OutputFile
-        abstract val report: RegularFileProperty
-
-        @TaskAction
-        fun derive() {
-            val out = derivedJar.get().asFile
-            out.parentFile.mkdirs()
-            val buffer = ByteArrayOutputStream()
-            exec.javaexec {
-                executable = launcher.get().executablePath.asFile.absolutePath
-                classpath(toolClasspath)
-                mainClass.set("dev.kettle.consumer.ConsumerMain")
-                args = listOf(sourceJar.singleFile.absolutePath, out.absolutePath) +
-                    classpathRoots.files.map { f -> f.absolutePath }
-                standardOutput = buffer
-            }
-            val output = buffer.toString(Charsets.UTF_8)
-            print(output)
-
-            val reportFile = report.get().asFile
-            reportFile.parentFile.mkdirs()
-            reportFile.writeText(output)
-        }
-    }
+val kettleConsumerTool = kettleConsumerTool()
 
 val deriveStdlibJar = tasks.register("deriveStdlibJar", DeriveKettleJar::class) {
     group = "kettle"
