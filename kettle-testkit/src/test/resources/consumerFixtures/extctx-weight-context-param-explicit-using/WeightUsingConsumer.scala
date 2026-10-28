@@ -1,5 +1,5 @@
 package kettle.consumer
-import kettle.extctx.{Logger, weight}
+import kettle.extctx.{weight, Logger}
 object WeightUsingConsumer {
   val myLogger: Logger = new Logger {
     def tag(): Int = 10

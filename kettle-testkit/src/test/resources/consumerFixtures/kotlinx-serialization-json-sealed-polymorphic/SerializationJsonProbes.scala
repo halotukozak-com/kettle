@@ -82,11 +82,11 @@ object Shapes:
   // `from: Json = Json.Default` parameter -- supplies `Json.Default` internally without this Scala source
   // ever needing to spell `Json.Default` itself. This is the idiomatic call shape: a real Kotlin/Scala
   // caller usually omits a defaulted argument rather than spelling out its default value.
-  val json: Json = Json((jb: JsonBuilder) => {
+  val json: Json = Json { (jb: JsonBuilder) =>
     jb.serializersModule = module
     jb.classDiscriminator = "kind"
     kotlin.Unit.INSTANCE
-  })
+  }
   val poly = new PolymorphicSerializer(base)
 
 object DefaultProbe:

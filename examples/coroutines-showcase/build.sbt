@@ -10,19 +10,19 @@ version := "0.1.0"
 
 // Resolves kettle-runtime (../consumer-showcase/project/plugins.sbt already points kettle-sbt-plugin's own
 // addSbtPlugin resolver at the same repo; this one is for THIS project's own libraryDependencies).
-resolvers += "kettle-test-repo" at
-  file(sys.props.getOrElse("kettle.repo.dir", "../../build/kettle-test-repo")).toURI.toString
+resolvers +=
+  "kettle-test-repo".at(file(sys.props.getOrElse("kettle.repo.dir", "../../build/kettle-test-repo")).toURI.toString)
 
 // TEMP (this dev environment only, Maven Central was 429-rate-limited this session): Google's read-only
 // mirror of the same artifacts. Remove once confirmed unnecessary on a normal network.
-resolvers += "google-maven-mirror" at "https://maven-central.storage-download.googleapis.com/maven2/"
+resolvers += "google-maven-mirror".at("https://maven-central.storage-download.googleapis.com/maven2/")
 
 libraryDependencies ++= Seq(
   // Real, published, straight from Maven Central -- substituted with Kettle-derived TASTY-carrying jars by
   // the one addSbtPlugin line in project/plugins.sbt, exactly like ../consumer-showcase's Arrow/http4k/etc.
   // kotlin-stdlib excluded transitively -- see the plain-kotlin-stdlib dependency below for why.
-  "org.jetbrains.kotlinx" % "kotlinx-coroutines-core-jvm" % "1.8.0"
-    exclude ("org.jetbrains.kotlin", "kotlin-stdlib"),
+  ("org.jetbrains.kotlinx" % "kotlinx-coroutines-core-jvm" % "1.8.0")
+    .exclude("org.jetbrains.kotlin", "kotlin-stdlib"),
   // "provided" (compile-time only, never on the runtime classpath): kettle-runtime's own compiled bytecode
   // (below) was built against a Kettle-DERIVED kotlin-stdlib (Scala-object-shaped singletons, e.g.
   // `kotlin.coroutines.EmptyCoroutineContext`'s MODULE$ pattern -- see kettle-runtime/build.gradle.kts's

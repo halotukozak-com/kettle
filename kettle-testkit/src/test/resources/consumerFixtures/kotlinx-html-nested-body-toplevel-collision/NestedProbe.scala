@@ -10,4 +10,5 @@ object NestedProbe:
         }
       }
     }
-    html.contains("<p>Hello</p>").toString + "|" + html.contains("<body>").toString + "|" + html.contains("<html>").toString
+    html.contains("<p>Hello</p>").toString + "|" + html.contains("<body>").toString + "|" +
+      html.contains("<html>").toString

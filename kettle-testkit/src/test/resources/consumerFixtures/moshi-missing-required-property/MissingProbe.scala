@@ -11,5 +11,4 @@ object MissingProbe:
     try
       MoshiSetup.adapter.fromJson("{}")
       "no-exception"
-    catch
-      case e: com.squareup.moshi.JsonDataException => e.getMessage
+    catch case e: com.squareup.moshi.JsonDataException => e.getMessage

@@ -67,8 +67,8 @@ private[sbt] object KettleClasspathOverride {
               "-cp",
               toolClasspath.map(_.getAbsolutePath).mkString(java.io.File.pathSeparator),
               KettlePlugin.ConsumerMainClass, // a STRING -- never an imported type, since importing the
-                                              // main class would pull the whole tool's dependency graph
-                                              // onto this plugin's own classpath
+              // main class would pull the whole tool's dependency graph
+              // onto this plugin's own classpath
               f.getAbsolutePath,
               out.getAbsolutePath,
             ) ++ entries.map(_.data.getAbsolutePath) // the FULL ORIGINAL classpath as ConsumerMain's roots

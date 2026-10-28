@@ -1,6 +1,6 @@
 package kettle.coroutines.showcase
 
-import dev.kettle.runtime.{suspend, fromSuspend, CoroutineSuspended}
+import dev.kettle.runtime.{fromSuspend, suspend, CoroutineSuspended}
 import kotlin.coroutines.Continuation
 import kotlinx.coroutines.{CompletableDeferredKt, Dispatchers, JobKt}
 import kotlinx.coroutines.flow.{Flow, FlowCollector, FlowKt}
@@ -20,7 +20,7 @@ object Main:
       received += value
       ()
 
-  def main(args: Array[String]): Unit =
+  def main(args: Array[String]): Unit = {
     println("=== Job / Dispatchers: plain derived types, no suspend involved ===")
     val job = JobKt.Job(null)
     println(s"job.isActive = ${job.isActive}")
@@ -61,3 +61,4 @@ object Main:
     println(s"collected:        ${received.toList.map(_.intValue())}")
 
     println("\nDone.")
+  }

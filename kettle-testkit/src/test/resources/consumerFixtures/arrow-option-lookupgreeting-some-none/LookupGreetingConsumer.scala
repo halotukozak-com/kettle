@@ -1,6 +1,6 @@
 package kettle.consumer.arrow
 import com.example.arrowglue.lookupGreeting
-import arrow.core.{Option, Some, None}
+import arrow.core.{None, Option, Some}
 
 object LookupGreetingConsumer {
   def describe(o: Option[String]): String = o match {
