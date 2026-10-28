@@ -5,8 +5,6 @@ import dev.kettle.util.assume
 import dev.kettle.util.nn
 import dev.kettle.util.reason
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -67,13 +65,13 @@ internal object CompanionFieldRuntimeBacking {
     }
 
     /** `GETSTATIC owner.field fieldDescriptor; <typed return>` -- the whole method body. */
-    fun emitBody(mv: MethodVisitor, forwarder: RuntimeBackingSpec.FieldForwarder) {
-        mv.visitFieldInsn(
+    fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.FieldForwarder) {
+        visitFieldInsn(
             Opcodes.GETSTATIC,
             forwarder.fieldOwnerInternalName,
             forwarder.fieldName,
             forwarder.fieldDescriptor,
         )
-        mv.visitInsn(Type.getType(forwarder.fieldDescriptor).getOpcode(Opcodes.IRETURN))
+        visitInsn(Type.getType(forwarder.fieldDescriptor).getOpcode(Opcodes.IRETURN))
     }
 }

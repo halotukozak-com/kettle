@@ -2,6 +2,7 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.HostNameResolution
+import dev.kettle.util.ifOrNull
 
 /**
  * Low-level `.kettle-backing` sidecar text-format constants and the [Forwarder]-line read/write helpers
@@ -163,7 +164,7 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     // token, then an optional trailing " vararg <hostDescriptor> <element>" triple, so an existing
     // 5-or-8-part line still parses identically.
     val hasDirectBridge = rawParts.size >= 4 && rawParts[rawParts.size - 4] == FORWARDER_DIRECT_BRIDGE
-    val directBridgeHostDescriptor = if (hasDirectBridge) rawParts[rawParts.size - 3] else null
+    val directBridgeHostDescriptor = ifOrNull(hasDirectBridge) { rawParts[rawParts.size - 3] }
     val directBridgeReturn = hasDirectBridge && rawParts[rawParts.size - 2] == "1"
     val directBridgeParamIndices = if (hasDirectBridge) {
         rawParts[rawParts.size - 1].let { text ->
@@ -180,13 +181,13 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     // carrying suffixes). Stripped before the vararg check so an existing vararg-only sidecar line still
     // parses unchanged.
     val hasHostDesc = afterMangled.size >= 2 && afterMangled[afterMangled.size - 2] == FORWARDER_HOST_DESC
-    val hostDescOnly = if (hasHostDesc) afterMangled[afterMangled.size - 1] else null
+    val hostDescOnly = ifOrNull(hasHostDesc) { afterMangled[afterMangled.size - 1] }
     val afterHostDesc = if (hasHostDesc) afterMangled.dropLast(2) else afterMangled
     val hasVararg = afterHostDesc.size >= 3 &&
         afterHostDesc[afterHostDesc.size - 3] == FORWARDER_VARARG
     val parts = if (hasVararg) afterHostDesc.dropLast(3) else afterHostDesc
-    val varargHostDescriptor = if (hasVararg) afterHostDesc[afterHostDesc.size - 2] else null
-    val varargElement = if (hasVararg) afterHostDesc[afterHostDesc.size - 1] else null
+    val varargHostDescriptor = ifOrNull(hasVararg) { afterHostDesc[afterHostDesc.size - 2] }
+    val varargElement = ifOrNull(hasVararg) { afterHostDesc[afterHostDesc.size - 1] }
     require(parts.size == 5 || parts.size == 8) { "malformed forwarder line '$originalLine'" }
     val hostIsStatic = when (parts[4]) {
         HOST_STATIC -> true

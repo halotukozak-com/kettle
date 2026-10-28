@@ -230,8 +230,14 @@ object RuntimeBackingPass {
                             val rootBytes = Files.readAllBytes(rootClassFile)
                             for (forwarder in spec.suspendForwarders) {
                                 when (val reason = SuspendRuntimeBacking.verify(forwarder, rootBytes)) {
-                                    null -> verifiedMembers += "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.hostDescriptor}"
-                                    else -> skippedReasons += reason
+                                    null -> {
+                                        verifiedMembers +=
+                                            "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.hostDescriptor}"
+                                    }
+
+                                    else -> {
+                                        skippedReasons += reason
+                                    }
                                 }
                             }
                         }

@@ -121,15 +121,13 @@ internal fun MethodVisitor.visitCompanionFieldGetStatic(
     companionOuterInternalName: String?,
     companionFieldName: String?,
     descriptor: String,
-) {
-    visitFieldInsn(
-        Opcodes.GETSTATIC,
-        requireNotNull(companionOuterInternalName) {
-            "$name: GETSTATIC_COMPANION_FIELD needs a companionOuterInternalName"
-        },
-        requireNotNull(companionFieldName) {
-            "$name: GETSTATIC_COMPANION_FIELD needs a companionFieldName"
-        },
-        descriptor,
-    )
-}
+) = visitFieldInsn(
+    Opcodes.GETSTATIC,
+    requireNotNull(companionOuterInternalName) {
+        "$name: GETSTATIC_COMPANION_FIELD needs a companionOuterInternalName"
+    },
+    requireNotNull(companionFieldName) {
+        "$name: GETSTATIC_COMPANION_FIELD needs a companionFieldName"
+    },
+    descriptor,
+)

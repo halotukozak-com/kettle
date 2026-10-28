@@ -2,10 +2,9 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.util.abort
 import dev.kettle.util.assume
+import dev.kettle.util.onFalse
 import dev.kettle.util.reason
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -148,8 +147,9 @@ internal object OperatorAliasRuntimeBacking {
         val skipped = mutableListOf<String>()
         val ok = spec.operatorAliases.filter { alias ->
             val reason = verify(alias, rootClassBytes)
-            if (reason != null) skipped += reason
-            reason == null
+            (reason == null).onFalse {
+                skipped += reason
+            }
         }
         if (ok.isEmpty()) {
             return BackingResult.Skipped(

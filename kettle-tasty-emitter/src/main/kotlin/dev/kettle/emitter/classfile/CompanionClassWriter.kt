@@ -88,25 +88,26 @@ object CompanionClassWriter {
         val tastyNameIndex = constantPoolCount
         val scalaNameIndex = constantPoolCount + 1
 
-        val out = ByteArrayOutputStream(classBytes.size + 64)
-        out.write(classBytes, 0, 8) // magic + version
-        out.writeShort(constantPoolCount + 2) // grown constant pool
-        out.write(classBytes, 10, constantPoolEnd - 10) // existing constant pool entries
-        out.writeUtf8Constant("TASTY")
-        out.writeUtf8Constant("Scala")
-        out.write(classBytes, constantPoolEnd, classAttributesCountOffset - constantPoolEnd)
-        out.writeShort(classAttributeCount + 2) // grown class attribute count
-        out.write(
-            classBytes,
-            classAttributesCountOffset + 2,
-            classBytes.size - (classAttributesCountOffset + 2),
-        )
-        out.writeShort(tastyNameIndex)
-        out.writeInt(16)
-        out.write(uuid16, 0, 16)
-        out.writeShort(scalaNameIndex)
-        out.writeInt(0)
-        return out.toByteArray()
+        return with(ByteArrayOutputStream(classBytes.size + 64)) {
+            write(classBytes, 0, 8) // magic + version
+            writeShort(constantPoolCount + 2) // grown constant pool
+            write(classBytes, 10, constantPoolEnd - 10) // existing constant pool entries
+            writeUtf8Constant("TASTY")
+            writeUtf8Constant("Scala")
+            write(classBytes, constantPoolEnd, classAttributesCountOffset - constantPoolEnd)
+            writeShort(classAttributeCount + 2) // grown class attribute count
+            write(
+                classBytes,
+                classAttributesCountOffset + 2,
+                classBytes.size - (classAttributesCountOffset + 2),
+            )
+            writeShort(tastyNameIndex)
+            writeInt(16)
+            write(uuid16, 0, 16)
+            writeShort(scalaNameIndex)
+            writeInt(0)
+            toByteArray()
+        }
     }
 
     private fun ByteArrayOutputStream.writeShort(value: Int) {
