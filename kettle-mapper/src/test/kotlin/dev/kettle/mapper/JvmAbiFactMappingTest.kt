@@ -7,6 +7,7 @@ import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.scala3.Scala3OperatorAlias
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -78,7 +79,7 @@ class JvmAbiFactMappingTest {
         val alias = methods.single { it.name == "apply" }
         assertEquals("create", primary.jvmMethodName)
         assertEquals("create", alias.jvmMethodName)
-        assertEquals("invoke", alias.operatorAlias)
+        assertEquals("invoke", (alias.synthesis as Scala3OperatorAlias).realMethodName)
     }
 
     @Test

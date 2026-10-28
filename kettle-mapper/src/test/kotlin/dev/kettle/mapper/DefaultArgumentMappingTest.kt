@@ -10,6 +10,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.model.scala3.Scala3DefaultForward
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -99,7 +100,7 @@ class DefaultArgumentMappingTest {
             listOf(listOf("a", "b", "c"), listOf("a", "b"), listOf("a")),
             overloads.map { m -> m.params.map { it.name } },
         )
-        assertEquals(listOf(null, 4, 6), overloads.map { it.defaultForward?.mask })
+        assertEquals(listOf(null, 4, 6), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
     }
 
     @Test
@@ -122,8 +123,8 @@ class DefaultArgumentMappingTest {
             overloads.map { m -> m.params.map { it.name } },
         )
         val drop = overloads.single { it.params.map { p -> p.name } == listOf("a", "c") }
-        assertEquals(2, drop.defaultForward?.mask)
-        assertEquals(listOf("b"), drop.defaultForward?.droppedParams?.map { it.name })
+        assertEquals(2, (drop.synthesis as? Scala3DefaultForward)?.mask)
+        assertEquals(listOf("b"), (drop.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name })
     }
 
     @Test
@@ -142,7 +143,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(
-            result.methods().none { it.defaultForward?.mask == 2 },
+            result.methods().none { (it.synthesis as? Scala3DefaultForward)?.mask == 2 },
             "no drop-b-only overload may be synthesized",
         )
     }
@@ -175,9 +176,9 @@ class DefaultArgumentMappingTest {
             ),
             overloads.map { m -> m.params.map { it.name } },
         )
-        assertEquals(listOf(null, 2, 4, 6), overloads.map { it.defaultForward?.mask })
+        assertEquals(listOf(null, 2, 4, 6), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
         val dropBoth = overloads.single { it.params.map { p -> p.name } == listOf("a", "d") }
-        assertEquals(listOf("b", "c"), dropBoth.defaultForward?.droppedParams?.map { it.name })
+        assertEquals(listOf("b", "c"), (dropBoth.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name })
     }
 
     @Test
@@ -215,13 +216,13 @@ class DefaultArgumentMappingTest {
             ),
             overloads.map { m -> m.params.map { it.name } },
         )
-        assertEquals(listOf(null, 2, 8, 32, 10, 34, 40, 42), overloads.map { it.defaultForward?.mask })
-        overloads.filter { it.defaultForward != null }.forEach { overload ->
+        assertEquals(listOf(null, 2, 8, 32, 10, 34, 40, 42), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
+        overloads.filter { it.synthesis is Scala3DefaultForward }.forEach { overload ->
             val keptNames = overload.params.map { it.name }.toSet()
             val expectedDropped = allNames.filterNot { it in keptNames }
             assertEquals(
                 expectedDropped,
-                overload.defaultForward?.droppedParams?.map { it.name },
+                (overload.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name },
                 "dropped params must equal the complement of kept params, in original order",
             )
         }
@@ -257,7 +258,7 @@ class DefaultArgumentMappingTest {
             ),
             overloads.map { m -> m.params.map { it.name } },
         )
-        assertEquals(listOf(null, 16, 24, 2, 18, 26), overloads.map { it.defaultForward?.mask })
+        assertEquals(listOf(null, 16, 24, 2, 18, 26), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
     }
 
     @Test
@@ -366,7 +367,7 @@ class DefaultArgumentMappingTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val overloads = result.methods().filter { it.name == "wide" }
         assertEquals(8, overloads.size, "over budget: only the suffix drop plus the six singletons may be emitted")
-        overloads.mapNotNull { it.defaultForward?.mask }.forEach { mask ->
+        overloads.mapNotNull { (it.synthesis as? Scala3DefaultForward)?.mask }.forEach { mask ->
             assertEquals(1, Integer.bitCount(mask), "every synthesized mask must be a single bit over budget: $mask")
         }
     }
@@ -401,7 +402,7 @@ class DefaultArgumentMappingTest {
             overloads.size,
             "at budget: the full power set of the six non-trailing defaults must be emitted",
         )
-        val masks = overloads.mapNotNull { it.defaultForward?.mask }.toSet()
+        val masks = overloads.mapNotNull { (it.synthesis as? Scala3DefaultForward)?.mask }.toSet()
         assertEquals(63, masks.size, "every non-empty subset mask must be distinct")
     }
 
@@ -439,7 +440,7 @@ class DefaultArgumentMappingTest {
             overloads.map { m -> m.params.map { it.name } },
         )
         val dropBoth = overloads.single { it.params.map { p -> p.name } == listOf("a", "c") }
-        assertEquals(10, dropBoth.defaultForward?.mask)
+        assertEquals(10, (dropBoth.synthesis as? Scala3DefaultForward)?.mask)
     }
 
     @Test
@@ -483,11 +484,11 @@ class DefaultArgumentMappingTest {
         )
         val full = overloads.single { it.params.map { p -> p.name } == listOf("x") }
         assertTrue(full.isAbstract, "the full-arity def must stay deferred")
-        assertEquals(null, full.defaultForward)
+        assertEquals(null, (full.synthesis as? Scala3DefaultForward))
         val reduced = overloads.single { it.params.isEmpty() }
         assertTrue(!reduced.isAbstract, "the reduced-arity def must be concrete")
-        assertEquals(1, reduced.defaultForward?.mask)
-        assertEquals(listOf("x"), reduced.defaultForward?.droppedParams?.map { it.name })
+        assertEquals(1, (reduced.synthesis as? Scala3DefaultForward)?.mask)
+        assertEquals(listOf("x"), (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name })
     }
 
     @Test
@@ -510,11 +511,11 @@ class DefaultArgumentMappingTest {
         )
         val full = overloads.single { it.params.map { p -> p.name } == listOf("x") }
         assertTrue(full.isAbstract, "the full-arity def must stay deferred")
-        assertEquals(null, full.defaultForward)
+        assertEquals(null, (full.synthesis as? Scala3DefaultForward))
         val reduced = overloads.single { it.params.isEmpty() }
         assertTrue(!reduced.isAbstract, "the reduced-arity def must be concrete")
-        assertEquals(1, reduced.defaultForward?.mask)
-        assertEquals(listOf("x"), reduced.defaultForward?.droppedParams?.map { it.name })
+        assertEquals(1, (reduced.synthesis as? Scala3DefaultForward)?.mask)
+        assertEquals(listOf("x"), (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name })
     }
 
     @Test
@@ -557,8 +558,8 @@ class DefaultArgumentMappingTest {
             overloads.map { m -> m.params.map { it.name } },
         )
         val reduced = overloads.single { it.params.map { p -> p.name } == listOf("prefix") }
-        assertEquals(2, reduced.defaultForward?.mask)
-        assertEquals(listOf("marker"), reduced.defaultForward?.droppedParams?.map { it.name })
+        assertEquals(2, (reduced.synthesis as? Scala3DefaultForward)?.mask)
+        assertEquals(listOf("marker"), (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name })
     }
 
     @Test
@@ -581,8 +582,8 @@ class DefaultArgumentMappingTest {
             overloads.map { m -> m.params.map { it.name } },
         )
         val blockOnly = overloads.single { it.params.map { p -> p.name } == listOf("block") }
-        assertEquals(1, blockOnly.defaultForward?.mask)
-        assertEquals(listOf("classes"), blockOnly.defaultForward?.droppedParams?.map { it.name })
+        assertEquals(1, (blockOnly.synthesis as? Scala3DefaultForward)?.mask)
+        assertEquals(listOf("classes"), (blockOnly.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name })
     }
 
     @Test
@@ -613,10 +614,10 @@ class DefaultArgumentMappingTest {
         )
         val prefixBlock = overloads.single { it.params.map { p -> p.name } == listOf("prefix", "block") }
         val blockOnly = overloads.single { it.params.map { p -> p.name } == listOf("block") }
-        assertEquals(2, prefixBlock.defaultForward?.mask)
-        assertEquals(listOf("count"), prefixBlock.defaultForward?.droppedParams?.map { it.name })
-        assertEquals(3, blockOnly.defaultForward?.mask)
-        assertEquals(listOf("prefix", "count"), blockOnly.defaultForward?.droppedParams?.map { it.name })
+        assertEquals(2, (prefixBlock.synthesis as? Scala3DefaultForward)?.mask)
+        assertEquals(listOf("count"), (prefixBlock.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name })
+        assertEquals(3, (blockOnly.synthesis as? Scala3DefaultForward)?.mask)
+        assertEquals(listOf("prefix", "count"), (blockOnly.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name })
     }
 
     @Test
@@ -644,7 +645,7 @@ class DefaultArgumentMappingTest {
             overloads.map { m -> m.params.map { it.name } },
         )
         val xBlock = overloads.single { it.params.map { p -> p.name } == listOf("x", "block") }
-        assertEquals(2, xBlock.defaultForward?.mask)
+        assertEquals(2, (xBlock.synthesis as? Scala3DefaultForward)?.mask)
         assertTrue(
             overloads.none { it.params.map { p -> p.name } == listOf("block") },
             "a required leading parameter can never be dropped from the trailing-block overload",
@@ -668,7 +669,7 @@ class DefaultArgumentMappingTest {
         val overloads = result.facadeMethods().filter { it.name == "tag" }
         val blockOnly = overloads.single { it.params.map { p -> p.name } == listOf("block") }
         assertTrue(blockOnly.receiverParam != null, "the receiver must survive the trailing-block overload")
-        assertEquals(1, blockOnly.defaultForward?.mask)
+        assertEquals(1, (blockOnly.synthesis as? Scala3DefaultForward)?.mask)
     }
 
     @Test
@@ -735,7 +736,7 @@ class DefaultArgumentMappingTest {
             listOf(listOf("a", "b", "c"), listOf("a", "b"), listOf("a")),
             overloads.map { m -> m.params.map { it.name } },
         )
-        assertTrue(overloads.none { it.defaultForward?.mask == 2 }, "no trailing-block overload may be synthesized")
+        assertTrue(overloads.none { (it.synthesis as? Scala3DefaultForward)?.mask == 2 }, "no trailing-block overload may be synthesized")
     }
 
     @Test
@@ -765,7 +766,7 @@ class DefaultArgumentMappingTest {
         assertEquals(1, sameErasure.size, "exactly one run def must erase to (String): $sameErasure")
         val survivor = sameErasure.single()
         assertEquals(listOf("other"), survivor.params.map { it.name })
-        assertEquals(null, survivor.defaultForward)
+        assertEquals(null, (survivor.synthesis as? Scala3DefaultForward))
         val refusals = result.unsupported.filter { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
         assertEquals(
             1,
@@ -800,6 +801,6 @@ class DefaultArgumentMappingTest {
             .methods()
             .filter { it.name == "run2" && JvmErasure.overloadKey(it) == "run2(Lkotlin/jvm/functions/Function0;)" }
         assertEquals(1, sameErasure2.size, "exactly one run2 def must erase to (Function0): $sameErasure2")
-        assertEquals(null, sameErasure2.single().defaultForward, "the declared run2(block) must be the survivor")
+        assertEquals(null, (sameErasure2.single().synthesis as? Scala3DefaultForward), "the declared run2(block) must be the survivor")
     }
 }

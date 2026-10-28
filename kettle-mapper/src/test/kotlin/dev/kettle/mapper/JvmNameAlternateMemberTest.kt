@@ -7,8 +7,8 @@ import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.model.scala3.Scala3OperatorAlias
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -52,9 +52,9 @@ class JvmNameAlternateMemberTest {
         val alias = methods.single { it.name == "apply" }
         val realName = methods.single { it.name == "create" }
 
-        assertNull(primary.operatorAlias)
-        assertEquals("invoke", alias.operatorAlias)
-        assertNull(realName.operatorAlias, "the alternate-name member is a real, ordinarily-named member")
+        assertTrue(primary.synthesis !is Scala3OperatorAlias)
+        assertEquals("invoke", (alias.synthesis as Scala3OperatorAlias).realMethodName)
+        assertTrue(realName.synthesis !is Scala3OperatorAlias, "the alternate-name member is a real, ordinarily-named member")
 
         assertEquals("create", primary.jvmMethodName)
         assertEquals("create", alias.jvmMethodName)
@@ -94,7 +94,7 @@ class JvmNameAlternateMemberTest {
         val sourceName = KFunctionDecl("sourceName", ENVELOPE_REF, isOperator = false, jvmMethodName = "realName")
         val methods = mapSingle(sourceName)
         assertEquals(listOf("sourceName", "realName"), methods.map { it.name })
-        assertNull(methods.single { it.name == "sourceName" }.operatorAlias)
-        assertNull(methods.single { it.name == "realName" }.operatorAlias)
+        assertTrue(methods.single { it.name == "sourceName" }.synthesis !is Scala3OperatorAlias)
+        assertTrue(methods.single { it.name == "realName" }.synthesis !is Scala3OperatorAlias)
     }
 }

@@ -11,6 +11,7 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.model.scala3.Scala3DefaultForward
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -66,7 +67,7 @@ class ConstructorDefaultMappingTest {
         val overloads = result.ctorOverloads()
         assertEquals(1, overloads.size, "expected exactly one <init> overload, got: $overloads")
         assertEquals(listOf("w"), overloads.single().params.map { it.name })
-        assertEquals(2, overloads.single().defaultForward?.mask)
+        assertEquals(2, (overloads.single().synthesis as? Scala3DefaultForward)?.mask)
     }
 
     @Test
@@ -89,7 +90,7 @@ class ConstructorDefaultMappingTest {
             listOf(listOf("a", "b"), listOf("a")),
             overloads.map { it.params.map { p -> p.name } },
         )
-        assertEquals(listOf(4, 6), overloads.map { it.defaultForward?.mask })
+        assertEquals(listOf(4, 6), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
     }
 
     @Test
@@ -110,7 +111,7 @@ class ConstructorDefaultMappingTest {
         val overloads = result.ctorOverloads()
         assertEquals(1, overloads.size, "expected exactly one <init> overload, got: $overloads")
         assertEquals(listOf("a", "c"), overloads.single().params.map { it.name })
-        assertEquals(2, overloads.single().defaultForward?.mask)
+        assertEquals(2, (overloads.single().synthesis as? Scala3DefaultForward)?.mask)
     }
 
     @Test
@@ -136,9 +137,9 @@ class ConstructorDefaultMappingTest {
             listOf(listOf("a", "c", "d", "e"), listOf("a", "b", "c", "e"), listOf("a", "c", "e")),
             overloads.map { it.params.map { p -> p.name } },
         )
-        assertEquals(listOf(2, 8, 10), overloads.map { it.defaultForward?.mask })
+        assertEquals(listOf(2, 8, 10), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
         val dropBoth = overloads.single { it.params.map { p -> p.name } == listOf("a", "c", "e") }
-        assertEquals(listOf("b", "d"), dropBoth.defaultForward?.droppedParams?.map { it.name })
+        assertEquals(listOf("b", "d"), (dropBoth.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name })
     }
 
     @Test
@@ -163,7 +164,7 @@ class ConstructorDefaultMappingTest {
             listOf(listOf("a", "b", "c"), listOf("a", "c", "d"), listOf("a", "c")),
             overloads.map { it.params.map { p -> p.name } },
         )
-        assertEquals(listOf(8, 2, 10), overloads.map { it.defaultForward?.mask })
+        assertEquals(listOf(8, 2, 10), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
     }
 
     @Test
@@ -216,7 +217,7 @@ class ConstructorDefaultMappingTest {
             overloads.map { it.params.map { p -> p.name } },
             "exactly the suffix sibling and the new non-colliding combo must survive the collision",
         )
-        assertEquals(listOf(8, 10), overloads.map { it.defaultForward?.mask })
+        assertEquals(listOf(8, 10), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
     }
 
     @Test

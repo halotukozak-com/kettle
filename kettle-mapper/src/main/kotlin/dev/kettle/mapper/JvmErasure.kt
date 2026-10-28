@@ -30,6 +30,6 @@ internal object JvmErasure {
      *  not let a consumer disambiguate them, and Kettle must not emit a pair a consumer cannot call. A
      *  suspend def's trailing `using` Continuation is a real JVM parameter and is included here too. */
     fun overloadKey(def: Scala3DefDef): String = def.name +
-        (listOfNotNull(def.receiverParam) + def.contextParams + def.params + listOfNotNull(def.trailingUsingParam))
+        (listOfNotNull(def.receiverParam) + def.contextParams + def.params + listOfNotNull(def.suspendClause?.param))
             .joinToString("", "(", ")") { descriptorOf(it.type to emptyMap()) }
 }

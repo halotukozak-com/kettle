@@ -9,6 +9,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.scala3.Scala3DefaultForward
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -81,9 +82,9 @@ class CompanionFactoryRelocationTest {
         val applies = objectDef.methods.filter { it.name == "apply" }
         assertEquals(2, applies.size)
 
-        val fullArity = applies.single { it.defaultForward == null }
+        val fullArity = applies.single { it.synthesis !is Scala3DefaultForward }
         assertEquals(listOf("from", "width"), fullArity.params.map { it.name })
-        val reduced = applies.single { it.defaultForward != null }
+        val reduced = applies.single { it.synthesis is Scala3DefaultForward }
         assertEquals(listOf("width"), reduced.params.map { it.name })
 
         for (apply in applies) {

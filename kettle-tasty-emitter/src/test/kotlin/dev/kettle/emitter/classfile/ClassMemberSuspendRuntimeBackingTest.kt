@@ -5,6 +5,7 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.SuspendClause
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -59,8 +60,7 @@ class ClassMemberSuspendRuntimeBackingTest {
     private fun answerDef(): Scala3DefDef = Scala3DefDef(
         name = "answer",
         returnType = Scala3TypeRef.INT,
-        trailingUsingParam = Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.INT)),
-        isSuspend = true,
+        suspendClause = SuspendClause(Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
         jvmOwnerIsStatic = false,
     )
 
@@ -91,8 +91,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         val countDef = Scala3DefDef(
             name = "count",
             returnType = Scala3TypeRef.INT,
-            trailingUsingParam = Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.INT)),
-            isSuspend = true,
+            suspendClause = SuspendClause(Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
             isAbstract = true,
             jvmOwnerIsStatic = false,
         )
@@ -100,8 +99,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             name = "greet",
             returnType = Scala3TypeRef.STRING,
             params = listOf(Scala3Param("name", Scala3TypeRef.STRING)),
-            trailingUsingParam = Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
-            isSuspend = true,
+            suspendClause = SuspendClause(Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.STRING))),
             jvmOwnerIsStatic = false,
         )
         val classDef = Scala3ClassDef(
@@ -232,8 +230,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         val countDef = Scala3DefDef(
             name = "count",
             returnType = Scala3TypeRef.INT,
-            trailingUsingParam = Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.INT)),
-            isSuspend = true,
+            suspendClause = SuspendClause(Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
             isAbstract = true,
             jvmOwnerIsStatic = false,
         )
