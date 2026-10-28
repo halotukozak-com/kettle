@@ -44,8 +44,7 @@ import scala.compiletime.constValueTuple
   val p1 = Point(3, 4)
   // Point.origin() -- a data-class companion's own custom method -- and defaultOrigin -- a top-level
   // Kotlin `val` property -- both ONCE crashed at runtime with NoSuchMethodError despite typechecking
-  // fine; building this very example is what found those gaps (FIDELITY-09/FIDELITY-10 in
-  // .planning/REQUIREMENTS.md), both since fixed and proven real here.
+  // fine; building this very example is what found those gaps, both since fixed and proven real here.
   val p2 = Point.origin()
   p1 match
     case Point(x, y) => println(s"p1 = Point($x, $y), as case class toString: $p1")
@@ -74,7 +73,7 @@ import scala.compiletime.constValueTuple
 
   // generic classes with declaration-site variance. Plain classes (not case classes) construct with `new`.
   // boxedShape.value -- a PLAIN (non-data, non-enum) class's own constructor property accessor -- ONCE
-  // crashed at runtime too (FIDELITY-11 in .planning/REQUIREMENTS.md, since fixed): kotlinc compiles
+  // crashed at runtime too (since fixed): kotlinc compiles
   // `val value: T` to a `getValue()` JVM method, and unlike a case class's own accessors, a plain class
   // used to get no runtime-backing forwarder at all to match what TASTY declares.
   val boxedCircle: Box[Circle] = new Box[Circle](Circle(1.0))
@@ -165,8 +164,7 @@ import scala.compiletime.constValueTuple
   // failed: a Kotlin `object` value produced by real Kotlin code was not the same runtime identity as
   // Kettle's Scala-facing None$ facade, so `case None =>` genuinely failed to match it with a real
   // `MatchError` -- building this very example is what found that gap, tracked and FIXED (this direction
-  // only -- see ArrowGlue.kt's own note on the SAME requirement's still-open reverse direction) as
-  // FIDELITY-13 in .planning/REQUIREMENTS.md.
+  // only -- see ArrowGlue.kt's own note on the still-open reverse direction).
   for name <- List("kettle", "nope") do
     val result: Option[String] = lookupGreeting(name)
     val described = result match

@@ -12,7 +12,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * SEALED-03, proven the way ROADMAP.md words it: a real Kotlin multi-level sealed hierarchy remains
+ * Proven the way ROADMAP.md words it: a real Kotlin multi-level sealed hierarchy remains
  * exhaustiveness-checkable on the Scala 3 side at EVERY level, not just the root — from real Kotlin source,
  * through the real Kettle compiler plugin, into TASTY a real scalac resolves and exhaustiveness-checks.
  *

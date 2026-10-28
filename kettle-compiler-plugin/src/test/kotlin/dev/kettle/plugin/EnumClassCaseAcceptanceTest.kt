@@ -32,10 +32,8 @@ import java.nio.file.Path
  *
  * **What this class does NOT prove:** runtime behaviour. `Planet.EARTH.mass` and `State.WAITING` all
  * TYPECHECK here but would throw `NoSuchMethodError` if actually EXECUTED, because Kettle authors
- * `Planet$.class`/`State$.class` as empty carriers with no `MODULE$` and no method bodies. 04-09 is the plan
- * that gives the companion a real runtime backing and makes these calls actually runnable.
- *
- * DATA-02 therefore stays `[ ]` Pending in REQUIREMENTS.md after this plan.
+ * `Planet$.class`/`State$.class` as empty carriers with no `MODULE$` and no method bodies. A later fix
+ * gives the companion a real runtime backing and makes these calls actually runnable.
  */
 class EnumClassCaseAcceptanceTest {
     private fun consumerResult(

@@ -22,10 +22,8 @@ private val EXTRA_REF = KTypeRef("kotlin", "String")
 private val BOX_REF = KTypeRef(PKG, "Box")
 
 /**
- * CTXREC-01 coverage at the MAPPER level ONLY: hand-built [KModule] fixtures run straight through
- * [KotlinToScala3Mapper], no TASTY bytes involved and no scalac invoked. Per this plan's own scope,
- * CTXREC-01 deliberately stays `[ ]` Pending in `.planning/REQUIREMENTS.md` after this test class — only
- * 10-06, the phase's closing plan, may close it.
+ * Coverage at the MAPPER level ONLY: hand-built [KModule] fixtures run straight through
+ * [KotlinToScala3Mapper], no TASTY bytes involved and no scalac invoked.
  *
  * Structured exactly like [ExtensionMappingTest]: build a [KModule]/[KFileDecl] by hand, run the mapper,
  * assert on the resulting [dev.kettle.model.scala3.Scala3SourceUnit] and on `result.unsupported`.

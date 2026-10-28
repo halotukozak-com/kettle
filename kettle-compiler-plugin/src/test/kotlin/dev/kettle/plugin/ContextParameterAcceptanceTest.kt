@@ -15,10 +15,10 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * CTXREC-01 (`.planning/REQUIREMENTS.md`), proven the way `ROADMAP.md` words it: from REAL Kotlin source,
+ * Proven the way `ROADMAP.md` words it: from REAL Kotlin source,
  * through the real Kettle compiler plugin, into TASTY a real scalac resolves, EXECUTED on a real JVM.
  *
- * Encoding decision (10-02/10-03, measured): Kotlin's stable `context(name: Type)` context PARAMETERS
+ * Encoding decision (measured): Kotlin's stable `context(name: Type)` context PARAMETERS
  * (not the old, being-removed `context(Foo)` context RECEIVER syntax) are translated to an ordinary Scala 3
  * `using`-clause method (`def f(using logger: Logger): R`) — a `GIVEN`-flagged `PARAM` on the exact
  * `PARAM`/`SPLITCLAUSE` shape `Scala3TreePickler.defDef()` already writes for EXT-01's receiver clause — NOT
