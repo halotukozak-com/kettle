@@ -7,19 +7,19 @@ import dev.kettle.consumer.support.{DerivedJarCache, KettleDoctorReport}
 import scala.collection.JavaConverters._
 
 /**
- * A Scala 3 sbt project adds ONE `addSbtPlugin(...)` line and its plain Kotlin
+ * SBT-01/02/03: a Scala 3 sbt project adds ONE `addSbtPlugin(...)` line and its plain Kotlin
  * dependencies are substituted with Kettle-derived (TASTY-carrying) jars on BOTH the Compile and
  * Runtime classpaths.
  *
- * ISOLATION (measured PASS): `dev.kettle:kettle-consumer`
+ * ISOLATION (SBT-03, 26-SPIKE-VERDICT.md section 1, measured PASS): `dev.kettle:kettle-consumer`
  * resolves ONLY into the hidden `kettle-tool` Ivy configuration -- nothing on Compile/Runtime extends
  * it -- and derivation runs via a genuine `sbt.Fork.java` subprocess.
  *
- * LOAD-BEARING: the ConsumerMain main-class name is a plain STRING, and no
+ * LOAD-BEARING (27-RESEARCH Pitfall B): the ConsumerMain main-class name is a plain STRING, and no
  * `dev.kettle.consumer.*` / `dev.kettle.mapper.*` / `dev.kettle.tasty.*` / `org.objectweb.asm.*` /
  * `kotlin.metadata.*` type is ever imported here. Turning it into a typed reference would force
- * kettle-consumer onto this plugin's own meta-build classpath and reintroduce the exact leak this
- * isolation exists to prevent.
+ * kettle-consumer onto this plugin's own meta-build classpath and reintroduce the exact leak SBT-03
+ * exists to prevent.
  */
 object KettlePlugin extends AutoPlugin {
   override def trigger = allRequirements
@@ -40,34 +40,33 @@ object KettlePlugin extends AutoPlugin {
   private[sbt] val ConsumerMainClass: String = "dev.kettle.consumer.ConsumerMain"
 
   /**
-   * SBT-01's substitution wiring for a single Ivy configuration (`Compile` or `Runtime`).
+   * Substitution wiring for a single Ivy configuration (`Compile` or `Runtime`).
    *
-   * CYCLE HAZARD: the obvious direct form is cyclic and fails at sbt load -- do NOT
-   * write `config / externalDependencyClasspath := substitute((config / externalDependencyClasspath).value, ...)`,
-   * a key defined in terms of its own `.value`).
+   * CYCLE HAZARD: do NOT write `config / externalDependencyClasspath :=
+   * substitute((config / externalDependencyClasspath).value, ...)` -- a key defined in terms of its own
+   * `.value` is cyclic and fails at sbt load.
    *
-   * MEASURED (real sbt 1.10.7 run): the primary form this KDoc originally described -- overriding the
-   * downstream `dependencyClasspath` key -- compiled and loaded with NO cyclic-reference error, and DID
-   * correctly feed `compile` (which reads `dependencyClasspath` directly). It did NOT, however, reach
-   * `run`'s forked classpath: `inspect tree Runtime / run` shows the fork task depends on
-   * `Runtime / fullClasspathAsJars` -> `Runtime / dependencyClasspathAsJars`, a SEPARATE task pair that
-   * reads `externalDependencyClasspath` + `managedClasspath` directly, bypassing `dependencyClasspath`
-   * entirely -- a real `KETTLE-SBT-RUN=8` run failed with `NoClassDefFoundError: kettle/dataenum/Money$`
-   * against the unsubstituted plain jar even though `compile` (same invocation) had already substituted.
+   * MEASURED (real sbt 1.10.7 run): overriding the downstream `dependencyClasspath` key compiled and
+   * loaded with no cyclic-reference error, and correctly fed `compile` (which reads `dependencyClasspath`
+   * directly) -- but did NOT reach `run`'s forked classpath: `inspect tree Runtime / run` shows the fork
+   * task depends on `Runtime / fullClasspathAsJars` -> `Runtime / dependencyClasspathAsJars`, a SEPARATE
+   * task pair reading `externalDependencyClasspath` + `managedClasspath` directly, bypassing
+   * `dependencyClasspath` entirely -- a real run failed with `NoClassDefFoundError: kettle/dataenum/Money$`
+   * against the unsubstituted plain jar even though `compile` in the same invocation had already
+   * substituted.
    *
    * FIX (still non-cyclic, one level lower): override `managedClasspath` instead, reading a FRESH
    * `Classpaths.managedJars(config, classpathTypes.value, update.value)` call (never `.value` on
-   * `managedClasspath` itself -- no self-reference, so no cycle) -- the exact same construction
+   * `managedClasspath` itself -- no self-reference, so no cycle), the same construction
    * `kettleToolClasspath` already uses for the hidden `kettle-tool` config below. `managedClasspath` is
    * the common input BOTH `externalDependencyClasspath` (-> `dependencyClasspath` -> `compile`) AND
    * `dependencyClasspathAsJars` (-> `fullClasspathAsJars` -> `run`'s fork) are built from, so substituting
-   * at this one point propagates to `compile`, `run` and `test` alike WITHOUT double-deriving (a second
+   * at this one point propagates to `compile`, `run` and `test` alike without double-deriving (a second
    * substitution pass over an already-derived, still-`@Metadata`-carrying jar would be a real bug -- this
    * single override point makes that impossible by construction).
    *
-   * BOTH `Compile` and `Runtime` are mandatory (ARCHITECTURE.md Anti-Pattern 2 / ROADMAP SC1's explicit
-   * "BOTH" bar) -- wiring only `Compile` is the exact historical Gradle mistake this project already made
-   * once.
+   * BOTH `Compile` and `Runtime` are mandatory, per `docs/ARCHITECTURE.md`'s anti-pattern note -- wiring
+   * only `Compile` was the exact historical mistake on the Gradle side.
    */
   private def scopedOverride(config: Configuration): Setting[_] =
     config / managedClasspath := {
@@ -115,7 +114,7 @@ object KettlePlugin extends AutoPlugin {
         .map(file)
         .orElse(sys.props.get("kettle.cache.dir").map(file))
         .getOrElse(new File(new File(System.getProperty("user.home")), ".kettle/consumer-cache")),
-    // `resolvers ++=` APPENDS to the default chain; a `:=` on the full-resolver
+    // 27-RESEARCH Pitfall A: `resolvers ++=` APPENDS to the default chain; a `:=` on the full-resolver
     // key would REPLACE it and break Maven Central resolution for the consumer's own dependencies.
     resolvers ++=
       (if (kettleToolRepo.value.isEmpty) Seq.empty

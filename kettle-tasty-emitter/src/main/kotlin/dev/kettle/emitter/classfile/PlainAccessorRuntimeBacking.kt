@@ -8,34 +8,27 @@ import org.objectweb.asm.Type
 
 /**
  * Generates real, executable JVM bytecode for a PLAIN (non-case, non-enum) Kotlin class's own constructor
- * `val`/`var` property accessors, for a class's OWN root, not a
- * companion/module: `Scala3TreePickler` already pickles [Scala3ClassDef.values][
- * dev.kettle.model.scala3.Scala3ClassDef.values] as real class-body `VALDEF` members regardless of
- * case-ness (`cls.values.map { plain(valDef(it, cls)) }`), so e.g. `class Box<out T>(val value: T)`'s
- * `.value` genuinely TYPECHECKS from Scala 3 today — [RuntimeBackingSpec] simply never gave it any runtime
+ * `val`/`var` property accessors, on the class's own root (not a companion/module). `Scala3TreePickler`
+ * already pickles [Scala3ClassDef.values][dev.kettle.model.scala3.Scala3ClassDef.values] as real
+ * class-body `VALDEF` members regardless of case-ness, so e.g. `class Box<out T>(val value: T)`'s `.value`
+ * genuinely TYPECHECKS from Scala 3 today — [RuntimeBackingSpec] simply never gave it a runtime
  * implementation, a real, reproduced `NoSuchMethodError`.
  *
- * The fix reuses [CaseClassRuntimeBacking]'s own proven shape for its case-accessor methods verbatim
- * (`ALOAD 0; GETFIELD root.name descriptor; <return>`) — a Kotlin constructor property's backing field is
- * always named exactly the property name, the same fact that makes case-class accessors work, so no
- * getter-method-name translation (unlike [ModuleFacadeRuntimeBacking]'s `hostName`) is needed for THAT case.
+ * The fix reuses [CaseClassRuntimeBacking]'s proven case-accessor shape verbatim (`ALOAD 0; GETFIELD
+ * root.name descriptor; <return>`): a constructor property's backing field is always named exactly the
+ * property name, so no getter-name translation (unlike [ModuleFacadeRuntimeBacking]'s `hostName`) is
+ * needed there.
  *
- * A class-BODY property whose real backing
- * field is NOT named exactly the property name — a Kotlin DELEGATED property (`val x by lazy { ... }`
- * compiles a field literally named `x$delegate`, holding the WRAPPED `Lazy<T>`/delegate instance, never a
- * same-named `T`-typed field) is the measured example, but this also covers any other body property whose
- * getter does real work beyond a trivial field read — falls back to `INVOKEVIRTUAL`ing the real, already-
- * correct JavaBean-style getter method (`getX()`, Kotlin's own universal property-accessor convention,
- * [kotlinGetterName]) whenever no same-named field exists.
+ * A class-BODY property's backing field can be named differently — a DELEGATED property (`val x by lazy {
+ * ... }`) compiles a field literally named `x$delegate`, holding the wrapped `Lazy<T>` instance, never a
+ * same-named `T`-typed field; this also covers any other body property whose getter does real work beyond
+ * a trivial field read. Falls back to `INVOKEVIRTUAL`ing the real JavaBean-style getter ([kotlinGetterName])
+ * whenever no same-named field exists. A MUTABLE (`var`) body property gets a real `<name>_=(T)Unit`
+ * setter the same way, backing the `MUTABLE`-flagged VALDEF + sibling setter DEFDEF
+ * `Scala3TreePickler.mutableSetterDefDef` pickles ([kotlinSetterName]/[ResolvedSetter]).
  *
- * A MUTABLE (`var`) body
- * property now gets a real, executable `<name>_=(T)Unit` setter too, backing the `MUTABLE`-flagged VALDEF +
- * sibling setter DEFDEF `Scala3TreePickler.mutableSetterDefDef` pickles — the write-side mirror of the
- * getter fix above, same field-then-real-setter-method fallback ([kotlinSetterName]/[ResolvedSetter]).
- *
- * Deliberately does NOT attempt a plain class's own companion (its OWN extra methods, if any) — that stays
- * the explicitly out-of-scope shape `RuntimeBackingSpecTest` documents ("of returns null only for a plain
- * class with a companion").
+ * Deliberately does NOT attempt a plain class's own companion — stays the out-of-scope shape
+ * `RuntimeBackingSpecTest` documents ("of returns null only for a plain class with a companion").
  */
 internal object PlainAccessorRuntimeBacking {
     /** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName] -- a
