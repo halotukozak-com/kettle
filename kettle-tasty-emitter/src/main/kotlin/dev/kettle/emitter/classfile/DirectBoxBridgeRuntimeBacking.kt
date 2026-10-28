@@ -3,7 +3,6 @@ package dev.kettle.emitter.classfile
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.BOX_IMPL_DESCRIPTOR
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.RESULT_INTERNAL_NAME
 import dev.kettle.util.assume
-import dev.kettle.util.nn
 import dev.kettle.util.onFalse
 import dev.kettle.util.reason
 import org.objectweb.asm.ClassReader
@@ -101,15 +100,13 @@ internal object DirectBoxBridgeRuntimeBacking {
     }
 
     /** name+descriptor -> true when declared `ACC_STATIC`, built via the shared [readDeclaredMembers] walker. */
-    private fun readStaticMembers(classBytes: ByteArray): Map<String, Boolean> {
-        val members = mutableMapOf<String, Boolean>()
+    private fun readStaticMembers(classBytes: ByteArray): Map<String, Boolean> = buildMap {
         readDeclaredMembers(
             ClassReader(classBytes),
             onMethod = { access, name, descriptor ->
-                members["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
+                this["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
             },
         )
-        return members
     }
 
     /**
@@ -125,7 +122,9 @@ internal object DirectBoxBridgeRuntimeBacking {
         }
         val expectStatic = bridge.receiverSource == DefaultReceiverSource.NONE
         val key = "${bridge.hostName}${bridge.hostDescriptor}"
-        val actualStatic = readStaticMembers(hostClassBytes)[key].nn {
+        val actualStatic = readStaticMembers(hostClassBytes)[key]
+
+        assume(actualStatic != null) {
             "kettle: expected ${bridge.hostInternalName}.$key, but that host declares no such member " +
                 "(the real, bare-Object-descriptor method genuinely does not exist); skipped"
         }
@@ -280,13 +279,12 @@ internal object DirectBoxBridgeRuntimeBacking {
         ownerIsInterface: Boolean,
     ) {
         visitVarInsn(Opcodes.ALOAD, 0)
-        var slot = 1
-        Type.getArgumentTypes(bridge.hostDescriptor).forEachIndexed { index, argType ->
+        Type.getArgumentTypes(bridge.hostDescriptor).foldIndexed(1) { slot, index, argType ->
             visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
             if (index in bridge.paramBridgedIndices) {
                 visitMethodInsn(Opcodes.INVOKESTATIC, RESULT_INTERNAL_NAME, "box-impl", BOX_IMPL_DESCRIPTOR, false)
             }
-            slot += argType.size
+            slot + argType.size
         }
         visitMethodInsn(
             if (ownerIsInterface) Opcodes.INVOKEINTERFACE else Opcodes.INVOKEVIRTUAL,

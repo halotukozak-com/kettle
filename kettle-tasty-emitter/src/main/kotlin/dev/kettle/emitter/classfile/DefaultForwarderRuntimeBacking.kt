@@ -4,8 +4,6 @@ import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.reason
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -23,15 +21,13 @@ import org.objectweb.asm.Type
  */
 internal object DefaultForwarderRuntimeBacking {
     /** name+descriptor -> true when declared `ACC_STATIC`, built via the shared [readDeclaredMembers] walker. */
-    private fun readStaticMembers(classBytes: ByteArray): Map<String, Boolean> {
-        val members = mutableMapOf<String, Boolean>()
+    private fun readStaticMembers(classBytes: ByteArray): Map<String, Boolean> = buildMap {
         readDeclaredMembers(
             ClassReader(classBytes),
             onMethod = { access, name, descriptor ->
-                members["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
+                this@buildMap["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
             },
         )
-        return members
     }
 
     /**
@@ -208,7 +204,7 @@ internal object DefaultForwarderRuntimeBacking {
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
             for ((forwarder, hostIsInterface) in ok) {
                 method(forwarder.name, forwarder.descriptor) {
-                    this.emitBody(forwarder, hostIsInterface = hostIsInterface)
+                    emitBody(forwarder, hostIsInterface = hostIsInterface)
                 }
             }
         }

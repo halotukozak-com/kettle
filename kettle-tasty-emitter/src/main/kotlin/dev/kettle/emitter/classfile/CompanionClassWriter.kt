@@ -55,12 +55,16 @@ object CompanionClassWriter {
         var entry = 1
         while (entry < constantPoolCount) {
             val tag = buffer.get().toInt() and 0xFF
-            if (tag == CONSTANT_UTF8) {
-                val length = buffer.short.toInt() and 0xFFFF
-                buffer.position(buffer.position() + length)
-            } else {
-                val size = FIXED_SIZE[tag] ?: error("unsupported constant pool tag $tag")
-                buffer.position(buffer.position() + size)
+            when (tag) {
+                CONSTANT_UTF8 -> {
+                    val length = buffer.short.toInt() and 0xFFFF
+                    buffer.position(buffer.position() + length)
+                }
+
+                else -> {
+                    val size = FIXED_SIZE[tag] ?: error("unsupported constant pool tag $tag")
+                    buffer.position(buffer.position() + size)
+                }
             }
             entry += if (tag == CONSTANT_LONG || tag == CONSTANT_DOUBLE) 2 else 1
         }
