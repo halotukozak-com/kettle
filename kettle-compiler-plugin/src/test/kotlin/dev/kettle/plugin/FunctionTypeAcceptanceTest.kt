@@ -12,7 +12,7 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * FIDELITY-07 (`.planning/REQUIREMENTS.md`): a Kotlin function taking (or returning) a Kotlin function type
+ * A Kotlin function taking (or returning) a Kotlin function type
  * (`(A) -> B`) is callable from Scala 3 with an ordinary Scala lambda literal.
  *
  * Root cause (measured 2026-08-28, javap against real `kotlin-stdlib:2.4.0`): at the point Kettle's compiler
