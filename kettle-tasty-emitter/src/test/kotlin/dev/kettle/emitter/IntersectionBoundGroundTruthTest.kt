@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
 /**
- * BOUNDS-01 is ticked only by 15-03. This file changes NO production code.
+ * This file changes NO production code.
  *
  * Real scalac's exact TASTY shape for an INTERSECTION upper bound (`T <: A & B`, both the two-bound and
  * three-bound cases, both the class-level and method-level encodings) is now pinned by the folder-per-test

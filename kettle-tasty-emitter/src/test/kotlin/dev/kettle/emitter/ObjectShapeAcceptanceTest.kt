@@ -135,7 +135,7 @@ class ObjectShapeAcceptanceTest {
             options = listOf("-Werror"),
         )
         assertTrue(ok.success, "scalac could not resolve top-level defs through the package:\n" + ok.output)
-        // TYPE-04's actual ask: no wrapper class is exposed to the consumer.
+        // The actual ask: no wrapper class is exposed to the consumer.
         assertFalse(consumer.contains("Tops"), "the consumer must not name the facade module at all")
         assertTrue(Files.exists(dep.resolve($$"kettle/emitted/Tops$package.tasty")))
     }
