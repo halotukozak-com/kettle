@@ -14,18 +14,16 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * FIDELITY-02 (`.planning/FEATURE-PARITY.md`): a Kotlin `operator`-flagged function whose name matches a
- * recognized Scala operator convention (`plus` -> `+`, `get`/`invoke` -> `apply`, `unaryMinus` -> `unary_-`,
- * ...) is callable from Scala with real operator/indexing syntax, alongside the always-unchanged plain-named
- * method. Real pipeline, executed (not just typechecked): real kotlinc 2.4.0 -> real Kettle plugin -> real
- * scalac -> real JVM. Follows [FunInterfaceAcceptanceTest]'s/[InternalVisibilityAcceptanceTest]'s exact
- * harness idiom.
+ * A Kotlin `operator`-flagged function whose name matches a recognized Scala operator convention
+ * (`plus` -> `+`, `get`/`invoke` -> `apply`, `unaryMinus` -> `unary_-`, ...) is callable from Scala with
+ * real operator/indexing syntax, alongside the always-unchanged plain-named method. Real pipeline, executed
+ * (not just typechecked): real kotlinc 2.4.0 -> real Kettle plugin -> real scalac -> real JVM. Follows
+ * [FunInterfaceAcceptanceTest]'s/[InternalVisibilityAcceptanceTest]'s exact harness idiom.
  *
- * Exercises `plus`/`minus`/`times`/`unaryPlus`/`unaryMinus`/`not`/`get`/`invoke`/`set` (9 of FIDELITY-02's
- * 11 named operators) rung-3 executed, plus the negative control. `contains`/`compareTo`/`rangeTo` and the
- * compound-assignment operators (`plusAssign`, ...) are deliberately EXCLUDED from FIDELITY-02's scope
- * (`.planning/FEATURE-PARITY.md` row 22) — they map to different Scala mechanisms (`Ordered`, `Range`,
- * `var`-rebinding), not a simple symbolic rename.
+ * Exercises `plus`/`minus`/`times`/`unaryPlus`/`unaryMinus`/`not`/`get`/`invoke`/`set` (9 of the 11
+ * recognized named operators) rung-3 executed, plus the negative control. `contains`/`compareTo`/`rangeTo`
+ * and the compound-assignment operators (`plusAssign`, ...) are deliberately excluded here -- they map to
+ * different Scala mechanisms (`Ordered`, `Range`, `var`-rebinding), not a simple symbolic rename.
  */
 class OperatorOverloadAcceptanceTest {
     private companion object {

@@ -12,18 +12,17 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * FUTURE-07 (`.planning/FEATURE-PARITY.md`): a Kotlin function literal WITH a receiver (`T.() -> R`, e.g. a
- * builder-DSL parameter) is usable from Scala 3.
+ * A Kotlin function literal WITH a receiver (`T.() -> R`, e.g. a builder-DSL parameter) is usable from
+ * Scala 3.
  *
- * Verification-first probe (the FIDELITY-07 precedent this directly builds on): `Scala3TypeMapping`'s own
- * `isKotlinFunctionType` KDoc already documents that Kotlin's IR represents `Recv.(A) -> B` IDENTICALLY to
- * `(Recv, A) -> B` — `kotlin.FunctionN<..., R>` with the receiver folded into the LEADING type-argument
- * slot, at both the IR level AND the real compiled JVM descriptor (kotlinc has no separate erasure for
- * "receiver-ness"; it is a purely Kotlin-SOURCE-level convenience with zero runtime representation).
- * FIDELITY-07 already made every `kotlin.jvm.functions.FunctionN` representable generically, regardless of
- * whether a given argument slot "started life" as a receiver — so a Kotlin function taking `T.() -> R`
- * should already be callable from Scala 3 with an ordinary lambda literal treating the receiver as a normal
- * leading positional parameter.
+ * Verification-first probe: `Scala3TypeMapping`'s own `isKotlinFunctionType` KDoc already documents that
+ * Kotlin's IR represents `Recv.(A) -> B` IDENTICALLY to `(Recv, A) -> B` — `kotlin.FunctionN<..., R>` with
+ * the receiver folded into the LEADING type-argument slot, at both the IR level AND the real compiled JVM
+ * descriptor (kotlinc has no separate erasure for "receiver-ness"; it is a purely Kotlin-SOURCE-level
+ * convenience with zero runtime representation). Every `kotlin.jvm.functions.FunctionN` is already
+ * representable generically, regardless of whether a given argument slot "started life" as a receiver — so
+ * a Kotlin function taking `T.() -> R` should already be callable from Scala 3 with an ordinary lambda
+ * literal treating the receiver as a normal leading positional parameter.
  *
  * **Scope note**: this does NOT give a Scala caller Kotlin's own implicit-receiver DSL ergonomics (writing
  * `foo()` inside the lambda body to implicitly mean `receiver.foo()`) — Scala 3 has no direct syntactic

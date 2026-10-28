@@ -234,9 +234,8 @@ class ConstructorDefaultAcceptanceTest {
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
-        // DEFARG-03's own requirement text names `new Foo(1)` -- the `new` form -- and that is the one
-        // shipped: the reduced-arity <init> overload lives on Scala3ClassDef.methods, exactly like the
-        // `Sized`/`Middle` cases above.
+        // `new Foo(1)` -- the `new` form -- is the one shipped: the reduced-arity <init> overload lives on
+        // Scala3ClassDef.methods, exactly like the `Sized`/`Middle` cases above.
         val newCompiled = compileConsumer(
             tmp,
             "CtorPointNew",
