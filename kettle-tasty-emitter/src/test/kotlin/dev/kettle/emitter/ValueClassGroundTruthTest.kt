@@ -6,9 +6,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 
 /**
- * **MEASUREMENT ONLY — this file carries NO requirement ID.**
- *
- * **This shape is a COMPARISON REFERENCE, NOT A TARGET.** The recommended approach is erase-everywhere
+ * **MEASUREMENT ONLY. This shape is a COMPARISON REFERENCE, NOT A TARGET.** The recommended approach is erase-everywhere
  * (the value-class name never appears in emitted TASTY; a Scala consumer sees `Double`/`Int`/`String`).
  * `Scala3TreePickler` has zero `opaque type` / `AnyVal` support (`grep -n 'opaque\|OPAQUE'
  * kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt` → 0 hits). This dump
@@ -18,7 +16,7 @@ import org.junit.jupiter.api.Test
  * If a future Scala 3 bump changes these bytes, THIS test — not the pickler — is what must be re-measured.
  *
  * Run on BOTH matrix legs, sequentially (`-PscalaTestVersion=3.8.4` then `-PscalaTestVersion=3.3.8`) —
- * the documented concurrent-Gradle-build corruption hazard (08-05 / 08-10). Never concurrently.
+ * the documented concurrent-Gradle-build corruption hazard. Never concurrently.
  *
  * The native-opaque-type TASTY-shape measurements (the `Meters` TYPEDEF's OPAQUE flag byte and its
  * underlying `scala.Double`) are migrated to the folder-per-test TASTY-dump fixture
@@ -35,8 +33,8 @@ class ValueClassGroundTruthTest {
         val OPAQUE_FLAG_TAG: Int = TastyFormat.OPAQUE()
 
         /**
-         * `Scala3TreePickler` emits no `OPAQUE` node today. Recorded as a baseline for 17-04's
-         * "pickler byte-identical" guard: erase-everywhere means the pickler only ever sees `Double`/`Int`/
+         * `Scala3TreePickler` emits no `OPAQUE` node today. Recorded as a baseline for the pickler's
+         * byte-identical guard: erase-everywhere means the pickler only ever sees `Double`/`Int`/
          * `String` where `Meters`/`UInt` appeared, so tag 35 must stay at zero occurrences in emitted TASTY.
          * Pointer: `grep -n 'opaque\|OPAQUE'
          * kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt` → 0 hits.
@@ -46,7 +44,7 @@ class ValueClassGroundTruthTest {
 
     @Test
     fun `Kettle's pickler emits no OPAQUE node today`() {
-        // Lightweight recorded baseline for 17-04's "pickler byte-identical" guard. The authoritative check
+        // Lightweight recorded baseline for the pickler's byte-identical guard. The authoritative check
         // is the zero-hit grep referenced in KETTLE_EMITS_OPAQUE's KDoc; this test pins the recorded fact so
         // a future accidental OPAQUE emission has a named failure to trip.
         assertFalse(

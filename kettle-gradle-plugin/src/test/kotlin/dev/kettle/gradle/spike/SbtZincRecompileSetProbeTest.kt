@@ -14,7 +14,7 @@ import kotlin.io.path.name
 import kotlin.streams.asSequence
 
 /**
- * DELIVER-02's measurement: a real, multi-file (4 sources) sbt 1.10.7 consumer with the real
+ * A real, multi-file (4 sources) sbt 1.10.7 consumer with the real
  * `kettle-sbt-plugin` compiles against `com.example:kettle-zincbump-fixture:1.0`, then is re-compiled
  * without clean after a bump to `1.1` in which exactly ONE Kotlin class (`Greeting`) changed. The
  * observable is Zinc's OWN recompile set -- the post-bump `last Compile / compileIncremental` debug log

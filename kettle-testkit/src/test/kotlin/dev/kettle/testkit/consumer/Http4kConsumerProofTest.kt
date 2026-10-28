@@ -398,11 +398,11 @@ class Http4kConsumerProofTest {
     }
 
     /**
-     * QUERYFACADE-01's own permanent real-http4k rung-3 acceptance test. Two falsifiable observables:
+     * A permanent real-http4k rung-3 acceptance test. Two falsifiable observables:
      *
      * 1. Structural -- the derived `org/http4k/lens/Query$.class`'s real `super_class` is
-     *    `org/http4k/lens/BiDiLensSpec`. 37-04's own evidence recorded it as `java/lang/Object`
-     *    (`evidence/37-04-lens-rung3-scala-3.8.4.txt`) -- that is the pre-fix baseline this test inverts.
+     *    `org/http4k/lens/BiDiLensSpec`. The pre-fix baseline recorded it as `java/lang/Object` -- that is
+     *    the baseline this test inverts.
      * 2. Behavioural -- a Scala 3 consumer calls `org.http4k.lens.LensSpecKt.string(org.http4k.lens.Query)`,
      *    the exact call that produced the measured `VerifyError: Type 'org/http4k/lens/Query$' ... is not
      *    assignable to 'org/http4k/lens/BiDiLensSpec'`, builds a required lens from it, and reads the
@@ -655,17 +655,17 @@ class Http4kConsumerProofTest {
      * USE of the class, unlike `classLevelTypeParam`'s self-referencing `TYPEBOUNDS` (pinned elsewhere by a
      * Sorter test), which genuinely IS forced open by a bare reference. Additionally, merely importing
      * `routes` ALONE (regardless of `classParentApply`'s fix state) used to immediately surface a separate,
-     * already-known, already-routed generic `kotlin.Array<T>` gap -- CURRENT STATE (plan 40-06, measured):
-     * that gap is closed (`kotlin.Array<T>` is representable, plan 40-02), but real http4k's `routes`
+     * already-known, already-routed generic `kotlin.Array<T>` gap -- CURRENT STATE (measured):
+     * that gap is closed (`kotlin.Array<T>` is representable), but real http4k's `routes`
      * carries its OWN distinct, VARARG-01-owned blocker instead -- `routes(vararg RoutingHttpHandler)` and
      * `routes(vararg Pair<Method, HttpHandler>)` are same-named, same-return-typed overloads that both
-     * Seq-shape to the identical facade descriptor, so plan 40-05's overload-collision fallback reverts both
+     * Seq-shape to the identical facade descriptor, so the overload-collision fallback reverts both
      * to their real array descriptors; a Scala `T*` call still COMPILES (dotc trusts the `.tasty`
      * `<repeated>[T]` signature) but throws `NoSuchMethodError` at real JVM execution, since the collision
      * revert leaves the derived facade's own real method array-shaped. See
      * `` `a Scala 3 consumer calls real http4k routes with real Scala varargs syntax` `` and
      * `` `a Scala 3 consumer calls real http4k routes over Method-to-handler pairs with real Scala varargs syntax` ``
-     * (this file, added by plan 40-06) for the full measured proof, and `deferred-items.md` for the routed
+     * (this file) for the full measured proof, and `deferred-items.md` for the routed
      * follow-up (`@targetName`-based JVM-name disambiguation of same-erasure repeated-parameter overloads);
      * the DSL-import route below is recorded (not hard-asserted) as honest, separate evidence, not as this
      * test's own pass/fail criterion.

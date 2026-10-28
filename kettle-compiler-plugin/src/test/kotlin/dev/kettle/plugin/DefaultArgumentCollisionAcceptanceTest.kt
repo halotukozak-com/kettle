@@ -13,7 +13,8 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * DEFARG-02's mandatory erased-signature collision guard, proven at rung-3 (real kotlinc 2.4.0 -> real
+ * The mandatory erased-signature collision guard for synthesized default-argument overloads, proven at
+ * rung-3 (real kotlinc 2.4.0 -> real
  * Kettle plugin -> real scalac -> real JVM). Lives in its OWN fixture so it can deliberately produce ONE
  * Kettle warning without polluting `DefaultArgumentAcceptanceTest`'s `kettleWarnings.isEmpty()` assertions.
  *

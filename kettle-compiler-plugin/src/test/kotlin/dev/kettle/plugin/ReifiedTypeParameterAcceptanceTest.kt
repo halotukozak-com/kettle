@@ -12,9 +12,8 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * FUTURE-01 (`.planning/FEATURE-PARITY.md`): a Kotlin `inline fun <reified T>` is refused with a located,
- * categorised warning and excluded from Kettle-emitted TASTY entirely — NOT silently mapped as an ordinary
- * generic method.
+ * A Kotlin `inline fun <reified T>` is refused with a located, categorised warning and excluded from
+ * Kettle-emitted TASTY entirely — NOT silently mapped as an ordinary generic method.
  *
  * **Found, not assumed** (2026-08-29, root-causing `examples/feature-showcase`'s original "no direct TASTY
  * analog" framing): `UnsupportedConstruct.REIFIED_TYPE_PARAMETER` existed in the model but was NEVER

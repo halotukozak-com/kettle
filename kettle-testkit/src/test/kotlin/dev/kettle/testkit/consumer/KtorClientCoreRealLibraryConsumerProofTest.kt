@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit
 private fun declarationNameOf(message: String): String = message.removePrefix("kettle: ").substringBefore(' ')
 
 /**
- * KMP-06, real library 3/3: the real, unmodified `io.ktor:ktor-client-core-jvm:3.6.0` jar is derived through
+ * Real library 3/3: the real, unmodified `io.ktor:ktor-client-core-jvm:3.6.0` jar is derived through
  * the REAL production [DerivedJarAssembler], compiled against by a real Scala 3 consumer under `-Werror`,
  * and executed on a real JVM. Exercises `actual object` (`ProxyBuilder`), `actual fun` (`socks`), `actual
  * typealias` (`ProxyConfig = java.net.Proxy`, `SocketTimeoutException = java.net.SocketTimeoutException`)

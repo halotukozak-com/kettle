@@ -13,9 +13,9 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * FIDELITY-03 (`.planning/FEATURE-PARITY.md`): Kotlin nullable types (`T?`) usable from Scala 3.
+ * Kotlin nullable types (`T?`) usable from Scala 3.
  *
- * Verification-first probe (the MIRROR-01/FIDELITY-06/FUTURE-07/11 precedent): `KTypeRef.isNullable` is
+ * Verification-first probe: `KTypeRef.isNullable` is
  * already extracted from real Kotlin IR (`IrModuleExtractor`), but `Scala3TypeMapping` never reads it — a
  * Kotlin `String?` and a Kotlin `String` map to the IDENTICAL Scala 3 type reference (plain `String`), with
  * no `T | Null` union or any other marker. This was ASSUMED to be an open gap ("`T | Null` vs. plain-type

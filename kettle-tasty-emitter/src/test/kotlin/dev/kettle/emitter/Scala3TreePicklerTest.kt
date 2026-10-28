@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Golden bytes plus structural assertions against the 03-01/03-03 measured shapes.
+ * Golden bytes plus structural assertions against the measured shapes.
  *
  * Every assertion is a structural one over [AstDecoder]'s decoded tree rather than a raw byte diff, per
  * the plan's own instruction to keep failure output readable.
@@ -176,7 +176,7 @@ class Scala3TreePicklerTest {
     }
 
     /**
-     * 08-06: the byte-level link between `ArrowShapeGroundTruthTest`'s (08-03) real-scalac measurement and
+     * The byte-level link between `ArrowShapeGroundTruthTest`'s real-scalac measurement and
      * `defDef()`'s own production code. A method-level TYPEPARAM must be the FIRST DEFDEF child (before any
      * PARAM clause) and its own flag shape must match `constructorLevelTypeParam`'s exactly -- if this
      * test ever fails after a `defDef()` edit, the pickler drifted from the measured shape, not this test.
@@ -207,7 +207,7 @@ class Scala3TreePicklerTest {
         // "scala" package qualifier for Nothing/Any is ALREADY interned by an earlier sibling node, so real
         // dotc writes a SHAREDtype back-reference there. This TYPEPARAM node's own bounds never need
         // address bookkeeping (unlike a REFERENCE to the type parameter itself -- see defDef()'s own KDoc
-        // for the one narrow, 08-06 exception) -- Scala3TreePickler always writes the referenced node out
+        // for the one narrow exception) -- Scala3TreePickler always writes the referenced node out
         // again BY NAME here instead, i.e. a fresh TERMREFpkg. The two forms are the SAME semantic shape
         // under this project's own established substitution rule, so the expected tags here are the
         // measured ones with that one substitution applied.
@@ -217,7 +217,7 @@ class Scala3TreePicklerTest {
         assertEquals(
             expectedKettleShape,
             flatTags(typeParam),
-            "identity's TYPEPARAM shape drifted from 08-03's real-scalac measurement:\n" + AstDecoder.render(asts),
+            "identity's TYPEPARAM shape drifted from the real-scalac measurement:\n" + AstDecoder.render(asts),
         )
         assertEquals(
             0,
@@ -227,7 +227,7 @@ class Scala3TreePicklerTest {
     }
 
     /**
-     * The address-bookkeeping mechanism itself (08-06's `Picked`/`Patch`/`resolvePatches`, private to
+     * The address-bookkeeping mechanism itself (`Picked`/`Patch`/`resolvePatches`, private to
      * `defDef()`) is proven correct by `AppliedGenericShapeAcceptanceTest` against REAL scalac -- a wrong
      * address there doesn't just decode oddly, it hard-fails the compile (`[E046] Cyclic Error`), which is
      * exactly the failure this mechanism's first draft hit and was fixed against. This structural test adds
@@ -287,7 +287,7 @@ class Scala3TreePicklerTest {
         classDef = Scala3ClassDef(PKG, className, classParent = Scala3TypeRef.OBJECT, methods = listOf(method)),
     )
 
-    // ---- extension methods (06-03 Task 1) ----------------------------------------------------
+    // ---- extension methods --------------------------------------------------------------------
 
     private fun unitWithObjectMethods(objectName: String, methods: List<Scala3DefDef>): Scala3SourceUnit =
         Scala3SourceUnit(
@@ -420,7 +420,7 @@ class Scala3TreePicklerTest {
         assertArrayEquals(SOLO_PRE_ENUM_ASTS, asts) { AstDecoder.render(asts) }
     }
 
-    // ---- contextual (using) clauses (10-03 Task 2) -------------------------------------------
+    // ---- contextual (using) clauses -----------------------------------------------------------
 
     /** The flag tag bytes a PARAM node carries as trailing children (GIVEN, etc.), in written order. */
     private fun AstNode.paramFlagTags(): List<Int> = children.map { it.tag }.filter { it == TastyFormat.GIVEN() }
@@ -568,10 +568,10 @@ class Scala3TreePicklerTest {
         assertFalse(tags.contains(TastyFormat.TYPEREFsymbol())) { AstDecoder.render(asts) }
     }
 
-    // ---- case classes (04-04 Task 1) ---------------------------------------------------------
+    // ---- case classes ---------------------------------------------------------------------------
 
     /**
-     * Measured (CaseClassGroundTruthTest, 04-01): case accessors are `PARAM` nodes written directly as
+     * Measured (CaseClassGroundTruthTest): case accessors are `PARAM` nodes written directly as
      * `TEMPLATE` children (not body `VALDEF`s), and `Product`/`Serializable` pickle via this pickler's own
      * `identTpt` encoding (see [Scala3TreePickler]'s class KDoc for why that diverges from dotc's own
      * `SELECTtpt` — a deliberate, real-scalac-accepted simplification proved by `CaseClassShapeAcceptanceTest`).
@@ -666,7 +666,7 @@ class Scala3TreePicklerTest {
         }
     }
 
-    // ---- enum roots (04-06 Task 1) -----------------------------------------------------------
+    // ---- enum roots -----------------------------------------------------------------------------
 
     @Test
     fun `an enum root pickles exactly the measured ENUM SEALED ABSTRACT flag set`() {
@@ -873,7 +873,7 @@ class Scala3TreePicklerTest {
     }
 
     @Test
-    fun `the Phase 4 companion-owned Child argument pickles byte-identically to before 05-03`() {
+    fun `the Phase 4 companion-owned Child argument pickles byte-identically to before`() {
         val colorRef = Scala3TypeRef(PKG, "Color")
         val cls = Scala3ClassDef(
             PKG,
@@ -899,7 +899,7 @@ class Scala3TreePicklerTest {
         }
     }
 
-    // ---- enum companions (04-06 Task 2) ------------------------------------------------------
+    // ---- enum companions ------------------------------------------------------------------------
 
     private fun colorEnumObject(
         enumCases: List<Scala3EnumCase> = listOf("RED", "GREEN", "BLUE").mapIndexed {
@@ -995,7 +995,7 @@ class Scala3TreePicklerTest {
         assertArrayEquals(SOLO_PRE_ENUM_ASTS, asts) { AstDecoder.render(asts) }
     }
 
-    // ---- owner-qualified and applied type references (04-04 Task 2) -------------------------
+    // ---- owner-qualified and applied type references --------------------------------------------
 
     /** The decoded result-type node of a synthetic zero-arg `get` method on a throwaway object. */
     private fun pickleObjectMethodResultType(returnType: Scala3TypeRef): AstNode {
@@ -1012,7 +1012,7 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `an owner-qualified type reference pickles TYPEREF-THIS-TYPEREF-TERMREFpkg naming Mirror Product`() {
-        // Measured (EnumGroundTruthTest, 04-01): TYPEREF(Sum) THIS TYPEREF(Mirror$) TERMREFpkg(scala.deriving);
+        // Measured (EnumGroundTruthTest): TYPEREF(Sum) THIS TYPEREF(Mirror$) TERMREFpkg(scala.deriving);
         // reproduced here with Product instead of Sum.
         val resultType = pickleObjectMethodResultType(Scala3TypeRef.MIRROR_PRODUCT)
         assertEquals(TastyFormat.TYPEREF(), resultType.tag)
@@ -1189,7 +1189,7 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `pickling an object with an applied generic member type no longer throws — it pickles APPLIEDtpt`() {
-        // 04-04 Task 2: requireNoTypeArguments was replaced with requireSupportedReference, which only
+        // requireNoTypeArguments was replaced with requireSupportedReference, which only
         // rejects an applied TYPE-PARAMETER reference (see the throwing test below).
         val appliedRef = Scala3TypeRef(PKG, "Box", typeArguments = listOf(Scala3TypeRef.ANY))
         val obj = Scala3ObjectDef(PKG, "Generic", methods = listOf(Scala3DefDef("get", appliedRef)))
@@ -1228,12 +1228,12 @@ class Scala3TreePicklerTest {
         assertTrue(AstDecoder.tags(asts).contains(TastyFormat.APPLIEDtpt())) { AstDecoder.render(asts) }
     }
 
-    // ---- nested classes as companion-object members (08-07) ---------------------------------
+    // ---- nested classes as companion-object members ---------------------------------------------
 
     /**
      * A miniature `Either.Left` shape: `Left`, a generic case class, lives in `Either`'s companion's
      * [Scala3ObjectDef.nestedClasses], with its own companion in [Scala3ObjectDef.nestedObjects] — the
-     * 08-03/08-07 companion-object-member model, never a class-body-nested `Scala3ClassDef`.
+     * companion-object-member model, never a class-body-nested `Scala3ClassDef`.
      */
     private fun nestedEitherUnit(): Scala3SourceUnit {
         val eitherOwner = Scala3TypeRef(PKG, "Either")
@@ -1267,7 +1267,7 @@ class Scala3TreePicklerTest {
             .filter { it.tag == TastyFormat.TYPEDEF() || it.tag == TastyFormat.VALDEF() }
             .map { it.tag to it.name }
         // The trailing triple matches ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS's own Inner
-        // triple order (TYPEDEF, VALDEF, TYPEDEF) -- 08-07 relocates it from Outer's class TEMPLATE into
+        // triple order (TYPEDEF, VALDEF, TYPEDEF) -- this relocates it from Outer's class TEMPLATE into
         // the companion's module-class TEMPLATE, but the triple's own internal order is unchanged.
         assertEquals(
             listOf(TastyFormat.TYPEDEF(), TastyFormat.VALDEF(), TastyFormat.TYPEDEF()),
@@ -1283,7 +1283,7 @@ class Scala3TreePicklerTest {
     fun `an owner-qualified nested-class reference pickles the same shape Mirror Product already proved`() {
         // Side by side with `an owner-qualified type reference pickles TYPEREF-THIS-TYPEREF-TERMREFpkg
         // naming Mirror Product` above: exactly the same TYPEREF/THIS/TYPEREF(OBJECTCLASS)/TERMREFpkg
-        // shape, just naming Either$Left instead of Mirror$Product -- the reuse 08-03's verdict promised.
+        // shape, just naming Either$Left instead of Mirror$Product -- the reuse the measured verdict promised.
         val leftRef = Scala3TypeRef("", "Left", owner = Scala3TypeRef(PKG, "Either"))
         val resultType = pickleObjectMethodResultType(leftRef)
         assertEquals(TastyFormat.TYPEREF(), resultType.tag)
@@ -1466,7 +1466,7 @@ class Scala3TreePicklerTest {
 
         /**
          * The measured ASTs section for [GBOX_UNIT], captured the same way the frozen `Box` golden byte
-         * array (above) was (pickle once, decode, paste the actual bytes) — 16-02's NEW golden guard for
+         * array (above) was (pickle once, decode, paste the actual bytes) — a golden guard for
          * the one shape no existing golden covers (a generic class with a `T`-typed constructor value
          * parameter). ADDED, not edited into the existing `Box` golden.
          */
@@ -1476,7 +1476,7 @@ class Scala3TreePicklerTest {
                 "75 91 40 87 20",
         )
 
-        // ---- object / companion / $package fixtures (03-05) ----------------------------------
+        // ---- object / companion / $package fixtures --------------------------------------------
 
         private val STRING = Scala3TypeRef("java.lang", "String")
         private val INT = Scala3TypeRef("scala", "Int")

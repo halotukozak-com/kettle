@@ -60,9 +60,9 @@ import com.example.features.*
   circleSink.accept(Circle(9.0))
   println(s"sink.count() = ${sink.count()}")
 
-  // GENINFER-02: Scala 3 now infers T against a Kettle-emitted GENERIC class's primary
+  // Scala 3 now infers T against a Kettle-emitted GENERIC class's primary
   // constructor -- both via `new` and via Creator Applications (bare `Foo(args)`, no `new`). The stale
-  // "mis-infers" workaround this file used to carry (tracked in FEATURE-PARITY.md row 27) is fixed; the
+  // "mis-infers" workaround this file used to carry is fixed; the
   // explicit-type-argument form above still works unchanged, kept as a control.
   val boxedCircleInferred: Box[Circle] = new Box(Circle(1.0))
   val boxedCircleBare: Box[Circle] = Box(Circle(1.0))
@@ -82,14 +82,14 @@ import com.example.features.*
   println()
   println("=== Extended Fidelity ===")
 
-  // FIDELITY-01: named arguments (out of source order) and default-value trailing overloads.
+  // Named arguments (out of source order) and default-value trailing overloads.
   println(s"greet(\"Bob\", \"hi\") = ${greet("Bob", "hi")}")
   println(s"greet(\"Bob\") [defaulted greeting] = ${greet("Bob")}")
   println(s"describePoint(p = p1) [named] = ${describePoint(p = p1)}")
   val r = new Rect(3, 4)
   println(s"r.area() = ${r.area()}, r.resize(newWidth = 10).area() = ${r.resize(newWidth = 10).area()}")
 
-  // FIDELITY-02: operator overloading -- real symbolic Scala operators, not just the plain-named method.
+  // Operator overloading -- real symbolic Scala operators, not just the plain-named method.
   val v1 = new Vec(1, 2)
   val v2 = new Vec(10, 20)
   println(s"(v1 + v2).show() = ${(v1 + v2).show()}")
@@ -99,14 +99,14 @@ import com.example.features.*
   val adder = new Adder(100)
   println(s"adder(7) = ${adder(7)}")
 
-  // FIDELITY-03: nullable types -- null-to-nullable works, null-to-non-null is safely rejected at Kotlin's
+  // Nullable types -- null-to-nullable works, null-to-non-null is safely rejected at Kotlin's
   // own runtime boundary (not exercised here, see NullableTypeAcceptanceTest for that direction), and a
   // nullable primitive genuinely returns Scala-visible null.
   println(s"greetNullable(null) = ${greetNullable(null)}")
   println(s"greetNullable(\"Cleo\") = ${greetNullable("Cleo")}")
   println(s"findEven(4) = ${findEven(4)}, findEven(5) = ${findEven(5)}")
 
-  // FIDELITY-04: delegated properties (val/read-only only -- see README for the var-property scope note).
+  // Delegated properties (val/read-only only -- see README for the var-property scope note).
   val lazyHolder = new LazyHolder()
   println(s"lazyHolder.value [by lazy] = ${lazyHolder.value}")
   val tracked = new Tracked(42)
@@ -115,35 +115,35 @@ import com.example.features.*
   mutableTracked.current = 7
   println(s"mutableTracked.current [custom read-write delegate, written from Scala] = ${mutableTracked.current}")
 
-  // FIDELITY-05: companion factory pattern -- a bare `Coord(x, y)` factory call, not `Coord.Companion.invoke`.
+  // Companion factory pattern -- a bare `Coord(x, y)` factory call, not `Coord.Companion.invoke`.
   val c = Coord(7, 8)
   println(s"Coord(7, 8).show() = ${c.show()}")
 
-  // FIDELITY-06: `internal` visibility -- only Widget's PUBLIC method is visible/callable here;
+  // `internal` visibility -- only Widget's PUBLIC method is visible/callable here;
   // `internalMethod()` is absent from Kettle-emitted TASTY entirely (this line would fail to compile if
   // uncommented: widget.internalMethod()).
   val widget = new Widget("gadget")
   println(s"widget.publicMethod() = ${widget.publicMethod()}")
 
-  // FUTURE-11: `fun interface` / SAM conversion -- an ordinary Scala lambda literal.
+  // `fun interface` / SAM conversion -- an ordinary Scala lambda literal.
   println(s"applyTransformer(5, x => x * x) = ${applyTransformer(5, x => x * x)}")
 
   // Ordinary Kotlin function-typed parameters.
   println(s"applyTwice(3, x => x + 1) = ${applyTwice(3, x => x + 1)}")
 
-  // FUTURE-07 (functional half): function literal with receiver -- the receiver is an explicit leading
+  // Function literal with receiver -- the receiver is an explicit leading
   // positional parameter (`b => b.append(...)`), not Kotlin's own implicit-receiver DSL sugar.
   val built = build { b => b.append("hello "); b.append("world") }
   println(s"""build(b => { b.append("hello "); b.append("world") }) = $built""")
 
-  // FUTURE-10 (function-type half): a Kotlin top-level function reference (`::square`), built entirely on
+  // A Kotlin top-level function reference (`::square`), built entirely on
   // the Kotlin side, called through an ordinary function-typed value.
   println(s"applyRef(6) [built from ::square] = ${applyRef(6)}")
 
   println()
   println("=== JVM Interop Pain Points row 7: context parameters ===")
 
-  // CTXREC-01: a `context(...)` function -- callable with an implicit `given` in scope.
+  // A `context(...)` function -- callable with an implicit `given` in scope.
   val logger = new Logger()
   given Logger = logger
   val greeted = greetWithLog("Grace")
@@ -152,7 +152,7 @@ import com.example.features.*
   println()
   println("=== v1.1 Extended Kotlin Fidelity ===")
 
-  // DEFARG-01: copy() partial application. Person's two fields have distinct JVM types (String,
+  // copy() partial application. Person's two fields have distinct JVM types (String,
   // Int), so BOTH a leading-field drop and a trailing-field drop survive the mapper's erased-signature
   // collision guard (Point above has two same-JVM-type Int fields, so only the trailing drop would survive
   // there -- a documented limitation, see CopyPartialApplicationAcceptanceTest, not exercised here).
@@ -163,7 +163,7 @@ import com.example.features.*
   assert(personLeading.name == "ann" && personLeading.age == 31, s"DEFARG-01 leading drop: got $personLeading")
   println(s"""person.copy(name = "bob") = $personTrailing, person.copy(age = 31) = $personLeading""")
 
-  // DEFARG-02: a NON-trailing default (b is defaulted but followed by required c) is omittable
+  // A NON-trailing default (b is defaulted but followed by required c) is omittable
   // positionally or by name; the dropped dummy is interleaved at b's ORIGINAL position.
   val middlePositional = middleDefault(1, 3)
   assert(middlePositional == 5, s"DEFARG-02 positional: got $middlePositional")
@@ -171,7 +171,7 @@ import com.example.features.*
   assert(middleNamed == 5, s"DEFARG-02 named: got $middleNamed")
   println(s"middleDefault(1, 3) = $middlePositional, middleDefault(a = 1, c = 3) = $middleNamed")
 
-  // DEFARG-03: a defaulted PRIMARY constructor parameter -- new Sized(3) uses kotlinc's real
+  // A defaulted PRIMARY constructor parameter -- new Sized(3) uses kotlinc's real
   // default h = 5, not a dummy 0. (A defaulted SECONDARY constructor is refused with a located diagnostic
   // instead -- Sized has no secondary constructor, so that refusal is not exercised here; see
   // ConstructorDefaultAcceptanceTest.)
@@ -179,7 +179,7 @@ import com.example.features.*
   assert(sized.area() == 15, s"DEFARG-03: got ${sized.area()}")
   println(s"new Sized(3).area() = ${sized.area()}")
 
-  // DELEG-01: interface delegation (`class Store : Repo by backing`) -- a delegated method, a
+  // Interface delegation (`class Store : Repo by backing`) -- a delegated method, a
   // delegated val, and a delegated read/write var ALL forward to the backing instance; Store is usable
   // wherever a Repo is expected.
   val store = new Store(new Backing())
@@ -193,7 +193,7 @@ import com.example.features.*
   assert(repoTyped == "row1:3", s"DELEG-01 supertype-typed use: got $repoTyped")
   println(s"store.find(7) = ${store.find(7)}, store.count = ${store.count}, cursor 0->9 (written from Scala), Store as Repo = $repoTyped")
 
-  // TYPEALIAS-01: a monomorphic typealias resolves transparently in a signature, via Mirror
+  // A monomorphic typealias resolves transparently in a signature, via Mirror
   // derivation, and via pattern matching.
   def takeAliased(a: BoxAlias): Int = unboxAliased(a)
   val aliasSignature = takeAliased(AliasedBox(11))
@@ -205,19 +205,19 @@ import com.example.features.*
   assert(aliasMatch == 8, s"TYPEALIAS-01 pattern match: got $aliasMatch")
   println(s"typealias BoxAlias = AliasedBox -- signature=$aliasSignature, Mirror=$aliasMirror, match=$aliasMatch")
 
-  // TYPEALIAS-02: a function-type typealias is usable as an ordinary Scala function value.
+  // A function-type typealias is usable as an ordinary Scala function value.
   val aliasFunction = applyHandler((n: Int) => "n=" + n.toString, 3)
   assert(aliasFunction == "n=3", s"TYPEALIAS-02: got $aliasFunction")
   println(s"""typealias Handler = (Int) -> String -- applyHandler(n => "n="+n, 3) = $aliasFunction""")
 
-  // INNER-01: a single-level `inner class`, Option B -- the outer instance is a leading
+  // A single-level `inner class`, Option B -- the outer instance is a leading
   // constructor parameter (`new Outer.Inner(outer, n)`), not Scala's own native path-dependent `outer.Inner`.
   val outer = new Outer("L")
   val inner = new Outer.Inner(outer, 5)
   assert(inner.describe() == "L:5", s"INNER-01: got ${inner.describe()}")
   println(s"new Outer.Inner(outer, 5).describe() = ${inner.describe()}")
 
-  // VALCLASS-01: a `@JvmInline value class` over a primitive AND over String -- erase-everywhere,
+  // A `@JvmInline value class` over a primitive AND over String -- erase-everywhere,
   // so the value-class name (Meters/Name) never appears in a Scala signature, only the underlying Double/String.
   val stretched = raw(stretch(3.0))
   assert(stretched == 6.0, s"VALCLASS-01 primitive-underlying: got $stretched")
@@ -225,7 +225,7 @@ import com.example.features.*
   assert(greeted2 == "hi bob", s"VALCLASS-01 String-underlying: got $greeted2")
   println(s"""raw(stretch(3.0)) = $stretched, nameOf(greetName("bob")) = $greeted2""")
 
-  // VALCLASS-02: UInt/ULong/UByte/UShort ride the same erase+mangle mechanism -- the RAW
+  // UInt/ULong/UByte/UShort ride the same erase+mangle mechanism -- the RAW
   // round-trip value only, never unsigned-correct arithmetic semantics.
   val addResult = addU(2, 3)
   assert(addResult == 5, s"VALCLASS-02 UInt: got $addResult")

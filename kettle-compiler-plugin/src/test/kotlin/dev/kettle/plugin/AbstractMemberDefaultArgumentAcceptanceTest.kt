@@ -20,7 +20,7 @@ import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
 
 /**
- * DEFARG-04, tested end to end: real kotlinc 2.4.0 -> real Kettle plugin -> real scalac -> real JVM. An
+ * Tested end to end: real kotlinc 2.4.0 -> real Kettle plugin -> real scalac -> real JVM. An
  * interface/abstract-class member with a default parameter value gets a Scala-callable reduced-arity
  * overload, backed by [dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking]'s interface-aware
  * `INVOKESTATIC` into kotlinc's own real `$default` bridge (measured host/descriptor:

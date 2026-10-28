@@ -134,9 +134,9 @@ class SuspendClassMemberRuntimeRoundTripTest {
             }
         """
 
-        // SUSPEND-04 negative control (53-03 Task 1), measured not assumed: a class-body suspend member
-        // taking a @JvmInline value class parameter, plus its non-suspend twin -- kept separate from the
-        // clean FIXTURE_SOURCE above so `out.kettleWarnings.isEmpty()` (asserted by `run`) stays meaningful.
+        // Negative control, measured not assumed: a class-body suspend member taking a @JvmInline value
+        // class parameter, plus its non-suspend twin -- kept separate from the clean FIXTURE_SOURCE above
+        // so `out.kettleWarnings.isEmpty()` (asserted by `run`) stays meaningful.
         //language=kotlin
         const val VALUE_CLASS_MEMBER_FIXTURE_SOURCE = """
             package kettle.sample

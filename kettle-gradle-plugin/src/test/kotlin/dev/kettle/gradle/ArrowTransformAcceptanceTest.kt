@@ -16,8 +16,8 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
 /**
- * CVALID-01's literal "consumed as a dependency" wording: ONE full `dev.kettle.consumer` Gradle end-to-end
- * run of a real Scala 3 project applying `dev.kettle.consumer` + a NORMAL
+ * ONE full `dev.kettle.consumer` Gradle end-to-end run of a real Scala 3 project applying
+ * `dev.kettle.consumer` + a NORMAL
  * `implementation("io.arrow-kt:arrow-core:2.2.3")` (a real Maven Central dependency, NOT a local fixture
  * jar) + the `arrowGlueFixture` glue library. `:compileScala` SUCCESS, real JVM execution of the Arrow
  * surface (`Either`/`Option`/`Ior` exhaustive matching through the derived glue, `Either.swap()`, and
