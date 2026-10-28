@@ -9,6 +9,7 @@ import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.testkit.ClassFileFacts
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
@@ -30,7 +31,7 @@ import java.nio.file.Path
 
 /**
  * MEASUREMENT (51-03 Task 1): does the pre-existing, ordinary `Forwarder`/[ModuleFacadeRuntimeBacking]
- * mechanism -- unmodified, with `def.isSuspend` NOT yet excluded from `RuntimeBackingSpec`'s own
+ * mechanism -- unmodified, with `def.suspendClause != null` NOT yet excluded from `RuntimeBackingSpec`'s own
  * `methodForwarders` block -- already emit a CORRECT suspend forwarder body, now that
  * `VarargOverloadDisambiguation.descriptorsOf` (51-01) is suspend-aware? Answered by routing a real,
  * hand-built suspend [Scala3DefDef] through the REAL, currently-unmodified `RuntimeBackingSpec.allFor` ->
@@ -111,8 +112,7 @@ class SuspendRuntimeBackingTest {
             name = "answer",
             returnType = Scala3TypeRef.INT,
             params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
-            trailingUsingParam = Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT)),
-            isSuspend = true,
+            suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
             jvmOwnerInternalName = "kettle/sample/SuspKt",
             jvmOwnerIsStatic = true,
         )
@@ -463,8 +463,7 @@ class SuspendRuntimeBackingTest {
             name = "resultOkSync",
             returnType = resultOfInt,
             params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
-            trailingUsingParam = Scala3Param("c", Scala3TypeRef.continuation(resultOfInt)),
-            isSuspend = true,
+            suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(resultOfInt))),
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             jvmOwnerIsStatic = true,
             directBridgeReturn = true,
@@ -521,8 +520,7 @@ class SuspendRuntimeBackingTest {
             name = "resultParam",
             returnType = Scala3TypeRef.BOOLEAN,
             params = listOf(Scala3Param("r", resultOfInt)),
-            trailingUsingParam = Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.BOOLEAN)),
-            isSuspend = true,
+            suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.BOOLEAN))),
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             jvmOwnerIsStatic = true,
             directBridgeParamIndices = setOf(0),
@@ -613,8 +611,7 @@ class SuspendRuntimeBackingTest {
             name = "resultOkSync",
             returnType = resultOfInt,
             params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
-            trailingUsingParam = Scala3Param("c", Scala3TypeRef.continuation(resultOfInt)),
-            isSuspend = true,
+            suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(resultOfInt))),
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             jvmOwnerIsStatic = true,
             directBridgeReturn = true,
