@@ -180,7 +180,8 @@ class SuspendAbiGroundTruthTest {
         assertTrue(
             facade.methods.none { it.first == "getCOROUTINE_SUSPENDED" },
             "measured 2026-09-23: the multifile facade declares only a private ctor and INHERITS the " +
-                "accessor; if it now declares a forwarder, Phase 50's binding assumption must be re-derived",
+                "accessor; if it now declares a forwarder, any binding logic that relies on this shape " +
+                "must be re-derived",
         )
 
         val impl = classFacts("kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsKt")

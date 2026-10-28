@@ -186,11 +186,10 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     /**
      * `@scala.annotation.targetName("...")` on a DEFDEF -- the real JVM name
      * [dev.kettle.emitter.VarargOverloadDisambiguation.targetNames] chose for a same-erasure vararg
-     * overload, in the byte shape plan 40-08 measured from real scalac
-     * (`evidence/40-08-targetname-tasty-shape-scala-*.txt`'s own REFERENCE SHAPE block): `ANNOTATION ->
-     * TYPEREF(targetName) -> APPLY -> SELECTin(<init>) -> STRINGconst`. Unlike [annotation] (which has no
-     * constructor argument at all, or a type argument in TYPEAPPLY position), this constructor takes a
-     * single `java.lang.String` value argument -- no `TYPEAPPLY`, a `STRINGconst` directly inside `APPLY`.
+     * overload, in the byte shape measured from real scalac: `ANNOTATION -> TYPEREF(targetName) -> APPLY ->
+     * SELECTin(<init>) -> STRINGconst`. Unlike [annotation] (which has no constructor argument at all, or a
+     * type argument in TYPEAPPLY position), this constructor takes a single `java.lang.String` value
+     * argument -- no `TYPEAPPLY`, a `STRINGconst` directly inside `APPLY`.
      */
     private fun targetNameAnnotation(targetName: String): ByteArray {
         val tpe = Scala3TypeRef("scala.annotation", "targetName")

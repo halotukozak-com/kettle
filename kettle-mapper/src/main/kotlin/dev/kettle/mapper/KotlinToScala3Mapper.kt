@@ -123,11 +123,11 @@ class KotlinToScala3Mapper {
         )
 
         /**
-         * A repeated parameter's forwarder adapter (plan 40-05) rebuilds a real JVM array from a `Seq` via
-         * `ANEWARRAY`, which only builds REFERENCE arrays. A primitive-element vararg (`vararg xs: Int`,
-         * erasing through `kotlin.IntArray` to `scala.Array[scala.Int]`) is refused rather than mis-emitted
-         * -- it would need `NEWARRAY` plus unmeasured primitive-aware `copyToArray` behaviour, out of this
-         * phase's own locked concrete/parametrized-REFERENCE-element scope.
+         * A repeated parameter's forwarder adapter rebuilds a real JVM array from a `Seq` via `ANEWARRAY`,
+         * which only builds REFERENCE arrays. A primitive-element vararg (`vararg xs: Int`, erasing through
+         * `kotlin.IntArray` to `scala.Array[scala.Int]`) is refused rather than mis-emitted -- it would need
+         * `NEWARRAY` plus unmeasured primitive-aware `copyToArray` behaviour, out of scope for the concrete
+         * REFERENCE-element case this handles.
          */
         val SCALA_PRIMITIVE_NAMES: Set<String> =
             setOf("Int", "Long", "Short", "Byte", "Boolean", "Char", "Float", "Double", "Unit")

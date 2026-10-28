@@ -332,7 +332,7 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   fine-grained incremental rebuilds downstream of a derived jar changing.
 - **Inner class of a generic outer, on the consumer path.** A located skip with a Java-interop fallback, not
   a crash — matches the compiler-plugin path's own limits, not a new consumer-path gap.
-- **Plain nested value-class construction from Scala (fixed in v2.5 Phase 83, found in passing).**
+- **Plain nested value-class construction from Scala (fixed in v2.5, found in passing).**
   Constructing a nested value class via its companion `apply` (`Outer(5)` for `Outer(val i: Inner)`, no
   interface anywhere) failed with `NoSuchMethodError: Outer.box-impl(Lkettle/sample/Inner;)`: kotlinc
   flattens a nested chain's `box-impl`/`constructor-impl` to the root JVM type, while Kettle used the
