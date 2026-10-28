@@ -28,8 +28,8 @@ import dotty.tools.tasty.TastyFormat
  * Writing the `TYPEREF` out a second time is accepted by both scalac 3.3.8/3.8.4 and tasty-query 1.8.0
  * (verified during planning), which keeps this pickler free of address bookkeeping.
  *
- * Positions and Comments sections are deliberately not produced: 02-01's ground-truth tests proved an
- * ASTs-only file is accepted.
+ * Positions and Comments sections are deliberately not produced: ground-truth tests proved an ASTs-only
+ * file is accepted.
  */
 class ClassPickler(private val names: NameTableWriter) {
     /**
