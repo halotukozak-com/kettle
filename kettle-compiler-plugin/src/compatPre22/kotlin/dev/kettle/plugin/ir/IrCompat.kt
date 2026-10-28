@@ -22,5 +22,4 @@ internal fun IrFunction.kettleDispatchReceiver(): IrValueParameter? = dispatchRe
 
 internal fun IrType.kettleIsNullable(): Boolean = isNullable()
 
-internal fun IrAnnotationContainer.kettleHasJvmStatic(): Boolean =
-    hasAnnotation(JVM_STATIC_ANNOTATION_FQ_NAME)
+internal fun IrAnnotationContainer.kettleHasJvmStatic(): Boolean = hasAnnotation(JVM_STATIC_ANNOTATION_FQ_NAME)
