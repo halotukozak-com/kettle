@@ -12,16 +12,16 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * FIDELITY-05 (`.planning/FEATURE-PARITY.md`): Kotlin's "companion factory" idiom —
- * `companion object { operator fun invoke(...): T = ... }`, which lets a Kotlin caller write `Foo(...)` as
- * if it were a constructor — is usable from Scala 3 the same way, `Foo(...)`.
+ * Kotlin's "companion factory" idiom — `companion object { operator fun invoke(...): T = ... }`, which lets
+ * a Kotlin caller write `Foo(...)` as if it were a constructor — is usable from Scala 3 the same way,
+ * `Foo(...)`.
  *
- * Verification-first probe (the MIRROR-01/FUTURE-11/FIDELITY-06 precedent): this is not a distinct mechanism
- * needing its own implementation — it is EXACTLY FIDELITY-02's `invoke` -> `apply` operator alias, applied
- * to a COMPANION member (the `GETSTATIC_COMPANION_FIELD` receiver-source case `OperatorAliasRuntimeBacking`
- * already implements and unit-tests). This class proves the specific real-pipeline, real-source shape
- * FIDELITY-05 names — a genuine "factory call" `Foo(args)`, not merely `foo.invoke(args)` on an existing
- * instance — that `OperatorOverloadAcceptanceTest` did not itself cover.
+ * Verification-first probe: this is not a distinct mechanism needing its own implementation — it is
+ * EXACTLY the `invoke` -> `apply` operator alias, applied to a COMPANION member (the
+ * `GETSTATIC_COMPANION_FIELD` receiver-source case `OperatorAliasRuntimeBacking` already implements and
+ * unit-tests). This class proves the specific real-pipeline, real-source shape — a genuine "factory call"
+ * `Foo(args)`, not merely `foo.invoke(args)` on an existing instance — that `OperatorOverloadAcceptanceTest`
+ * did not itself cover.
  */
 class CompanionFactoryAcceptanceTest {
     private companion object {

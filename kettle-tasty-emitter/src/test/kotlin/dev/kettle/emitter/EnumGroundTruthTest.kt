@@ -41,13 +41,13 @@ import dotty.tools.tasty.TastyFormat
  *       TERMREFpkg(64) name="scala.deriving"
  * ```
  * i.e. `scala.deriving.Mirror.Sum`, written as a nested `TYPEREF` whose prefix is `THIS(Mirror$)` rather
- * than a flat qualified reference — the same shape 04-04 must reproduce for `Mirror.Product`.
+ * than a flat qualified reference — the same shape the pickler must reproduce for `Mirror.Product`.
  */
 class EnumGroundTruthTest {
     companion object {
         /**
          * Measured flag tags on the `Color` sealed-root TYPEDEF, in declaration order. Every Kotlin enum
-         * class's Scala 3 root class must carry this exact set for 04-06 to pickle against.
+         * class's Scala 3 root class must carry this exact set for the pickler to pickle against.
          */
         val ENUM_ROOT_FLAG_TAGS: List<Int> = listOf(
             TastyFormat.ENUM(),
@@ -57,7 +57,7 @@ class EnumGroundTruthTest {
 
         /**
          * Measured flag tags on the `Red` companion-module VALDEF, in declaration order. Every simple
-         * Kotlin enum entry's Scala 3 companion `val` must carry this exact set for 04-06 to pickle
+         * Kotlin enum entry's Scala 3 companion `val` must carry this exact set for the pickler to pickle
          * against.
          */
         val ENUM_CASE_VALDEF_FLAG_TAGS: List<Int> = listOf(
@@ -71,7 +71,7 @@ class EnumGroundTruthTest {
          * (a term-tycon application, `tycon_Term arg_Term*`) for `values`'s own return type annotation,
          * NOT `APPLIEDtype` — that tag is reserved for the *private* `$values` field's type instead. Both
          * exist in the same companion; only `values`'s own tag is recorded here since that is the public
-         * signature 04-06 must reproduce.
+         * signature the pickler must reproduce.
          */
         const val ENUM_VALUES_APPLIED_TAG: Int = 162 // TastyFormat.APPLIEDtpt()
     }

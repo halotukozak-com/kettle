@@ -14,12 +14,12 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * TYPE-01 / ROADMAP Success Criterion 1: "Running a Gradle build on a Kotlin module with the plugin applied
- * produces a `.tasty` file alongside the normal `.class` output."
+ * Running a Gradle build on a Kotlin module with the plugin applied produces a `.tasty` file alongside the
+ * normal `.class` output.
  *
- * This is the only test in the repository that runs a real Gradle build. kctfork (03-07) proves the
- * compiler-plugin half in process; it cannot prove that the Gradle plugin puts the compiler plugin on
- * kotlinc's classpath, passes the right output directory, or orders the attribution task correctly.
+ * This is the only test in the repository that runs a real Gradle build. kctfork proves the compiler-plugin
+ * half in process; it cannot prove that the Gradle plugin puts the compiler plugin on kotlinc's classpath,
+ * passes the right output directory, or orders the attribution task correctly.
  */
 class KettleGradlePluginFunctionalTest {
     /** TASTY magic, as written by TastyFileWriter.assemble. */

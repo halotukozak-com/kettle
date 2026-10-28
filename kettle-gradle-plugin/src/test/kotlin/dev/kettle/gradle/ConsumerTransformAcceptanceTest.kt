@@ -15,8 +15,8 @@ import java.nio.file.Paths
 import java.util.zip.ZipFile
 
 /**
- * DELIVER-01 + ROADMAP success criterion 4's positive half, proven end-to-end for the Gradle
- * artifact-transform delivery path — the published-jar analogue of [ScalaConsumerDependencyTest], but
+ * Proven end-to-end for the Gradle artifact-transform delivery path — the published-jar analogue of
+ * [ScalaConsumerDependencyTest], but
  * for `dev.kettle.consumer` + a normal `implementation(...)` of a plain (NOT Kettle-built) Kotlin jar
  * instead of the library-author path.
  *

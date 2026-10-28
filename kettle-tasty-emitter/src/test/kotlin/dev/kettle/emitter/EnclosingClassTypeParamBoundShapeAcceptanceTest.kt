@@ -14,11 +14,11 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * LENS-01's emitter-layer proof: http4k's real `class LensInjector<IN, OUT> { fun <R : OUT> invoke(...) }`
+ * The emitter-layer proof for http4k's real `class LensInjector<IN, OUT> { fun <R : OUT> invoke(...) }`
  * shape — a METHOD-level type parameter whose upper bound names an ENCLOSING class's own type parameter.
  *
  * The `TYPEREF <R> -> THIS -> TYPEREF <LensInjector>` chain these tests exercise is `Scala3TreePickler.typeRef`'s
- * PRE-EXISTING writer (lines ~1145-1166) — the exact mechanism `identTpt`/`ownerReference` already use for a
+ * PRE-EXISTING writer — the exact mechanism `identTpt`/`ownerReference` already use for a
  * class-level bound. It is only REACHABLE once `defDef` threads its own real `owner: Scala3ClassDef?` one
  * level deeper, through `selfAwareConstructorLevelTypeParam` -> `upperBoundTreePicked` -> `andTypePicked`
  * -> `selfAwareTypeRef` -> `typeRef`. Nothing new is built; only the `owner` value is threaded.

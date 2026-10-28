@@ -17,7 +17,7 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 /**
- * KMP-05, end to end: the real `actualTypeAliasFixture` jar (71-02, a genuine `-Xmulti-platform
+ * End to end: the real `actualTypeAliasFixture` jar (a genuine `-Xmulti-platform
  * -Xcommon-sources` kotlinc compile) is derived through the REAL production [DerivedJarAssembler], compiled
  * against by a real Scala 3 consumer under `-Werror`, executed on a real JVM, and its derived TASTY read
  * back with tasty-query to confirm the facade names the ALIAS (`AtomicRef`/`Lock`), not its expansion -- the

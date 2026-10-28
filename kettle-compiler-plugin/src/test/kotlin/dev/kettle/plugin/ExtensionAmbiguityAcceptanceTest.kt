@@ -159,7 +159,7 @@ class ExtensionAmbiguityAcceptanceTest {
     }
 
     /**
-     * VERSCFG-04: the SIP-54 gate is a function of the RESOLVED Scala version, not a hardcoded "3.3.8 skips"
+     * The SIP-54 gate is a function of the RESOLVED Scala version, not a hardcoded "3.3.8 skips"
      * condition. This test runs and asserts unconditionally on BOTH matrix legs — it never involves scalac —
      * so a regression that re-hardcodes the floor (or breaks the numeric comparison so a future 3.10 line
      * silently skips) fails here immediately rather than by an unnoticed SKIPPED count.

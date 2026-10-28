@@ -256,8 +256,8 @@ private data class ArrowScopeFindings(
 )
 
 /**
- * SBT-04's classpath-content assertions for a single scope ([scopeName] = "Compile" or "Runtime" -- log/
- * evidence discrimination only). The substituted Arrow entry is identified by CONTENT (the cache filename
+ * Classpath-content assertions for a single scope ([scopeName] = "Compile" or "Runtime" -- log/evidence
+ * discrimination only). The substituted Arrow entry is identified by CONTENT (the cache filename
  * carries no artifact name): the unique entry whose zip contains `arrow/core/Either.class`.
  */
 private fun assertArrowClasspath(
