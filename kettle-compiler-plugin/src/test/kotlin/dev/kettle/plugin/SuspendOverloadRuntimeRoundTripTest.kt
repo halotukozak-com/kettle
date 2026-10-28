@@ -299,7 +299,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             assertEquals(2, matches.size, "expected exactly two mapped members named '$name', got: $matches")
             assertEquals(
                 1,
-                matches.count { it.isSuspend },
+                matches.count { it.suspendClause != null },
                 "expected exactly one suspend member named '$name', got: $matches",
             )
         }
