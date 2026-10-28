@@ -16,6 +16,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assume
 import dev.kettle.util.holds
 import dev.kettle.util.nn
@@ -289,7 +290,8 @@ class IrModuleExtractor {
         // Generic-outer-refusal detection: an inner class's OWN typeParameters never exposes the captured
         // outer type parameter (e.g. GInner's typeParameters is always just ["Q"]), so the actual signal is
         // whether the OUTER class itself declares its own type parameters.
-        val isOuterGeneric = irClass.isInner && (irClass.parent as? IrClass)?.typeParameters?.isNotEmpty() == true
+        val isOuterGeneric = irClass.isInner &&
+            irClass.parent.asInstanceOf<IrClass>()?.typeParameters?.isNotEmpty() == true
         // IrEnumEntry is a distinct IR declaration type, not an IrClass, so it is invisible to every
         // filterIsInstance<IrClass>() walk in this class; read separately, only for an ENUM_CLASS. List
         // order is IR declaration order, which is Kotlin's ordinal order.
@@ -582,7 +584,7 @@ class IrModuleExtractor {
      * fresh by the mapper.
      */
     private fun IrSimpleFunction.isSynthesizedEnumMember(): Boolean =
-        (parent as? IrClass)?.kind == ClassKind.ENUM_CLASS && name.asString() in ENUM_SYNTHETIC_NAMES
+        parent.asInstanceOf<IrClass>()?.kind == ClassKind.ENUM_CLASS && name.asString() in ENUM_SYNTHETIC_NAMES
 
     private fun ClassKind.toKDeclKind(): KDeclKind? = when (this) {
         ClassKind.CLASS -> KDeclKind.CLASS
@@ -627,7 +629,7 @@ class IrModuleExtractor {
         val packageName = classId.packageFqName.asString()
         // A star projection (`typeOrNull == null`) is replaced by its sound substitute, the same rule the
         // metadata front end applies, so both producer paths agree on the same reference's arity.
-        val arguments = (this as? IrSimpleType)?.arguments.orEmpty()
+        val arguments = asInstanceOf<IrSimpleType>()?.arguments.orEmpty()
         val ownParameters = classSymbol.owner.typeParameters
         val substitutes = arguments.mapIndexed { index, argument ->
             if (argument.typeOrNull != null) {
@@ -701,7 +703,7 @@ class IrModuleExtractor {
      * both producer paths agree on an unconstrained parameter without this helper needing a separate branch.
      */
     private fun IrType.isKotlinAnyClassifier(): Boolean =
-        (classifierOrNull as? IrClassSymbol)?.owner?.classIdOrFail?.asString() == "kotlin/Any"
+        classifierOrNull.asInstanceOf<IrClassSymbol>()?.owner?.classIdOrFail?.asString() == "kotlin/Any"
 
     /**
      * Named distinctly from Kotlin's own `IrUtilsKt.isInterface(IrClass)` extension so an accidental
