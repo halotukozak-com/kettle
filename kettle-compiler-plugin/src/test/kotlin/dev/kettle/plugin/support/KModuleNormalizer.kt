@@ -9,6 +9,7 @@ import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -201,7 +202,7 @@ object KModuleNormalizer {
     ): List<String> = expected.indices.mapNotNull { i ->
         val (name, ev) = expected[i]
         val av = actual[i].second
-        if (ev != av) "$label: $name $ev vs $av" else null
+        ifOrNull(ev != av) { "$label: $name $ev vs $av" }
     }
 
     // Deliberately EXCLUDES `functions`/`properties`/`nested`/`superInterfaces` -- those are recursed into

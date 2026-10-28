@@ -5,6 +5,7 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -73,7 +74,7 @@ class JsonCompletionConsumerProofTest {
         val formatJackson = derived.getValue("http4k-format-jackson")
         val extraRuntimeJars = derived.filterKeys { it != "http4k-format-jackson" }.values.map { it.jar } + siblingJars
 
-        val outcome = if (result.success) {
+        val outcome = ifOrNull(result.success) {
             runCatching {
                 ConsumerJarOracle.run(
                     DerivedJarResult(formatJackson.jar, formatJackson.skipped, extraRuntimeJars),
@@ -82,8 +83,6 @@ class JsonCompletionConsumerProofTest {
                     "go",
                 )
             }
-        } else {
-            null
         }
 
         println(

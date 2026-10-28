@@ -4,6 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.asInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -391,7 +392,7 @@ class FidelityReachProofTest {
         val marker = jvmResult.fold(
             onSuccess = { "$it" },
             onFailure = { t ->
-                val real = (t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t
+                val real = t.asInstanceOf<java.lang.reflect.InvocationTargetException>()?.targetException ?: t
                 "THREW ${real::class.qualifiedName}: ${real.message}"
             },
         )

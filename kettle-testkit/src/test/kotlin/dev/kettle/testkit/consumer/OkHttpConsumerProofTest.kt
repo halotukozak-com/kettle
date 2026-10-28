@@ -2,6 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -144,10 +145,8 @@ class OkHttpConsumerProofTest {
                 val frames = DerivedTastyInspector.sections(bytes)
                 val names = frames.map { it.name }
                 val trailingLen = frames.lastOrNull()?.byteLength
-                if (names != listOf("ASTs", "KettlePadding") || trailingLen != 0) {
+                ifOrNull(names != listOf("ASTs", "KettlePadding") || trailingLen != 0) {
                     "$name -> sections=$names trailingByteLength=$trailingLen"
-                } else {
-                    null
                 }
             }.sorted()
         assertTrue(

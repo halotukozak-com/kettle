@@ -6,6 +6,7 @@ import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ifOrNull
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -486,7 +487,7 @@ class Http4kConsumerProofTest {
             resultGetterSpelling
         }
 
-        val executionOutcome = if (result.success) {
+        val executionOutcome = ifOrNull(result.success) {
             runCatching {
                 ConsumerJarOracle.run(
                     DerivedJarResult(d.jar, d.skipped, http4kSiblingJars),
@@ -495,8 +496,6 @@ class Http4kConsumerProofTest {
                     "go",
                 )
             }
-        } else {
-            null
         }
 
         // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
