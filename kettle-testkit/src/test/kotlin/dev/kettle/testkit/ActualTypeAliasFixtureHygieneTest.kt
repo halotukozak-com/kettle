@@ -79,8 +79,7 @@ private fun KmType.render(): String =
  * **MEASUREMENT.** Pins the real compiled `@Metadata` shape of `actualTypeAliasFixtureJar`
  * (`kettle.aliasfix.*`) -- a genuine `-Xmulti-platform -Xcommon-sources` kotlinc compile of an
  * `expect class AtomicRef<V>` plus a JVM `actual typealias AtomicRef<V> = AtomicReference<V>`. This is
- * the measured premise KMP-05's later plans (71-03..71-05) build the alias-name-preserving pickler
- * change against -- see `71-02-SUMMARY.md`'s `FIX-*` lines for the recorded verdicts.
+ * the measured premise the alias-name-preserving pickler change builds against.
  */
 class ActualTypeAliasFixtureHygieneTest {
     private val jar: Path = Path.of(
