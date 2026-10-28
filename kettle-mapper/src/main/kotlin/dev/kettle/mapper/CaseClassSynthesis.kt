@@ -92,7 +92,7 @@ internal object CaseClassSynthesis {
                 name = "copy",
                 returnType = selfType,
                 params = suppliedIndices.map { ctorParams[it] },
-                copyOverload = Scala3CopyOverload(suppliedIndices),
+                synthesis = Scala3CopyOverload(suppliedIndices),
             )
             candidate.takeIf { seen.add(JvmErasure.overloadKey(it)) }
         }
