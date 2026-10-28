@@ -10,6 +10,6 @@ object NestedPlainAccessorConsumer {
       case x: Tree.Leaf => x.value
       case _: Tree.Branch => -1
     }
-    s"${leaf.value},${impl.value},${l},${new Wrapper(9).value}"
+    s"${leaf.value},${impl.value},$l,${new Wrapper(9).value}"
   }
 }

@@ -1,5 +1,5 @@
 package kettle.consumer.arrow
-import com.example.arrowglue.{noScores, oneScore, bothScores}
+import com.example.arrowglue.{bothScores, noScores, oneScore}
 import arrow.core.Ior
 
 object IorConsumer {

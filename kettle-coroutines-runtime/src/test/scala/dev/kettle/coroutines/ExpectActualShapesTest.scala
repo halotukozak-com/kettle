@@ -18,8 +18,10 @@ class ExpectActualShapesTest:
 
   @Test
   def `actual fun newFixedThreadPoolContext returns the dispatcher its actual typealias names`(): Unit =
-    val d: kotlinx.coroutines.CloseableCoroutineDispatcher = kotlinx.coroutines.newFixedThreadPoolContext(1, "kettle-kmp")
-    try assertNotNull(d) finally d.close()
+    val d: kotlinx.coroutines.CloseableCoroutineDispatcher =
+      kotlinx.coroutines.newFixedThreadPoolContext(1, "kettle-kmp")
+    try assertNotNull(d)
+    finally d.close()
 
   @Test
   def `actual typealias to a JDK exception class is nameable`(): Unit =
@@ -38,5 +40,11 @@ class ExpectActualShapesTest:
     val lines = Using.resource(Source.fromFile(sys.props("kettle.coroutines.derivationReport"))): report =>
       report.getLines().toList
     assertFalse(lines.exists(_.contains("common$package")))
-    val forbidden = List("CompletionHandler", "CancellationException", "CloseableCoroutineDispatcher", "newFixedThreadPoolContext", "Dispatchers$.")
+    val forbidden = List(
+      "CompletionHandler",
+      "CancellationException",
+      "CloseableCoroutineDispatcher",
+      "newFixedThreadPoolContext",
+      "Dispatchers$.",
+    )
     assertFalse(lines.exists(l => l.contains("skipped") && forbidden.exists(l.contains)))

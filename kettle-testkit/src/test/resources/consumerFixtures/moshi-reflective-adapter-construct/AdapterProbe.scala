@@ -9,5 +9,5 @@ object MoshiSetup:
 object AdapterProbe:
   def run: String =
     val g = MoshiSetup.adapter.fromJson("""{"label":"g"}""")
-    g.getWeight.toString + "|" + g.getLabel + "|" +
-      MoshiSetup.adapter.toJson(new Gadget("g", 3)) + "|" + (g == new Gadget("g", 7))
+    g.getWeight.toString + "|" + g.getLabel + "|" + MoshiSetup.adapter.toJson(new Gadget("g", 3)) + "|" +
+      (g == new Gadget("g", 7))

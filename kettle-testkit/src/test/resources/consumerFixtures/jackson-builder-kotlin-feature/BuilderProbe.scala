@@ -7,6 +7,4 @@ object BuilderProbe:
     val mapper = new com.fasterxml.jackson.databind.ObjectMapper().registerModule(module)
     val w = mapper.readValue("{\"name\":\"n\",\"priority\":null}", classOf[kettle.reflectivetarget.Widget])
     builder.isEnabled(com.fasterxml.jackson.module.kotlin.KotlinFeature.NullIsSameAsDefault).toString + "|" +
-      w.getPriority + "|" +
-      (w == new kettle.reflectivetarget.Widget("n", 0)) + "|" +
-      module.getModuleName
+      w.getPriority + "|" + (w == new kettle.reflectivetarget.Widget("n", 0)) + "|" + module.getModuleName

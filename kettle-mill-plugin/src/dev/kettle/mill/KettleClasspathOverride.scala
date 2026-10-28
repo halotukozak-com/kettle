@@ -120,7 +120,7 @@ private[mill] object KettleClasspathOverride {
   }
 
   /** True iff [jar] contains at least one `.tasty` entry -- the content-based already-derived guard. */
-  private def carriesTasty(jar: os.Path): Boolean = {
+  private def carriesTasty(jar: os.Path): Boolean =
     Using.resource(new java.util.zip.ZipFile(jar.toIO)) { zf =>
       val e = zf.entries()
       var found = false
@@ -129,5 +129,4 @@ private[mill] object KettleClasspathOverride {
       }
       found
     }
-  }
 }

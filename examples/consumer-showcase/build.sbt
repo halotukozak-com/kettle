@@ -40,7 +40,7 @@ libraryDependencies ++= Seq(
   // Kettle's classpath override only rewrites managed classpaths, never `unmanagedJars` -- reproducing that
   // same real-okio shape. Real, measured, new; routed forward alongside Phase 32's own already-known
   // `okhttp3.MediaType` A1 manifestation (see README.md "What this found").
-  "com.squareup.okhttp3" % "okhttp-jvm" % "5.5.0" exclude ("com.squareup.okio", "okio-jvm"),
+  ("com.squareup.okhttp3" % "okhttp-jvm" % "5.5.0").exclude("com.squareup.okio", "okio-jvm"),
 )
 
 // A hidden Ivy configuration that resolves the REAL, unmodified `okio-jvm` jar WITHOUT it ever appearing on
@@ -53,9 +53,11 @@ ivyConfigurations += OkioReal
 
 libraryDependencies += "com.squareup.okio" % "okio-jvm" % "3.18.1" % OkioReal
 
-Compile / unmanagedJars ++= update.value.select(configurationFilter(OkioReal.name)).filter(_.getName.startsWith("okio-jvm"))
+Compile / unmanagedJars ++=
+  update.value.select(configurationFilter(OkioReal.name)).filter(_.getName.startsWith("okio-jvm"))
 
-Runtime / unmanagedJars ++= update.value.select(configurationFilter(OkioReal.name)).filter(_.getName.startsWith("okio-jvm"))
+Runtime / unmanagedJars ++=
+  update.value.select(configurationFilter(OkioReal.name)).filter(_.getName.startsWith("okio-jvm"))
 
 // Forces a genuinely separate JVM for `run` -- rung-3 evidence, not a Kettle requirement, mirroring
 // every other real-tool example/test in this repo (SbtPluginFixture.writeArrowConsumer and friends).
