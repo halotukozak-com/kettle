@@ -504,13 +504,13 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
         // The trailing `using Continuation[T]` clause -- a suspend-derived DEFDEF only. Built the SAME way
         // contextClause/contextSplitClause are (identical PARAM(name, type, GIVEN) inner shape), just
-        // parameterized by def.trailingUsingParam instead of def.contextParams, and positioned AFTER
+        // parameterized by def.suspendClause?.param instead of def.contextParams, and positioned AFTER
         // `clause` (the ordinary own params) rather than before it. The SPLITCLAUSE rule mirrors
         // contextSplitClause's own "only between two non-empty clauses" rule -- measured directly for this
         // TRAILING position by TrailingUsingClauseGroundTruthTest, not assumed by
         // analogy: TRAILING_USING_NONEMPTY_OWN_CLAUSE_TAGS there is [..own PARAMs.., SPLITCLAUSE, PARAM],
         // the identical shape this contextSplitClause-style rule already produces.
-        val trailingUsingClause = def.trailingUsingParam?.let { tp ->
+        val trailingUsingClause = def.suspendClause?.param?.let { tp ->
             val inner = concatPicked(
                 listOf(
                     plain(buffer { writeNat(names.utf8(tp.name)) }),
@@ -522,7 +522,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         } ?: plain(ByteArray(0))
 
         val trailingSplitClause = plain(
-            if (def.trailingUsingParam != null && def.params.isNotEmpty()) {
+            if (def.suspendClause != null && def.params.isNotEmpty()) {
                 buffer { writeByte(TastyFormat.SPLITCLAUSE()) }
             } else {
                 ByteArray(0)
@@ -613,7 +613,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                     // already preserves; hoisting this into a val declared before `content` would intern the
                     // return type FIRST instead, shifting every later name-table index for every DEFDEF,
                     // suspend or not).
-                    if (def.isSuspend) {
+                    if (def.suspendClause != null) {
                         orTypePicked(def.returnType, Scala3TypeRef.COROUTINE_SUSPENDED, owner, methodTypeParamLabels)
                     } else {
                         selfAwareTpt(def.returnType, owner, methodTypeParamLabels)

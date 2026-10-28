@@ -14,6 +14,7 @@ import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.SuspendClause
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Properties
@@ -227,8 +228,7 @@ object RuntimeBackingSpecFixtureRunner {
                     name = spec.methodName,
                     returnType = spec.returnType,
                     params = spec.params.map { (n, t) -> Scala3Param(n, t) },
-                    trailingUsingParam = Scala3Param("c", Scala3TypeRef.continuation(spec.continuationType)),
-                    isSuspend = true,
+                    suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(spec.continuationType))),
                     jvmOwnerInternalName = spec.jvmFacadeInternalName,
                     jvmOwnerIsStatic = true,
                     directBridgeReturn = spec.directBridgeReturn,

@@ -15,11 +15,15 @@ import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.scalaJvmOperato
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.standaloneNestedModuleSpecsFor
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.Scala3ClassDef
+import dev.kettle.model.scala3.Scala3CopyOverload
 import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3ObjectDef
+import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
+import dev.kettle.model.scala3.Scala3ValueClassConstructor
 import dev.kettle.util.assume
 import dev.kettle.util.assumeNotNull
 import dev.kettle.util.catchToNull
@@ -681,7 +685,7 @@ data class RuntimeBackingSpec(
                         // One entry per synthesized reduced-arity `copy` overload among the
                         // synthesized case-class members -- patched directly onto the real root class.
                         copyOverloads = classDef.methods.mapNotNull { m ->
-                            m.copyOverload?.let { CopyOverload(it.suppliedIndices) }
+                            (m.synthesis as? Scala3CopyOverload)?.let { CopyOverload(it.suppliedIndices) }
                         },
                     )
                 }
@@ -732,7 +736,7 @@ data class RuntimeBackingSpec(
             // (`nestedSpecsFor` below) -- out of scope, same "documented gap, not this phase's job" shape
             // [nestedSpecsFor]'s own KDoc already accepts for nested case classes' methods in general.
             //
-            // A constructor overload REUSES `Scala3DefDef.defaultForward` (see `CONSTRUCTOR_NAME`'s own
+            // A constructor overload REUSES `Scala3DefDef.synthesis` as a [Scala3DefaultForward] (see `CONSTRUCTOR_NAME`'s own
             // KDoc) rather than adding a new marker type, so it must be excluded HERE -- otherwise this
             // ordinary default-forwarder walk also tries to build a static `<init>$default` forwarder for
             // it (which never exists; a
@@ -921,8 +925,9 @@ data class RuntimeBackingSpec(
                 ?.methods
                 ?.asSequence()
                 ?.filter { d ->
-                    d.valueClassMangledHost && !d.valueClassMemberBridge && !d.isAbstract && !d.isSuspend &&
-                        d.name != CONSTRUCTOR_NAME && d.defaultForward == null && d.operatorAlias == null &&
+                    d.valueClassMangledHost && !d.valueClassMemberBridge && !d.isAbstract && d.suspendClause == null &&
+                        d.name != CONSTRUCTOR_NAME && d.synthesis !is Scala3DefaultForward &&
+                        d.synthesis !is Scala3OperatorAlias &&
                         d.receiverParam == null && d.contextParams.isEmpty()
                 }?.mapNotNull { d ->
                     catchToNull {
@@ -986,7 +991,7 @@ data class RuntimeBackingSpec(
             // real-descriptor verification a concrete one does.
             val suspendMemberSpec = classDef
                 ?.methods
-                ?.filter { it.isSuspend }
+                ?.filter { it.suspendClause != null }
                 ?.mapNotNull { def -> classMemberSuspendForwarder(def, host = rootInternalName) }
                 ?.takeIf { it.isNotEmpty() }
                 ?.let { entries ->
@@ -1037,12 +1042,12 @@ data class RuntimeBackingSpec(
             // KotlinToScala3Mapper synthesized it (a public primary constructor) -- needs its real bytecode
             // body patched to INVOKESTATIC the root's own box-impl. companionFacadeSpec above already built
             // the module's base MODULE_FACADE shape (MODULE$ plus any ordinary companion members, which
-            // filters this member out via its own isValueClassConstructor exclusion); this spec AUGMENTS
+            // filters this member out via its own Scala3ValueClassConstructor exclusion); this spec AUGMENTS
             // that already-written module class rather than building it fresh -- see RuntimeBackingKind
             // .VALUE_CLASS's own KDoc for the sidecar-ordering reasoning this depends on.
             val valueClassConstructionSpec = classDef
                 ?.takeIf { it.isValueClass }
-                ?.let { objectDef?.methods?.singleOrNull { it.isValueClassConstructor } }
+                ?.let { objectDef?.methods?.singleOrNull { it.synthesis is Scala3ValueClassConstructor } }
                 ?.let { constructionMethod ->
                     // The synthesized apply's own param already carries the root type box-impl takes.
                     val underlying = constructionMethod.params.single()
@@ -1191,9 +1196,10 @@ data class RuntimeBackingSpec(
                                 },
                                 // Partial `copy` is TOP-LEVEL-data-class only (see
                                 // CaseClassSynthesis.classMembers' `synthesizePartialCopy` KDoc) -- a nested case
-                                // class never carries a Scala3DefDef.copyOverload, so no entry is produced here.
+                                // class never carries a Scala3DefDef whose synthesis is Scala3CopyOverload, so no
+                                // entry is produced here.
                                 copyOverloads = cls.methods.mapNotNull { m ->
-                                    m.copyOverload?.let { CopyOverload(it.suppliedIndices) }
+                                    (m.synthesis as? Scala3CopyOverload)?.let { CopyOverload(it.suppliedIndices) }
                                 },
                             ),
                         )
@@ -1304,8 +1310,8 @@ data class RuntimeBackingSpec(
                 // Found 2026-08-29 (feature-showcase example, a batch of many declarations sharing one
                 // module facade -- masked in every prior single-construct acceptance test, see this
                 // function's own class-level note below): a synthesized default-forward or
-                // operator-alias `def` (`def.defaultForward`/`def.operatorAlias` non-null) is NOT an
-                // ordinary same-named passthrough member -- its real host method is a DIFFERENT
+                // operator-alias `def` (`def.synthesis` a [Scala3DefaultForward]/[Scala3OperatorAlias]) is
+                // NOT an ordinary same-named passthrough member -- its real host method is a DIFFERENT
                 // name/descriptor (a `$default` bounce, or the unaliased operator name), which
                 // `defaultForwarders`/`operatorAliases` below already builds the correct forwarder for.
                 // Falling through to an ordinary [Forwarder] here targets a same-named host method that
@@ -1316,18 +1322,15 @@ data class RuntimeBackingSpec(
                 // `method(...)` builder -- but it prints a confusing, wrong "expected ... but that host
                 // declares under ...: []" skip reason for every default/operator-aliased top-level
                 // function or plain-object/companion member, real signal noise in a real build log.
-                // A suspend def (def.isSuspend) is routed into suspendForwarders below instead --
+                // A suspend def (def.suspendClause != null) is routed into suspendForwarders below instead --
                 // NAMED distinctly (RuntimeBackingKind.SUSPEND_FORWARD) so a suspend-specific mismatch is
                 // diagnosed as such, even though the body-emission shape this block would produce is
                 // otherwise identical (51-03's own measurement).
-                // A synthesized value-class construction entry (def.isValueClassConstructor) is excluded
-                // for the exact same reason -- its real host method is `box-impl` on the ROOT class, a
-                // different name and owner than an ordinary same-named companion forwarder would target,
-                // which would always fail its own verify() check and print confusing skip noise.
-                assume(
-                    def.defaultForward == null && def.operatorAlias == null && !def.isSuspend &&
-                        !def.isValueClassConstructor,
-                )
+                // A synthesized value-class construction entry (def.synthesis is [Scala3ValueClassConstructor])
+                // is excluded for the exact same reason -- its real host method is `box-impl` on the ROOT
+                // class, a different name and owner than an ordinary same-named companion forwarder would
+                // target, which would always fail its own verify() check and print confusing skip noise.
+                assume(def.synthesis == null && def.suspendClause == null)
                 val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                 assume(host.isNotEmpty())
                 // A def carrying a direct-position Result marker (return, a param, or the receiver) that
@@ -1398,7 +1401,7 @@ data class RuntimeBackingSpec(
             // list so RuntimeBackingKind.SUSPEND_FORWARD's own verify step can diagnose a suspend-specific
             // mismatch distinctly, per SC2 ("fails loud, a located skip").
             val suspendForwarders = objectDef.methods.mapNullable { def ->
-                assume(def.isSuspend)
+                assume(def.suspendClause != null)
                 val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                 assume(host.isNotEmpty())
                 val descriptors = runCatchingNotNullOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) }
@@ -1512,7 +1515,7 @@ data class RuntimeBackingSpec(
             // class's own companion method) -- see buildDefaultForwarder's own KDoc for the receiver-shape
             // decision (NONE/GETSTATIC_INSTANCE/GETSTATIC_COMPANION_FIELD).
             val defaultForwarders = objectDef.methods.mapNullable { def ->
-                assumeNotNull(def.defaultForward)
+                assumeNotNull(def.synthesis as? Scala3DefaultForward)
                 val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                 assume(host.isNotEmpty())
                 val receiverSource = when {
@@ -1541,7 +1544,7 @@ data class RuntimeBackingSpec(
             // SAME function already targets correctly, proven end-to-end by rung-3 evidence).
             // Same receiver-shape decision as defaultForwarders above.
             val operatorAliases = objectDef.methods.mapNullable { def ->
-                assume(def.operatorAlias != null && def.receiverParam == null)
+                assume(def.synthesis is Scala3OperatorAlias && def.receiverParam == null)
                 val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                 assume(host.isNotEmpty())
                 val receiverSource = when {
@@ -1566,10 +1569,7 @@ data class RuntimeBackingSpec(
             // bridge's own bare-Object-descriptor assumption does not hold for. Same receiver-shape decision
             // as operatorAliases immediately above.
             val directBoxBridges = objectDef.methods.mapNullable { def ->
-                assume(
-                    def.defaultForward == null && def.operatorAlias == null && !def.isSuspend &&
-                        !def.isValueClassConstructor,
-                )
+                assume(def.synthesis == null && def.suspendClause == null)
                 assume(
                     def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() || def.directBridgeReceiver,
                 )
@@ -1589,20 +1589,20 @@ data class RuntimeBackingSpec(
                 )
             }
             // The extension-operator gap: an EXTENSION operator's alias
-            // (`def.operatorAlias != null && def.receiverParam != null`) reuses the ORDINARY [Forwarder]
-            // shape, not [OperatorAlias] -- its real host method is a STATIC method whose receiver is an
-            // ordinary leading parameter, structurally IDENTICAL to the primary, dot-syntax `Forwarder` this
-            // SAME function already gets from `methodForwarders` above (which `methodForwarders`'s own
-            // `def.operatorAlias != null` filter deliberately excludes THIS alias `def` from, so there is no
-            // double-forwarder). `hostName` carries the REAL, unaliased Kotlin method name (`plus`), `name`
-            // carries the NameTransformer-encoded JVM-legal alias name (`$plus`) -- the exact split
-            // [Forwarder.hostName] was already built for (originally property getters). Zero new
+            // (`def.synthesis is Scala3OperatorAlias && def.receiverParam != null`) reuses the ORDINARY
+            // [Forwarder] shape, not [OperatorAlias] -- its real host method is a STATIC method whose receiver
+            // is an ordinary leading parameter, structurally IDENTICAL to the primary, dot-syntax `Forwarder`
+            // this SAME function already gets from `methodForwarders` above (which `methodForwarders`'s own
+            // `def.synthesis is Scala3OperatorAlias` filter deliberately excludes THIS alias `def` from, so
+            // there is no double-forwarder). `hostName` carries the REAL, unaliased Kotlin method name
+            // (`plus`), `name` carries the NameTransformer-encoded JVM-legal alias name (`$plus`) -- the exact
+            // split [Forwarder.hostName] was already built for (originally property getters). Zero new
             // `DefaultReceiverSource` variant, zero [OperatorAliasRuntimeBacking]/[ModuleFacadeRuntimeBacking]
             // change needed: [ModuleFacadeRuntimeBacking.apply]'s existing `Forwarder`-processing loop
             // already verifies-against-real-bytes and emits this exact INVOKESTATIC-with-full-descriptor
             // shape.
             val extensionOperatorAliasForwarders = objectDef.methods.mapNullable { def ->
-                val realName = def.operatorAlias.nn()
+                val realName = (def.synthesis as? Scala3OperatorAlias).nn().realMethodName
                 assumeNotNull(def.receiverParam)
                 val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                 assume(host.isNotEmpty())
@@ -1636,7 +1636,7 @@ data class RuntimeBackingSpec(
 
         /**
          * Builds one [DefaultForwarder] for [def] (a default-argument overload (a trailing run, or one
-         * non-trailing drop) -- `def.defaultForward` must be non-null; returns null otherwise, or when a
+         * non-trailing drop) -- `def.synthesis` must be a [Scala3DefaultForward]; returns null otherwise, or when a
          * type is not descriptor-representable) that lands on [host], its own `<name>$default` real host.
          * The `$default` descriptor lists every original parameter in declaration order, interleaving
          * dropped ones at their [Scala3DefaultForward.mask] positions -- the same walk
@@ -1652,7 +1652,7 @@ data class RuntimeBackingSpec(
             companionOuterInternalName: String? = null,
             companionFieldName: String? = null,
         ): DefaultForwarder? {
-            val forward = def.defaultForward ?: return null
+            val forward = def.synthesis as? Scala3DefaultForward ?: return null
             // kotlinc erases a bounded type parameter to its bound, so the real `$default` host's
             // slots carry the bound, not Object -- an unbounded one still erases to Object.
             val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
@@ -1719,10 +1719,10 @@ data class RuntimeBackingSpec(
         }
 
         /**
-         * Builds one [OperatorAlias] for [def] (a synthesized operator-alias forwarder -- `def.operatorAlias`
-         * must be non-null; returns null otherwise, or when a type is not descriptor-representable) that
-         * lands on [host], the real class declaring [def.operatorAlias]'s plain-named method. [def]'s own
-         * `name`/`params`/`returnType` are IDENTICAL to that real method's (see [Scala3DefDef.operatorAlias]'s
+         * Builds one [OperatorAlias] for [def] (a synthesized operator-alias forwarder -- `def.synthesis`
+         * must be a [Scala3OperatorAlias]; returns null otherwise, or when a type is not descriptor-representable) that
+         * lands on [host], the real class declaring the alias's plain-named method. [def]'s own
+         * `name`/`params`/`returnType` are IDENTICAL to that real method's (see [Scala3OperatorAlias]'s
          * own KDoc), so unlike [buildDefaultForwarder] this new method's descriptor is the SAME as the real
          * method's -- no receiver descriptor, no mask/marker suffix. Mirrors [facadeForwarders]'s own
          * never-throw contract: a computation failure drops just this one alias.
@@ -1734,7 +1734,7 @@ data class RuntimeBackingSpec(
             companionOuterInternalName: String? = null,
             companionFieldName: String? = null,
         ): OperatorAlias? {
-            val realName = def.operatorAlias ?: return null
+            val realName = (def.synthesis as? Scala3OperatorAlias)?.realMethodName ?: return null
             return catchToNull {
                 val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
                 OperatorAlias(
@@ -1838,7 +1838,7 @@ data class RuntimeBackingSpec(
             assume(def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() || def.directBridgeReceiver)
             catchToNull {
                 val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
-                val all = leading + def.params.map { it.type } + listOfNotNull(def.trailingUsingParam?.type)
+                val all = leading + def.params.map { it.type } + listOfNotNull(def.suspendClause?.param?.type)
                 val bridged = (if (def.directBridgeReceiver) setOf(def.contextParams.size) else emptySet()) +
                     def.directBridgeParamIndices.map { it + leading.size }
                 val descriptor = JvmDescriptors.methodDescriptor(all, def.returnType)
@@ -1867,7 +1867,7 @@ data class RuntimeBackingSpec(
         }
 
         /**
-         * Builds one [Forwarder] for [def] (a class/interface-body suspend member, `def.isSuspend`) that
+         * Builds one [Forwarder] for [def] (a class/interface-body suspend member, `def.suspendClause != null`) that
          * verifies straight against [host], its own real root class -- no receiver indirection, no mask:
          * unlike [buildDefaultForwarder]/[buildOperatorAlias] this never lands a NEW method anywhere, it only
          * checks kotlinc's real compiled descriptor (see [SuspendRuntimeBacking]). Returns null when [def]'s
@@ -1889,16 +1889,16 @@ data class RuntimeBackingSpec(
 
         /**
          * Builds one [CtorDefaultForwarder] for [def] (a synthesized reduced-arity constructor overload --
-         * `def.name == CONSTRUCTOR_NAME` and `def.defaultForward` must be non-null; returns null otherwise,
-         * or when a type is not descriptor-representable). The full ORIGINAL constructor parameter list is
-         * read straight from [classDef.ctorParams][Scala3ClassDef.ctorParams] -- already in original
-         * declaration order, so no mask-driven reconstruction from `def.params + def.defaultForward.droppedParams`
+         * `def.name == CONSTRUCTOR_NAME` and `def.synthesis` must be a [Scala3DefaultForward]; returns null
+         * otherwise, or when a type is not descriptor-representable). The full ORIGINAL constructor parameter
+         * list is read straight from [classDef.ctorParams][Scala3ClassDef.ctorParams] -- already in original
+         * declaration order, so no mask-driven reconstruction from `def.params + forward.droppedParams`
          * is needed and cannot drift. Mirrors [buildDefaultForwarder]/[buildOperatorAlias]'s own never-throw
          * contract: a computation failure drops just this one forwarder.
          */
         private fun buildCtorDefaultForwarder(def: Scala3DefDef, classDef: Scala3ClassDef): CtorDefaultForwarder? =
             nullable {
-                val forward = def.defaultForward.nn()
+                val forward = (def.synthesis as? Scala3DefaultForward).nn()
                 catchToNull {
                     val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, Scala3TypeRef.UNIT)
                     val fullParamDescriptors = classDef.ctorParams.joinToString(

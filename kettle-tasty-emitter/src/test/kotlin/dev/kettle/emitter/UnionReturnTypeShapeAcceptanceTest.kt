@@ -6,6 +6,7 @@ import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -185,8 +186,7 @@ class UnionReturnTypeShapeAcceptanceTest {
                         returnType = Scala3TypeRef.STRING,
                         params = emptyList(),
                         hasParamClause = true,
-                        trailingUsingParam = Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
-                        isSuspend = true,
+                        suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.STRING))),
                     ),
                     Scala3DefDef(
                         name = "arityN",
@@ -196,16 +196,14 @@ class UnionReturnTypeShapeAcceptanceTest {
                             Scala3Param("y", Scala3TypeRef.STRING),
                         ),
                         hasParamClause = true,
-                        trailingUsingParam = Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
-                        isSuspend = true,
+                        suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.STRING))),
                     ),
                     Scala3DefDef(
                         name = "primitiveT",
                         returnType = Scala3TypeRef.INT,
                         params = emptyList(),
                         hasParamClause = true,
-                        trailingUsingParam = Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT)),
-                        isSuspend = true,
+                        suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
                     ),
                 ),
             ),
