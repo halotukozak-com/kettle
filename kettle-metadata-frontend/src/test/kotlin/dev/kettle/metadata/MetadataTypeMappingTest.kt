@@ -17,7 +17,7 @@ import kotlin.metadata.Visibility
 import kotlin.metadata.isSecondary
 
 /**
- * Proves `MetadataTypeMapper` against the real Phase-20 core fixture jar — types, type parameters, value
+ * Proves `MetadataTypeMapper` against the real core fixture jar — types, type parameters, value
  * parameters and visibility all map onto `kettle-model` the same way `IrModuleExtractor` would.
  */
 class MetadataTypeMappingTest {
