@@ -7,12 +7,12 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * Pins [VarargOverloadDisambiguation.descriptorsOf]'s suspend-aware branch (SUSPEND-02, 51-01-PLAN.md
- * Task 3): a suspend-derived [Scala3DefDef]'s computed descriptor hardcodes `Ljava/lang/Object;` for the
- * return component regardless of the real logical return type -- matching
- * `49-VERDICT.md`'s own measured `ABI-DESCRIPTOR-PRIMITIVE-RETURN` verbatim -- and appends the trailing
- * `Continuation` parameter AFTER [Scala3DefDef.params] for BOTH the facade and host descriptor (no
- * divergence, unlike vararg's own Seq/Array split).
+ * Pins [VarargOverloadDisambiguation.descriptorsOf]'s suspend-aware branch: a suspend-derived
+ * [Scala3DefDef]'s computed descriptor hardcodes `Ljava/lang/Object;` for the return component
+ * regardless of the real logical return type -- matching the real compiled Kotlin ABI's own measured
+ * primitive-return erasure verbatim -- and appends the trailing `Continuation` parameter AFTER
+ * [Scala3DefDef.params] for BOTH the facade and host descriptor (no divergence, unlike vararg's own
+ * Seq/Array split).
  */
 class VarargOverloadDisambiguationSuspendTest {
     private fun ownerStatic(def: Scala3DefDef) = def.copy(

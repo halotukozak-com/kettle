@@ -10,13 +10,12 @@ import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
 /**
- * The Scala 3 extension-method TASTY shapes Kettle's EXT-01/EXT-02 pickler (06-03) must reproduce, plus a
+ * The Scala 3 extension-method TASTY shapes Kettle's pickler must reproduce, plus a
  * ground-truth proof that SIP-54 multi-source extension resolution is genuinely LIVE (not just compiled) on
  * both matrix legs, and that a real name+receiver collision is still correctly diagnosed.
  *
- * Measured directly from a real, pinned `scala3-compiler_3` in this repo -- never from recollection or from
- * `06-RESEARCH.md`'s own dump, which is the EXPECTED (not authoritative) outcome. Mirrors
- * `SealedGroundTruthTest`'s/`EnumGroundTruthTest`'s structure (04-01/04-06, 05-01): if one of these fails
+ * Measured directly from a real, pinned `scala3-compiler_3` in this repo -- never from recollection. Mirrors
+ * `SealedGroundTruthTest`'s/`EnumGroundTruthTest`'s structure: if one of these fails
  * after a Scala 3 bump, the PICKLER -- not this test -- is what changes.
  *
  * ### Measured `double`'s DEFDEF (zero own parameters, explicit parens -- the byte-correct Kotlin shape)
@@ -144,35 +143,33 @@ class ExtensionGroundTruthTest {
     // ---- EXT-02 ground truth
 
     /**
-     * **06-RESEARCH.md Pattern 3 / Pitfall 5 CORRECTION, measured 2026-08-26 -- MEASUREMENT WINS.**
+     * **Earlier assumption CORRECTED by direct measurement (2026-08-26) -- MEASUREMENT WINS.**
      *
-     * 06-RESEARCH.md claimed (HIGH confidence, but factually WRONG) that this exact multi-source
+     * It was previously assumed (HIGH confidence, but factually WRONG) that this exact multi-source
      * extension scenario compiled and executed correctly on BOTH `scala3-compiler_3` 3.3.8 and 3.8.4.
      * Re-running it here for real against the actually-pinned 3.3.8 jar shows it does **NOT**: 3.3.8
      * rejects `(new A(1)).show` with a plain import-ambiguity error --
      * `Reference to show is ambiguous. It is both imported by import kettle.extref.AExt._ and imported
      * subsequently by import kettle.extref.BExt._` -- never even reaching per-receiver-type extension
-     * resolution. 3.8.4 succeeds and returns `"12"`, exactly as 06-RESEARCH.md described.
+     * resolution. 3.8.4 succeeds and returns `"12"`, as expected.
      *
      * The root cause (confirmed against a full local dotty git history checkout, not assumed): SIP-54
      * ("Multi-Source Extension Overloads") landed as commit `9464bf0086` ("Make SIP 54 ... a standard
      * feature (#17441)", 2023-10-03) and shipped starting in the **3.4.0** release line. It was never
      * backported to the 3.3.x LTS maintenance branch: `git merge-base --is-ancestor 9464bf0086 3.3.8`
      * fails; the same check against `3.8.4` succeeds. This is not a "still evolving, re-check later"
-     * situation (06-RESEARCH.md Pitfall 5's framing) -- it is a firm, permanent structural fact about
-     * the 3.3.x LTS branch: the feature is architecturally absent, not merely flaky.
+     * situation -- it is a firm, permanent structural fact about the 3.3.x LTS branch: the feature is
+     * architecturally absent, not merely flaky.
      *
-     * **Consequence for EXT-02 (flagged here for the plan/roadmap owner, not silently decided by this
-     * measurement-only plan):** EXT-02 ("multiple generated extension methods sharing a name can be
-     * imported together in one Scala 3 file without spurious ambiguity errors") as literally worded
-     * CANNOT be satisfied by Kettle-emitted output on the project's documented 3.3.8 LTS floor via
-     * ordinary wildcard-import multi-source resolution -- this is a target-COMPILER capability gap on
-     * the consumer side, not something Kettle's emitter controls or can work around (PITFALLS.md
-     * Pitfall 7's own documented recovery: "bump the documented minimum Scala 3 version"). The two
-     * tests below freeze BOTH the pre-SIP-54 (3.3.x) and post-SIP-54 (>=3.4.0) behavior as permanent,
-     * version-conditional ground truth, per [currentScalaHasSip54]/[MEASURED_SIP54_MINIMUM_SCALA_MINOR]
-     * -- this is intentionally NOT the same shape as 06-RESEARCH.md's original assumption of one
-     * uniform expected outcome across both matrix legs.
+     * **Consequence:** the requirement that multiple generated extension methods sharing a name can be
+     * imported together in one Scala 3 file without spurious ambiguity errors CANNOT be satisfied by
+     * Kettle-emitted output on the project's documented 3.3.8 LTS floor via ordinary wildcard-import
+     * multi-source resolution -- this is a target-COMPILER capability gap on the consumer side, not
+     * something Kettle's emitter controls or can work around (PITFALLS.md's own documented recovery:
+     * "bump the documented minimum Scala 3 version"). The two tests below freeze BOTH the pre-SIP-54
+     * (3.3.x) and post-SIP-54 (>=3.4.0) behavior as permanent, version-conditional ground truth, per
+     * [currentScalaHasSip54]/[MEASURED_SIP54_MINIMUM_SCALA_MINOR] -- intentionally NOT one uniform
+     * expected outcome across both matrix legs.
      */
     @Test
     fun `two same-named extension methods on DIFFERENT receiver types resolve per the measured per-version SIP-54 capability`() {
