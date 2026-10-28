@@ -1610,7 +1610,7 @@ class KotlinToScala3Mapper {
     }
 
     /**
-     * Drops a synthesized operator-alias [Scala3DefDef] (`operatorAlias != null`, never a
+     * Drops a synthesized operator-alias [Scala3DefDef] (`synthesis is Scala3OperatorAlias`, never a
      * real, ordinarily-named one) whose (name, receiver type, parameter types) signature collides with an
      * earlier entry already produced for the SAME owner, keeping the earlier entry and refusing the later
      * one as [UnsupportedConstruct.MEMBER_NAME_COLLISION] rather than emitting a duplicate-signature TASTY
@@ -1648,7 +1648,7 @@ class KotlinToScala3Mapper {
      * The mandatory erased-signature collision guard for synthesized default-argument overloads. Two Scala
      * overloads whose JVM-erased
      * parameter lists are identical cannot both exist on one class; emitting both produces ambiguous or
-     * outright invalid bytecode. Removes any SYNTHESIZED default overload (`defaultForward != null`)
+     * outright invalid bytecode. Removes any SYNTHESIZED default overload (`synthesis is Scala3DefaultForward`)
      * whose [JvmErasure.overloadKey] duplicates an earlier entry's, and refuses it with a located
      * diagnostic -- skip with warning, never abort. A declared overload always wins over a synthesized
      * one with the same erasure, regardless of declaration order; two declared overloads are both kept,
