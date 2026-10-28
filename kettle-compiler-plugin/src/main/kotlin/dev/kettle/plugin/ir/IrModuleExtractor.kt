@@ -19,6 +19,7 @@ import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assume
 import dev.kettle.util.holds
+import dev.kettle.util.ifOrNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import org.jetbrains.kotlin.backend.jvm.lower.getFileClassInfo
@@ -238,7 +239,7 @@ class IrModuleExtractor {
         // interfaces never carry as a superClass; drop it there rather than surface a phantom superclass.
         // For a CLASS/OBJECT with interface-only supertypes, `classes` is legitimately empty and
         // `superClass` is null -- callers must treat null as "implicitly kotlin.Any".
-        val superClass = if (kind == KDeclKind.INTERFACE) null else classes.singleOrNull()?.toKotlin()
+        val superClass = ifOrNull(kind != KDeclKind.INTERFACE) { classes.singleOrNull()?.toKotlin() }
         // Extracted for every class, not just data classes — sealed subtypes need primary-constructor
         // parameters too, and a non-data class's parameters are otherwise unreachable.
         val declaredCtorParams =
@@ -258,7 +259,7 @@ class IrModuleExtractor {
         // already treat every entry in primaryConstructorParams uniformly. The IR name of this parameter
         // is a compiler-internal synthetic and not a legal Scala identifier, so a collision-safe name is
         // synthesized from OUTER_BASE_NAME exactly as receiverName() does from RECEIVER_BASE_NAME.
-        val outerParam = if (irClass.isInner) {
+        val outerParam = ifOrNull(irClass.isInner) {
             irClass.primaryConstructor
                 ?.kettleDispatchReceiver()
                 ?.let { dispatch ->
@@ -267,8 +268,6 @@ class IrModuleExtractor {
                         type = dispatch.type.toKotlin(),
                     )
                 }
-        } else {
-            null
         }
         val ctorParams = listOfNotNull(outerParam) + declaredCtorParams
         // Secondary constructors are read only enough to DIAGNOSE one carrying a defaulted parameter --
@@ -291,7 +290,10 @@ class IrModuleExtractor {
         // outer type parameter (e.g. GInner's typeParameters is always just ["Q"]), so the actual signal is
         // whether the OUTER class itself declares its own type parameters.
         val isOuterGeneric = irClass.isInner &&
-            irClass.parent.asInstanceOf<IrClass>()?.typeParameters?.isNotEmpty() == true
+            irClass.parent
+                .asInstanceOf<IrClass>()
+                ?.typeParameters
+                ?.isNotEmpty() == true
         // IrEnumEntry is a distinct IR declaration type, not an IrClass, so it is invisible to every
         // filterIsInstance<IrClass>() walk in this class; read separately, only for an ENUM_CLASS. List
         // order is IR declaration order, which is Kotlin's ordinal order.
@@ -632,9 +634,7 @@ class IrModuleExtractor {
         val arguments = asInstanceOf<IrSimpleType>()?.arguments.orEmpty()
         val ownParameters = classSymbol.owner.typeParameters
         val substitutes = arguments.mapIndexed { index, argument ->
-            if (argument.typeOrNull != null) {
-                null
-            } else {
+            ifOrNull(argument.typeOrNull == null) {
                 ownParameters.getOrNull(index)?.let { parameter ->
                     KTypeRef.starProjectionSubstitute(
                         packageName,
@@ -666,14 +666,12 @@ class IrModuleExtractor {
             // erase a table-stakes value class to that underlying at a direct non-nullable param/return
             // position. A primitive underlying is not itself a value class, so this terminates; a nested
             // value class recurses once and is then rejected by the mapper's allowlist.
-            valueClassUnderlying = if (classSymbol.owner.isValue) {
+            valueClassUnderlying = ifOrNull(classSymbol.owner.isValue) {
                 classSymbol.owner.primaryConstructor
                     ?.kettleRegularParameters()
                     ?.singleOrNull()
                     ?.type
                     ?.toKotlin()
-            } else {
-                null
             },
             // A value class implementing an interface (`Ordinal : Comparable<Ordinal>`) is kept refused.
             // `classSymbol.owner.superTypes` is an ordinary, always-populated IrClass property already read
@@ -702,8 +700,11 @@ class IrModuleExtractor {
      * `upperBounds`, which is empty for the same case -- `all { }` on an empty list is vacuously true, so
      * both producer paths agree on an unconstrained parameter without this helper needing a separate branch.
      */
-    private fun IrType.isKotlinAnyClassifier(): Boolean =
-        classifierOrNull.asInstanceOf<IrClassSymbol>()?.owner?.classIdOrFail?.asString() == "kotlin/Any"
+    private fun IrType.isKotlinAnyClassifier(): Boolean = classifierOrNull
+        .asInstanceOf<IrClassSymbol>()
+        ?.owner
+        ?.classIdOrFail
+        ?.asString() == "kotlin/Any"
 
     /**
      * Named distinctly from Kotlin's own `IrUtilsKt.isInterface(IrClass)` extension so an accidental

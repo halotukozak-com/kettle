@@ -7,7 +7,10 @@ import org.jetbrains.kotlin.config.messageCollector
 
 // 2.4.20+: CompilerConfiguration.messageCollector, gated by @MessageCollectorAccess.
 internal var CompilerConfiguration.kettleMessageCollector: MessageCollector
-    @OptIn(MessageCollectorAccess::class) get() = messageCollector
-    @OptIn(MessageCollectorAccess::class) set(value) {
+    @OptIn(MessageCollectorAccess::class)
+    get() = messageCollector
+
+    @OptIn(MessageCollectorAccess::class)
+    set(value) {
         messageCollector = value
     }

@@ -22,7 +22,6 @@ internal fun IrFunction.kettleExtensionReceiver(): IrValueParameter? =
 internal fun IrFunction.kettleDispatchReceiver(): IrValueParameter? =
     parameters.singleOrNull { it.kind == IrParameterKind.DispatchReceiver }
 
-internal fun IrType.kettleIsNullable(): Boolean = isNullable()
+internal fun IrType.kettleIsNullable(): Boolean = this.isNullable()
 
-internal fun IrAnnotationContainer.kettleHasJvmStatic(): Boolean =
-    hasAnnotation(JvmStandardClassIds.Annotations.JvmStatic)
+internal fun IrAnnotationContainer.kettleHasJvmStatic(): Boolean = hasAnnotation(JvmStandardClassIds.Annotations.JvmStatic)
