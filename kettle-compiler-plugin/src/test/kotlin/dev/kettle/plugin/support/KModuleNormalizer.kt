@@ -16,17 +16,17 @@ import org.junit.jupiter.api.Test
 /**
  * Normalizes two `KModule` trees so the ONLY differences that survive are genuine fidelity divergences
  * between the IR front-end (`IrModuleExtractor`, the ORACLE) and the metadata front-end
- * (`MetadataModuleExtractor`). Every normalization below is justified by a specific row of
- * `19-SPIKE-VERDICT.md` §4 -- do not add one without citing its row.
+ * (`MetadataModuleExtractor`). Every normalization below is justified by a specific, measured
+ * divergence -- do not add one without a concrete justification.
  */
 object KModuleNormalizer {
     /**
-     * `KSourceLocation.line` -> 0 on BOTH sides. `19-SPIKE-VERDICT.md` §4's losses list: `@Metadata`
+     * `KSourceLocation.line` -> 0 on BOTH sides: `@Metadata`
      * carries no source positions at all; `line = 0` is a legal value (`KSourceLocation.init{}` only
-     * requires `line >= 0`) and already renders as the bare file name (verdict §7).
+     * requires `line >= 0`) and already renders as the bare file name.
      *
-     * `KFunctionDecl.jvmMethodName`/`KPropertyDecl.jvmGetterName`/`.jvmFieldName` -> null on BOTH sides
-     * (38-02, COMPANION-01/02): 38-RESEARCH.md Open Question 2 deliberately scopes these JVM-ABI facts to
+     * `KFunctionDecl.jvmMethodName`/`KPropertyDecl.jvmGetterName`/`.jvmFieldName` -> null on BOTH sides:
+     * these JVM-ABI facts are deliberately scoped to
      * the metadata path only -- `IrModuleExtractor` never computes them, by design, not by omission -- so
      * this differential harness (which compares the IR oracle against the metadata path) must neutralize
      * this KNOWN, DELIBERATE asymmetry the same way it already tolerates the location-line one, rather than
@@ -38,7 +38,7 @@ object KModuleNormalizer {
      * by `(name, valueParameters.size)`, `properties` by `name`, `nested` by `simpleName`,
      * `secondaryConstructors` by `params.size`. Deliberately NOT sorted anywhere: `primaryConstructorParams`,
      * `valueParameters`, `typeParameters`, `enumEntries` -- their order IS semantic (componentN order /
-     * ordinal / declaration-site variance position), `20-RESEARCH.md` "Don't Hand-Roll" row 3.
+     * ordinal / declaration-site variance position).
      */
     fun normalize(module: KModule): KModule = KModule(
         files = module.files.map(::normalizeFile).sortedWith(

@@ -42,8 +42,8 @@ class WhenOverSealedAcceptanceTest {
         /**
          * Test-harness-only classpath addition, naming `kotlin.NoWhenBranchMatchedException` explicitly:
          * kotlinc compiles a defensive `else -> throw NoWhenBranchMatchedException()` into every exhaustive
-         * `when`-as-expression, and `ScalaOracle`'s invocation classpath is Scala-only (07-RESEARCH.md
-         * Pitfall 2). Without this the test fails with `NoClassDefFoundError:
+         * `when`-as-expression, and `ScalaOracle`'s invocation classpath is Scala-only. Without this the
+         * test fails with `NoClassDefFoundError:
          * kotlin/NoWhenBranchMatchedException` even though the branch taken is correct.
          */
         private val kotlinStdlibJar: Path by lazy {

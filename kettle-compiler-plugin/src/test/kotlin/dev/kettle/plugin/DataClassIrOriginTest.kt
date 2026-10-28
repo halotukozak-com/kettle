@@ -287,7 +287,7 @@ class DataClassIrOriginTest {
 
     @Test
     fun `a data class with no fields at all is not representable -- Kotlin requires at least one primary-constructor parameter`() {
-        // Documentary regression guard, not an IR-origin measurement: confirms 04-RESEARCH.md's cited
+        // Documentary regression guard, not an IR-origin measurement: confirms the documented
         // kotlinlang.org rule still holds on this exact toolchain, so KClassDecl's own `isData implies
         // primaryConstructorParams.isNotEmpty()` invariant (KotlinDecls.kt) can never see a real
         // zero-field Kotlin data class violate it.
