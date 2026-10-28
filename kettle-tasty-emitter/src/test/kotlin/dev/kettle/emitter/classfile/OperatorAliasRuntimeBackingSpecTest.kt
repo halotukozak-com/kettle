@@ -237,11 +237,11 @@ class OperatorAliasRuntimeBackingSpecTest {
     @Test
     fun `a companion-object operator member (receiverless, NOT an extension) still builds an OperatorAlias exactly as before -- zero regression`() {
         // Hand-built, mirroring OperatorAliasMappingTest's own "get and invoke each alias to apply" fixture --
-        // a receiverless (non-extension) operator member function, the ONLY shape 22-02's own
-        // `facadeForwarders` change adds a new `def.receiverParam != null` EXCLUSION for. This fixture takes
+        // a receiverless (non-extension) operator member function, the ONLY shape `facadeForwarders`'s own
+        // change adds a new `def.receiverParam != null` EXCLUSION for. This fixture takes
         // that exclusion's OTHER branch (false), so `buildOperatorAlias` must still be reached exactly as it
-        // was before this plan -- confirmed by asserting the resulting OperatorAlias's own shape, not by
-        // re-deriving it from a git-stash byte diff (recorded separately, verbatim, in 22-02-SUMMARY.md).
+        // was before this fix -- confirmed by asserting the resulting OperatorAlias's own shape, not by
+        // re-deriving it from a git-stash byte diff.
         val plusInt = KTypeRef("kotlin", "Int")
         val plus =
             KFunctionDecl("plus", plusInt, valueParameters = listOf(KValueParam("other", plusInt)), isOperator = true)
