@@ -9,6 +9,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -48,7 +49,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             ownerName,
             kind,
-            superClass = if (kind == KDeclKind.CLASS) ANY_REF else null,
+            superClass = ifOrNull(kind == KDeclKind.CLASS) { ANY_REF },
             nested = listOf(companion),
         )
     }
