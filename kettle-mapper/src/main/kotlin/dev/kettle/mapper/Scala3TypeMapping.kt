@@ -37,13 +37,12 @@ import dev.kettle.util.nullable
  *    `KotlinToScala3Mapper`'s own name check.
  *
  * Nullability is DISCARDED for REFERENCE types: `String?` becomes plain `String`, `Foo?` becomes plain
- * `Foo`. This is a deliberate design choice, not an oversight: Scala 3's DEFAULT compilation mode (no
- * `-Yexplicit-nulls`, an experimental opt-in flag essentially no real project enables) does not track
- * nullability in its type system at all — `null` is assignable to any reference type regardless of what the
- * Kotlin source declared, and Kotlin's OWN compiled null-check intrinsics (`Intrinsics.checkNotNullParameter`)
- * still enforce non-null parameters at the call boundary independent of anything Scala's type checker does or
- * does not track. Emitting a literal `T | Null` union unconditionally would make the ordinary
- * (non-explicit-nulls) caller strictly worse off for no benefit — see `NullableTypeAcceptanceTest`.
+ * `Foo`. Deliberate, not an oversight: Scala 3's DEFAULT compilation mode (no `-Yexplicit-nulls`, an
+ * experimental opt-in essentially no real project enables) does not track nullability at all — `null` is
+ * assignable to any reference type regardless of the Kotlin source, and Kotlin's OWN compiled null-check
+ * intrinsics (`Intrinsics.checkNotNullParameter`) already enforce non-null parameters at the call boundary
+ * independent of Scala's type checker. Emitting a literal `T | Null` union unconditionally would make the
+ * ordinary caller strictly worse off for no benefit — see `NullableTypeAcceptanceTest`.
  *
  * Nullability is NOT discarded for Kotlin's 8 JVM-primitive-backed builtins (`Int`, `Long`, `Short`, `Byte`,
  * `Boolean`, `Char`, `Float`, `Double`) — see [NULLABLE_PRIMITIVE_BOXES]. There, nullability changes the
@@ -364,12 +363,10 @@ object Scala3TypeMapping {
      * a `String`-underlying value class. A DIRECT non-nullable position therefore erases whenever the
      * underlying itself is representable, not only when it is one of the eight JVM primitives or `String`.
      *
-     * MEASURED (real kotlinc, single-level interface-implementing): a hand-built
-     * `value class Ordinal(val v: Int) : Comparable<Ordinal>` used at a direct position (`fun
-     * bump(o: Ordinal): Int`) STILL compiles to a mangled host taking the raw `Int` -- interface
-     * implementation does not change the direct-position erasure rule for a SINGLE-level value class.
-     * Interface implementation at any level does not change the erasure: kotlinc erases a nested chain to
-     * its root type either way.
+     * MEASURED (real kotlinc, interface-implementing): a hand-built `value class Ordinal(val v: Int) :
+     * Comparable<Ordinal>` used at a direct position (`fun bump(o: Ordinal): Int`) STILL compiles to a
+     * mangled host taking the raw `Int` -- interface implementation does not change the direct-position
+     * erasure rule, at any nesting level: kotlinc erases a nested chain to its root type either way.
      *
      * MEASURED: a NULLABLE value class whose root underlying is a JVM REFERENCE type erases exactly like
      * the non-nullable case (a reference already carries null natively, so kotlinc never boxes it). Only a
