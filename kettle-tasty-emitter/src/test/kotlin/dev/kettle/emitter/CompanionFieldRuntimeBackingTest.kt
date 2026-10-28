@@ -4,7 +4,6 @@ import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking
 import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
-import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -166,13 +165,16 @@ class CompanionFieldRuntimeBackingTest {
 
     @Test
     fun `ModuleFacadeRuntimeBacking really emits a field-backed forwarder with no skips`() {
-        val spec = RuntimeBackingSpec(
-            kind = RuntimeBackingKind.MODULE_FACADE,
-            rootInternalName = signalInternalName,
-            moduleInternalName = $$"kettle/companion/Signal$Companion$",
-            simpleName = "Signal",
-            fieldForwarders = listOf(forwarder),
-        )
+        val spec = RuntimeBackingSpec.ModuleFacade(
+rootInternalName = signalInternalName,
+moduleInternalName = $$"kettle/companion/Signal$Companion$",
+simpleName = "Signal",
+facade = RuntimeBackingSpec.FacadeForwarders(
+    forwarders = emptyList(),
+    defaultForwarders = emptyList(),
+    fieldForwarders = listOf(forwarder),
+),
+)
         val hostBytes = signalHostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             if (host == signalInternalName) {

@@ -1,6 +1,5 @@
 package dev.kettle.emitter
 
-import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingPass
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.classfile.TastyAttributionPass
@@ -117,13 +116,12 @@ class RuntimeBackingPassTest {
         assertArrayEquals(moduleAfterFirst, Files.readAllBytes(tmp.resolve("kettle/sample/Point\$.class")))
     }
 
-    private val colorSpec = RuntimeBackingSpec(
-        kind = RuntimeBackingKind.ENUM,
-        rootInternalName = "kettle/sample/Color",
-        moduleInternalName = "kettle/sample/Color\$",
-        simpleName = "Color",
-        entryNames = listOf("RED", "GREEN", "BLUE"),
-    )
+    private val colorSpec = RuntimeBackingSpec.EnumClass(
+rootInternalName = "kettle/sample/Color",
+moduleInternalName = "kettle/sample/Color\$",
+simpleName = "Color",
+entryNames = listOf("RED", "GREEN", "BLUE"),
+)
 
     /** A kotlinc-shaped stub `Color`: a real `java.lang.Enum<Color>` subclass with RED/GREEN/BLUE constants. */
     private fun stubColorBytes(): ByteArray {
@@ -278,12 +276,12 @@ class RuntimeBackingPassTest {
 
     // ---- 08-05: MODULE_FACADE sidecars ----
 
-    private val facadeSpec = RuntimeBackingSpec(
-        kind = RuntimeBackingKind.MODULE_FACADE,
-        rootInternalName = $$"kettle/sample/Tops$package",
-        moduleInternalName = $$"kettle/sample/Tops$package$",
-        simpleName = "Tops",
-        forwarders = listOf(
+    private val facadeSpec = RuntimeBackingSpec.ModuleFacade(
+rootInternalName = $$"kettle/sample/Tops$package",
+moduleInternalName = $$"kettle/sample/Tops$package$",
+simpleName = "Tops",
+facade = RuntimeBackingSpec.FacadeForwarders(
+    forwarders = listOf(
             RuntimeBackingSpec.Forwarder(
                 name = "greet",
                 descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
@@ -291,7 +289,9 @@ class RuntimeBackingPassTest {
                 hostIsStatic = true,
             ),
         ),
-    )
+    defaultForwarders = emptyList(),
+),
+)
 
     /** kotlinc-shaped stub `TopsKt`: `public static String greet(String)`. */
     private fun stubTopsKtBytes(): ByteArray {
@@ -362,13 +362,12 @@ class RuntimeBackingPassTest {
 
     // ---- 08-07: two sidecars for one Scala3TastyEmitter.writeTo call (a unit plus its nested case class) ----
 
-    private val nestedLeftSpec = RuntimeBackingSpec(
-        kind = RuntimeBackingKind.CASE_CLASS,
-        rootInternalName = $$"kettle/sample/Either$Left",
-        moduleInternalName = $$"kettle/sample/Either$Left$",
-        simpleName = "Left",
-        accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
-    )
+    private val nestedLeftSpec = RuntimeBackingSpec.CaseClass(
+rootInternalName = $$"kettle/sample/Either$Left",
+moduleInternalName = $$"kettle/sample/Either$Left$",
+simpleName = "Left",
+accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
+)
     private val nestedRightSpec = nestedLeftSpec.copy(
         rootInternalName = $$"kettle/sample/Either$Right",
         moduleInternalName = $$"kettle/sample/Either$Right$",
@@ -463,13 +462,16 @@ class RuntimeBackingPassTest {
         @TempDir tmp: Path,
     ) {
         Files.createDirectories(tmp.resolve("kettle/sample"))
-        val dotSpec = RuntimeBackingSpec(
-            kind = RuntimeBackingKind.MODULE_FACADE,
-            rootInternalName = "kettle/sample/Dot",
-            moduleInternalName = $$"kettle/sample/Dot$",
-            simpleName = "Dot",
-            interfaceInternalNames = listOf("kettle/sample/Shape"),
-        )
+        val dotSpec = RuntimeBackingSpec.ModuleFacade(
+rootInternalName = "kettle/sample/Dot",
+moduleInternalName = $$"kettle/sample/Dot$",
+simpleName = "Dot",
+interfaceInternalNames = listOf("kettle/sample/Shape"),
+facade = RuntimeBackingSpec.FacadeForwarders(
+    forwarders = emptyList(),
+    defaultForwarders = emptyList(),
+),
+)
         Files.writeString(tmp.resolve("kettle/sample/Dot.kettle-backing"), RuntimeBackingSpec.render(dotSpec))
         val shapeClassFile = tmp.resolve("kettle/sample/Shape.class")
         Files.write(
@@ -608,13 +610,12 @@ class RuntimeBackingPassTest {
         }
     }
 
-    private fun leafAccessorSpec(isMutable: Boolean = false) = RuntimeBackingSpec(
-        kind = RuntimeBackingKind.PLAIN_ACCESSORS,
-        rootInternalName = "kettle/sample/Leaf",
-        moduleInternalName = "",
-        simpleName = "Leaf",
-        accessors = listOf(RuntimeBackingSpec.Accessor("size", "I", isMutable = isMutable)),
-    )
+    private fun leafAccessorSpec(isMutable: Boolean = false) = RuntimeBackingSpec.PlainAccessors(
+rootInternalName = "kettle/sample/Leaf",
+moduleInternalName = "",
+simpleName = "Leaf",
+accessors = listOf(RuntimeBackingSpec.Accessor("size", "I", isMutable = isMutable)),
+)
 
     @Test
     fun `an accessor already bridged final by the direct superclass is not re-declared and the class still loads`(
@@ -846,16 +847,15 @@ class RuntimeBackingPassTest {
         )
         writeSidecar(
             tmp,
-            RuntimeBackingSpec(
-                kind = RuntimeBackingKind.PLAIN_ACCESSORS,
-                rootInternalName = "kettle/sample/Leaf",
-                moduleInternalName = "",
-                simpleName = "Leaf",
-                accessors = listOf(
+            RuntimeBackingSpec.PlainAccessors(
+rootInternalName = "kettle/sample/Leaf",
+moduleInternalName = "",
+simpleName = "Leaf",
+accessors = listOf(
                     RuntimeBackingSpec.Accessor("size", "I"),
                     RuntimeBackingSpec.Accessor("label", "Ljava/lang/String;"),
                 ),
-            ),
+),
         )
 
         val report = RuntimeBackingPass.run(tmp)

@@ -12,8 +12,8 @@ import org.objectweb.asm.Type
  * Shared body-emission + real-host verification for [RuntimeBackingSpec.DefaultForwarder]: a
  * trailing-default-suffix overload's runtime backing is the IDENTICAL bytecode shape whether it lands on a
  * Kettle-authored module/companion facade class ([ModuleFacadeRuntimeBacking]'s
- * own [RuntimeBackingSpec.defaultForwarders]) or directly on a real, kotlinc-compiled root class
- * ([RuntimeBackingKind.DEFAULT_FORWARD], this file's own [apply]) — only the TARGET class differs, never
+ * own [RuntimeBackingSpec.FacadeForwarders.defaultForwarders]) or directly on a real, kotlinc-compiled root class
+ * ([RuntimeBackingSpec.DefaultForward], this file's own [apply]) — only the TARGET class differs, never
  * the body shape. [DefaultArgumentGroundTruthTest][dev.kettle.plugin.DefaultArgumentGroundTruthTest]
  * measures the `$default` ABI this body relies on: kotlinc always compiles a synthetic STATIC
  * `<name>$default(<receiver?>, <all original value-parameter types>, int mask, java.lang.Object marker)`
@@ -155,8 +155,8 @@ internal object DefaultForwarderRuntimeBacking {
     }
 
     /**
-     * [RuntimeBackingKind.DEFAULT_FORWARD] only: augments [rootClassBytes] (kotlinc's real, already-compiled
-     * root class) directly with one new INSTANCE method per [RuntimeBackingSpec.defaultForwarders] entry —
+     * [RuntimeBackingSpec.DefaultForward] only: augments [rootClassBytes] (kotlinc's real, already-compiled
+     * root class) directly with one new INSTANCE method per [RuntimeBackingSpec.DefaultForward.defaultForwarders] entry —
      * for an ordinary Kotlin class/interface member's trailing-default-suffix overload, which is called
      * straight through TASTY onto its own real root class with no facade indirection at all. Each entry is
      * first [verify]d against [rootClassBytes] itself (the `$default` it targets normally lives on the very
@@ -171,13 +171,10 @@ internal object DefaultForwarderRuntimeBacking {
      * which is an ordinary final class, never an interface.
      */
     fun apply(
-        spec: RuntimeBackingSpec,
+        spec: RuntimeBackingSpec.DefaultForward,
         rootClassBytes: ByteArray,
         hostClassBytes: (String) -> ByteArray? = { null },
     ): BackingResult<RootBytesWithSkips> {
-        require(spec.kind == RuntimeBackingKind.DEFAULT_FORWARD) {
-            "DefaultForwarderRuntimeBacking.apply called with kind=${spec.kind} -- not a DEFAULT_FORWARD spec"
-        }
         val rootIsInterface = ClassReader(rootClassBytes).access and Opcodes.ACC_INTERFACE != 0
         val skipped = mutableListOf<String>()
         val ok = spec.defaultForwarders.mapNotNull { forwarder ->

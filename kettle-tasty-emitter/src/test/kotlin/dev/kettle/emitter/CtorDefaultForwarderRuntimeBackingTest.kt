@@ -4,7 +4,6 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.CtorDefaultForwarderRuntimeBacking
-import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -155,13 +154,12 @@ class CtorDefaultForwarderRuntimeBackingTest {
             "the skip reason must mention the expected descriptor; got: $reason",
         )
 
-        val spec = RuntimeBackingSpec(
-            kind = RuntimeBackingKind.CTOR_DEFAULT_FORWARD,
-            rootInternalName = "kettle/sample/Sized",
-            moduleInternalName = "",
-            simpleName = "Sized",
-            ctorDefaultForwarders = listOf(forwarder),
-        )
+        val spec = RuntimeBackingSpec.CtorDefaultForward(
+rootInternalName = "kettle/sample/Sized",
+moduleInternalName = "",
+simpleName = "Sized",
+ctorDefaultForwarders = listOf(forwarder),
+)
         val result = CtorDefaultForwarderRuntimeBacking.apply(spec, rootBytes)
         assertTrue(
             result is BackingResult.Skipped,

@@ -2,7 +2,6 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.CaseClassRuntimeBacking
-import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
@@ -30,16 +29,15 @@ import java.nio.file.Path
  * cannot detect a `VerifyError`.
  */
 class CaseClassRuntimeBackingTest {
-    private val pointSpec = RuntimeBackingSpec(
-        kind = RuntimeBackingKind.CASE_CLASS,
-        rootInternalName = "kettle/sample/Point",
-        moduleInternalName = "kettle/sample/Point$",
-        simpleName = "Point",
-        accessors = listOf(
+    private val pointSpec = RuntimeBackingSpec.CaseClass(
+rootInternalName = "kettle/sample/Point",
+moduleInternalName = "kettle/sample/Point$",
+simpleName = "Point",
+accessors = listOf(
             RuntimeBackingSpec.Accessor("x", "I"),
             RuntimeBackingSpec.Accessor("y", "I"),
         ),
-    )
+)
 
     private val pointCtorDescriptor = "(II)V"
 
@@ -116,13 +114,12 @@ class CaseClassRuntimeBackingTest {
     }
 
     /** A second fixture with a reference-typed accessor, to cover the CHECKCAST bullet. */
-    private val namedSpec = RuntimeBackingSpec(
-        kind = RuntimeBackingKind.CASE_CLASS,
-        rootInternalName = "kettle/sample/Named",
-        moduleInternalName = "kettle/sample/Named$",
-        simpleName = "Named",
-        accessors = listOf(RuntimeBackingSpec.Accessor("name", "Ljava/lang/String;")),
-    )
+    private val namedSpec = RuntimeBackingSpec.CaseClass(
+rootInternalName = "kettle/sample/Named",
+moduleInternalName = "kettle/sample/Named$",
+simpleName = "Named",
+accessors = listOf(RuntimeBackingSpec.Accessor("name", "Ljava/lang/String;")),
+)
     private val namedCtorDescriptor = "(Ljava/lang/String;)V"
 
     private fun stubNamedBytes(): ByteArray {
@@ -223,7 +220,13 @@ class CaseClassRuntimeBackingTest {
             fieldOwnerInternalName = "kettle/sample/Point",
             fieldName = "Companion",
         )
-        val spec = pointSpec.copy(fieldForwarders = listOf(fieldForwarder))
+        val spec = pointSpec.copy(
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = emptyList(),
+                defaultForwarders = emptyList(),
+                fieldForwarders = listOf(fieldForwarder),
+            ),
+        )
         val skipped = mutableListOf<String>()
         val bytes = CaseClassRuntimeBacking.moduleClass(
             spec,
