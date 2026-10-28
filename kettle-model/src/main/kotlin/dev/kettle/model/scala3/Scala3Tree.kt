@@ -98,8 +98,8 @@ data class Scala3TypeRef(
         val COROUTINE_SUSPENDED: Scala3TypeRef = Scala3TypeRef("dev.kettle.runtime", "CoroutineSuspended")
 
         /** `kotlin.coroutines.Continuation[T]`, referenced directly rather than via `kettle-runtime`'s own
-         *  bare alias (51-CONTEXT.md's locked decision) -- a Scala consumer needs no `kettle-runtime` on its
-         *  classpath just to declare/call a derived suspend signature. */
+         *  bare alias -- a Scala consumer needs no `kettle-runtime` on its classpath just to declare/call
+         *  a derived suspend signature. */
         fun continuation(result: Scala3TypeRef): Scala3TypeRef =
             Scala3TypeRef("kotlin.coroutines", "Continuation", typeArguments = listOf(result))
 
@@ -346,8 +346,7 @@ data class Scala3DefDef(
      * [returnType] — the opposite end of the DEFDEF from [contextParams], which stays leading-only and
      * semantically distinct (real Kotlin `context(...)`, never suspend's `Continuation`). Its own
      * `SPLITCLAUSE`-vs-none separator follows the SAME rule [contextParams]' own leading clause already
-     * uses (measured against a trailing clause specifically by `TrailingUsingClauseGroundTruthTest`,
-     * 51-01-PLAN.md Task 1).
+     * uses (measured against a trailing clause specifically by `TrailingUsingClauseGroundTruthTest`).
      */
     val trailingUsingParam: Scala3Param? = null,
     /**
@@ -357,8 +356,8 @@ data class Scala3DefDef(
      *    CoroutineSuspended)` instead of the bare type.
      *  - `VarargOverloadDisambiguation.descriptorsOf`: the computed descriptor's return component is
      *    hardcoded `Ljava/lang/Object;`, never derived from [returnType]'s own erasure rule (real dotc's
-     *    own `T | CoroutineSuspended` erasure is unconditionally `Object` for every `T` — see
-     *    51-RESEARCH.md's real-`dotc`-source proof), and [trailingUsingParam] is appended AFTER [params]
+     *    own `T | CoroutineSuspended` erasure is unconditionally `Object` for every `T`, confirmed against
+     *    real `dotc` source), and [trailingUsingParam] is appended AFTER [params]
      *    when building the descriptor, mirroring how [contextParams] is already prepended BEFORE
      *    [receiverParam]/[params].
      */
