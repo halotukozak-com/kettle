@@ -136,8 +136,8 @@ internal object SealedHierarchySynthesis {
         val fromMetadata = decl.sealedSubclasses.map { jvmInternalName(it.type) }.toSet()
         val fromBytecode = decl.permittedSubclasses.toSet()
         assume(fromMetadata != fromBytecode)
-        val onlyMetadata = (fromMetadata - fromBytecode).sorted()
-        val onlyBytecode = (fromBytecode - fromMetadata).sorted()
+        val onlyMetadata = fromMetadata.minus(fromBytecode).sorted()
+        val onlyBytecode = fromBytecode.minus(fromMetadata).sorted()
         return "its @Metadata sealed-subclass list and its JVM PermittedSubclasses attribute disagree " +
             "(only in @Metadata: $onlyMetadata; only in PermittedSubclasses: $onlyBytecode); Kettle cannot tell " +
             "which list is complete, so it is emitted as an ordinary open type instead and Scala 3 " +

@@ -760,10 +760,7 @@ data class Scala3ObjectDef(
         val nestedClassNames = nestedClasses.map { it.simpleName }.toSet()
         val unpaired = nestedObjects.filterNot { it.simpleName in nestedClassNames }
         val unpairedLooksLikeOrphanedCompanion = unpaired.filter {
-            it.methods.any { m ->
-                m.name == "apply" &&
-                    m.synthesis !is Scala3OperatorAlias
-            }
+            it.methods.any { m -> m.name == "apply" && m.synthesis !is Scala3OperatorAlias }
         }
         require(unpairedLooksLikeOrphanedCompanion.isEmpty()) {
             "$simpleName has a nestedObjects entry with no matching nestedClasses entry, but it carries a " +
