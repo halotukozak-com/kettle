@@ -7,7 +7,7 @@ import dev.kettle.consumer.support.{DerivedJarCache, KettleDoctorReport}
 import scala.collection.JavaConverters._
 
 /**
- * SBT-01/02/03: a Scala 3 sbt project adds ONE `addSbtPlugin(...)` line and its plain Kotlin
+ * A Scala 3 sbt project adds ONE `addSbtPlugin(...)` line and its plain Kotlin
  * dependencies are substituted with Kettle-derived (TASTY-carrying) jars on BOTH the Compile and
  * Runtime classpaths.
  *

@@ -17,7 +17,7 @@ private const val PKG = "kettle.sample"
 private val INT_REF = KTypeRef("kotlin", "Int")
 
 /**
- * FIDELITY-02 coverage at the MAPPER level ONLY: hand-built [KModule] fixtures run straight through
+ * Coverage at the MAPPER level ONLY: hand-built [KModule] fixtures run straight through
  * [KotlinToScala3Mapper], no TASTY bytes involved and no scalac invoked. Structured exactly like
  * [ContextParameterMappingTest]: build a [KModule]/[KFileDecl] by hand, run the mapper, assert on the
  * resulting [dev.kettle.model.scala3.Scala3SourceUnit] and on `result.unsupported`.
