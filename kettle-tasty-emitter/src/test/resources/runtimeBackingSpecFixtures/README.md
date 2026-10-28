@@ -12,11 +12,11 @@ A folder contains:
 
 - `setup.properties` -- required key `pipeline`, one of:
     - `kotlin-value-class`: builds a Kotlin value-class `KClassDecl`, routes it through the real
-      `KModule.map()` mapper, finds the resulting `RuntimeBackingKind.VALUE_CLASS` spec, and renders its one
+      `KModule.map()` mapper, finds the resulting `RuntimeBackingSpec.ValueClass` spec, and renders its one
       accessor's forwarder descriptor. Required keys: `packageName`, `simpleName`,
       `primaryConstructorParam` (`name:package.Simple` or `name:package.Simple<args>`).
     - `suspend-forwarder`: builds a `Scala3ObjectDef`/`Scala3DefDef` directly (bypassing the mapper), finds the
-      resulting `RuntimeBackingKind.MODULE_FACADE` spec, and renders the named suspend forwarder's own fields.
+      resulting `RuntimeBackingSpec.ModuleFacade` spec, and renders the named suspend forwarder's own fields.
       Required keys: `objectPackageName`, `objectSimpleName`, `jvmFacadeInternalName`, `methodName`,
       `returnType`, `continuationType` (each a `package.Simple` or `package.Simple<args>` type ref). Optional:
       `params` (comma-separated `name:type` entries), `directBridgeReturn` (`true`/`false`, default `false`),

@@ -5,7 +5,6 @@ import dev.kettle.emitter.classfile.ClassFileEditor
 import dev.kettle.emitter.classfile.DefaultReceiverSource
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.OperatorAliasRuntimeBacking
-import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -173,13 +172,12 @@ class OperatorAliasRuntimeBackingTest {
             realMethodName = "get",
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
-        val spec = RuntimeBackingSpec(
-            kind = RuntimeBackingKind.OPERATOR_ALIAS,
-            rootInternalName = "kettle/sample/Box",
-            moduleInternalName = "",
-            simpleName = "Box",
-            operatorAliases = listOf(alias),
-        )
+        val spec = RuntimeBackingSpec.OperatorAliasRoot(
+rootInternalName = "kettle/sample/Box",
+moduleInternalName = "",
+simpleName = "Box",
+operatorAliases = listOf(alias),
+)
         val hostBytes = stubBoxBytes()
         val result = OperatorAliasRuntimeBacking.apply(spec, hostBytes)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -206,13 +204,12 @@ class OperatorAliasRuntimeBackingTest {
             realMethodName = "invoke",
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
-        val spec = RuntimeBackingSpec(
-            kind = RuntimeBackingKind.OPERATOR_ALIAS,
-            rootInternalName = "kettle/sample/Box",
-            moduleInternalName = "",
-            simpleName = "Box",
-            operatorAliases = listOf(alias),
-        )
+        val spec = RuntimeBackingSpec.OperatorAliasRoot(
+rootInternalName = "kettle/sample/Box",
+moduleInternalName = "",
+simpleName = "Box",
+operatorAliases = listOf(alias),
+)
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
         assertTrue(result.reason.contains("invoke"), "reason was: ${result.reason}")
@@ -230,13 +227,12 @@ class OperatorAliasRuntimeBackingTest {
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val bad = good.copy(name = "unary_-", realMethodName = "doesNotExist")
-        val spec = RuntimeBackingSpec(
-            kind = RuntimeBackingKind.OPERATOR_ALIAS,
-            rootInternalName = "kettle/sample/Box",
-            moduleInternalName = "",
-            simpleName = "Box",
-            operatorAliases = listOf(good, bad),
-        )
+        val spec = RuntimeBackingSpec.OperatorAliasRoot(
+rootInternalName = "kettle/sample/Box",
+moduleInternalName = "",
+simpleName = "Box",
+operatorAliases = listOf(good, bad),
+)
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.value.skipped.size, "skips were: ${result.value.skipped}")
@@ -304,12 +300,14 @@ class OperatorAliasRuntimeBackingTest {
     fun `ModuleFacadeRuntimeBacking really emits and calls a GETSTATIC_INSTANCE operator alias`(
         @TempDir tmp: Path,
     ) {
-        val spec = RuntimeBackingSpec(
-            kind = RuntimeBackingKind.MODULE_FACADE,
-            rootInternalName = "kettle/sample/OpsHost",
-            moduleInternalName = "kettle/sample/OpsHost$",
-            simpleName = "OpsHost",
-            operatorAliases = listOf(
+        val spec = RuntimeBackingSpec.ModuleFacade(
+rootInternalName = "kettle/sample/OpsHost",
+moduleInternalName = "kettle/sample/OpsHost$",
+simpleName = "OpsHost",
+facade = RuntimeBackingSpec.FacadeForwarders(
+    forwarders = emptyList(),
+    defaultForwarders = emptyList(),
+    operatorAliases = listOf(
                 RuntimeBackingSpec.OperatorAlias(
                     name = "apply",
                     descriptor = "(I)I",
@@ -318,7 +316,8 @@ class OperatorAliasRuntimeBackingTest {
                     receiverSource = DefaultReceiverSource.GETSTATIC_INSTANCE,
                 ),
             ),
-        )
+),
+)
         val hostBytes = stubOpsHostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             if (host == "kettle/sample/OpsHost") {
