@@ -110,7 +110,7 @@ class Scala3TastyEmitter {
         // sidecar with another's.
         for (spec in RuntimeBackingSpec.allFor(unit)) {
             val path = outDir.resolve(
-                "${spec.rootInternalName}.${spec.kind.name.lowercase()}.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
+                "${spec.rootInternalName}.${RuntimeBackingSpec.sidecarKindTag(spec)}.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
             )
             Files.createDirectories(path.parent)
             Files.writeString(path, RuntimeBackingSpec.render(spec))

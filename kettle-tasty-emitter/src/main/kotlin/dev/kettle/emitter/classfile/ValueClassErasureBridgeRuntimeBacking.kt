@@ -82,7 +82,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
      * fires only for the "private but no measured twin" case -- "already public" is silently a no-op, not
      * a skip reason (nothing went wrong, nothing to do).
      */
-    private fun widenErasedCtor(spec: RuntimeBackingSpec, bytes: ByteArray): BackingResult<ByteArray?> {
+    private fun widenErasedCtor(spec: RuntimeBackingSpec.ValueClassErasureBridge, bytes: ByteArray): BackingResult<ByteArray?> {
         val ctorDesc = spec.erasedCtorDescriptor ?: return BackingResult.Backed(null)
         val ctorKey = "<init>$ctorDesc"
         val twinDescriptor = "(" +
@@ -108,9 +108,9 @@ internal object ValueClassErasureBridgeRuntimeBacking {
     }
 
     /**
-     * [RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE] only: augments [rootClassBytes] directly with one
-     * new instance method per resolvable [RuntimeBackingSpec.valueClassErasureForwarders] entry, and widens
-     * [RuntimeBackingSpec.erasedCtorDescriptor]'s constructor to PUBLIC when the real bytes show the
+     * [RuntimeBackingSpec.ValueClassErasureBridge] only: augments [rootClassBytes] directly with one
+     * new instance method per resolvable [RuntimeBackingSpec.ValueClassErasureBridge.valueClassErasureForwarders] entry, and widens
+     * [RuntimeBackingSpec.ValueClassErasureBridge.erasedCtorDescriptor]'s constructor to PUBLIC when the real bytes show the
      * measured kotlinc pattern (see [widenErasedCtor]). A forwarder whose name+descriptor the root already
      * declares is dropped SILENTLY (not a skip reason) -- kotlinc itself already gave it a real
      * dispatchable form, so patching one in would be redundant, not wrong. Every other entry is [resolve]d
@@ -119,10 +119,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
      * actually happened -- a spec carrying only a ctor descriptor must not fall into the "no forwarders"
      * skip below.
      */
-    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
-        require(spec.kind == RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE) {
-            "ValueClassErasureBridgeRuntimeBacking.apply called with kind=${spec.kind} -- not a VALUE_CLASS_ERASURE_BRIDGE spec"
-        }
+    fun apply(spec: RuntimeBackingSpec.ValueClassErasureBridge, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
         var ctorWidened = false
         var bytes = rootClassBytes

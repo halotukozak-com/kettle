@@ -647,7 +647,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * [Scala3ValDef.targetName] is written verbatim; this writer never decides it. For an ABSTRACT property
      * whose real JVM getter differs from its Kotlin name, dotc makes every Scala override repeat an
      * inherited `@targetName` (E164), so the mapper leaves a fresh abstract property of a top-level class
-     * unaliased and [RuntimeBackingSpec]'s root-direct [RuntimeBackingKind.DIRECT_BOX_BRIDGE] spec instead
+     * unaliased and [RuntimeBackingSpec]'s root-direct [RuntimeBackingSpec.DirectBoxBridgeRoot] spec instead
      * turns the real, abstract getter (`getKindLike()`) into a concrete forwarder to the Kotlin-named member,
      * so a Scala subclass overrides the plain name with no annotation. Interface-owned abstract properties
      * (`Continuation.context`) and abstract overrides still carry the alias.

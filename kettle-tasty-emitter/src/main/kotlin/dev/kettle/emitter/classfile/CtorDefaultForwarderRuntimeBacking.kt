@@ -125,17 +125,14 @@ internal object CtorDefaultForwarderRuntimeBacking {
     }
 
     /**
-     * [RuntimeBackingKind.CTOR_DEFAULT_FORWARD] only: augments [rootClassBytes] (kotlinc's real,
+     * [RuntimeBackingSpec.CtorDefaultForward] only: augments [rootClassBytes] (kotlinc's real,
      * already-compiled root class) directly with one new INSTANCE `<init>` per
-     * [RuntimeBackingSpec.ctorDefaultForwarders] entry. Each entry is independently [verify]d against
+     * [RuntimeBackingSpec.CtorDefaultForward.ctorDefaultForwarders] entry. Each entry is independently [verify]d against
      * [rootClassBytes] itself (the marker+mask `<init>` it targets lives on the very class being patched)
      * before being emitted; a failing one is SKIPPED with a reason, never emitted as bytecode that lies,
      * and never aborts the others.
      */
-    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
-        require(spec.kind == RuntimeBackingKind.CTOR_DEFAULT_FORWARD) {
-            "CtorDefaultForwarderRuntimeBacking.apply called with kind=${spec.kind} -- not a CTOR_DEFAULT_FORWARD spec"
-        }
+    fun apply(spec: RuntimeBackingSpec.CtorDefaultForward, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
         val ok = spec.ctorDefaultForwarders.filter { forwarder ->
             verify(forwarder, rootClassBytes)?.let { skipped += it } == null

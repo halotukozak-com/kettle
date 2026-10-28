@@ -86,7 +86,7 @@ internal object EnumRuntimeBacking {
      * derived here, for the same reason [CaseClassRuntimeBacking.moduleClass] takes `ctorDescriptor`:
      * [apply] computes it from kotlinc's REAL class, and both halves must agree byte for byte.
      */
-    fun moduleClass(spec: RuntimeBackingSpec, rootDescriptor: String): ByteArray {
+    fun moduleClass(spec: RuntimeBackingSpec.EnumClass, rootDescriptor: String): ByteArray {
         val root = Type.getType(rootDescriptor).internalName
         val module = spec.moduleInternalName
         val entryNames = spec.entryNames
@@ -180,7 +180,7 @@ internal object EnumRuntimeBacking {
      * (`"L" + spec.rootInternalName + ";"`) — mirrors [CaseClassRuntimeBacking.apply]'s descriptor safety
      * rule: never trusts the sidecar blindly. Missing -> [BackingResult.Skipped].
      */
-    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<Applied> {
+    fun apply(spec: RuntimeBackingSpec.EnumClass, rootClassBytes: ByteArray): BackingResult<Applied> {
         val root = spec.rootInternalName
         val rootDescriptor = "L$root;"
         val declaredEntryFields = readEntryFieldNames(rootClassBytes, rootDescriptor)

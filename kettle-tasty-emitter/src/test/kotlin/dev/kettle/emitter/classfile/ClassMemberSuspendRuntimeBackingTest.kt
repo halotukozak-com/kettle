@@ -7,6 +7,7 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.SuspendClause
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -17,8 +18,8 @@ import java.nio.file.Path
 
 /**
  * A class/interface's own suspend member, abstract or concrete, gets a verify-only
- * [RuntimeBackingKind.SUSPEND_FORWARD] spec against its own real root class -- never a facade, never a
- * write. See [RuntimeBackingSpec.suspendForwarders] and [SuspendRuntimeBacking].
+ * [RuntimeBackingSpec.SuspendForward] spec against its own real root class -- never a facade, never a
+ * write. See [RuntimeBackingSpec.SuspendForward.suspendForwarders] and [SuspendRuntimeBacking].
  */
 class ClassMemberSuspendRuntimeBackingTest {
     private val pkg = "kettle.sample"
@@ -31,7 +32,7 @@ class ClassMemberSuspendRuntimeBackingTest {
     }
 
     private fun writeSidecar(tmp: Path, spec: RuntimeBackingSpec): Path {
-        val file = tmp.resolve("${spec.rootInternalName}.${spec.kind.name.lowercase()}.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
+        val file = tmp.resolve("${spec.rootInternalName}.${RuntimeBackingSpec.sidecarKindTag(spec)}.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
         Files.createDirectories(file.parent)
         Files.write(file, RuntimeBackingSpec.render(spec).toByteArray())
         return file
@@ -71,8 +72,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         val unit = Scala3SourceUnit(pkg, "Counter", classDef)
 
         val specs = RuntimeBackingSpec.allFor(unit)
-        val spec = specs.single()
-        assertEquals(RuntimeBackingKind.SUSPEND_FORWARD, spec.kind)
+        val spec = assertInstanceOf(RuntimeBackingSpec.SuspendForward::class.java, specs.single())
         assertEquals("kettle/sample/Counter", spec.rootInternalName)
         assertEquals("", spec.moduleInternalName)
 
@@ -110,7 +110,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         )
         val unit = Scala3SourceUnit(pkg, "UserDao", classDef)
 
-        val spec = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.SUSPEND_FORWARD }
+        val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.SuspendForward>().single()
         assertEquals(listOf("count", "greet"), spec.suspendForwarders.map { it.name })
         assertEquals(
             "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
@@ -133,7 +133,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         )
         val unit = Scala3SourceUnit(pkg, "Widget", classDef)
 
-        assertTrue(RuntimeBackingSpec.allFor(unit).none { it.kind == RuntimeBackingKind.SUSPEND_FORWARD })
+        assertTrue(RuntimeBackingSpec.allFor(unit).none { it is RuntimeBackingSpec.SuspendForward })
     }
 
     @Test
@@ -236,7 +236,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         )
         val classDef = Scala3ClassDef(packageName = pkg, simpleName = "UserDao", isTrait = true, methods = listOf(countDef))
         val unit = Scala3SourceUnit(pkg, "UserDao", classDef)
-        val spec = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.SUSPEND_FORWARD }
+        val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.SuspendForward>().single()
 
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
         cw.visit(

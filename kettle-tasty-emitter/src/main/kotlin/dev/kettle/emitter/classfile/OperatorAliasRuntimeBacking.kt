@@ -13,9 +13,9 @@ import org.objectweb.asm.Type
  * Shared body-emission + real-host verification for [RuntimeBackingSpec.OperatorAlias]: an
  * operator-alias forwarder's runtime backing is the IDENTICAL bytecode shape whether it lands on a
  * Kettle-authored module/companion facade class ([ModuleFacadeRuntimeBacking]'s own
- * [RuntimeBackingSpec.operatorAliases]) or directly on a real, kotlinc-compiled root class
- * ([RuntimeBackingKind.OPERATOR_ALIAS], this file's own [apply]) — only the TARGET class differs, never the
- * body shape. [DefaultForwarderRuntimeBacking] is this file's own template ([RuntimeBackingKind.DEFAULT_FORWARD],
+ * [RuntimeBackingSpec.FacadeForwarders.operatorAliases]) or directly on a real, kotlinc-compiled root class
+ * ([RuntimeBackingSpec.OperatorAliasRoot], this file's own [apply]) — only the TARGET class differs, never the
+ * body shape. [DefaultForwarderRuntimeBacking] is this file's own template ([RuntimeBackingSpec.DefaultForward],
  * default-value half) — this is structurally the SAME shared-body/direct-root-patch pattern,
  * simpler because every parameter is always supplied: no dummy values, no mask, no marker, and
  * `INVOKEVIRTUAL` (a real instance method call) rather than `INVOKESTATIC` (a `$default` bounce).
@@ -27,7 +27,7 @@ import org.objectweb.asm.Type
  * crash, never emit a call to a method that doesn't exist.
  */
 internal object OperatorAliasRuntimeBacking {
-    /** [apply]'s payload, for [RuntimeBackingKind.OPERATOR_ALIAS] (patches a real root class directly).
+    /** [apply]'s payload, for [RuntimeBackingSpec.OperatorAliasRoot] (patches a real root class directly).
      *  [rootBytes] is the augmented root class. */
 
     /** name+descriptor -> true when declared `ACC_STATIC`, built via the shared [readDeclaredMembers] walker. */
@@ -132,18 +132,15 @@ internal object OperatorAliasRuntimeBacking {
     }
 
     /**
-     * [RuntimeBackingKind.OPERATOR_ALIAS] only: augments [rootClassBytes] (kotlinc's real, already-compiled
-     * root class) directly with one new INSTANCE method per [RuntimeBackingSpec.operatorAliases] entry — for
+     * [RuntimeBackingSpec.OperatorAliasRoot] only: augments [rootClassBytes] (kotlinc's real, already-compiled
+     * root class) directly with one new INSTANCE method per [RuntimeBackingSpec.OperatorAliasRoot.operatorAliases] entry — for
      * an ordinary Kotlin class member operator function, which is called straight through TASTY onto its own
      * real root class with no facade indirection at all. Each entry is independently [verify]d against
      * [rootClassBytes] itself (the real method it targets lives on the very class being patched) before
      * being emitted; a failing one is SKIPPED with a reason, never emitted as bytecode that lies, and never
      * aborts the others.
      */
-    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
-        require(spec.kind == RuntimeBackingKind.OPERATOR_ALIAS) {
-            "OperatorAliasRuntimeBacking.apply called with kind=${spec.kind} -- not an OPERATOR_ALIAS spec"
-        }
+    fun apply(spec: RuntimeBackingSpec.OperatorAliasRoot, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
         val ok = spec.operatorAliases.filter { alias ->
             val reason = verify(alias, rootClassBytes)

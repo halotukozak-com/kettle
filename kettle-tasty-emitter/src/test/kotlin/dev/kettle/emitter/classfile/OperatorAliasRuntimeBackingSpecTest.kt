@@ -33,7 +33,7 @@ import java.util.zip.ZipFile
  * FIX DESIGN (b), confirmed by this test: the extension-operator alias for `plus` is a real host, STATIC
  * `PointKt.plus(Point,Point)Point` reached by an ordinary [RuntimeBackingSpec.Forwarder] (`hostIsStatic = * true`, `hostName = "plus"`, `name = "$plus"`) -- structurally identical to the ALREADY-PROVEN-WORKING
  * dot-syntax `Forwarder` this SAME function also gets (22-01's own rung-3 evidence:
- * `Point(1,1).plus(Point(2,2)).x == 3`) -- landing in `spec.forwarders`, NEVER `spec.operatorAliases`. Zero
+ * `Point(1,1).plus(Point(2,2)).x == 3`) -- landing in `spec.facade.forwarders`, NEVER `spec.facade.operatorAliases`. Zero
  * new [DefaultReceiverSource] variant; [OperatorAliasRuntimeBacking]/[ModuleFacadeRuntimeBacking] carry no
  * production changes for this plan.
  */
@@ -141,14 +141,12 @@ class OperatorAliasRuntimeBackingSpecTest {
             "sanity: the real host method takes the receiver as an ordinary leading static parameter",
         )
 
-        val spec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).single {
-            it.kind == RuntimeBackingKind.MODULE_FACADE
-        }
+        val spec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         assertTrue(
-            spec.operatorAliases.none { it.name == "\$plus" },
-            "the extension-operator alias must NOT be built as an OperatorAlias -- ${spec.operatorAliases}",
+            spec.facade.operatorAliases.none { it.name == "\$plus" },
+            "the extension-operator alias must NOT be built as an OperatorAlias -- ${spec.facade.operatorAliases}",
         )
-        val forwarder = spec.forwarders.single { it.name == "\$plus" }
+        val forwarder = spec.facade.forwarders.single { it.name == "\$plus" }
         assertEquals(
             realDescriptor,
             forwarder.descriptor,
@@ -160,7 +158,7 @@ class OperatorAliasRuntimeBackingSpecTest {
 
         // The ordinary, ALREADY-PROVEN-WORKING dot-syntax forwarder for the SAME function is unaffected --
         // both forwarders target the identical real host method with the identical descriptor.
-        val dotSyntax = spec.forwarders.single { it.name == "plus" }
+        val dotSyntax = spec.facade.forwarders.single { it.name == "plus" }
         assertEquals(realDescriptor, dotSyntax.descriptor)
         assertEquals(forwarder.hostInternalName, dotSyntax.hostInternalName)
     }
@@ -168,9 +166,7 @@ class OperatorAliasRuntimeBackingSpecTest {
     @Test
     fun `ModuleFacadeRuntimeBacking verifies and emits the alias forwarder against the REAL compiled host -- DESCRIPTOR SAFETY positive control`() {
         val pointKtBytes = entryBytes(extContextFixtureJar, "kettle/extctx/PointKt.class")
-        val spec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).single {
-            it.kind == RuntimeBackingKind.MODULE_FACADE
-        }
+        val spec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             if (host == "kettle/extctx/PointKt") {
@@ -205,10 +201,8 @@ class OperatorAliasRuntimeBackingSpecTest {
     @Test
     fun `ModuleFacadeRuntimeBacking skips a deliberately mismatched alias descriptor -- DESCRIPTOR SAFETY negative control`() {
         val pointKtBytes = entryBytes(extContextFixtureJar, "kettle/extctx/PointKt.class")
-        val realSpec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).single {
-            it.kind == RuntimeBackingKind.MODULE_FACADE
-        }
-        val realForwarder = realSpec.forwarders.single { it.name == "\$plus" }
+        val realSpec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        val realForwarder = realSpec.facade.forwarders.single { it.name == "\$plus" }
 
         // A fabricated Forwarder pointing at a descriptor that genuinely does not exist on the real host --
         // the exact negative control the DESCRIPTOR SAFETY RULE (OperatorAliasRuntimeBacking's own KDoc,
@@ -217,7 +211,7 @@ class OperatorAliasRuntimeBackingSpecTest {
             descriptor = "(Lkettle/extctx/Point;)Lkettle/extctx/Point;",
             hostDescriptor = "(Lkettle/extctx/Point;)Lkettle/extctx/Point;",
         )
-        val bogusSpec = realSpec.copy(forwarders = listOf(bogus))
+        val bogusSpec = realSpec.copy(facade = realSpec.facade.copy(forwarders = listOf(bogus)))
 
         val result = ModuleFacadeRuntimeBacking.apply(bogusSpec) { host ->
             if (host == "kettle/extctx/PointKt") {
@@ -250,9 +244,9 @@ class OperatorAliasRuntimeBackingSpecTest {
         val mapped = KModule(listOf(file)).mapped()
         val unit = mapped.units.single().unit
 
-        val spec = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
-        assertTrue(spec.forwarders.none { it.name == "\$plus" }, "must NOT reach the new extension-only Forwarder path")
-        val alias = spec.operatorAliases.single()
+        val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        assertTrue(spec.facade.forwarders.none { it.name == "\$plus" }, "must NOT reach the new extension-only Forwarder path")
+        val alias = spec.facade.operatorAliases.single()
         assertEquals("\$plus", alias.name)
         assertEquals("plus", alias.realMethodName)
         assertEquals(DefaultReceiverSource.GETSTATIC_INSTANCE, alias.receiverSource)
@@ -261,16 +255,14 @@ class OperatorAliasRuntimeBackingSpecTest {
 
     @Test
     fun `the plain, non-operator extension function doubled needs no operator-alias entry at all -- scope discipline`() {
-        val spec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).single {
-            it.kind == RuntimeBackingKind.MODULE_FACADE
-        }
-        assertTrue(spec.forwarders.any { it.name == "doubled" }, "doubled's own ordinary forwarder must still exist")
+        val spec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        assertTrue(spec.facade.forwarders.any { it.name == "doubled" }, "doubled's own ordinary forwarder must still exist")
         assertTrue(
-            spec.forwarders.none {
+            spec.facade.forwarders.none {
                 it.name != "doubled" && it.hostName == "doubled"
             },
             "no alias sibling for doubled",
         )
-        assertTrue(spec.operatorAliases.none { it.realMethodName == "doubled" })
+        assertTrue(spec.facade.operatorAliases.none { it.realMethodName == "doubled" })
     }
 }

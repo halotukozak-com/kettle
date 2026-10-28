@@ -15,8 +15,8 @@ import org.objectweb.asm.Type
  * Shared body-emission + real-host verification for [RuntimeBackingSpec.DirectBoxBridge]: a
  * direct-position `kotlin.Result<T>` box/unbox bridge is the IDENTICAL bytecode shape whether it lands on
  * a Kettle-authored module/companion facade class ([ModuleFacadeRuntimeBacking]'s own
- * [RuntimeBackingSpec.directBoxBridges]) or directly on a real, kotlinc-compiled root class
- * ([RuntimeBackingKind.DIRECT_BOX_BRIDGE], this file's own [apply]) -- only the TARGET class differs,
+ * [RuntimeBackingSpec.FacadeForwarders.directBoxBridges]) or directly on a real, kotlinc-compiled root class
+ * ([RuntimeBackingSpec.DirectBoxBridgeRoot], this file's own [apply]) -- only the TARGET class differs,
  * never the body shape. [OperatorAliasRuntimeBacking] is this file's own template -- structurally the SAME
  * shared-body/direct-root-patch pattern, with two extra bytecode steps: an `unbox-impl` INVOKEVIRTUAL
  * before the real call on each bridged parameter, and a `box-impl` INVOKESTATIC after it when the return
@@ -34,7 +34,7 @@ import org.objectweb.asm.Type
  * crash, never emit a call to a method that doesn't exist.
  */
 internal object DirectBoxBridgeRuntimeBacking {
-    /** [apply]'s payload, for [RuntimeBackingKind.DIRECT_BOX_BRIDGE] (patches a real root class
+    /** [apply]'s payload, for [RuntimeBackingSpec.DirectBoxBridgeRoot] (patches a real root class
      *  directly). [rootBytes] is the augmented root class. */
 
     private const val RESULT_INTERNAL_NAME = "kotlin/Result"
@@ -50,7 +50,7 @@ internal object DirectBoxBridgeRuntimeBacking {
      * [RuntimeBackingSpec.DirectBoxBridge.hostDescriptor]). Used by a suspend forwarder's own
      * host-descriptor computation (`RuntimeBackingSpec.facadeForwarders`'s `suspendForwarders` builder):
      * unlike the ordinary case, a suspend forwarder's real RETURN position never diverges (both facade and
-     * host are already bare `Object` -- see [RuntimeBackingKind.SUSPEND_FORWARD]'s own KDoc) -- only a
+     * host are already bare `Object` -- see [RuntimeBackingSpec.SuspendForward]'s own KDoc) -- only a
      * bridged PARAMETER position ever needs this substitution there. Returns [descriptor] unchanged when
      * [paramIndices] is empty, so every non-bridged forwarder's `hostDescriptor` stays byte-identical to
      * before.
@@ -235,8 +235,8 @@ internal object DirectBoxBridgeRuntimeBacking {
             slot + argType.size
         }
 
-        // ALOAD_THIS means the real target lives on THIS SAME class -- for RuntimeBackingKind
-        // .DIRECT_BOX_BRIDGE's own root-direct patch, that class can itself be an INTERFACE (e.g.
+        // ALOAD_THIS means the real target lives on THIS SAME class -- for RuntimeBackingSpec
+        // .DirectBoxBridgeRoot's own root-direct patch, that class can itself be an INTERFACE (e.g.
         // kotlin.coroutines.Continuation), where the target is one of the interface's own (possibly
         // still abstract) methods. invokevirtual may never reference a method declared on an
         // interface -- only invokeinterface may; GETSTATIC_*-sourced receivers (a companion/module
@@ -317,9 +317,9 @@ internal object DirectBoxBridgeRuntimeBacking {
     }
 
     /**
-     * [RuntimeBackingKind.DIRECT_BOX_BRIDGE] only: augments [rootClassBytes] (kotlinc's real,
+     * [RuntimeBackingSpec.DirectBoxBridgeRoot] only: augments [rootClassBytes] (kotlinc's real,
      * already-compiled root class) directly with one new INSTANCE method per
-     * [RuntimeBackingSpec.directBoxBridges] entry -- for an ordinary Kotlin class member method, which is
+     * [RuntimeBackingSpec.DirectBoxBridgeRoot.directBoxBridges] entry -- for an ordinary Kotlin class member method, which is
      * called straight through TASTY onto its own real root class with no facade indirection at all. Each
      * entry is independently [verify]d against [rootClassBytes] itself before being emitted; a failing one
      * is SKIPPED with a reason, never emitted as bytecode that lies, and never aborts the others.
@@ -337,10 +337,7 @@ internal object DirectBoxBridgeRuntimeBacking {
      * unaffected, while a NEW subclass overriding only the typed method now inherits a working
      * implementation of the erased one too.
      */
-    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
-        require(spec.kind == RuntimeBackingKind.DIRECT_BOX_BRIDGE) {
-            "DirectBoxBridgeRuntimeBacking.apply called with kind=${spec.kind} -- not a DIRECT_BOX_BRIDGE spec"
-        }
+    fun apply(spec: RuntimeBackingSpec.DirectBoxBridgeRoot, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
         val ok = spec.directBoxBridges.filter { bridge ->
             val reason = verify(bridge, rootClassBytes)
