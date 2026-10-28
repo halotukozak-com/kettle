@@ -5,6 +5,7 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.catchToNull
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -564,7 +565,7 @@ class KotlinxDatetimeConsumerProofTest {
         val overloadMarkerPresent = result.output.contains("OverloadMarker")
         val youShallNotPassPresent = result.output.contains("youShallNotPass")
 
-        val zonedOutcome = if (result.success) {
+        val zonedOutcome = ifOrNull(result.success) {
             runCatching {
                 ConsumerJarOracle.run(
                     DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = datetimeSiblingJars),
@@ -573,10 +574,8 @@ class KotlinxDatetimeConsumerProofTest {
                     "zoned",
                 )
             }
-        } else {
-            null
         }
-        val instantOutcome = if (result.success) {
+        val instantOutcome = ifOrNull(result.success) {
             runCatching {
                 ConsumerJarOracle.run(
                     DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = datetimeSiblingJars),
@@ -585,8 +584,6 @@ class KotlinxDatetimeConsumerProofTest {
                     "instant",
                 )
             }
-        } else {
-            null
         }
 
         val overloadMarkerSkips = d.skipped.filter { it.contains("OverloadMarker") || it.contains("youShallNotPass") }
@@ -697,7 +694,7 @@ class KotlinxDatetimeConsumerProofTest {
             listOf(d.jar) + datetimeSiblingJars,
         )
 
-        val liveOutcome = if (result.success) {
+        val liveOutcome = ifOrNull(result.success) {
             runCatching {
                 ConsumerJarOracle.run(
                     DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = datetimeSiblingJars),
@@ -706,10 +703,8 @@ class KotlinxDatetimeConsumerProofTest {
                     "liveNow",
                 )
             }
-        } else {
-            null
         }
-        val fixedOutcome = if (result.success) {
+        val fixedOutcome = ifOrNull(result.success) {
             runCatching {
                 ConsumerJarOracle.run(
                     DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = datetimeSiblingJars),
@@ -718,8 +713,6 @@ class KotlinxDatetimeConsumerProofTest {
                     "fixedConstruction",
                 )
             }
-        } else {
-            null
         }
 
         // Record EVERYTHING before any assertion -- a red run must never destroy its own evidence.
@@ -808,7 +801,7 @@ class KotlinxDatetimeConsumerProofTest {
             listOf(d.jar) + datetimeSiblingJars,
         )
 
-        val outcome = if (result.success) {
+        val outcome = ifOrNull(result.success) {
             runCatching {
                 ConsumerJarOracle.run(
                     DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = datetimeSiblingJars),
@@ -817,8 +810,6 @@ class KotlinxDatetimeConsumerProofTest {
                     "run",
                 )
             }
-        } else {
-            null
         }
         val runtimeException = outcome?.exceptionOrNull()
         val rootCause = runtimeException?.cause

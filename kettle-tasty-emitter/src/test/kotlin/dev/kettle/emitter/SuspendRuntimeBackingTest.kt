@@ -10,6 +10,7 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.testkit.ClassFileFacts
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertSame
@@ -148,7 +149,7 @@ class SuspendRuntimeBackingTest {
         // this forwarder against a real (hand-built) host class and emits it with ZERO skips.
         val hostBytes = stubSuspKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == "kettle/sample/SuspKt") hostBytes else null
+            ifOrNull(host == "kettle/sample/SuspKt") { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
@@ -197,7 +198,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
 )
         val hostBytes = stubSuspKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == "kettle/sample/SuspKt") hostBytes else null
+            ifOrNull(host == "kettle/sample/SuspKt") { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
@@ -242,7 +243,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         val brokenHostBytes = cw.toByteArray()
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == "kettle/sample/SuspKt") brokenHostBytes else null
+            ifOrNull(host == "kettle/sample/SuspKt") { brokenHostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.value.skippedMembers.size, "skips were: ${result.value.skippedMembers}")
@@ -310,7 +311,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
 ),
 )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == "kettle/sample/SuspKt") hostBytes else null
+            ifOrNull(host == "kettle/sample/SuspKt") { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
@@ -394,7 +395,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
                     descriptor: String,
                     signature: String?,
                     exceptions: Array<out String>?,
-                ): MethodVisitor? = if (name == methodName && descriptor == methodDescriptor) {
+                ): MethodVisitor? = ifOrNull(name == methodName && descriptor == methodDescriptor) {
                     object : MethodVisitor(Opcodes.ASM9) {
                         override fun visitVarInsn(opcode: Int, varIndex: Int) {
                             insns += "VAR_$opcode $varIndex"
@@ -427,8 +428,6 @@ facade = RuntimeBackingSpec.FacadeForwarders(
                             insns += "$op $owner.$name$descriptor"
                         }
                     }
-                } else {
-                    null
                 }
             },
             0,
@@ -498,12 +497,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
             visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/Integer", "valueOf", "(I)Ljava/lang/Integer;", false)
         }
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host ==
-                forwarder.hostInternalName
-            ) {
+            ifOrNull(host == forwarder.hostInternalName) {
                 hostBytes
-            } else {
-                null
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -558,12 +553,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
             visitInsn(Opcodes.ACONST_NULL)
         }
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host ==
-                forwarder.hostInternalName
-            ) {
+            ifOrNull(host == forwarder.hostInternalName) {
                 hostBytes
-            } else {
-                null
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -597,12 +588,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
 ),
 )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host ==
-                forwarder.hostInternalName
-            ) {
+            ifOrNull(host == forwarder.hostInternalName) {
                 hostBytes
-            } else {
-                null
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -652,12 +639,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
                 visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/Integer", "valueOf", "(I)Ljava/lang/Integer;", false)
             }
         val syncResult = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host ==
-                forwarder.hostInternalName
-            ) {
+            ifOrNull(host == forwarder.hostInternalName) {
                 syncHostBytes
-            } else {
-                null
             }
         }
         check(syncResult is BackingResult.Backed) { "expected Backed, got $syncResult" }
@@ -692,12 +675,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
                 )
             }
         val suspendedResult = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host ==
-                forwarder.hostInternalName
-            ) {
+            ifOrNull(host == forwarder.hostInternalName) {
                 suspendedHostBytes
-            } else {
-                null
             }
         }
         check(suspendedResult is BackingResult.Backed) { "expected Backed, got $suspendedResult" }

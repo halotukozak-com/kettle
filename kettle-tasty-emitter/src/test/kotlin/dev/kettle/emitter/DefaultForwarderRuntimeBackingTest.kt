@@ -5,8 +5,10 @@ import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.DefaultReceiverSource
+import dev.kettle.emitter.classfile.RootBytesWithSkips
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.testkit.ClassFileFacts
+import dev.kettle.util.asInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -360,7 +362,8 @@ defaultForwarders = listOf(
         val root = "kettle/sample/Svc"
         val spec = defaultForwarderSpec(root)
         val result = DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = true, internalName = root))
-        val backed = result as? BackingResult.Backed ?: error("expected Backed, got $result")
+        val backed = result.asInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
+            ?: error("expected Backed, got $result")
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)
         val bar = facts.methods.single { it.name == "bar" && it.descriptor == "()Ljava/lang/String;" }
@@ -376,7 +379,8 @@ defaultForwarders = listOf(
         val root = "kettle/sample/Box"
         val spec = defaultForwarderSpec(root)
         val result = DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = false, internalName = root))
-        val backed = result as? BackingResult.Backed ?: error("expected Backed, got $result")
+        val backed = result.asInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
+            ?: error("expected Backed, got $result")
 
         val itf = invokestaticItf(backed.value.rootBytes, "bar", "()Ljava/lang/String;", "bar\$default")
         assertEquals(false, itf, "a class host's INVOKESTATIC must never be interface-flagged")
@@ -475,7 +479,8 @@ defaultForwarders = listOf(
             "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
         )
         val result = DefaultForwarderRuntimeBacking.apply(spec, rootBytes)
-        val backed = result as? BackingResult.Backed ?: error("expected Backed, got $result")
+        val backed = result.asInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
+            ?: error("expected Backed, got $result")
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)
         val applyMethod = facts.methods.single { it.name == "apply" && it.descriptor == "(I)Lkettle/sample/Cfg;" }

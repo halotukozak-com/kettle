@@ -5,6 +5,7 @@ import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.RefKind
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -251,10 +252,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
 )
         val hostBytes = stubTopsKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == "kettle/sample/TopsKt") {
+            ifOrNull(host == "kettle/sample/TopsKt") {
                 hostBytes
-            } else {
-                null
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -292,10 +291,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
 )
         val hostBytes = stubSoloBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == "kettle/sample/Solo") {
+            ifOrNull(host == "kettle/sample/Solo") {
                 hostBytes
-            } else {
-                null
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -333,10 +330,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
 )
         val hostBytes = stubMathHostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == "kettle/sample/MathHost") {
+            ifOrNull(host == "kettle/sample/MathHost") {
                 hostBytes
-            } else {
-                null
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -417,10 +412,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
 )
         val hostBytes = stubTopsKtWrongDescriptorBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == "kettle/sample/TopsKt") {
+            ifOrNull(host == "kettle/sample/TopsKt") {
                 hostBytes
-            } else {
-                null
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -583,10 +576,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
 )
         val hostBytes = stubSoloBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == "kettle/sample/Solo") {
+            ifOrNull(host == "kettle/sample/Solo") {
                 hostBytes
-            } else {
-                null
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -673,10 +664,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         val spec = mangledStretchSpec()
         val hostBytes = stubMetersKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == "kettle/sample/MetersKt") {
+            ifOrNull(host == "kettle/sample/MetersKt") {
                 hostBytes
-            } else {
-                null
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -718,10 +707,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         cw.visitEnd()
         val hostBytes = cw.toByteArray()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == "kettle/sample/MetersKt") {
+            ifOrNull(host == "kettle/sample/MetersKt") {
                 hostBytes
-            } else {
-                null
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -767,10 +754,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         cw.visitEnd()
         val hostBytes = cw.toByteArray()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == "kettle/sample/MetersKt") {
+            ifOrNull(host == "kettle/sample/MetersKt") {
                 hostBytes
-            } else {
-                null
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -811,10 +796,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
 )
         val hostBytes = stubTopsKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(exactSpec) { host ->
-            if (host == "kettle/sample/TopsKt") {
+            ifOrNull(host == "kettle/sample/TopsKt") {
                 hostBytes
-            } else {
-                null
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -921,7 +904,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
 )
         val hostBytes = stubVarargKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == "kettle/sample/VarargKt") hostBytes else null
+            ifOrNull(host == "kettle/sample/VarargKt") { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
@@ -974,7 +957,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         // moved to hostDescriptor, never the facade's own Seq-shaped descriptor.
         val hostBytes = stubTopsKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == "kettle/sample/VarargKt") hostBytes else null
+            ifOrNull(host == "kettle/sample/VarargKt") { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         val reason = result.value.skippedMembers.singleOrNull { it.contains("echo") }
@@ -1057,7 +1040,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
 )
         val hostBytes = stubMergeKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == "kettle/sample/MergeKt") hostBytes else null
+            ifOrNull(host == "kettle/sample/MergeKt") { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")

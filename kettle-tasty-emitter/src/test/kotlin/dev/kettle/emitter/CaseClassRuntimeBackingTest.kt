@@ -5,6 +5,7 @@ import dev.kettle.emitter.classfile.CaseClassRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -232,10 +233,8 @@ accessors = listOf(RuntimeBackingSpec.Accessor("name", "Ljava/lang/String;")),
             spec,
             pointCtorDescriptor,
             hostClassBytes = { host ->
-                if (host == "kettle/sample/Point") {
+                ifOrNull(host == "kettle/sample/Point") {
                     stubPointWithCompanionFieldBytes()
-                } else {
-                    null
                 }
             },
             skippedForwarders = skipped,

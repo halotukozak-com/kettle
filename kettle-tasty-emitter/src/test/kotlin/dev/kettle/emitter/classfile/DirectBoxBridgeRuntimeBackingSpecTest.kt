@@ -5,6 +5,7 @@ import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -47,7 +48,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
                     descriptor: String,
                     signature: String?,
                     exceptions: Array<out String>?,
-                ): MethodVisitor? = if (name == methodName && descriptor == methodDescriptor) {
+                ): MethodVisitor? = ifOrNull(name == methodName && descriptor == methodDescriptor) {
                     object : MethodVisitor(Opcodes.ASM9) {
                         override fun visitVarInsn(opcode: Int, varIndex: Int) {
                             insns += "VAR_$opcode $varIndex"
@@ -72,8 +73,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
                             insns += "$op $owner.$name$descriptor"
                         }
                     }
-                } else {
-                    null
                 }
             },
             0,
@@ -206,7 +205,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val hostBytes = stubHostBytes(bridge.hostInternalName, bridge.hostName, bridge.hostDescriptor, isStatic = true)
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == bridge.hostInternalName) hostBytes else null
+            ifOrNull(host == bridge.hostInternalName) { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
 
@@ -237,7 +236,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val hostBytes = stubHostBytes(bridge.hostInternalName, bridge.hostName, bridge.hostDescriptor, isStatic = true)
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == bridge.hostInternalName) hostBytes else null
+            ifOrNull(host == bridge.hostInternalName) { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
 
@@ -410,7 +409,9 @@ directBoxBridges = listOf(bridge),
         val bridge = spec.facade.directBoxBridges.single { it.name == "flatMapR" }
         val hostBytes = stubHostBytes(bridge.hostInternalName, bridge.hostName, bridge.hostDescriptor, isStatic = true)
 
-        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == bridge.hostInternalName) hostBytes else null }
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            ifOrNull(host == bridge.hostInternalName) { hostBytes }
+        }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
 
         val insns = instructionsOf(result.value.moduleBytes, "flatMapR", bridge.descriptor)

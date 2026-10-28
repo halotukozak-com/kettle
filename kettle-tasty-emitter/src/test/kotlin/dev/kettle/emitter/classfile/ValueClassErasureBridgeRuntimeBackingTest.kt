@@ -5,6 +5,7 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -188,7 +189,7 @@ valueClassErasureForwarders = forwarders.toList(),
                     descriptor: String,
                     signature: String?,
                     exceptions: Array<out String>?,
-                ): MethodVisitor? = if (name == methodName && descriptor == methodDescriptor) {
+                ): MethodVisitor? = ifOrNull(name == methodName && descriptor == methodDescriptor) {
                     object : MethodVisitor(Opcodes.ASM9) {
                         override fun visitVarInsn(opcode: Int, varIndex: Int) {
                             insns += "VAR_$opcode $varIndex"
@@ -213,8 +214,6 @@ valueClassErasureForwarders = forwarders.toList(),
                             insns += "$op $owner.$name$descriptor"
                         }
                     }
-                } else {
-                    null
                 }
             },
             0,

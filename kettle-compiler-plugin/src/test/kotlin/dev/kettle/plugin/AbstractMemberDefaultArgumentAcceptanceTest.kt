@@ -4,6 +4,7 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.RefKind
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.asInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -253,7 +254,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         }
         assertEquals(
             "java.lang.String kettle.sample.Greeting.hello$(kettle.sample.Greeting)",
-            (greetingFailure.cause as? NoSuchMethodError)?.message?.trim('\''),
+            greetingFailure.cause.asInstanceOf<NoSuchMethodError>()?.message?.trim('\''),
         )
 
         val svcFailure = assertThrows(InvocationTargetException::class.java) {
@@ -265,7 +266,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         }
         assertEquals(
             "java.lang.String kettle.sample.Svc.bar$(kettle.sample.Svc)",
-            (svcFailure.cause as? NoSuchMethodError)?.message?.trim('\''),
+            svcFailure.cause.asInstanceOf<NoSuchMethodError>()?.message?.trim('\''),
         )
     }
 }
