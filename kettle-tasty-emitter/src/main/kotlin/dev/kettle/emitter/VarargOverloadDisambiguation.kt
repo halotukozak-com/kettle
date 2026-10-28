@@ -38,8 +38,8 @@ internal object VarargOverloadDisambiguation {
      *
      * [Scala3DefDef.isSuspend]: the return component is hardcoded [Scala3TypeRef.OBJECT], never derived
      * from [Scala3DefDef.returnType]'s own erasure rule (real dotc's own `T | CoroutineSuspended` erasure is
-     * unconditionally `Object` for every `T`, matching the real compiled Kotlin ABI -- 49-VERDICT.md's own
-     * measured `ABI-DESCRIPTOR-PRIMITIVE-RETURN`), and [Scala3DefDef.trailingUsingParam]'s own type is
+     * unconditionally `Object` for every `T`, matching the real compiled Kotlin ABI), and
+     * [Scala3DefDef.trailingUsingParam]'s own type is
      * appended AFTER [own] (and after the vararg-Seq substitution, if any) for BOTH [facade] and [host] --
      * no divergence between them for the trailing/return components beyond the Nothing/Void and
      * vararg Seq/Array splits above.
