@@ -10,11 +10,11 @@ import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
 /**
- * **KMP-05, consumer half.** Proves `MetadataModuleExtractor` records the alias name a use site was
+ * Proves `MetadataModuleExtractor` records the alias name a use site was
  * written as (`KTypeRef.abbreviation`) for a PLATFORM-CLASS alias the real derived jar itself declares
  * (`AtomicRef`/`Lock`, `kettle.aliasfix.AtomicsJvm.kt`), while an ordinary Kotlin-target alias (`Label`) and
  * a stdlib alias declared OUTSIDE this jar (`ArrayList`) both stay plainly expanded, `abbreviation == null`
- * -- the scoping rule RESEARCH + `71-02-SUMMARY.md`'s measured `FIX-*` lines require. Every reference stays
+ * -- the scoping rule this fix measured and requires. Every reference stays
  * the EXPANDED type underneath; only the extra `abbreviation` field is new.
  */
 class AbbreviatedTypeAliasTest {

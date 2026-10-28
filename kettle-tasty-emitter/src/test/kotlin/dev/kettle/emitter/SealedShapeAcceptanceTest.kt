@@ -16,9 +16,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Proves SEALED-01/SEALED-03's TASTY shape through a real Scala 3 compiler over hand-built
- * `Scala3SourceUnit`s: `Scala3TreePickler`'s new sealed-root and class/object-shaped `@Child` output
- * (05-03 Tasks 1/2) is not merely byte-shaped correctly — it round-trips through scalac, is really read
+ * Proves the sealed-hierarchy TASTY shape through a real Scala 3 compiler over hand-built
+ * `Scala3SourceUnit`s: `Scala3TreePickler`'s sealed-root and class/object-shaped `@Child` output
+ * is not merely byte-shaped correctly — it round-trips through scalac, is really read
  * (not silently ignored), and the exhaustivity metadata it carries is genuinely LIVE. Mirrors
  * `EnumShapeAcceptanceTest`'s structure and `ScalaOracle` usage.
  *
@@ -32,11 +32,9 @@ import java.nio.file.Path
  *    itself, not `java.lang.Object`) — proves a class-shaped (not trait-shaped) sealed root works
  *
  * This proves the TASTY shape and live exhaustiveness from hand-built fixtures only — it proves NOTHING
- * about real Kotlin source (that is 05-06's job) and NOTHING about runtime execution, which for sealed
- * hierarchies is not required at all: 05-RESEARCH.md Pattern 4 verified by `javap` that scalac's
- * exhaustiveness checking reads only TASTY, never a JVM-level marker. `SEALED-01`/`SEALED-02`/`SEALED-03`
- * deliberately stay `[ ]` Pending in `.planning/REQUIREMENTS.md` after this plan — only 05-06, which drives
- * the mapper and pickler from real Kotlin source, may close them.
+ * about real Kotlin source and NOTHING about runtime execution, which for sealed hierarchies is not
+ * required at all: `javap` confirms scalac's exhaustiveness checking reads only TASTY, never a JVM-level
+ * marker.
  */
 class SealedShapeAcceptanceTest {
     @Test

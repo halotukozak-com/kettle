@@ -13,7 +13,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * TYPE-02 and TYPE-03, proven the way ROADMAP.md words them: from REAL Kotlin source, through the real
+ * Proven the way ROADMAP.md words it: from REAL Kotlin source, through the real
  * Kettle compiler plugin, into TASTY a real Scala 3 compiler resolves and typechecks.
  *
  * 03-03's `ClassShapeAcceptanceTest` proved the same shapes from hand-built `Scala3ClassDef` values, which

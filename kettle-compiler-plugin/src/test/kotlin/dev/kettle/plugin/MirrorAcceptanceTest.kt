@@ -208,7 +208,7 @@ class MirrorAcceptanceTest {
     }
 
     /**
-     * Closes 10-RESEARCH.md Open Question 2 ("does `Mirror.Sum` hold for a NESTED hierarchy?") by DIRECT
+     * Answers the open question "does `Mirror.Sum` hold for a NESTED hierarchy?" by DIRECT
      * measurement — a summon[Mirror.SumOf[Nested]] executed against real Kettle-emitted TASTY, not by analogy
      * to pattern-match exhaustiveness alone.
      */
@@ -304,7 +304,7 @@ class MirrorAcceptanceTest {
      * native Scala 3, compiled in the SAME run as the Kettle-emitted `Point`'s `given Show[Point] =
      * Show.derived` -- proving `given ... = Typeclass.derived` invokes the EXACT SAME `Mirror`-based `derived`
      * machinery a real `derives` clause would trigger internally, not a lesser or different proof. A literal
-     * `derives` clause is impossible for a Kotlin-sourced type by construction (10-RESEARCH.md Pattern 4) --
+     * `derives` clause is impossible for a Kotlin-sourced type by construction --
      * `given Show[T] = Show.derived` is the only achievable equivalent.
      */
     @Test

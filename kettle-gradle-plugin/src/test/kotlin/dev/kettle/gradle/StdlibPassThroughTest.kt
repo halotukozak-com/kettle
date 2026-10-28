@@ -17,10 +17,10 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * 24-RESEARCH.md §2 / Pitfall D: [KettleDerivedJarTransform]'s Kotlin-runtime-jar denylist
+ * [KettleDerivedJarTransform]'s Kotlin-runtime-jar denylist
  * (`isKotlinRuntimeJar`) must pass a real `kotlin-stdlib` / `kotlin-reflect` /
  * `org.jetbrains:annotations` jar through UNCHANGED even though every one of them carries `@Metadata` and
- * `kotlin-stdlib` is an MRJAR -- this MUST land before the Arrow end-to-end run (24-03's Task 2), which
+ * `kotlin-stdlib` is an MRJAR -- this MUST land before the Arrow end-to-end run, which
  * would otherwise choke sending the whole real stdlib to `ConsumerMain`. `kotlinx-coroutines` was ALSO once
  * denylisted here (pre-v1.7, before suspend fun/coroutines had any representable Scala 3 shape); it is now
  * fully derivable and was removed from the denylist (see `KotlinJarClassifier`'s own history).

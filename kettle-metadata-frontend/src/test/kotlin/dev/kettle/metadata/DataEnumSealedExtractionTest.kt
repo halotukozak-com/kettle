@@ -13,9 +13,9 @@ import kotlin.metadata.MemberKind
 import kotlin.metadata.kind
 
 /**
- * Proves `MetadataMemberExtractor`'s synthesized data-class member filter (Task 1) and
- * `MetadataClassExtractor`'s `KEnumEntry.hasBodyOverride` ASM `InnerClasses` fallback (Task 2) against the
- * real Phase-21 `dataEnumSealedFixture` jar (`kettle.dataenum.*`), driving the REAL
+ * Proves `MetadataMemberExtractor`'s synthesized data-class member filter and
+ * `MetadataClassExtractor`'s `KEnumEntry.hasBodyOverride` ASM `InnerClasses` fallback against the
+ * real `dataEnumSealedFixture` jar (`kettle.dataenum.*`), driving the REAL
  * `MetadataModuleExtractor.extractFrom` -- never a hand-built `KmClass` -- for every behavior that fixture
  * can exercise. The one narrow exception is the owner-conditioning negative control below: no real fixture
  * class happens to declare a member literally named `copy`/`values` outside a data class/enum, so that one

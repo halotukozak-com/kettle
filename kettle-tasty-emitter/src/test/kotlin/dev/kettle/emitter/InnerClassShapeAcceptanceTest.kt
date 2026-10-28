@@ -15,18 +15,17 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Closes the loop 13-01 opened: 13-01 (`InnerClassIrProbeTest`/`InnerClassGroundTruthTest`) measured what
- * kotlinc and real scalac each WRITE for an inner class; THIS test proves real scalac READS what Kettle
- * writes for the Option-B shape Task 1's extractor now produces (the outer instance folded in as the
- * LEADING constructor parameter of a companion-hosted nested class, `13-INNER-VERDICT.md`).
+ * `InnerClassIrProbeTest`/`InnerClassGroundTruthTest` measured what kotlinc and real scalac each WRITE for
+ * an inner class; THIS test proves real scalac READS what Kettle writes for that shape (the outer instance
+ * folded in as the LEADING constructor parameter of a companion-hosted nested class).
  *
  * This is a SHAPE test at the emitter level, over a hand-built `Scala3SourceUnit` — it does NOT drive the
  * real Kotlin IR extractor or mapper. The rung-3 end-to-end proof (real kotlinc → real plugin → real
- * scalac → real JVM execution) is 13-03's `InnerClassAcceptanceTest`, not this file.
+ * scalac → real JVM execution) is `InnerClassAcceptanceTest`, not this file.
  *
- * `Scala3TreePickler.kt` needed NO change for this shape (13-RESEARCH.md §2.4): `Outer.Inner` is emitted
- * through the SAME companion-hosted-nested-class / ordinary-constructor-parameter pickler paths every other
- * nested class and constructor parameter already uses.
+ * `Scala3TreePickler.kt` needed NO change for this shape: `Outer.Inner` is emitted through the SAME
+ * companion-hosted-nested-class / ordinary-constructor-parameter pickler paths every other nested class
+ * and constructor parameter already uses.
  */
 class InnerClassShapeAcceptanceTest {
     @Test

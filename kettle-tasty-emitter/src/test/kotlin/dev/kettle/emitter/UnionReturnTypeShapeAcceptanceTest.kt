@@ -14,21 +14,19 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * Proves real scalac 3.8.4 unpickles Kettle's NEW suspend-shaped `Scala3DefDef` -- a trailing
+ * Proves real scalac 3.8.4 unpickles Kettle's suspend-shaped `Scala3DefDef` -- a trailing
  * `using Continuation[T]` clause plus an `ORtype`-wrapped `T | CoroutineSuspended` return -- over hand-built
  * `Scala3SourceUnit`s only, exactly the way [IntersectionBoundShapeAcceptanceTest] proves the existing
  * `ANDtype` shape. [Scala3TypeRef.COROUTINE_SUSPENDED] (`dev.kettle.runtime.CoroutineSuspended`) is a
  * HARDCODED constant the pickler always wraps the return type against (`Scala3TreePickler.defDef()`'s
- * `orTypePicked` call, Task 2's own action item), so this test hand-emits a plain stand-in trait at that
- * EXACT dotted name (mirroring [IntersectionBoundShapeAcceptanceTest]'s own `A_UNIT`/`B_UNIT`), never the
- * real `kettle-runtime` module -- this test proves the TASTY SHAPE compiles, not `kettle-runtime` interop
- * (that is 51-02+). `kotlin.coroutines.Continuation` is the REAL kotlin-stdlib type (this project's locked
- * decision, 51-CONTEXT.md), borrowed onto the classpath the same way [TypeAliasShapeAcceptanceTest] borrows
- * it for `kotlin.jvm.functions.Function1`.
+ * `orTypePicked` call), so this test hand-emits a plain stand-in trait at that EXACT dotted name (mirroring
+ * [IntersectionBoundShapeAcceptanceTest]'s own `A_UNIT`/`B_UNIT`), never the real `kettle-runtime` module
+ * -- this test proves the TASTY SHAPE compiles, not `kettle-runtime` interop. `kotlin.coroutines.Continuation`
+ * is the REAL kotlin-stdlib type, borrowed onto the classpath the same way [TypeAliasShapeAcceptanceTest]
+ * borrows it for `kotlin.jvm.functions.Function1`.
  *
- * The negative control (a non-suspend `Scala3DefDef` pickles byte-identically to before this task) is
- * [IntersectionBoundShapeAcceptanceTest] itself, run unchanged alongside this file -- see 51-01-PLAN.md
- * Task 2's own `<verify>` command.
+ * The negative control (a non-suspend `Scala3DefDef` pickles byte-identically to before this feature) is
+ * [IntersectionBoundShapeAcceptanceTest] itself, run unchanged alongside this file.
  */
 class UnionReturnTypeShapeAcceptanceTest {
     @Test

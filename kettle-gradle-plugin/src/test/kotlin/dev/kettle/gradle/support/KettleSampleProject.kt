@@ -12,10 +12,10 @@ import kotlin.streams.asSequence
  *
  * Resolution: both the Gradle plugin and the compiler plugin are resolved by Maven coordinate from
  * [testRepo], the build-local repository the outer build publishes into — the same route a real consumer
- * would use. (`withPluginClasspath()` TestKit injection was tried first per 03-10 `<testkit_facts>` 1, but
+ * would use. (`withPluginClasspath()` TestKit injection was tried first, but
  * it isolates the injected `dev.kettle` plugin classloader from the Kotlin Gradle Plugin's own classes —
  * `kotlin-gradle-plugin-api` is deliberately `compileOnly` — producing a `NoClassDefFoundError` on
- * `KotlinCompilerPluginSupportPlugin`; see 03-10-SUMMARY.md.)
+ * `KotlinCompilerPluginSupportPlugin`.)
  */
 object KettleSampleProject {
     const val PACKAGE_DIR: String = "com/example"

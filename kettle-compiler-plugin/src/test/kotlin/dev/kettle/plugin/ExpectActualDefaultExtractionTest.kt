@@ -20,7 +20,7 @@ import java.nio.file.Path
 /**
  * Differential regression: does real `-Xmulti-platform`/`-Xcommon-sources` `hasDefault` extraction for an
  * expect-only default match a plain (non-multiplatform) control, across nine shapes? Run against the
- * UNMODIFIED codebase per 71-RESEARCH.md's headline finding.
+ * UNMODIFIED codebase.
  */
 class ExpectActualDefaultExtractionTest {
     private companion object {
