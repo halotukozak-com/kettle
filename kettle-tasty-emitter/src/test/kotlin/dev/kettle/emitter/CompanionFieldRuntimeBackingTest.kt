@@ -2,6 +2,7 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking
+import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
@@ -151,7 +152,7 @@ class CompanionFieldRuntimeBackingTest {
     @Test
     fun `emitBody emits exactly GETSTATIC owner-field-descriptor then ARETURN`() {
         val recorder = Recorder()
-        CompanionFieldRuntimeBacking.emitBody(recorder, forwarder)
+        recorder.emitBody(forwarder)
         assertEquals(
             listOf(
                 "GETSTATIC $signalInternalName.READY $signalDescriptor",

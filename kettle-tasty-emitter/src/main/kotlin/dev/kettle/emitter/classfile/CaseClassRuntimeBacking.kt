@@ -1,10 +1,9 @@
 package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.classfile.CaseClassRuntimeBacking.constructFromSuppliedAndFields
+import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
@@ -405,7 +404,7 @@ internal object CaseClassRuntimeBacking {
                     skippedForwarders += reason
                 } else {
                     method(forwarder.name, forwarder.descriptor) {
-                        CompanionFieldRuntimeBacking.emitBody(this, forwarder)
+                        this.emitBody(forwarder)
                     }
                 }
             }

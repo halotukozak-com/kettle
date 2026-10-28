@@ -1,9 +1,10 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.util.ifOrNull
+import dev.kettle.util.onTrue
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -60,16 +61,14 @@ object ClassFileEditor {
             descriptor: String,
             access: Int = Opcodes.ACC_PUBLIC,
             body: MethodVisitor.() -> Unit,
-        ): Boolean = if (alreadyDeclares(name, descriptor)) {
-            false
-        } else {
-            val mv = cv.visitMethod(access, name, descriptor, null, null)
-            mv.visitCode()
-            mv.body()
-            mv.visitMaxs(0, 0)
-            mv.visitEnd()
+        ): Boolean = (!alreadyDeclares(name, descriptor)).onTrue {
+            with(cv.visitMethod(access, name, descriptor, null, null)) {
+                visitCode()
+                body()
+                visitMaxs(0, 0)
+                visitEnd()
+            }
             declared += memberKey(name, descriptor)
-            true
         }
 
         /** Emits a field unless [name]+[descriptor] is already declared. */
@@ -184,9 +183,7 @@ object ClassFileEditor {
                 descriptor: String,
                 signature: String?,
                 exceptions: Array<out String>?,
-            ): MethodVisitor? = if ("$name$descriptor" in removeKeys) {
-                null
-            } else {
+            ): MethodVisitor? = ifOrNull("$name$descriptor" !in removeKeys) {
                 super.visitMethod(access, name, descriptor, signature, exceptions)
             }
         }
@@ -299,128 +296,131 @@ object ClassFileEditor {
                 "exactly: expected $superInitParams, got ${superInitArgs.map { it.descriptor }}"
         }
         val selfDescriptor = "L$internalName;"
-        val writer = NonLoadingClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        writer.visit(
-            CLASS_VERSION,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-            internalName,
-            null,
-            superInternalName,
-            interfaces.toTypedArray(),
-        )
+        return with(NonLoadingClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+            visit(
+                CLASS_VERSION,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+                internalName,
+                null,
+                superInternalName,
+                interfaces.toTypedArray(),
+            )
 
-        writer.visitField(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-            "MODULE$",
-            selfDescriptor,
-            null,
-            null,
-        )
+            visitField(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+                "MODULE$",
+                selfDescriptor,
+                null,
+                null,
+            )
 
-        val init = writer.visitMethod(Opcodes.ACC_PRIVATE, "<init>", "()V", null, null)
-        init.visitCode()
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        for (arg in superInitArgs) {
-            when (arg) {
-                is SuperCtorArg.ConstNull -> {
-                    init.visitInsn(Opcodes.ACONST_NULL)
+            with(visitMethod(Opcodes.ACC_PRIVATE, "<init>", "()V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                for (arg in superInitArgs) {
+                    when (arg) {
+                        is SuperCtorArg.ConstNull -> {
+                            visitInsn(Opcodes.ACONST_NULL)
+                        }
+
+                        is SuperCtorArg.HostGetter -> {
+                            visitFieldInsn(
+                                Opcodes.GETSTATIC,
+                                arg.hostInternalName,
+                                "INSTANCE",
+                                "L${arg.hostInternalName};",
+                            )
+                            visitMethodInsn(
+                                Opcodes.INVOKEVIRTUAL,
+                                arg.hostInternalName,
+                                arg.getterName,
+                                "()${arg.descriptor}",
+                                false,
+                            )
+                        }
+
+                        is SuperCtorArg.HostStaticAccessor -> {
+                            visitFieldInsn(
+                                Opcodes.GETSTATIC,
+                                arg.hostInternalName,
+                                "INSTANCE",
+                                "L${arg.hostInternalName};",
+                            )
+                            visitMethodInsn(
+                                Opcodes.INVOKESTATIC,
+                                arg.ownerInternalName,
+                                arg.accessorName,
+                                "(L${arg.paramInternalName};)${arg.descriptor}",
+                                false,
+                            )
+                        }
+
+                        is SuperCtorArg.HostPrivateField -> {
+                            visitLdcInsn(Type.getObjectType(arg.ownerInternalName))
+                            visitLdcInsn(arg.fieldName)
+                            visitMethodInsn(
+                                Opcodes.INVOKEVIRTUAL,
+                                "java/lang/Class",
+                                "getDeclaredField",
+                                "(Ljava/lang/String;)Ljava/lang/reflect/Field;",
+                                false,
+                            )
+                            visitInsn(Opcodes.DUP)
+                            visitInsn(Opcodes.ICONST_1)
+                            visitMethodInsn(
+                                Opcodes.INVOKEVIRTUAL,
+                                "java/lang/reflect/Field",
+                                "setAccessible",
+                                "(Z)V",
+                                false,
+                            )
+                            visitFieldInsn(
+                                Opcodes.GETSTATIC,
+                                arg.hostInternalName,
+                                "INSTANCE",
+                                "L${arg.hostInternalName};",
+                            )
+                            visitMethodInsn(
+                                Opcodes.INVOKEVIRTUAL,
+                                "java/lang/reflect/Field",
+                                "get",
+                                "(Ljava/lang/Object;)Ljava/lang/Object;",
+                                false,
+                            )
+                            visitTypeInsn(Opcodes.CHECKCAST, Type.getType(arg.descriptor).internalName)
+                        }
+                    }
                 }
-
-                is SuperCtorArg.HostGetter -> {
-                    init.visitFieldInsn(
-                        Opcodes.GETSTATIC,
-                        arg.hostInternalName,
-                        "INSTANCE",
-                        "L${arg.hostInternalName};",
-                    )
-                    init.visitMethodInsn(
-                        Opcodes.INVOKEVIRTUAL,
-                        arg.hostInternalName,
-                        arg.getterName,
-                        "()${arg.descriptor}",
-                        false,
-                    )
-                }
-
-                is SuperCtorArg.HostStaticAccessor -> {
-                    init.visitFieldInsn(
-                        Opcodes.GETSTATIC,
-                        arg.hostInternalName,
-                        "INSTANCE",
-                        "L${arg.hostInternalName};",
-                    )
-                    init.visitMethodInsn(
-                        Opcodes.INVOKESTATIC,
-                        arg.ownerInternalName,
-                        arg.accessorName,
-                        "(L${arg.paramInternalName};)${arg.descriptor}",
-                        false,
-                    )
-                }
-
-                is SuperCtorArg.HostPrivateField -> {
-                    init.visitLdcInsn(Type.getObjectType(arg.ownerInternalName))
-                    init.visitLdcInsn(arg.fieldName)
-                    init.visitMethodInsn(
-                        Opcodes.INVOKEVIRTUAL,
-                        "java/lang/Class",
-                        "getDeclaredField",
-                        "(Ljava/lang/String;)Ljava/lang/reflect/Field;",
-                        false,
-                    )
-                    init.visitInsn(Opcodes.DUP)
-                    init.visitInsn(Opcodes.ICONST_1)
-                    init.visitMethodInsn(
-                        Opcodes.INVOKEVIRTUAL,
-                        "java/lang/reflect/Field",
-                        "setAccessible",
-                        "(Z)V",
-                        false,
-                    )
-                    init.visitFieldInsn(
-                        Opcodes.GETSTATIC,
-                        arg.hostInternalName,
-                        "INSTANCE",
-                        "L${arg.hostInternalName};",
-                    )
-                    init.visitMethodInsn(
-                        Opcodes.INVOKEVIRTUAL,
-                        "java/lang/reflect/Field",
-                        "get",
-                        "(Ljava/lang/Object;)Ljava/lang/Object;",
-                        false,
-                    )
-                    init.visitTypeInsn(Opcodes.CHECKCAST, Type.getType(arg.descriptor).internalName)
-                }
+                visitMethodInsn(Opcodes.INVOKESPECIAL, superInternalName, "<init>", superInitDescriptor, false)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
             }
+
+            // build() runs BEFORE <clinit> is written (not after, as a first read of the old code might
+            // suggest) so any Emitter.appendToClinit registrations are known before <clinit>'s RETURN is
+            // emitted — see the object KDoc.
+            val declared = mutableSetOf("<init>()V", "<clinit>()V", $$"MODULE$$$selfDescriptor")
+            val emitter = Emitter(this, declared)
+            emitter.build()
+
+            with(visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)) {
+                visitCode()
+                visitTypeInsn(Opcodes.NEW, internalName)
+                visitInsn(Opcodes.DUP)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, internalName, "<init>", "()V", false)
+                visitFieldInsn(Opcodes.PUTSTATIC, internalName, "MODULE$", selfDescriptor)
+                for (append in emitter.clinitAppends()) {
+                    append()
+                }
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+
+            visitEnd()
+            toByteArray()
         }
-        init.visitMethodInsn(Opcodes.INVOKESPECIAL, superInternalName, "<init>", superInitDescriptor, false)
-        init.visitInsn(Opcodes.RETURN)
-        init.visitMaxs(0, 0)
-        init.visitEnd()
-
-        // build() runs BEFORE <clinit> is written (not after, as a first read of the old code might
-        // suggest) so any Emitter.appendToClinit registrations are known before <clinit>'s RETURN is
-        // emitted — see the object KDoc.
-        val declared = mutableSetOf("<init>()V", "<clinit>()V", $$"MODULE$$$selfDescriptor")
-        val emitter = Emitter(writer, declared)
-        emitter.build()
-
-        val clinit = writer.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)
-        clinit.visitCode()
-        clinit.visitTypeInsn(Opcodes.NEW, internalName)
-        clinit.visitInsn(Opcodes.DUP)
-        clinit.visitMethodInsn(Opcodes.INVOKESPECIAL, internalName, "<init>", "()V", false)
-        clinit.visitFieldInsn(Opcodes.PUTSTATIC, internalName, "MODULE$", selfDescriptor)
-        for (append in emitter.clinitAppends()) {
-            clinit.append()
-        }
-        clinit.visitInsn(Opcodes.RETURN)
-        clinit.visitMaxs(0, 0)
-        clinit.visitEnd()
-
-        writer.visitEnd()
-        return writer.toByteArray()
     }
 
     /** What [addPermittedSubclass] did. */

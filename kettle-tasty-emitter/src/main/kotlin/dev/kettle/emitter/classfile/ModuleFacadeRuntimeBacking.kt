@@ -1,5 +1,6 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.emitSuspendCheckedBoxReturn
@@ -15,8 +16,6 @@ import dev.kettle.util.assume
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
@@ -825,36 +824,43 @@ internal object ModuleFacadeRuntimeBacking {
             // staticness, never public-ness, so a bridge whose real target is private needs the exact
             // same transplant-or-skip treatment the ordinary forwarders loop above already applies.
             val resolvedBridges = spec.directBoxBridges.mapNotNull { bridge ->
-                val hostBytesForBridge = hostClassBytes(bridge.hostInternalName)
-                val reason = DirectBoxBridgeRuntimeBacking.verify(bridge, hostBytesForBridge)
-                if (reason != null) {
-                    skippedMembers += reason
-                    return@mapNotNull null
-                }
-                val bridgeTransplantOps: List<MethodVisitor.() -> Unit>? =
-                    if (requireNotNull(hostBytesForBridge) { "verify already confirmed $bridge has host bytes" }
-                            .let { DirectBoxBridgeRuntimeBacking.isPublicTarget(bridge, it) }
-                    ) {
-                        null
-                    } else if (bridge.receiverSource == DefaultReceiverSource.NONE) {
-                        skippedMembers += "kettle: ${spec.moduleInternalName}.${bridge.name} forwards to " +
-                            "non-public static ${bridge.hostInternalName}.${bridge.hostName}${bridge.hostDescriptor}; " +
-                            "skipped (no safe way to call a private static target)"
-                        return@mapNotNull null
-                    } else {
-                        val result = InlineBodyTransplantRuntimeBacking.capture(
-                            bridge.hostInternalName,
-                            bridge.hostName,
-                            bridge.hostDescriptor,
-                            hostClassBytes,
-                        )
-                        if (result.ops == null) {
-                            skippedMembers += requireNotNull(result.skipReason)
-                            return@mapNotNull null
-                        }
-                        result.ops
+                nullable {
+                    val hostBytesForBridge = hostClassBytes(bridge.hostInternalName)
+                    val reason = DirectBoxBridgeRuntimeBacking.verify(bridge, hostBytesForBridge)
+                    if (reason != null) {
+                        skippedMembers += reason
+                        abort()
                     }
-                bridge to bridgeTransplantOps
+                    val bridgeTransplantOps = when {
+                        requireNotNull(hostBytesForBridge) { "verify already confirmed $bridge has host bytes" }
+                            .let { DirectBoxBridgeRuntimeBacking.isPublicTarget(bridge, it) }
+                        -> {
+                            null
+                        }
+
+                        bridge.receiverSource == DefaultReceiverSource.NONE -> {
+                            skippedMembers += "kettle: ${spec.moduleInternalName}.${bridge.name} forwards to " +
+                                "non-public static ${bridge.hostInternalName}.${bridge.hostName}${bridge.hostDescriptor}; " +
+                                "skipped (no safe way to call a private static target)"
+                            abort()
+                        }
+
+                        else -> {
+                            val result = InlineBodyTransplantRuntimeBacking.capture(
+                                bridge.hostInternalName,
+                                bridge.hostName,
+                                bridge.hostDescriptor,
+                                hostClassBytes,
+                            )
+                            if (result.ops == null) {
+                                skippedMembers += requireNotNull(result.skipReason)
+                                abort()
+                            }
+                            result.ops
+                        }
+                    }
+                    bridge to bridgeTransplantOps
+                }
             }
 
             for ((bridge, bridgeTransplantOps) in resolvedBridges) {
@@ -880,7 +886,7 @@ internal object ModuleFacadeRuntimeBacking {
                     skippedMembers += reason
                 } else {
                     method(forwarder.name, forwarder.descriptor) {
-                        CompanionFieldRuntimeBacking.emitBody(this, forwarder)
+                        emitBody(forwarder)
                     }
                 }
             }

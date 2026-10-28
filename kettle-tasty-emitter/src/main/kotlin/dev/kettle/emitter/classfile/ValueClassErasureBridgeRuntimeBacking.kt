@@ -3,7 +3,6 @@ package dev.kettle.emitter.classfile
 import dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBacking.resolve
 import dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBacking.widenErasedCtor
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -49,16 +48,14 @@ internal object ValueClassErasureBridgeRuntimeBacking {
         mv: MethodVisitor,
         forwarder: RuntimeBackingSpec.ValueClassErasureForwarder,
         target: String,
-    ) {
-        with(mv) {
-            visitVarInsn(Opcodes.ALOAD, 0)
-            Type.getArgumentTypes(forwarder.descriptor).fold(1) { slot, argType ->
-                visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
-                slot + argType.size
-            }
-            visitMethodInsn(Opcodes.INVOKEVIRTUAL, forwarder.hostInternalName, target, forwarder.descriptor, false)
-            visitInsn(Type.getReturnType(forwarder.descriptor).getOpcode(Opcodes.IRETURN))
+    ) = with(mv) {
+        visitVarInsn(Opcodes.ALOAD, 0)
+        Type.getArgumentTypes(forwarder.descriptor).fold(1) { slot, argType ->
+            visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
+            slot + argType.size
         }
+        visitMethodInsn(Opcodes.INVOKEVIRTUAL, forwarder.hostInternalName, target, forwarder.descriptor, false)
+        visitInsn(Type.getReturnType(forwarder.descriptor).getOpcode(Opcodes.IRETURN))
     }
 
     /**
@@ -66,16 +63,14 @@ internal object ValueClassErasureBridgeRuntimeBacking {
      * (never [ClassMemberTable], which tracks only staticness) since only the constructor-widening check
      * below needs the full access int, and only for exactly two method keys.
      */
-    private fun methodAccessFlags(bytes: ByteArray, keys: Set<String>): Map<String, Int> {
-        val found = mutableMapOf<String, Int>()
+    private fun methodAccessFlags(bytes: ByteArray, keys: Set<String>): Map<String, Int> = buildMap {
         readDeclaredMembers(
             ClassReader(bytes),
             onMethod = { access, name, descriptor ->
                 val key = "$name$descriptor"
-                if (key in keys) found[key] = access
+                if (key in keys) put(key, access)
             },
         )
-        return found
     }
 
     /**

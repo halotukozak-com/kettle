@@ -38,32 +38,31 @@ object KettleClassFileWriter {
         require(!internalName.contains('.')) {
             "internal name must be slash-separated, got '$internalName'"
         }
-        val out = ByteArrayOutputStream(128)
-        out.writeInt(MAGIC)
-        out.writeShort(0) // minor version
-        out.writeShort(MAJOR_VERSION)
-        out.writeShort(5) // constant_pool_count = entries + 1
-        out.writeUtf8(internalName) // #1
-        out.writeClassRef(1) // #2
-        out.writeUtf8(OBJECT_INTERNAL_NAME) // #3
-        out.writeClassRef(3) // #4
-        out.writeShort(ACC_PUBLIC_SUPER)
-        out.writeShort(2) // this_class  -> #2
-        out.writeShort(4) // super_class -> #4
-        out.writeShort(0) // interfaces_count
-        out.writeShort(0) // fields_count
-        out.writeShort(0) // methods_count
-        out.writeShort(0) // attributes_count
-        return out.toByteArray()
+        return with(ByteArrayOutputStream(128)) {
+            writeInt(MAGIC)
+            writeShort(0) // minor version
+            writeShort(MAJOR_VERSION)
+            writeShort(5) // constant_pool_count = entries + 1
+            writeUtf8(internalName) // #1
+            writeClassRef(1) // #2
+            writeUtf8(OBJECT_INTERNAL_NAME) // #3
+            writeClassRef(3) // #4
+            writeShort(ACC_PUBLIC_SUPER)
+            writeShort(2) // this_class  -> #2
+            writeShort(4) // super_class -> #4
+            writeShort(0) // interfaces_count
+            writeShort(0) // fields_count
+            writeShort(0) // methods_count
+            writeShort(0) // attributes_count
+            toByteArray()
+        }
     }
 
     /** Convenience: `("kettle.emitted", "Solo$")` -> `kettle/emitted/Solo$`. */
     fun internalName(packageName: String, simpleName: String): String = if (packageName.isEmpty()) {
         simpleName
     } else {
-        packageName.replace('.', '/') +
-            "/" +
-            simpleName
+        packageName.replace('.', '/') + "/" + simpleName
     }
 
     private fun ByteArrayOutputStream.writeShort(value: Int) {

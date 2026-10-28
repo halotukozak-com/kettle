@@ -1,6 +1,7 @@
 package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.VarargOverloadDisambiguation
+import dev.kettle.emitter.classfile.RuntimeBackingKind.*
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.OPERATOR_CHAR_ENCODINGS
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.buildDefaultForwarder
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.buildDirectBoxBridge
@@ -21,17 +22,18 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.util.assume
 import dev.kettle.util.assumeNotNull
+import dev.kettle.util.catchToNull
+import dev.kettle.util.ifOrNull
+import dev.kettle.util.mapNullable
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
-import dev.kettle.util.catchToNull
-import dev.kettle.util.mapNullable
-import dev.kettle.util.runCatchingOrAbort
 import dev.kettle.util.runCatchingNotNullOrAbort
+import dev.kettle.util.runCatchingOrAbort
 
 /**
  * Which runtime shape a [RuntimeBackingSpec] describes.
  *
- * [RuntimeBackingKind.DEFAULT_FORWARD] patches a real, already kotlinc-compiled root class DIRECTLY
+ * [DEFAULT_FORWARD] patches a real, already kotlinc-compiled root class DIRECTLY
  * (no facade indirection, unlike a top-level function or a plain `object`'s methods): an ordinary Kotlin
  * class member method with a trailing-default-suffix overload is called straight through TASTY onto its
  * own root class, so the new reduced-arity overload must land on that SAME class. See
@@ -40,7 +42,7 @@ import dev.kettle.util.runCatchingNotNullOrAbort
  * class's own [RuntimeBackingSpec.defaultForwarders]) that reuses the identical bytecode shape but targets
  * a DIFFERENT (Kettle-authored) class.
  *
- * [RuntimeBackingKind.OPERATOR_ALIAS] is [DEFAULT_FORWARD]'s sibling: an ordinary Kotlin class member
+ * [OPERATOR_ALIAS] is [DEFAULT_FORWARD]'s sibling: an ordinary Kotlin class member
  * operator function (e.g. `operator fun plus(other: Vec): Vec`) is likewise root-direct, so its extra
  * Scala-symbolic-named alias method (`RuntimeBackingSpec.operatorAliases`) lands there too — simpler than
  * [DEFAULT_FORWARD] since every parameter is always supplied (no dummy values, no mask). A plain Kotlin
@@ -48,7 +50,7 @@ import dev.kettle.util.runCatchingNotNullOrAbort
  * [RuntimeBackingSpec.operatorAliases] sits on a [MODULE_FACADE]/[CASE_CLASS] spec exactly the way
  * [RuntimeBackingSpec.defaultForwarders] already does — see [OperatorAliasRuntimeBacking].
  *
- * [RuntimeBackingKind.CTOR_DEFAULT_FORWARD] is [DEFAULT_FORWARD]'s constructor sibling, root-direct the
+ * [CTOR_DEFAULT_FORWARD] is [DEFAULT_FORWARD]'s constructor sibling, root-direct the
  * same way: a Kotlin class whose PRIMARY constructor carries a defaulted parameter gets one reduced-arity
  * `Scala3DefDef` named [CONSTRUCTOR_NAME] per omittable parameter set (`KotlinToScala3Mapper.mapClassDef`),
  * appended to `Scala3ClassDef.methods`. Structurally different from [DEFAULT_FORWARD] in one way (ctor
@@ -56,7 +58,7 @@ import dev.kettle.util.runCatchingNotNullOrAbort
  * `INVOKESTATIC`d), so the new overload's body `INVOKESPECIAL`s kotlinc's own real marker+mask `<init>`
  * instead — see [CtorDefaultForwarderRuntimeBacking].
  *
- * [RuntimeBackingKind.SUSPEND_FORWARD] names TWO related but distinct shapes sharing [suspendForwarders]:
+ * [SUSPEND_FORWARD] names TWO related but distinct shapes sharing [suspendForwarders]:
  * as [spec.kind], a class or interface root's OWN suspend members (abstract and concrete alike), verified
  * directly against the real root class and never written — see [SuspendRuntimeBacking] and
  * [RuntimeBackingPass]'s own branch. As a list ON a [MODULE_FACADE]/[CASE_CLASS] spec (never its own
@@ -64,7 +66,7 @@ import dev.kettle.util.runCatchingNotNullOrAbort
  * [forwarders] entry is (reusing [ModuleFacadeRuntimeBacking]'s `loadArgs`/`INVOKESTATIC`/`INVOKEVIRTUAL`
  * shape unchanged — only the classification differs, so a mismatch is diagnosed as suspend-specific).
  *
- * [RuntimeBackingKind.VALUE_CLASS] patches a derived `@JvmInline value class`'s companion `apply` --
+ * [VALUE_CLASS] patches a derived `@JvmInline value class`'s companion `apply` --
  * synthesized by `KotlinToScala3Mapper` only when the primary constructor is public -- to `INVOKESTATIC`
  * the real, kotlinc-compiled static `box-impl` factory and return its result directly. Its sidecar
  * filename (`value_class`) is a deliberate ordering choice: it sorts AFTER [MODULE_FACADE]'s
@@ -72,7 +74,7 @@ import dev.kettle.util.runCatchingNotNullOrAbort
  * already exists (with `MODULE$`) by the time this AUGMENTS it, rather than building it fresh the way
  * [CASE_CLASS]/[ENUM]/[MODULE_FACADE] do -- see [ValueClassRuntimeBacking].
  *
- * [RuntimeBackingKind.DIRECT_BOX_BRIDGE] patches a NEW method whose descriptor is the TASTY-declared one
+ * [DIRECT_BOX_BRIDGE] patches a NEW method whose descriptor is the TASTY-declared one
  * (real `kotlin.Result[T]` at every bridged position) but whose BODY calls the real, kotlinc-compiled host
  * method under ITS OWN descriptor (bare `java.lang.Object` at those positions -- kotlinc never boxes a
  * direct, non-nullable `Result<T>` position itself): `INVOKESTATIC kotlin/Result.box-impl` on the raw
@@ -84,12 +86,12 @@ import dev.kettle.util.runCatchingNotNullOrAbort
  * builds, applied in the SAME pass ([ModuleFacadeRuntimeBacking]) -- no extra sidecar-ordering dependency,
  * unlike [VALUE_CLASS].
  *
- * [RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE] patches a real instance method onto a `@JvmInline value
+ * [VALUE_CLASS_MEMBER_BRIDGE] patches a real instance method onto a `@JvmInline value
  * class`'s own root for a member whose compiled form has a different name: `INVOKEVIRTUAL`s the real
  * name-mangled instance form when one exists, otherwise `GETFIELD`s the underlying value and
  * `INVOKESTATIC`s the real static twin -- see [ValueClassMemberBridgeRuntimeBacking]. Root-direct only.
  *
- * [RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE] patches a plain-named instance method onto an ORDINARY
+ * [VALUE_CLASS_ERASURE_BRIDGE] patches a plain-named instance method onto an ORDINARY
  * class's own root for a member whose parameter (or return type, or receiver) erases through a value class
  * (`def.valueClassMangledHost`): `INVOKEVIRTUAL`s the real, kotlinc-compiled `<name>-<hash>` instance
  * method -- see [ValueClassErasureBridgeRuntimeBacking]. [VALUE_CLASS_MEMBER_BRIDGE]'s sibling, never both
@@ -99,7 +101,20 @@ import dev.kettle.util.runCatchingNotNullOrAbort
  * kotlinc compiles that constructor PRIVATE, so [ValueClassErasureBridgeRuntimeBacking] widens it to
  * PUBLIC before a Scala `new`/`apply`/`copy` can link against it.
  */
-enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS, CTOR_DEFAULT_FORWARD, SUSPEND_FORWARD, VALUE_CLASS, DIRECT_BOX_BRIDGE, VALUE_CLASS_MEMBER_BRIDGE, VALUE_CLASS_ERASURE_BRIDGE }
+enum class RuntimeBackingKind {
+    CASE_CLASS,
+    ENUM,
+    MODULE_FACADE,
+    PLAIN_ACCESSORS,
+    DEFAULT_FORWARD,
+    OPERATOR_ALIAS,
+    CTOR_DEFAULT_FORWARD,
+    SUSPEND_FORWARD,
+    VALUE_CLASS,
+    DIRECT_BOX_BRIDGE,
+    VALUE_CLASS_MEMBER_BRIDGE,
+    VALUE_CLASS_ERASURE_BRIDGE
+}
 
 /**
  * How a [RuntimeBackingSpec.DefaultForwarder]'s new method body obtains the leading RECEIVER argument it
@@ -619,7 +634,7 @@ data class RuntimeBackingSpec(
                     val obj = requireNotNull(objectDef)
                     val facade = facadeForwarders(obj)
                     RuntimeBackingSpec(
-                        kind = RuntimeBackingKind.MODULE_FACADE,
+                        kind = MODULE_FACADE,
                         rootInternalName = rootInternalName,
                         moduleInternalName = moduleInternalName,
                         simpleName = unit.rootName,
@@ -649,7 +664,7 @@ data class RuntimeBackingSpec(
                         facadeForwarders(it, companionOuterInternalName = rootInternalName)
                     }
                     RuntimeBackingSpec(
-                        kind = RuntimeBackingKind.CASE_CLASS,
+                        kind = CASE_CLASS,
                         rootInternalName = rootInternalName,
                         moduleInternalName = moduleInternalName,
                         simpleName = unit.rootName,
@@ -677,7 +692,7 @@ data class RuntimeBackingSpec(
                     // here (an enum root always gets a companion).
                     val obj = requireNotNull(objectDef) { "an enum root must have a companion objectDef" }
                     RuntimeBackingSpec(
-                        kind = RuntimeBackingKind.ENUM,
+                        kind = ENUM,
                         rootInternalName = rootInternalName,
                         moduleInternalName = moduleInternalName,
                         simpleName = unit.rootName,
@@ -735,7 +750,7 @@ data class RuntimeBackingSpec(
                 }?.takeIf { it.isNotEmpty() }
                 ?.let { entries ->
                     RuntimeBackingSpec(
-                        kind = RuntimeBackingKind.DEFAULT_FORWARD,
+                        kind = DEFAULT_FORWARD,
                         rootInternalName = rootInternalName,
                         moduleInternalName = "",
                         simpleName = unit.rootName,
@@ -758,7 +773,7 @@ data class RuntimeBackingSpec(
                 }?.takeIf { it.isNotEmpty() }
                 ?.let { entries ->
                     RuntimeBackingSpec(
-                        kind = RuntimeBackingKind.OPERATOR_ALIAS,
+                        kind = OPERATOR_ALIAS,
                         rootInternalName = rootInternalName,
                         moduleInternalName = "",
                         simpleName = unit.rootName,
@@ -798,9 +813,7 @@ data class RuntimeBackingSpec(
                 ?.mapNotNull { value ->
                     val realGetterName = value.jvmGetterName
                     val bridgeable = classDef.isTrait || value.targetName == null
-                    if (!value.isAbstract || !bridgeable || realGetterName == null || realGetterName == value.name) {
-                        null
-                    } else {
+                    ifOrNull(value.isAbstract && bridgeable && realGetterName != null && realGetterName != value.name) {
                         val descriptor = catchToNull {
                             JvmDescriptors.methodDescriptor(emptyList(), value.type)
                         }
@@ -821,6 +834,7 @@ data class RuntimeBackingSpec(
             val directBoxBridgeSpec = (
                 classDef
                     ?.methods
+                    ?.asSequence()
                     // An abstract member has no root-class method body to patch a forwarder onto.
                     ?.filterNot { it.isAbstract }
                     ?.mapNotNull { def ->
@@ -830,10 +844,11 @@ data class RuntimeBackingSpec(
                             receiverSource = DefaultReceiverSource.ALOAD_THIS,
                         )
                     }.orEmpty() + propertyNameBridges
-            ).takeIf { it.isNotEmpty() }
+            ).toList()
+                .takeIf { it.isNotEmpty() }
                 ?.let { entries ->
                     RuntimeBackingSpec(
-                        kind = RuntimeBackingKind.DIRECT_BOX_BRIDGE,
+                        kind = DIRECT_BOX_BRIDGE,
                         rootInternalName = rootInternalName,
                         moduleInternalName = "",
                         simpleName = unit.rootName,
@@ -877,7 +892,7 @@ data class RuntimeBackingSpec(
                 }?.takeIf { it.isNotEmpty() }
                 ?.let { entries ->
                     RuntimeBackingSpec(
-                        kind = RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE,
+                        kind = VALUE_CLASS_MEMBER_BRIDGE,
                         rootInternalName = rootInternalName,
                         moduleInternalName = "",
                         simpleName = unit.rootName,
@@ -936,7 +951,7 @@ data class RuntimeBackingSpec(
                 ?.takeIf { valueClassErasureForwarderEntries.isNotEmpty() || erasedCtorDescriptor != null }
                 ?.let {
                     RuntimeBackingSpec(
-                        kind = RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE,
+                        kind = VALUE_CLASS_ERASURE_BRIDGE,
                         rootInternalName = rootInternalName,
                         moduleInternalName = "",
                         simpleName = unit.rootName,
@@ -956,7 +971,7 @@ data class RuntimeBackingSpec(
                 ?.takeIf { it.isNotEmpty() }
                 ?.let { entries ->
                     RuntimeBackingSpec(
-                        kind = RuntimeBackingKind.CTOR_DEFAULT_FORWARD,
+                        kind = CTOR_DEFAULT_FORWARD,
                         rootInternalName = rootInternalName,
                         moduleInternalName = "",
                         simpleName = unit.rootName,
@@ -976,7 +991,7 @@ data class RuntimeBackingSpec(
                 ?.takeIf { it.isNotEmpty() }
                 ?.let { entries ->
                     RuntimeBackingSpec(
-                        kind = RuntimeBackingKind.SUSPEND_FORWARD,
+                        kind = SUSPEND_FORWARD,
                         rootInternalName = rootInternalName,
                         moduleInternalName = "",
                         simpleName = unit.rootName,
@@ -997,12 +1012,13 @@ data class RuntimeBackingSpec(
             // `companionOuterInternalName = rootInternalName` (the outer class holding the static
             // `Companion` field), [moduleInternalName] is the companion's Kettle-authored facade class
             // (`Point$`).
-            val companionFacadeSpec = if (classDef != null && !classDef.isCase && !classDef.isEnum &&
-                objectDef != null
+            val companionFacadeSpec = ifOrNull(
+                classDef != null && !classDef.isCase && !classDef.isEnum &&
+                    objectDef != null,
             ) {
                 val facade = facadeForwarders(objectDef, companionOuterInternalName = rootInternalName)
                 RuntimeBackingSpec(
-                    kind = RuntimeBackingKind.MODULE_FACADE,
+                    kind = MODULE_FACADE,
                     rootInternalName = rootInternalName,
                     moduleInternalName = moduleInternalName,
                     simpleName = unit.rootName,
@@ -1015,8 +1031,6 @@ data class RuntimeBackingSpec(
                     varargCollisionDiagnostics = facade.varargCollisionDiagnostics,
                     interfaceInternalNames = objectDef.traitParents.map { JvmDescriptors.internalNameOf(it) },
                 )
-            } else {
-                null
             }
 
             // A derived value class's companion `apply` -- present in `objectDef.methods` exactly when
@@ -1033,7 +1047,7 @@ data class RuntimeBackingSpec(
                     // The synthesized apply's own param already carries the root type box-impl takes.
                     val underlying = constructionMethod.params.single()
                     RuntimeBackingSpec(
-                        kind = RuntimeBackingKind.VALUE_CLASS,
+                        kind = VALUE_CLASS,
                         rootInternalName = rootInternalName,
                         moduleInternalName = moduleInternalName,
                         simpleName = unit.rootName,
@@ -1092,7 +1106,7 @@ data class RuntimeBackingSpec(
                 val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
                 val facade = facadeForwarders(nested)
                 val ownSpec = RuntimeBackingSpec(
-                    kind = RuntimeBackingKind.MODULE_FACADE,
+                    kind = MODULE_FACADE,
                     rootInternalName = nestedRootInternalName,
                     moduleInternalName = "$nestedRootInternalName$",
                     simpleName = nested.simpleName,
@@ -1140,7 +1154,7 @@ data class RuntimeBackingSpec(
             simpleName: String,
             values: List<Scala3ValDef>,
         ): RuntimeBackingSpec = RuntimeBackingSpec(
-            kind = RuntimeBackingKind.PLAIN_ACCESSORS,
+            kind = PLAIN_ACCESSORS,
             rootInternalName = rootInternalName,
             moduleInternalName = "",
             simpleName = simpleName,
@@ -1168,7 +1182,7 @@ data class RuntimeBackingSpec(
                     cls.isCase -> {
                         listOf(
                             RuntimeBackingSpec(
-                                kind = RuntimeBackingKind.CASE_CLASS,
+                                kind = CASE_CLASS,
                                 rootInternalName = nestedRootInternalName,
                                 moduleInternalName = "$nestedRootInternalName$",
                                 simpleName = cls.simpleName,
@@ -1789,9 +1803,7 @@ data class RuntimeBackingSpec(
             value: Scala3ValDef,
             host: String,
             underlyingFieldName: String,
-        ): ValueClassMemberBridge? = if (!value.valueClassMemberBridge) {
-            null
-        } else {
+        ): ValueClassMemberBridge? = ifOrNull(value.valueClassMemberBridge) {
             catchToNull {
                 ValueClassMemberBridge(
                     name = value.name,
@@ -1955,10 +1967,8 @@ data class RuntimeBackingSpec(
 
         /** Encodes [name] (a TASTY-visible Scala method name, e.g. `+` or `unary_-`) into the real JVM-legal
          *  method name real scalac itself would emit/expect for it -- see [OPERATOR_CHAR_ENCODINGS]'s own KDoc. */
-        private fun scalaJvmOperatorName(name: String): String = name
-            .map { ch ->
-                OPERATOR_CHAR_ENCODINGS[ch] ?: ch.toString()
-            }.joinToString("")
+        private fun scalaJvmOperatorName(name: String): String =
+            name.map { ch -> OPERATOR_CHAR_ENCODINGS[ch] ?: ch.toString() }.joinToString("")
 
         /** Renders one [Forwarder] line under [directive] (`"forwarder"` or `"suspendforwarder"`) --
          *  shared by [spec.forwarders] and [spec.suspendForwarders], which carry the identical [Forwarder]
@@ -1969,18 +1979,18 @@ data class RuntimeBackingSpec(
             val lines = mutableListOf<String>()
             lines += FORMAT_HEADER
             lines += "kind " + when (spec.kind) {
-                RuntimeBackingKind.CASE_CLASS -> KIND_CASE
-                RuntimeBackingKind.ENUM -> KIND_ENUM
-                RuntimeBackingKind.MODULE_FACADE -> KIND_FACADE
-                RuntimeBackingKind.PLAIN_ACCESSORS -> KIND_PLAIN
-                RuntimeBackingKind.DEFAULT_FORWARD -> KIND_DEFAULT_FORWARD
-                RuntimeBackingKind.OPERATOR_ALIAS -> KIND_OPERATOR_ALIAS
-                RuntimeBackingKind.CTOR_DEFAULT_FORWARD -> KIND_CTOR_DEFAULT_FORWARD
-                RuntimeBackingKind.SUSPEND_FORWARD -> KIND_SUSPEND_FORWARD
-                RuntimeBackingKind.VALUE_CLASS -> KIND_VALUE_CLASS
-                RuntimeBackingKind.DIRECT_BOX_BRIDGE -> KIND_DIRECT_BOX_BRIDGE
-                RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE -> KIND_VALUE_CLASS_MEMBER_BRIDGE
-                RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE -> KIND_VALUE_CLASS_ERASURE_BRIDGE
+                CASE_CLASS -> KIND_CASE
+                ENUM -> KIND_ENUM
+                MODULE_FACADE -> KIND_FACADE
+                PLAIN_ACCESSORS -> KIND_PLAIN
+                DEFAULT_FORWARD -> KIND_DEFAULT_FORWARD
+                OPERATOR_ALIAS -> KIND_OPERATOR_ALIAS
+                CTOR_DEFAULT_FORWARD -> KIND_CTOR_DEFAULT_FORWARD
+                SUSPEND_FORWARD -> KIND_SUSPEND_FORWARD
+                VALUE_CLASS -> KIND_VALUE_CLASS
+                DIRECT_BOX_BRIDGE -> KIND_DIRECT_BOX_BRIDGE
+                VALUE_CLASS_MEMBER_BRIDGE -> KIND_VALUE_CLASS_MEMBER_BRIDGE
+                VALUE_CLASS_ERASURE_BRIDGE -> KIND_VALUE_CLASS_ERASURE_BRIDGE
             }
             lines += "root ${spec.rootInternalName}"
             lines += "module ${spec.moduleInternalName}"
@@ -2162,18 +2172,18 @@ data class RuntimeBackingSpec(
                 when {
                     line.startsWith("kind ") -> {
                         kind = when (val value = line.removePrefix("kind ")) {
-                            KIND_CASE -> RuntimeBackingKind.CASE_CLASS
-                            KIND_ENUM -> RuntimeBackingKind.ENUM
-                            KIND_FACADE -> RuntimeBackingKind.MODULE_FACADE
-                            KIND_PLAIN -> RuntimeBackingKind.PLAIN_ACCESSORS
-                            KIND_DEFAULT_FORWARD -> RuntimeBackingKind.DEFAULT_FORWARD
-                            KIND_OPERATOR_ALIAS -> RuntimeBackingKind.OPERATOR_ALIAS
-                            KIND_CTOR_DEFAULT_FORWARD -> RuntimeBackingKind.CTOR_DEFAULT_FORWARD
-                            KIND_SUSPEND_FORWARD -> RuntimeBackingKind.SUSPEND_FORWARD
-                            KIND_VALUE_CLASS -> RuntimeBackingKind.VALUE_CLASS
-                            KIND_DIRECT_BOX_BRIDGE -> RuntimeBackingKind.DIRECT_BOX_BRIDGE
-                            KIND_VALUE_CLASS_MEMBER_BRIDGE -> RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE
-                            KIND_VALUE_CLASS_ERASURE_BRIDGE -> RuntimeBackingKind.VALUE_CLASS_ERASURE_BRIDGE
+                            KIND_CASE -> CASE_CLASS
+                            KIND_ENUM -> ENUM
+                            KIND_FACADE -> MODULE_FACADE
+                            KIND_PLAIN -> PLAIN_ACCESSORS
+                            KIND_DEFAULT_FORWARD -> DEFAULT_FORWARD
+                            KIND_OPERATOR_ALIAS -> OPERATOR_ALIAS
+                            KIND_CTOR_DEFAULT_FORWARD -> CTOR_DEFAULT_FORWARD
+                            KIND_SUSPEND_FORWARD -> SUSPEND_FORWARD
+                            KIND_VALUE_CLASS -> VALUE_CLASS
+                            KIND_DIRECT_BOX_BRIDGE -> DIRECT_BOX_BRIDGE
+                            KIND_VALUE_CLASS_MEMBER_BRIDGE -> VALUE_CLASS_MEMBER_BRIDGE
+                            KIND_VALUE_CLASS_ERASURE_BRIDGE -> VALUE_CLASS_ERASURE_BRIDGE
                             else -> throw IllegalArgumentException("unknown kind '$value' in line '$line'")
                         }
                     }
