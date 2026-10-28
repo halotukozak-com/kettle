@@ -4,6 +4,7 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ifOrNull
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -96,14 +97,12 @@ class CompanionFactoryRelocationAcceptanceTest {
         )
         println("[$name] scalac success=${compiled.success}")
         println("[$name] scalac output:\n${compiled.output}")
-        val result = if (compiled.success) {
+        val result = ifOrNull(compiled.success) {
             ScalaOracle.invokeObjectMethod(
                 listOf(consumerOut, out.classesDir, kotlinStdlibJar),
                 "kettle.consumer.relocation.$name",
                 "run",
             )
-        } else {
-            null
         }
         return ProbeOutcome(out, compiled, result)
     }

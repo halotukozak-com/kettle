@@ -5,6 +5,7 @@ import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking
 import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -177,10 +178,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
 )
         val hostBytes = signalHostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host == signalInternalName) {
+            ifOrNull(host == signalInternalName) {
                 hostBytes
-            } else {
-                null
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }

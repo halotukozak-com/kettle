@@ -9,6 +9,7 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.util.asInstanceOf
 import dev.kettle.util.ifOrNull
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
@@ -122,7 +123,7 @@ class MetadataClassExtractor(
             val isCompanion = kmClass.kind == ClassKind.COMPANION_OBJECT
 
             val candidates = kmClass.supertypes.mapNotNull { supertype ->
-                when (val name = (supertype.classifier as? KmClassifier.Class)?.name) {
+                when (val name = supertype.classifier.asInstanceOf<KmClassifier.Class>()?.name) {
                     null -> {
                         diagnostics.skip(
                             "supertype of ${kmClass.name}",
@@ -168,7 +169,7 @@ class MetadataClassExtractor(
             // Whether an explicit (non-Any) supertype is present AT THE METADATA LEVEL, regardless of whether it
             // resolved -- an unresolved-but-textually-present supertype must not resurrect the Any placeholder.
             val hasNonAnySupertype = kmClass.supertypes.any { supertype ->
-                val name = (supertype.classifier as? KmClassifier.Class)?.name
+                val name = supertype.classifier.asInstanceOf<KmClassifier.Class>()?.name
                 name != null && name != KOTLIN_ANY_CLASS_NAME
             }
             val superInterfaces = candidates.filter { !it.isAny && it.isInterface }.map { it.type.toKotlin() }
@@ -184,7 +185,7 @@ class MetadataClassExtractor(
                 .asSequence()
                 .filter { !it.isAny && it.isInterface }
                 .flatMap { candidate ->
-                    val name = (candidate.type.classifier as? KmClassifier.Class)?.name
+                    val name = candidate.type.classifier.asInstanceOf<KmClassifier.Class>()?.name
                     val interfaceKm = name?.let { index.kmClassOf(it.toAsmInternalName()) }
                     interfaceKm?.primitiveBoundOverridePositions(candidate.type) ?: emptySet()
                 }.toSet()
@@ -271,7 +272,7 @@ class MetadataClassExtractor(
                 // toAsmInternalName() translation at all (see this file's own class KDoc).
                 val nestedInternalName = "$classInternalName\$$nestedSimpleName"
                 val resolved = index.resolve(nestedInternalName)
-                val nestedKmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
+                val nestedKmClass = resolved.asInstanceOf<ResolvedClassifier.KotlinAuthored>()?.kmClass
                 if (resolved == null || nestedKmClass == null) {
                     diagnostics.skip(
                         nestedInternalName,
@@ -408,7 +409,7 @@ class MetadataClassExtractor(
             this@toKSealedSubclass,
             "unresolved sealed subclass on the classpath",
         )
-        val kmSub = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
+        val kmSub = resolved.asInstanceOf<ResolvedClassifier.KotlinAuthored>()?.kmClass
         val isObject = kmSub?.kind == ClassKind.OBJECT || kmSub?.kind == ClassKind.COMPANION_OBJECT
         val isTopLevel = resolved?.classFile?.node?.let { AsmClassFacts.nestingOf(it) == null } ?: true
         val type = KmType().apply { classifier = KmClassifier.Class(this@toKSealedSubclass) }.toKotlin()
@@ -431,12 +432,11 @@ class MetadataClassExtractor(
             .asSequence()
             .withIndex()
             .mapNotNull { (index, typeParam) ->
-                val argName = (
-                    appliedType.arguments
-                        .getOrNull(index)
-                        ?.type
-                        ?.classifier as? KmClassifier.Class
-                )?.name
+                val argName = appliedType.arguments
+                    .getOrNull(index)
+                    ?.type
+                    ?.classifier
+                    .asInstanceOf<KmClassifier.Class>()?.name
                 typeParam.id.takeIf { argName != null && argName in PRIMITIVE_BACKED_CLASS_NAMES }
             }.toSet()
         return functions

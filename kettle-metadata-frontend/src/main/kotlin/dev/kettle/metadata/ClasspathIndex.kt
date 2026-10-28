@@ -1,6 +1,7 @@
 package dev.kettle.metadata
 
 import dev.kettle.util.assumeNotNull
+import dev.kettle.util.asInstanceOf
 import dev.kettle.util.ifOrNull
 import dev.kettle.util.nullable
 import org.objectweb.asm.Opcodes
@@ -76,7 +77,7 @@ class ClasspathIndex private constructor(
 
     /** Convenience over [resolve] for the common "I just need the `KmClass`" case. */
     fun kmClassOf(internalName: String): KmClass? =
-        (resolve(internalName) as? ResolvedClassifier.KotlinAuthored)?.kmClass
+        resolve(internalName).asInstanceOf<ResolvedClassifier.KotlinAuthored>()?.kmClass
 
     private fun resolveUncached(internalName: String): ResolvedClassifier? = nullable {
         val bytes = bytesOf(internalName) ?: bootstrapBytesOf(internalName)

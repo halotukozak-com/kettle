@@ -535,7 +535,7 @@ class KotlinToScala3Mapper {
                 .flatMap { decl -> decl.mapTopLevelClass(packageName).asSequence() }
                 .toList()
 
-            val facadeUnit = if (hasTopLevelDeclarations) {
+            val facadeUnit = ifOrNull(hasTopLevelDeclarations) {
                 // File-facade members are JVM STATICS on the real Kotlin host class (measured fact) --
                 // ModuleFacadeRuntimeBacking's forwarder must therefore INVOKESTATIC, never GETSTATIC INSTANCE.
                 val methods = topLevelFunctions
@@ -553,7 +553,7 @@ class KotlinToScala3Mapper {
                     .toList()
 
                 val typeAliases = topLevelTypeAliases.mapNotNull { it.map(packageName) }
-                if (methods.isNotEmpty() || values.isNotEmpty() || typeAliases.isNotEmpty()) {
+                ifOrNull(methods.isNotEmpty() || values.isNotEmpty() || typeAliases.isNotEmpty()) {
                     val facadeName = $$"$${facadeBaseName}$package"
                     val objectDef = Scala3ObjectDef(
                         packageName = packageName,
@@ -570,11 +570,7 @@ class KotlinToScala3Mapper {
                         objectDef = objectDef,
                     )
                     MappedUnit(unit, kettleMustCreateRootClassFile = true)
-                } else {
-                    null
                 }
-            } else {
-                null
             }
 
             classUnits + listOfNotNull(facadeUnit)
@@ -2106,10 +2102,8 @@ class KotlinToScala3Mapper {
             // is a fixed, Kettle-synthesized identifier that can never collide with a Kotlin-sourced name
             // (Kotlin identifiers cannot start with `$` followed by a reserved word this way in source, and
             // this is never a real Kotlin-sourced parameter name).
-            val trailingUsingParam = if (isSuspend) {
+            val trailingUsingParam = ifOrNull(isSuspend) {
                 Scala3Param($$"$completion", Scala3TypeRef.continuation(returnType.toScala3()))
-            } else {
-                null
             }
 
             val valueClassMemberBridge = ownerIsValueClass && (!hasDispatchableTwin || realHostNameMangled)
