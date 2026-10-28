@@ -118,7 +118,7 @@ import java.nio.file.Path
  * member of an OBJECT, reached via a stable `THIS` path) -- `SELECTtpt` over an applied (wildcarded) `Outer`
  * type has no `THIS`/owner-module machinery in it at all. `NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME` is
  * therefore `false`: the measured cross-reference shape does NOT reuse the existing owner-qualified
- * `OBJECTCLASS` chain. See the class-level feasibility verdict in `08-03-SUMMARY.md`.
+ * `OBJECTCLASS` chain.
  *
  * ### Measured: a `@Child` argument naming a nested class child
  *

@@ -16,9 +16,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Hand-built-model-through-real-scalac proof of 08-07's companion-object-member nested-class model: the
- * placement 08-03-SUMMARY.md's `## Feasibility verdict for 08-07` recommends, and every subsequent Task
- * in this plan implements.
+ * Hand-built-model-through-real-scalac proof of the companion-object-member nested-class model: the
+ * recommended placement that every subsequent step implements.
  *
  * `Root` is a sealed trait; `Inner`/`Other` are its two direct children, DECLARED AS MEMBERS OF `Root`'s
  * OWN COMPANION OBJECT (`Scala3ObjectDef.nestedClasses`/`nestedObjects`) — never as class-body-nested
