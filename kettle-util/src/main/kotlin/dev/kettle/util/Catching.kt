@@ -14,7 +14,9 @@ inline fun <T> catchToNull(block: () -> T): T? {
     contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
     return try {
         block()
-    } catch (e: Throwable) {
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Throwable) {
         null
     }
 }
@@ -31,7 +33,7 @@ inline fun <T> runCatchingOrAbort(block: () -> T): T {
         block()
     } catch (e: CancellationException) {
         throw e
-    } catch (e: Throwable) {
+    } catch (_: Throwable) {
         abort()
     }
 }
