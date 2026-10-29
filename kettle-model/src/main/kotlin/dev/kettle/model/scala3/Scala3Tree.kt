@@ -448,9 +448,6 @@ data class Scala3DefDef(
 
     /** True when this method pickles with a receiver clause plus TASTY's EXTENSION modifier. */
     val isExtension: Boolean get() = receiverParam != null
-
-    /** True when this method pickles with a leading `using` clause of GIVEN-flagged PARAMs. */
-    val isContextual: Boolean get() = contextParams.isNotEmpty()
 }
 
 /** A value: `VALDEF <name> <type tpt>`. No initialiser — see [Scala3DefDef]. */
@@ -563,9 +560,6 @@ data class Scala3Annotation(
             "an annotation argument is either a type or a term, never both; got type=$typeArgument, name=$termArgumentName"
         }
     }
-
-    /** True when this annotation's argument is a type reference (a class child) rather than a term. */
-    val hasTypeArgument: Boolean get() = typeArgument != null
 }
 
 /**
@@ -813,10 +807,7 @@ data class Scala3ObjectDef(
         }
     }
 
-    /** The term name of the singleton value, e.g. `Solo`. */
-    val moduleValueName: String get() = simpleName
-
-    /** The module class name, e.g. `Solo$` — an OBJECTCLASS name-table entry over [moduleValueName]. */
+    /** The module class name, e.g. `Solo$` — an OBJECTCLASS name-table entry over [simpleName]. */
     val moduleClassName: String get() = "$simpleName$"
 
     val fullName: String get() = if (packageName.isEmpty()) simpleName else "$packageName.$simpleName"
@@ -865,9 +856,6 @@ data class Scala3SourceUnit(
 
     /** The module class file, e.g. `kettle/emitted/Pair$.class`. Null when there is no object. */
     val moduleClassPath: String? get() = objectDef?.let { "$dir${it.moduleClassName}.class" }
-
-    /** True when this unit is a class paired with its companion object. */
-    val isCompanionPair: Boolean get() = classDef != null && objectDef != null
 
     val fullName: String get() = if (packageName.isEmpty()) rootName else "$packageName.$rootName"
 }

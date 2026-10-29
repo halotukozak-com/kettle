@@ -61,7 +61,7 @@ class DataObjectRequireTest {
             decl(KObject(isData = true), params = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))))
         }
         outcome.fold(
-            onSuccess = { d -> assertEquals(listOf("x"), d.caseFieldNames) },
+            onSuccess = { d -> assertEquals(listOf("x"), d.primaryConstructorParams.map { it.name }) },
             onFailure = { e -> assertTrue(e is IllegalArgumentException, "expected IllegalArgumentException, got $e") },
         )
     }

@@ -42,8 +42,4 @@ object AsmClassFacts {
      * Feeds `KClassDecl.permittedSubclasses`, cross-checked against `@Metadata`'s own sealed-subclass list
      * by the mapper. */
     fun permittedSubclassesOf(node: ClassNode): List<String> = node.permittedSubclasses.orEmpty()
-
-    /** Whether a member's `access` bitmask carries `ACC_SYNTHETIC` or `ACC_BRIDGE`. */
-    fun isSyntheticOrBridge(access: Int): Boolean =
-        (access and Opcodes.ACC_SYNTHETIC) != 0 || (access and Opcodes.ACC_BRIDGE) != 0
 }

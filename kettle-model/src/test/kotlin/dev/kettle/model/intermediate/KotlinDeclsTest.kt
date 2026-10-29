@@ -188,17 +188,6 @@ class KotlinDeclsTest {
     // --- data classes ---
 
     @Test
-    fun `data class with primary-constructor params exposes caseFieldNames in order`() {
-        val decl = KClassDecl(
-            packageName = "com.x",
-            simpleName = "Point",
-            shape = KPlainClass(isData = true),
-            primaryConstructorParams = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))),
-        )
-        assertEquals(listOf("x"), decl.caseFieldNames)
-    }
-
-    @Test
     fun `data class with zero primary-constructor params is rejected`() {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             KClassDecl(
@@ -216,18 +205,6 @@ class KotlinDeclsTest {
     // lives only on KEnumClass, so the exclusion is a compile error, not a runtime check.
 
     // --- enum classes ---
-
-    @Test
-    fun `enum entries expose their ordinal via enumEntriesWithOrdinal`() {
-        val decl = KClassDecl(
-            packageName = "com.x",
-            simpleName = "Color",
-            shape = KEnumClass(entries = listOf(KEnumEntry("RED"), KEnumEntry("GREEN"))),
-        )
-        val withOrdinal = decl.enumEntriesWithOrdinal
-        assertEquals(listOf(0, 1), withOrdinal.map { it.second })
-        assertEquals(listOf("RED", "GREEN"), withOrdinal.map { it.first.name })
-    }
 
     @Test
     fun `KEnumEntry with a body override is out of scope, a plain entry is not`() {
@@ -375,22 +352,6 @@ class KotlinDeclsTest {
     }
 
     // --- KFunctionDecl.contextParameters ---
-
-    @Test
-    fun `a KFunctionDecl with a contextParameters entry constructs and reports isContextual true`() {
-        val fn = KFunctionDecl(
-            name = "greet",
-            returnType = KTypeRef("kotlin", "String"),
-            contextParameters = listOf(KValueParam("logger", KTypeRef("kettle.sample", "Logger"))),
-        )
-        assertTrue(fn.isContextual)
-    }
-
-    @Test
-    fun `a KFunctionDecl with no contextParameters reports isContextual false`() {
-        val fn = KFunctionDecl(name = "greet", returnType = KTypeRef("kotlin", "Unit"))
-        assertFalse(fn.isContextual)
-    }
 
     @Test
     fun `a context parameter whose name collides with a value parameter is rejected`() {

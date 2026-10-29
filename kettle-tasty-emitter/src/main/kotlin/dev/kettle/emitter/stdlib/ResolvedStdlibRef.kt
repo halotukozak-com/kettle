@@ -20,10 +20,7 @@ data class ResolvedStdlibRef(
     val isTrait: Boolean,
     /** The name the caller asked for. Differs from [dottedName] for aliases such as `scala.AnyRef`. */
     val requestedName: String,
-) {
-    /** True when the reference resolved to a different symbol than requested (e.g. AnyRef -> Object). */
-    val isAlias: Boolean get() = requestedName != dottedName
-}
+)
 
 /** Raised when a [dev.kettle.emitter.model.QualifiedRef] cannot be resolved against the given classpath. */
 class StdlibResolutionException(
