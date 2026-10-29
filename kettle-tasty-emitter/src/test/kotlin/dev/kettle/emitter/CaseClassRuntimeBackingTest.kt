@@ -46,41 +46,45 @@ class CaseClassRuntimeBackingTest {
     /** kotlinc-shaped stub `Point`: private final int x, y; public <init>(II)V; public getX()I/getY()I. */
     private fun stubPointBytes(): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
-            "kettle/sample/Point",
-            null,
-            "java/lang/Object",
-            null,
-        )
-        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "x", "I", null, null)
-        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "y", "I", null, null)
+        with(cw) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+                "kettle/sample/Point",
+                null,
+                "java/lang/Object",
+                null,
+            )
+            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "x", "I", null, null)
+            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "y", "I", null, null)
 
-        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(II)V", null, null)
-        init.visitCode()
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitVarInsn(Opcodes.ILOAD, 1)
-        init.visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Point", "x", "I")
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitVarInsn(Opcodes.ILOAD, 2)
-        init.visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Point", "y", "I")
-        init.visitInsn(Opcodes.RETURN)
-        init.visitMaxs(0, 0)
-        init.visitEnd()
+            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(II)V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcodes.ILOAD, 1)
+                visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Point", "x", "I")
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcodes.ILOAD, 2)
+                visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Point", "y", "I")
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
 
-        for (name in listOf("x" to "getX", "y" to "getY")) {
-            val getter = cw.visitMethod(Opcodes.ACC_PUBLIC, name.second, "()I", null, null)
-            getter.visitCode()
-            getter.visitVarInsn(Opcodes.ALOAD, 0)
-            getter.visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/Point", name.first, "I")
-            getter.visitInsn(Opcodes.IRETURN)
-            getter.visitMaxs(0, 0)
-            getter.visitEnd()
+            for (name in listOf("x" to "getX", "y" to "getY")) {
+                with(visitMethod(Opcodes.ACC_PUBLIC, name.second, "()I", null, null)) {
+                    visitCode()
+                    visitVarInsn(Opcodes.ALOAD, 0)
+                    visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/Point", name.first, "I")
+                    visitInsn(Opcodes.IRETURN)
+                    visitMaxs(0, 0)
+                    visitEnd()
+                }
+            }
+            visitEnd()
         }
-        cw.visitEnd()
         return cw.toByteArray()
     }
 
@@ -89,29 +93,32 @@ class CaseClassRuntimeBackingTest {
      *  forwarder's host-shape check against a genuinely matching static field. */
     private fun stubPointWithCompanionFieldBytes(): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
-            "kettle/sample/Point",
-            null,
-            "java/lang/Object",
-            null,
-        )
-        cw.visitField(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-            "Companion",
-            "Lkettle/sample/Point\$Companion;",
-            null,
-            null,
-        )
-        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
-        init.visitCode()
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-        init.visitInsn(Opcodes.RETURN)
-        init.visitMaxs(0, 0)
-        init.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+                "kettle/sample/Point",
+                null,
+                "java/lang/Object",
+                null,
+            )
+            visitField(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+                "Companion",
+                "Lkettle/sample/Point\$Companion;",
+                null,
+                null,
+            )
+            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
         return cw.toByteArray()
     }
 
@@ -127,35 +134,39 @@ class CaseClassRuntimeBackingTest {
 
     private fun stubNamedBytes(): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
-            "kettle/sample/Named",
-            null,
-            "java/lang/Object",
-            null,
-        )
-        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "name", "Ljava/lang/String;", null, null)
+        with(cw) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+                "kettle/sample/Named",
+                null,
+                "java/lang/Object",
+                null,
+            )
+            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "name", "Ljava/lang/String;", null, null)
 
-        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)
-        init.visitCode()
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitVarInsn(Opcodes.ALOAD, 1)
-        init.visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Named", "name", "Ljava/lang/String;")
-        init.visitInsn(Opcodes.RETURN)
-        init.visitMaxs(0, 0)
-        init.visitEnd()
+            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcodes.ALOAD, 1)
+                visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Named", "name", "Ljava/lang/String;")
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
 
-        val getter = cw.visitMethod(Opcodes.ACC_PUBLIC, "getName", "()Ljava/lang/String;", null, null)
-        getter.visitCode()
-        getter.visitVarInsn(Opcodes.ALOAD, 0)
-        getter.visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/Named", "name", "Ljava/lang/String;")
-        getter.visitInsn(Opcodes.ARETURN)
-        getter.visitMaxs(0, 0)
-        getter.visitEnd()
-        cw.visitEnd()
+            with(visitMethod(Opcodes.ACC_PUBLIC, "getName", "()Ljava/lang/String;", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/Named", "name", "Ljava/lang/String;")
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
         return cw.toByteArray()
     }
 
@@ -521,26 +532,29 @@ class CaseClassRuntimeBackingTest {
     fun `apply returns Skipped with the field name when a declared accessor has no matching field`() {
         // stub Point that is missing the 'y' field entirely.
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
-            "kettle/sample/Point",
-            null,
-            "java/lang/Object",
-            null,
-        )
-        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "x", "I", null, null)
-        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)
-        init.visitCode()
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitVarInsn(Opcodes.ILOAD, 1)
-        init.visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Point", "x", "I")
-        init.visitInsn(Opcodes.RETURN)
-        init.visitMaxs(0, 0)
-        init.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+                "kettle/sample/Point",
+                null,
+                "java/lang/Object",
+                null,
+            )
+            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "x", "I", null, null)
+            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcodes.ILOAD, 1)
+                visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Point", "x", "I")
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
 
         val result = CaseClassRuntimeBacking.apply(pointSpec, cw.toByteArray())
 
@@ -552,24 +566,27 @@ class CaseClassRuntimeBackingTest {
     fun `apply returns Skipped when no constructor matches the real field descriptors`() {
         // stub Point whose <init> descriptor does not match (I I) built from the real fields.
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
-            "kettle/sample/Point",
-            null,
-            "java/lang/Object",
-            null,
-        )
-        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "x", "I", null, null)
-        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "y", "I", null, null)
-        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
-        init.visitCode()
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-        init.visitInsn(Opcodes.RETURN)
-        init.visitMaxs(0, 0)
-        init.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+                "kettle/sample/Point",
+                null,
+                "java/lang/Object",
+                null,
+            )
+            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "x", "I", null, null)
+            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "y", "I", null, null)
+            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
 
         val result = CaseClassRuntimeBacking.apply(pointSpec, cw.toByteArray())
 
