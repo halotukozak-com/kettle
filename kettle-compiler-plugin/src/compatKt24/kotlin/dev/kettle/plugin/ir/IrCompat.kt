@@ -6,22 +6,22 @@ import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.util.hasAnnotation
-import org.jetbrains.kotlin.ir.util.isNullable
+import org.jetbrains.kotlin.ir.util.isNullable as irIsNullable
 import org.jetbrains.kotlin.name.JvmStandardClassIds
 
 // 2.2+: the unified IrFunction.parameters list, discriminated by IrParameterKind.
-internal fun IrFunction.kettleRegularParameters(): List<IrValueParameter> =
+internal fun IrFunction.regularParameters(): List<IrValueParameter> =
     parameters.filter { it.kind == IrParameterKind.Regular }
 
-internal fun IrFunction.kettleContextParameters(): List<IrValueParameter> =
+internal fun IrFunction.contextParameters(): List<IrValueParameter> =
     parameters.filter { it.kind == IrParameterKind.Context }
 
-internal fun IrFunction.kettleExtensionReceiver(): IrValueParameter? =
+internal fun IrFunction.extensionReceiver(): IrValueParameter? =
     parameters.singleOrNull { it.kind == IrParameterKind.ExtensionReceiver }
 
-internal fun IrFunction.kettleDispatchReceiver(): IrValueParameter? =
+internal fun IrFunction.dispatchReceiver(): IrValueParameter? =
     parameters.singleOrNull { it.kind == IrParameterKind.DispatchReceiver }
 
-internal fun IrType.kettleIsNullable(): Boolean = this.isNullable()
+internal fun IrType.isNullable(): Boolean = this.irIsNullable()
 
-internal fun IrAnnotationContainer.kettleHasJvmStatic(): Boolean = hasAnnotation(JvmStandardClassIds.Annotations.JvmStatic)
+internal fun IrAnnotationContainer.hasJvmStatic(): Boolean = hasAnnotation(JvmStandardClassIds.Annotations.JvmStatic)

@@ -1,7 +1,7 @@
 package dev.kettle.plugin
 
 import dev.kettle.model.intermediate.KTypeRef
-import dev.kettle.plugin.ir.kettleRegularParameters
+import dev.kettle.plugin.ir.regularParameters
 import dev.kettle.plugin.support.KettleCompilation
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
@@ -69,7 +69,7 @@ class VarargIrProbeTest {
         val param = module
             .allFunctions()
             .named("echo")
-            .kettleRegularParameters()
+            .regularParameters()
             .single { it.name.asString() == "parts" }
         val elementType = param.varargElementType
         assertNotNull(elementType, "echo's vararg parameter must carry a non-null varargElementType")
@@ -84,7 +84,7 @@ class VarargIrProbeTest {
         val param = module
             .allFunctions()
             .named("echoPairs")
-            .kettleRegularParameters()
+            .regularParameters()
             .single { it.name.asString() == "pairs" }
         val elementType = param.varargElementType
         assertNotNull(elementType, "echoPairs's vararg parameter must carry a non-null varargElementType")
@@ -101,7 +101,7 @@ class VarargIrProbeTest {
         val param = module
             .allFunctions()
             .named("echoInts")
-            .kettleRegularParameters()
+            .regularParameters()
             .single { it.name.asString() == "ns" }
         val elementType = param.varargElementType
         assertNotNull(elementType, "echoInts's vararg parameter must carry a non-null varargElementType")
@@ -118,7 +118,7 @@ class VarargIrProbeTest {
         val param = module
             .allFunctions()
             .named("countArray")
-            .kettleRegularParameters()
+            .regularParameters()
             .single { it.name.asString() == "parts" }
         assertNull(param.varargElementType)
     }
@@ -129,7 +129,7 @@ class VarargIrProbeTest {
         val param = module
             .allFunctions()
             .named("plain")
-            .kettleRegularParameters()
+            .regularParameters()
             .single { it.name.asString() == "name" }
         assertNull(param.varargElementType)
     }
