@@ -83,9 +83,9 @@ data class ConsumerFixtureSpec(
         fun parse(setupFile: Path): ConsumerFixtureSpec {
             val props = Properties()
             Files.newBufferedReader(setupFile).use(props::load)
-            fun require(key: String): String =
-                props.getProperty(key)?.trim()?.ifBlank { null }
-                    ?: error("$setupFile is missing required key '$key'")
+
+            fun require(key: String): String = props.getProperty(key)?.trim()?.ifBlank { null }
+                ?: error("$setupFile is missing required key '$key'")
 
             val entryPoint = require("entryPoint")
             val lastDot = entryPoint.lastIndexOf('.')
@@ -94,12 +94,22 @@ data class ConsumerFixtureSpec(
             return ConsumerFixtureSpec(
                 library = require("library"),
                 mainJar = props.getProperty("mainJar")?.trim()?.ifBlank { null },
-                secondaryLibraries = props.getProperty("secondaryLibraries")?.trim()?.split(",")
-                    ?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList(),
+                secondaryLibraries = props
+                    .getProperty("secondaryLibraries")
+                    ?.trim()
+                    ?.split(",")
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotBlank() }
+                    .orEmpty(),
                 entryPointFqn = entryPoint.substring(0, lastDot),
                 entryPointMethod = entryPoint.substring(lastDot + 1),
-                extraJarProperties = props.getProperty("extraJarProperties")?.trim()?.split(",")
-                    ?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList(),
+                extraJarProperties = props
+                    .getProperty("extraJarProperties")
+                    ?.trim()
+                    ?.split(",")
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotBlank() }
+                    .orEmpty(),
                 includeKotlinStdlib = props.getProperty("includeKotlinStdlib")?.trim()?.toBoolean() ?: false,
                 expect = when (require("expect").lowercase()) {
                     "success" -> Expect.SUCCESS
@@ -108,7 +118,10 @@ data class ConsumerFixtureSpec(
                     "runtime-error" -> Expect.RUNTIME_ERROR
                     else -> error("$setupFile's expect must be success|compile-error|crash|runtime-error")
                 },
-                scalaOptions = props.getProperty("scalaOptions")?.trim()?.split(Regex("\\s+"))
+                scalaOptions = props
+                    .getProperty("scalaOptions")
+                    ?.trim()
+                    ?.split(Regex("\\s+"))
                     ?.filter { it.isNotBlank() } ?: listOf("-Werror"),
                 description = require("description"),
             )
@@ -136,13 +149,15 @@ object ConsumerFixtureRunner {
         val spec = ConsumerFixtureSpec.parse(dir.resolve("setup.properties"))
         val expectedCheck = dir.resolve("expected.check").readText().trim()
         val scalaSources = Files.list(dir).use { stream ->
-            stream.filter { it.extension == "scala" }
+            stream
+                .filter { it.extension == "scala" }
                 .toList()
                 .associate { it.name to it.readText() }
         }
         check(scalaSources.isNotEmpty()) { "$dir has no .scala source files" }
 
         val diagnostics = StringBuilder()
+
         fun log(line: String) {
             diagnostics.appendLine(line)
         }
@@ -158,7 +173,7 @@ object ConsumerFixtureRunner {
                             "neither $singleJarProperty nor $filesProperty is set -- run via Gradle: " +
                                 "./gradlew :kettle-testkit:test",
                         )
-                    ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
+                ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
                 val mainJar = spec.mainJar
                     ?: error("$filesProperty resolves to a file list; setup.properties needs 'mainJar' too")
                 val jar = resolvedFiles.singleOrNull { it.name == mainJar }
@@ -169,7 +184,7 @@ object ConsumerFixtureRunner {
             (
                 System.getProperty(propName)
                     ?: error("$propName is not set -- the test task must inject it")
-                ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
+            ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
         } + (if (spec.includeKotlinStdlib) listOf(ConsumerJarOracle.kotlinStdlibJar) else emptyList())
         val siblings = files.filterNot { it == libJar } + extraJars
 
@@ -182,13 +197,25 @@ object ConsumerFixtureRunner {
         )
         log("[${dir.name}] derived jar: ${derived.jar}")
         log("[${dir.name}] skipped (${derived.skipped.size}): ${derived.skipped}")
-        log("[${dir.name}] mapperUnsupported (${derived.mapperUnsupported.size}): ${derived.mapperUnsupported.map { it.render() }}")
+        log(
+            "[${dir.name}] mapperUnsupported (${derived.mapperUnsupported.size}): ${
+                derived.mapperUnsupported.map {
+                    it
+                        .render()
+                }
+            }",
+        )
 
         // Chained derive: each name in secondaryLibraries is derived in turn, with the previous stage's
         // derived jar plus its own siblings becoming extra classpath for the next (always a singular-jar
         // synthetic glue fixture). The last stage's derived jar becomes the actual compile/run target;
         // every earlier stage's derived jar plus its siblings become extra runtime classpath.
-        data class Stage(val jar: Path, val skipped: List<String>, val siblings: List<Path>)
+        data class Stage(
+            val jar: Path,
+            val skipped: List<String>,
+            val siblings: List<Path>,
+        )
+
         var stage = Stage(derived.jar, derived.skipped, siblings)
         spec.secondaryLibraries.forEachIndexed { index, secondaryLibrary ->
             val stageNum = index + 1
@@ -219,6 +246,7 @@ object ConsumerFixtureRunner {
         val outDir = tmp.resolve("out")
 
         fun fail(message: String) = ConsumerFixtureResult(false, message, diagnostics.toString())
+
         fun pass() = ConsumerFixtureResult(true, "", diagnostics.toString())
 
         return when (spec.expect) {
@@ -237,12 +265,14 @@ object ConsumerFixtureRunner {
                 // A pretty-printed top-level render carries a real trailing newline from the library's own
                 // writer, not from anything Kettle derives; trim it the same way expected.check's own file
                 // content is already trimmed on read, so an exact-value probe compares like for like.
-                val actual = ConsumerJarOracle.run(
-                    derivedResult,
-                    outDir,
-                    spec.entryPointFqn,
-                    spec.entryPointMethod,
-                ).toString().trim()
+                val actual = ConsumerJarOracle
+                    .run(
+                        derivedResult,
+                        outDir,
+                        spec.entryPointFqn,
+                        spec.entryPointMethod,
+                    ).toString()
+                    .trim()
                 log("[${dir.name}] actual: $actual")
                 log("[${dir.name}] expected: $expectedCheck")
                 if (actual != expectedCheck) {
@@ -283,7 +313,9 @@ object ConsumerFixtureRunner {
                         spec.scalaOptions,
                     )
                 }.exceptionOrNull()
-                    ?: return fail("expected compilation to throw (a real scalac internal-compiler-assertion crash) but it returned normally")
+                    ?: return fail(
+                        "expected compilation to throw (a real scalac internal-compiler-assertion crash) but it returned normally",
+                    )
                 val cause = thrown.cause ?: thrown
                 val actual = "${cause.javaClass.name}: ${cause.message}"
                 log("[${dir.name}] thrown: ${thrown.javaClass.name}: ${thrown.message}")
@@ -334,7 +366,8 @@ object ConsumerFixtureRunner {
     fun discover(root: Path): List<Path> {
         if (!Files.isDirectory(root)) return emptyList()
         return Files.list(root).use { stream ->
-            stream.filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }
+            stream
+                .filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }
                 .sorted(compareBy { it.name })
                 .toList()
         }

@@ -63,7 +63,7 @@ private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations
 @Suppress("UNCHECKED_CAST")
 private fun <T> AnnotationNode.annotationValue(key: String): T? = nullable {
     val vs = values.nn()
-    val index = (0 until vs.size / 2).firstOrNull { vs[it * 2] == key }.nn()
+    val index = (0..<vs.size / 2).firstOrNull { vs[it * 2] == key }.nn()
     vs[index * 2 + 1] as T?
 }
 

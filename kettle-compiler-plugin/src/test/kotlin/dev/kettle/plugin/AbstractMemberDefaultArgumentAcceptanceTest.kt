@@ -254,7 +254,10 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         }
         assertEquals(
             "java.lang.String kettle.sample.Greeting.hello$(kettle.sample.Greeting)",
-            greetingFailure.cause.asInstanceOf<NoSuchMethodError>()?.message?.trim('\''),
+            greetingFailure.cause
+                .asInstanceOf<NoSuchMethodError>()
+                ?.message
+                ?.trim('\''),
         )
 
         val svcFailure = assertThrows(InvocationTargetException::class.java) {
@@ -266,7 +269,10 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         }
         assertEquals(
             "java.lang.String kettle.sample.Svc.bar$(kettle.sample.Svc)",
-            svcFailure.cause.asInstanceOf<NoSuchMethodError>()?.message?.trim('\''),
+            svcFailure.cause
+                .asInstanceOf<NoSuchMethodError>()
+                ?.message
+                ?.trim('\''),
         )
     }
 }

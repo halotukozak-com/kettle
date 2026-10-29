@@ -1,7 +1,7 @@
 package dev.kettle.metadata
 
-import dev.kettle.util.assumeNotNull
 import dev.kettle.util.asInstanceOf
+import dev.kettle.util.assumeNotNull
 import dev.kettle.util.ifOrNull
 import dev.kettle.util.nullable
 import org.objectweb.asm.Opcodes

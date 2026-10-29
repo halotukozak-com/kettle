@@ -33,7 +33,7 @@ object SignedJarHygiene {
     fun isSignatureFile(entryName: String): Boolean = holds {
         assume(entryName.startsWith(META_INF))
         val rest = entryName.substring(META_INF.length)
-        assume(rest.isNotEmpty() && !rest.contains('/'))
+        assume(rest.isNotEmpty() && '/' !in rest)
         val dot = rest.lastIndexOf('.')
         assume(dot >= 0)
         rest.substring(dot + 1) in SIGNATURE_EXTENSIONS
