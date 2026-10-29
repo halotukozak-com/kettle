@@ -266,45 +266,42 @@ class DefaultForwarderRuntimeBackingTest {
      * method, and that its `INVOKESTATIC` carries the correct `itf` flag — an interface host needs `itf ==
      * true` (the `$default` bridge is itself an interface method); a class host stays `itf == false`.
      */
-    private fun buildRoot(isInterface: Boolean, internalName: String): ByteArray {
-        val cw = ClassWriter(0)
+    private fun buildRoot(isInterface: Boolean, internalName: String): ByteArray = with(ClassWriter(0)) {
         val classAccess = if (isInterface) {
             Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_INTERFACE
         } else {
             Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER
         }
-        with(cw) {
-            visit(Opcodes.V1_8, classAccess, internalName, null, "java/lang/Object", null)
-            if (!isInterface) {
-                with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
-                    visitCode()
-                    visitVarInsn(Opcodes.ALOAD, 0)
-                    visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                    visitInsn(Opcodes.RETURN)
-                    visitMaxs(1, 1)
-                    visitEnd()
-                }
-            }
-            val barAccess = if (isInterface) Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT else Opcodes.ACC_PUBLIC
-            visitMethod(barAccess, "bar", "(I)Ljava/lang/String;", null, null)?.visitEnd()
-            with(
-                visitMethod(
-                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-                    "bar\$default",
-                    "(L$internalName;IILjava/lang/Object;)Ljava/lang/String;",
-                    null,
-                    null,
-                ),
-            ) {
+        visit(Opcodes.V1_8, classAccess, internalName, null, "java/lang/Object", null)
+        if (!isInterface) {
+            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
                 visitCode()
-                visitInsn(Opcodes.ACONST_NULL)
-                visitInsn(Opcodes.ARETURN)
-                visitMaxs(1, 4)
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(1, 1)
                 visitEnd()
             }
+        }
+        val barAccess = if (isInterface) Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT else Opcodes.ACC_PUBLIC
+        visitMethod(barAccess, "bar", "(I)Ljava/lang/String;", null, null)?.visitEnd()
+        with(
+            visitMethod(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+                "bar\$default",
+                "(L$internalName;IILjava/lang/Object;)Ljava/lang/String;",
+                null,
+                null,
+            ),
+        ) {
+            visitCode()
+            visitInsn(Opcodes.ACONST_NULL)
+            visitInsn(Opcodes.ARETURN)
+            visitMaxs(1, 4)
             visitEnd()
         }
-        return cw.toByteArray()
+        visitEnd()
+        ClassWriter(0).toByteArray()
     }
 
     /** True/false/null (not found) for [name]+[descriptor]'s `INVOKESTATIC ... itf` flag inside [inMethod]. */
@@ -346,22 +343,23 @@ class DefaultForwarderRuntimeBackingTest {
         return found
     }
 
-    private fun defaultForwarderSpec(rootInternalName: String): RuntimeBackingSpec.DefaultForward = RuntimeBackingSpec.DefaultForward(
-rootInternalName = rootInternalName,
-moduleInternalName = "",
-simpleName = "Svc",
-defaultForwarders = listOf(
-            RuntimeBackingSpec.DefaultForwarder(
-                name = "bar",
-                descriptor = "()Ljava/lang/String;",
-                hostInternalName = rootInternalName,
-                defaultMethodDescriptor = "(L$rootInternalName;IILjava/lang/Object;)Ljava/lang/String;",
-                receiverSource = DefaultReceiverSource.ALOAD_THIS,
-                mask = 1,
-                droppedParamDescriptors = listOf("I"),
+    private fun defaultForwarderSpec(rootInternalName: String): RuntimeBackingSpec.DefaultForward =
+        RuntimeBackingSpec.DefaultForward(
+            rootInternalName = rootInternalName,
+            moduleInternalName = "",
+            simpleName = "Svc",
+            defaultForwarders = listOf(
+                RuntimeBackingSpec.DefaultForwarder(
+                    name = "bar",
+                    descriptor = "()Ljava/lang/String;",
+                    hostInternalName = rootInternalName,
+                    defaultMethodDescriptor = "(L$rootInternalName;IILjava/lang/Object;)Ljava/lang/String;",
+                    receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                    mask = 1,
+                    droppedParamDescriptors = listOf("I"),
+                ),
             ),
-        ),
-)
+        )
 
     @Test
     fun `a DEFAULT_FORWARD spec applied to an interface root emits a non-abstract method whose INVOKESTATIC is interface-flagged`() {
@@ -467,10 +465,10 @@ defaultForwarders = listOf(
         // "apply$default" that kotlinc never compiles.
         val root = "kettle/sample/CfgFactoryKt"
         val spec = RuntimeBackingSpec.DefaultForward(
-rootInternalName = root,
-moduleInternalName = "",
-simpleName = "Cfg",
-defaultForwarders = listOf(
+            rootInternalName = root,
+            moduleInternalName = "",
+            simpleName = "Cfg",
+            defaultForwarders = listOf(
                 RuntimeBackingSpec.DefaultForwarder(
                     name = "apply",
                     hostName = "Cfg",
@@ -482,7 +480,7 @@ defaultForwarders = listOf(
                     droppedParamDescriptors = listOf("Lkettle/sample/Cfg;"),
                 ),
             ),
-)
+        )
         val rootBytes = classWithStaticMethod(
             root,
             $$"Cfg$default",

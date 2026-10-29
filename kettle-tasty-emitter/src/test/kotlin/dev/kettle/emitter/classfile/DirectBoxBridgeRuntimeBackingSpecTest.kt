@@ -38,7 +38,11 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     )
     private val resultRaiseRef = Scala3TypeRef("arrow.core.raise", "ResultRaise")
 
-    private fun instructionsOf(classBytes: ByteArray, methodName: String, methodDescriptor: String): List<String> {
+    private fun instructionsOf(
+        classBytes: ByteArray,
+        methodName: String,
+        methodDescriptor: String,
+    ): List<String> {
         val insns = mutableListOf<String>()
         ClassReader(classBytes).accept(
             object : ClassVisitor(Opcodes.ASM9) {
@@ -89,55 +93,55 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         methodName: String,
         methodDescriptor: String,
         isStatic: Boolean,
-    ): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+    ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
 
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-
-            val access = Opcodes.ACC_PUBLIC or (if (isStatic) Opcodes.ACC_STATIC else 0)
-            with(visitMethod(access, methodName, methodDescriptor, null, null)) {
-                visitCode()
-                when (Type.getReturnType(methodDescriptor).sort) {
-                    Type.OBJECT, Type.ARRAY -> {
-                        visitInsn(Opcodes.ACONST_NULL)
-                        visitInsn(Opcodes.ARETURN)
-                    }
-
-                    Type.BOOLEAN -> {
-                        visitInsn(Opcodes.ICONST_0)
-                        visitInsn(Opcodes.IRETURN)
-                    }
-
-                    else -> error("stubHostBytes: unsupported return type in $methodDescriptor")
-                }
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
             visitEnd()
         }
-        return cw.toByteArray()
+
+        val access = Opcodes.ACC_PUBLIC or (if (isStatic) Opcodes.ACC_STATIC else 0)
+        with(visitMethod(access, methodName, methodDescriptor, null, null)) {
+            visitCode()
+            when (Type.getReturnType(methodDescriptor).sort) {
+                Type.OBJECT, Type.ARRAY -> {
+                    visitInsn(Opcodes.ACONST_NULL)
+                    visitInsn(Opcodes.ARETURN)
+                }
+
+                Type.BOOLEAN -> {
+                    visitInsn(Opcodes.ICONST_0)
+                    visitInsn(Opcodes.IRETURN)
+                }
+
+                else -> {
+                    error("stubHostBytes: unsupported return type in $methodDescriptor")
+                }
+            }
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+
+        visitEnd()
+        toByteArray()
     }
 
-    private fun facadeUnit(vararg methods: Scala3DefDef): Scala3SourceUnit {
-        val objectDef = Scala3ObjectDef(
+    private fun facadeUnit(vararg methods: Scala3DefDef): Scala3SourceUnit = Scala3SourceUnit(
+        pkg,
+        $$"Bridge$package",
+        objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = "Bridge\$package",
+            simpleName = $$"Bridge$package",
             isSynthetic = true,
             methods = methods.toList(),
             jvmFacadeInternalName = hostInternalName,
-        )
-        return Scala3SourceUnit(pkg, "Bridge\$package", objectDef = objectDef)
-    }
+        ),
+    )
 
     // ---- allFor: the facade-route DirectBoxBridge entries themselves ----
 
@@ -188,7 +192,8 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
         )
-        val spec = RuntimeBackingSpec.allFor(facadeUnit(plain)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        val spec =
+            RuntimeBackingSpec.allFor(facadeUnit(plain)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         assertTrue(spec.facade.directBoxBridges.isEmpty())
     }
 
@@ -269,11 +274,11 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
-rootInternalName = "kettle/sample/Container",
-moduleInternalName = "",
-simpleName = "Container",
-directBoxBridges = listOf(bridge),
-)
+            rootInternalName = "kettle/sample/Container",
+            moduleInternalName = "",
+            simpleName = "Container",
+            directBoxBridges = listOf(bridge),
+        )
         val hostBytes = stubHostBytes("kettle/sample/Container", "f", "(I)Ljava/lang/Object;", isStatic = false)
 
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, hostBytes)
@@ -304,11 +309,11 @@ directBoxBridges = listOf(bridge),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
-rootInternalName = "kettle/sample/Container",
-moduleInternalName = "",
-simpleName = "Container",
-directBoxBridges = listOf(bridge),
-)
+            rootInternalName = "kettle/sample/Container",
+            moduleInternalName = "",
+            simpleName = "Container",
+            directBoxBridges = listOf(bridge),
+        )
         // A host that declares no "f" method at all -- must SKIP, never throw.
         val hostBytes = stubHostBytes("kettle/sample/Container", "somethingElse", "()Z", isStatic = false)
 
@@ -331,7 +336,8 @@ directBoxBridges = listOf(bridge),
             directBridgeReturn = true,
             directBridgeReceiver = true,
         )
-        val spec = RuntimeBackingSpec.allFor(facadeUnit(flatMapR)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        val spec =
+            RuntimeBackingSpec.allFor(facadeUnit(flatMapR)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val bridge = spec.facade.directBoxBridges.single { it.name == "flatMapR" }
         assertEquals("(Lkotlin/Result;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;", bridge.descriptor)
         assertEquals("(Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;", bridge.hostDescriptor)
@@ -352,7 +358,10 @@ directBoxBridges = listOf(bridge),
             jvmOwnerIsStatic = true,
             directBridgeReturn = true,
         )
-        val spec = RuntimeBackingSpec.allFor(facadeUnit(toResultFn)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        val spec = RuntimeBackingSpec
+            .allFor(facadeUnit(toResultFn))
+            .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
+            .single()
         val bridge = spec.facade.directBoxBridges.single { it.name == "toResult" }
         assertEquals("(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;", bridge.descriptor)
         assertEquals("(Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;", bridge.hostDescriptor)
@@ -372,7 +381,8 @@ directBoxBridges = listOf(bridge),
             jvmOwnerIsStatic = true,
             directBridgeReceiver = true,
         )
-        val spec = RuntimeBackingSpec.allFor(facadeUnit(bind)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        val spec =
+            RuntimeBackingSpec.allFor(facadeUnit(bind)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val bridge = spec.facade.directBoxBridges.single { it.name == "bind" }
         assertEquals("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)I", bridge.descriptor)
         assertEquals("(Larrow/core/raise/ResultRaise;Ljava/lang/Object;)I", bridge.hostDescriptor)
@@ -390,7 +400,8 @@ directBoxBridges = listOf(bridge),
             jvmOwnerIsStatic = true,
             directBridgeParamIndices = setOf(0),
         )
-        val spec = RuntimeBackingSpec.allFor(facadeUnit(def)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        val spec =
+            RuntimeBackingSpec.allFor(facadeUnit(def)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val bridge = spec.facade.directBoxBridges.single { it.name == "r" }
         assertEquals("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Z", bridge.descriptor)
         assertEquals("(Larrow/core/raise/ResultRaise;Ljava/lang/Object;)Z", bridge.hostDescriptor)
@@ -409,7 +420,8 @@ directBoxBridges = listOf(bridge),
             directBridgeReturn = true,
             directBridgeReceiver = true,
         )
-        val spec = RuntimeBackingSpec.allFor(facadeUnit(flatMapR)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        val spec =
+            RuntimeBackingSpec.allFor(facadeUnit(flatMapR)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val bridge = spec.facade.directBoxBridges.single { it.name == "flatMapR" }
         val hostBytes = stubHostBytes(bridge.hostInternalName, bridge.hostName, bridge.hostDescriptor, isStatic = true)
 
@@ -461,7 +473,8 @@ directBoxBridges = listOf(bridge),
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
         )
-        val spec = RuntimeBackingSpec.allFor(facadeUnit(plain)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        val spec =
+            RuntimeBackingSpec.allFor(facadeUnit(plain)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         assertTrue(spec.facade.forwarders.any { it.name == "plain" })
     }
 
@@ -485,8 +498,12 @@ directBoxBridges = listOf(bridge),
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
         )
-        val spec = RuntimeBackingSpec.allFor(facadeUnit(f, plain)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
-        assertTrue(spec.facade.forwarders.none { it.name == "f" }, "f's bridge built successfully -- its own forwarder stays suppressed")
+        val spec =
+            RuntimeBackingSpec.allFor(facadeUnit(f, plain)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        assertTrue(
+            spec.facade.forwarders.none { it.name == "f" },
+            "f's bridge built successfully -- its own forwarder stays suppressed",
+        )
         assertTrue(
             spec.facade.forwarders.any { it.name == "plain" },
             "plain carries no bridge marker at all -- suppression must never reach past f's own def",
@@ -522,9 +539,19 @@ directBoxBridges = listOf(bridge),
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
         )
-        val spec = RuntimeBackingSpec.allFor(facadeUnit(broken, sibling)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        val spec =
+            RuntimeBackingSpec
+                .allFor(facadeUnit(broken, sibling))
+                .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
+                .single()
         assertTrue(spec.facade.directBoxBridges.none { it.name == "broken" })
-        assertTrue(spec.facade.forwarders.none { it.name == "broken" }, "an unrepresentable def gets no forwarder either -- never a silently wrong one")
-        assertTrue(spec.facade.forwarders.any { it.name == "sibling" }, "a sibling def in the same facade must stay unaffected")
+        assertTrue(
+            spec.facade.forwarders.none { it.name == "broken" },
+            "an unrepresentable def gets no forwarder either -- never a silently wrong one",
+        )
+        assertTrue(
+            spec.facade.forwarders.any { it.name == "sibling" },
+            "a sibling def in the same facade must stay unaffected",
+        )
     }
 }
