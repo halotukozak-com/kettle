@@ -56,6 +56,25 @@ inline fun Boolean.onFalse(action: () -> Unit): Boolean {
 }
 
 /**
+ * Performs the given [action] if `this` is `null`, then returns `this` unchanged -- a shorthand for
+ * `if (this == null) { action(); null } else { this }`, useful for acting on a nullable result while
+ * still propagating it:
+ *
+ * ```
+ * val erased = tableStakesValueClassUnderlying(type).onNull {
+ *     refuseAndAbortIfUnrepresentable(type, "enum class", fullName)
+ * }
+ * ```
+ */
+inline fun <T> T?.onNull(action: () -> Unit): T? {
+    contract {
+        callsInPlace(action, InvocationKind.AT_MOST_ONCE)
+    }
+    if (this == null) action()
+    return this
+}
+
+/**
  * Checks [condition], and if it is `true`, runs the [block] and returns its result; returns `null`
  * otherwise -- a shorthand for `if (condition) { block() } else { null }`:
  *

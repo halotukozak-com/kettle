@@ -45,6 +45,7 @@ import dev.kettle.util.assume
 import dev.kettle.util.ifOrNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
+import dev.kettle.util.onNull
 import dev.kettle.util.reason
 import dev.kettle.util.success
 
@@ -944,8 +945,9 @@ class KotlinToScala3Mapper {
 
             // An enum class is never a value class -- its own ctor param always erases.
             val mappedCtorParams = primaryConstructorParams.map { (name, type) ->
-                val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(type)
-                if (erased == null) refuseAndAbortIfUnrepresentable(type, "enum class", fullName)
+                val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(type).onNull {
+                    refuseAndAbortIfUnrepresentable(type, "enum class", fullName)
+                }
                 Scala3Param(name, erased ?: type.toScala3())
             }
 

@@ -54,12 +54,18 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     @Test
     fun `allFor builds one VALUE_CLASS_ERASURE_BRIDGE spec for a valueClassMangledHost member`() {
         val unit = rulerUnit(mangled = true)
-        val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>().single()
+        val spec =
+            RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>().single()
         assertEquals("kettle/sample/Ruler", spec.rootInternalName)
         assertEquals("", spec.moduleInternalName)
         assertEquals(
             listOf(
-                RuntimeBackingSpec.ValueClassErasureForwarder("lengthPlusOne", "(D)D", "kettle/sample/Ruler", "lengthPlusOne"),
+                RuntimeBackingSpec.ValueClassErasureForwarder(
+                    "lengthPlusOne",
+                    "(D)D",
+                    "kettle/sample/Ruler",
+                    "lengthPlusOne",
+                ),
             ),
             spec.valueClassErasureForwarders,
         )
@@ -68,26 +74,41 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     @Test
     fun `a member with no value-class erasure gets no VALUE_CLASS_ERASURE_BRIDGE spec`() {
         val unit = rulerUnit(mangled = false)
-        assertNull(RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>().firstOrNull())
+        assertNull(
+            RuntimeBackingSpec
+                .allFor(unit)
+                .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
+                .firstOrNull(),
+        )
     }
 
     @Test
     fun `the same marked member on a value class root gets no VALUE_CLASS_ERASURE_BRIDGE spec`() {
         val unit = rulerUnit(mangled = true, isValueClass = true)
-        assertNull(RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>().firstOrNull())
+        assertNull(
+            RuntimeBackingSpec
+                .allFor(unit)
+                .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
+                .firstOrNull(),
+        )
     }
 
     @Test
     fun `a VALUE_CLASS_ERASURE_BRIDGE spec round-trips through render and parse`() {
         val spec = RuntimeBackingSpec.ValueClassErasureBridge(
-rootInternalName = "kettle/sample/Ruler",
-moduleInternalName = "",
-simpleName = "Ruler",
-valueClassErasureForwarders = listOf(
-                RuntimeBackingSpec.ValueClassErasureForwarder("lengthPlusOne", "(D)D", "kettle/sample/Ruler", "lengthPlusOne"),
+            rootInternalName = "kettle/sample/Ruler",
+            moduleInternalName = "",
+            simpleName = "Ruler",
+            valueClassErasureForwarders = listOf(
+                RuntimeBackingSpec.ValueClassErasureForwarder(
+                    "lengthPlusOne",
+                    "(D)D",
+                    "kettle/sample/Ruler",
+                    "lengthPlusOne",
+                ),
                 RuntimeBackingSpec.ValueClassErasureForwarder("scaled", "(DI)D", "kettle/sample/Ruler", "scaled"),
             ),
-)
+        )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
     }
 
@@ -95,15 +116,19 @@ valueClassErasureForwarders = listOf(
 
     private val ROOT = "kettle/sample/Ruler"
 
-    private fun forwarder(name: String, descriptor: String, hostName: String = name) =
-        RuntimeBackingSpec.ValueClassErasureForwarder(name, descriptor, ROOT, hostName)
+    private fun forwarder(
+        name: String,
+        descriptor: String,
+        hostName: String = name,
+    ) = RuntimeBackingSpec.ValueClassErasureForwarder(name, descriptor, ROOT, hostName)
 
-    private fun specFor(vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder) = RuntimeBackingSpec.ValueClassErasureBridge(
-rootInternalName = ROOT,
-moduleInternalName = "",
-simpleName = "Ruler",
-valueClassErasureForwarders = forwarders.toList(),
-)
+    private fun specFor(vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder) =
+        RuntimeBackingSpec.ValueClassErasureBridge(
+            rootInternalName = ROOT,
+            moduleInternalName = "",
+            simpleName = "Ruler",
+            valueClassErasureForwarders = forwarders.toList(),
+        )
 
     private data class StubMethod(
         val name: String,
@@ -114,33 +139,34 @@ valueClassErasureForwarders = forwarders.toList(),
         val access: Int? = null,
     )
 
-    private fun stubReturn(mv: MethodVisitor, returnType: Type) = with(mv) {
-        when (returnType.sort) {
-            Type.VOID -> visitInsn(Opcodes.RETURN)
-            Type.OBJECT, Type.ARRAY -> {
-                visitInsn(Opcodes.ACONST_NULL)
-                visitInsn(Opcodes.ARETURN)
-            }
+    private fun MethodVisitor.stubReturn(returnType: Type) = when (returnType.sort) {
+        Type.VOID -> {
+            visitInsn(Opcodes.RETURN)
+        }
 
-            Type.LONG -> {
-                visitInsn(Opcodes.LCONST_0)
-                visitInsn(Opcodes.LRETURN)
-            }
+        Type.OBJECT, Type.ARRAY -> {
+            visitInsn(Opcodes.ACONST_NULL)
+            visitInsn(Opcodes.ARETURN)
+        }
 
-            Type.DOUBLE -> {
-                visitInsn(Opcodes.DCONST_0)
-                visitInsn(Opcodes.DRETURN)
-            }
+        Type.LONG -> {
+            visitInsn(Opcodes.LCONST_0)
+            visitInsn(Opcodes.LRETURN)
+        }
 
-            Type.FLOAT -> {
-                visitInsn(Opcodes.FCONST_0)
-                visitInsn(Opcodes.FRETURN)
-            }
+        Type.DOUBLE -> {
+            visitInsn(Opcodes.DCONST_0)
+            visitInsn(Opcodes.DRETURN)
+        }
 
-            else -> {
-                visitInsn(Opcodes.ICONST_0)
-                visitInsn(Opcodes.IRETURN)
-            }
+        Type.FLOAT -> {
+            visitInsn(Opcodes.FCONST_0)
+            visitInsn(Opcodes.FRETURN)
+        }
+
+        else -> {
+            visitInsn(Opcodes.ICONST_0)
+            visitInsn(Opcodes.IRETURN)
         }
     }
 
@@ -152,41 +178,49 @@ valueClassErasureForwarders = forwarders.toList(),
         internalName: String,
         fields: List<String> = emptyList(),
         methods: List<StubMethod> = emptyList(),
-    ): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+    ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            internalName,
+            null,
+            "java/lang/Object",
+            null,
+        )
 
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+
+        for (field in fields) {
+            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, field, "D", null, null)
+        }
+
+        for (m in methods) {
+            val access = m.access ?: (Opcodes.ACC_PUBLIC or (if (m.isStatic) Opcodes.ACC_STATIC else 0))
+            val mv = visitMethod(access, m.name, m.descriptor, null, null)
+            mv.visitCode()
+            mv.stubReturn(Type.getReturnType(m.descriptor))
+            with(mv) {
                 visitMaxs(0, 0)
                 visitEnd()
             }
-
-            for (field in fields) {
-                visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, field, "D", null, null)
-            }
-
-            for (m in methods) {
-                val access = m.access ?: (Opcodes.ACC_PUBLIC or (if (m.isStatic) Opcodes.ACC_STATIC else 0))
-                val mv = visitMethod(access, m.name, m.descriptor, null, null)
-                mv.visitCode()
-                stubReturn(mv, Type.getReturnType(m.descriptor))
-                with(mv) {
-                    visitMaxs(0, 0)
-                    visitEnd()
-                }
-            }
-
-            visitEnd()
         }
-        return cw.toByteArray()
+
+        visitEnd()
+        toByteArray()
     }
 
-    private fun instructionsOf(classBytes: ByteArray, methodName: String, methodDescriptor: String): List<String> {
+    private fun instructionsOf(
+        classBytes: ByteArray,
+        methodName: String,
+        methodDescriptor: String,
+    ): List<String> {
         val insns = mutableListOf<String>()
         ClassReader(classBytes).accept(
             object : ClassVisitor(Opcodes.ASM9) {
@@ -229,7 +263,11 @@ valueClassErasureForwarders = forwarders.toList(),
     }
 
     /** [name]+[descriptor]'s own real ASM access flags, or null when no such method is declared. */
-    private fun accessFlagsOf(classBytes: ByteArray, name: String, descriptor: String): Int? {
+    private fun accessFlagsOf(
+        classBytes: ByteArray,
+        name: String,
+        descriptor: String,
+    ): Int? {
         var found: Int? = null
         ClassReader(classBytes).accept(
             object : ClassVisitor(Opcodes.ASM9) {
@@ -249,7 +287,11 @@ valueClassErasureForwarders = forwarders.toList(),
         return found
     }
 
-    private fun isStaticMethod(classBytes: ByteArray, methodName: String, methodDescriptor: String): Boolean {
+    private fun isStaticMethod(
+        classBytes: ByteArray,
+        methodName: String,
+        methodDescriptor: String,
+    ): Boolean {
         var static = false
         var found = false
         ClassReader(classBytes).accept(
@@ -371,11 +413,11 @@ valueClassErasureForwarders = forwarders.toList(),
     // ---- PlainAccessorRuntimeBacking: kotlinc's mangled getter/setter fallback (Task 3) ----
 
     private fun accessorSpec(name: String, descriptor: String) = RuntimeBackingSpec.PlainAccessors(
-rootInternalName = ROOT,
-moduleInternalName = "",
-simpleName = "Lazy",
-accessors = listOf(RuntimeBackingSpec.Accessor(name, descriptor)),
-)
+        rootInternalName = ROOT,
+        moduleInternalName = "",
+        simpleName = "Lazy",
+        accessors = listOf(RuntimeBackingSpec.Accessor(name, descriptor)),
+    )
 
     @Test
     fun `PlainAccessor fallback resolves kotlinc's mangled getter when unambiguous`() {
@@ -444,7 +486,8 @@ accessors = listOf(RuntimeBackingSpec.Accessor(name, descriptor)),
     @Test
     fun `allFor builds a VALUE_CLASS_ERASURE_BRIDGE spec carrying erasedCtorDescriptor when the ctor param erased`() {
         val unit = boxUnit(valueClassErasedCtor = true)
-        val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>().single()
+        val spec =
+            RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>().single()
         assertEquals("(D)V", spec.erasedCtorDescriptor)
         assertTrue(spec.valueClassErasureForwarders.isEmpty())
     }
@@ -452,14 +495,22 @@ accessors = listOf(RuntimeBackingSpec.Accessor(name, descriptor)),
     @Test
     fun `allFor builds no VALUE_CLASS_ERASURE_BRIDGE spec when the ctor param did not erase`() {
         val unit = boxUnit(valueClassErasedCtor = false)
-        assertNull(RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>().firstOrNull())
+        assertNull(
+            RuntimeBackingSpec
+                .allFor(unit)
+                .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
+                .firstOrNull(),
+        )
     }
 
     @Test
     fun `allFor builds no erasedCtorDescriptor spec for an abstract host -- nothing a real new could call`() {
         val unit = boxUnit(valueClassErasedCtor = true, isAbstract = true)
         assertNull(
-            RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>().firstOrNull(),
+            RuntimeBackingSpec
+                .allFor(unit)
+                .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
+                .firstOrNull(),
             "an abstract host has no erased ctor-descriptor spec and no forwarders, so no spec at all",
         )
     }
@@ -467,17 +518,22 @@ accessors = listOf(RuntimeBackingSpec.Accessor(name, descriptor)),
     @Test
     fun `allFor builds no erasedCtorDescriptor spec for a sealed host`() {
         val unit = boxUnit(valueClassErasedCtor = true, isSealed = true)
-        assertNull(RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>().firstOrNull())
+        assertNull(
+            RuntimeBackingSpec
+                .allFor(unit)
+                .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
+                .firstOrNull(),
+        )
     }
 
     @Test
     fun `a VALUE_CLASS_ERASURE_BRIDGE spec with only erasedCtorDescriptor round-trips through render and parse`() {
         val spec = RuntimeBackingSpec.ValueClassErasureBridge(
-rootInternalName = ROOT,
-moduleInternalName = "",
-simpleName = "Box",
-erasedCtorDescriptor = "(D)V",
-)
+            rootInternalName = ROOT,
+            moduleInternalName = "",
+            simpleName = "Box",
+            erasedCtorDescriptor = "(D)V",
+        )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
     }
 
@@ -503,7 +559,11 @@ erasedCtorDescriptor = "(D)V",
             accessFlagsOf(widened, "<init>", "(D$MARKER_DESC)V"),
             "the marker twin's own access must stay untouched",
         )
-        assertEquals(originalOther, instructionsOf(widened, "other", "(I)I"), "an unrelated method's body must stay untouched")
+        assertEquals(
+            originalOther,
+            instructionsOf(widened, "other", "(I)I"),
+            "an unrelated method's body must stay untouched",
+        )
     }
 
     @Test
@@ -515,14 +575,16 @@ erasedCtorDescriptor = "(D)V",
 
     // ---- ValueClassErasureBridgeRuntimeBacking.apply: constructor widening ----
 
-    private fun ctorSpec(erasedCtorDescriptor: String?, vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder) =
-        RuntimeBackingSpec.ValueClassErasureBridge(
-rootInternalName = ROOT,
-moduleInternalName = "",
-simpleName = "Box",
-valueClassErasureForwarders = forwarders.toList(),
-erasedCtorDescriptor = erasedCtorDescriptor,
-)
+    private fun ctorSpec(
+        erasedCtorDescriptor: String?,
+        vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder,
+    ) = RuntimeBackingSpec.ValueClassErasureBridge(
+        rootInternalName = ROOT,
+        moduleInternalName = "",
+        simpleName = "Box",
+        valueClassErasureForwarders = forwarders.toList(),
+        erasedCtorDescriptor = erasedCtorDescriptor,
+    )
 
     @Test
     fun `apply widens the measured private erased ctor to public when no forwarders are present`() {
@@ -595,6 +657,9 @@ erasedCtorDescriptor = erasedCtorDescriptor,
             ),
         )
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
-        assertTrue(result is BackingResult.Backed, "a spec with only a ctor descriptor must still be Backed once widened, got $result")
+        assertTrue(
+            result is BackingResult.Backed,
+            "a spec with only a ctor descriptor must still be Backed once widened, got $result",
+        )
     }
 }

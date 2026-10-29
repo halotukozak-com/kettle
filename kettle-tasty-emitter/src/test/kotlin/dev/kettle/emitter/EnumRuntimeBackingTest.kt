@@ -27,11 +27,11 @@ import java.nio.file.Path
  */
 class EnumRuntimeBackingTest {
     private val colorSpec = RuntimeBackingSpec.EnumClass(
-rootInternalName = "kettle/sample/Color",
-moduleInternalName = "kettle/sample/Color$",
-simpleName = "Color",
-entryNames = listOf("RED", "GREEN", "BLUE"),
-)
+        rootInternalName = "kettle/sample/Color",
+        moduleInternalName = "kettle/sample/Color$",
+        simpleName = "Color",
+        entryNames = listOf("RED", "GREEN", "BLUE"),
+    )
 
     private val colorRootDescriptor = "Lkettle/sample/Color;"
 
@@ -42,12 +42,11 @@ entryNames = listOf("RED", "GREEN", "BLUE"),
      * pattern in `<clinit>`, plus the compiler-generated `values()[LColor;`/`valueOf(String)LColor;`
      * statics and the inherited (final, from `java.lang.Enum`) `ordinal()I`.
      */
-    private fun stubColorBytes(entryNames: List<String> = listOf("RED", "GREEN", "BLUE")): ByteArray {
-        val internalName = "kettle/sample/Color"
-        val descriptor = "L$internalName;"
-        val arrayDescriptor = "[$descriptor"
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun stubColorBytes(entryNames: List<String> = listOf("RED", "GREEN", "BLUE")): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+            val internalName = "kettle/sample/Color"
+            val descriptor = "L$internalName;"
+            val arrayDescriptor = "[$descriptor"
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER or Opcodes.ACC_ENUM,
@@ -157,9 +156,8 @@ entryNames = listOf("RED", "GREEN", "BLUE"),
             }
 
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     private fun classpathLoader(tmp: Path): URLClassLoader {
         val urls = (listOf(tmp) + listOf(ScalaOracle.scala3LibraryJar) + ScalaOracle.classpathEntries)
