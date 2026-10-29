@@ -27,8 +27,8 @@ import java.util.zip.ZipFile
  * `DataObjectFixtureTest` covers the same regression with a synthetic fixture; neither substitutes for the
  * other.
  *
- * Historically this class was red: derivation originally aborted at extraction (`KotlinDecls.kt:404`, on
- * `BodyMode$Memory`). A `kettle-model` relaxation let extraction through and revealed a second blocker; a
+ * Historically this class was red: derivation originally aborted at extraction (a `kettle-model` failure
+ * on `BodyMode$Memory`). A `kettle-model` relaxation let extraction through and revealed a second blocker; a
  * `kettle-mapper`/emitter nested-sealed-child route made `BodyMode.Memory`/`.Stream` referenceable; a
  * `kettle-mapper` `refuse` for a method type parameter bounded by an enclosing class type parameter then
  * stopped the three `org.http4k.lens.*` units from aborting the whole jar (a stopgap).

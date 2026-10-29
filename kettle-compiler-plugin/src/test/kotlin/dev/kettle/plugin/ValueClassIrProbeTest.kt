@@ -328,7 +328,7 @@ class ValueClassIrProbeTest {
         const val GREET_MEMBER: String = "greet-u2C2qPs(Ljava/lang/String;)Ljava/lang/String;"
         const val LABEL_MEMBER: String = "label-u2C2qPs(Ljava/lang/String;)Ljava/lang/String;"
 
-        /** MEASURED: `Meters.constructor-impl`'s descriptor return type is `D` — the underlying is `kotlin.Double`, recoverable from the compiled class even though `Meters`'s own decl is dropped at extraction (`IrModuleExtractor.kt:215`). */
+        /** MEASURED: `Meters.constructor-impl`'s descriptor return type is `D` — the underlying is `kotlin.Double`, recoverable from the compiled class even though `Meters`'s own decl is dropped at extraction. */
         const val SOURCE_VC_UNDERLYING: String = "kotlin.Double"
 
         /**

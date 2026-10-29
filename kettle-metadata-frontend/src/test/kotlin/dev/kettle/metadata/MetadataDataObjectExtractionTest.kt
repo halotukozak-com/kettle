@@ -16,8 +16,8 @@ import kotlin.metadata.kind
  * EXONERATES the extraction front end by measurement: a `kettle-metadata-frontend` change was thought
  * "very unlikely" to be needed for `data object` support, and this test makes that a measured fact rather
  * than an assumption, against the real compiled `dataObjectFixture` jar. The `kotlin-metadata-jvm` reads
- * are GREEN today; the full-module extraction is RED today, and RED for a `kettle-model` reason
- * (`KotlinDecls.kt:404`), not a front-end one.
+ * were GREEN before the `data object` gap was fixed; the full-module extraction was RED, and RED for a
+ * `kettle-model` reason, not a front-end one. Both are green now that the gap is fixed.
  */
 class MetadataDataObjectExtractionTest {
     private val dataObjectFixtureJar: Path = Path.of(
@@ -63,10 +63,6 @@ class MetadataDataObjectExtractionTest {
 
     @Test
     fun `the real extraction front end produces a data object KClassDecl`() {
-        // RED today: propagates IllegalArgumentException from KotlinDecls.kt:404, thrown deep inside
-        // MetadataClassExtractor.extractClass -- deliberately NOT caught or asserted on here. The point of
-        // this test is that the failure names the real kettle-model frame, not a front-end one; every
-        // assertion below is the post-fix target shape and simply never runs pre-fix.
         val result = MetadataModuleExtractor.extractFrom(dataObjectFixtureJar, listOf(kotlinStdlibJar))
 
         val topLevel = result.module.files.flatMap { it.classes }
