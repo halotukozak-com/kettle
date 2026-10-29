@@ -47,107 +47,117 @@ entryNames = listOf("RED", "GREEN", "BLUE"),
         val descriptor = "L$internalName;"
         val arrayDescriptor = "[$descriptor"
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER or Opcodes.ACC_ENUM,
-            internalName,
-            "Ljava/lang/Enum<L$internalName;>;",
-            "java/lang/Enum",
-            null,
-        )
+        with(cw) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER or Opcodes.ACC_ENUM,
+                internalName,
+                "Ljava/lang/Enum<L$internalName;>;",
+                "java/lang/Enum",
+                null,
+            )
 
-        entryNames.forEach { name ->
-            cw.visitField(
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_ENUM,
-                name,
-                descriptor,
+            entryNames.forEach { name ->
+                visitField(
+                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_ENUM,
+                    name,
+                    descriptor,
+                    null,
+                    null,
+                )
+            }
+            visitField(
+                Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_SYNTHETIC,
+                $$"$VALUES",
+                arrayDescriptor,
                 null,
                 null,
             )
+
+            // private <init>(String, int) — the mandatory java.lang.Enum constructor shape.
+            with(visitMethod(Opcodes.ACC_PRIVATE, "<init>", "(Ljava/lang/String;I)V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcodes.ALOAD, 1)
+                visitVarInsn(Opcodes.ILOAD, 2)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Enum", "<init>", "(Ljava/lang/String;I)V", false)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+
+            with(visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)) {
+                visitCode()
+                entryNames.forEachIndexed { index, name ->
+                    visitTypeInsn(Opcodes.NEW, internalName)
+                    visitInsn(Opcodes.DUP)
+                    visitLdcInsn(name)
+                    visitLdcInsn(index)
+                    visitMethodInsn(Opcodes.INVOKESPECIAL, internalName, "<init>", "(Ljava/lang/String;I)V", false)
+                    visitFieldInsn(Opcodes.PUTSTATIC, internalName, name, descriptor)
+                }
+                visitLdcInsn(entryNames.size)
+                visitTypeInsn(Opcodes.ANEWARRAY, internalName)
+                entryNames.forEachIndexed { index, name ->
+                    visitInsn(Opcodes.DUP)
+                    visitLdcInsn(index)
+                    visitFieldInsn(Opcodes.GETSTATIC, internalName, name, descriptor)
+                    visitInsn(Opcodes.AASTORE)
+                }
+                visitFieldInsn(Opcodes.PUTSTATIC, internalName, $$"$VALUES", arrayDescriptor)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+
+            with(
+                visitMethod(
+                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+                    "values",
+                    "()$arrayDescriptor",
+                    null,
+                    null,
+                ),
+            ) {
+                visitCode()
+                visitFieldInsn(Opcodes.GETSTATIC, internalName, $$"$VALUES", arrayDescriptor)
+                visitMethodInsn(Opcodes.INVOKEVIRTUAL, arrayDescriptor, "clone", "()Ljava/lang/Object;", false)
+                visitTypeInsn(Opcodes.CHECKCAST, arrayDescriptor)
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+
+            with(
+                visitMethod(
+                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+                    "valueOf",
+                    "(Ljava/lang/String;)$descriptor",
+                    null,
+                    null,
+                ),
+            ) {
+                visitCode()
+                visitLdcInsn(
+                    org.objectweb.asm.Type
+                        .getObjectType(internalName),
+                )
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(
+                    Opcodes.INVOKESTATIC,
+                    "java/lang/Enum",
+                    "valueOf",
+                    "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;",
+                    false,
+                )
+                visitTypeInsn(Opcodes.CHECKCAST, internalName)
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+
+            visitEnd()
         }
-        cw.visitField(
-            Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_SYNTHETIC,
-            $$"$VALUES",
-            arrayDescriptor,
-            null,
-            null,
-        )
-
-        // private <init>(String, int) — the mandatory java.lang.Enum constructor shape.
-        val init = cw.visitMethod(Opcodes.ACC_PRIVATE, "<init>", "(Ljava/lang/String;I)V", null, null)
-        init.visitCode()
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitVarInsn(Opcodes.ALOAD, 1)
-        init.visitVarInsn(Opcodes.ILOAD, 2)
-        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Enum", "<init>", "(Ljava/lang/String;I)V", false)
-        init.visitInsn(Opcodes.RETURN)
-        init.visitMaxs(0, 0)
-        init.visitEnd()
-
-        val clinit = cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)
-        clinit.visitCode()
-        entryNames.forEachIndexed { index, name ->
-            clinit.visitTypeInsn(Opcodes.NEW, internalName)
-            clinit.visitInsn(Opcodes.DUP)
-            clinit.visitLdcInsn(name)
-            clinit.visitLdcInsn(index)
-            clinit.visitMethodInsn(Opcodes.INVOKESPECIAL, internalName, "<init>", "(Ljava/lang/String;I)V", false)
-            clinit.visitFieldInsn(Opcodes.PUTSTATIC, internalName, name, descriptor)
-        }
-        clinit.visitLdcInsn(entryNames.size)
-        clinit.visitTypeInsn(Opcodes.ANEWARRAY, internalName)
-        entryNames.forEachIndexed { index, name ->
-            clinit.visitInsn(Opcodes.DUP)
-            clinit.visitLdcInsn(index)
-            clinit.visitFieldInsn(Opcodes.GETSTATIC, internalName, name, descriptor)
-            clinit.visitInsn(Opcodes.AASTORE)
-        }
-        clinit.visitFieldInsn(Opcodes.PUTSTATIC, internalName, $$"$VALUES", arrayDescriptor)
-        clinit.visitInsn(Opcodes.RETURN)
-        clinit.visitMaxs(0, 0)
-        clinit.visitEnd()
-
-        val values = cw.visitMethod(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-            "values",
-            "()$arrayDescriptor",
-            null,
-            null,
-        )
-        values.visitCode()
-        values.visitFieldInsn(Opcodes.GETSTATIC, internalName, $$"$VALUES", arrayDescriptor)
-        values.visitMethodInsn(Opcodes.INVOKEVIRTUAL, arrayDescriptor, "clone", "()Ljava/lang/Object;", false)
-        values.visitTypeInsn(Opcodes.CHECKCAST, arrayDescriptor)
-        values.visitInsn(Opcodes.ARETURN)
-        values.visitMaxs(0, 0)
-        values.visitEnd()
-
-        val valueOf = cw.visitMethod(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-            "valueOf",
-            "(Ljava/lang/String;)$descriptor",
-            null,
-            null,
-        )
-        valueOf.visitCode()
-        valueOf.visitLdcInsn(
-            org.objectweb.asm.Type
-                .getObjectType(internalName),
-        )
-        valueOf.visitVarInsn(Opcodes.ALOAD, 0)
-        valueOf.visitMethodInsn(
-            Opcodes.INVOKESTATIC,
-            "java/lang/Enum",
-            "valueOf",
-            "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;",
-            false,
-        )
-        valueOf.visitTypeInsn(Opcodes.CHECKCAST, internalName)
-        valueOf.visitInsn(Opcodes.ARETURN)
-        valueOf.visitMaxs(0, 0)
-        valueOf.visitEnd()
-
-        cw.visitEnd()
         return cw.toByteArray()
     }
 

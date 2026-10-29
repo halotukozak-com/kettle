@@ -28,39 +28,43 @@ class PropertyNameBridgeClassHostTest {
 
     private fun abstractHostBytes(): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER or Opcodes.ACC_ABSTRACT, host, null, "java/lang/Object", null)
-        cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null).apply {
-            visitCode()
-            visitVarInsn(Opcodes.ALOAD, 0)
-            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-            visitInsn(Opcodes.RETURN)
-            visitMaxs(0, 0)
+        with(cw) {
+            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER or Opcodes.ACC_ABSTRACT, host, null, "java/lang/Object", null)
+            visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null).apply {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getKindLike", stringDescriptor, null, null).visitEnd()
             visitEnd()
         }
-        cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getKindLike", stringDescriptor, null, null).visitEnd()
-        cw.visitEnd()
         return cw.toByteArray()
     }
 
     private fun subclassOverriding(name: String, method: String, value: String): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, name, null, host, null)
-        cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null).apply {
-            visitCode()
-            visitVarInsn(Opcodes.ALOAD, 0)
-            visitMethodInsn(Opcodes.INVOKESPECIAL, host, "<init>", "()V", false)
-            visitInsn(Opcodes.RETURN)
-            visitMaxs(0, 0)
+        with(cw) {
+            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, name, null, host, null)
+            visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null).apply {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, host, "<init>", "()V", false)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitMethod(Opcodes.ACC_PUBLIC, method, stringDescriptor, null, null).apply {
+                visitCode()
+                visitLdcInsn(value)
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
             visitEnd()
         }
-        cw.visitMethod(Opcodes.ACC_PUBLIC, method, stringDescriptor, null, null).apply {
-            visitCode()
-            visitLdcInsn(value)
-            visitInsn(Opcodes.ARETURN)
-            visitMaxs(0, 0)
-            visitEnd()
-        }
-        cw.visitEnd()
         return cw.toByteArray()
     }
 

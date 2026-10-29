@@ -91,36 +91,40 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         isStatic: Boolean,
     ): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+        with(cw) {
+            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
 
-        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
-        init.visitCode()
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-        init.visitInsn(Opcodes.RETURN)
-        init.visitMaxs(0, 0)
-        init.visitEnd()
-
-        val access = Opcodes.ACC_PUBLIC or (if (isStatic) Opcodes.ACC_STATIC else 0)
-        val mv = cw.visitMethod(access, methodName, methodDescriptor, null, null)
-        mv.visitCode()
-        when (Type.getReturnType(methodDescriptor).sort) {
-            Type.OBJECT, Type.ARRAY -> {
-                mv.visitInsn(Opcodes.ACONST_NULL)
-                mv.visitInsn(Opcodes.ARETURN)
+            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
             }
 
-            Type.BOOLEAN -> {
-                mv.visitInsn(Opcodes.ICONST_0)
-                mv.visitInsn(Opcodes.IRETURN)
+            val access = Opcodes.ACC_PUBLIC or (if (isStatic) Opcodes.ACC_STATIC else 0)
+            with(visitMethod(access, methodName, methodDescriptor, null, null)) {
+                visitCode()
+                when (Type.getReturnType(methodDescriptor).sort) {
+                    Type.OBJECT, Type.ARRAY -> {
+                        visitInsn(Opcodes.ACONST_NULL)
+                        visitInsn(Opcodes.ARETURN)
+                    }
+
+                    Type.BOOLEAN -> {
+                        visitInsn(Opcodes.ICONST_0)
+                        visitInsn(Opcodes.IRETURN)
+                    }
+
+                    else -> error("stubHostBytes: unsupported return type in $methodDescriptor")
+                }
+                visitMaxs(0, 0)
+                visitEnd()
             }
 
-            else -> error("stubHostBytes: unsupported return type in $methodDescriptor")
+            visitEnd()
         }
-        mv.visitMaxs(0, 0)
-        mv.visitEnd()
-
-        cw.visitEnd()
         return cw.toByteArray()
     }
 
