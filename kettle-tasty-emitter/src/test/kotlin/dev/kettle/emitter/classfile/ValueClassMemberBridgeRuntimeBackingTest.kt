@@ -208,35 +208,35 @@ valueClassMemberBridges = bridges.toList(),
         val isStatic: Boolean
     )
 
-    private fun stubReturn(mv: MethodVisitor, returnType: Type) {
+    private fun stubReturn(mv: MethodVisitor, returnType: Type) = with(mv) {
         when (returnType.sort) {
             Type.VOID -> {
-                mv.visitInsn(Opcodes.RETURN)
+                visitInsn(Opcodes.RETURN)
             }
 
             Type.OBJECT, Type.ARRAY -> {
-                mv.visitInsn(Opcodes.ACONST_NULL)
-                mv.visitInsn(Opcodes.ARETURN)
+                visitInsn(Opcodes.ACONST_NULL)
+                visitInsn(Opcodes.ARETURN)
             }
 
             Type.LONG -> {
-                mv.visitInsn(Opcodes.LCONST_0)
-                mv.visitInsn(Opcodes.LRETURN)
+                visitInsn(Opcodes.LCONST_0)
+                visitInsn(Opcodes.LRETURN)
             }
 
             Type.DOUBLE -> {
-                mv.visitInsn(Opcodes.DCONST_0)
-                mv.visitInsn(Opcodes.DRETURN)
+                visitInsn(Opcodes.DCONST_0)
+                visitInsn(Opcodes.DRETURN)
             }
 
             Type.FLOAT -> {
-                mv.visitInsn(Opcodes.FCONST_0)
-                mv.visitInsn(Opcodes.FRETURN)
+                visitInsn(Opcodes.FCONST_0)
+                visitInsn(Opcodes.FRETURN)
             }
 
             else -> {
-                mv.visitInsn(Opcodes.ICONST_0)
-                mv.visitInsn(Opcodes.IRETURN)
+                visitInsn(Opcodes.ICONST_0)
+                visitInsn(Opcodes.IRETURN)
             }
         }
     }
@@ -251,37 +251,42 @@ valueClassMemberBridges = bridges.toList(),
         methods: List<StubMethod> = emptyList(),
     ): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-            internalName,
-            null,
-            "java/lang/Object",
-            null,
-        )
+        with(cw) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+                internalName,
+                null,
+                "java/lang/Object",
+                null,
+            )
 
-        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
-        init.visitCode()
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-        init.visitInsn(Opcodes.RETURN)
-        init.visitMaxs(0, 0)
-        init.visitEnd()
+            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
 
-        for (field in fields) {
-            cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, field, "D", null, null)
+            for (field in fields) {
+                visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, field, "D", null, null)
+            }
+
+            for (m in methods) {
+                val access = Opcodes.ACC_PUBLIC or (if (m.isStatic) Opcodes.ACC_STATIC else 0)
+                val mv = visitMethod(access, m.name, m.descriptor, null, null)
+                mv.visitCode()
+                stubReturn(mv, Type.getReturnType(m.descriptor))
+                with(mv) {
+                    visitMaxs(0, 0)
+                    visitEnd()
+                }
+            }
+
+            visitEnd()
         }
-
-        for (m in methods) {
-            val access = Opcodes.ACC_PUBLIC or (if (m.isStatic) Opcodes.ACC_STATIC else 0)
-            val mv = cw.visitMethod(access, m.name, m.descriptor, null, null)
-            mv.visitCode()
-            stubReturn(mv, Type.getReturnType(m.descriptor))
-            mv.visitMaxs(0, 0)
-            mv.visitEnd()
-        }
-
-        cw.visitEnd()
         return cw.toByteArray()
     }
 

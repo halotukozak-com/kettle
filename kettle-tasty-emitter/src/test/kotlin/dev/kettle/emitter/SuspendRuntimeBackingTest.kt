@@ -82,27 +82,32 @@ class SuspendRuntimeBackingTest {
      */
     private fun stubSuspKtBytes(): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-            "kettle/sample/SuspKt",
-            null,
-            "java/lang/Object",
-            null,
-        )
-        val answer = cw.visitMethod(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-            "answer",
-            "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-            null,
-            null,
-        )
-        answer.visitCode()
-        answer.visitLdcInsn("sentinel")
-        answer.visitInsn(Opcodes.ARETURN)
-        answer.visitMaxs(0, 0)
-        answer.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+                "kettle/sample/SuspKt",
+                null,
+                "java/lang/Object",
+                null,
+            )
+            with(
+                visitMethod(
+                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+                    "answer",
+                    "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+                    null,
+                    null,
+                ),
+            ) {
+                visitCode()
+                visitLdcInsn("sentinel")
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
         return cw.toByteArray()
     }
 
@@ -231,15 +236,17 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         // the negative control proving a real, located suspend-specific skip, never silent wrong-bytecode
         // emission (this plan's own acceptance bar).
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-            "kettle/sample/SuspKt",
-            null,
-            "java/lang/Object",
-            null,
-        )
-        cw.visitEnd()
+        with(cw) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+                "kettle/sample/SuspKt",
+                null,
+                "java/lang/Object",
+                null,
+            )
+            visitEnd()
+        }
         val brokenHostBytes = cw.toByteArray()
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
@@ -265,39 +272,47 @@ facade = RuntimeBackingSpec.FacadeForwarders(
             hostIsStatic = true,
         )
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-            "kettle/sample/SuspKt",
-            null,
-            "java/lang/Object",
-            null,
-        )
-        val greet = cw.visitMethod(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-            "greet",
-            "(Ljava/lang/String;)Ljava/lang/String;",
-            null,
-            null,
-        )
-        greet.visitCode()
-        greet.visitVarInsn(Opcodes.ALOAD, 0)
-        greet.visitInsn(Opcodes.ARETURN)
-        greet.visitMaxs(0, 0)
-        greet.visitEnd()
-        val answer = cw.visitMethod(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-            "answer",
-            "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-            null,
-            null,
-        )
-        answer.visitCode()
-        answer.visitLdcInsn("sentinel")
-        answer.visitInsn(Opcodes.ARETURN)
-        answer.visitMaxs(0, 0)
-        answer.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+                "kettle/sample/SuspKt",
+                null,
+                "java/lang/Object",
+                null,
+            )
+            with(
+                visitMethod(
+                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+                    "greet",
+                    "(Ljava/lang/String;)Ljava/lang/String;",
+                    null,
+                    null,
+                ),
+            ) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            with(
+                visitMethod(
+                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+                    "answer",
+                    "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+                    null,
+                    null,
+                ),
+            ) {
+                visitCode()
+                visitLdcInsn("sentinel")
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
         val hostBytes = cw.toByteArray()
 
         val spec = RuntimeBackingSpec.ModuleFacade(
@@ -445,27 +460,32 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         returned: MethodVisitor.() -> Unit,
     ): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-            internalName,
-            null,
-            "java/lang/Object",
-            null,
-        )
-        val mv = cw.visitMethod(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-            methodName,
-            methodDescriptor,
-            null,
-            null,
-        )
-        mv.visitCode()
-        mv.returned()
-        mv.visitInsn(Opcodes.ARETURN)
-        mv.visitMaxs(0, 0)
-        mv.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+                internalName,
+                null,
+                "java/lang/Object",
+                null,
+            )
+            with(
+                visitMethod(
+                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+                    methodName,
+                    methodDescriptor,
+                    null,
+                    null,
+                ),
+            ) {
+                visitCode()
+                returned()
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
         return cw.toByteArray()
     }
 

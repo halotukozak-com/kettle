@@ -42,17 +42,19 @@ class CompanionFieldRuntimeBackingTest {
         isStatic: Boolean = true,
     ): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
-            signalInternalName,
-            null,
-            "java/lang/Object",
-            null,
-        )
-        val access = Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or (if (isStatic) Opcodes.ACC_STATIC else 0)
-        cw.visitField(access, fieldName, fieldDescriptor, null, null)
-        cw.visitEnd()
+        with(cw) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+                signalInternalName,
+                null,
+                "java/lang/Object",
+                null,
+            )
+            val access = Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or (if (isStatic) Opcodes.ACC_STATIC else 0)
+            visitField(access, fieldName, fieldDescriptor, null, null)
+            visitEnd()
+        }
         return cw.toByteArray()
     }
 
