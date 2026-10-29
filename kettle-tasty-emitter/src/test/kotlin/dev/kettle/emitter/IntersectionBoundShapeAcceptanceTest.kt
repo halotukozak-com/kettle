@@ -5,6 +5,7 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
@@ -150,7 +151,7 @@ class IntersectionBoundShapeAcceptanceTest {
         private fun trait(name: String) = Scala3SourceUnit(
             PKG,
             name,
-            classDef = Scala3ClassDef(PKG, name, isTrait = true, traitParents = listOf(Scala3TypeRef.OBJECT)),
+            classDef = Scala3ClassDef(PKG, name, kind = Scala3Trait, traitParents = listOf(Scala3TypeRef.OBJECT)),
         )
 
         val A_UNIT = trait("A")

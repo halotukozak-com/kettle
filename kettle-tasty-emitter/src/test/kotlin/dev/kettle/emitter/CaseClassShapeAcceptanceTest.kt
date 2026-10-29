@@ -1,5 +1,6 @@
 package dev.kettle.emitter
 
+import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
@@ -210,9 +211,8 @@ class CaseClassShapeAcceptanceTest {
             simpleName = "Point",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE),
-            isCase = true,
+            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("x", INT), Scala3ValDef("y", INT))),
             ctorParams = listOf(Scala3Param("x", INT), Scala3Param("y", INT)),
-            caseAccessors = listOf(Scala3ValDef("x", INT), Scala3ValDef("y", INT)),
             methods = listOf(
                 Scala3DefDef("copy", POINT, params = listOf(Scala3Param("x", INT), Scala3Param("y", INT))),
                 Scala3DefDef("equals", BOOLEAN, params = listOf(Scala3Param("that", ANY))),

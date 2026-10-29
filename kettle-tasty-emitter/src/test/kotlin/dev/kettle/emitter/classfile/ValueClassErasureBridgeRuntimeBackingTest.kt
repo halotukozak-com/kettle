@@ -3,8 +3,10 @@ package dev.kettle.emitter.classfile
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3Param
+import dev.kettle.model.scala3.Scala3PlainClass
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.Scala3ValueClassRoot
 import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -35,7 +37,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             packageName = PKG,
             simpleName = "Ruler",
             classParent = Scala3TypeRef.OBJECT,
-            isValueClass = isValueClass,
+            kind = if (isValueClass) Scala3ValueClassRoot else Scala3PlainClass,
             ctorParams = if (isValueClass) listOf(Scala3Param("v", D)) else emptyList(),
             methods = listOf(
                 Scala3DefDef(

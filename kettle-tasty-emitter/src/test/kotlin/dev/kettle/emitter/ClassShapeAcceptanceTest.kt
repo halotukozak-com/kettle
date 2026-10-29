@@ -2,6 +2,7 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.support.EmittedDependency
 import dev.kettle.model.scala3.Scala3ClassDef
+import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeParam
@@ -180,7 +181,7 @@ class ClassShapeAcceptanceTest {
         private val SHAPE = Scala3SourceUnit(
             packageName = PKG,
             rootName = "Shape",
-            classDef = Scala3ClassDef(PKG, "Shape", isTrait = true, traitParents = listOf(Scala3TypeRef.OBJECT)),
+            classDef = Scala3ClassDef(PKG, "Shape", kind = Scala3Trait, traitParents = listOf(Scala3TypeRef.OBJECT)),
         )
 
         private val CIRCLE = Scala3SourceUnit(

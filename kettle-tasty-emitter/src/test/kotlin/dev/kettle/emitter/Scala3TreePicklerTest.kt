@@ -12,12 +12,16 @@ import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.model.scala3.Scala3Annotation
+import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3EnumCase
+import dev.kettle.model.scala3.Scala3EnumRoot
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
+import dev.kettle.model.scala3.Scala3PlainClass
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
@@ -82,7 +86,7 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a trait pickles a bare parent, no APPLY, and a TRAIT flag`() {
-        val shape = Scala3ClassDef(PKG, "Shape", isTrait = true, traitParents = listOf(Scala3TypeRef.OBJECT))
+        val shape = Scala3ClassDef(PKG, "Shape", kind = Scala3Trait, traitParents = listOf(Scala3TypeRef.OBJECT))
         val unit = Scala3SourceUnit(PKG, "Shape", classDef = shape)
         val (asts, _) = pickle(unit)
 
@@ -586,9 +590,8 @@ class Scala3TreePicklerTest {
             "Point",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE),
-            isCase = isCase,
+            kind = if (isCase) Scala3CaseClass(caseAccessors) else Scala3PlainClass,
             ctorParams = ctorParams,
-            caseAccessors = if (isCase) caseAccessors else emptyList(),
         )
         return Scala3SourceUnit(PKG, "Point", classDef = cls)
     }
@@ -675,7 +678,7 @@ class Scala3TreePicklerTest {
             "Color",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
-            isEnum = true,
+            kind = Scala3EnumRoot,
             isSealed = true,
             isAbstract = true,
         )
@@ -694,7 +697,7 @@ class Scala3TreePicklerTest {
             "Color",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
-            isEnum = true,
+            kind = Scala3EnumRoot,
             isSealed = true,
             isAbstract = true,
         )
@@ -716,7 +719,7 @@ class Scala3TreePicklerTest {
             "Color",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
-            isEnum = true,
+            kind = Scala3EnumRoot,
             isSealed = true,
             isAbstract = true,
             annotations = listOf("RED", "GREEN", "BLUE").map {
@@ -752,7 +755,6 @@ class Scala3TreePicklerTest {
             PKG,
             "Plain",
             classParent = Scala3TypeRef.OBJECT,
-            isEnum = false,
         )
         val unit = Scala3SourceUnit(PKG, "Plain", classDef = cls)
         val (asts, names) = pickled(unit)
@@ -774,7 +776,7 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a sealed trait root's flag order matches SealedGroundTruthTest's measured order`() {
-        val cls = Scala3ClassDef(PKG, "Shape", isTrait = true, isSealed = true)
+        val cls = Scala3ClassDef(PKG, "Shape", kind = Scala3Trait, isSealed = true)
         val unit = Scala3SourceUnit(PKG, "Shape", classDef = cls)
         val (asts, names) = pickled(unit)
         assertEquals(
@@ -788,7 +790,6 @@ class Scala3TreePicklerTest {
         val cls = Scala3ClassDef(
             PKG,
             "Expr",
-            isTrait = false,
             classParent = Scala3TypeRef.OBJECT,
             isSealed = true,
             isAbstract = true,
@@ -808,7 +809,7 @@ class Scala3TreePicklerTest {
             "Color",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
-            isEnum = true,
+            kind = Scala3EnumRoot,
             isSealed = true,
             isAbstract = true,
         )
@@ -826,7 +827,7 @@ class Scala3TreePicklerTest {
         val cls = Scala3ClassDef(
             PKG,
             "Shape",
-            isTrait = true,
+            kind = Scala3Trait,
             isSealed = true,
             annotations = listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = circleRef)),
         )
@@ -849,7 +850,7 @@ class Scala3TreePicklerTest {
         val cls = Scala3ClassDef(
             PKG,
             "Result",
-            isTrait = true,
+            kind = Scala3Trait,
             isSealed = true,
             annotations = listOf(
                 Scala3Annotation(
@@ -880,7 +881,7 @@ class Scala3TreePicklerTest {
             "Color",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
-            isEnum = true,
+            kind = Scala3EnumRoot,
             isSealed = true,
             isAbstract = true,
             annotations = listOf(
@@ -1242,9 +1243,8 @@ class Scala3TreePicklerTest {
             simpleName = "Left",
             classParent = Scala3TypeRef.OBJECT,
             typeParams = listOf(Scala3TypeParam("A", Scala3Variance.COVARIANT)),
-            isCase = true,
+            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("value", Scala3TypeRef.typeParam("A")))),
             ctorParams = listOf(Scala3Param("value", Scala3TypeRef.typeParam("A"))),
-            caseAccessors = listOf(Scala3ValDef("value", Scala3TypeRef.typeParam("A"))),
             owner = eitherOwner,
         )
         val leftCompanion = Scala3ObjectDef(packageName = PKG, simpleName = "Left")

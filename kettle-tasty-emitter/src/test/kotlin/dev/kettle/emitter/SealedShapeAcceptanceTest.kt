@@ -1,11 +1,13 @@
 package dev.kettle.emitter
 
 import dev.kettle.model.scala3.Scala3Annotation
+import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.testkit.ScalaOracle
@@ -299,7 +301,7 @@ class SealedShapeAcceptanceTest {
         val SHAPE_CLASS = Scala3ClassDef(
             packageName = PKG,
             simpleName = "Shape",
-            isTrait = true,
+            kind = Scala3Trait,
             // Mandatory: 03-08 measured that a trait needs java.lang.Object explicit in its own
             // parents or real scalac's Erasure phase rejects it with "bad parents".
             traitParents = listOf(Scala3TypeRef.OBJECT),
@@ -316,9 +318,8 @@ class SealedShapeAcceptanceTest {
             simpleName = "Circle",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, SHAPE),
-            isCase = true,
+            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("radius", DOUBLE))),
             ctorParams = listOf(Scala3Param("radius", DOUBLE)),
-            caseAccessors = listOf(Scala3ValDef("radius", DOUBLE)),
         )
         val CIRCLE_OBJECT = Scala3ObjectDef(
             packageName = PKG,
@@ -335,9 +336,8 @@ class SealedShapeAcceptanceTest {
             simpleName = "Square",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, SHAPE),
-            isCase = true,
+            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("side", DOUBLE))),
             ctorParams = listOf(Scala3Param("side", DOUBLE)),
-            caseAccessors = listOf(Scala3ValDef("side", DOUBLE)),
         )
         val SQUARE_OBJECT = Scala3ObjectDef(
             packageName = PKG,
@@ -357,7 +357,7 @@ class SealedShapeAcceptanceTest {
         val RESULT_CLASS = Scala3ClassDef(
             packageName = PKG,
             simpleName = "Result",
-            isTrait = true,
+            kind = Scala3Trait,
             traitParents = listOf(Scala3TypeRef.OBJECT),
             isSealed = true,
             annotations = listOf(
@@ -376,9 +376,8 @@ class SealedShapeAcceptanceTest {
             simpleName = "Loaded",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, RESULT),
-            isCase = true,
+            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("value", INT))),
             ctorParams = listOf(Scala3Param("value", INT)),
-            caseAccessors = listOf(Scala3ValDef("value", INT)),
         )
         val LOADED_OBJECT = Scala3ObjectDef(
             packageName = PKG,
@@ -410,7 +409,6 @@ class SealedShapeAcceptanceTest {
         val EXPR_CLASS = Scala3ClassDef(
             packageName = PKG,
             simpleName = "Expr",
-            isTrait = false,
             classParent = Scala3TypeRef.OBJECT,
             isSealed = true,
             isAbstract = true,
@@ -428,9 +426,8 @@ class SealedShapeAcceptanceTest {
             // itself, not java.lang.Object (05-03's own load-bearing distinction from Circle/Square).
             classParent = EXPR,
             traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE),
-            isCase = true,
+            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("value", INT))),
             ctorParams = listOf(Scala3Param("value", INT)),
-            caseAccessors = listOf(Scala3ValDef("value", INT)),
         )
         val NUM_OBJECT = Scala3ObjectDef(
             packageName = PKG,
@@ -447,9 +444,8 @@ class SealedShapeAcceptanceTest {
             simpleName = "Neg",
             classParent = EXPR,
             traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE),
-            isCase = true,
+            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("value", INT))),
             ctorParams = listOf(Scala3Param("value", INT)),
-            caseAccessors = listOf(Scala3ValDef("value", INT)),
         )
         val NEG_OBJECT = Scala3ObjectDef(
             packageName = PKG,

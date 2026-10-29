@@ -4,6 +4,7 @@ import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.SuspendClause
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -110,7 +111,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         val classDef = Scala3ClassDef(
             packageName = pkg,
             simpleName = "UserDao",
-            isTrait = true,
+            kind = Scala3Trait,
             methods = listOf(countDef, greetDef),
         )
         val unit = Scala3SourceUnit(pkg, "UserDao", classDef)
@@ -247,7 +248,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             isAbstract = true,
             jvmOwnerIsStatic = false,
         )
-        val classDef = Scala3ClassDef(packageName = pkg, simpleName = "UserDao", isTrait = true, methods = listOf(countDef))
+        val classDef = Scala3ClassDef(packageName = pkg, simpleName = "UserDao", kind = Scala3Trait, methods = listOf(countDef))
         val unit = Scala3SourceUnit(pkg, "UserDao", classDef)
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.SuspendForward>().single()
 
