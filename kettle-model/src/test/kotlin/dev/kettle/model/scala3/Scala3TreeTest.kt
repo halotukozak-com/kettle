@@ -82,7 +82,7 @@ class Scala3TreeTest {
             Scala3ClassDef(
                 packageName = pkg,
                 simpleName = "Tr",
-                isTrait = true,
+                kind = Scala3Trait,
                 classParent = Scala3TypeRef.OBJECT,
             )
         }
@@ -94,7 +94,7 @@ class Scala3TreeTest {
             Scala3ClassDef(
                 packageName = pkg,
                 simpleName = "Cls",
-                isTrait = false,
+                kind = Scala3PlainClass,
                 classParent = null,
             )
         }
@@ -102,7 +102,7 @@ class Scala3TreeTest {
 
     @Test
     fun `a valid trait has no classParent`() {
-        val trait = Scala3ClassDef(packageName = pkg, simpleName = "Tr", isTrait = true, classParent = null)
+        val trait = Scala3ClassDef(packageName = pkg, simpleName = "Tr", kind = Scala3Trait, classParent = null)
         assertNull(trait.classParent)
     }
 
@@ -254,9 +254,8 @@ class Scala3TreeTest {
             packageName = pkg,
             simpleName = "Point",
             classParent = Scala3TypeRef.OBJECT,
-            isCase = true,
+            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT))),
             ctorParams = listOf(Scala3Param("x", Scala3TypeRef.INT)),
-            caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT)),
         )
         assertEquals(1, cls.arity)
     }
@@ -268,25 +267,14 @@ class Scala3TreeTest {
                 packageName = pkg,
                 simpleName = "Point",
                 classParent = Scala3TypeRef.OBJECT,
-                isCase = true,
+                kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT))),
                 ctorParams = emptyList(),
-                caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT)),
             )
         }
     }
 
-    @Test
-    fun `a trait cannot be a case class`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            Scala3ClassDef(
-                packageName = pkg,
-                simpleName = "Tr",
-                isTrait = true,
-                classParent = null,
-                isCase = true,
-            )
-        }
-    }
+    // A trait cannot be a case class any more -- Scala3ClassKind is a sealed type, so there is no way to
+    // pass both `Scala3Trait` and `Scala3CaseClass` as `kind` at once; the exclusion is a compile error.
 
     // --- Scala3ClassDef enum-root shape ---
 
@@ -296,7 +284,7 @@ class Scala3TreeTest {
             packageName = pkg,
             simpleName = "Color",
             classParent = Scala3TypeRef.REFLECT_ENUM,
-            isEnum = true,
+            kind = Scala3EnumRoot,
             isSealed = true,
             isAbstract = true,
         )
@@ -353,7 +341,7 @@ class Scala3TreeTest {
             packageName = pkg,
             simpleName = "Color",
             classParent = Scala3TypeRef.REFLECT_ENUM,
-            isEnum = true,
+            kind = Scala3EnumRoot,
             isSealed = true,
             annotations = listOf(annotation),
         )
@@ -435,7 +423,7 @@ class Scala3TreeTest {
         val root = Scala3ClassDef(
             packageName = pkg,
             simpleName = "Shape",
-            isTrait = true,
+            kind = Scala3Trait,
             isSealed = true,
             annotations = listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = circleRef)),
         )
