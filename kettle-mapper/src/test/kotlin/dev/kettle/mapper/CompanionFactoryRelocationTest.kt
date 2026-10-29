@@ -1,11 +1,16 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KClassShape
 import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KEnumClass
 import dev.kettle.model.intermediate.KEnumEntry
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
+import dev.kettle.model.intermediate.KInterface
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KObject
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
@@ -43,14 +48,14 @@ class CompanionFactoryRelocationTest {
     private fun companionClass(
         ownerName: String,
         companionName: String,
-        kind: KDeclKind = KDeclKind.CLASS,
+        shape: KClassShape = KPlainClass(),
     ): KClassDecl {
-        val companion = KClassDecl(PKG, companionName, KDeclKind.OBJECT, isCompanion = true)
+        val companion = KClassDecl(packageName = PKG, simpleName = companionName, shape = KObject(isCompanion = true))
         return KClassDecl(
             PKG,
             ownerName,
-            kind,
-            superClass = ifOrNull(kind == KDeclKind.CLASS) { ANY_REF },
+            shape,
+            superClass = ifOrNull(shape is KPlainClass) { ANY_REF },
             nested = listOf(companion),
         )
     }
@@ -158,7 +163,7 @@ class CompanionFactoryRelocationTest {
         val jobFile = KFileDecl(
             PKG,
             "Job.kt",
-            classes = listOf(companionClass("Job", "Key", kind = KDeclKind.INTERFACE)),
+            classes = listOf(companionClass("Job", "Key", shape = KInterface())),
         )
         val factory = KFunctionDecl("Job", JOB_REF)
         val factoryFile = KFileDecl(
@@ -184,10 +189,9 @@ class CompanionFactoryRelocationTest {
             "Mode.kt",
             classes = listOf(
                 KClassDecl(
-                    PKG,
-                    "Mode",
-                    KDeclKind.ENUM_CLASS,
-                    enumEntries = listOf(KEnumEntry("A"), KEnumEntry("B")),
+                    packageName = PKG,
+                    simpleName = "Mode",
+                    shape = KEnumClass(entries = listOf(KEnumEntry("A"), KEnumEntry("B"))),
                 ),
             ),
         )
@@ -222,7 +226,9 @@ class CompanionFactoryRelocationTest {
         val plainFile = KFileDecl(
             PKG,
             "Plain.kt",
-            classes = listOf(KClassDecl(PKG, "Plain", KDeclKind.CLASS, superClass = ANY_REF)),
+            classes = listOf(
+                KClassDecl(packageName = PKG, simpleName = "Plain", shape = KPlainClass(), superClass = ANY_REF),
+            ),
         )
         val factory = KFunctionDecl("Plain", PLAIN_REF, valueParameters = listOf(KValueParam("s", STRING_REF)))
         val factoryFile = KFileDecl(
@@ -314,10 +320,9 @@ class CompanionFactoryRelocationTest {
             "Point.kt",
             classes = listOf(
                 KClassDecl(
-                    PKG,
-                    "Point",
-                    KDeclKind.CLASS,
-                    isData = true,
+                    packageName = PKG,
+                    simpleName = "Point",
+                    shape = KPlainClass(isData = true),
                     primaryConstructorParams = listOf(KValueParam("x", INT_REF)),
                 ),
             ),

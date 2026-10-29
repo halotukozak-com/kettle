@@ -14,32 +14,20 @@ import org.junit.jupiter.api.Test
 class InnerClassDeclTest {
     @Test
     fun `isInner round-trips and defaults to false so no pre-existing call site shifts`() {
-        val plain = KClassDecl("kettle.sample", "Plain", KDeclKind.CLASS)
+        val plain = KClassDecl("kettle.sample", "Plain", KPlainClass())
         assertFalse(plain.isInner)
 
-        val inner = KClassDecl("kettle.sample", "Inner", KDeclKind.CLASS, isInner = true)
+        val inner = KClassDecl("kettle.sample", "Inner", KPlainClass(isInner = true))
         assertTrue(inner.isInner)
     }
 
-    @Test
-    fun `isInner is the LAST constructor parameter, after isValueClass`() {
-        // A purely positional smoke test: construct with every earlier default left alone and only the
-        // trailing two flags supplied by name, proving no positional call site before isValueClass shifted.
-        val decl = KClassDecl(
-            packageName = "kettle.sample",
-            simpleName = "Inner",
-            kind = KDeclKind.CLASS,
-            isValueClass = false,
-            isInner = true,
-        )
-        assertTrue(decl.isInner)
-        assertFalse(decl.isValueClass)
-    }
+    // isInner and isValueClass now live on KPlainClass itself rather than on KClassDecl's flat
+    // constructor, so there is no longer a positional call site for this test to pin.
 
     @Test
     fun `isOuterGeneric without isInner throws from init`() {
         assertThrows(IllegalArgumentException::class.java) {
-            KClassDecl("kettle.sample", "Inner", KDeclKind.CLASS, isInner = false, isOuterGeneric = true)
+            KPlainClass(isInner = false, isOuterGeneric = true)
         }
     }
 

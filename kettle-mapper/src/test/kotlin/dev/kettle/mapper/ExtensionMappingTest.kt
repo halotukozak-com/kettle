@@ -5,6 +5,8 @@ import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KObject
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
@@ -69,7 +71,7 @@ class ExtensionMappingTest {
     @Test
     fun `an object-member extension function maps with the same receiver shape`() {
         val fn = KFunctionDecl("double", INT_REF, extensionReceiver = KValueParam("self", BOX_REF))
-        val helpers = KClassDecl(PKG, "Helpers", KDeclKind.OBJECT, functions = listOf(fn))
+        val helpers = KClassDecl(packageName = PKG, simpleName = "Helpers", shape = KObject(), functions = listOf(fn))
         val file = KFileDecl(PKG, "Ext.kt", classes = listOf(helpers))
         val result = mapModule(KModule(listOf(file)))
 
@@ -90,7 +92,7 @@ class ExtensionMappingTest {
     @Test
     fun `a class-member extension function maps with the same receiver shape and no marker for the enclosing class`() {
         val fn = KFunctionDecl("double", INT_REF, extensionReceiver = KValueParam("self", BOX_REF))
-        val holder = KClassDecl(PKG, "Holder", KDeclKind.CLASS, functions = listOf(fn))
+        val holder = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = listOf(fn))
         val file = KFileDecl(PKG, "Ext.kt", classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 

@@ -5,6 +5,8 @@ import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KObject
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
@@ -32,7 +34,8 @@ class JvmStaticObjectMemberMappingTest {
             jvmGetterName = "getAnswer",
             jvmGetterIsStatic = true,
         )
-        val registry = KClassDecl(PKG, "Registry", KDeclKind.OBJECT, properties = listOf(answer))
+        val registry =
+            KClassDecl(packageName = PKG, simpleName = "Registry", shape = KObject(), properties = listOf(answer))
         val file = KFileDecl(PKG, "Registry.kt", classes = listOf(registry))
         val result = mapModule(KModule(listOf(file)))
 
@@ -53,7 +56,8 @@ class JvmStaticObjectMemberMappingTest {
             jvmOwnerInternalName = "kettle/jvmstatic/Registry",
             jvmGetterName = "getPlain",
         )
-        val registry = KClassDecl(PKG, "Registry", KDeclKind.OBJECT, properties = listOf(plain))
+        val registry =
+            KClassDecl(packageName = PKG, simpleName = "Registry", shape = KObject(), properties = listOf(plain))
         val file = KFileDecl(PKG, "Registry.kt", classes = listOf(registry))
         val result = mapModule(KModule(listOf(file)))
 
@@ -74,8 +78,21 @@ class JvmStaticObjectMemberMappingTest {
             jvmOwnerInternalName = "kettle/jvmstatic/Holder\$Companion",
             jvmGetterName = "getShared",
         )
-        val companion = KClassDecl(PKG, "Companion", KDeclKind.OBJECT, isCompanion = true, properties = listOf(shared))
-        val holder = KClassDecl(PKG, "Holder", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(companion))
+        val companion =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Companion",
+                shape = KObject(isCompanion = true),
+                properties = listOf(shared),
+            )
+        val holder =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Holder",
+                shape = KPlainClass(),
+                superClass = ANY_REF,
+                nested = listOf(companion),
+            )
         val file = KFileDecl(PKG, "Holder.kt", classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
@@ -100,7 +117,8 @@ class JvmStaticObjectMemberMappingTest {
             jvmOwnerInternalName = "kettle/jvmstatic/Registry",
             hasDispatchableTwin = false,
         )
-        val registry = KClassDecl(PKG, "Registry", KDeclKind.OBJECT, functions = listOf(get))
+        val registry =
+            KClassDecl(packageName = PKG, simpleName = "Registry", shape = KObject(), functions = listOf(get))
         val file = KFileDecl(PKG, "Registry.kt", classes = listOf(registry))
         val result = mapModule(KModule(listOf(file)))
 

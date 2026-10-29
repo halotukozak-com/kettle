@@ -5,6 +5,8 @@ import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KObject
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
@@ -69,8 +71,14 @@ class CrossFileToplevelMergeTest {
     )
 
     private fun companionClass(ownerName: String, companionName: String): KClassDecl {
-        val companion = KClassDecl(PKG, companionName, KDeclKind.OBJECT, isCompanion = true)
-        return KClassDecl(PKG, ownerName, KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(companion))
+        val companion = KClassDecl(packageName = PKG, simpleName = companionName, shape = KObject(isCompanion = true))
+        return KClassDecl(
+            packageName = PKG,
+            simpleName = ownerName,
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            nested = listOf(companion),
+        )
     }
 
     @Test

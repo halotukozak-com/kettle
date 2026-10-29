@@ -5,6 +5,7 @@ import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
@@ -170,7 +171,13 @@ class JvmErasureTest {
                 typeParameters = listOf(KTypeParam("T", upperBounds = bounds)),
                 valueParameters = listOf(KValueParam("t", KTypeRef.typeParameter("T"))),
             )
-            val decl = KClassDecl("bounds", shapeName, KDeclKind.CLASS, functions = listOf(fn))
+            val decl =
+                KClassDecl(
+                    packageName = "bounds",
+                    simpleName = shapeName,
+                    shape = KPlainClass(),
+                    functions = listOf(fn),
+                )
             val module = KModule(listOf(KFileDecl("bounds", "$shapeName.kt", classes = listOf(decl))))
             return module.mapped()
         }

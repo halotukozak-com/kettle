@@ -5,6 +5,7 @@ import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
@@ -33,7 +34,7 @@ class OperatorAliasMappingTest {
             valueParameters = listOf(KValueParam("other", INT_REF)),
             isOperator = true,
         )
-        val holder = KClassDecl(PKG, "Vec", KDeclKind.CLASS, functions = listOf(plus))
+        val holder = KClassDecl(packageName = PKG, simpleName = "Vec", shape = KPlainClass(), functions = listOf(plus))
         val file = KFileDecl(PKG, "Vec.kt", classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
@@ -56,7 +57,8 @@ class OperatorAliasMappingTest {
         // `unary_-` rejects bare prefix syntax (`-v`), forcing an explicit `v.unary_-()` call instead --
         // Scala 3's prefix-unary convention requires NO parameter clause at all, unlike every other alias.
         val unaryMinus = KFunctionDecl("unaryMinus", INT_REF, isOperator = true)
-        val holder = KClassDecl(PKG, "Vec", KDeclKind.CLASS, functions = listOf(unaryMinus))
+        val holder =
+            KClassDecl(packageName = PKG, simpleName = "Vec", shape = KPlainClass(), functions = listOf(unaryMinus))
         val file = KFileDecl(PKG, "Vec.kt", classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
@@ -78,10 +80,12 @@ class OperatorAliasMappingTest {
     @Test
     fun `get and invoke each alias to apply on their own owner`() {
         val get = KFunctionDecl("get", INT_REF, valueParameters = listOf(KValueParam("i", INT_REF)), isOperator = true)
-        val boxHolder = KClassDecl(PKG, "Box", KDeclKind.CLASS, functions = listOf(get))
+        val boxHolder =
+            KClassDecl(packageName = PKG, simpleName = "Box", shape = KPlainClass(), functions = listOf(get))
         val invoke =
             KFunctionDecl("invoke", INT_REF, valueParameters = listOf(KValueParam("x", INT_REF)), isOperator = true)
-        val fnHolder = KClassDecl(PKG, "Fn", KDeclKind.CLASS, functions = listOf(invoke))
+        val fnHolder =
+            KClassDecl(packageName = PKG, simpleName = "Fn", shape = KPlainClass(), functions = listOf(invoke))
         val file = KFileDecl(PKG, "Ops.kt", classes = listOf(boxHolder, fnHolder))
         val result = mapModule(KModule(listOf(file)))
 
@@ -108,7 +112,7 @@ class OperatorAliasMappingTest {
     @Test
     fun `a non-operator function coincidentally named get gets no apply alias`() {
         val get = KFunctionDecl("get", INT_REF, valueParameters = listOf(KValueParam("i", INT_REF)), isOperator = false)
-        val holder = KClassDecl(PKG, "Box", KDeclKind.CLASS, functions = listOf(get))
+        val holder = KClassDecl(packageName = PKG, simpleName = "Box", shape = KPlainClass(), functions = listOf(get))
         val file = KFileDecl(PKG, "Box.kt", classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
@@ -126,7 +130,13 @@ class OperatorAliasMappingTest {
         val invoke =
             KFunctionDecl("invoke", INT_REF, valueParameters = listOf(KValueParam("i", INT_REF)), isOperator = true)
         val plain = KFunctionDecl("plain", INT_REF)
-        val holder = KClassDecl(PKG, "Box", KDeclKind.CLASS, functions = listOf(get, invoke, plain))
+        val holder =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Box",
+                shape = KPlainClass(),
+                functions = listOf(get, invoke, plain),
+            )
         val file = KFileDecl(PKG, "Box.kt", classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
@@ -144,6 +154,10 @@ class OperatorAliasMappingTest {
             .methods
         assertEquals(listOf("get", "apply", "invoke", "plain"), methods.map { it.name })
         val alias = methods.single { it.name == "apply" }
-        assertEquals("get", (alias.synthesis as Scala3OperatorAlias).realMethodName, "the EARLIER (get's) alias must survive, not invoke's")
+        assertEquals(
+            "get",
+            (alias.synthesis as Scala3OperatorAlias).realMethodName,
+            "the EARLIER (get's) alias must survive, not invoke's",
+        )
     }
 }

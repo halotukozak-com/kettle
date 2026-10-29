@@ -5,6 +5,7 @@ import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3DefDef
@@ -31,7 +32,8 @@ class VarargMappingTest {
     private fun mapModule(module: KModule) = module.mapped()
 
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
-        val holder = KClassDecl(PKG, holderName, KDeclKind.CLASS, functions = listOf(fn))
+        val holder =
+            KClassDecl(packageName = PKG, simpleName = holderName, shape = KPlainClass(), functions = listOf(fn))
         val file = KFileDecl(PKG, "$holderName.kt", classes = listOf(holder))
         return mapModule(KModule(listOf(file)))
     }

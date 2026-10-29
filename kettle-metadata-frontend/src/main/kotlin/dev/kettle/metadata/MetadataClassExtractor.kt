@@ -1,8 +1,13 @@
 package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KClassShape
 import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KEnumClass
 import dev.kettle.model.intermediate.KEnumEntry
+import dev.kettle.model.intermediate.KInterface
+import dev.kettle.model.intermediate.KObject
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KSecondaryConstructor
 import dev.kettle.model.intermediate.KSourceLocation
@@ -288,10 +293,28 @@ class MetadataClassExtractor(
                 }
             }
 
+            val shape: KClassShape = when (kind) {
+                KDeclKind.CLASS -> KPlainClass(
+                    isData = kmClass.isData,
+                    isInner = isInner,
+                    isOuterGeneric = isOuterGeneric,
+                    isValueClass = kmClass.isValue,
+                    isSealed = isSealed,
+                    sealedSubclasses = sealedSubclasses,
+                    permittedSubclasses = permittedSubclasses,
+                )
+                KDeclKind.INTERFACE -> KInterface(
+                    isSealed = isSealed,
+                    sealedSubclasses = sealedSubclasses,
+                    permittedSubclasses = permittedSubclasses,
+                )
+                KDeclKind.OBJECT -> KObject(isCompanion = isCompanion, isData = kmClass.isData)
+                KDeclKind.ENUM_CLASS -> KEnumClass(entries = enumEntries)
+            }
             return KClassDecl(
                 packageName = packageName,
                 simpleName = simpleName,
-                kind = kind,
+                shape = shape,
                 typeParameters = kmClass.typeParameters.map { it.toKotlin() },
                 superClass = superClass,
                 superInterfaces = superInterfaces,
@@ -382,23 +405,14 @@ class MetadataClassExtractor(
                             decl
                         }
                     }.toList(),
-                isData = kmClass.isData,
                 primaryConstructorParams = ctorParams,
                 secondaryConstructors = secondaryConstructors,
-                enumEntries = enumEntries,
-                isSealed = isSealed,
-                sealedSubclasses = sealedSubclasses,
-                permittedSubclasses = permittedSubclasses,
                 nested = nested,
-                isCompanion = isCompanion,
                 isAbstract = kmClass.modality == Modality.ABSTRACT || kmClass.modality == Modality.SEALED ||
                     kind == KDeclKind.INTERFACE,
                 visibility = kmClass.visibility.toKotlin(),
                 location = contextOf<KSourceLocation>(),
-                isValueClass = kmClass.isValue,
                 primaryConstructorVisibility = primaryCtor?.visibility?.toKotlin() ?: KVisibility.PUBLIC,
-                isInner = isInner,
-                isOuterGeneric = isOuterGeneric,
             )
         }
     }

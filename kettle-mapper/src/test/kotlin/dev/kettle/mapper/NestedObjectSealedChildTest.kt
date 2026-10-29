@@ -2,9 +2,12 @@ package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KEnumClass
 import dev.kettle.model.intermediate.KEnumEntry
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KObject
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
@@ -34,19 +37,32 @@ class NestedObjectSealedChildTest {
     private fun mapModule(module: KModule) = module.mapped()
 
     private fun sealedBody2(memIsData: Boolean = false): KClassDecl {
-        val mem = KClassDecl(PKG, "Mem", KDeclKind.OBJECT, isData = memIsData, superClass = KTypeRef(PKG, "Body2"))
-        val str = KClassDecl(PKG, "Str", KDeclKind.OBJECT, isData = memIsData, superClass = KTypeRef(PKG, "Body2"))
+        val mem =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Mem",
+                shape = KObject(isData = memIsData),
+                superClass = KTypeRef(PKG, "Body2"),
+            )
+        val str =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Str",
+                shape = KObject(isData = memIsData),
+                superClass = KTypeRef(PKG, "Body2"),
+            )
         return KClassDecl(
-            PKG,
-            "Body2",
-            KDeclKind.CLASS,
-            isSealed = true,
+            packageName = PKG,
+            simpleName = "Body2",
+            shape = KPlainClass(
+                isSealed = true,
+                sealedSubclasses = listOf(
+                    KSealedSubclass(KTypeRef(PKG, "Body2.Mem"), isObject = true, isTopLevel = false),
+                    KSealedSubclass(KTypeRef(PKG, "Body2.Str"), isObject = true, isTopLevel = false),
+                ),
+            ),
             isAbstract = true,
             nested = listOf(mem, str),
-            sealedSubclasses = listOf(
-                KSealedSubclass(KTypeRef(PKG, "Body2.Mem"), isObject = true, isTopLevel = false),
-                KSealedSubclass(KTypeRef(PKG, "Body2.Str"), isObject = true, isTopLevel = false),
-            ),
         )
     }
 
@@ -118,8 +134,15 @@ class NestedObjectSealedChildTest {
 
     @Test
     fun `a nested object inside a NON-sealed class is still refused NESTED_CLASS with the existing message`() {
-        val inner = KClassDecl(PKG, "Inner", KDeclKind.OBJECT)
-        val outer = KClassDecl(PKG, "Outer", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(inner))
+        val inner = KClassDecl(packageName = PKG, simpleName = "Inner", shape = KObject())
+        val outer =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Outer",
+                shape = KPlainClass(),
+                superClass = ANY_REF,
+                nested = listOf(inner),
+            )
 
         val result = mapModule(fileWith(outer))
 
@@ -136,20 +159,22 @@ class NestedObjectSealedChildTest {
 
     @Test
     fun `a nested object inside a sealed class that is NOT in sealedSubclasses is still refused NESTED_CLASS`() {
-        val mem = KClassDecl(PKG, "Mem", KDeclKind.OBJECT, superClass = KTypeRef(PKG, "Body2"))
-        val notAChild = KClassDecl(PKG, "Extra", KDeclKind.OBJECT)
-        val body2 = KClassDecl(
-            PKG,
-            "Body2",
-            KDeclKind.CLASS,
-            isSealed = true,
-            isAbstract = true,
-            nested = listOf(mem, notAChild),
-            // Only "Mem" is declared as a sealed subclass -- "Extra" is a nested object that is NOT one.
-            sealedSubclasses = listOf(
-                KSealedSubclass(KTypeRef(PKG, "Body2.Mem"), isObject = true, isTopLevel = false),
-            ),
-        )
+        val mem =
+            KClassDecl(packageName = PKG, simpleName = "Mem", shape = KObject(), superClass = KTypeRef(PKG, "Body2"))
+        val notAChild = KClassDecl(packageName = PKG, simpleName = "Extra", shape = KObject())
+        val body2 =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Body2",
+                shape = KPlainClass(
+                    isSealed = true,
+                    sealedSubclasses = listOf(
+                        KSealedSubclass(KTypeRef(PKG, "Body2.Mem"), isObject = true, isTopLevel = false),
+                    ),
+                ),
+                isAbstract = true,
+                nested = listOf(mem, notAChild),
+            )
 
         val result = mapModule(fileWith(body2))
 
@@ -176,8 +201,20 @@ class NestedObjectSealedChildTest {
 
     @Test
     fun `a nested enum class is still refused NESTED_CLASS`() {
-        val suit = KClassDecl(PKG, "Suit", KDeclKind.ENUM_CLASS, enumEntries = listOf(KEnumEntry("HEARTS")))
-        val card = KClassDecl(PKG, "Card", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(suit))
+        val suit =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Suit",
+                shape = KEnumClass(entries = listOf(KEnumEntry("HEARTS"))),
+            )
+        val card =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Card",
+                shape = KPlainClass(),
+                superClass = ANY_REF,
+                nested = listOf(suit),
+            )
 
         val result = mapModule(fileWith(card))
 

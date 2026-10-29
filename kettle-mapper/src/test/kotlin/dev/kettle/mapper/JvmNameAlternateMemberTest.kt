@@ -5,6 +5,7 @@ import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3OperatorAlias
@@ -26,7 +27,8 @@ class JvmNameAlternateMemberTest {
     private fun mapModule(module: KModule) = module.mapped()
 
     private fun mapSingle(fn: KFunctionDecl): List<dev.kettle.model.scala3.Scala3DefDef> {
-        val holder = KClassDecl(PKG, "Envelope", KDeclKind.CLASS, functions = listOf(fn))
+        val holder =
+            KClassDecl(packageName = PKG, simpleName = "Envelope", shape = KPlainClass(), functions = listOf(fn))
         val file = KFileDecl(PKG, "Envelope.kt", classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -54,7 +56,10 @@ class JvmNameAlternateMemberTest {
 
         assertTrue(primary.synthesis !is Scala3OperatorAlias)
         assertEquals("invoke", (alias.synthesis as Scala3OperatorAlias).realMethodName)
-        assertTrue(realName.synthesis !is Scala3OperatorAlias, "the alternate-name member is a real, ordinarily-named member")
+        assertTrue(
+            realName.synthesis !is Scala3OperatorAlias,
+            "the alternate-name member is a real, ordinarily-named member",
+        )
 
         assertEquals("create", primary.jvmMethodName)
         assertEquals("create", alias.jvmMethodName)

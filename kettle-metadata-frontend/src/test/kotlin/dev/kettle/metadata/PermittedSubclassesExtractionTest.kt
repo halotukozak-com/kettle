@@ -2,6 +2,7 @@ package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KPlainClass
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -35,7 +36,9 @@ class PermittedSubclassesExtractionTest {
         val polygon = classNamed(result, "Polygon")
 
         val rawShape = classNodeOf(dataEnumEntry("kettle/dataenum/Shape.class")).permittedSubclasses.orEmpty().toSet()
-        val rawPolygon = classNodeOf(dataEnumEntry("kettle/dataenum/Polygon.class")).permittedSubclasses.orEmpty().toSet()
+        val rawPolygon = classNodeOf(
+            dataEnumEntry("kettle/dataenum/Polygon.class"),
+        ).permittedSubclasses.orEmpty().toSet()
 
         assertEquals(rawShape, shape.permittedSubclasses.toSet())
         assertEquals(rawPolygon, polygon.permittedSubclasses.toSet())
@@ -75,9 +78,7 @@ class PermittedSubclassesExtractionTest {
             KClassDecl(
                 packageName = "kettle.sample",
                 simpleName = "NotSealed",
-                kind = KDeclKind.CLASS,
-                isSealed = false,
-                permittedSubclasses = listOf("a/B"),
+                shape = KPlainClass(isSealed = false, permittedSubclasses = listOf("a/B")),
             )
         }
     }

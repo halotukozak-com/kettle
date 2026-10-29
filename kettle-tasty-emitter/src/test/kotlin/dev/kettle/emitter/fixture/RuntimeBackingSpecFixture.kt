@@ -6,6 +6,7 @@ import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3DefDef
@@ -204,20 +205,24 @@ object RuntimeBackingSpecFixtureRunner {
 
         val actual = when (spec) {
             is RuntimeBackingSpecFixtureSpec.KotlinValueClass -> {
-                val classDecl = KClassDecl(
-                    packageName = spec.packageName,
-                    simpleName = spec.simpleName,
-                    kind = KDeclKind.CLASS,
-                    isValueClass = true,
-                    primaryConstructorParams = listOf(KValueParam(spec.paramName, spec.paramType)),
-                )
+                val classDecl =
+                    KClassDecl(
+                        packageName = spec.packageName,
+                        simpleName = spec.simpleName,
+                        shape = KPlainClass(isValueClass = true),
+                        primaryConstructorParams = listOf(KValueParam(spec.paramName, spec.paramType)),
+                    )
                 val unit = KModule(
                     listOf(KFileDecl(spec.packageName, "${spec.simpleName}.kt", classes = listOf(classDecl))),
                 ).mapped()
                     .units
                     .single()
                     .unit
-                val runtimeSpec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
+                val runtimeSpec = RuntimeBackingSpec
+                    .allFor(
+                        unit,
+                    ).filterIsInstance<RuntimeBackingSpec.ValueClass>()
+                    .single()
                 val accessor = runtimeSpec.accessors.single()
                 "descriptor: (${accessor.descriptor})L${runtimeSpec.rootInternalName};"
             }
@@ -245,7 +250,11 @@ object RuntimeBackingSpecFixtureRunner {
                     rootName = spec.objectSimpleName,
                     objectDef = objectDef,
                 )
-                val runtimeSpec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+                val runtimeSpec = RuntimeBackingSpec
+                    .allFor(
+                        unit,
+                    ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
+                    .single()
                 val forwarder = runtimeSpec.facade.suspendForwarders.single { it.name == spec.methodName }
                 buildString {
                     appendLine("descriptor: ${forwarder.descriptor}")

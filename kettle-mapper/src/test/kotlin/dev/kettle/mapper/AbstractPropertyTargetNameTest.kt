@@ -3,7 +3,9 @@ package dev.kettle.mapper
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
+import dev.kettle.model.intermediate.KInterface
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.scala3.Scala3SourceUnit
@@ -41,9 +43,9 @@ class AbstractPropertyTargetNameTest {
         vararg props: KPropertyDecl,
         nested: List<KClassDecl> = emptyList()
     ) = KClassDecl(
-        pkg,
-        name,
-        KDeclKind.CLASS,
+        packageName = pkg,
+        simpleName = name,
+        shape = KPlainClass(),
         isAbstract = true,
         superClass = anyRef,
         properties = props.toList(),
@@ -78,9 +80,9 @@ class AbstractPropertyTargetNameTest {
     fun `an interface's abstract property keeps its targetName`() {
         val decl =
             KClassDecl(
-                pkg,
-                "Continuation",
-                KDeclKind.INTERFACE,
+                packageName = pkg,
+                simpleName = "Continuation",
+                shape = KInterface(),
                 isAbstract = true,
                 properties = listOf(abstractProp("context")),
             )
@@ -97,7 +99,16 @@ class AbstractPropertyTargetNameTest {
     @Test
     fun `a nested class's fresh abstract property keeps its targetName -- no bridge reaches it`() {
         val inner = abstractClass("Inner", abstractProp("label"))
-        val unit = mapOne(KClassDecl(pkg, "Outer", KDeclKind.CLASS, superClass = anyRef, nested = listOf(inner)))
+        val unit =
+            mapOne(
+                KClassDecl(
+                    packageName = pkg,
+                    simpleName = "Outer",
+                    shape = KPlainClass(),
+                    superClass = anyRef,
+                    nested = listOf(inner),
+                ),
+            )
         val nestedValues = unit.objectDef!!
             .nestedClasses
             .single { it.simpleName == "Inner" }
