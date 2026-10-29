@@ -45,30 +45,33 @@ class RuntimeBackingPassTest {
     /** kotlinc-shaped stub `Point`: private final int x, y; public <init>(II)V; public getX()I/getY()I. */
     private fun stubPointBytes(): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
-            "kettle/sample/Point",
-            null,
-            "java/lang/Object",
-            null,
-        )
-        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "x", "I", null, null)
-        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "y", "I", null, null)
-        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(II)V", null, null)
-        init.visitCode()
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitVarInsn(Opcodes.ILOAD, 1)
-        init.visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Point", "x", "I")
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitVarInsn(Opcodes.ILOAD, 2)
-        init.visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Point", "y", "I")
-        init.visitInsn(Opcodes.RETURN)
-        init.visitMaxs(0, 0)
-        init.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+                "kettle/sample/Point",
+                null,
+                "java/lang/Object",
+                null,
+            )
+            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "x", "I", null, null)
+            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "y", "I", null, null)
+            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(II)V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcodes.ILOAD, 1)
+                visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Point", "x", "I")
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcodes.ILOAD, 2)
+                visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Point", "y", "I")
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
         return cw.toByteArray()
     }
 
@@ -131,106 +134,116 @@ class RuntimeBackingPassTest {
         val descriptor = "L$internalName;"
         val arrayDescriptor = "[$descriptor"
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER or Opcodes.ACC_ENUM,
-            internalName,
-            "Ljava/lang/Enum<L$internalName;>;",
-            "java/lang/Enum",
-            null,
-        )
-        val entryNames = listOf("RED", "GREEN", "BLUE")
-        entryNames.forEach { name ->
-            cw.visitField(
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_ENUM,
-                name,
-                descriptor,
+        with(cw) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER or Opcodes.ACC_ENUM,
+                internalName,
+                "Ljava/lang/Enum<L$internalName;>;",
+                "java/lang/Enum",
+                null,
+            )
+            val entryNames = listOf("RED", "GREEN", "BLUE")
+            entryNames.forEach { name ->
+                visitField(
+                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_ENUM,
+                    name,
+                    descriptor,
+                    null,
+                    null,
+                )
+            }
+            visitField(
+                Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_SYNTHETIC,
+                "\$VALUES",
+                arrayDescriptor,
                 null,
                 null,
             )
+
+            with(visitMethod(Opcodes.ACC_PRIVATE, "<init>", "(Ljava/lang/String;I)V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcodes.ALOAD, 1)
+                visitVarInsn(Opcodes.ILOAD, 2)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Enum", "<init>", "(Ljava/lang/String;I)V", false)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+
+            with(visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)) {
+                visitCode()
+                entryNames.forEachIndexed { index, name ->
+                    visitTypeInsn(Opcodes.NEW, internalName)
+                    visitInsn(Opcodes.DUP)
+                    visitLdcInsn(name)
+                    visitLdcInsn(index)
+                    visitMethodInsn(Opcodes.INVOKESPECIAL, internalName, "<init>", "(Ljava/lang/String;I)V", false)
+                    visitFieldInsn(Opcodes.PUTSTATIC, internalName, name, descriptor)
+                }
+                visitLdcInsn(entryNames.size)
+                visitTypeInsn(Opcodes.ANEWARRAY, internalName)
+                entryNames.forEachIndexed { index, name ->
+                    visitInsn(Opcodes.DUP)
+                    visitLdcInsn(index)
+                    visitFieldInsn(Opcodes.GETSTATIC, internalName, name, descriptor)
+                    visitInsn(Opcodes.AASTORE)
+                }
+                visitFieldInsn(Opcodes.PUTSTATIC, internalName, "\$VALUES", arrayDescriptor)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+
+            with(
+                visitMethod(
+                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+                    "values",
+                    "()$arrayDescriptor",
+                    null,
+                    null,
+                ),
+            ) {
+                visitCode()
+                visitFieldInsn(Opcodes.GETSTATIC, internalName, "\$VALUES", arrayDescriptor)
+                visitMethodInsn(Opcodes.INVOKEVIRTUAL, arrayDescriptor, "clone", "()Ljava/lang/Object;", false)
+                visitTypeInsn(Opcodes.CHECKCAST, arrayDescriptor)
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+
+            with(
+                visitMethod(
+                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+                    "valueOf",
+                    "(Ljava/lang/String;)$descriptor",
+                    null,
+                    null,
+                ),
+            ) {
+                visitCode()
+                visitLdcInsn(
+                    org.objectweb.asm.Type
+                        .getObjectType(internalName),
+                )
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(
+                    Opcodes.INVOKESTATIC,
+                    "java/lang/Enum",
+                    "valueOf",
+                    "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;",
+                    false,
+                )
+                visitTypeInsn(Opcodes.CHECKCAST, internalName)
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+
+            visitEnd()
         }
-        cw.visitField(
-            Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_SYNTHETIC,
-            "\$VALUES",
-            arrayDescriptor,
-            null,
-            null,
-        )
-
-        val init = cw.visitMethod(Opcodes.ACC_PRIVATE, "<init>", "(Ljava/lang/String;I)V", null, null)
-        init.visitCode()
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitVarInsn(Opcodes.ALOAD, 1)
-        init.visitVarInsn(Opcodes.ILOAD, 2)
-        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Enum", "<init>", "(Ljava/lang/String;I)V", false)
-        init.visitInsn(Opcodes.RETURN)
-        init.visitMaxs(0, 0)
-        init.visitEnd()
-
-        val clinit = cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)
-        clinit.visitCode()
-        entryNames.forEachIndexed { index, name ->
-            clinit.visitTypeInsn(Opcodes.NEW, internalName)
-            clinit.visitInsn(Opcodes.DUP)
-            clinit.visitLdcInsn(name)
-            clinit.visitLdcInsn(index)
-            clinit.visitMethodInsn(Opcodes.INVOKESPECIAL, internalName, "<init>", "(Ljava/lang/String;I)V", false)
-            clinit.visitFieldInsn(Opcodes.PUTSTATIC, internalName, name, descriptor)
-        }
-        clinit.visitLdcInsn(entryNames.size)
-        clinit.visitTypeInsn(Opcodes.ANEWARRAY, internalName)
-        entryNames.forEachIndexed { index, name ->
-            clinit.visitInsn(Opcodes.DUP)
-            clinit.visitLdcInsn(index)
-            clinit.visitFieldInsn(Opcodes.GETSTATIC, internalName, name, descriptor)
-            clinit.visitInsn(Opcodes.AASTORE)
-        }
-        clinit.visitFieldInsn(Opcodes.PUTSTATIC, internalName, "\$VALUES", arrayDescriptor)
-        clinit.visitInsn(Opcodes.RETURN)
-        clinit.visitMaxs(0, 0)
-        clinit.visitEnd()
-
-        val values = cw.visitMethod(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-            "values",
-            "()$arrayDescriptor",
-            null,
-            null,
-        )
-        values.visitCode()
-        values.visitFieldInsn(Opcodes.GETSTATIC, internalName, "\$VALUES", arrayDescriptor)
-        values.visitMethodInsn(Opcodes.INVOKEVIRTUAL, arrayDescriptor, "clone", "()Ljava/lang/Object;", false)
-        values.visitTypeInsn(Opcodes.CHECKCAST, arrayDescriptor)
-        values.visitInsn(Opcodes.ARETURN)
-        values.visitMaxs(0, 0)
-        values.visitEnd()
-
-        val valueOf = cw.visitMethod(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-            "valueOf",
-            "(Ljava/lang/String;)$descriptor",
-            null,
-            null,
-        )
-        valueOf.visitCode()
-        valueOf.visitLdcInsn(
-            org.objectweb.asm.Type
-                .getObjectType(internalName),
-        )
-        valueOf.visitVarInsn(Opcodes.ALOAD, 0)
-        valueOf.visitMethodInsn(
-            Opcodes.INVOKESTATIC,
-            "java/lang/Enum",
-            "valueOf",
-            "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;",
-            false,
-        )
-        valueOf.visitTypeInsn(Opcodes.CHECKCAST, internalName)
-        valueOf.visitInsn(Opcodes.ARETURN)
-        valueOf.visitMaxs(0, 0)
-        valueOf.visitEnd()
-
-        cw.visitEnd()
         return cw.toByteArray()
     }
 
@@ -296,27 +309,32 @@ class RuntimeBackingPassTest {
     /** kotlinc-shaped stub `TopsKt`: `public static String greet(String)`. */
     private fun stubTopsKtBytes(): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-            "kettle/sample/TopsKt",
-            null,
-            "java/lang/Object",
-            null,
-        )
-        val greet = cw.visitMethod(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-            "greet",
-            "(Ljava/lang/String;)Ljava/lang/String;",
-            null,
-            null,
-        )
-        greet.visitCode()
-        greet.visitVarInsn(Opcodes.ALOAD, 0)
-        greet.visitInsn(Opcodes.ARETURN)
-        greet.visitMaxs(0, 0)
-        greet.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+                "kettle/sample/TopsKt",
+                null,
+                "java/lang/Object",
+                null,
+            )
+            with(
+                visitMethod(
+                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+                    "greet",
+                    "(Ljava/lang/String;)Ljava/lang/String;",
+                    null,
+                    null,
+                ),
+            ) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
         return cw.toByteArray()
     }
 
@@ -378,19 +396,22 @@ class RuntimeBackingPassTest {
     /** kotlinc-shaped stub for a nested case class: one private final int field, one `(I)V` constructor. */
     private fun stubNestedCaseBytes(internalName: String): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
-        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "value", "I", null, null)
-        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)
-        init.visitCode()
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-        init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitVarInsn(Opcodes.ILOAD, 1)
-        init.visitFieldInsn(Opcodes.PUTFIELD, internalName, "value", "I")
-        init.visitInsn(Opcodes.RETURN)
-        init.visitMaxs(0, 0)
-        init.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "value", "I", null, null)
+            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcodes.ILOAD, 1)
+                visitFieldInsn(Opcodes.PUTFIELD, internalName, "value", "I")
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
         return cw.toByteArray()
     }
 
@@ -432,16 +453,18 @@ class RuntimeBackingPassTest {
     /** kotlinc-shaped JVM 17 `sealed interface`: an interface carrying [permitted] as its `PermittedSubclasses`. */
     private fun sealedInterfaceBytes(internalName: String, permitted: List<String>): ByteArray {
         val cw = ClassWriter(0)
-        cw.visit(
-            Opcodes.V17,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_INTERFACE or Opcodes.ACC_ABSTRACT,
-            internalName,
-            null,
-            "java/lang/Object",
-            null,
-        )
-        permitted.forEach { cw.visitPermittedSubclass(it) }
-        cw.visitEnd()
+        with(cw) {
+            visit(
+                Opcodes.V17,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_INTERFACE or Opcodes.ACC_ABSTRACT,
+                internalName,
+                null,
+                "java/lang/Object",
+                null,
+            )
+            permitted.forEach { visitPermittedSubclass(it) }
+            visitEnd()
+        }
         return cw.toByteArray()
     }
 
@@ -518,20 +541,23 @@ class RuntimeBackingPassTest {
         methods: List<MethodSpec> = emptyList(),
     ): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, access, internalName, null, superName, null)
-        for (field in fields) cw.visitField(field.access, field.name, field.descriptor, null, null)
-        for (methodSpec in methods) {
-            val mv = cw.visitMethod(methodSpec.access, methodSpec.name, methodSpec.descriptor, null, null)
-            if (methodSpec.body == null) {
-                mv.visitEnd()
-            } else {
-                mv.visitCode()
-                methodSpec.body.invoke(mv)
-                mv.visitMaxs(0, 0)
-                mv.visitEnd()
+        with(cw) {
+            visit(Opcodes.V1_8, access, internalName, null, superName, null)
+            for (field in fields) visitField(field.access, field.name, field.descriptor, null, null)
+            for (methodSpec in methods) {
+                with(visitMethod(methodSpec.access, methodSpec.name, methodSpec.descriptor, null, null)) {
+                    if (methodSpec.body == null) {
+                        visitEnd()
+                    } else {
+                        visitCode()
+                        methodSpec.body.invoke(this)
+                        visitMaxs(0, 0)
+                        visitEnd()
+                    }
+                }
             }
+            visitEnd()
         }
-        cw.visitEnd()
         return cw.toByteArray()
     }
 

@@ -40,20 +40,25 @@ class ClassMemberSuspendRuntimeBackingTest {
     /** `kettle/sample/Counter`, an instance method `answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;`. */
     private fun counterBytes(): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Counter", null, "java/lang/Object", null)
-        val answer = cw.visitMethod(
-            Opcodes.ACC_PUBLIC,
-            "answer",
-            "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-            null,
-            null,
-        )
-        answer.visitCode()
-        answer.visitLdcInsn("x")
-        answer.visitInsn(Opcodes.ARETURN)
-        answer.visitMaxs(0, 0)
-        answer.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Counter", null, "java/lang/Object", null)
+            with(
+                visitMethod(
+                    Opcodes.ACC_PUBLIC,
+                    "answer",
+                    "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+                    null,
+                    null,
+                ),
+            ) {
+                visitCode()
+                visitLdcInsn("x")
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
         return cw.toByteArray()
     }
 
@@ -167,14 +172,17 @@ class ClassMemberSuspendRuntimeBackingTest {
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Counter", null, "java/lang/Object", null)
-        val answer = cw.visitMethod(Opcodes.ACC_PUBLIC, "answer", "()Ljava/lang/Object;", null, null)
-        answer.visitCode()
-        answer.visitLdcInsn("x")
-        answer.visitInsn(Opcodes.ARETURN)
-        answer.visitMaxs(0, 0)
-        answer.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Counter", null, "java/lang/Object", null)
+            with(visitMethod(Opcodes.ACC_PUBLIC, "answer", "()Ljava/lang/Object;", null, null)) {
+                visitCode()
+                visitLdcInsn("x")
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
         val classBytes = cw.toByteArray()
 
         val classFile = writeClass(tmp, "kettle/sample/Counter", classBytes)
@@ -200,20 +208,25 @@ class ClassMemberSuspendRuntimeBackingTest {
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Counter", null, "java/lang/Object", null)
-        val answer = cw.visitMethod(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-            "answer",
-            "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-            null,
-            null,
-        )
-        answer.visitCode()
-        answer.visitLdcInsn("x")
-        answer.visitInsn(Opcodes.ARETURN)
-        answer.visitMaxs(0, 0)
-        answer.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Counter", null, "java/lang/Object", null)
+            with(
+                visitMethod(
+                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+                    "answer",
+                    "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+                    null,
+                    null,
+                ),
+            ) {
+                visitCode()
+                visitLdcInsn("x")
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
         val classBytes = cw.toByteArray()
 
         writeClass(tmp, "kettle/sample/Counter", classBytes)
@@ -239,23 +252,24 @@ class ClassMemberSuspendRuntimeBackingTest {
         val spec = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.SUSPEND_FORWARD }
 
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_INTERFACE or Opcodes.ACC_ABSTRACT,
-            "kettle/sample/UserDao",
-            null,
-            "java/lang/Object",
-            null,
-        )
-        val count = cw.visitMethod(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT,
-            "count",
-            "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-            null,
-            null,
-        )
-        count.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_INTERFACE or Opcodes.ACC_ABSTRACT,
+                "kettle/sample/UserDao",
+                null,
+                "java/lang/Object",
+                null,
+            )
+            visitMethod(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT,
+                "count",
+                "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+                null,
+                null,
+            ).visitEnd()
+            visitEnd()
+        }
         val classBytes = cw.toByteArray()
 
         writeClass(tmp, "kettle/sample/UserDao", classBytes)

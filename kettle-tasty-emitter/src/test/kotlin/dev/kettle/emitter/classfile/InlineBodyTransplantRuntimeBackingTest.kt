@@ -35,23 +35,27 @@ class InlineBodyTransplantRuntimeBackingTest {
     /** `kettle/sample/MathHelper`: `public static final int doubleIt(int)` returning `arg * 2`. */
     private fun stubMathHelperBytes(): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/MathHelper", null, "java/lang/Object", null)
-        val ctor = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
-        ctor.visitCode()
-        ctor.visitVarInsn(Opcodes.ALOAD, 0)
-        ctor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-        ctor.visitInsn(Opcodes.RETURN)
-        ctor.visitMaxs(0, 0)
-        ctor.visitEnd()
-        val m = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL, "doubleIt", "(I)I", null, null)
-        m.visitCode()
-        m.visitVarInsn(Opcodes.ILOAD, 0)
-        m.visitInsn(Opcodes.ICONST_2)
-        m.visitInsn(Opcodes.IMUL)
-        m.visitInsn(Opcodes.IRETURN)
-        m.visitMaxs(0, 0)
-        m.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/MathHelper", null, "java/lang/Object", null)
+            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            with(visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL, "doubleIt", "(I)I", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ILOAD, 0)
+                visitInsn(Opcodes.ICONST_2)
+                visitInsn(Opcodes.IMUL)
+                visitInsn(Opcodes.IRETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
         return cw.toByteArray()
     }
 
@@ -65,27 +69,31 @@ class InlineBodyTransplantRuntimeBackingTest {
         visitInsn(Opcodes.IRETURN)
     }): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/Companion", null, "java/lang/Object", null)
-        val ctor = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
-        ctor.visitCode()
-        ctor.visitVarInsn(Opcodes.ALOAD, 0)
-        ctor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-        ctor.visitInsn(Opcodes.RETURN)
-        ctor.visitMaxs(0, 0)
-        ctor.visitEnd()
-        val m = cw.visitMethod(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "wrap", "(I)I", null, null)
-        m.visitCode()
-        val endLabel = org.objectweb.asm.Label()
-        m.body()
-        // A trailing end-of-scope label, visited AFTER the body's own last instruction -- the exact real
-        // shape every method compiled WITHOUT SKIP_DEBUG carries for its local-variable-table entries,
-        // and the real cause of this mechanism's own earlier bug (a trailing label was wrongly treated as
-        // "more code after the return", rejecting every single-return transplant target outright).
-        m.visitLabel(endLabel)
-        m.visitLocalVariable("this", "Lkettle/sample/Companion;", null, endLabel, endLabel, 0)
-        m.visitMaxs(0, 0)
-        m.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/Companion", null, "java/lang/Object", null)
+            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            with(visitMethod(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "wrap", "(I)I", null, null)) {
+                visitCode()
+                val endLabel = org.objectweb.asm.Label()
+                body()
+                // A trailing end-of-scope label, visited AFTER the body's own last instruction -- the exact real
+                // shape every method compiled WITHOUT SKIP_DEBUG carries for its local-variable-table entries,
+                // and the real cause of this mechanism's own earlier bug (a trailing label was wrongly treated as
+                // "more code after the return", rejecting every single-return transplant target outright).
+                visitLabel(endLabel)
+                visitLocalVariable("this", "Lkettle/sample/Companion;", null, endLabel, endLabel, 0)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
         return cw.toByteArray()
     }
 
@@ -115,21 +123,25 @@ class InlineBodyTransplantRuntimeBackingTest {
         // correctly-typed return appended by the caller -- exactly ModuleFacadeRuntimeBacking's own
         // integration shape.
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/Transplanted", null, "java/lang/Object", null)
-        val ctor = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
-        ctor.visitCode()
-        ctor.visitVarInsn(Opcodes.ALOAD, 0)
-        ctor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-        ctor.visitInsn(Opcodes.RETURN)
-        ctor.visitMaxs(0, 0)
-        ctor.visitEnd()
-        val m = cw.visitMethod(Opcodes.ACC_PUBLIC, "wrap", "(I)I", null, null)
-        m.visitCode()
-        ops.forEach { it(m) }
-        m.visitInsn(Opcodes.IRETURN)
-        m.visitMaxs(0, 0)
-        m.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/Transplanted", null, "java/lang/Object", null)
+            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            with(visitMethod(Opcodes.ACC_PUBLIC, "wrap", "(I)I", null, null)) {
+                visitCode()
+                ops.forEach { it(this) }
+                visitInsn(Opcodes.IRETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
 
         write(tmp, "kettle/sample/MathHelper", hostBytes("kettle/sample/MathHelper")!!)
         write(tmp, "kettle/sample/Transplanted", cw.toByteArray())
@@ -163,21 +175,25 @@ class InlineBodyTransplantRuntimeBackingTest {
     fun `a private instance method calling a non-public target is rejected, never transplanted`() {
         val privateHelper = run {
             val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-            cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/PrivateHelper", null, "java/lang/Object", null)
-            val ctor = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
-            ctor.visitCode()
-            ctor.visitVarInsn(Opcodes.ALOAD, 0)
-            ctor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-            ctor.visitInsn(Opcodes.RETURN)
-            ctor.visitMaxs(0, 0)
-            ctor.visitEnd()
-            val m = cw.visitMethod(Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC, "secret", "(I)I", null, null)
-            m.visitCode()
-            m.visitVarInsn(Opcodes.ILOAD, 0)
-            m.visitInsn(Opcodes.IRETURN)
-            m.visitMaxs(0, 0)
-            m.visitEnd()
-            cw.visitEnd()
+            with(cw) {
+                visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/PrivateHelper", null, "java/lang/Object", null)
+                with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+                    visitCode()
+                    visitVarInsn(Opcodes.ALOAD, 0)
+                    visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                    visitInsn(Opcodes.RETURN)
+                    visitMaxs(0, 0)
+                    visitEnd()
+                }
+                with(visitMethod(Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC, "secret", "(I)I", null, null)) {
+                    visitCode()
+                    visitVarInsn(Opcodes.ILOAD, 0)
+                    visitInsn(Opcodes.IRETURN)
+                    visitMaxs(0, 0)
+                    visitEnd()
+                }
+                visitEnd()
+            }
             cw.toByteArray()
         }
         val hostBytes = hostBytesOf(

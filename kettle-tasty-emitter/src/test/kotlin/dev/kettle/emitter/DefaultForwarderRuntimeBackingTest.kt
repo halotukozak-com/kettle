@@ -272,31 +272,37 @@ class DefaultForwarderRuntimeBackingTest {
         } else {
             Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER
         }
-        cw.visit(Opcodes.V1_8, classAccess, internalName, null, "java/lang/Object", null)
-        if (!isInterface) {
-            val ctor = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
-            ctor.visitCode()
-            ctor.visitVarInsn(Opcodes.ALOAD, 0)
-            ctor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-            ctor.visitInsn(Opcodes.RETURN)
-            ctor.visitMaxs(1, 1)
-            ctor.visitEnd()
+        with(cw) {
+            visit(Opcodes.V1_8, classAccess, internalName, null, "java/lang/Object", null)
+            if (!isInterface) {
+                with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+                    visitCode()
+                    visitVarInsn(Opcodes.ALOAD, 0)
+                    visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                    visitInsn(Opcodes.RETURN)
+                    visitMaxs(1, 1)
+                    visitEnd()
+                }
+            }
+            val barAccess = if (isInterface) Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT else Opcodes.ACC_PUBLIC
+            visitMethod(barAccess, "bar", "(I)Ljava/lang/String;", null, null)?.visitEnd()
+            with(
+                visitMethod(
+                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+                    "bar\$default",
+                    "(L$internalName;IILjava/lang/Object;)Ljava/lang/String;",
+                    null,
+                    null,
+                ),
+            ) {
+                visitCode()
+                visitInsn(Opcodes.ACONST_NULL)
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(1, 4)
+                visitEnd()
+            }
+            visitEnd()
         }
-        val barAccess = if (isInterface) Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT else Opcodes.ACC_PUBLIC
-        cw.visitMethod(barAccess, "bar", "(I)Ljava/lang/String;", null, null)?.visitEnd()
-        val default = cw.visitMethod(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-            "bar\$default",
-            "(L$internalName;IILjava/lang/Object;)Ljava/lang/String;",
-            null,
-            null,
-        )
-        default.visitCode()
-        default.visitInsn(Opcodes.ACONST_NULL)
-        default.visitInsn(Opcodes.ARETURN)
-        default.visitMaxs(1, 4)
-        default.visitEnd()
-        cw.visitEnd()
         return cw.toByteArray()
     }
 
@@ -430,21 +436,25 @@ class DefaultForwarderRuntimeBackingTest {
         descriptor: String,
     ): ByteArray {
         val cw = ClassWriter(0)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
-        val ctor = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
-        ctor.visitCode()
-        ctor.visitVarInsn(Opcodes.ALOAD, 0)
-        ctor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-        ctor.visitInsn(Opcodes.RETURN)
-        ctor.visitMaxs(1, 1)
-        ctor.visitEnd()
-        val method = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, methodName, descriptor, null, null)
-        method.visitCode()
-        method.visitInsn(Opcodes.ACONST_NULL)
-        method.visitInsn(Opcodes.ARETURN)
-        method.visitMaxs(1, 4)
-        method.visitEnd()
-        cw.visitEnd()
+        with(cw) {
+            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+                visitCode()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+                visitInsn(Opcodes.RETURN)
+                visitMaxs(1, 1)
+                visitEnd()
+            }
+            with(visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, methodName, descriptor, null, null)) {
+                visitCode()
+                visitInsn(Opcodes.ACONST_NULL)
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(1, 4)
+                visitEnd()
+            }
+            visitEnd()
+        }
         return cw.toByteArray()
     }
 
