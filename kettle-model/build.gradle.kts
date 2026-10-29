@@ -8,6 +8,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":kettle-util"))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 }

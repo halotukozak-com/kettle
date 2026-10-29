@@ -3,6 +3,7 @@ package dev.kettle.mapper
 import dev.kettle.model.scala3.JvmErasureTable
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.invoke
 
 /**
  * JVM-erasure descriptor computation, used only for the erased-signature collision guard in
@@ -22,7 +23,7 @@ internal object JvmErasure {
     /** The exact JVM descriptor `ref` erases to, given `typeParamBounds`. See [JvmErasureTable.descriptorOf]. */
     fun descriptorOf(input: Pair<Scala3TypeRef, Map<String, Scala3TypeRef>>): String {
         val (ref, typeParamBounds) = input
-        return JvmErasureTable.descriptorOf(Triple(ref, typeParamBounds, emptyMap()))
+        return JvmErasureTable.descriptorOf(ref, typeParamBounds, emptyMap())
     }
 
     /** Name + erased parameter descriptors — the JVM's own overload identity. The RETURN type is
