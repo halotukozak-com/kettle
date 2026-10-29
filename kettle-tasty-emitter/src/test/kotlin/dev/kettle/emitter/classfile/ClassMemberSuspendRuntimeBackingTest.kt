@@ -40,9 +40,8 @@ class ClassMemberSuspendRuntimeBackingTest {
     }
 
     /** `kettle/sample/Counter`, an instance method `answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;`. */
-    private fun counterBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun counterBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Counter", null, "java/lang/Object", null)
             with(
                 visitMethod(
@@ -60,9 +59,8 @@ class ClassMemberSuspendRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     private fun answerDef(): Scala3DefDef = Scala3DefDef(
         name = "answer",

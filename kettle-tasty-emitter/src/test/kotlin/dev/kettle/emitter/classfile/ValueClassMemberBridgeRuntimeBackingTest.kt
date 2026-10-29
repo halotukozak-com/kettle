@@ -166,10 +166,10 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     @Test
     fun `a VALUE_CLASS_MEMBER_BRIDGE spec round-trips through render and parse`() {
         val spec = RuntimeBackingSpec.ValueClassMemberBridgeRoot(
-rootInternalName = "kettle/sample/Meters",
-moduleInternalName = "",
-simpleName = "Meters",
-valueClassMemberBridges = listOf(
+            rootInternalName = "kettle/sample/Meters",
+            moduleInternalName = "",
+            simpleName = "Meters",
+            valueClassMemberBridges = listOf(
                 RuntimeBackingSpec.ValueClassMemberBridge("plus", "(D)D", "kettle/sample/Meters", "plus", "v"),
                 RuntimeBackingSpec.ValueClassMemberBridge("scaled", "(I)D", "kettle/sample/Meters", "scaled", "v"),
                 RuntimeBackingSpec.ValueClassMemberBridge(
@@ -180,7 +180,7 @@ valueClassMemberBridges = listOf(
                     "v",
                 ),
             ),
-)
+        )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
     }
 
@@ -196,11 +196,11 @@ valueClassMemberBridges = listOf(
     ) = RuntimeBackingSpec.ValueClassMemberBridge(name, descriptor, ROOT, hostName, underlyingFieldName)
 
     private fun specFor(vararg bridges: RuntimeBackingSpec.ValueClassMemberBridge) = RuntimeBackingSpec.ValueClassMemberBridgeRoot(
-rootInternalName = ROOT,
-moduleInternalName = "",
-simpleName = "Meters",
-valueClassMemberBridges = bridges.toList(),
-)
+        rootInternalName = ROOT,
+        moduleInternalName = "",
+        simpleName = "Meters",
+        valueClassMemberBridges = bridges.toList(),
+    )
 
     private data class StubMethod(
         val name: String,
@@ -249,9 +249,8 @@ valueClassMemberBridges = bridges.toList(),
         internalName: String,
         fields: List<String> = emptyList(),
         methods: List<StubMethod> = emptyList(),
-    ): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    ): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
@@ -286,9 +285,8 @@ valueClassMemberBridges = bridges.toList(),
             }
 
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     private fun instructionsOf(
         classBytes: ByteArray,

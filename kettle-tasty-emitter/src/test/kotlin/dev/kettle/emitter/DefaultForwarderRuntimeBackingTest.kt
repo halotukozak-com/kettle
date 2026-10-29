@@ -301,7 +301,7 @@ class DefaultForwarderRuntimeBackingTest {
             visitEnd()
         }
         visitEnd()
-        ClassWriter(0).toByteArray()
+        toByteArray()
     }
 
     /** True/false/null (not found) for [name]+[descriptor]'s `INVOKESTATIC ... itf` flag inside [inMethod]. */
@@ -435,8 +435,7 @@ class DefaultForwarderRuntimeBackingTest {
         methodName: String,
         descriptor: String,
     ): ByteArray {
-        val cw = ClassWriter(0)
-        with(cw) {
+        return with(ClassWriter(0)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
             with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
                 visitCode()
@@ -454,8 +453,8 @@ class DefaultForwarderRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
     }
 
     @Test

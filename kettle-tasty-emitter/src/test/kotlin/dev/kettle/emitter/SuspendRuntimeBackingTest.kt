@@ -80,9 +80,8 @@ class SuspendRuntimeBackingTest {
      * returns a fixed sentinel `String` -- the exact real ABI shape measured for a
      * synchronous-fast-path suspend function (`(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;`).
      */
-    private fun stubSuspKtBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun stubSuspKtBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
@@ -107,9 +106,8 @@ class SuspendRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     @Test
     fun `measurement -- the ordinary Forwarder mechanism, unmodified, already emits a correct suspend forwarder body`(
@@ -192,15 +190,15 @@ class SuspendRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = $$"kettle/sample/Susp$package",
-moduleInternalName = $$"kettle/sample/Susp$package$",
-simpleName = "Susp",
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = emptyList(),
-    defaultForwarders = emptyList(),
-    suspendForwarders = listOf(suspendAnswerForwarder()),
-),
-)
+            rootInternalName = $$"kettle/sample/Susp$package",
+            moduleInternalName = $$"kettle/sample/Susp$package$",
+            simpleName = "Susp",
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = emptyList(),
+                defaultForwarders = emptyList(),
+                suspendForwarders = listOf(suspendAnswerForwarder()),
+            ),
+        )
         val hostBytes = stubSuspKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == "kettle/sample/SuspKt") { hostBytes }
@@ -223,15 +221,15 @@ facade = RuntimeBackingSpec.FacadeForwarders(
     @Test
     fun `a suspend forwarder whose real descriptor does not match the host is SKIPPED with a suspend-specific reason, never crashes, never emitted`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = $$"kettle/sample/Susp$package",
-moduleInternalName = $$"kettle/sample/Susp$package$",
-simpleName = "Susp",
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = emptyList(),
-    defaultForwarders = emptyList(),
-    suspendForwarders = listOf(suspendAnswerForwarder()),
-),
-)
+            rootInternalName = $$"kettle/sample/Susp$package",
+            moduleInternalName = $$"kettle/sample/Susp$package$",
+            simpleName = "Susp",
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = emptyList(),
+                defaultForwarders = emptyList(),
+                suspendForwarders = listOf(suspendAnswerForwarder()),
+            ),
+        )
         // Deliberately-broken host: declares NO method matching the expected suspend descriptor at all --
         // the negative control proving a real, located suspend-specific skip, never silent wrong-bytecode
         // emission (this plan's own acceptance bar).
@@ -316,15 +314,15 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         val hostBytes = cw.toByteArray()
 
         val spec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = $$"kettle/sample/Susp$package",
-moduleInternalName = $$"kettle/sample/Susp$package$",
-simpleName = "Susp",
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = listOf(ordinaryForwarder),
-    defaultForwarders = emptyList(),
-    suspendForwarders = listOf(suspendAnswerForwarder()),
-),
-)
+            rootInternalName = $$"kettle/sample/Susp$package",
+            moduleInternalName = $$"kettle/sample/Susp$package$",
+            simpleName = "Susp",
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = listOf(ordinaryForwarder),
+                defaultForwarders = emptyList(),
+                suspendForwarders = listOf(suspendAnswerForwarder()),
+            ),
+        )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == "kettle/sample/SuspKt") { hostBytes }
         }
@@ -348,10 +346,10 @@ facade = RuntimeBackingSpec.FacadeForwarders(
     @Test
     fun `a SuspendForward spec round-trips through the sidecar format`() {
         val spec = RuntimeBackingSpec.SuspendForward(
-rootInternalName = "kettle/sample/Susp",
-moduleInternalName = $$"kettle/sample/Susp$",
-simpleName = "Susp",
-)
+            rootInternalName = "kettle/sample/Susp",
+            moduleInternalName = $$"kettle/sample/Susp$",
+            simpleName = "Susp",
+        )
         val rendered = RuntimeBackingSpec.render(spec)
         assertTrue(rendered.contains("kind suspend_forward"), "rendered was: $rendered")
         val parsed = RuntimeBackingSpec.parse(rendered)
@@ -361,22 +359,22 @@ simpleName = "Susp",
     @Test
     fun `spec suspendForwarders round-trips through the sidecar format alongside ordinary forwarders`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = $$"kettle/sample/Susp$package",
-moduleInternalName = $$"kettle/sample/Susp$package$",
-simpleName = "Susp",
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = listOf(
-                RuntimeBackingSpec.Forwarder(
-                    name = "greet",
-                    descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
-                    hostInternalName = "kettle/sample/SuspKt",
-                    hostIsStatic = true,
+            rootInternalName = $$"kettle/sample/Susp$package",
+            moduleInternalName = $$"kettle/sample/Susp$package$",
+            simpleName = "Susp",
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = listOf(
+                    RuntimeBackingSpec.Forwarder(
+                        name = "greet",
+                        descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
+                        hostInternalName = "kettle/sample/SuspKt",
+                        hostIsStatic = true,
+                    ),
                 ),
+                defaultForwarders = emptyList(),
+                suspendForwarders = listOf(suspendAnswerForwarder()),
             ),
-    defaultForwarders = emptyList(),
-    suspendForwarders = listOf(suspendAnswerForwarder()),
-),
-)
+        )
         val parsed = assertInstanceOf(
             RuntimeBackingSpec.ModuleFacade::class.java,
             RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)),
@@ -458,9 +456,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         methodName: String,
         methodDescriptor: String,
         returned: MethodVisitor.() -> Unit,
-    ): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    ): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
@@ -485,9 +482,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     @Test
     fun `ModuleFacadeRuntimeBacking emits the exact COROUTINE_SUSPENDED-check-then-box-impl sequence for a suspend forwarder's own directBridgeReturn`() {
@@ -598,15 +594,15 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         val forwarder = suspendAnswerForwarder()
         val hostBytes = stubSuspKtBytes()
         val spec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = $$"kettle/sample/Susp$package",
-moduleInternalName = $$"kettle/sample/Susp$package$",
-simpleName = "Susp",
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = emptyList(),
-    defaultForwarders = emptyList(),
-    suspendForwarders = listOf(forwarder),
-),
-)
+            rootInternalName = $$"kettle/sample/Susp$package",
+            moduleInternalName = $$"kettle/sample/Susp$package$",
+            simpleName = "Susp",
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = emptyList(),
+                defaultForwarders = emptyList(),
+                suspendForwarders = listOf(forwarder),
+            ),
+        )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == forwarder.hostInternalName) {
                 hostBytes

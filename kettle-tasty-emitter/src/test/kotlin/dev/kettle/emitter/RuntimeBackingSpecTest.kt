@@ -89,27 +89,27 @@ class RuntimeBackingSpecTest {
     // 08-05: a two-forwarder MODULE_FACADE spec -- one static (a file-facade member), one instance (a
     // plain object's own INSTANCE-reached member) -- for the render/parse round-trip below.
     private val twoForwarderFacadeSpec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = "kettle/sample/Solo",
-moduleInternalName = $$"kettle/sample/Solo$",
-simpleName = "Solo",
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = listOf(
-            RuntimeBackingSpec.Forwarder(
-                name = "greet",
-                descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
-                hostInternalName = "kettle/sample/TopsKt",
-                hostIsStatic = true,
+        rootInternalName = "kettle/sample/Solo",
+        moduleInternalName = $$"kettle/sample/Solo$",
+        simpleName = "Solo",
+        facade = RuntimeBackingSpec.FacadeForwarders(
+            forwarders = listOf(
+                RuntimeBackingSpec.Forwarder(
+                    name = "greet",
+                    descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
+                    hostInternalName = "kettle/sample/TopsKt",
+                    hostIsStatic = true,
+                ),
+                RuntimeBackingSpec.Forwarder(
+                    name = "hi",
+                    descriptor = "()Ljava/lang/String;",
+                    hostInternalName = "kettle/sample/Solo",
+                    hostIsStatic = false,
+                ),
             ),
-            RuntimeBackingSpec.Forwarder(
-                name = "hi",
-                descriptor = "()Ljava/lang/String;",
-                hostInternalName = "kettle/sample/Solo",
-                hostIsStatic = false,
-            ),
+            defaultForwarders = emptyList(),
         ),
-    defaultForwarders = emptyList(),
-),
-)
+    )
 
     private val expectedCaseText = listOf(
         "kettle-backing 1",
@@ -254,22 +254,22 @@ facade = RuntimeBackingSpec.FacadeForwarders(
     @Test
     fun `render carries the optional mangled token, and parse round-trips it -- VALCLASS-01`() {
         val mangledForwarderSpec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = $$"kettle/sample/Meters$package",
-moduleInternalName = $$"kettle/sample/Meters$package$",
-simpleName = "Meters",
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = listOf(
-                RuntimeBackingSpec.Forwarder(
-                    name = "stretch",
-                    descriptor = "(D)D",
-                    hostInternalName = "kettle/sample/MetersKt",
-                    hostIsStatic = true,
-                    hostNameResolution = RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED,
+            rootInternalName = $$"kettle/sample/Meters$package",
+            moduleInternalName = $$"kettle/sample/Meters$package$",
+            simpleName = "Meters",
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = listOf(
+                    RuntimeBackingSpec.Forwarder(
+                        name = "stretch",
+                        descriptor = "(D)D",
+                        hostInternalName = "kettle/sample/MetersKt",
+                        hostIsStatic = true,
+                        hostNameResolution = RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED,
+                    ),
                 ),
+                defaultForwarders = emptyList(),
             ),
-    defaultForwarders = emptyList(),
-),
-)
+        )
         val rendered = RuntimeBackingSpec.render(mangledForwarderSpec)
         assertTrue(
             rendered.contains("forwarder stretch stretch (D)D kettle/sample/MetersKt static mangled"),
@@ -287,24 +287,24 @@ facade = RuntimeBackingSpec.FacadeForwarders(
     @Test
     fun `render carries the optional companion suffix, and parse round-trips it -- FIDELITY-09`() {
         val companionForwarderSpec = RuntimeBackingSpec.CaseClass(
-rootInternalName = "kettle/sample/Point",
-moduleInternalName = $$"kettle/sample/Point$",
-simpleName = "Point",
-accessors = listOf(RuntimeBackingSpec.Accessor("x", "I")),
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = listOf(
-                RuntimeBackingSpec.Forwarder(
-                    name = "origin",
-                    descriptor = "()Lkettle/sample/Point;",
-                    hostInternalName = $$"kettle/sample/Point$Companion",
-                    hostIsStatic = false,
-                    companionOuterInternalName = "kettle/sample/Point",
-                    companionFieldName = "Companion",
+            rootInternalName = "kettle/sample/Point",
+            moduleInternalName = $$"kettle/sample/Point$",
+            simpleName = "Point",
+            accessors = listOf(RuntimeBackingSpec.Accessor("x", "I")),
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = listOf(
+                    RuntimeBackingSpec.Forwarder(
+                        name = "origin",
+                        descriptor = "()Lkettle/sample/Point;",
+                        hostInternalName = $$"kettle/sample/Point$Companion",
+                        hostIsStatic = false,
+                        companionOuterInternalName = "kettle/sample/Point",
+                        companionFieldName = "Companion",
+                    ),
                 ),
+                defaultForwarders = emptyList(),
             ),
-    defaultForwarders = emptyList(),
-),
-)
+        )
         val rendered = RuntimeBackingSpec.render(companionForwarderSpec)
         assertTrue(
             rendered.contains(
@@ -360,24 +360,24 @@ facade = RuntimeBackingSpec.FacadeForwarders(
     @Test
     fun `a default forwarder whose host name equals its name renders byte-identically to before`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = $$"kettle/sample/Greet$package",
-moduleInternalName = $$"kettle/sample/Greet$package$",
-simpleName = "Greet",
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = emptyList(),
-    defaultForwarders = listOf(
-                RuntimeBackingSpec.DefaultForwarder(
-                    name = "greet",
-                    descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
-                    hostInternalName = "kettle/sample/GreetKt",
-                    defaultMethodDescriptor = $$"(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;",
-                    receiverSource = DefaultReceiverSource.NONE,
-                    mask = 1,
-                    droppedParamDescriptors = listOf("Ljava/lang/String;"),
+            rootInternalName = $$"kettle/sample/Greet$package",
+            moduleInternalName = $$"kettle/sample/Greet$package$",
+            simpleName = "Greet",
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = emptyList(),
+                defaultForwarders = listOf(
+                    RuntimeBackingSpec.DefaultForwarder(
+                        name = "greet",
+                        descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
+                        hostInternalName = "kettle/sample/GreetKt",
+                        defaultMethodDescriptor = $$"(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;",
+                        receiverSource = DefaultReceiverSource.NONE,
+                        mask = 1,
+                        droppedParamDescriptors = listOf("Ljava/lang/String;"),
+                    ),
                 ),
             ),
-),
-)
+        )
         val rendered = RuntimeBackingSpec.render(spec)
         val line = rendered.lines().single { it.startsWith("defaultforward ") }
         assertEquals(
@@ -391,37 +391,37 @@ facade = RuntimeBackingSpec.FacadeForwarders(
     @Test
     fun `a diverging default-forwarder host name survives render and parse`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = $$"kettle/sample/Cfg$package",
-moduleInternalName = $$"kettle/sample/Cfg$package$",
-simpleName = "Cfg",
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = emptyList(),
-    defaultForwarders = listOf(
-                RuntimeBackingSpec.DefaultForwarder(
-                    name = "apply",
-                    hostName = "Cfg",
-                    descriptor = "(I)Lkettle/sample/Cfg;",
-                    hostInternalName = "kettle/sample/CfgFactoryKt",
-                    defaultMethodDescriptor = "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
-                    receiverSource = DefaultReceiverSource.NONE,
-                    mask = 1,
-                    droppedParamDescriptors = listOf("Lkettle/sample/Cfg;"),
-                ),
-                RuntimeBackingSpec.DefaultForwarder(
-                    name = "apply",
-                    hostName = "make",
-                    descriptor = "()Lkettle/sample/Widget;",
-                    hostInternalName = $$"kettle/sample/Widget$Companion",
-                    defaultMethodDescriptor = $$"(Lkettle/sample/Widget$Companion;ILjava/lang/Object;)Lkettle/sample/Widget;",
-                    receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
-                    mask = 1,
-                    droppedParamDescriptors = listOf("I"),
-                    companionOuterInternalName = "kettle/sample/Widget",
-                    companionFieldName = "Companion",
+            rootInternalName = $$"kettle/sample/Cfg$package",
+            moduleInternalName = $$"kettle/sample/Cfg$package$",
+            simpleName = "Cfg",
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = emptyList(),
+                defaultForwarders = listOf(
+                    RuntimeBackingSpec.DefaultForwarder(
+                        name = "apply",
+                        hostName = "Cfg",
+                        descriptor = "(I)Lkettle/sample/Cfg;",
+                        hostInternalName = "kettle/sample/CfgFactoryKt",
+                        defaultMethodDescriptor = "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
+                        receiverSource = DefaultReceiverSource.NONE,
+                        mask = 1,
+                        droppedParamDescriptors = listOf("Lkettle/sample/Cfg;"),
+                    ),
+                    RuntimeBackingSpec.DefaultForwarder(
+                        name = "apply",
+                        hostName = "make",
+                        descriptor = "()Lkettle/sample/Widget;",
+                        hostInternalName = $$"kettle/sample/Widget$Companion",
+                        defaultMethodDescriptor = $$"(Lkettle/sample/Widget$Companion;ILjava/lang/Object;)Lkettle/sample/Widget;",
+                        receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
+                        mask = 1,
+                        droppedParamDescriptors = listOf("I"),
+                        companionOuterInternalName = "kettle/sample/Widget",
+                        companionFieldName = "Companion",
+                    ),
                 ),
             ),
-),
-)
+        )
         val rendered = RuntimeBackingSpec.render(spec)
         val lines = rendered.lines().filter { it.startsWith("defaultforward ") }
         assertEquals(2, lines.size)
@@ -940,11 +940,11 @@ facade = RuntimeBackingSpec.FacadeForwarders(
     @Test
     fun `PLAIN_ACCESSORS spec render-parse round-trips`() {
         val spec = RuntimeBackingSpec.PlainAccessors(
-rootInternalName = "kettle/sample/Box",
-moduleInternalName = "",
-simpleName = "Box",
-accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
-)
+            rootInternalName = "kettle/sample/Box",
+            moduleInternalName = "",
+            simpleName = "Box",
+            accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
+        )
         val rendered = RuntimeBackingSpec.render(spec)
         assertTrue(rendered.contains("kind plain"), "rendered was: $rendered")
         assertTrue(rendered.contains("accessor value I"), "rendered was: $rendered")
@@ -1457,11 +1457,11 @@ accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
             companionFieldName = "Companion",
         )
         val spec = RuntimeBackingSpec.DefaultForward(
-rootInternalName = "kettle/sample/Box",
-moduleInternalName = "",
-simpleName = "Box",
-defaultForwarders = listOf(plain, withCompanion),
-)
+            rootInternalName = "kettle/sample/Box",
+            moduleInternalName = "",
+            simpleName = "Box",
+            defaultForwarders = listOf(plain, withCompanion),
+        )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
     }
 
@@ -1477,14 +1477,14 @@ defaultForwarders = listOf(plain, withCompanion),
             droppedParamDescriptors = listOf("Lkettle/sample/TimeZone;"),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = "kettle/sample/F",
-moduleInternalName = "kettle/sample/F",
-simpleName = "F",
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = emptyList(),
-    defaultForwarders = listOf(leadingParam),
-),
-)
+            rootInternalName = "kettle/sample/F",
+            moduleInternalName = "kettle/sample/F",
+            simpleName = "F",
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = emptyList(),
+                defaultForwarders = listOf(leadingParam),
+            ),
+        )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
     }
 
@@ -1529,14 +1529,14 @@ facade = RuntimeBackingSpec.FacadeForwarders(
             companionFieldName = "Companion",
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = "kettle/sample/F",
-moduleInternalName = "kettle/sample/F",
-simpleName = "F",
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = emptyList(),
-    defaultForwarders = listOf(none, aloadThis, getstaticInstance, getstaticCompanion),
-),
-)
+            rootInternalName = "kettle/sample/F",
+            moduleInternalName = "kettle/sample/F",
+            simpleName = "F",
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = emptyList(),
+                defaultForwarders = listOf(none, aloadThis, getstaticInstance, getstaticCompanion),
+            ),
+        )
         val rendered = RuntimeBackingSpec.render(spec)
         assertFalse(rendered.contains("leading_param"), "rendered unexpectedly contains leading_param: $rendered")
         assertEquals(spec, RuntimeBackingSpec.parse(rendered))
@@ -1545,15 +1545,15 @@ facade = RuntimeBackingSpec.FacadeForwarders(
     @Test
     fun `render-parse round-trips a copyoverload line, including the empty-list sentinel`() {
         val spec = RuntimeBackingSpec.CaseClass(
-rootInternalName = "kettle/sample/Point",
-moduleInternalName = $$"kettle/sample/Point$",
-simpleName = "Point",
-accessors = listOf(RuntimeBackingSpec.Accessor("x", "I"), RuntimeBackingSpec.Accessor("y", "I")),
-copyOverloads = listOf(
+            rootInternalName = "kettle/sample/Point",
+            moduleInternalName = $$"kettle/sample/Point$",
+            simpleName = "Point",
+            accessors = listOf(RuntimeBackingSpec.Accessor("x", "I"), RuntimeBackingSpec.Accessor("y", "I")),
+            copyOverloads = listOf(
                 RuntimeBackingSpec.CopyOverload(listOf(0)),
                 RuntimeBackingSpec.CopyOverload(emptyList()),
             ),
-)
+        )
         val rendered = RuntimeBackingSpec.render(spec)
         assertTrue(rendered.contains("\ncopyoverload 0\n"), "rendered was: $rendered")
         assertTrue(rendered.contains("\ncopyoverload -\n"), "rendered was: $rendered")
@@ -1698,11 +1698,11 @@ copyOverloads = listOf(
             companionFieldName = "Companion",
         )
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
-rootInternalName = "kettle/sample/Vec",
-moduleInternalName = "",
-simpleName = "Vec",
-operatorAliases = listOf(plain, withCompanion),
-)
+            rootInternalName = "kettle/sample/Vec",
+            moduleInternalName = "",
+            simpleName = "Vec",
+            operatorAliases = listOf(plain, withCompanion),
+        )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
     }
 
@@ -1773,22 +1773,22 @@ operatorAliases = listOf(plain, withCompanion),
     @Test
     fun `render-parse round-trips a spec carrying a fieldForwarders entry -- COMPANION-01`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = "kettle/companion/Signal",
-moduleInternalName = $$"kettle/companion/Signal$Companion$",
-simpleName = "Signal",
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = emptyList(),
-    defaultForwarders = emptyList(),
-    fieldForwarders = listOf(
-                RuntimeBackingSpec.FieldForwarder(
-                    name = "READY",
-                    descriptor = "()Lkettle/companion/Signal;",
-                    fieldOwnerInternalName = "kettle/companion/Signal",
-                    fieldName = "READY",
+            rootInternalName = "kettle/companion/Signal",
+            moduleInternalName = $$"kettle/companion/Signal$Companion$",
+            simpleName = "Signal",
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = emptyList(),
+                defaultForwarders = emptyList(),
+                fieldForwarders = listOf(
+                    RuntimeBackingSpec.FieldForwarder(
+                        name = "READY",
+                        descriptor = "()Lkettle/companion/Signal;",
+                        fieldOwnerInternalName = "kettle/companion/Signal",
+                        fieldName = "READY",
+                    ),
                 ),
             ),
-),
-)
+        )
         val rendered = RuntimeBackingSpec.render(spec)
         assertEquals(spec, RuntimeBackingSpec.parse(rendered))
     }
@@ -2191,24 +2191,24 @@ facade = RuntimeBackingSpec.FacadeForwarders(
     @Test
     fun `render-parse round-trips a vararg forwarder's hostDescriptor and varargElementInternalName`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = "kettle/sample/Vararg",
-moduleInternalName = $$"kettle/sample/Vararg$package$",
-simpleName = "Vararg",
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = listOf(
-                RuntimeBackingSpec.Forwarder(
-                    name = "echo",
-                    descriptor = "(Lscala/collection/immutable/Seq;)I",
-                    hostInternalName = "kettle/sample/VarargKt",
-                    hostIsStatic = true,
-                    hostDescriptor = "([Ljava/lang/String;)I",
-                    varargElementInternalName = "java/lang/String",
+            rootInternalName = "kettle/sample/Vararg",
+            moduleInternalName = $$"kettle/sample/Vararg$package$",
+            simpleName = "Vararg",
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = listOf(
+                    RuntimeBackingSpec.Forwarder(
+                        name = "echo",
+                        descriptor = "(Lscala/collection/immutable/Seq;)I",
+                        hostInternalName = "kettle/sample/VarargKt",
+                        hostIsStatic = true,
+                        hostDescriptor = "([Ljava/lang/String;)I",
+                        varargElementInternalName = "java/lang/String",
+                    ),
                 ),
+                defaultForwarders = emptyList(),
+                varargCollisionDiagnostics = listOf("kettle: Vararg.routes has 2 overloads ..."),
             ),
-    defaultForwarders = emptyList(),
-    varargCollisionDiagnostics = listOf("kettle: Vararg.routes has 2 overloads ..."),
-),
-)
+        )
         val rendered = RuntimeBackingSpec.render(spec)
         assertTrue(rendered.contains("vararg ([Ljava/lang/String;)I java/lang/String"), "rendered was: $rendered")
         assertTrue(rendered.contains("collision kettle: Vararg.routes"), "rendered was: $rendered")

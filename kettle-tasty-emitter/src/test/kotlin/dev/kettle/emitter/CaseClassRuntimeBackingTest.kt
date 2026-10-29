@@ -31,21 +31,20 @@ import java.nio.file.Path
  */
 class CaseClassRuntimeBackingTest {
     private val pointSpec = RuntimeBackingSpec.CaseClass(
-rootInternalName = "kettle/sample/Point",
-moduleInternalName = "kettle/sample/Point$",
-simpleName = "Point",
-accessors = listOf(
+        rootInternalName = "kettle/sample/Point",
+        moduleInternalName = "kettle/sample/Point$",
+        simpleName = "Point",
+        accessors = listOf(
             RuntimeBackingSpec.Accessor("x", "I"),
             RuntimeBackingSpec.Accessor("y", "I"),
         ),
-)
+    )
 
     private val pointCtorDescriptor = "(II)V"
 
     /** kotlinc-shaped stub `Point`: private final int x, y; public <init>(II)V; public getX()I/getY()I. */
-    private fun stubPointBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun stubPointBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
@@ -83,16 +82,14 @@ accessors = listOf(
                 }
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     /** [stubPointBytes] plus a `public static final Point$Companion Companion` field -- the real shape a
      *  Kotlin data class with a companion object compiles, used to prove the companion field-backed handle
      *  forwarder's host-shape check against a genuinely matching static field. */
-    private fun stubPointWithCompanionFieldBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun stubPointWithCompanionFieldBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
@@ -117,22 +114,20 @@ accessors = listOf(
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     /** A second fixture with a reference-typed accessor, to cover the CHECKCAST bullet. */
     private val namedSpec = RuntimeBackingSpec.CaseClass(
-rootInternalName = "kettle/sample/Named",
-moduleInternalName = "kettle/sample/Named$",
-simpleName = "Named",
-accessors = listOf(RuntimeBackingSpec.Accessor("name", "Ljava/lang/String;")),
-)
+        rootInternalName = "kettle/sample/Named",
+        moduleInternalName = "kettle/sample/Named$",
+        simpleName = "Named",
+        accessors = listOf(RuntimeBackingSpec.Accessor("name", "Ljava/lang/String;")),
+    )
     private val namedCtorDescriptor = "(Ljava/lang/String;)V"
 
-    private fun stubNamedBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun stubNamedBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
@@ -164,9 +159,8 @@ accessors = listOf(RuntimeBackingSpec.Accessor("name", "Ljava/lang/String;")),
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     private fun classpathLoader(tmp: Path): URLClassLoader {
         val urls = (listOf(tmp) + listOf(ScalaOracle.scala3LibraryJar) + ScalaOracle.classpathEntries)

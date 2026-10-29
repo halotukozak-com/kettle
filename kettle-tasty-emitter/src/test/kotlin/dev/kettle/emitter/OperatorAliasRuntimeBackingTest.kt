@@ -47,8 +47,7 @@ class OperatorAliasRuntimeBackingTest {
     /** `kettle/sample/Box`: a real, public, no-arg-constructible class with `public int get(int)` returning `i * 2`. */
     private fun stubBoxBytes(): ByteArray {
         val internalName = "kettle/sample/Box"
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+        return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
 
             with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
@@ -71,15 +70,14 @@ class OperatorAliasRuntimeBackingTest {
             }
 
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
     }
 
     /** `kettle/sample/Box`, but `get` declared STATIC -- for the "must be an instance method" skip test. */
     private fun stubBoxStaticGetBytes(): ByteArray {
         val internalName = "kettle/sample/Box"
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+        return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
             with(visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "get", "(I)I", null, null)) {
                 visitCode()
@@ -89,16 +87,15 @@ class OperatorAliasRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
     }
 
     /** `kettle/sample/OpsHost`: `public static final OpsHost INSTANCE`, a public `<init>`, and `invoke(int)` returning `i + 100`. */
     private fun stubOpsHostBytes(): ByteArray {
         val internalName = "kettle/sample/OpsHost"
         val descriptor = "L$internalName;"
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+        return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
@@ -140,16 +137,15 @@ class OperatorAliasRuntimeBackingTest {
             }
 
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
     }
 
     /** `kettle/sample/Point$Companion`: a public `<init>` and `invoke(int)` returning `i + 100` -- reached via
      *  a NAMED STATIC FIELD on an outer class (FIDELITY-09's own companion shape), never its own INSTANCE. */
     private fun stubCompanionBytes(): ByteArray {
         val internalName = $$"kettle/sample/Point$Companion"
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+        return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
 
             with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
@@ -172,8 +168,8 @@ class OperatorAliasRuntimeBackingTest {
             }
 
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
     }
 
     // ---- Primary case: RuntimeBackingKind.OPERATOR_ALIAS, patched straight onto the real root class ----
@@ -190,11 +186,11 @@ class OperatorAliasRuntimeBackingTest {
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
-rootInternalName = "kettle/sample/Box",
-moduleInternalName = "",
-simpleName = "Box",
-operatorAliases = listOf(alias),
-)
+            rootInternalName = "kettle/sample/Box",
+            moduleInternalName = "",
+            simpleName = "Box",
+            operatorAliases = listOf(alias),
+        )
         val hostBytes = stubBoxBytes()
         val result = OperatorAliasRuntimeBacking.apply(spec, hostBytes)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -222,11 +218,11 @@ operatorAliases = listOf(alias),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
-rootInternalName = "kettle/sample/Box",
-moduleInternalName = "",
-simpleName = "Box",
-operatorAliases = listOf(alias),
-)
+            rootInternalName = "kettle/sample/Box",
+            moduleInternalName = "",
+            simpleName = "Box",
+            operatorAliases = listOf(alias),
+        )
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
         assertTrue(result.reason.contains("invoke"), "reason was: ${result.reason}")
@@ -245,11 +241,11 @@ operatorAliases = listOf(alias),
         )
         val bad = good.copy(name = "unary_-", realMethodName = "doesNotExist")
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
-rootInternalName = "kettle/sample/Box",
-moduleInternalName = "",
-simpleName = "Box",
-operatorAliases = listOf(good, bad),
-)
+            rootInternalName = "kettle/sample/Box",
+            moduleInternalName = "",
+            simpleName = "Box",
+            operatorAliases = listOf(good, bad),
+        )
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.value.skipped.size, "skips were: ${result.value.skipped}")
@@ -318,23 +314,23 @@ operatorAliases = listOf(good, bad),
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = "kettle/sample/OpsHost",
-moduleInternalName = "kettle/sample/OpsHost$",
-simpleName = "OpsHost",
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = emptyList(),
-    defaultForwarders = emptyList(),
-    operatorAliases = listOf(
-                RuntimeBackingSpec.OperatorAlias(
-                    name = "apply",
-                    descriptor = "(I)I",
-                    hostInternalName = "kettle/sample/OpsHost",
-                    realMethodName = "invoke",
-                    receiverSource = DefaultReceiverSource.GETSTATIC_INSTANCE,
+            rootInternalName = "kettle/sample/OpsHost",
+            moduleInternalName = "kettle/sample/OpsHost$",
+            simpleName = "OpsHost",
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = emptyList(),
+                defaultForwarders = emptyList(),
+                operatorAliases = listOf(
+                    RuntimeBackingSpec.OperatorAlias(
+                        name = "apply",
+                        descriptor = "(I)I",
+                        hostInternalName = "kettle/sample/OpsHost",
+                        realMethodName = "invoke",
+                        receiverSource = DefaultReceiverSource.GETSTATIC_INSTANCE,
+                    ),
                 ),
             ),
-),
-)
+        )
         val hostBytes = stubOpsHostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == "kettle/sample/OpsHost") {
@@ -396,8 +392,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         val internalName = "kettle/sample/Point"
         val companionInternalName = $$"kettle/sample/Point$Companion"
         val companionDescriptor = "L$companionInternalName;"
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+        return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
             visitField(
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
@@ -428,7 +423,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
             }
 
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
     }
 }

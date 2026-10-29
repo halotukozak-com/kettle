@@ -112,9 +112,8 @@ class ModuleFacadeRuntimeBackingTest {
      * `kettle/sample/TopsKt`, but `greet` declared `(I)Ljava/lang/String;` instead of the expected
      * `(Ljava/lang/String;)Ljava/lang/String;` — for the descriptor-mismatch skip test.
      */
-    private fun stubTopsKtWrongDescriptorBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun stubTopsKtWrongDescriptorBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
@@ -139,16 +138,14 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     /** `kettle/sample/Solo`: `public static final Solo INSTANCE`, a public `<init>`, and `hi()` returning `"hi"`. */
     private fun stubSoloBytes(): ByteArray {
         val internalName = "kettle/sample/Solo"
         val descriptor = "L$internalName;"
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+        return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
@@ -194,14 +191,13 @@ class ModuleFacadeRuntimeBackingTest {
             }
 
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
     }
 
     /** `kettle/sample/MathHost`: `public static String sum(long, double)` returning `Double.toString(a + b)`. */
-    private fun stubMathHostBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun stubMathHostBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
@@ -222,9 +218,8 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     @Test
     fun `the built module class exposes a real MODULE dollar`(
@@ -460,8 +455,7 @@ class ModuleFacadeRuntimeBackingTest {
         val outerInternalName = "kettle/sample/Point"
         val companionInternalName = $$"kettle/sample/Point$Companion"
         val companionDescriptor = "L$companionInternalName;"
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+        return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
@@ -499,15 +493,14 @@ class ModuleFacadeRuntimeBackingTest {
             }
 
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
     }
 
     /** `kettle/sample/Point$Companion`: a public `<init>` and `origin()` returning `"origin"` -- no `INSTANCE` field at all. */
     private fun stubPointCompanionBytes(): ByteArray {
         val internalName = $$"kettle/sample/Point$Companion"
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+        return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
@@ -535,8 +528,8 @@ class ModuleFacadeRuntimeBackingTest {
             }
 
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
     }
 
     @Test
@@ -639,9 +632,8 @@ class ModuleFacadeRuntimeBackingTest {
      * top-level function is name-mangled with an undocumented `-<hash>` suffix; the module facade must
      * resolve it by a prefix + erased-descriptor `.class` scan, never by the bare Scala-visible name.
      */
-    private fun stubMetersKtBytes(mangledSuffix: String = "abc123"): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun stubMetersKtBytes(mangledSuffix: String = "abc123"): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
@@ -670,9 +662,8 @@ class ModuleFacadeRuntimeBackingTest {
                 }
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     private fun mangledStretchSpec() = RuntimeBackingSpec.ModuleFacade(
         rootInternalName = $$"kettle/sample/Meters$package",
@@ -877,7 +868,7 @@ class ModuleFacadeRuntimeBackingTest {
         }
     }
 
-    // ---- Plan 40-05: the Seq-to-array adapter in a vararg forwarder's body ----
+    // ---- the Seq-to-array adapter in a vararg forwarder's body ----
 
     /**
      * `kettle/sample/VarargKt`: `public static int echo(String[])` and `public static int
@@ -885,9 +876,8 @@ class ModuleFacadeRuntimeBackingTest {
      * and a non-vararg sibling, exactly the same facade shape `echo`/`countArray` share on the real
      * `varargFixture`.
      */
-    private fun stubVarargKtBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun stubVarargKtBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
@@ -915,9 +905,8 @@ class ModuleFacadeRuntimeBackingTest {
                 }
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     private fun varargEchoForwarder(): RuntimeBackingSpec.Forwarder = RuntimeBackingSpec.Forwarder(
         name = "echo",
@@ -1015,16 +1004,15 @@ class ModuleFacadeRuntimeBackingTest {
         )
     }
 
-    // ---- Plan 40-10: a disambiguated colliding vararg pair is emitted under two distinct facade names ----
+    // ---- a disambiguated colliding vararg pair is emitted under two distinct facade names ----
 
     /**
      * `kettle/sample/MergeKt`: two overloads sharing the plain name `merge`, distinguished only by their
      * own array-shaped descriptors -- the real, unmodified kotlinc method pair a disambiguated forwarder
      * pair must both still invoke, under the SAME real name, never a renamed host method.
      */
-    private fun stubMergeKtBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun stubMergeKtBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
@@ -1052,9 +1040,8 @@ class ModuleFacadeRuntimeBackingTest {
                 }
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     private fun mergeStringForwarder(): RuntimeBackingSpec.Forwarder = RuntimeBackingSpec.Forwarder(
         name = "merge\$vararg\$String",
@@ -1143,9 +1130,8 @@ class ModuleFacadeRuntimeBackingTest {
     private enum class ExtraCtor { NONE, MARKER, PLAIN, KOTLIN_DEFAULT_DISPATCH, KOTLIN_DEFAULT_DISPATCH_PLUS_KETTLE_REDUCED_ARITY }
 
     /** `kettle/sample/Meta` -- trivial public class, public no-arg ctor. */
-    private fun specMetaBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun specMetaBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/Meta", null, "java/lang/Object", null)
             with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
                 visitCode()
@@ -1156,14 +1142,12 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     /** `kettle/sample/Fn` -- public class, public no-arg ctor, `public tag()Ljava/lang/String;`. */
-    private fun specFnBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun specFnBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/Fn", null, "java/lang/Object", null)
             with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
                 visitCode()
@@ -1181,16 +1165,14 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     /** `kettle/sample/SpecRoot` -- real `java/lang/Object` grandparent: `<init>(String, Meta)V`, a public
      *  `getLocation()` and a PROTECTED `getParamMeta()` -- mirrors real `LensSpec`'s own mix of access
      *  levels, both reachable via INHERITED resolution off a subclass's own singleton. */
-    private fun specRootBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun specRootBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/SpecRoot", null, "java/lang/Object", null)
             visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "location", "Ljava/lang/String;", null, null)
             visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "meta", "Lkettle/sample/Meta;", null, null)
@@ -1253,9 +1235,8 @@ class ModuleFacadeRuntimeBackingTest {
             }
 
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     /** `kettle/sample/SpecBase` extends `SpecRoot` -- the ONE accessible arguments-taking parent ctor the
      *  getter-sourced tier must resolve for the emitted facade's own `superName` to become this class:
@@ -1266,9 +1247,8 @@ class ModuleFacadeRuntimeBackingTest {
      *  tests, only its declared shape is read back. [withAccessor] controls whether the `access$getFn$p`
      *  bridge is emitted at all -- false is the private-field tier's own happy path, where `fn` has no
      *  getter and no bridge anywhere on the chain. */
-    private fun specBaseBytes(extraCtor: ExtraCtor = ExtraCtor.NONE, withAccessor: Boolean = true): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun specBaseBytes(extraCtor: ExtraCtor = ExtraCtor.NONE, withAccessor: Boolean = true): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/SpecBase", null, "kettle/sample/SpecRoot", null)
             visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "fn", "Lkettle/sample/Fn;", null, null)
 
@@ -1470,15 +1450,13 @@ class ModuleFacadeRuntimeBackingTest {
             }
 
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     /** `kettle/sample/Q` -- the real singleton fronting [specBaseBytes]'s parent, mirroring `Query.INSTANCE`:
      *  a private no-arg `<init>` calling the real 3-arg `super(...)`, a `<clinit>` assigning `INSTANCE`. */
-    private fun specQBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun specQBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
@@ -1529,9 +1507,8 @@ class ModuleFacadeRuntimeBackingTest {
             }
 
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     /** Every real class the getter-sourced tier's happy path needs, keyed by internal name -- once resolved,
      *  the emitted facade's own `superName` becomes `kettle/sample/SpecBase`. [withAccessor] forwards to
@@ -1753,9 +1730,8 @@ class ModuleFacadeRuntimeBackingTest {
     }
 
     /** `kettle/sample/AmbigParent` -- ONE accessible arguments-taking ctor, `(Ljava/lang/String;)V`. */
-    private fun ambigParentBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun ambigParentBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/AmbigParent", null, "java/lang/Object", null)
             with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)) {
                 visitCode()
@@ -1766,16 +1742,14 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     /** `kettle/sample/AmbigHost` -- INSTANCE-bearing singleton declaring TWO accessible
      *  `get*()Ljava/lang/String;` methods -- makes the `(String)V` parameter ambiguous, so the emitted
      *  facade's own `superName` must fall back to `java/lang/Object`. */
-    private fun ambigHostBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun ambigHostBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
@@ -1809,9 +1783,8 @@ class ModuleFacadeRuntimeBackingTest {
                 }
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     @Test
     fun `DECLINE -- ambiguous getter candidates fall back to java lang Object`(
@@ -1842,9 +1815,8 @@ class ModuleFacadeRuntimeBackingTest {
 
     /** `kettle/sample/LonelyParent` -- ONE accessible arguments-taking ctor whose param type has no
      *  matching getter or `access$get` bridge anywhere on the host's chain. */
-    private fun lonelyParentBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun lonelyParentBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/LonelyParent", null, "java/lang/Object", null)
             with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Lkettle/sample/Unmatched;)V", null, null)) {
                 visitCode()
@@ -1855,16 +1827,14 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     /** `kettle/sample/LonelyHost` -- INSTANCE-bearing singleton whose only getter (`getLocation`) returns
      *  an UNRELATED type, never matching [lonelyParentBytes]'s own ctor parameter -- the emitted facade's
      *  own `superName` must fall back to `java/lang/Object`. */
-    private fun lonelyHostBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun lonelyHostBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
@@ -1896,9 +1866,8 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     @Test
     fun `DECLINE -- zero matching getter candidates fall back to java lang Object`(
@@ -1930,9 +1899,8 @@ class ModuleFacadeRuntimeBackingTest {
     /** `kettle/sample/AbstractParent` -- `ACC_ABSTRACT`, with an otherwise fully satisfiable ctor shape --
      *  the abstract check must decline the emitted facade's own `superName` BEFORE any getter matching is
      *  even attempted. */
-    private fun abstractParentBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun abstractParentBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT,
@@ -1950,14 +1918,12 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     /** `kettle/sample/AbstractHost` -- would otherwise satisfy [abstractParentBytes]'s ctor exactly. */
-    private fun abstractHostBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun abstractHostBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
@@ -1989,9 +1955,8 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     @Test
     fun `DECLINE -- an abstract parent falls back to java lang Object`(
@@ -2023,9 +1988,8 @@ class ModuleFacadeRuntimeBackingTest {
     /** `kettle/sample/SoloParent` -- a real, otherwise fully satisfiable single-ctor parent, used to isolate
      *  ONE fact: a `$package` facade's own synthetic `rootInternalName` is never compiled by kotlinc, so
      *  `hostClassBytes(rootInternalName)` is null -- no real singleton to source real values from. */
-    private fun soloParentBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun soloParentBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/SoloParent", null, "java/lang/Object", null)
             with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)) {
                 visitCode()
@@ -2036,9 +2000,8 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     @Test
     fun `DECLINE -- a host with no real class file falls back to java lang Object`(
@@ -2066,9 +2029,8 @@ class ModuleFacadeRuntimeBackingTest {
 
     /** `kettle/sample/MultiCtorParent` -- TWO accessible arguments-taking ctors -- the 0-or->1-candidates
      *  rule must decline regardless of whether either shape is individually getter-satisfiable. */
-    private fun multiCtorParentBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun multiCtorParentBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/MultiCtorParent", null, "java/lang/Object", null)
             with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)) {
                 visitCode()
@@ -2089,16 +2051,14 @@ class ModuleFacadeRuntimeBackingTest {
             }
 
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     /** `kettle/sample/MultiCtorHost` -- has a real `getLocation()` that would satisfy the `(String)V` shape
      *  if it were ever reached; it never is, since [multiCtorParentBytes] fails the 0-or->1 ctor-count rule
      *  first, and the emitted facade's own `superName` must fall back to `java/lang/Object`. */
-    private fun multiCtorHostBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun multiCtorHostBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
@@ -2130,9 +2090,8 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     @Test
     fun `DECLINE -- more than one accessible arguments-taking parent ctor falls back to java lang Object`(
@@ -2223,9 +2182,8 @@ class ModuleFacadeRuntimeBackingTest {
     /** `kettle/sample/TwinParent` -- ONE ctor `(Ljava/util/List;)V`, TWO private fields of the same
      *  `Ljava/util/List;` type, no getters/bridges -- makes the private-field tier's own candidate
      *  ambiguous, so the emitted facade's own `superName` must fall back to `java/lang/Object`. */
-    private fun twinParentBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun twinParentBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/TwinParent", null, "java/lang/Object", null)
             visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "a", "Ljava/util/List;", null, null)
             visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "b", "Ljava/util/List;", null, null)
@@ -2238,14 +2196,12 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     /** `kettle/sample/TwinHost` -- INSTANCE-bearing singleton, no getters at all. */
-    private fun twinHostBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun twinHostBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
@@ -2262,9 +2218,8 @@ class ModuleFacadeRuntimeBackingTest {
                 null,
             )
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     @Test
     fun `DECLINE -- two private fields matching one parameter type fall back to java lang Object`(
@@ -2296,9 +2251,8 @@ class ModuleFacadeRuntimeBackingTest {
     /** `kettle/sample/PrimParent` -- ONE ctor `(I)V`, one private `int` field, no getter/bridge -- the
      *  private-field tier must never take a primitive parameter, so the emitted facade's own `superName`
      *  must fall back to `java/lang/Object`. */
-    private fun primParentBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun primParentBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/PrimParent", null, "java/lang/Object", null)
             visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "n", "I", null, null)
             with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)) {
@@ -2310,14 +2264,12 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     /** `kettle/sample/PrimHost` -- INSTANCE-bearing singleton, no getters at all. */
-    private fun primHostBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun primHostBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
@@ -2334,9 +2286,8 @@ class ModuleFacadeRuntimeBackingTest {
                 null,
             )
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     @Test
     fun `DECLINE -- a primitive parameter with no getter or bridge never takes the private-field path`(

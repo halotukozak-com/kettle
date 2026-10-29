@@ -155,11 +155,11 @@ class CtorDefaultForwarderRuntimeBackingTest {
         )
 
         val spec = RuntimeBackingSpec.CtorDefaultForward(
-rootInternalName = "kettle/sample/Sized",
-moduleInternalName = "",
-simpleName = "Sized",
-ctorDefaultForwarders = listOf(forwarder),
-)
+            rootInternalName = "kettle/sample/Sized",
+            moduleInternalName = "",
+            simpleName = "Sized",
+            ctorDefaultForwarders = listOf(forwarder),
+        )
         val result = CtorDefaultForwarderRuntimeBacking.apply(spec, rootBytes)
         assertTrue(
             result is BackingResult.Skipped,
