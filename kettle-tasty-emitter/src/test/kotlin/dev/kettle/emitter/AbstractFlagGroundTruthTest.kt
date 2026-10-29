@@ -7,6 +7,7 @@ import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
+import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3EnumCase
@@ -206,9 +207,8 @@ class AbstractFlagGroundTruthTest {
             packageName = PKG,
             simpleName = "Point",
             classParent = Scala3TypeRef.OBJECT,
-            isCase = true,
+            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("x", INT))),
             ctorParams = listOf(Scala3Param("x", INT)),
-            caseAccessors = listOf(Scala3ValDef("x", INT)),
         )
         val unit = Scala3SourceUnit(PKG, "Point", cls)
         val (asts, names) = pickled(unit)
@@ -224,9 +224,8 @@ class AbstractFlagGroundTruthTest {
             packageName = PKG,
             simpleName = "Point2",
             classParent = Scala3TypeRef.OBJECT,
-            isCase = true,
+            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("x", INT))),
             ctorParams = listOf(Scala3Param("x", INT)),
-            caseAccessors = listOf(Scala3ValDef("x", INT)),
         )
         val unit = Scala3SourceUnit(PKG, "Point2", cls)
         val (asts, names) = pickled(unit)
