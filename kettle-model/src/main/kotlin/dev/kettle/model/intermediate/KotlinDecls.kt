@@ -261,9 +261,6 @@ data class KFunctionDecl(
 
     /** True when this is a Kotlin extension function — it declares an extension receiver. */
     val isExtension: Boolean get() = extensionReceiver != null
-
-    /** True when this function declares at least one Kotlin context parameter. */
-    val isContextual: Boolean get() = contextParameters.isNotEmpty()
 }
 
 /**
@@ -551,13 +548,6 @@ data class KClassDecl(
 
     /** The companion object declared inside this class, if any. */
     val companion: KClassDecl? get() = nested.firstOrNull { it.isCompanion }
-
-    /** Primary-constructor parameter names, in declaration order — Kotlin's `componentN` order and Scala's `_N` order. */
-    val caseFieldNames: List<String> get() = primaryConstructorParams.map { it.name }
-
-    /** Enum entries paired with their zero-based ordinal, which is list position (Kotlin's own `ordinal`). */
-    val enumEntriesWithOrdinal: List<Pair<KEnumEntry, Int>>
-        get() = enumEntries.mapIndexed { index, entry -> entry to index }
 }
 
 /**

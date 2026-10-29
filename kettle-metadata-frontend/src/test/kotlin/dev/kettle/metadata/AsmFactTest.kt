@@ -1,11 +1,9 @@
 package dev.kettle.metadata
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.objectweb.asm.Opcodes
 import kotlin.metadata.jvm.KotlinClassMetadata
 
 class AsmFactTest {
@@ -34,19 +32,6 @@ class AsmFactTest {
         assertNull(AsmClassFacts.nestingOf(point))
     }
 
-    @Test
-    fun `isSyntheticOrBridge screens real synthetic-bridge bitmasks`() {
-        // Measured: kotlinc does not emit a synthetic/bridge accept() for this fixture's Sink<in T> — no
-        // erased-signature collision forces one (a real member, but a negative control). Per the plan's own
-        // documented fallback, the predicate is additionally asserted directly against the bitmasks.
-        val sink = MetadataReader.classNodeOf(coreEntry("kettle/core/Sink.class"))
-        val accept = sink.methods.first { it.name == "accept" && it.desc == "(Ljava/lang/Object;)I" }
-        assertFalse(AsmClassFacts.isSyntheticOrBridge(accept.access))
-
-        assertTrue(AsmClassFacts.isSyntheticOrBridge(Opcodes.ACC_SYNTHETIC))
-        assertTrue(AsmClassFacts.isSyntheticOrBridge(Opcodes.ACC_BRIDGE))
-        assertFalse(AsmClassFacts.isSyntheticOrBridge(Opcodes.ACC_PUBLIC))
-    }
 
     @Test
     fun `erasedDescriptor, jvmName, getterName and fieldDescriptor read off the metadata signature object`() {

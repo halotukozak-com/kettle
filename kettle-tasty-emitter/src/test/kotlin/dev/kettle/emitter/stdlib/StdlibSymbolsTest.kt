@@ -31,7 +31,6 @@ class StdlibSymbolsTest {
         assertEquals("Any", any.simpleName)
         assertEquals(0, any.typeParamCount)
         assertFalse(any.isTrait)
-        assertFalse(any.isAlias)
     }
 
     @Test
@@ -44,11 +43,10 @@ class StdlibSymbolsTest {
     }
 
     @Test
-    fun `scala AnyRef is an alias that resolves to java lang Object`() {
+    fun `scala AnyRef resolves to java lang Object, with the originally requested name preserved`() {
         val anyRef = stdlib.resolve(QualifiedRef.ANY_REF)
         assertEquals("java.lang.Object", anyRef.dottedName)
         assertEquals("scala.AnyRef", anyRef.requestedName)
-        assertTrue(anyRef.isAlias, "AnyRef must be reported as an alias so the pickler writes Object")
     }
 
     @Test

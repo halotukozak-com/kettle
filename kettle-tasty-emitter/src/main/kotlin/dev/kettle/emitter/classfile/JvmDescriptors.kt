@@ -118,14 +118,9 @@ object JvmDescriptors {
     ): String = params.joinToString("", "(", ")") { descriptorOf(it, typeParamBounds, kotlincHost) } +
         descriptorOf(returnType, typeParamBounds, kotlincHost)
 
-    /** True when [descriptor] is one of the nine one-letter primitive descriptors. */
-    fun isPrimitive(descriptor: String): Boolean = descriptor.length == 1 && descriptor in PRIMITIVE_LETTERS
-
     /** `"I"` -> `"java/lang/Integer"`; null when [descriptor] is not primitive. */
     fun boxedInternalName(descriptor: String): String? = BOXED_INTERNAL_NAMES[descriptor]
 
     /** The `scala.runtime.BoxesRunTime` unbox method for a primitive [descriptor], or null. */
     fun boxesRunTimeUnboxMethod(descriptor: String): String? = UNBOX_METHODS[descriptor]
-
-    private val PRIMITIVE_LETTERS = setOf("I", "J", "S", "B", "Z", "C", "F", "D", "V")
 }

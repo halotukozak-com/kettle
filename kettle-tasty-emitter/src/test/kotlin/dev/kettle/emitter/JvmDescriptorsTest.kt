@@ -195,12 +195,6 @@ class JvmDescriptorsTest {
     }
 
     @Test
-    fun `isPrimitive is true for a one-letter descriptor and false for a reference descriptor`() {
-        assertTrue(JvmDescriptors.isPrimitive("I"))
-        assertFalse(JvmDescriptors.isPrimitive("Ljava/lang/String;"))
-    }
-
-    @Test
     fun `boxedInternalName maps every primitive to its box type and null for a reference descriptor`() {
         assertEquals("java/lang/Boolean", JvmDescriptors.boxedInternalName("Z"))
         assertEquals("java/lang/Byte", JvmDescriptors.boxedInternalName("B"))

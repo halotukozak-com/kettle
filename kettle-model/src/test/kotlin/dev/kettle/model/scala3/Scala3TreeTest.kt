@@ -155,9 +155,8 @@ class Scala3TreeTest {
     // --- Scala3ObjectDef module names ---
 
     @Test
-    fun `moduleValueName is the base name and moduleClassName has a dollar suffix`() {
+    fun `moduleClassName has a dollar suffix over the simple name`() {
         val obj = objectDef("Solo")
-        assertEquals("Solo", obj.moduleValueName)
         assertEquals("Solo$", obj.moduleClassName)
     }
 
@@ -184,7 +183,6 @@ class Scala3TreeTest {
         assertEquals("kettle/emitted/Foo.tasty", unit.tastyPath)
         assertEquals("kettle/emitted/Foo.class", unit.classPath)
         assertEquals("kettle/emitted/Foo$.class", unit.moduleClassPath)
-        assertTrue(unit.isCompanionPair)
     }
 
     @Test
@@ -356,7 +354,6 @@ class Scala3TreeTest {
     fun `an annotation with a class-shaped type argument constructs`() {
         val annotation = Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = circleRef)
         assertEquals(circleRef, annotation.typeArgument)
-        assertTrue(annotation.hasTypeArgument)
     }
 
     @Test
@@ -368,7 +365,6 @@ class Scala3TreeTest {
         )
         assertEquals("kettle.emitted", annotation.termArgumentPackage)
         assertEquals("Loading", annotation.termArgumentName)
-        assertFalse(annotation.hasTypeArgument)
     }
 
     @Test
@@ -377,7 +373,6 @@ class Scala3TreeTest {
             Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, termArgumentOwner = colorRef, termArgumentName = "RED")
         assertEquals(colorRef, annotation.termArgumentOwner)
         assertEquals("RED", annotation.termArgumentName)
-        assertFalse(annotation.hasTypeArgument)
     }
 
     @Test
@@ -490,20 +485,13 @@ class Scala3TreeTest {
     // --- Scala3DefDef.contextParams ---
 
     @Test
-    fun `a Scala3DefDef with a contextParams entry constructs and reports isContextual true`() {
+    fun `a Scala3DefDef with a contextParams entry has a parenthesized param clause`() {
         val defDef = Scala3DefDef(
             name = "greet",
             returnType = Scala3TypeRef.STRING,
             contextParams = listOf(Scala3Param("logger", colorRef)),
         )
-        assertTrue(defDef.isContextual)
         assertTrue(defDef.hasParamClause)
-    }
-
-    @Test
-    fun `a Scala3DefDef with no contextParams reports isContextual false`() {
-        val defDef = Scala3DefDef(name = "greet", returnType = Scala3TypeRef.OBJECT)
-        assertFalse(defDef.isContextual)
     }
 
     @Test
