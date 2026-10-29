@@ -41,8 +41,7 @@ class CompanionFieldRuntimeBackingTest {
         fieldDescriptor: String = signalDescriptor,
         isStatic: Boolean = true,
     ): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+        return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
@@ -54,8 +53,8 @@ class CompanionFieldRuntimeBackingTest {
             val access = Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or (if (isStatic) Opcodes.ACC_STATIC else 0)
             visitField(access, fieldName, fieldDescriptor, null, null)
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
     }
 
     /** Records the exact instruction stream [CompanionFieldRuntimeBacking.emitBody] writes, as printable strings. */
@@ -169,15 +168,15 @@ class CompanionFieldRuntimeBackingTest {
     @Test
     fun `ModuleFacadeRuntimeBacking really emits a field-backed forwarder with no skips`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = signalInternalName,
-moduleInternalName = $$"kettle/companion/Signal$Companion$",
-simpleName = "Signal",
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = emptyList(),
-    defaultForwarders = emptyList(),
-    fieldForwarders = listOf(forwarder),
-),
-)
+            rootInternalName = signalInternalName,
+            moduleInternalName = $$"kettle/companion/Signal$Companion$",
+            simpleName = "Signal",
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = emptyList(),
+                defaultForwarders = emptyList(),
+                fieldForwarders = listOf(forwarder),
+            ),
+        )
         val hostBytes = signalHostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == signalInternalName) {

@@ -44,9 +44,8 @@ class RuntimeBackingPassTest {
     private val caseUnit = Scala3SourceUnit(pkg, "Point", caseClassDef, caseObjectDef)
 
     /** kotlinc-shaped stub `Point`: private final int x, y; public <init>(II)V; public getX()I/getY()I. */
-    private fun stubPointBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun stubPointBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
@@ -72,9 +71,8 @@ class RuntimeBackingPassTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     private fun writeFixture(tmp: Path) {
         Scala3TastyEmitter().writeTo(caseUnit, tmp, createRootClassFile = false)
@@ -122,19 +120,18 @@ class RuntimeBackingPassTest {
     }
 
     private val colorSpec = RuntimeBackingSpec.EnumClass(
-rootInternalName = "kettle/sample/Color",
-moduleInternalName = "kettle/sample/Color\$",
-simpleName = "Color",
-entryNames = listOf("RED", "GREEN", "BLUE"),
-)
+        rootInternalName = "kettle/sample/Color",
+        moduleInternalName = "kettle/sample/Color\$",
+        simpleName = "Color",
+        entryNames = listOf("RED", "GREEN", "BLUE"),
+    )
 
     /** A kotlinc-shaped stub `Color`: a real `java.lang.Enum<Color>` subclass with RED/GREEN/BLUE constants. */
     private fun stubColorBytes(): ByteArray {
         val internalName = "kettle/sample/Color"
         val descriptor = "L$internalName;"
         val arrayDescriptor = "[$descriptor"
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+        return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER or Opcodes.ACC_ENUM,
@@ -243,8 +240,8 @@ entryNames = listOf("RED", "GREEN", "BLUE"),
             }
 
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
     }
 
     @Test
@@ -292,26 +289,25 @@ entryNames = listOf("RED", "GREEN", "BLUE"),
     // ---- 08-05: MODULE_FACADE sidecars ----
 
     private val facadeSpec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = $$"kettle/sample/Tops$package",
-moduleInternalName = $$"kettle/sample/Tops$package$",
-simpleName = "Tops",
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = listOf(
-            RuntimeBackingSpec.Forwarder(
-                name = "greet",
-                descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
-                hostInternalName = "kettle/sample/TopsKt",
-                hostIsStatic = true,
+        rootInternalName = $$"kettle/sample/Tops$package",
+        moduleInternalName = $$"kettle/sample/Tops$package$",
+        simpleName = "Tops",
+        facade = RuntimeBackingSpec.FacadeForwarders(
+            forwarders = listOf(
+                RuntimeBackingSpec.Forwarder(
+                    name = "greet",
+                    descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
+                    hostInternalName = "kettle/sample/TopsKt",
+                    hostIsStatic = true,
+                ),
             ),
+            defaultForwarders = emptyList(),
         ),
-    defaultForwarders = emptyList(),
-),
-)
+    )
 
     /** kotlinc-shaped stub `TopsKt`: `public static String greet(String)`. */
-    private fun stubTopsKtBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun stubTopsKtBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
@@ -336,9 +332,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     @Test
     fun `a MODULE_FACADE sidecar produces a real module class file and is deleted afterwards`(
@@ -383,11 +378,11 @@ facade = RuntimeBackingSpec.FacadeForwarders(
     // ---- 08-07: two sidecars for one Scala3TastyEmitter.writeTo call (a unit plus its nested case class) ----
 
     private val nestedLeftSpec = RuntimeBackingSpec.CaseClass(
-rootInternalName = $$"kettle/sample/Either$Left",
-moduleInternalName = $$"kettle/sample/Either$Left$",
-simpleName = "Left",
-accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
-)
+        rootInternalName = $$"kettle/sample/Either$Left",
+        moduleInternalName = $$"kettle/sample/Either$Left$",
+        simpleName = "Left",
+        accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
+    )
     private val nestedRightSpec = nestedLeftSpec.copy(
         rootInternalName = $$"kettle/sample/Either$Right",
         moduleInternalName = $$"kettle/sample/Either$Right$",
@@ -395,9 +390,8 @@ accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
     )
 
     /** kotlinc-shaped stub for a nested case class: one private final int field, one `(I)V` constructor. */
-    private fun stubNestedCaseBytes(internalName: String): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun stubNestedCaseBytes(internalName: String): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
             visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "value", "I", null, null)
             with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)) {
@@ -412,9 +406,8 @@ accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     @Test
     fun `two nested-case-class sidecars in the same directory are both backed independently`(
@@ -452,9 +445,8 @@ accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
     }
 
     /** kotlinc-shaped JVM 17 `sealed interface`: an interface carrying [permitted] as its `PermittedSubclasses`. */
-    private fun sealedInterfaceBytes(internalName: String, permitted: List<String>): ByteArray {
-        val cw = ClassWriter(0)
-        with(cw) {
+    private fun sealedInterfaceBytes(internalName: String, permitted: List<String>): ByteArray =
+        with(ClassWriter(0)) {
             visit(
                 Opcodes.V17,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_INTERFACE or Opcodes.ACC_ABSTRACT,
@@ -465,9 +457,8 @@ accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
             )
             permitted.forEach { visitPermittedSubclass(it) }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     private fun permittedSubclassesOf(classFile: Path): List<String> {
         val found = mutableListOf<String>()
@@ -488,15 +479,15 @@ accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
     ) {
         Files.createDirectories(tmp.resolve("kettle/sample"))
         val dotSpec = RuntimeBackingSpec.ModuleFacade(
-rootInternalName = "kettle/sample/Dot",
-moduleInternalName = $$"kettle/sample/Dot$",
-simpleName = "Dot",
-interfaceInternalNames = listOf("kettle/sample/Shape"),
-facade = RuntimeBackingSpec.FacadeForwarders(
-    forwarders = emptyList(),
-    defaultForwarders = emptyList(),
-),
-)
+            rootInternalName = "kettle/sample/Dot",
+            moduleInternalName = $$"kettle/sample/Dot$",
+            simpleName = "Dot",
+            interfaceInternalNames = listOf("kettle/sample/Shape"),
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = emptyList(),
+                defaultForwarders = emptyList(),
+            ),
+        )
         Files.writeString(tmp.resolve("kettle/sample/Dot.kettle-backing"), RuntimeBackingSpec.render(dotSpec))
         val shapeClassFile = tmp.resolve("kettle/sample/Shape.class")
         Files.write(
@@ -543,9 +534,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         access: Int = Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
         fields: List<FieldSpec> = emptyList(),
         methods: List<MethodSpec> = emptyList(),
-    ): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    ): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, access, internalName, null, superName, null)
             for (field in fields) visitField(field.access, field.name, field.descriptor, null, null)
             for (methodSpec in methods) {
@@ -561,9 +551,8 @@ facade = RuntimeBackingSpec.FacadeForwarders(
                 }
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     /** `<init>()V` calling [superInternalName]'s own no-arg `<init>()V`. */
     private fun noArgCtorCalling(superInternalName: String): MethodSpec = MethodSpec(Opcodes.ACC_PUBLIC, "<init>", "()V") {
@@ -639,11 +628,11 @@ facade = RuntimeBackingSpec.FacadeForwarders(
     }
 
     private fun leafAccessorSpec(isMutable: Boolean = false) = RuntimeBackingSpec.PlainAccessors(
-rootInternalName = "kettle/sample/Leaf",
-moduleInternalName = "",
-simpleName = "Leaf",
-accessors = listOf(RuntimeBackingSpec.Accessor("size", "I", isMutable = isMutable)),
-)
+        rootInternalName = "kettle/sample/Leaf",
+        moduleInternalName = "",
+        simpleName = "Leaf",
+        accessors = listOf(RuntimeBackingSpec.Accessor("size", "I", isMutable = isMutable)),
+    )
 
     @Test
     fun `an accessor already bridged final by the direct superclass is not re-declared and the class still loads`(
@@ -876,14 +865,14 @@ accessors = listOf(RuntimeBackingSpec.Accessor("size", "I", isMutable = isMutabl
         writeSidecar(
             tmp,
             RuntimeBackingSpec.PlainAccessors(
-rootInternalName = "kettle/sample/Leaf",
-moduleInternalName = "",
-simpleName = "Leaf",
-accessors = listOf(
+                rootInternalName = "kettle/sample/Leaf",
+                moduleInternalName = "",
+                simpleName = "Leaf",
+                accessors = listOf(
                     RuntimeBackingSpec.Accessor("size", "I"),
                     RuntimeBackingSpec.Accessor("label", "Ljava/lang/String;"),
                 ),
-),
+            ),
         )
 
         val report = RuntimeBackingPass.run(tmp)

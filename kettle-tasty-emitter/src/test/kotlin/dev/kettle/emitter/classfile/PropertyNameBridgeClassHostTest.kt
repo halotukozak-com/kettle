@@ -26,9 +26,8 @@ class PropertyNameBridgeClassHostTest {
     private val host = "kettle/sample/AbstractBody"
     private val stringDescriptor = "()Ljava/lang/String;"
 
-    private fun abstractHostBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun abstractHostBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER or Opcodes.ACC_ABSTRACT, host, null, "java/lang/Object", null)
             visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null).apply {
                 visitCode()
@@ -40,13 +39,11 @@ class PropertyNameBridgeClassHostTest {
             }
             visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getKindLike", stringDescriptor, null, null).visitEnd()
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
-    private fun subclassOverriding(name: String, method: String, value: String): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun subclassOverriding(name: String, method: String, value: String): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, name, null, host, null)
             visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null).apply {
                 visitCode()
@@ -64,9 +61,8 @@ class PropertyNameBridgeClassHostTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     private fun patchedHost(): ByteArray {
         val classDef = Scala3ClassDef(

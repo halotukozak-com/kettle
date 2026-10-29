@@ -33,9 +33,8 @@ class InlineBodyTransplantRuntimeBackingTest {
         URLClassLoader(arrayOf(tmp.toUri().toURL()), ClassLoader.getPlatformClassLoader())
 
     /** `kettle/sample/MathHelper`: `public static final int doubleIt(int)` returning `arg * 2`. */
-    private fun stubMathHelperBytes(): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    private fun stubMathHelperBytes(): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/MathHelper", null, "java/lang/Object", null)
             with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
                 visitCode()
@@ -55,9 +54,8 @@ class InlineBodyTransplantRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     /** `kettle/sample/Companion`: real, measured `kotlin.Result.Companion.success` shape --
      *  `private final int wrap(int)`: `iload_1; invokestatic MathHelper.doubleIt; ireturn` -- slot 0
@@ -67,9 +65,8 @@ class InlineBodyTransplantRuntimeBackingTest {
         visitVarInsn(Opcodes.ILOAD, 1)
         visitMethodInsn(Opcodes.INVOKESTATIC, "kettle/sample/MathHelper", "doubleIt", "(I)I", false)
         visitInsn(Opcodes.IRETURN)
-    }): ByteArray {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        with(cw) {
+    }): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/Companion", null, "java/lang/Object", null)
             with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
                 visitCode()
@@ -93,9 +90,8 @@ class InlineBodyTransplantRuntimeBackingTest {
                 visitEnd()
             }
             visitEnd()
+            toByteArray()
         }
-        return cw.toByteArray()
-    }
 
     private fun hostBytesOf(vararg entries: Pair<String, ByteArray>): (String) -> ByteArray? {
         val map = entries.toMap()
