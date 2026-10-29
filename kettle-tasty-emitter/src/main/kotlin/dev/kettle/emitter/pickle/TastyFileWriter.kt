@@ -43,8 +43,7 @@ object TastyFileWriter {
         otherSections: List<ByteArray> = emptyList(),
     ): ByteArray {
         val high = TastyHash.pjwHash64(nameTable) xor TastyHash.pjwHash64(asts)
-        var low = 0L
-        otherSections.forEach { low = low xor TastyHash.pjwHash64(it) }
+        val low = otherSections.fold(0L) { low, it -> low xor TastyHash.pjwHash64(it) }
         val buffer = TastyBuffer(16)
         buffer.writeUncompressedLong(high)
         buffer.writeUncompressedLong(low)

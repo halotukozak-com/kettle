@@ -104,7 +104,13 @@ class OperatorAliasRuntimeBackingTest {
                 "java/lang/Object",
                 null,
             )
-            visitField(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL, "INSTANCE", descriptor, null, null)
+            visitField(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+                "INSTANCE",
+                descriptor,
+                null,
+                null,
+            )
 
             with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
                 visitCode()
@@ -207,9 +213,7 @@ class OperatorAliasRuntimeBackingTest {
     }
 
     @Test
-    fun `apply is Skipped when the real method genuinely does not exist on the host`(
-        @TempDir tmp: Path,
-    ) {
+    fun `apply is Skipped when the real method genuinely does not exist on the host`() {
         val alias = RuntimeBackingSpec.OperatorAlias(
             name = "apply",
             descriptor = "(I)I",

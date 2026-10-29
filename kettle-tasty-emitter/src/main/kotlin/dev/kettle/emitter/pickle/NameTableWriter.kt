@@ -98,13 +98,11 @@ class NameTableWriter {
 
     /** The encoded name table, ready to be length-framed by [TastyFileWriter]. */
     fun toByteArray(): ByteArray {
-        var total = 0
-        entries.forEach { total += it.size }
+        val total = entries.fold(0) { total, it -> total + it.size }
         val out = ByteArray(total)
-        var offset = 0
-        entries.forEach { entry ->
+        entries.fold(0) { offset, entry ->
             entry.copyInto(out, offset)
-            offset += entry.size
+            offset + entry.size
         }
         return out
     }

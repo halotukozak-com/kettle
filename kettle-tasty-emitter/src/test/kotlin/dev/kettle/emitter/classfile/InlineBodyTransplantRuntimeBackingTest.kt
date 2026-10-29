@@ -1,8 +1,8 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Ok
+import dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Skip
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassWriter
@@ -112,8 +112,8 @@ class InlineBodyTransplantRuntimeBackingTest {
             "(I)I",
             hostBytes,
         )
-        assertNotNull(result.ops, "expected a successful capture, got skip reason: ${result.skipReason}")
-        val ops = result.ops!!
+        check(result is Ok) { "expected a successful capture, got $result" }
+        val ops = result.ops
 
         // Replay the captured instructions into a brand-new PUBLIC method on a fresh class, with its OWN
         // correctly-typed return appended by the caller -- exactly ModuleFacadeRuntimeBacking's own
@@ -162,9 +162,8 @@ class InlineBodyTransplantRuntimeBackingTest {
             }),
         )
         val result = InlineBodyTransplantRuntimeBacking.capture("kettle/sample/Companion", "wrap", "(I)I", hostBytes)
-        assertNull(result.ops)
-        val reason = requireNotNull(result.skipReason)
-        assertTrue(reason.contains("slot 0"), reason)
+        check(result is Skip) { "expected a skip, got $result" }
+        assertTrue(result.reason.contains("slot 0"), result.reason)
     }
 
     @Test
@@ -201,17 +200,15 @@ class InlineBodyTransplantRuntimeBackingTest {
             }),
         )
         val result = InlineBodyTransplantRuntimeBacking.capture("kettle/sample/Companion", "wrap", "(I)I", hostBytes)
-        assertNull(result.ops)
-        val reason = requireNotNull(result.skipReason)
-        assertTrue(reason.contains("non-public"), reason)
+        check(result is Skip) { "expected a skip, got $result" }
+        assertTrue(result.reason.contains("non-public"), result.reason)
     }
 
     @Test
     fun `no matching private instance method on the host is a located skip`() {
         val hostBytes = hostBytesOf("kettle/sample/MathHelper" to stubMathHelperBytes())
         val result = InlineBodyTransplantRuntimeBacking.capture("kettle/sample/MathHelper", "doubleIt", "(I)I", hostBytes)
-        assertNull(result.ops)
-        val reason = requireNotNull(result.skipReason)
-        assertTrue(reason.contains("declares no private instance method"), reason)
+        check(result is Skip) { "expected a skip, got $result" }
+        assertTrue(result.reason.contains("declares no private instance method"), result.reason)
     }
 }
