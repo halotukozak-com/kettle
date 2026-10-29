@@ -141,9 +141,9 @@ object DerivedJarAssembler {
         }
 
         // Positive signal: how many RuntimeBackingSpec sidecars the mapper's own output says this module NEEDS --
-        // the same function Scala3TastyEmitter.writeTo itself calls to decide what to write
-        // (Scala3TastyEmitter.kt:111). Zero is a legitimate outcome for a jar whose every class is plain (no
-        // constructor property, companion, enum, or default/operator member).
+        // the same function Scala3TastyEmitter.writeTo itself calls to decide what to write. Zero is a
+        // legitimate outcome for a jar whose every class is plain (no constructor property, companion, enum,
+        // or default/operator member).
         val expectedSidecarCount = mapped.units.sumOf { RuntimeBackingSpec.allFor(it.unit).size }
         checkRuntimeBackingSidecarExpectation(work, expectedSidecarCount)
 
