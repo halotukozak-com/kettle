@@ -18,19 +18,25 @@ import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.intermediate.UnsupportedFeature
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
+import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
+import dev.kettle.model.scala3.Scala3ClassKind
 import dev.kettle.model.scala3.Scala3CopyOverload
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
+import dev.kettle.model.scala3.Scala3EnumRoot
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.model.scala3.Scala3Param
+import dev.kettle.model.scala3.Scala3PlainClass
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
+import dev.kettle.model.scala3.Scala3ValueClassRoot
 import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.util.BreakContext
@@ -992,11 +998,10 @@ class KotlinToScala3Mapper {
                 traitParents = listOf(Scala3TypeRef.REFLECT_ENUM) + mappedInterfaces,
                 methods = methods,
                 values = values,
-                isEnum = true,
+                kind = Scala3EnumRoot,
                 isSealed = true,
                 isAbstract = true,
                 ctorParams = mappedCtorParams,
-                caseAccessors = emptyList(),
                 annotations = EnumSynthesis.childAnnotations(selfType, entryNames),
             )
 
@@ -1460,26 +1465,38 @@ class KotlinToScala3Mapper {
             }
             val emitSealed = isSealed && sealedReason == null
 
+            // A Kotlin class's shape is exactly one of these -- isTrait/isData/isValueClass are
+            // mutually exclusive by Kotlin's own language rules (KClassDecl.isData already requires
+            // kind == CLASS || OBJECT, never INTERFACE; an interface or a value class can never be a
+            // data class either). [Scala3ClassKind] makes that exclusivity a property of the type Kettle
+            // emits, not merely of the Kotlin source it was read from.
+            val kind: Scala3ClassKind = when {
+                isTrait -> Scala3Trait
+                isData -> Scala3CaseClass(caseAccessors)
+                isValueClass -> Scala3ValueClassRoot
+                else -> Scala3PlainClass
+            }
+
             return Scala3ClassDef(
                 packageName = pkg,
                 simpleName = simpleName,
-                isTrait = isTrait,
+                kind = kind,
                 typeParams = typeParams,
                 classParent = classParent,
                 traitParents = finalTraitParents,
                 methods = methods,
                 values = values,
-                isCase = isData,
                 ctorParams = mappedCtorParams,
-                caseAccessors = caseAccessors,
+                // A value class's own ctor param always stays unerased (mappedCtorParams above), so
+                // anyCtorParamErased is only ever true here for a non-value class whose own ctor param
+                // happens to be value-class-typed -- see Scala3ClassDef.valueClassErasedCtor's own KDoc.
+                valueClassErasedCtor = anyCtorParamErased,
                 isSealed = emitSealed,
                 // A value class is forced ABSTRACT regardless of its own (always-false) Kotlin modality --
                 // this is the mechanism that keeps a Scala consumer from `new`-ing it directly (its real
                 // <init> is JVM-private); the same, already-proven pattern EnumSynthesis uses to keep an
                 // enum root un-instantiable while still declaring real constructor parameters.
                 isAbstract = (isAbstract || isValueClass) && !isTrait,
-                isValueClass = isValueClass,
-                valueClassErasedCtor = anyCtorParamErased,
                 annotations = if (emitSealed) {
                     SealedHierarchySynthesis.childAnnotations(sealedSubclasses)
                 } else {

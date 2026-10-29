@@ -3,14 +3,17 @@ package dev.kettle.emitter
 import dev.kettle.emitter.classfile.DefaultReceiverSource
 import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3EnumCase
+import dev.kettle.model.scala3.Scala3EnumRoot
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
@@ -41,9 +44,10 @@ class RuntimeBackingSpecTest {
         packageName = pkg,
         simpleName = "Point",
         classParent = Scala3TypeRef.OBJECT,
-        isCase = true,
+        kind = Scala3CaseClass(
+            caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT), Scala3ValDef("y", Scala3TypeRef.INT)),
+        ),
         ctorParams = listOf(Scala3Param("x", Scala3TypeRef.INT), Scala3Param("y", Scala3TypeRef.INT)),
-        caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT), Scala3ValDef("y", Scala3TypeRef.INT)),
     )
 
     private val caseObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Point")
@@ -55,7 +59,7 @@ class RuntimeBackingSpecTest {
         simpleName = "Color",
         classParent = Scala3TypeRef.OBJECT,
         traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
-        isEnum = true,
+        kind = Scala3EnumRoot,
         isSealed = true,
         isAbstract = true,
     )
@@ -581,9 +585,8 @@ class RuntimeBackingSpecTest {
         packageName = pkg,
         simpleName = "Left",
         classParent = Scala3TypeRef.OBJECT,
-        isCase = true,
+        kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("value", Scala3TypeRef.INT))),
         ctorParams = listOf(Scala3Param("value", Scala3TypeRef.INT)),
-        caseAccessors = listOf(Scala3ValDef("value", Scala3TypeRef.INT)),
         owner = Scala3TypeRef(pkg, "Either"),
     )
     private val nestedLeftCompanion = Scala3ObjectDef(packageName = pkg, simpleName = "Left")
@@ -701,7 +704,7 @@ class RuntimeBackingSpecTest {
         val traitWithValues = Scala3ClassDef(
             packageName = pkg,
             simpleName = "Traity",
-            isTrait = true,
+            kind = Scala3Trait,
             values = listOf(Scala3ValDef("x", Scala3TypeRef.INT)),
             owner = Scala3TypeRef(pkg, "Outer"),
         )
@@ -874,7 +877,7 @@ class RuntimeBackingSpecTest {
         val continuationLike = Scala3ClassDef(
             packageName = pkg,
             simpleName = "Continuation",
-            isTrait = true,
+            kind = Scala3Trait,
             values = listOf(Scala3ValDef("context", Scala3TypeRef.OBJECT, isAbstract = true, jvmGetterName = "getContext")),
         )
         val unit = Scala3SourceUnit(pkg, "Continuation", continuationLike, objectDef = null)
@@ -897,7 +900,6 @@ class RuntimeBackingSpecTest {
         val abstractListLike = Scala3ClassDef(
             packageName = pkg,
             simpleName = "AbstractList",
-            isTrait = false,
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
             values = listOf(
@@ -919,7 +921,6 @@ class RuntimeBackingSpecTest {
         val abstractBodyLike = Scala3ClassDef(
             packageName = pkg,
             simpleName = "AbstractBody",
-            isTrait = false,
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
             values = listOf(

@@ -4,6 +4,7 @@ import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingPass
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.classfile.TastyAttributionPass
+import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
@@ -35,9 +36,10 @@ class RuntimeBackingPassTest {
         packageName = pkg,
         simpleName = "Point",
         classParent = Scala3TypeRef.OBJECT,
-        isCase = true,
+        kind = Scala3CaseClass(
+            caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT), Scala3ValDef("y", Scala3TypeRef.INT)),
+        ),
         ctorParams = listOf(Scala3Param("x", Scala3TypeRef.INT), Scala3Param("y", Scala3TypeRef.INT)),
-        caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT), Scala3ValDef("y", Scala3TypeRef.INT)),
     )
     private val caseObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Point")
     private val caseUnit = Scala3SourceUnit(pkg, "Point", caseClassDef, caseObjectDef)

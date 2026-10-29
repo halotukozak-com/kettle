@@ -8,6 +8,7 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.testkit.ScalaOracle
@@ -179,7 +180,7 @@ class SuspendOverloadShapeAcceptanceTest {
             classDef = Scala3ClassDef(
                 Scala3TypeRef.COROUTINE_SUSPENDED.packageName,
                 Scala3TypeRef.COROUTINE_SUSPENDED.simpleName,
-                isTrait = true,
+                kind = Scala3Trait,
                 traitParents = listOf(Scala3TypeRef.OBJECT),
             ),
         )

@@ -5,6 +5,7 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -174,7 +175,7 @@ class ContextClauseShapeAcceptanceTest {
         val LOGGER_CLASS = Scala3ClassDef(
             packageName = PKG,
             simpleName = "Logger",
-            isTrait = true,
+            kind = Scala3Trait,
             classParent = null,
             // Mandatory: 03-08 measured a trait needs java.lang.Object explicit in its own parents.
             traitParents = listOf(Scala3TypeRef.OBJECT),

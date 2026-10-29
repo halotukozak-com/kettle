@@ -1,11 +1,13 @@
 package dev.kettle.emitter
 
 import dev.kettle.model.scala3.Scala3Annotation
+import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.testkit.ScalaOracle
@@ -200,7 +202,7 @@ class NestedClassShapeAcceptanceTest {
         val ROOT_CLASS = Scala3ClassDef(
             packageName = PKG,
             simpleName = "Root",
-            isTrait = true,
+            kind = Scala3Trait,
             // Mandatory: 03-08 measured a trait needs java.lang.Object explicit in its own parents.
             traitParents = listOf(Scala3TypeRef.OBJECT),
             isSealed = true,
@@ -215,9 +217,8 @@ class NestedClassShapeAcceptanceTest {
             simpleName = "Inner",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, ROOT),
-            isCase = true,
+            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("value", STRING))),
             ctorParams = listOf(Scala3Param("value", STRING)),
-            caseAccessors = listOf(Scala3ValDef("value", STRING)),
             methods = caseMembers(INNER_REF, STRING),
             owner = ROOT,
         )
@@ -235,9 +236,8 @@ class NestedClassShapeAcceptanceTest {
             simpleName = "Other",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, ROOT),
-            isCase = true,
+            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("value", STRING))),
             ctorParams = listOf(Scala3Param("value", STRING)),
-            caseAccessors = listOf(Scala3ValDef("value", STRING)),
             methods = caseMembers(OTHER_REF, STRING),
             owner = ROOT,
         )

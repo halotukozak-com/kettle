@@ -569,6 +569,43 @@ data class Scala3Annotation(
 }
 
 /**
+ * What a [Scala3ClassDef] IS: exactly one of these five shapes. A sealed type makes "exactly one of
+ * these" a property of the type itself rather than four separately-settable boolean flags
+ * (`isTrait`/`isCase`/`isEnum`/`isValueClass`) cross-checked by require() -- the same idiom
+ * [Scala3DefDefSynthesis] already uses for [Scala3DefDef].
+ */
+sealed interface Scala3ClassKind
+
+/** A trait -- [Scala3ClassDef.classParent] is always null for this kind; see its own init. */
+object Scala3Trait : Scala3ClassKind
+
+/** An ordinary (non-case, non-enum, non-value-class) class. */
+object Scala3PlainClass : Scala3ClassKind
+
+/**
+ * A case class. [caseAccessors] mirror [Scala3ClassDef.ctorParams] one-to-one by name and order --
+ * [Scala3ClassDef]'s own init still checks that match, since [Scala3ClassDef.ctorParams] lives outside
+ * this variant.
+ */
+data class Scala3CaseClass(val caseAccessors: List<Scala3ValDef>) : Scala3ClassKind
+
+/** An enum root. */
+object Scala3EnumRoot : Scala3ClassKind
+
+/**
+ * A derived `@JvmInline value class` root -- forced [Scala3ClassDef.isAbstract], real `<init>`
+ * JVM-private, constructed (if at all) only through a companion `apply` forwarding to the real
+ * `box-impl` static factory. `RuntimeBackingSpec.allFor` reads [Scala3ClassDef.isValueClass] to know a
+ * companion `apply` member marked [Scala3DefDef.synthesis] of type [Scala3ValueClassConstructor] needs
+ * its bytecode body patched to `box-impl`, not treated as an ordinary forwarder.
+ *
+ * Carries no data of its own: unlike [Scala3ClassDef.valueClassErasedCtor] (a property of a DIFFERENT,
+ * non-value class whose own ctor param happens to be value-class-typed -- see that field's own KDoc),
+ * a value class's own ctor param is always unerased, so this variant has nothing extra to say.
+ */
+object Scala3ValueClassRoot : Scala3ClassKind
+
+/**
  * A class or trait: `TYPEDEF <name> TEMPLATE(<typeParams>, <parents>, <members>) [TRAIT]`.
  *
  * Parent encoding:
@@ -579,33 +616,24 @@ data class Scala3Annotation(
 data class Scala3ClassDef(
     val packageName: String,
     val simpleName: String,
-    val isTrait: Boolean = false,
+    val kind: Scala3ClassKind = Scala3PlainClass,
     val typeParams: List<Scala3TypeParam> = emptyList(),
     val classParent: Scala3TypeRef? = null,
     val traitParents: List<Scala3TypeRef> = emptyList(),
     val methods: List<Scala3DefDef> = emptyList(),
     val values: List<Scala3ValDef> = emptyList(),
-    val isCase: Boolean = false,
-    val isEnum: Boolean = false,
     val isSealed: Boolean = false,
     val isAbstract: Boolean = false,
     val ctorParams: List<Scala3Param> = emptyList(),
-    val caseAccessors: List<Scala3ValDef> = emptyList(),
-    val annotations: List<Scala3Annotation> = emptyList(),
-    /**
-     * True for a derived `@JvmInline value class` root -- forced [isAbstract], real `<init>` JVM-private,
-     * constructed (if at all) only through a companion `apply` forwarding to the real `box-impl` static
-     * factory. `RuntimeBackingSpec.allFor` reads this to know a companion `apply` member marked
-     * [Scala3DefDef.synthesis] of type [Scala3ValueClassConstructor] needs its bytecode body patched to
-     * `box-impl`, not treated as an ordinary forwarder.
-     */
-    val isValueClass: Boolean = false,
     /**
      * True when a primary-constructor parameter erased through a value class; kotlinc makes that
-     * constructor private, pairing it with a public synthetic `DefaultConstructorMarker` twin only Kotlin
-     * callers use. Never set for a value class's own ctor param (always unerased) or for an enum (never set).
+     * constructor private, pairing it with a public synthetic `DefaultConstructorMarker` twin only
+     * Kotlin callers use. A property of THIS (non-value-class) class, never of [kind]'s own
+     * [Scala3ValueClassRoot] shape -- a value class's own ctor param is always unerased -- nor of an
+     * enum (never set).
      */
     val valueClassErasedCtor: Boolean = false,
+    val annotations: List<Scala3Annotation> = emptyList(),
     /**
      * The COMPANION OBJECT this class is a member of, as an owner-qualified reference target, or null for
      * a top-level class. Pickled as the `THIS -> TYPEREF <owner>$ -> TERMREFpkg <pkg>` qualifier — the same
@@ -625,28 +653,39 @@ data class Scala3ClassDef(
             "$simpleName is owner-qualified but has a blank packageName; a nested class still needs its " +
                 "own package for JVM naming"
         }
-        require(isTrait == (classParent == null)) {
+        require((kind is Scala3Trait) == (classParent == null)) {
             "$simpleName: a class needs exactly one classParent and a trait must have none; " +
-                "isTrait=$isTrait, classParent=${classParent?.dottedName}"
+                "kind=$kind, classParent=${classParent?.dottedName}"
         }
-        require(!(isTrait && isCase)) { "$simpleName is a trait and cannot be a case class" }
-        require(!(isTrait && isEnum)) { "$simpleName is a trait and cannot be an enum root" }
-        require(!isCase || caseAccessors.map { it.name } == ctorParams.map { it.name }) {
+        val caseKind = kind as? Scala3CaseClass
+        require(caseKind == null || caseKind.caseAccessors.map { it.name } == ctorParams.map { it.name }) {
             "$simpleName: case accessors must match constructor parameters one-to-one by name and order; " +
-                "accessors=${caseAccessors.map { it.name }}, params=${ctorParams.map { it.name }}"
+                "accessors=${caseKind?.caseAccessors?.map { it.name }}, params=${ctorParams.map { it.name }}"
         }
-        require(isCase || caseAccessors.isEmpty()) {
-            "$simpleName carries caseAccessors but is not a case class; only a case class synthesizes them"
-        }
-        require(!isCase || ctorParams.isNotEmpty()) {
+        require(caseKind == null || ctorParams.isNotEmpty()) {
             "$simpleName is a case class with no constructor parameters; Kettle never emits the arity-0 shape " +
                 "because Kotlin data classes cannot have zero fields"
         }
-        require(annotations.isEmpty() || isEnum || isSealed) {
+        require(annotations.isEmpty() || kind is Scala3EnumRoot || isSealed) {
             "$simpleName carries annotations but is neither an enum root nor sealed; Kettle only emits @Child, " +
                 "on an enum root or a sealed root"
         }
     }
+
+    /** True for a Scala 3 trait -- see [Scala3ClassKind]'s own KDoc. */
+    val isTrait: Boolean get() = kind is Scala3Trait
+
+    /** True for a case class. */
+    val isCase: Boolean get() = kind is Scala3CaseClass
+
+    /** True for an enum root. */
+    val isEnum: Boolean get() = kind is Scala3EnumRoot
+
+    /** True for a derived `@JvmInline value class` root. */
+    val isValueClass: Boolean get() = kind is Scala3ValueClassRoot
+
+    /** This case class's accessors, matching [ctorParams] one-to-one; empty when [kind] is not [Scala3CaseClass]. */
+    val caseAccessors: List<Scala3ValDef> get() = (kind as? Scala3CaseClass)?.caseAccessors ?: emptyList()
 
     val fullName: String get() = if (packageName.isEmpty()) simpleName else "$packageName.$simpleName"
 
