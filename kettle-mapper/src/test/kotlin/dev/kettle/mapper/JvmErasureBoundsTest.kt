@@ -10,7 +10,9 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.scala3.JvmErasure
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.invoke
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -19,7 +21,7 @@ import org.junit.jupiter.params.provider.MethodSource
 
 /**
  * Pins [JvmErasure]'s bound-aware erasure to kotlinc's real javap descriptors for multi-bound method type
- * parameters. [JvmDescriptorsTest] pins the same strings; the two tables must stay in sync.
+ * parameters. `JvmDescriptorsTest` pins the same strings; the two tables must stay in sync.
  */
 /*
  * kotlinc javap ground truth, default package (quoted verbatim):
@@ -32,7 +34,7 @@ import org.junit.jupiter.params.provider.MethodSource
  * non-empty package unless it is a type-parameter ref or owner-qualified), so every shape below is pinned
  * under a real package ("bounds") instead -- only the package prefix differs from the numbers above.
  */
-class JvmErasureTest {
+class JvmErasureBoundsTest {
     @ParameterizedTest
     @MethodSource("boundTable")
     fun `descriptorOf pins the kotlinc multi-bound ground truth, table-level`(
@@ -42,8 +44,8 @@ class JvmErasureTest {
     ) {
         val t = Scala3TypeRef.typeParam("T")
         val typeParamBounds = bound?.let { mapOf("T" to it) } ?: emptyMap()
-        val actual = "(" + JvmErasure.descriptorOf(t to typeParamBounds) + ")" +
-            JvmErasure.descriptorOf(t to typeParamBounds)
+        val actual = "(" + JvmErasure.descriptorOf(t, typeParamBounds, emptyMap()) + ")" +
+            JvmErasure.descriptorOf(t, typeParamBounds, emptyMap())
         assertEquals(expected, actual, name)
     }
 
@@ -62,8 +64,8 @@ class JvmErasureTest {
             .methods
             .single { it.name == "pick" }
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
-        val actual = "(" + def.params.joinToString("") { JvmErasure.descriptorOf(it.type to typeParamBounds) } +
-            ")" + JvmErasure.descriptorOf(def.returnType to typeParamBounds)
+        val actual = "(" + def.params.joinToString("") { JvmErasure.descriptorOf(it.type, typeParamBounds, emptyMap()) } +
+            ")" + JvmErasure.descriptorOf(def.returnType, typeParamBounds, emptyMap())
         assertEquals(expected, actual, shapeName)
     }
 
@@ -76,7 +78,7 @@ class JvmErasureTest {
         val comparableOfT = Scala3TypeRef("java.lang", "Comparable", typeArguments = listOf(tRef))
         assertEquals(
             "[Ljava/lang/Comparable;",
-            JvmErasure.descriptorOf(Scala3TypeRef.array(tRef) to mapOf("T" to comparableOfT)),
+            JvmErasure.descriptorOf(Scala3TypeRef.array(tRef), mapOf("T" to comparableOfT), emptyMap()),
         )
     }
 
@@ -86,14 +88,17 @@ class JvmErasureTest {
         val bound = Scala3TypeRef("java.lang", "CharSequence")
         assertEquals(
             "[Ljava/lang/CharSequence;",
-            JvmErasure.descriptorOf(Scala3TypeRef.array(tRef) to mapOf("T" to bound)),
+            JvmErasure.descriptorOf(Scala3TypeRef.array(tRef), mapOf("T" to bound), emptyMap()),
         )
     }
 
     @Test
     fun `an unbounded type parameter array element still erases to bracketed Object`() {
         val tRef = Scala3TypeRef.typeParam("T")
-        assertEquals("[Ljava/lang/Object;", JvmErasure.descriptorOf(Scala3TypeRef.array(tRef) to emptyMap()))
+        assertEquals(
+            "[Ljava/lang/Object;",
+            JvmErasure.descriptorOf(Scala3TypeRef.array(tRef), emptyMap(), emptyMap()),
+        )
     }
 
     @Test
@@ -101,7 +106,7 @@ class JvmErasureTest {
         val uRef = Scala3TypeRef.typeParam("U")
         assertEquals(
             "[Ljava/lang/Object;",
-            JvmErasure.descriptorOf(Scala3TypeRef.array(uRef) to mapOf("U" to uRef)),
+            JvmErasure.descriptorOf(Scala3TypeRef.array(uRef), mapOf("U" to uRef), emptyMap()),
         )
     }
 
@@ -118,8 +123,8 @@ class JvmErasureTest {
             .methods
             .single { it.name == "pick" }
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
-        val actual = "(" + def.params.joinToString("") { JvmErasure.descriptorOf(it.type to typeParamBounds) } +
-            ")" + JvmErasure.descriptorOf(def.returnType to typeParamBounds)
+        val actual = "(" + def.params.joinToString("") { JvmErasure.descriptorOf(it.type, typeParamBounds, emptyMap()) } +
+            ")" + JvmErasure.descriptorOf(def.returnType, typeParamBounds, emptyMap())
         assertEquals("(Lbounds/A;)Lbounds/A;", actual)
     }
 
@@ -129,11 +134,11 @@ class JvmErasureTest {
     fun `scala Nothing and scala Null keep scalac's own erasure for the facade overload key`() {
         assertEquals(
             "Lscala/runtime/Nothing\$;",
-            JvmErasure.descriptorOf(Scala3TypeRef.NOTHING to emptyMap()),
+            JvmErasure.descriptorOf(Scala3TypeRef.NOTHING, emptyMap(), emptyMap()),
         )
         assertEquals(
             "Lscala/runtime/Null\$;",
-            JvmErasure.descriptorOf(Scala3TypeRef("scala", "Null") to emptyMap()),
+            JvmErasure.descriptorOf(Scala3TypeRef("scala", "Null"), emptyMap(), emptyMap()),
         )
     }
 

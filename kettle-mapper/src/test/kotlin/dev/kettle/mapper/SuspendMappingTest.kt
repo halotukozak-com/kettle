@@ -368,8 +368,8 @@ class SuspendMappingTest {
                 .methods,
             "tally",
         )
-        val suspendKey = JvmErasure.overloadKey(suspendDef)
-        val plainKey = JvmErasure.overloadKey(plainDef)
+        val suspendKey = jvmOverloadKey(suspendDef)
+        val plainKey = jvmOverloadKey(plainDef)
         assertNotEquals(plainKey, suspendKey, "the trailing Continuation must distinguish the suspend twin")
         assertEquals(plainKey.dropLast(1) + "Lkotlin/coroutines/Continuation;)", suspendKey)
         assertTrue(plainDef.synthesis !is Scala3DefaultForward)
@@ -401,8 +401,8 @@ class SuspendMappingTest {
         assertNull(plainDef.suspendClause?.param)
         assertTrue(suspendDef.params.isEmpty())
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), suspendDef.suspendClause?.param?.type)
-        assertEquals("edge(Lkotlin/coroutines/Continuation;)", JvmErasure.overloadKey(plainDef))
-        assertEquals(JvmErasure.overloadKey(plainDef), JvmErasure.overloadKey(suspendDef))
+        assertEquals("edge(Lkotlin/coroutines/Continuation;)", jvmOverloadKey(plainDef))
+        assertEquals(jvmOverloadKey(plainDef), jvmOverloadKey(suspendDef))
     }
 
     @Test

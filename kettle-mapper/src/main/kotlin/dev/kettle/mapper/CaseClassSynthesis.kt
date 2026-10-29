@@ -69,7 +69,7 @@ internal object CaseClassSynthesis {
      *
      * An arbitrary subset omission beyond these needs real Scala default-getters and isn't supported yet.
      *
-     * Collision rule (deliberate, and deliberately silent): a candidate whose [JvmErasure.overloadKey]
+     * Collision rule (deliberate, and deliberately silent): a candidate whose [jvmOverloadKey]
      * duplicates an earlier candidate's -- including the full-arity `copy`'s -- is dropped with no
      * diagnostic. `copy` is entirely Kettle-synthesized, so there is no user-written declaration to refuse;
      * warning here would be noise on the extremely common `data class Point(val x: Int, val y: Int)`
@@ -86,7 +86,7 @@ internal object CaseClassSynthesis {
         val candidateIndexSets = trailingDrops + singleNonFinalDrops
 
         val fullArityCopy = Scala3DefDef("copy", selfType, params = ctorParams)
-        val seen = mutableSetOf(JvmErasure.overloadKey(fullArityCopy))
+        val seen = mutableSetOf(jvmOverloadKey(fullArityCopy))
         return candidateIndexSets.mapNotNull { suppliedIndices ->
             val candidate = Scala3DefDef(
                 name = "copy",
@@ -94,7 +94,7 @@ internal object CaseClassSynthesis {
                 params = suppliedIndices.map { ctorParams[it] },
                 synthesis = Scala3CopyOverload(suppliedIndices),
             )
-            candidate.takeIf { seen.add(JvmErasure.overloadKey(it)) }
+            candidate.takeIf { seen.add(jvmOverloadKey(it)) }
         }
     }
 

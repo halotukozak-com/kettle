@@ -158,7 +158,7 @@ object Scala3TypeMapping {
      * looked up.
      *
      * The Scala-side target reuses [Scala3TypeRef.array], proven unchanged since v1.0 by
-     * `EnumSynthesis.companionMembers`' `values(): Array[T]` member; [JvmErasure] / `JvmDescriptors`' `Array`
+     * `EnumSynthesis.companionMembers`' `values(): Array[T]` member; `JvmErasure` / `JvmDescriptors`' `Array`
      * special cases were already correct and were simply never being handed an `Array` shape before this fix
      * (which is why the runtime-backing `skipped` list also shrinks — one root cause, two symptoms, one fix).
      */
@@ -292,7 +292,7 @@ object Scala3TypeMapping {
 
         // An ORDINARY dotted nested-class reference (`Either.Left`) is representable via ownerQualified;
         // only a dot chain with a non-identifier segment stays refused.
-        ref.simpleName.contains('.') && !isPlainDotChain(ref.simpleName) -> {
+        '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) -> {
             UnsupportedConstruct.NESTED_TYPE_REFERENCE
         }
 
@@ -343,7 +343,7 @@ object Scala3TypeMapping {
                 "${ref.typeArguments.size}"
         }
 
-        ref.simpleName.contains('.') && !isPlainDotChain(ref.simpleName) -> {
+        '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) -> {
             "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable"
         }
 
@@ -476,7 +476,7 @@ object Scala3TypeMapping {
 
             builtin != null -> builtin.copy(typeArguments = mappedArguments)
 
-            simpleName.contains('.') -> ownerQualified(packageName, simpleName, mappedArguments)
+            '.' in simpleName -> ownerQualified(packageName, simpleName, mappedArguments)
 
             // kotlin.FunctionN -> the REAL kotlin.jvm.functions.FunctionN -- see isKotlinFunctionType.
             isKotlinFunctionType() -> Scala3TypeRef(
