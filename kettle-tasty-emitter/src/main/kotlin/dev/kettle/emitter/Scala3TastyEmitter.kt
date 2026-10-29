@@ -3,6 +3,7 @@ package dev.kettle.emitter
 import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.sidecarKindTag
 import dev.kettle.emitter.pickle.NameTableWriter
 import dev.kettle.emitter.pickle.Scala3TreePickler
 import dev.kettle.emitter.pickle.TastyFileWriter
@@ -65,58 +66,57 @@ class Scala3TastyEmitter {
         createRootClassFile: Boolean,
     ): List<Path> {
         val emitted = emit(unit)
-        val written = mutableListOf<Path>()
 
         val tastyPath = outDir.resolve(unit.tastyPath)
         Files.createDirectories(tastyPath.parent)
         Files.write(tastyPath, emitted.tastyBytes)
-        written.add(tastyPath)
 
-        if (createRootClassFile) {
-            // Attributed straight away: nothing else will ever write this file.
-            val bytes = KettleClassFileWriter.emptyClass(
-                KettleClassFileWriter.internalName(unit.packageName, unit.rootName),
-            )
-            val path = outDir.resolve(unit.classPath)
-            Files.write(path, CompanionClassWriter.addTastyAttributes(bytes, emitted.uuid))
-            written.add(path)
+        return buildList {
+            add(tastyPath)
+            if (createRootClassFile) {
+                // Attributed straight away: nothing else will ever write this file.
+                val bytes = KettleClassFileWriter.emptyClass(
+                    KettleClassFileWriter.internalName(unit.packageName, unit.rootName),
+                )
+                val path = outDir.resolve(unit.classPath)
+                Files.write(path, CompanionClassWriter.addTastyAttributes(bytes, emitted.uuid))
+                add(path)
+            }
+
+            // A module class file (`Solo$`, `Pair$`, `Tops$package$`) exists in real scalac output but no Kotlin
+            // compiler emits one, and it is left unattributed: real scalac attributes TASTY/Scala only onto the
+            // root class file for object, companion-pair and $package shapes.
+            //
+            // The empty class written here is only a placeholder: at `IrGenerationExtension` time no real
+            // Kotlin host class exists yet to back, so there's nothing genuine to build. The
+            // `RuntimeBackingSpec` sidecar written below drives `RuntimeBackingPass` ->
+            // `ModuleFacadeRuntimeBacking.apply` after kotlinc has run, which overwrites this placeholder with a
+            // real `MODULE$` plus forwarder bodies.
+            unit.moduleClassPath?.let { relative ->
+                val moduleName = requireNotNull(unit.objectDef).moduleClassName
+                val path = outDir.resolve(relative)
+                Files.write(
+                    path,
+                    KettleClassFileWriter.emptyClass(
+                        KettleClassFileWriter.internalName(unit.packageName, moduleName),
+                    ),
+                )
+                add(path)
+            }
+
+            // One sidecar per RuntimeBackingSpec.allFor(unit) entry: the unit's own spec (if any) plus one per
+            // nested case class. The filename includes `kind`, not just rootInternalName, because different
+            // specs (e.g. PLAIN_ACCESSORS vs DEFAULT_FORWARD vs MODULE_FACADE) commonly target the same outer
+            // class -- naming by rootInternalName alone let `Files.writeString` silently overwrite one spec's
+            // sidecar with another's.
+            for (spec in RuntimeBackingSpec.allFor(unit)) {
+                val path = outDir.resolve(
+                    "${spec.rootInternalName}.${sidecarKindTag(spec)}.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
+                )
+                Files.createDirectories(path.parent)
+                Files.writeString(path, RuntimeBackingSpec.render(spec))
+                add(path)
+            }
         }
-
-        // A module class file (`Solo$`, `Pair$`, `Tops$package$`) exists in real scalac output but no Kotlin
-        // compiler emits one, and it is left unattributed: real scalac attributes TASTY/Scala only onto the
-        // root class file for object, companion-pair and $package shapes.
-        //
-        // The empty class written here is only a placeholder: at `IrGenerationExtension` time no real
-        // Kotlin host class exists yet to back, so there's nothing genuine to build. The
-        // `RuntimeBackingSpec` sidecar written below drives `RuntimeBackingPass` ->
-        // `ModuleFacadeRuntimeBacking.apply` after kotlinc has run, which overwrites this placeholder with a
-        // real `MODULE$` plus forwarder bodies.
-        unit.moduleClassPath?.let { relative ->
-            val moduleName = requireNotNull(unit.objectDef).moduleClassName
-            val path = outDir.resolve(relative)
-            Files.write(
-                path,
-                KettleClassFileWriter.emptyClass(
-                    KettleClassFileWriter.internalName(unit.packageName, moduleName),
-                ),
-            )
-            written.add(path)
-        }
-
-        // One sidecar per RuntimeBackingSpec.allFor(unit) entry: the unit's own spec (if any) plus one per
-        // nested case class. The filename includes `kind`, not just rootInternalName, because different
-        // specs (e.g. PLAIN_ACCESSORS vs DEFAULT_FORWARD vs MODULE_FACADE) commonly target the same outer
-        // class -- naming by rootInternalName alone let `Files.writeString` silently overwrite one spec's
-        // sidecar with another's.
-        for (spec in RuntimeBackingSpec.allFor(unit)) {
-            val path = outDir.resolve(
-                "${spec.rootInternalName}.${RuntimeBackingSpec.sidecarKindTag(spec)}.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
-            )
-            Files.createDirectories(path.parent)
-            Files.writeString(path, RuntimeBackingSpec.render(spec))
-            written.add(path)
-        }
-
-        return written
     }
 }

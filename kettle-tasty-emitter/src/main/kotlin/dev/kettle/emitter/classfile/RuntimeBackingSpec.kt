@@ -9,7 +9,6 @@ import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.buildValueClass
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.facadeForwarders
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.nestedSpecsFor
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.plainAccessorsSpec
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.resolveVarargDescriptorCollisions
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.scalaJvmOperatorName
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.standaloneNestedModuleSpecsFor
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
@@ -684,9 +683,10 @@ sealed interface RuntimeBackingSpec {
                     // members) but had NO runtime backing at all -- a real, reproduced
                     // NoSuchMethodError. Null when there is no companion (a data class can be
                     // declared with none) or it declares nothing beyond apply/unapply.
-                    val facade = objectDef?.let {
-                        facadeForwarders(it, companionOuterInternalName = rootInternalName)
-                    }?.takeUnless { it.isEmpty() }
+                    val facade = objectDef
+                        ?.let {
+                            facadeForwarders(it, companionOuterInternalName = rootInternalName)
+                        }?.takeUnless { it.isEmpty() }
                     CaseClass(
                         rootInternalName = rootInternalName,
                         moduleInternalName = moduleInternalName,
@@ -1034,10 +1034,12 @@ sealed interface RuntimeBackingSpec {
             // that already-written module class rather than building it fresh -- see
             // [RuntimeBackingSpec.ValueClass]'s own KDoc for the sidecar-ordering reasoning this depends on.
             // Written as a guard-clause `run { ... }` rather than a nested `?.let { ... }` chain.
-            val valueClassConstructionSpec = run {
-                classDef?.takeIf { it.isValueClass } ?: return@run null
-                val constructionMethod = objectDef?.methods?.singleOrNull { it.synthesis is Scala3ValueClassConstructor }
-                    ?: return@run null
+            val valueClassConstructionSpec = nullable {
+                assume(classDef.nn().isValueClass)
+                val constructionMethod = objectDef
+                    ?.methods
+                    ?.singleOrNull { it.synthesis is Scala3ValueClassConstructor }
+                    .nn()
                 // The synthesized apply's own param already carries the root type box-impl takes.
                 val underlying = constructionMethod.params.single()
                 ValueClass(
@@ -2020,7 +2022,13 @@ sealed interface RuntimeBackingSpec {
             // One line per suspend forwarder -- IDENTICAL 5-or-8-part (+vararg/mangled) shape to an ordinary
             // `forwarder` line, under a distinct `suspendforwarder` directive so a suspend-specific forwarder
             // round-trips through the sidecar as such (see [SuspendForward]'s own KDoc).
-            val suspendForwarders = if (spec is SuspendForward) spec.suspendForwarders else facade?.suspendForwarders.orEmpty()
+            val suspendForwarders = if (spec is SuspendForward) {
+                spec.suspendForwarders
+            } else {
+                facade
+                    ?.suspendForwarders
+                    .orEmpty()
+            }
             for (forwarder in suspendForwarders) {
                 lines += forwarderLine("suspendforwarder", forwarder)
             }
@@ -2036,7 +2044,13 @@ sealed interface RuntimeBackingSpec {
             // One line per trailing-default-suffix overload (default-value half). Descriptors
             // never contain a space, and droppedParamDescriptors is comma-joined (a JVM descriptor never
             // contains a comma either), so this splits by space exactly like `forwarder` does.
-            val defaultForwarders = if (spec is DefaultForward) spec.defaultForwarders else facade?.defaultForwarders.orEmpty()
+            val defaultForwarders = if (spec is DefaultForward) {
+                spec.defaultForwarders
+            } else {
+                facade
+                    ?.defaultForwarders
+                    .orEmpty()
+            }
             for ((name, descriptor, hostInternalName, defaultMethodDescriptor, receiverSource, mask, droppedParamDescriptors, companionOuterInternalName, companionFieldName, hostName) in defaultForwarders) {
                 val receiverText = when (receiverSource) {
                     DefaultReceiverSource.NONE -> RECEIVER_NONE
@@ -2076,7 +2090,13 @@ sealed interface RuntimeBackingSpec {
             // One line per operator-alias forwarder. Same 5-or-8-part shape as `forwarder`
             // (no mask/droppedParamDescriptors field, unlike `defaultforward` -- every parameter is always
             // supplied).
-            val operatorAliases = if (spec is OperatorAliasRoot) spec.operatorAliases else facade?.operatorAliases.orEmpty()
+            val operatorAliases = if (spec is OperatorAliasRoot) {
+                spec.operatorAliases
+            } else {
+                facade
+                    ?.operatorAliases
+                    .orEmpty()
+            }
             for ((name, descriptor, hostInternalName, realMethodName, receiverSource, companionOuterInternalName, companionFieldName) in operatorAliases) {
                 val receiverText = when (receiverSource) {
                     DefaultReceiverSource.NONE -> RECEIVER_NONE
@@ -2096,7 +2116,13 @@ sealed interface RuntimeBackingSpec {
             // One line per direct-position kotlin.Result box/unbox bridge. paramBridgedIndices is
             // comma-joined (ascending) with `-` as the empty-set sentinel, same convention as
             // `copyoverload`/`defaultforward`; returnBridged is a bare `0`/`1` flag.
-            val directBoxBridges = if (spec is DirectBoxBridgeRoot) spec.directBoxBridges else facade?.directBoxBridges.orEmpty()
+            val directBoxBridges = if (spec is DirectBoxBridgeRoot) {
+                spec.directBoxBridges
+            } else {
+                facade
+                    ?.directBoxBridges
+                    .orEmpty()
+            }
             for ((name, descriptor, hostInternalName, hostName, hostDescriptor, returnBridged, paramBridgedIndices, receiverSource, companionOuterInternalName, companionFieldName) in directBoxBridges) {
                 val receiverText = when (receiverSource) {
                     DefaultReceiverSource.NONE -> RECEIVER_NONE
@@ -2136,14 +2162,16 @@ sealed interface RuntimeBackingSpec {
                     )
             }
             // One line per value-class member bridge. Descriptors never contain a space.
-            val valueClassMemberBridges = if (spec is ValueClassMemberBridgeRoot) spec.valueClassMemberBridges else emptyList()
+            val valueClassMemberBridges =
+                if (spec is ValueClassMemberBridgeRoot) spec.valueClassMemberBridges else emptyList()
             for ((name, descriptor, hostInternalName, hostName, underlyingFieldName) in valueClassMemberBridges) {
                 lines += "valueclassmemberbridge $name $descriptor $hostInternalName " +
                     "$hostName $underlyingFieldName"
             }
             // One line per value-class erasure forwarder (an ORDINARY class's own member, never a value
             // class's own -- see valueclassmemberbridge above). Descriptors never contain a space.
-            val valueClassErasureForwarders = if (spec is ValueClassErasureBridge) spec.valueClassErasureForwarders else emptyList()
+            val valueClassErasureForwarders =
+                if (spec is ValueClassErasureBridge) spec.valueClassErasureForwarders else emptyList()
             for ((name, descriptor, hostInternalName, hostName) in valueClassErasureForwarders) {
                 lines += "valueclasserasureforwarder $name $descriptor " +
                     "$hostInternalName $hostName"

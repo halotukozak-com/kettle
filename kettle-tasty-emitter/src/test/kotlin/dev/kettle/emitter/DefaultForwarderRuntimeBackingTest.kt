@@ -434,27 +434,25 @@ class DefaultForwarderRuntimeBackingTest {
         internalName: String,
         methodName: String,
         descriptor: String,
-    ): ByteArray {
-        return with(ClassWriter(0)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(1, 1)
-                visitEnd()
-            }
-            with(visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, methodName, descriptor, null, null)) {
-                visitCode()
-                visitInsn(Opcodes.ACONST_NULL)
-                visitInsn(Opcodes.ARETURN)
-                visitMaxs(1, 4)
-                visitEnd()
-            }
+    ): ByteArray = with(ClassWriter(0)) {
+        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(1, 1)
             visitEnd()
-            toByteArray()
         }
+        with(visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, methodName, descriptor, null, null)) {
+            visitCode()
+            visitInsn(Opcodes.ACONST_NULL)
+            visitInsn(Opcodes.ARETURN)
+            visitMaxs(1, 4)
+            visitEnd()
+        }
+        visitEnd()
+        toByteArray()
     }
 
     @Test

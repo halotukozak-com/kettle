@@ -99,7 +99,7 @@ sealed interface RuntimeBackingSpecFixtureSpec {
                         ?.filter { it.isNotBlank() }
                         ?.map { entry -> splitPair(setupFile, entry, "params entry") }
                         ?.map { (n, t) -> n to parseScala3TypeRef(t) }
-                        ?: emptyList()
+                        .orEmpty()
                     SuspendForwarder(
                         objectPackageName = require("objectPackageName"),
                         objectSimpleName = require("objectSimpleName"),
@@ -116,7 +116,7 @@ sealed interface RuntimeBackingSpecFixtureSpec {
                             ?.split(",")
                             ?.map { it.trim().toInt() }
                             ?.toSet()
-                            ?: emptySet(),
+                            .orEmpty(),
                         description = description,
                     )
                 }

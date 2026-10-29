@@ -1,10 +1,11 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.nullable
+import dev.kettle.util.reason
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
@@ -291,12 +292,10 @@ internal object InlineBodyTransplantRuntimeBacking {
     /** [capture]'s own result: either a replayable instruction list ([ops] non-null, ready to run against
      *  any target [MethodVisitor] once the surrounding method has been declared), or a human-readable
      *  [skipReason] when transplant was not safe -- never both. */
-    class CaptureResult private constructor(val ops: List<(MethodVisitor) -> Unit>?, val skipReason: String?) {
-        companion object {
-            fun ok(ops: List<(MethodVisitor) -> Unit>) = CaptureResult(ops, null)
+    sealed interface CaptureResult {
+        data class Ok(val ops: List<(MethodVisitor) -> Unit>) : CaptureResult
 
-            fun skip(reason: String) = CaptureResult(null, reason)
-        }
+        data class Skip(val reason: String) : CaptureResult
     }
 
     /**
@@ -310,33 +309,29 @@ internal object InlineBodyTransplantRuntimeBacking {
         hostName: String,
         hostDescriptor: String,
         hostClassBytes: (String) -> ByteArray?,
-    ): CaptureResult {
-        val bytes = hostClassBytes(hostInternalName)
-            ?: return CaptureResult.skip(
-                "kettle: $hostInternalName has no compiled class file to transplant $hostName$hostDescriptor from",
-            )
-        val capture = findPrivateInstanceMethod(bytes, hostName, hostDescriptor, hostClassBytes)
-            ?: return CaptureResult.skip(
-                "kettle: $hostInternalName declares no private instance method $hostName$hostDescriptor to transplant",
-            )
-        capture.rejected?.let { reason ->
-            return CaptureResult.skip(
-                "kettle: cannot transplant $hostInternalName.$hostName$hostDescriptor -- $reason; skipped",
-            )
-        }
-        // Exactly one return instruction, at the very end -- anything else (zero returns, which `capture`'s
-        // own whitelist can't actually produce; more than one; or one that isn't last, which would require
-        // an unsupported branch to reach) is rejected rather than guessed at. The sole trailing return is
-        // STRIPPED here: it always carries the PRIVATE target's own real, erased return type (e.g. bare
-        // `Object` for `kotlin.Result.Companion.success`), never the public forwarder's -- the caller emits
-        // its OWN correctly-typed return (after its own box-impl step, when one applies) instead of
-        // replaying this one verbatim (real, measured `VerifyError: Bad return type` without this).
-        if (capture.returnInsnCount != 1 || !capture.lastInsnWasReturn) {
-            return CaptureResult.skip(
+    ): CaptureResult = CaptureResult.Skip(
+        reason {
+            val bytes = hostClassBytes(hostInternalName) ?: abort {
+                "kettle: $hostInternalName has no compiled class file to transplant $hostName$hostDescriptor from"
+            }
+            val capture = findPrivateInstanceMethod(bytes, hostName, hostDescriptor, hostClassBytes) ?: abort {
+                "kettle: $hostInternalName declares no private instance method $hostName$hostDescriptor to transplant"
+            }
+            assume(capture.rejected == null) {
+                "kettle: cannot transplant $hostInternalName.$hostName$hostDescriptor -- ${capture.rejected}; skipped"
+            }
+            // Exactly one return instruction, at the very end -- anything else (zero returns, which `capture`'s
+            // own whitelist can't actually produce; more than one; or one that isn't last, which would require
+            // an unsupported branch to reach) is rejected rather than guessed at. The sole trailing return is
+            // STRIPPED here: it always carries the PRIVATE target's own real, erased return type (e.g. bare
+            // `Object` for `kotlin.Result.Companion.success`), never the public forwarder's -- the caller emits
+            // its OWN correctly-typed return (after its own box-impl step, when one applies) instead of
+            // replaying this one verbatim (real, measured `VerifyError: Bad return type` without this).
+            assume(capture.returnInsnCount == 1 && capture.lastInsnWasReturn) {
                 "kettle: cannot transplant $hostInternalName.$hostName$hostDescriptor -- " +
-                    "${capture.returnInsnCount} return instruction(s), not exactly one at the very end; skipped",
-            )
-        }
-        return CaptureResult.ok(capture.ops.subList(0, capture.lastReturnIndex))
-    }
+                    "${capture.returnInsnCount} return instruction(s), not exactly one at the very end; skipped"
+            }
+            return CaptureResult.Ok(capture.ops.subList(0, capture.lastReturnIndex))
+        }!!,
+    )
 }

@@ -227,15 +227,13 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             writeByte(TastyFormat.TERMREF())
             writeNat(names.utf8(name))
         }
-        val pkg = ann.termArgumentPackage
-        return if (pkg != null) {
-            head +
-                buffer {
-                    writeByte(TastyFormat.TERMREFpkg())
-                    writeNat(names.qualified(pkg))
-                }
-        } else {
-            head + ownerReference(requireNotNull(ann.termArgumentOwner))
+        return when (val pkg = ann.termArgumentPackage) {
+            null -> head + ownerReference(requireNotNull(ann.termArgumentOwner))
+
+            else -> head + buffer {
+                writeByte(TastyFormat.TERMREFpkg())
+                writeNat(names.qualified(pkg))
+            }
         }
     }
 
@@ -244,10 +242,11 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      *  - a trait writes each parent as a BARE type
      *  - a class writes its class parent as an `APPLY` constructor call, then each mixin as an `IDENTtpt`
      */
-    private fun pickleParents(cls: Scala3ClassDef): ByteArray {
-        if (cls.isTrait) return concat(cls.traitParents.map { typeRef(it, cls) })
+    private fun pickleParents(cls: Scala3ClassDef): ByteArray = if (cls.isTrait) {
+        concat(cls.traitParents.map { typeRef(it, cls) })
+    } else {
         val classParent = requireNotNull(cls.classParent) { "${cls.fullName} is a class with no class parent" }
-        return classParentApply(classParent, cls) + concat(cls.traitParents.map { identTpt(it, cls) })
+        classParentApply(classParent, cls) + concat(cls.traitParents.map { identTpt(it, cls) })
     }
 
     /**
@@ -393,7 +392,11 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * [Scala3DefDef] with no `typeParams` produces byte-for-byte the same output as before
      * (`selfAwareTpt`/`selfAwareTypeRef` degrade to a no-op wrapper around [tpt]/[typeRef]).
      */
-    private fun defDef(def: Scala3DefDef, owner: Scala3ClassDef?, targetName: String? = null): Picked {
+    private fun defDef(
+        def: Scala3DefDef,
+        owner: Scala3ClassDef?,
+        targetName: String? = null,
+    ): Picked {
         // Labels are keyed by a STRING unique to this one defDef() call, not by the bare type-parameter
         // name: two independent generic methods sharing the SAME owner (e.g. two sibling members of one
         // object, both declaring their own "A") would otherwise collide once concatPicked merges every
@@ -467,7 +470,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                                 (
                                     param.type.packageName == "scala" && param.type.simpleName == "Array" &&
                                         param.type.typeArguments.size == 1
-                                    ),
+                                ),
                         ) {
                             "a repeated parameter's own type must be the scala.Array[T] mapping; got " +
                                 "${param.type} for '${param.name}'"
@@ -800,18 +803,33 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // The shared collision decision, computed ONCE per object -- both this pickler and
         // RuntimeBackingSpec's own forwarder consult VarargOverloadDisambiguation so they always agree.
         val varargTargetNames = VarargOverloadDisambiguation.targetNames(obj.methods)
-        val members = obj.enumCases.map { plain(enumCaseValDef(it)) } +
-            obj.methods.map { defDef(it, owner = null, targetName = varargTargetNames[VarargOverloadDisambiguation.keyOf(it)]) } +
-            obj.values.flatMap { value ->
-                // A MUTABLE value gets its own setter DEFDEF as an immediately-following sibling, mirroring
+        val members = buildList {
+            for (enumCase in obj.enumCases) {
+                add(plain(enumCaseValDef(enumCase)))
+            }
+            for (defDef in obj.methods) {
+                add(
+                    defDef(
+                        defDef,
+                        owner = null,
+                        targetName = varargTargetNames[VarargOverloadDisambiguation.keyOf(defDef)],
+                    ),
+                )
+            }
+            for (valDef in obj.values) {
+                // A MUTABLE valDef gets its own setter DEFDEF as an immediately-following sibling, mirroring
                 // pickleClass's own identical placement for a class-body var and real scalac's own measured
                 // object-body shape (MutablePropertyGroundTruthTest).
-                listOf(plain(valDef(value, owner = null))) +
-                    if (value.isMutable) listOf(plain(mutableSetterDefDef(value, owner = null))) else emptyList()
-            } +
-            obj.typeAliases.map { typeAlias(it) } +
-            nested +
-            standaloneNested
+                add(plain(valDef(valDef, owner = null)))
+                if (valDef.isMutable) add(plain(mutableSetterDefDef(valDef, owner = null)))
+            }
+
+            for (alias in obj.typeAliases) {
+                add(typeAlias(alias))
+            }
+            addAll(nested)
+            addAll(standaloneNested)
+        }
         val template = lengthFramedPicked(
             TastyFormat.TEMPLATE(),
             concatPicked(listOf(plain(parents), plain(selfDef), plain(constructor)) + members),
@@ -1098,10 +1116,9 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * shapes real dotc requires an address-based `TYPEREFsymbol` for.
      */
     private fun boundReferencesSelf(param: Scala3TypeParam, owner: Scala3ClassDef): Boolean {
-        fun refs(ref: Scala3TypeRef): Boolean =
-            (ref.isTypeParamRef && ref.simpleName == param.name) ||
-                namesOwnerClass(ref, owner) ||
-                ref.typeArguments.any { refs(it) }
+        fun refs(ref: Scala3TypeRef): Boolean = (ref.isTypeParamRef && ref.simpleName == param.name) ||
+            namesOwnerClass(ref, owner) ||
+            ref.typeArguments.any { refs(it) }
         return refs(param.upperBound) || param.additionalUpperBounds.any { refs(it) }
     }
 
@@ -1393,11 +1410,15 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val patches = mutableListOf<Patch>()
         val labels = mutableMapOf<String, Int>()
         val byteParts = mutableListOf<ByteArray>()
-        for (part in parts) {
-            byteParts += part.bytes
-            part.patches.forEach { patches += Patch(it.placeholderOffset + offset, it.targetLabel) }
-            part.labels.forEach { (label, at) -> labels[label] = at + offset }
-            offset += part.bytes.size
+        for ((bytes, patches1, labels1) in parts) {
+            byteParts += bytes
+            for ((placeholderOffset, targetLabel) in patches1) {
+                patches += Patch(placeholderOffset + offset, targetLabel)
+            }
+            for ((label, at) in labels1) {
+                labels[label] = at + offset
+            }
+            offset += bytes.size
         }
         return Picked(concat(byteParts), patches, labels)
     }
@@ -1425,11 +1446,11 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         if (picked.patches.isEmpty()) return picked.bytes
         val buf = TastyBuffer(picked.bytes.size)
         buf.writeBytes(picked.bytes, picked.bytes.size)
-        picked.patches.forEach { patch ->
-            val target = requireNotNull(picked.labels[patch.targetLabel]) {
-                "no label '${patch.targetLabel}' for a method-type-parameter self-reference patch"
+        for ((placeholderOffset, targetLabel) in picked.patches) {
+            val target = requireNotNull(picked.labels[targetLabel]) {
+                "no label '$targetLabel' for a method-type-parameter self-reference patch"
             }
-            buf.putNat(patch.placeholderOffset, target, TastyBuffer.AddrWidth())
+            buf.putNat(placeholderOffset, target, TastyBuffer.AddrWidth())
         }
         return buf.bytes().copyOf(picked.bytes.size)
     }
@@ -1594,7 +1615,11 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * own not-yet-complete symbol. Matches real dotc's measured `TYPEREFsymbol -> THIS -> TYPEREFsymbol ->
      * TERMREFpkg` shape.
      */
-    private fun classTypeParamSymbolRef(owner: Scala3ClassDef, classLabel: String, selfLabel: String): Picked {
+    private fun classTypeParamSymbolRef(
+        owner: Scala3ClassDef,
+        classLabel: String,
+        selfLabel: String,
+    ): Picked {
         val refTag = buffer { writeByte(TastyFormat.TYPEREFsymbol()) }
         val selfRef = Picked(refTag + addrPlaceholder(), patches = listOf(Patch(refTag.size, selfLabel)))
         val thisTag = plain(buffer { writeByte(TastyFormat.THIS()) })
@@ -1606,10 +1631,10 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     private fun concat(parts: List<ByteArray>): ByteArray {
         if (parts.isEmpty()) return ByteArray(0)
         val out = ByteArray(parts.sumOf { it.size })
-        var offset = 0
-        parts.forEach {
+
+        parts.fold(0) { offset, it ->
             it.copyInto(out, offset)
-            offset += it.size
+            offset + it.size
         }
         return out
     }

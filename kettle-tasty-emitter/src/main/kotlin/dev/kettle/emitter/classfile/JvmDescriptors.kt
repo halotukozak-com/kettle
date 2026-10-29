@@ -1,14 +1,14 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.model.scala3.JvmErasureTable
+import dev.kettle.model.scala3.JvmErasure
 import dev.kettle.model.scala3.Scala3TypeRef
 
 /**
  * The erasure table: turns any [Scala3TypeRef] Kettle can pickle into the exact JVM descriptor its
  * erasure uses. TASTY carries types by name; bytecode carries them by descriptor. [descriptorOf] and
- * [internalNameOf] forward onto [JvmErasureTable] (kettle-model), shared with kettle-mapper's own
+ * [internalNameOf] forward onto [JvmErasure] (kettle-model), shared with kettle-mapper's own
  * `JvmErasure`; this file adds the unboxing/boxed-name helpers classfile emission needs plus the one
- * kotlinc-host-specific override ([KOTLINC_HOST_ALIASES]) that [JvmErasureTable] has no opinion on.
+ * kotlinc-host-specific override ([KOTLINC_HOST_ALIASES]) that [JvmErasure] has no opinion on.
  *
  * A Kotlin nested class (`Either.Left`) reaches a real descriptor position: its runtime backing needs the
  * real JVM name `Owner$Inner` (recursing through [Scala3TypeRef.owner]'s own chain), while a genuinely
@@ -33,7 +33,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 object JvmDescriptors {
     /** kotlinc's own erasure where it differs from scalac's: a real compiled host method declares
      *  `java.lang.Void` for a `Nothing`-typed parameter or return, never `scala.runtime.Nothing$`. Passed
-     *  as [JvmErasureTable.descriptorOf]'s `hostAliases` -- the only row kotlinc and scalac disagree on. */
+     *  as [JvmErasure.descriptorOf]'s `hostAliases` -- the only row kotlinc and scalac disagree on. */
     private val KOTLINC_HOST_ALIASES: Map<String, String> = mapOf(
         "scala.Nothing" to "Ljava/lang/Void;",
     )
@@ -67,7 +67,7 @@ object JvmDescriptors {
      * `arrow/core/Either$Left` for `Either.Left`, or `arrow/core/Either$Left$Deeper` for a two-level chain
      * — byte-identical to kotlinc's own real nested-class JVM naming (see the file KDoc).
      */
-    fun internalNameOf(ref: Scala3TypeRef): String = JvmErasureTable.internalNameOf(ref)
+    fun internalNameOf(ref: Scala3TypeRef): String = JvmErasure.internalNameOf(ref)
 
     /**
      * The exact JVM descriptor [ref] erases to. See the file KDoc for the guard rails.
@@ -80,7 +80,7 @@ object JvmDescriptors {
      * An UNBOUNDED parameter, or any caller that does not supply [typeParamBounds], keeps the default
      * Object erasure. The bound is looked up ONCE and resolved with an EMPTY map, which makes
      * unbounded-bound recursion structurally impossible (a bare-type-param bound falls straight through to
-     * [dev.kettle.model.scala3.JvmErasureTable.OBJECT_DESCRIPTOR]) -- do NOT pass [typeParamBounds] through
+     * [dev.kettle.model.scala3.JvmErasure.OBJECT_DESCRIPTOR]) -- do NOT pass [typeParamBounds] through
      * that inner recursive call. An `Array`'s
      * own element type erases with the SAME [typeParamBounds] map the caller supplied, so a bounded vararg
      * element (`vararg T` where `T : Comparable<T>`) erases to its bound too, exactly as kotlinc does.
@@ -102,7 +102,7 @@ object JvmDescriptors {
                 "(facade forwarder) instead, got $ref"
         }
         val hostAliases = if (kotlincHost) KOTLINC_HOST_ALIASES else emptyMap()
-        return JvmErasureTable.descriptorOf(Triple(ref, typeParamBounds, hostAliases))
+        return JvmErasure.descriptorOf(Triple(ref, typeParamBounds, hostAliases))
     }
 
     /**
