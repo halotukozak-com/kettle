@@ -2,7 +2,9 @@ package dev.kettle.mapper
 
 import dev.kettle.mapper.Scala3TypeMapping.toScala3
 import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.scala3.JvmErasure
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.invoke
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -162,7 +164,7 @@ class Scala3TypeMappingTest {
             isTypeParameterRef = true,
         )
         val reason = Scala3TypeMapping.unrepresentableReason(ref)
-        assertTrue(reason != null && reason.contains("higher-kinded type"))
+        assertTrue(reason != null && "higher-kinded type" in reason)
         assertThrows(IllegalArgumentException::class.java) { ref.toScala3() }
     }
 
@@ -199,14 +201,14 @@ class Scala3TypeMappingTest {
             Scala3TypeRef("", "Companion", owner = Scala3TypeRef("org.http4k.websocket", "WsMessage")),
             result,
         )
-        assertEquals("org/http4k/websocket/WsMessage\$Companion", JvmErasure.internalNameOf(result))
+        assertEquals($$"org/http4k/websocket/WsMessage$Companion", JvmErasure.internalNameOf(result))
     }
 
     @Test
     fun `a nested-class reference with a non-identifier segment stays unrepresentable`() {
         val ref = KTypeRef("com.example", "Outer.9Inner")
         val reason = Scala3TypeMapping.unrepresentableReason(ref)
-        assertTrue(reason != null && reason.contains("nested-class reference"))
+        assertTrue(reason != null && "nested-class reference" in reason)
         assertThrows(IllegalArgumentException::class.java) { ref.toScala3() }
     }
 
@@ -315,7 +317,11 @@ class Scala3TypeMappingTest {
         val ref = KTypeRef(
             "kotlin.reflect",
             "KFunction2",
-            typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "String"), KTypeRef("kotlin", "Boolean")),
+            typeArguments = listOf(
+                KTypeRef("kotlin", "Int"),
+                KTypeRef("kotlin", "String"),
+                KTypeRef("kotlin", "Boolean"),
+            ),
         )
         val result = ref.toScala3()
         assertEquals(listOf(KTypeRef("kotlin", "Boolean").toScala3()), result.typeArguments)
@@ -684,7 +690,11 @@ class Scala3TypeMappingTest {
         descriptor: String,
     ) {
         val mapped = KTypeRef("kotlin", kotlinSimpleName).toScala3()
-        assertEquals(descriptor, JvmErasure.descriptorOf(mapped to emptyMap()), "kotlin.$kotlinSimpleName erasure")
+        assertEquals(
+            descriptor,
+            JvmErasure.descriptorOf(mapped, emptyMap(), emptyMap()),
+            "kotlin.$kotlinSimpleName erasure",
+        )
     }
 
     @ParameterizedTest
@@ -774,7 +784,7 @@ class Scala3TypeMappingTest {
     fun `a kotlin Array without exactly one type argument is refused`() {
         val zeroArgs = KTypeRef("kotlin", "Array")
         val zeroReason = Scala3TypeMapping.unrepresentableReason(zeroArgs)
-        assertTrue(zeroReason != null && zeroReason.contains("kotlin.Array"), "got: $zeroReason")
+        assertTrue(zeroReason != null && "kotlin.Array" in zeroReason, "got: $zeroReason")
         assertTrue(Scala3TypeMapping.unrepresentableConstruct(zeroArgs) != null)
 
         val twoArgs = KTypeRef(
@@ -783,7 +793,7 @@ class Scala3TypeMappingTest {
             typeArguments = listOf(KTypeRef("kotlin", "String"), KTypeRef("kotlin", "Int")),
         )
         val twoReason = Scala3TypeMapping.unrepresentableReason(twoArgs)
-        assertTrue(twoReason != null && twoReason.contains("kotlin.Array"), "got: $twoReason")
+        assertTrue(twoReason != null && "kotlin.Array" in twoReason, "got: $twoReason")
         assertTrue(Scala3TypeMapping.unrepresentableConstruct(twoArgs) != null)
     }
 

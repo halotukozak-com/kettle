@@ -1,5 +1,7 @@
 package dev.kettle.model.scala3
 
+import dev.kettle.util.asInstanceOf
+
 /**
  * The Scala 3 shape Kettle intends to emit, in target terms rather than Kotlin terms.
  *
@@ -679,7 +681,7 @@ data class Scala3ClassDef(
     val isValueClass: Boolean get() = kind is Scala3ValueClassRoot
 
     /** This case class's accessors, matching [ctorParams] one-to-one; empty when [kind] is not [Scala3CaseClass]. */
-    val caseAccessors: List<Scala3ValDef> get() = (kind as? Scala3CaseClass)?.caseAccessors ?: emptyList()
+    val caseAccessors: List<Scala3ValDef> get() = kind.asInstanceOf<Scala3CaseClass>()?.caseAccessors.orEmpty()
 
     val fullName: String get() = if (packageName.isEmpty()) simpleName else "$packageName.$simpleName"
 

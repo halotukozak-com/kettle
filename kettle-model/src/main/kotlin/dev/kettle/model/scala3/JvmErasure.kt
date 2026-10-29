@@ -1,7 +1,8 @@
 package dev.kettle.model.scala3
 
-import dev.kettle.model.scala3.JvmErasureTable.PRIMITIVES
-import dev.kettle.model.scala3.JvmErasureTable.REFERENCE_ALIASES
+import dev.kettle.model.scala3.JvmErasure.PRIMITIVES
+import dev.kettle.model.scala3.JvmErasure.REFERENCE_ALIASES
+import dev.kettle.util.callRecursive
 
 /**
  * The JVM-erasure descriptor table shared by every module that turns a [Scala3TypeRef] into its exact
@@ -25,7 +26,7 @@ import dev.kettle.model.scala3.JvmErasureTable.REFERENCE_ALIASES
  * `typeParamBounds` map naming it, else to `Ljava/lang/Object;` (the default for every caller that does not
  * pass a map).
  */
-object JvmErasureTable {
+object JvmErasure {
     const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"
 
     /** `Scala3TypeRef.dottedName` -> one-letter primitive descriptor. Written literally, not derived. */
@@ -81,11 +82,11 @@ object JvmErasureTable {
     > { (ref, typeParamBounds, hostAliases) ->
         when {
             ref.aliasExpansion != null -> {
-                callRecursive(Triple(ref.aliasExpansion, typeParamBounds, hostAliases))
+                callRecursive(ref.aliasExpansion, typeParamBounds, hostAliases)
             }
 
             ref.isTypeParamRef -> {
-                typeParamBounds[ref.simpleName]?.let { callRecursive(Triple(it, emptyMap(), hostAliases)) }
+                typeParamBounds[ref.simpleName]?.let { callRecursive(it, emptyMap(), hostAliases) }
                     ?: OBJECT_DESCRIPTOR
             }
 
@@ -95,23 +96,24 @@ object JvmErasureTable {
 
             else -> {
                 hostAliases[ref.dottedName] ?: PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]
-                    ?: if (ref.isApplied) {
-                        if (ref.simpleName == "Array") {
+                    ?: when {
+                        ref.isApplied && ref.simpleName == "Array" -> {
                             require(ref.typeArguments.size == 1) {
-                                "JvmErasureTable.descriptorOf: scala.Array must carry exactly one type " +
+                                "JvmErasure.descriptorOf: scala.Array must carry exactly one type " +
                                     "argument, got ${ref.typeArguments.size} for ${ref.dottedName}"
                             }
-                            "[" + callRecursive(Triple(ref.typeArguments[0], typeParamBounds, hostAliases))
-                        } else {
-                            callRecursive(Triple(ref.copy(typeArguments = emptyList()), emptyMap(), hostAliases))
+                            "[" + callRecursive(ref.typeArguments[0], typeParamBounds, hostAliases)
                         }
-                    } else {
-                        val internalPackage = if (ref.packageName.isEmpty()) {
-                            ""
-                        } else {
-                            ref.packageName.replace('.', '/') + "/"
+
+                        ref.isApplied -> {
+                            callRecursive(ref.copy(typeArguments = emptyList()), emptyMap(), hostAliases)
                         }
-                        "L$internalPackage${ref.simpleName};"
+
+                        else -> {
+                            val internalPackage =
+                                if (ref.packageName.isEmpty()) "" else ref.packageName.replace('.', '/') + "/"
+                            "L$internalPackage${ref.simpleName};"
+                        }
                     }
             }
         }

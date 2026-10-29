@@ -778,7 +778,7 @@ class DefaultArgumentMappingTest {
         )
         val sameErasure = result
             .methods()
-            .filter { it.name == "run" && JvmErasure.overloadKey(it) == "run(Ljava/lang/String;)" }
+            .filter { it.name == "run" && jvmOverloadKey(it) == "run(Ljava/lang/String;)" }
         assertEquals(1, sameErasure.size, "exactly one run def must erase to (String): $sameErasure")
         val survivor = sameErasure.single()
         assertEquals(listOf("other"), survivor.params.map { it.name })
@@ -815,7 +815,7 @@ class DefaultArgumentMappingTest {
         )
         val sameErasure2 = result2
             .methods()
-            .filter { it.name == "run2" && JvmErasure.overloadKey(it) == "run2(Lkotlin/jvm/functions/Function0;)" }
+            .filter { it.name == "run2" && jvmOverloadKey(it) == "run2(Lkotlin/jvm/functions/Function0;)" }
         assertEquals(1, sameErasure2.size, "exactly one run2 def must erase to (Function0): $sameErasure2")
         assertEquals(
             null,

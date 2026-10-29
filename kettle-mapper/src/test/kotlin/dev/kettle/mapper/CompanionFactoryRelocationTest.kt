@@ -341,7 +341,7 @@ class CompanionFactoryRelocationTest {
             .single { it.unit.fullName == "$PKG.Point" }
             .unit.objectDef!!
         val collidingApplies = objectDef.methods.filter {
-            it.name == "apply" && JvmErasure.overloadKey(
+            it.name == "apply" && jvmOverloadKey(
                 it,
             ) == "apply(I)"
         }

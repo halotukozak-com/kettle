@@ -12,7 +12,11 @@ data class KSourceLocation(val fileName: String, val line: Int) {
     }
 
     /** `Either.kt:488`, or just `Either.kt` when the line is unknown (0). */
-    override fun toString(): String = if (line <= 0) fileName else "$fileName:$line"
+    override fun toString(): String = if (line <= 0) {
+        fileName
+    } else {
+        "$fileName:$line"
+    }
 
     companion object {
         val UNKNOWN: KSourceLocation = KSourceLocation("<unknown>", 0)
@@ -70,7 +74,10 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * emitted -- leaving a callable-looking Scala member with no working forwarder behind it. Refused here
      * instead, before emission, mirroring [SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING]'s own precedent exactly.
      */
-    SUSPEND_VALUE_CLASS_COMPOUNDING("suspend function with a @JvmInline value class parameter or return", "SUSPEND-02"),
+    SUSPEND_VALUE_CLASS_COMPOUNDING(
+        "suspend function with a @JvmInline value class parameter or return",
+        "SUSPEND-02",
+    ),
     REIFIED_TYPE_PARAMETER("reified type parameter", "FUTURE-01"),
     VALUE_CLASS("@JvmInline value class", "FUTURE-05"),
 
@@ -79,7 +86,10 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * compiled class (kotlinc compiles it static-only, since nothing else needs it dispatchable). The
      * class itself still derives and ships; only this one member is refused, per-member, not the class.
      */
-    VALUE_CLASS_MEMBER_BRIDGE("@JvmInline value class member with no instance-dispatchable form", "VALCLASS-07"),
+    VALUE_CLASS_MEMBER_BRIDGE(
+        "@JvmInline value class member with no instance-dispatchable form",
+        "VALCLASS-07",
+    ),
 
     /**
      * Used by `KotlinToScala3Mapper.resolveDefaultOverloadCollisions`: when a synthesized non-trailing

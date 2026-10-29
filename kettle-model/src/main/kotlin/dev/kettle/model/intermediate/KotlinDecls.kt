@@ -1,5 +1,7 @@
 package dev.kettle.model.intermediate
 
+import dev.kettle.util.asInstanceOf
+
 /**
  * Language-neutral description of the Kotlin declarations Kettle read out of one compilation module.
  *
@@ -105,13 +107,16 @@ data class KTypeRef(
          * `Any`. Null when no single type is sound (an invariant parameter, a covariant one with a real bound) and
          * for every `kotlin`/`kotlin.*` target, whose Scala-side mapping does not carry the declared variance.
          */
-        fun starProjectionSubstitute(targetPackageName: String, variance: KVariance, boundedOnlyByAny: Boolean): KTypeRef? =
-            when {
-                targetPackageName == "kotlin" || targetPackageName.startsWith("kotlin.") -> null
-                variance == KVariance.IN -> KTypeRef(packageName = "kotlin", simpleName = "Nothing")
-                variance == KVariance.OUT && boundedOnlyByAny -> KTypeRef(packageName = "kotlin", simpleName = "Any")
-                else -> null
-            }
+        fun starProjectionSubstitute(
+            targetPackageName: String,
+            variance: KVariance,
+            boundedOnlyByAny: Boolean
+        ): KTypeRef? = when {
+            targetPackageName == "kotlin" || targetPackageName.startsWith("kotlin.") -> null
+            variance == KVariance.IN -> KTypeRef(packageName = "kotlin", simpleName = "Nothing")
+            variance == KVariance.OUT && boundedOnlyByAny -> KTypeRef(packageName = "kotlin", simpleName = "Any")
+            else -> null
+        }
     }
 }
 
@@ -442,17 +447,12 @@ data class KInterface(
 
 /** A Kotlin `object` or `companion object`. An object can never be sealed, inner, or a value class — only
  *  [isData] (a `data object`) and [isCompanion] apply. */
-data class KObject(
-    val isCompanion: Boolean = false,
-    val isData: Boolean = false,
-) : KClassShape
+data class KObject(val isCompanion: Boolean = false, val isData: Boolean = false,) : KClassShape
 
 /** A Kotlin `enum class`. [entries] carries what used to be `KClassDecl.enumEntries` — mirrors
  *  [dev.kettle.model.scala3.Scala3CaseClass.caseAccessors]'s identical "payload only this variant
  *  carries" shape. */
-data class KEnumClass(
-    val entries: List<KEnumEntry> = emptyList(),
-) : KClassShape
+data class KEnumClass(val entries: List<KEnumEntry> = emptyList(),) : KClassShape
 
 /**
  * A class, interface, object or enum class.
@@ -535,6 +535,7 @@ data class KClassDecl(
         is KInterface -> s.sealedSubclasses
         else -> emptyList()
     }
+
     /** JVM internal names from the class file's `PermittedSubclasses` attribute (JEP 409, Java 17+). Empty
      *  when the attribute is absent (pre-17 bytecode) or on the IR path. */
     val permittedSubclasses: List<String> get() = when (val s = shape) {
@@ -542,7 +543,7 @@ data class KClassDecl(
         is KInterface -> s.permittedSubclasses
         else -> emptyList()
     }
-    val enumEntries: List<KEnumEntry> get() = (shape as? KEnumClass)?.entries ?: emptyList()
+    val enumEntries: List<KEnumEntry> get() = shape.asInstanceOf<KEnumClass>()?.entries.orEmpty()
 
     val fullName: String get() = if (packageName.isEmpty()) simpleName else "$packageName.$simpleName"
 
