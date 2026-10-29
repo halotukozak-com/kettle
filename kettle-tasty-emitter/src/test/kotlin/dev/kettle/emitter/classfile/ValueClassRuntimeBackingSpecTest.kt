@@ -5,6 +5,7 @@ import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
@@ -30,14 +31,14 @@ class ValueClassRuntimeBackingSpecTest {
     private val PKG = "kettle.sample"
 
     private fun mapMeters(visibility: KVisibility = KVisibility.PUBLIC): Scala3SourceUnit {
-        val meters = KClassDecl(
-            packageName = PKG,
-            simpleName = "Meters",
-            kind = KDeclKind.CLASS,
-            isValueClass = true,
-            primaryConstructorVisibility = visibility,
-            primaryConstructorParams = listOf(KValueParam("v", KTypeRef("kotlin", "Double"))),
-        )
+        val meters =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Meters",
+                shape = KPlainClass(isValueClass = true),
+                primaryConstructorVisibility = visibility,
+                primaryConstructorParams = listOf(KValueParam("v", KTypeRef("kotlin", "Double"))),
+            )
         val file = KFileDecl(PKG, "Meters.kt", classes = listOf(meters))
         val mapped = KModule(listOf(file)).mapped()
         return mapped.units.single().unit
@@ -136,13 +137,13 @@ class ValueClassRuntimeBackingSpecTest {
 
     private fun mapNestedOuter(): Scala3SourceUnit {
         val inner = KTypeRef(PKG, "Inner", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Int"))
-        val outer = KClassDecl(
-            packageName = PKG,
-            simpleName = "Outer",
-            kind = KDeclKind.CLASS,
-            isValueClass = true,
-            primaryConstructorParams = listOf(KValueParam("i", inner)),
-        )
+        val outer =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Outer",
+                shape = KPlainClass(isValueClass = true),
+                primaryConstructorParams = listOf(KValueParam("i", inner)),
+            )
         return KModule(listOf(KFileDecl(PKG, "Outer.kt", classes = listOf(outer))))
             .mapped()
             .units
@@ -152,7 +153,11 @@ class ValueClassRuntimeBackingSpecTest {
 
     @Test
     fun `a nested value class's VALUE_CLASS spec and patched apply use the chain's flattened root type`() {
-        val spec = RuntimeBackingSpec.allFor(mapNestedOuter()).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
+        val spec = RuntimeBackingSpec
+            .allFor(
+                mapNestedOuter(),
+            ).filterIsInstance<RuntimeBackingSpec.ValueClass>()
+            .single()
         assertEquals(listOf(RuntimeBackingSpec.Accessor("i", "I")), spec.accessors)
         val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName, emptyList()) {}
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)

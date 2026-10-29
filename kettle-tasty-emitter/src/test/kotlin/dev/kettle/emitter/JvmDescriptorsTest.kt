@@ -7,6 +7,7 @@ import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
@@ -339,9 +340,9 @@ class JvmDescriptorsTest {
                     "BoundedVararg.kt",
                     classes = listOf(
                         KClassDecl(
-                            "bounds",
-                            "BoundedVararg",
-                            KDeclKind.CLASS,
+                            packageName = "bounds",
+                            simpleName = "BoundedVararg",
+                            shape = KPlainClass(),
                             functions = listOf(
                                 KFunctionDecl(
                                     name = "sortedOf",
@@ -504,9 +505,9 @@ class JvmDescriptorsTest {
                     "$shapeName.kt",
                     classes = listOf(
                         KClassDecl(
-                            "bounds",
-                            shapeName,
-                            KDeclKind.CLASS,
+                            packageName = "bounds",
+                            simpleName = shapeName,
+                            shape = KPlainClass(),
                             functions = listOf(
                                 KFunctionDecl(
                                     name = "pick",

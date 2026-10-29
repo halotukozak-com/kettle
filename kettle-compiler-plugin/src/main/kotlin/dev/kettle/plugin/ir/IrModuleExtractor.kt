@@ -1,11 +1,16 @@
 package dev.kettle.plugin.ir
 
 import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KClassShape
 import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KEnumClass
 import dev.kettle.model.intermediate.KEnumEntry
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
+import dev.kettle.model.intermediate.KInterface
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KObject
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KSecondaryConstructor
@@ -318,10 +323,23 @@ class IrModuleExtractor {
             pkg.isEmpty() -> irClass.name.asString()
             else -> "${pkg.replace('.', '/')}/${irClass.name.asString()}"
         }
+        val shape: KClassShape = when (kind) {
+            KDeclKind.CLASS -> KPlainClass(
+                isData = irClass.isData,
+                isInner = irClass.isInner,
+                isOuterGeneric = isOuterGeneric,
+                isValueClass = irClass.isValue,
+                isSealed = isSealed,
+                sealedSubclasses = sealedChildren,
+            )
+            KDeclKind.INTERFACE -> KInterface(isSealed = isSealed, sealedSubclasses = sealedChildren)
+            KDeclKind.OBJECT -> KObject(isCompanion = irClass.isCompanion, isData = irClass.isData)
+            KDeclKind.ENUM_CLASS -> KEnumClass(entries = entries)
+        }
         KClassDecl(
             packageName = pkg,
             simpleName = irClass.name.asString(),
-            kind = kind,
+            shape = shape,
             typeParameters = irClass.typeParameters.map { it.toKTypeParam() },
             superClass = superClass,
             superInterfaces = interfaces.map { it.toKotlin() },
@@ -356,22 +374,14 @@ class IrModuleExtractor {
                         jvmGetterIsStatic = irClass.kind == ClassKind.OBJECT && !irClass.isCompanion && it.isJvmStatic(),
                     )
                 }.toList(),
-            isData = irClass.isData,
             primaryConstructorParams = ctorParams,
             secondaryConstructors = secondaryConstructors,
-            enumEntries = entries,
-            isSealed = isSealed,
-            sealedSubclasses = sealedChildren,
             // A nested class's location is in the same file as its owner.
             nested = irClass.declarations.filterIsInstance<IrClass>().mapNotNull {
                 extractClass(pkg, it, file, ownerInternalName = classInternalName)
             },
-            isCompanion = irClass.isCompanion,
-            isValueClass = irClass.isValue,
             primaryConstructorVisibility = irClass.primaryConstructor?.visibility?.toKVisibility()
                 ?: KVisibility.PUBLIC,
-            isInner = irClass.isInner,
-            isOuterGeneric = isOuterGeneric,
             // A Kotlin `sealed class` cannot be instantiated — its Scala 3 counterpart is a
             // `sealed abstract class`, so the ABSTRACT flag is set here too.
             isAbstract = irClass.modality == Modality.ABSTRACT || irClass.modality == Modality.SEALED ||

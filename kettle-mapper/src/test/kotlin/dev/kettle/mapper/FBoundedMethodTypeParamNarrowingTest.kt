@@ -5,6 +5,7 @@ import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
@@ -54,7 +55,7 @@ class FBoundedMethodTypeParamNarrowingTest {
             typeParameters = listOf(KTypeParam("T", upperBounds = listOf(comparableOfT))),
             valueParameters = listOf(KValueParam("a", tp("T")), KValueParam("b", tp("T"))),
         )
-        val decl = KClassDecl(PKG, "Holder", KDeclKind.CLASS, functions = listOf(fn))
+        val decl = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = listOf(fn))
 
         val result = mapModule(fileWith(decl))
 
@@ -82,7 +83,7 @@ class FBoundedMethodTypeParamNarrowingTest {
             typeParameters = listOf(KTypeParam("T", upperBounds = listOf(comparableOfT, serializable))),
             valueParameters = listOf(KValueParam("a", tp("T"))),
         )
-        val decl = KClassDecl(PKG, "Holder", KDeclKind.CLASS, functions = listOf(fn))
+        val decl = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = listOf(fn))
 
         val result = mapModule(fileWith(decl))
 
@@ -115,7 +116,7 @@ class FBoundedMethodTypeParamNarrowingTest {
             typeParameters = listOf(KTypeParam("T", upperBounds = listOf(named))),
             valueParameters = listOf(KValueParam("t", tp("T"))),
         )
-        val decl = KClassDecl(PKG, "Holder", KDeclKind.CLASS, functions = listOf(fn))
+        val decl = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = listOf(fn))
 
         val result = mapModule(fileWith(decl))
 
@@ -143,7 +144,7 @@ class FBoundedMethodTypeParamNarrowingTest {
             ),
             valueParameters = listOf(KValueParam("v", tp("V")), KValueParam("u", tp("U"))),
         )
-        val decl = KClassDecl(PKG, "Holder", KDeclKind.CLASS, functions = listOf(fn))
+        val decl = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = listOf(fn))
 
         val result = mapModule(fileWith(decl))
 

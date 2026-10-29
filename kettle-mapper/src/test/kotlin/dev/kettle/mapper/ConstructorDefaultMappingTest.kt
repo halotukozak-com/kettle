@@ -4,6 +4,7 @@ import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KSecondaryConstructor
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
@@ -45,15 +46,16 @@ class ConstructorDefaultMappingTest {
     @Test
     fun `a trailing defaulted primary-constructor parameter produces one reduced-arity init overload`() {
         // class Sized(val w: Int, val h: Int = 5)
-        val decl = KClassDecl(
-            PKG,
-            "Sized",
-            KDeclKind.CLASS,
-            primaryConstructorParams = listOf(
-                KValueParam("w", INT_REF),
-                KValueParam("h", INT_REF, hasDefault = true),
-            ),
-        )
+        val decl =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Sized",
+                shape = KPlainClass(),
+                primaryConstructorParams = listOf(
+                    KValueParam("w", INT_REF),
+                    KValueParam("h", INT_REF, hasDefault = true),
+                ),
+            )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         assertEquals(
@@ -73,16 +75,17 @@ class ConstructorDefaultMappingTest {
     @Test
     fun `two trailing defaults produce two overloads`() {
         // class Two(val a: Int, val b: Int = 1, val c: Int = 2)
-        val decl = KClassDecl(
-            PKG,
-            "Two",
-            KDeclKind.CLASS,
-            primaryConstructorParams = listOf(
-                KValueParam("a", INT_REF),
-                KValueParam("b", INT_REF, hasDefault = true),
-                KValueParam("c", INT_REF, hasDefault = true),
-            ),
-        )
+        val decl =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Two",
+                shape = KPlainClass(),
+                primaryConstructorParams = listOf(
+                    KValueParam("a", INT_REF),
+                    KValueParam("b", INT_REF, hasDefault = true),
+                    KValueParam("c", INT_REF, hasDefault = true),
+                ),
+            )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val overloads = result.ctorOverloads()
@@ -96,16 +99,17 @@ class ConstructorDefaultMappingTest {
     @Test
     fun `a non-trailing defaulted constructor parameter produces its own single-drop overload`() {
         // class Middle(val a: Int, val b: Int = 1, val c: Int)
-        val decl = KClassDecl(
-            PKG,
-            "Middle",
-            KDeclKind.CLASS,
-            primaryConstructorParams = listOf(
-                KValueParam("a", INT_REF),
-                KValueParam("b", INT_REF, hasDefault = true),
-                KValueParam("c", INT_REF),
-            ),
-        )
+        val decl =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Middle",
+                shape = KPlainClass(),
+                primaryConstructorParams = listOf(
+                    KValueParam("a", INT_REF),
+                    KValueParam("b", INT_REF, hasDefault = true),
+                    KValueParam("c", INT_REF),
+                ),
+            )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val overloads = result.ctorOverloads()
@@ -118,18 +122,19 @@ class ConstructorDefaultMappingTest {
     fun `two non-trailing defaulted constructor parameters produce every non-empty subset`() {
         // b: Boolean, c: String, d: Double, e: Long -- four genuinely different JVM types, so no two
         // overloads can collide on erasure.
-        val decl = KClassDecl(
-            PKG,
-            "Multi",
-            KDeclKind.CLASS,
-            primaryConstructorParams = listOf(
-                KValueParam("a", INT_REF),
-                KValueParam("b", BOOLEAN_REF, hasDefault = true),
-                KValueParam("c", KTypeRef("kotlin", "String")),
-                KValueParam("d", DOUBLE_REF, hasDefault = true),
-                KValueParam("e", LONG_REF),
-            ),
-        )
+        val decl =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Multi",
+                shape = KPlainClass(),
+                primaryConstructorParams = listOf(
+                    KValueParam("a", INT_REF),
+                    KValueParam("b", BOOLEAN_REF, hasDefault = true),
+                    KValueParam("c", KTypeRef("kotlin", "String")),
+                    KValueParam("d", DOUBLE_REF, hasDefault = true),
+                    KValueParam("e", LONG_REF),
+                ),
+            )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val overloads = result.ctorOverloads()
@@ -146,17 +151,18 @@ class ConstructorDefaultMappingTest {
     fun `a non-trailing constructor default combines with a trailing-suffix drop`() {
         // b: Boolean is distinct from a: Int, c: String, and d: Double, so every drop combination erases
         // distinctly.
-        val decl = KClassDecl(
-            PKG,
-            "Tail",
-            KDeclKind.CLASS,
-            primaryConstructorParams = listOf(
-                KValueParam("a", INT_REF),
-                KValueParam("b", BOOLEAN_REF, hasDefault = true),
-                KValueParam("c", KTypeRef("kotlin", "String")),
-                KValueParam("d", DOUBLE_REF, hasDefault = true),
-            ),
-        )
+        val decl =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Tail",
+                shape = KPlainClass(),
+                primaryConstructorParams = listOf(
+                    KValueParam("a", INT_REF),
+                    KValueParam("b", BOOLEAN_REF, hasDefault = true),
+                    KValueParam("c", KTypeRef("kotlin", "String")),
+                    KValueParam("d", DOUBLE_REF, hasDefault = true),
+                ),
+            )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val overloads = result.ctorOverloads()
@@ -171,15 +177,16 @@ class ConstructorDefaultMappingTest {
     fun `a class with no defaulted constructor parameter produces NO init overload`() {
         // class Plain(val a: Int, val b: Int) -- the regression tripwire that guarantees every existing
         // emitted class is byte-identical.
-        val decl = KClassDecl(
-            PKG,
-            "Plain",
-            KDeclKind.CLASS,
-            primaryConstructorParams = listOf(
-                KValueParam("a", INT_REF),
-                KValueParam("b", INT_REF),
-            ),
-        )
+        val decl =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Plain",
+                shape = KPlainClass(),
+                primaryConstructorParams = listOf(
+                    KValueParam("a", INT_REF),
+                    KValueParam("b", INT_REF),
+                ),
+            )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         assertTrue(result.classDef().methods.none { it.name == "<init>" }, "no <init> overload may be synthesized")
@@ -192,18 +199,19 @@ class ConstructorDefaultMappingTest {
         // refused. The NEW drop-b-and-d combo [a,c] erases to (II), distinct from both, so it survives
         // alongside the suffix sibling -- the same shape the function-path mixed-JVM-type test pins
         // without a collision.
-        val decl = KClassDecl(
-            PKG,
-            "Clash",
-            KDeclKind.CLASS,
-            primaryConstructorParams = listOf(
-                KValueParam("a", INT_REF),
-                KValueParam("b", INT_REF, hasDefault = true),
-                KValueParam("c", INT_REF),
-                KValueParam("d", INT_REF, hasDefault = true),
-            ),
-            location = KSourceLocation("Clash.kt", 3),
-        )
+        val decl =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Clash",
+                shape = KPlainClass(),
+                primaryConstructorParams = listOf(
+                    KValueParam("a", INT_REF),
+                    KValueParam("b", INT_REF, hasDefault = true),
+                    KValueParam("c", INT_REF),
+                    KValueParam("d", INT_REF, hasDefault = true),
+                ),
+                location = KSourceLocation("Clash.kt", 3),
+            )
         val result = mapModule(decl)
 
         val refusal = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
@@ -222,25 +230,26 @@ class ConstructorDefaultMappingTest {
 
     @Test
     fun `a secondary constructor WITH a default is refused, one WITHOUT a default is silent`() {
-        val withDefault = KClassDecl(
-            PKG,
-            "Labeled",
-            KDeclKind.CLASS,
-            primaryConstructorParams = listOf(
-                KValueParam("tag", KTypeRef("kotlin", "String")),
-                KValueParam("count", INT_REF),
-            ),
-            secondaryConstructors = listOf(
-                KSecondaryConstructor(
-                    params = listOf(
-                        KValueParam("tag", KTypeRef("kotlin", "String")),
-                        KValueParam("count", INT_REF, hasDefault = true),
-                        KValueParam("extra", KTypeRef("kotlin", "Boolean")),
-                    ),
-                    location = KSourceLocation("Labeled.kt", 5),
+        val withDefault =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Labeled",
+                shape = KPlainClass(),
+                primaryConstructorParams = listOf(
+                    KValueParam("tag", KTypeRef("kotlin", "String")),
+                    KValueParam("count", INT_REF),
                 ),
-            ),
-        )
+                secondaryConstructors = listOf(
+                    KSecondaryConstructor(
+                        params = listOf(
+                            KValueParam("tag", KTypeRef("kotlin", "String")),
+                            KValueParam("count", INT_REF, hasDefault = true),
+                            KValueParam("extra", KTypeRef("kotlin", "Boolean")),
+                        ),
+                        location = KSourceLocation("Labeled.kt", 5),
+                    ),
+                ),
+            )
         val labeledResult = mapModule(withDefault)
         val refusal = labeledResult.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
         val rendered = refusal.render()
@@ -251,21 +260,22 @@ class ConstructorDefaultMappingTest {
         // primary constructor's own overload set is untouched (Labeled's primary has no default at all).
         assertTrue(labeledResult.ctorOverloads().isEmpty())
 
-        val withoutDefault = KClassDecl(
-            PKG,
-            "Plain2",
-            KDeclKind.CLASS,
-            primaryConstructorParams = listOf(KValueParam("tag", KTypeRef("kotlin", "String"))),
-            secondaryConstructors = listOf(
-                KSecondaryConstructor(
-                    params = listOf(
-                        KValueParam("tag", KTypeRef("kotlin", "String")),
-                        KValueParam("extra", KTypeRef("kotlin", "Boolean")),
+        val withoutDefault =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Plain2",
+                shape = KPlainClass(),
+                primaryConstructorParams = listOf(KValueParam("tag", KTypeRef("kotlin", "String"))),
+                secondaryConstructors = listOf(
+                    KSecondaryConstructor(
+                        params = listOf(
+                            KValueParam("tag", KTypeRef("kotlin", "String")),
+                            KValueParam("extra", KTypeRef("kotlin", "Boolean")),
+                        ),
+                        location = KSourceLocation("Plain2.kt", 5),
                     ),
-                    location = KSourceLocation("Plain2.kt", 5),
                 ),
-            ),
-        )
+            )
         val plainResult = mapModule(withoutDefault)
         assertTrue(
             plainResult.unsupported.none { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT },
@@ -277,15 +287,16 @@ class ConstructorDefaultMappingTest {
     @Test
     fun `a defaulted block constructor parameter gets no block-only init overload`() {
         // The trailing-block overload mechanism is function-path only; constructors keep today's set.
-        val decl = KClassDecl(
-            PKG,
-            "Blocky",
-            KDeclKind.CLASS,
-            primaryConstructorParams = listOf(
-                KValueParam("label", STRING_REF, hasDefault = true),
-                KValueParam("init", FUNCTION1_REF, hasDefault = true),
-            ),
-        )
+        val decl =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Blocky",
+                shape = KPlainClass(),
+                primaryConstructorParams = listOf(
+                    KValueParam("label", STRING_REF, hasDefault = true),
+                    KValueParam("init", FUNCTION1_REF, hasDefault = true),
+                ),
+            )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val overloads = result.ctorOverloads()

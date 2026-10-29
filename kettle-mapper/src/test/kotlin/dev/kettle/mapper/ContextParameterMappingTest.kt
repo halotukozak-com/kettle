@@ -5,6 +5,7 @@ import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
@@ -159,7 +160,7 @@ class ContextParameterMappingTest {
     @Test
     fun `a class-member function with a context parameter maps identically to the top-level case`() {
         val fn = KFunctionDecl("greet", STRING_REF, contextParameters = listOf(KValueParam("logger", LOGGER_REF)))
-        val holder = KClassDecl(PKG, "Holder", KDeclKind.CLASS, functions = listOf(fn))
+        val holder = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = listOf(fn))
         val file = KFileDecl(PKG, "Ctx.kt", classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 

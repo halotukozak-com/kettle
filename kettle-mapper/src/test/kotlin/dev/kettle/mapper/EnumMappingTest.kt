@@ -2,6 +2,7 @@ package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KEnumClass
 import dev.kettle.model.intermediate.KEnumEntry
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
@@ -38,10 +39,9 @@ class EnumMappingTest {
         primaryConstructorParams: List<KValueParam> = emptyList(),
         properties: List<KPropertyDecl> = emptyList(),
     ): KClassDecl = KClassDecl(
-        PKG,
-        "Color",
-        KDeclKind.ENUM_CLASS,
-        enumEntries = entries,
+        packageName = PKG,
+        simpleName = "Color",
+        shape = KEnumClass(entries = entries),
         primaryConstructorParams = primaryConstructorParams,
         properties = properties,
     )

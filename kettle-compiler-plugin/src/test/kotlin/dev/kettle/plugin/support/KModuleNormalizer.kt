@@ -1,10 +1,12 @@
 package dev.kettle.plugin.support
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KClassShape
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
+import dev.kettle.model.intermediate.KInterface
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
@@ -64,6 +66,8 @@ object KModuleNormalizer {
     )
 
     private fun normalizeClass(decl: KClassDecl): KClassDecl = decl.copy(
+        // Only the metadata path reads class-file attributes; the IR path never populates this field.
+        shape = decl.shape.withoutPermittedSubclasses(),
         superInterfaces = decl.superInterfaces.sortedBy { it.dottedName },
         functions = decl.functions.map(::normalizeFunction).sortedWith(
             compareBy(
@@ -81,9 +85,13 @@ object KModuleNormalizer {
                 it.copy(location = it.location.zeroLine())
             }.sortedBy { it.params.size },
         location = decl.location.zeroLine(),
-        // Only the metadata path reads class-file attributes; the IR path never populates this field.
-        permittedSubclasses = emptyList(),
     )
+
+    private fun KClassShape.withoutPermittedSubclasses(): KClassShape = when (this) {
+        is KPlainClass -> copy(permittedSubclasses = emptyList())
+        is KInterface -> copy(permittedSubclasses = emptyList())
+        else -> this
+    }
 
     private fun normalizeFunction(fn: KFunctionDecl): KFunctionDecl =
         fn.copy(location = fn.location.zeroLine(), jvmMethodName = null)
@@ -267,7 +275,7 @@ class KModuleNormalizerTest {
     private fun point(line: Int = 1) = KClassDecl(
         packageName = "kettle.core",
         simpleName = "Point",
-        kind = KDeclKind.CLASS,
+        shape = KPlainClass(),
         superClass = KTypeRef(packageName = "kotlin", simpleName = "Any"),
         functions = listOf(
             KFunctionDecl(
@@ -295,7 +303,7 @@ class KModuleNormalizerTest {
 
     @Test
     fun `two KModules differing only in declaration order normalize to equal values`() {
-        val greeter = KClassDecl(packageName = "kettle.core", simpleName = "Greeter", kind = KDeclKind.INTERFACE)
+        val greeter = KClassDecl(packageName = "kettle.core", simpleName = "Greeter", shape = KInterface())
         val a = moduleOf(point(), greeter)
         val b = moduleOf(greeter, point().copy(properties = point().properties.reversed()))
         assertEquals(KModuleNormalizer.normalize(a), KModuleNormalizer.normalize(b))

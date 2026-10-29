@@ -5,6 +5,7 @@ import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.scala3.Scala3OperatorAlias
@@ -27,7 +28,8 @@ class JvmAbiFactMappingTest {
     @Test
     fun `a JvmField-hoisted property keeps its null getter and its real field name through mapProperty`() {
         val ready = KPropertyDecl(name = "READY", type = SIGNAL_REF, jvmGetterName = null, jvmFieldName = "READY")
-        val holder = KClassDecl(PKG, "Signal", KDeclKind.CLASS, properties = listOf(ready))
+        val holder =
+            KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = listOf(ready))
         val file = KFileDecl(PKG, "Signal.kt", classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
@@ -44,7 +46,8 @@ class JvmAbiFactMappingTest {
     @Test
     fun `an ordinary property carries both its real getter and its real field name through mapProperty`() {
         val plain = KPropertyDecl(name = "plain", type = SIGNAL_REF, jvmGetterName = "getPlain", jvmFieldName = "plain")
-        val holder = KClassDecl(PKG, "Signal", KDeclKind.CLASS, properties = listOf(plain))
+        val holder =
+            KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = listOf(plain))
         val file = KFileDecl(PKG, "Signal.kt", classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
@@ -66,7 +69,8 @@ class JvmAbiFactMappingTest {
             isOperator = true,
             jvmMethodName = "create",
         )
-        val holder = KClassDecl(PKG, "Envelope", KDeclKind.CLASS, functions = listOf(invoke))
+        val holder =
+            KClassDecl(packageName = PKG, simpleName = "Envelope", shape = KPlainClass(), functions = listOf(invoke))
         val file = KFileDecl(PKG, "Envelope.kt", classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
@@ -85,7 +89,13 @@ class JvmAbiFactMappingTest {
     @Test
     fun `a plain function with no real-name divergence keeps jvmMethodName null`() {
         val plainFactory = KFunctionDecl("plainFactory", SIGNAL_REF, jvmMethodName = null)
-        val holder = KClassDecl(PKG, "Envelope", KDeclKind.CLASS, functions = listOf(plainFactory))
+        val holder =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Envelope",
+                shape = KPlainClass(),
+                functions = listOf(plainFactory),
+            )
         val file = KFileDecl(PKG, "Envelope.kt", classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 

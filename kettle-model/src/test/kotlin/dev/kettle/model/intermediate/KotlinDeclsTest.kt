@@ -109,31 +109,21 @@ class KotlinDeclsTest {
             KClassDecl(
                 packageName = "com.x",
                 simpleName = "Foo",
-                kind = KDeclKind.INTERFACE,
+                shape = KInterface(),
                 superClass = KTypeRef("kotlin", "Any"),
             )
         }
     }
 
-    @Test
-    fun `isCompanion on a CLASS is rejected`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            KClassDecl(
-                packageName = "com.x",
-                simpleName = "Foo",
-                kind = KDeclKind.CLASS,
-                isCompanion = true,
-            )
-        }
-    }
+    // isCompanion on a CLASS can no longer be constructed -- isCompanion lives only on KObject, so the
+    // exclusion is a compile error, not a runtime IllegalArgumentException.
 
     @Test
     fun `isCompanion on an OBJECT is accepted and kind stays OBJECT`() {
         val companion = KClassDecl(
             packageName = "com.x",
             simpleName = "Companion",
-            kind = KDeclKind.OBJECT,
-            isCompanion = true,
+            shape = KObject(isCompanion = true),
         )
         assertTrue(companion.isCompanion)
         assertEquals(KDeclKind.OBJECT, companion.kind)
@@ -144,13 +134,12 @@ class KotlinDeclsTest {
         val companion = KClassDecl(
             packageName = "com.x",
             simpleName = "Companion",
-            kind = KDeclKind.OBJECT,
-            isCompanion = true,
+            shape = KObject(isCompanion = true),
         )
         val owner = KClassDecl(
             packageName = "com.x",
             simpleName = "Foo",
-            kind = KDeclKind.CLASS,
+            shape = KPlainClass(),
             nested = listOf(companion),
         )
         assertEquals(companion, owner.companion)
@@ -161,7 +150,7 @@ class KotlinDeclsTest {
         val owner = KClassDecl(
             packageName = "com.x",
             simpleName = "Foo",
-            kind = KDeclKind.CLASS,
+            shape = KPlainClass(),
         )
         assertNull(owner.companion)
     }
@@ -203,8 +192,7 @@ class KotlinDeclsTest {
         val decl = KClassDecl(
             packageName = "com.x",
             simpleName = "Point",
-            kind = KDeclKind.CLASS,
-            isData = true,
+            shape = KPlainClass(isData = true),
             primaryConstructorParams = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))),
         )
         assertEquals(listOf("x"), decl.caseFieldNames)
@@ -216,8 +204,7 @@ class KotlinDeclsTest {
             KClassDecl(
                 packageName = "com.x",
                 simpleName = "Empty",
-                kind = KDeclKind.CLASS,
-                isData = true,
+                shape = KPlainClass(isData = true),
                 primaryConstructorParams = emptyList(),
             )
         }
@@ -225,17 +212,8 @@ class KotlinDeclsTest {
         assertTrue(exception.message!!.contains("at least one"))
     }
 
-    @Test
-    fun `enum entries on a non-ENUM_CLASS kind are rejected`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            KClassDecl(
-                packageName = "com.x",
-                simpleName = "NotAnEnum",
-                kind = KDeclKind.CLASS,
-                enumEntries = listOf(KEnumEntry("RED")),
-            )
-        }
-    }
+    // enumEntries on a non-ENUM_CLASS shape can no longer be constructed -- the entries parameter
+    // lives only on KEnumClass, so the exclusion is a compile error, not a runtime check.
 
     // --- enum classes ---
 
@@ -244,8 +222,7 @@ class KotlinDeclsTest {
         val decl = KClassDecl(
             packageName = "com.x",
             simpleName = "Color",
-            kind = KDeclKind.ENUM_CLASS,
-            enumEntries = listOf(KEnumEntry("RED"), KEnumEntry("GREEN")),
+            shape = KEnumClass(entries = listOf(KEnumEntry("RED"), KEnumEntry("GREEN"))),
         )
         val withOrdinal = decl.enumEntriesWithOrdinal
         assertEquals(listOf(0, 1), withOrdinal.map { it.second })
@@ -271,7 +248,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `plain KClassDecl with no Phase 4 arguments has all-default Phase 4 fields`() {
-        val decl = KClassDecl(packageName = "com.x", simpleName = "Foo", kind = KDeclKind.CLASS)
+        val decl = KClassDecl(packageName = "com.x", simpleName = "Foo", shape = KPlainClass())
         assertFalse(decl.isData)
         assertTrue(decl.primaryConstructorParams.isEmpty())
         assertTrue(decl.enumEntries.isEmpty())
@@ -281,7 +258,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `a KClassDecl with isSealed false and no sealedSubclasses constructs exactly as before`() {
-        val decl = KClassDecl(packageName = "com.x", simpleName = "Foo", kind = KDeclKind.CLASS)
+        val decl = KClassDecl(packageName = "com.x", simpleName = "Foo", shape = KPlainClass())
         assertFalse(decl.isSealed)
         assertTrue(decl.sealedSubclasses.isEmpty())
     }
@@ -293,9 +270,7 @@ class KotlinDeclsTest {
         val decl = KClassDecl(
             packageName = "kettle.sample",
             simpleName = "Shape",
-            kind = KDeclKind.CLASS,
-            isSealed = true,
-            sealedSubclasses = listOf(circle, square),
+            shape = KPlainClass(isSealed = true, sealedSubclasses = listOf(circle, square)),
         )
         assertTrue(decl.isSealed)
         assertEquals(listOf(circle, square), decl.sealedSubclasses)
@@ -306,44 +281,24 @@ class KotlinDeclsTest {
         val decl = KClassDecl(
             packageName = "kettle.sample",
             simpleName = "Shape",
-            kind = KDeclKind.INTERFACE,
-            isSealed = true,
-            sealedSubclasses = listOf(KSealedSubclass(KTypeRef("kettle.sample", "Circle"))),
+            shape = KInterface(
+                isSealed = true,
+                sealedSubclasses = listOf(KSealedSubclass(KTypeRef("kettle.sample", "Circle"))),
+            ),
         )
         assertTrue(decl.isSealed)
     }
 
-    @Test
-    fun `a sealed OBJECT is rejected -- Kotlin has no sealed object`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            KClassDecl(
-                packageName = "kettle.sample",
-                simpleName = "Foo",
-                kind = KDeclKind.OBJECT,
-                isSealed = true,
-            )
-        }
-    }
+    // A sealed OBJECT can no longer be constructed -- isSealed lives only on KPlainClass and
+    // KInterface, so the exclusion is a compile error, not a runtime IllegalArgumentException.
 
-    @Test
-    fun `a sealed ENUM_CLASS is rejected -- enum classes are modelled by enumEntries, never sealedSubclasses`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            KClassDecl(
-                packageName = "kettle.sample",
-                simpleName = "Foo",
-                kind = KDeclKind.ENUM_CLASS,
-                isSealed = true,
-            )
-        }
-    }
+    // A sealed ENUM_CLASS can no longer be constructed for the same reason -- isSealed does not
+    // exist on KEnumClass.
 
     @Test
     fun `sealedSubclasses without isSealed is rejected -- children without sealedness is a contradiction`() {
         assertThrows(IllegalArgumentException::class.java) {
-            KClassDecl(
-                packageName = "kettle.sample",
-                simpleName = "Shape",
-                kind = KDeclKind.CLASS,
+            KPlainClass(
                 isSealed = false,
                 sealedSubclasses = listOf(KSealedSubclass(KTypeRef("kettle.sample", "Circle"))),
             )
@@ -497,7 +452,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `KClassDecl defaults primaryConstructorVisibility to PUBLIC`() {
-        val decl = KClassDecl(packageName = "com.x", simpleName = "Foo", kind = KDeclKind.CLASS)
+        val decl = KClassDecl(packageName = "com.x", simpleName = "Foo", shape = KPlainClass())
         assertEquals(KVisibility.PUBLIC, decl.primaryConstructorVisibility)
     }
 
@@ -506,7 +461,7 @@ class KotlinDeclsTest {
         val decl = KClassDecl(
             packageName = "com.x",
             simpleName = "Foo",
-            kind = KDeclKind.CLASS,
+            shape = KPlainClass(),
             primaryConstructorVisibility = KVisibility.PRIVATE,
         )
         assertEquals(KVisibility.PRIVATE, decl.primaryConstructorVisibility)

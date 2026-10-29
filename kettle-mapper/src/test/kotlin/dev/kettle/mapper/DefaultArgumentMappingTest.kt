@@ -1,10 +1,13 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KClassShape
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
+import dev.kettle.model.intermediate.KInterface
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
@@ -42,23 +45,25 @@ class DefaultArgumentMappingTest {
     private fun mapModule(module: KModule) = module.mapped()
 
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
-        val holder = KClassDecl(PKG, holderName, KDeclKind.CLASS, functions = listOf(fn))
+        val holder =
+            KClassDecl(packageName = PKG, simpleName = holderName, shape = KPlainClass(), functions = listOf(fn))
         val file = KFileDecl(PKG, "$holderName.kt", classes = listOf(holder))
         return mapModule(KModule(listOf(file)))
     }
 
     private fun mapHolderWithFunctions(functions: List<KFunctionDecl>, holderName: String = "Holder"): MappedModule {
-        val holder = KClassDecl(PKG, holderName, KDeclKind.CLASS, functions = functions)
+        val holder =
+            KClassDecl(packageName = PKG, simpleName = holderName, shape = KPlainClass(), functions = functions)
         val file = KFileDecl(PKG, "$holderName.kt", classes = listOf(holder))
         return mapModule(KModule(listOf(file)))
     }
 
     private fun mapAbstractHolder(
         fn: KFunctionDecl,
-        kind: KDeclKind,
+        shape: KClassShape,
         holderName: String
     ): MappedModule {
-        val holder = KClassDecl(PKG, holderName, kind, functions = listOf(fn), isAbstract = true)
+        val holder = KClassDecl(PKG, holderName, shape, functions = listOf(fn), isAbstract = true)
         val file = KFileDecl(PKG, "$holderName.kt", classes = listOf(holder))
         return mapModule(KModule(listOf(file)))
     }
@@ -216,7 +221,10 @@ class DefaultArgumentMappingTest {
             ),
             overloads.map { m -> m.params.map { it.name } },
         )
-        assertEquals(listOf(null, 2, 8, 32, 10, 34, 40, 42), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
+        assertEquals(
+            listOf(null, 2, 8, 32, 10, 34, 40, 42),
+            overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask },
+        )
         overloads.filter { it.synthesis is Scala3DefaultForward }.forEach { overload ->
             val keptNames = overload.params.map { it.name }.toSet()
             val expectedDropped = allNames.filterNot { it in keptNames }
@@ -473,7 +481,7 @@ class DefaultArgumentMappingTest {
                 valueParameters = listOf(KValueParam("x", INT_REF, hasDefault = true)),
                 isAbstract = true,
             ),
-            KDeclKind.INTERFACE,
+            KInterface(),
             holderName = "Svc",
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -500,7 +508,7 @@ class DefaultArgumentMappingTest {
                 valueParameters = listOf(KValueParam("x", INT_REF, hasDefault = true)),
                 isAbstract = true,
             ),
-            KDeclKind.CLASS,
+            KPlainClass(),
             holderName = "Base",
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -528,7 +536,7 @@ class DefaultArgumentMappingTest {
                 contextParameters = listOf(KValueParam("ctx", MARKER_REF)),
                 isAbstract = true,
             ),
-            KDeclKind.INTERFACE,
+            KInterface(),
             holderName = "CtxSvc",
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -617,7 +625,10 @@ class DefaultArgumentMappingTest {
         assertEquals(2, (prefixBlock.synthesis as? Scala3DefaultForward)?.mask)
         assertEquals(listOf("count"), (prefixBlock.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name })
         assertEquals(3, (blockOnly.synthesis as? Scala3DefaultForward)?.mask)
-        assertEquals(listOf("prefix", "count"), (blockOnly.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name })
+        assertEquals(
+            listOf("prefix", "count"),
+            (blockOnly.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name },
+        )
     }
 
     @Test
@@ -736,7 +747,12 @@ class DefaultArgumentMappingTest {
             listOf(listOf("a", "b", "c"), listOf("a", "b"), listOf("a")),
             overloads.map { m -> m.params.map { it.name } },
         )
-        assertTrue(overloads.none { (it.synthesis as? Scala3DefaultForward)?.mask == 2 }, "no trailing-block overload may be synthesized")
+        assertTrue(
+            overloads.none {
+                (it.synthesis as? Scala3DefaultForward)?.mask == 2
+            },
+            "no trailing-block overload may be synthesized",
+        )
     }
 
     @Test
@@ -801,6 +817,10 @@ class DefaultArgumentMappingTest {
             .methods()
             .filter { it.name == "run2" && JvmErasure.overloadKey(it) == "run2(Lkotlin/jvm/functions/Function0;)" }
         assertEquals(1, sameErasure2.size, "exactly one run2 def must erase to (Function0): $sameErasure2")
-        assertEquals(null, (sameErasure2.single().synthesis as? Scala3DefaultForward), "the declared run2(block) must be the survivor")
+        assertEquals(
+            null,
+            (sameErasure2.single().synthesis as? Scala3DefaultForward),
+            "the declared run2(block) must be the survivor",
+        )
     }
 }

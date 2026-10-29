@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KObject
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.util.ifOrNull
@@ -142,7 +143,11 @@ class OperatorAliasRuntimeBackingSpecTest {
             "sanity: the real host method takes the receiver as an ordinary leading static parameter",
         )
 
-        val spec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        val spec = RuntimeBackingSpec
+            .allFor(
+                mapPointPackageUnit(),
+            ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
+            .single()
         assertTrue(
             spec.facade.operatorAliases.none { it.name == "\$plus" },
             "the extension-operator alias must NOT be built as an OperatorAlias -- ${spec.facade.operatorAliases}",
@@ -167,7 +172,11 @@ class OperatorAliasRuntimeBackingSpecTest {
     @Test
     fun `ModuleFacadeRuntimeBacking verifies and emits the alias forwarder against the REAL compiled host -- DESCRIPTOR SAFETY positive control`() {
         val pointKtBytes = entryBytes(extContextFixtureJar, "kettle/extctx/PointKt.class")
-        val spec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        val spec = RuntimeBackingSpec
+            .allFor(
+                mapPointPackageUnit(),
+            ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
+            .single()
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == "kettle/extctx/PointKt") {
@@ -200,7 +209,11 @@ class OperatorAliasRuntimeBackingSpecTest {
     @Test
     fun `ModuleFacadeRuntimeBacking skips a deliberately mismatched alias descriptor -- DESCRIPTOR SAFETY negative control`() {
         val pointKtBytes = entryBytes(extContextFixtureJar, "kettle/extctx/PointKt.class")
-        val realSpec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        val realSpec = RuntimeBackingSpec
+            .allFor(
+                mapPointPackageUnit(),
+            ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
+            .single()
         val realForwarder = realSpec.facade.forwarders.single { it.name == "\$plus" }
 
         // A fabricated Forwarder pointing at a descriptor that genuinely does not exist on the real host --
@@ -236,13 +249,22 @@ class OperatorAliasRuntimeBackingSpecTest {
         val plusInt = KTypeRef("kotlin", "Int")
         val plus =
             KFunctionDecl("plus", plusInt, valueParameters = listOf(KValueParam("other", plusInt)), isOperator = true)
-        val origin = KClassDecl("kettle.sample", "Origin", KDeclKind.OBJECT, functions = listOf(plus))
+        val origin =
+            KClassDecl(
+                packageName = "kettle.sample",
+                simpleName = "Origin",
+                shape = KObject(),
+                functions = listOf(plus),
+            )
         val file = KFileDecl("kettle.sample", "Origin.kt", classes = listOf(origin))
         val mapped = KModule(listOf(file)).mapped()
         val unit = mapped.units.single().unit
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
-        assertTrue(spec.facade.forwarders.none { it.name == "\$plus" }, "must NOT reach the new extension-only Forwarder path")
+        assertTrue(
+            spec.facade.forwarders.none { it.name == "\$plus" },
+            "must NOT reach the new extension-only Forwarder path",
+        )
         val alias = spec.facade.operatorAliases.single()
         assertEquals("\$plus", alias.name)
         assertEquals("plus", alias.realMethodName)
@@ -252,8 +274,15 @@ class OperatorAliasRuntimeBackingSpecTest {
 
     @Test
     fun `the plain, non-operator extension function doubled needs no operator-alias entry at all -- scope discipline`() {
-        val spec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
-        assertTrue(spec.facade.forwarders.any { it.name == "doubled" }, "doubled's own ordinary forwarder must still exist")
+        val spec = RuntimeBackingSpec
+            .allFor(
+                mapPointPackageUnit(),
+            ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
+            .single()
+        assertTrue(
+            spec.facade.forwarders.any { it.name == "doubled" },
+            "doubled's own ordinary forwarder must still exist",
+        )
         assertTrue(
             spec.facade.forwarders.none {
                 it.name != "doubled" && it.hostName == "doubled"

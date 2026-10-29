@@ -6,6 +6,7 @@ import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
@@ -44,20 +45,20 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         functions: (metersSelfRef: KTypeRef) -> List<KFunctionDecl> = { emptyList() },
     ): Scala3SourceUnit {
         val metersSelfRef = metersRef.copy(valueClassHasExtraSupertype = withComparable)
-        val meters = KClassDecl(
-            packageName = PKG,
-            simpleName = "Meters",
-            kind = KDeclKind.CLASS,
-            isValueClass = true,
-            primaryConstructorVisibility = visibility,
-            primaryConstructorParams = listOf(KValueParam("v", KTypeRef("kotlin", "Double"))),
-            superInterfaces = if (withComparable) {
-                listOf(KTypeRef("kotlin", "Comparable", typeArguments = listOf(metersSelfRef)))
-            } else {
-                emptyList()
-            },
-            functions = functions(metersSelfRef),
-        )
+        val meters =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "Meters",
+                shape = KPlainClass(isValueClass = true),
+                primaryConstructorVisibility = visibility,
+                primaryConstructorParams = listOf(KValueParam("v", KTypeRef("kotlin", "Double"))),
+                superInterfaces = if (withComparable) {
+                    listOf(KTypeRef("kotlin", "Comparable", typeArguments = listOf(metersSelfRef)))
+                } else {
+                    emptyList()
+                },
+                functions = functions(metersSelfRef),
+            )
         val file = KFileDecl(PKG, "Meters.kt", classes = listOf(meters))
         val mapped = KModule(listOf(file)).mapped()
         return mapped.units.single().unit
@@ -94,7 +95,11 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     @Test
     fun `allFor builds one root-direct VALUE_CLASS_MEMBER_BRIDGE spec for both bridge shapes`() {
         val unit = mapMeters(visibility = KVisibility.INTERNAL, functions = ::standardMembers)
-        val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClassMemberBridgeRoot>().single()
+        val spec = RuntimeBackingSpec
+            .allFor(
+                unit,
+            ).filterIsInstance<RuntimeBackingSpec.ValueClassMemberBridgeRoot>()
+            .single()
         assertEquals("kettle/sample/Meters", spec.rootInternalName)
         assertEquals("", spec.moduleInternalName)
         assertEquals(
@@ -136,7 +141,11 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             },
         )
         assertNull(
-            RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClassMemberBridgeRoot>().firstOrNull(),
+            RuntimeBackingSpec
+                .allFor(
+                    unit,
+                ).filterIsInstance<RuntimeBackingSpec.ValueClassMemberBridgeRoot>()
+                .firstOrNull(),
         )
     }
 
@@ -148,7 +157,8 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
         val internalValueClassSpec = RuntimeBackingSpec
             .allFor(internalUnit)
-            .filterIsInstance<RuntimeBackingSpec.ValueClass>().singleOrNull()
+            .filterIsInstance<RuntimeBackingSpec.ValueClass>()
+            .singleOrNull()
         assertNull(internalValueClassSpec, "an internal-constructor value class must not get a VALUE_CLASS spec")
 
         val publicSpecs = RuntimeBackingSpec.allFor(publicUnit)
@@ -195,12 +205,13 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         underlyingFieldName: String = "v",
     ) = RuntimeBackingSpec.ValueClassMemberBridge(name, descriptor, ROOT, hostName, underlyingFieldName)
 
-    private fun specFor(vararg bridges: RuntimeBackingSpec.ValueClassMemberBridge) = RuntimeBackingSpec.ValueClassMemberBridgeRoot(
-        rootInternalName = ROOT,
-        moduleInternalName = "",
-        simpleName = "Meters",
-        valueClassMemberBridges = bridges.toList(),
-    )
+    private fun specFor(vararg bridges: RuntimeBackingSpec.ValueClassMemberBridge) =
+        RuntimeBackingSpec.ValueClassMemberBridgeRoot(
+            rootInternalName = ROOT,
+            moduleInternalName = "",
+            simpleName = "Meters",
+            valueClassMemberBridges = bridges.toList(),
+        )
 
     private data class StubMethod(
         val name: String,
@@ -249,44 +260,43 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         internalName: String,
         fields: List<String> = emptyList(),
         methods: List<StubMethod> = emptyList(),
-    ): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-            visit(
-                Opcodes.V1_8,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-                internalName,
-                null,
-                "java/lang/Object",
-                null,
-            )
+    ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            internalName,
+            null,
+            "java/lang/Object",
+            null,
+        )
 
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+
+        for (field in fields) {
+            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, field, "D", null, null)
+        }
+
+        for (m in methods) {
+            val access = Opcodes.ACC_PUBLIC or (if (m.isStatic) Opcodes.ACC_STATIC else 0)
+            val mv = visitMethod(access, m.name, m.descriptor, null, null)
+            mv.visitCode()
+            stubReturn(mv, Type.getReturnType(m.descriptor))
+            with(mv) {
                 visitMaxs(0, 0)
                 visitEnd()
             }
-
-            for (field in fields) {
-                visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, field, "D", null, null)
-            }
-
-            for (m in methods) {
-                val access = Opcodes.ACC_PUBLIC or (if (m.isStatic) Opcodes.ACC_STATIC else 0)
-                val mv = visitMethod(access, m.name, m.descriptor, null, null)
-                mv.visitCode()
-                stubReturn(mv, Type.getReturnType(m.descriptor))
-                with(mv) {
-                    visitMaxs(0, 0)
-                    visitEnd()
-                }
-            }
-
-            visitEnd()
-            toByteArray()
         }
+
+        visitEnd()
+        toByteArray()
+    }
 
     private fun instructionsOf(
         classBytes: ByteArray,

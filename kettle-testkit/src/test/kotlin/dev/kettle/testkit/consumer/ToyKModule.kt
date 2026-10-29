@@ -5,6 +5,7 @@ import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
@@ -28,36 +29,38 @@ object ToyKModule {
     private const val BOX_INTERNAL_NAME = "kettle/sample/Box"
 
     /** `class Point(val x: Int, val y: Int) { fun sum(): Int = x + y }`. */
-    private val POINT: KClassDecl = KClassDecl(
-        packageName = "kettle.sample",
-        simpleName = "Point",
-        kind = KDeclKind.CLASS,
-        primaryConstructorParams = listOf(
-            KValueParam("x", INT),
-            KValueParam("y", INT),
-        ),
-        properties = listOf(
-            KPropertyDecl("x", INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
-            KPropertyDecl("y", INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
-        ),
-        functions = listOf(
-            KFunctionDecl("sum", returnType = INT),
-        ),
-    )
+    private val POINT: KClassDecl =
+        KClassDecl(
+            packageName = "kettle.sample",
+            simpleName = "Point",
+            shape = KPlainClass(),
+            primaryConstructorParams = listOf(
+                KValueParam("x", INT),
+                KValueParam("y", INT),
+            ),
+            properties = listOf(
+                KPropertyDecl("x", INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
+                KPropertyDecl("y", INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
+            ),
+            functions = listOf(
+                KFunctionDecl("sum", returnType = INT),
+            ),
+        )
 
     /** `class Box<T>(val value: T)`. */
-    private val BOX: KClassDecl = KClassDecl(
-        packageName = "kettle.sample",
-        simpleName = "Box",
-        kind = KDeclKind.CLASS,
-        typeParameters = listOf(KTypeParam("T")),
-        primaryConstructorParams = listOf(
-            KValueParam("value", KTypeRef.typeParameter("T")),
-        ),
-        properties = listOf(
-            KPropertyDecl("value", KTypeRef.typeParameter("T"), jvmOwnerInternalName = BOX_INTERNAL_NAME),
-        ),
-    )
+    private val BOX: KClassDecl =
+        KClassDecl(
+            packageName = "kettle.sample",
+            simpleName = "Box",
+            shape = KPlainClass(),
+            typeParameters = listOf(KTypeParam("T")),
+            primaryConstructorParams = listOf(
+                KValueParam("value", KTypeRef.typeParameter("T")),
+            ),
+            properties = listOf(
+                KPropertyDecl("value", KTypeRef.typeParameter("T"), jvmOwnerInternalName = BOX_INTERNAL_NAME),
+            ),
+        )
 
     val TOY_MODULE: KModule = KModule(
         files = listOf(
