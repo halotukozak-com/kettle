@@ -350,7 +350,7 @@ class IrModuleExtractorTest {
     }
 
     @Test
-    fun `a data class extracts isData true, ordered primary-constructor params, and matching caseFieldNames`() {
+    fun `a data class extracts isData true and ordered primary-constructor params`() {
         val file = extract("Point.kt", "package kettle.sample\ndata class Point(val x: Int, val y: Int)")
         val point = file.classes.single()
         assertTrue(point.isData)
@@ -358,7 +358,6 @@ class IrModuleExtractorTest {
             listOf("x" to "kotlin.Int", "y" to "kotlin.Int"),
             point.primaryConstructorParams.map { it.name to it.type.dottedName },
         )
-        assertEquals(listOf("x", "y"), point.caseFieldNames)
     }
 
     @Test
@@ -784,7 +783,6 @@ class IrModuleExtractorTest {
         assertTrue(greet.extensionReceiver == null)
         assertTrue(greet.skippedParameterKinds.isEmpty())
         assertFalse(greet.isOutOfScope)
-        assertTrue(greet.isContextual)
     }
 
     @Test

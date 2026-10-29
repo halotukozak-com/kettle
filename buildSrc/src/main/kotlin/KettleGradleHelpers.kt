@@ -39,7 +39,10 @@ fun Project.kettleConsumerTool(): Configuration {
             attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
             attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
             attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
-            attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.STANDARD_JVM))
+            attribute(
+                TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE,
+                objects.named(TargetJvmEnvironment.STANDARD_JVM),
+            )
         }
     }
     dependencies.add("kettleConsumerTool", project(":kettle-consumer"))
@@ -101,7 +104,7 @@ fun Project.registerPurityGate(
             classpaths.files
                 .asSequence()
                 .map { it.name }
-                .filter { fileName -> forbidden.any { fileName.contains(it) } }
+                .filter { fileName -> forbidden.any { it in fileName } }
                 .distinct()
                 .sorted()
                 .toList()

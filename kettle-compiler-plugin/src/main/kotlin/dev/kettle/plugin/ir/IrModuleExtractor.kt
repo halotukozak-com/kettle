@@ -295,7 +295,7 @@ class IrModuleExtractor {
             irClass.parent
                 .asInstanceOf<IrClass>()
                 ?.typeParameters
-                ?.isNotEmpty() == true
+                ?.isNotEmpty() ?: false
         // IrEnumEntry is a distinct IR declaration type, not an IrClass, so it is invisible to every
         // filterIsInstance<IrClass>() walk in this class; read separately, only for an ENUM_CLASS. List
         // order is IR declaration order, which is Kotlin's ordinal order.
@@ -332,8 +332,11 @@ class IrModuleExtractor {
                 isSealed = isSealed,
                 sealedSubclasses = sealedChildren,
             )
+
             KDeclKind.INTERFACE -> KInterface(isSealed = isSealed, sealedSubclasses = sealedChildren)
+
             KDeclKind.OBJECT -> KObject(isCompanion = irClass.isCompanion, isData = irClass.isData)
+
             KDeclKind.ENUM_CLASS -> KEnumClass(entries = entries)
         }
         KClassDecl(
@@ -458,7 +461,7 @@ class IrModuleExtractor {
      */
     private fun IrSimpleFunction.overridesBareGenericSupertypeReturn(): Boolean = overriddenSymbols.any { symbol ->
         val overridden = symbol.owner
-        val ownerClass = overridden.parent as? IrClass
+        val ownerClass = overridden.parent.asInstanceOf<IrClass>()
         val classifier = overridden.returnType.classifierOrNull
         classifier is IrTypeParameterSymbol && ownerClass?.typeParameters?.any { it.symbol == classifier } == true
     }
@@ -540,7 +543,7 @@ class IrModuleExtractor {
     private fun IrProperty.hasExtensionReceiver(): Boolean = (getter ?: setter)?.extensionReceiver() != null
 
     /** True when [this] property (or its getter) carries `@kotlin.jvm.JvmStatic`. */
-    private fun IrProperty.isJvmStatic(): Boolean = hasJvmStatic() || getter?.hasJvmStatic() == true
+    private fun IrProperty.isJvmStatic(): Boolean = hasJvmStatic() || getter?.hasJvmStatic() ?: false
 
     /**
      * A Kotlin PROPERTY may itself declare context parameters (`context(l: Logger) val summary: String`).

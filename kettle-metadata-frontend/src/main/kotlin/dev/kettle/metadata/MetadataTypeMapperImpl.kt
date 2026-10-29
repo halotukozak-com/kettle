@@ -7,8 +7,8 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
-import dev.kettle.util.assume
 import dev.kettle.util.asInstanceOf
+import dev.kettle.util.assume
 import dev.kettle.util.ifOrNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
@@ -286,9 +286,7 @@ class MetadataTypeMapperImpl(
         target: KmClass?,
     ): List<KTypeRef> {
         val substitutes = type.arguments.mapIndexed { index, projection ->
-            if (projection.type != null) {
-                null
-            } else {
+            projection.type.let {
                 target?.typeParameters?.getOrNull(index)?.let { parameter ->
                     KTypeRef.starProjectionSubstitute(
                         packageName,
@@ -320,7 +318,7 @@ class MetadataTypeMapperImpl(
         // sealed subclass) but ClasspathIndex.resolve is always keyed by the $-joined ASM internal name --
         // toAsmInternalName() normalizes the lookup key only; `name` itself (and packageName/simpleName
         // below) stays untouched, so KTypeRef's own dot-nested simpleName is unaffected.
-        val resolved = if (name.isKnownUnbackedBuiltin()) null else index.resolve(name.toAsmInternalName())
+        val resolved = ifOrNull(!name.isKnownUnbackedBuiltin()) { index.resolve(name.toAsmInternalName()) }
         val kmClass = resolved.asInstanceOf<ResolvedClassifier.KotlinAuthored>()?.kmClass
         val typeArguments = typeArgumentsOf(packageName, type, kmClass)
         if (resolved == null && !name.isKnownUnbackedBuiltin()) {

@@ -718,7 +718,17 @@ class ValueClassIrProbeTest {
             "Sanity.kt" to "package kettle.sample\n\nfun sanity(x: Int): Int = x\n",
         )
         val warningsText = out.kettleWarnings.joinToString("\n")
-        for (shipped in listOf("stretch", "raw", "addU", "wideU", "byteU", "shortU", "boxNullable", "inList", "asAny")) {
+        for (shipped in listOf(
+            "stretch",
+            "raw",
+            "addU",
+            "wideU",
+            "byteU",
+            "shortU",
+            "boxNullable",
+            "inList",
+            "asAny",
+        )) {
             assertFalse(
                 out.kettleWarnings.any { it.contains(".$shipped:") },
                 "$shipped must NOT be refused; got:\n$warningsText",
@@ -884,7 +894,11 @@ class ValueClassIrProbeTest {
             outputDir = out.toFile(),
             onIrModule = { module ->
                 irVisibilities = listOf("PubId", "InternalId", "PrivateId").associateWith { name ->
-                    module.findClass(name).primaryConstructor?.visibility?.name ?: "NULL"
+                    module
+                        .findClass(name)
+                        .primaryConstructor
+                        ?.visibility
+                        ?.name ?: "NULL"
                 }
             },
         )
@@ -928,7 +942,11 @@ class ValueClassIrProbeTest {
         assertEquals("private", irVis["PrivateId"], "measured constructor-visibility signals:\n$summary")
 
         // The real kotlin-metadata-level visibility must agree with the IR-level signal.
-        assertEquals(irVis["PubId"]?.uppercase(), metaVis["PubId"], "measured constructor-visibility signals:\n$summary")
+        assertEquals(
+            irVis["PubId"]?.uppercase(),
+            metaVis["PubId"],
+            "measured constructor-visibility signals:\n$summary",
+        )
         assertEquals(
             irVis["InternalId"]?.uppercase(),
             metaVis["InternalId"],
@@ -1008,12 +1026,21 @@ class ValueClassIrProbeTest {
 
         val compareTo = speedDecl.functions.single { it.name == "compareTo" }
         val plus = speedDecl.functions.single { it.name == "plus" }
-        assertTrue(compareTo.hasDispatchableTwin, "compareTo (a real declared interface override) must carry hasDispatchableTwin=true")
-        assertFalse(plus.hasDispatchableTwin, "plus (an ordinary, non-overriding member) must carry hasDispatchableTwin=false")
+        assertTrue(
+            compareTo.hasDispatchableTwin,
+            "compareTo (a real declared interface override) must carry hasDispatchableTwin=true",
+        )
+        assertFalse(
+            plus.hasDispatchableTwin,
+            "plus (an ordinary, non-overriding member) must carry hasDispatchableTwin=false",
+        )
 
         for (anyMember in listOf("equals", "hashCode", "toString")) {
             val fn = speedDecl.functions.single { it.name == anyMember }
-            assertTrue(fn.hasDispatchableTwin, "$anyMember must carry hasDispatchableTwin=true (an Any override is free)")
+            assertTrue(
+                fn.hasDispatchableTwin,
+                "$anyMember must carry hasDispatchableTwin=true (an Any override is free)",
+            )
         }
     }
 }

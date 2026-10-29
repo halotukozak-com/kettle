@@ -190,9 +190,11 @@ class MetadataClassExtractor(
                 .asSequence()
                 .filter { !it.isAny && it.isInterface }
                 .flatMap { candidate ->
-                    val name = candidate.type.classifier.asInstanceOf<KmClassifier.Class>()?.name
+                    val name = candidate.type.classifier
+                        .asInstanceOf<KmClassifier.Class>()
+                        ?.name
                     val interfaceKm = name?.let { index.kmClassOf(it.toAsmInternalName()) }
-                    interfaceKm?.primitiveBoundOverridePositions(candidate.type) ?: emptySet()
+                    interfaceKm?.primitiveBoundOverridePositions(candidate.type).orEmpty()
                 }.toSet()
             val classCandidates = candidates.filter { !it.isAny && !it.isInterface }
             require(classCandidates.size <= 1) {
@@ -303,12 +305,15 @@ class MetadataClassExtractor(
                     sealedSubclasses = sealedSubclasses,
                     permittedSubclasses = permittedSubclasses,
                 )
+
                 KDeclKind.INTERFACE -> KInterface(
                     isSealed = isSealed,
                     sealedSubclasses = sealedSubclasses,
                     permittedSubclasses = permittedSubclasses,
                 )
+
                 KDeclKind.OBJECT -> KObject(isCompanion = isCompanion, isData = kmClass.isData)
+
                 KDeclKind.ENUM_CLASS -> KEnumClass(entries = enumEntries)
             }
             return KClassDecl(
@@ -450,7 +455,8 @@ class MetadataClassExtractor(
                     .getOrNull(index)
                     ?.type
                     ?.classifier
-                    .asInstanceOf<KmClassifier.Class>()?.name
+                    .asInstanceOf<KmClassifier.Class>()
+                    ?.name
                 typeParam.id.takeIf { argName != null && argName in PRIMITIVE_BACKED_CLASS_NAMES }
             }.toSet()
         return functions

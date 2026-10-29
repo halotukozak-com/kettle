@@ -115,29 +115,25 @@ object ClassFileFacts {
     }
 
     /** internalName -> facts for every `.class` under [rootDir], recursively. */
-    fun readAll(rootDir: Path): Map<String, ClassFacts> {
-        val result = mutableMapOf<String, ClassFacts>()
+    fun readAll(rootDir: Path): Map<String, ClassFacts> = buildMap {
         Files.walk(rootDir).use { stream ->
             stream
                 .filter { Files.isRegularFile(it) && it.toString().endsWith(".class") }
                 .forEach { file ->
                     val facts = read(file)
-                    result[facts.internalName] = facts
+                    this[facts.internalName] = facts
                 }
         }
-        return result
     }
 
     /**
      * Every member reference made by any `.class` under [rootDir] whose owner internal name starts with
      * [ownerPrefix]. Owners are internal names, so [ownerPrefix] is slash-separated, e.g. `kettle/sample/`.
      */
-    fun referencesFrom(rootDir: Path, ownerPrefix: String): Set<MemberRef> {
-        val refs = mutableSetOf<MemberRef>()
+    fun referencesFrom(rootDir: Path, ownerPrefix: String): Set<MemberRef> = buildSet {
         Files.walk(rootDir).use { stream ->
-            stream
-                .filter { Files.isRegularFile(it) && it.toString().endsWith(".class") }
-                .forEach { file ->
+            for (file in stream) {
+                if (Files.isRegularFile(file) && file.toString().endsWith(".class")) {
                     val bytes = Files.readAllBytes(file)
                     val reader = ClassReader(bytes)
                     val visitor = object : ClassVisitor(Opcodes.ASM9) {
@@ -157,7 +153,7 @@ object ClassFileFacts {
                             ) {
                                 if (owner.startsWith(ownerPrefix)) {
                                     val kind = if (isInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD
-                                    refs += MemberRef(kind, owner, insnName, insnDescriptor)
+                                    this@buildSet += MemberRef(kind, owner, insnName, insnDescriptor)
                                 }
                             }
 
@@ -168,14 +164,14 @@ object ClassFileFacts {
                                 insnDescriptor: String,
                             ) {
                                 if (owner.startsWith(ownerPrefix)) {
-                                    refs += MemberRef(RefKind.FIELD, owner, insnName, insnDescriptor)
+                                    this@buildSet += MemberRef(RefKind.FIELD, owner, insnName, insnDescriptor)
                                 }
                             }
                         }
                     }
                     reader.accept(visitor, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
                 }
+            }
         }
-        return refs
     }
 }
