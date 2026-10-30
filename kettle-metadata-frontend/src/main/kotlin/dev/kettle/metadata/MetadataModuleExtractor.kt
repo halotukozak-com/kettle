@@ -9,6 +9,7 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.Name
+import dev.kettle.util.ifOrNull
 import java.nio.file.Path
 import kotlin.metadata.ClassName
 import kotlin.metadata.KmTypeAlias
@@ -218,7 +219,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     classes = group.classes.toList(),
                     topLevelFunctions = group.functions.toList(),
                     topLevelProperties = group.properties.toList(),
-                    jvmFacadeInternalName = if (hasTopLevelMembers) group.facadeInternalName else null,
+                    jvmFacadeInternalName = ifOrNull(hasTopLevelMembers) { group.facadeInternalName },
                     topLevelTypeAliases = group.typeAliases.toList(),
                 )
             }.sortedWith(compareBy({ it.packageName }, { it.fileName.value }))
