@@ -1,6 +1,7 @@
 package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KSourceLocation
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -45,7 +46,7 @@ class MetadataReaderTest {
     fun `MetadataDiagnostics accumulates skips with subject, reason and location, in declaration order`() {
         val diagnostics = MetadataDiagnostics()
         context(KSourceLocation.UNKNOWN) { diagnostics.skip("kettle/core/A", "first reason") }
-        context(KSourceLocation("Shapes.kt", 3)) { diagnostics.skip("kettle/core/B", "second reason") }
+        context(KSourceLocation(Name("Shapes.kt"), 3)) { diagnostics.skip("kettle/core/B", "second reason") }
 
         val all = diagnostics.all
         assertEquals(2, all.size)
@@ -54,6 +55,6 @@ class MetadataReaderTest {
         assertEquals(KSourceLocation.UNKNOWN, all[0].location)
         assertEquals("kettle/core/B", all[1].subject)
         assertEquals("second reason", all[1].reason)
-        assertEquals(KSourceLocation("Shapes.kt", 3), all[1].location)
+        assertEquals(KSourceLocation(Name("Shapes.kt"), 3), all[1].location)
     }
 }

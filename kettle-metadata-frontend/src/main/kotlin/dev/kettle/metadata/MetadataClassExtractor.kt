@@ -14,6 +14,7 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.util.Name
 import dev.kettle.util.asInstanceOf
 import dev.kettle.util.ifOrNull
 import org.objectweb.asm.Opcodes
@@ -265,7 +266,7 @@ class MetadataClassExtractor(
                 val innerNames = AsmClassFacts.innerClassNamesOf(classFile.node)
                 kmClass.kmEnumEntries.map { entry ->
                     KEnumEntry(
-                        name = entry.name,
+                        name = Name(entry.name),
                         hasBodyOverride = $$"$$classInternalName$$${entry.name}" in innerNames,
                     )
                 }
@@ -511,7 +512,7 @@ class MetadataClassExtractor(
      * [KSourceLocation] directly. */
     private fun locationOf(node: ClassNode): KSourceLocation {
         val sourceFile = AsmClassFacts.sourceFileOf(node)
-        return if (sourceFile.isEmpty()) KSourceLocation.UNKNOWN else KSourceLocation(sourceFile, 0)
+        return if (sourceFile.isEmpty()) KSourceLocation.UNKNOWN else KSourceLocation(Name(sourceFile), 0)
     }
 
     /**

@@ -3,6 +3,7 @@ package dev.kettle.metadata
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -150,7 +151,7 @@ class MetadataMemberExtractionTest {
     fun `location is the caller-supplied SourceFile-backed value, line 0`() {
         val node = MetadataReader.classNodeOf(coreEntry("kettle/core/Point.class"))
         val fileName = AsmClassFacts.sourceFileOf(node)
-        val location = KSourceLocation(fileName, 0)
+        val location = KSourceLocation(Name(fileName), 0)
         val point = index.kmClassOf("kettle/core/Point")!!
         val sum = point.functions.single { it.name == "sum" }
 
@@ -158,7 +159,7 @@ class MetadataMemberExtractionTest {
             extractor.extractFunction(sum, "kettle/core/Point")
         }!!
 
-        assertEquals("Shapes.kt", decl.location.fileName)
+        assertEquals(Name("Shapes.kt"), decl.location.fileName)
         assertEquals(0, decl.location.line)
     }
 

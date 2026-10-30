@@ -5,6 +5,7 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -152,6 +153,6 @@ class MetadataClassExtractionTest {
         assertTrue(decl!!.superInterfaces.isEmpty())
         val greeterDiagnostics = isolatedDiagnostics.all.filter { it.subject == "kettle/core/Greeter" }
         assertEquals(1, greeterDiagnostics.size)
-        assertEquals("Shapes.kt", greeterDiagnostics.single().location.fileName)
+        assertEquals(Name("Shapes.kt"), greeterDiagnostics.single().location.fileName)
     }
 }

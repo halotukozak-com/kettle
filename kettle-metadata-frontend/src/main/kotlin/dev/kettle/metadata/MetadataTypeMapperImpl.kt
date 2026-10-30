@@ -286,7 +286,7 @@ class MetadataTypeMapperImpl(
         target: KmClass?,
     ): List<KTypeRef> {
         val substitutes = type.arguments.mapIndexed { index, projection ->
-            projection.type.let {
+            ifOrNull(projection.type == null) {
                 target?.typeParameters?.getOrNull(index)?.let { parameter ->
                     KTypeRef.starProjectionSubstitute(
                         packageName,
