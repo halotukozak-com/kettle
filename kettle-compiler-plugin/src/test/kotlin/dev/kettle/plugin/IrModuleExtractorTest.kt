@@ -7,6 +7,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleCompilationResult
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -40,7 +41,7 @@ class IrModuleExtractorTest {
         return result.extractedModules
             .single()
             .files
-            .single { it.fileName == fileName }
+            .single { it.fileName == Name(fileName) }
     }
 
     @Test
@@ -52,7 +53,7 @@ class IrModuleExtractorTest {
         """.trimIndent()
         val file = extract("Foo.kt", fooSource)
         assertEquals("a.b", file.packageName)
-        assertEquals("Foo.kt", file.fileName)
+        assertEquals(Name("Foo.kt"), file.fileName)
         val foo = file.classes.single()
         assertEquals("Foo", foo.simpleName)
         assertEquals(KDeclKind.CLASS, foo.kind)
@@ -415,7 +416,7 @@ class IrModuleExtractorTest {
         val file = extract("Color.kt", "package kettle.sample\nenum class Color { RED, GREEN, BLUE }")
         val color = file.classes.single()
         assertEquals(KDeclKind.ENUM_CLASS, color.kind)
-        assertEquals(listOf("RED", "GREEN", "BLUE"), color.enumEntries.map { it.name })
+        assertEquals(listOf(Name("RED"), Name("GREEN"), Name("BLUE")), color.enumEntries.map { it.name })
         assertTrue(color.enumEntries.all { !it.hasBodyOverride })
     }
 
@@ -453,7 +454,7 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         val state = file.classes.single()
-        assertEquals(listOf("WAITING", "TALKING"), state.enumEntries.map { it.name })
+        assertEquals(listOf(Name("WAITING"), Name("TALKING")), state.enumEntries.map { it.name })
         assertTrue(state.enumEntries.all { it.hasBodyOverride })
         assertTrue(
             state.nested.isEmpty(),
@@ -908,8 +909,8 @@ class IrModuleExtractorTest {
         )
         check(result.success) { "compilation failed:\n" + result.messages }
         val files = result.extractedModules.single().files
-        val alphaFile = files.single { it.fileName == "EitherA.kt" }
-        val betaFile = files.single { it.fileName == "EitherB.kt" }
+        val alphaFile = files.single { it.fileName == Name("EitherA.kt") }
+        val betaFile = files.single { it.fileName == Name("EitherB.kt") }
         assertEquals(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME, alphaFile.jvmFacadeInternalName)
         assertEquals(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME, betaFile.jvmFacadeInternalName)
         assertEquals(

@@ -11,6 +11,7 @@ import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.util.Name
 import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -47,7 +48,7 @@ object KModuleNormalizer {
         files = module.files.map(::normalizeFile).sortedWith(
             compareBy({
                 it.packageName
-            }, { it.fileName }),
+            }, { it.fileName.value }),
         ),
     )
 
@@ -62,7 +63,7 @@ object KModuleNormalizer {
             ),
         ),
         topLevelProperties = file.topLevelProperties.map(::normalizeProperty).sortedBy { it.name },
-        topLevelTypeAliases = file.topLevelTypeAliases.map(::normalizeTypeAlias).sortedBy { it.name },
+        topLevelTypeAliases = file.topLevelTypeAliases.map(::normalizeTypeAlias).sortedBy { it.name.value },
     )
 
     private fun normalizeClass(decl: KClassDecl): KClassDecl = decl.copy(
@@ -121,7 +122,7 @@ object KModuleNormalizer {
     }
 
     private fun fileLabel(f: KFileDecl): String =
-        if (f.packageName.isEmpty()) f.fileName else "${f.packageName}.${f.fileName}"
+        if (f.packageName.isEmpty()) f.fileName.value else "${f.packageName}.${f.fileName}"
 
     private fun describeFile(e: KFileDecl, a: KFileDecl): List<String> {
         val label = fileLabel(e)
@@ -281,18 +282,18 @@ class KModuleNormalizerTest {
             KFunctionDecl(
                 name = "sum",
                 returnType = KTypeRef(packageName = "kotlin", simpleName = "Int"),
-                location = KSourceLocation("Shapes.kt", line),
+                location = KSourceLocation(Name("Shapes.kt"), line),
             ),
         ),
         properties = listOf(
             KPropertyDecl(name = "y", type = KTypeRef("kotlin", "Int")),
             KPropertyDecl(name = "x", type = KTypeRef("kotlin", "Int")),
         ),
-        location = KSourceLocation("Shapes.kt", line),
+        location = KSourceLocation(Name("Shapes.kt"), line),
     )
 
     private fun moduleOf(vararg classes: KClassDecl) = KModule(
-        files = listOf(KFileDecl(packageName = "kettle.core", fileName = "Shapes.kt", classes = classes.toList())),
+        files = listOf(KFileDecl(packageName = "kettle.core", fileName = Name("Shapes.kt"), classes = classes.toList())),
     )
 
     @Test

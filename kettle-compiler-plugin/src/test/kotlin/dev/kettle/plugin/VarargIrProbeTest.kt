@@ -3,6 +3,7 @@ package dev.kettle.plugin
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.plugin.ir.regularParameters
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.util.Name
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -141,7 +142,7 @@ class VarargIrProbeTest {
         val file = result.extractedModules
             .single()
             .files
-            .single { it.fileName == "Vararg.kt" }
+            .single { it.fileName == Name("Vararg.kt") }
 
         val echo = file.topLevelFunctions.single { it.name == "echo" }
         assertEquals(KTypeRef("kotlin", "String"), echo.valueParameters.single().varargElementType)

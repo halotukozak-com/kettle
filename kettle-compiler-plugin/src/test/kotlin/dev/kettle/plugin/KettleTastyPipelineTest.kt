@@ -3,6 +3,7 @@ package dev.kettle.plugin
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.util.Name
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSeverity
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSourceLocation
 import org.jetbrains.kotlin.cli.common.messages.MessageCollector
@@ -89,7 +90,7 @@ class KettleTastyPipelineTest {
         val configuration = CompilerConfiguration()
         configuration.kettleMessageCollector = collector
 
-        val module = KModule(files = listOf(KFileDecl(packageName = "a.b", fileName = "Widget.kt")))
+        val module = KModule(files = listOf(KFileDecl(packageName = "a.b", fileName = Name("Widget.kt"))))
         val report = KettleTastyPipeline(configuration).run(module)
 
         assertTrue(report.skippedNoOutputDir)

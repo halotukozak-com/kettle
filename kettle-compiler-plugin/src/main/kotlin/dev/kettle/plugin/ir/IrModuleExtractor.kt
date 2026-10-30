@@ -21,6 +21,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.util.Name
 import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assume
 import dev.kettle.util.holds
@@ -156,7 +157,7 @@ class IrModuleExtractor {
 
                 is IrTypeAlias if decl.visibility.toKVisibility() == KVisibility.PUBLIC -> {
                     typeAliases += KTypeAliasDecl(
-                        name = decl.name.asString(),
+                        name = Name(decl.name.asString()),
                         target = decl.expandedType.toKotlin(),
                         // A GENERIC alias is carried through (not filtered) so the mapper -- the only
                         // component with an UnsupportedFeature channel -- can refuse it with a location.
@@ -182,7 +183,7 @@ class IrModuleExtractor {
         }
         return KFileDecl(
             packageName = pkg,
-            fileName = file.fileEntry.name.substringAfterLast('/'),
+            fileName = Name(file.fileEntry.name.substringAfterLast('/')),
             classes = classes,
             topLevelFunctions = functions.map { it.copy(jvmOwnerInternalName = facadeInternalName) },
             topLevelProperties = properties.map { it.copy(jvmOwnerInternalName = facadeInternalName) },
@@ -301,7 +302,7 @@ class IrModuleExtractor {
         // order is IR declaration order, which is Kotlin's ordinal order.
         val entries = if (kind == KDeclKind.ENUM_CLASS) {
             irClass.declarations.filterIsInstance<IrEnumEntry>().map {
-                KEnumEntry(name = it.name.asString(), hasBodyOverride = it.correspondingClass != null)
+                KEnumEntry(name = Name(it.name.asString()), hasBodyOverride = it.correspondingClass != null)
             }
         } else {
             emptyList()
@@ -535,7 +536,7 @@ class IrModuleExtractor {
      * guarded here so a synthetic declaration never throws. `getLineNumber` is 0-based, hence the `+ 1`.
      */
     private fun IrDeclaration.locationIn(file: IrFile): KSourceLocation = KSourceLocation(
-        file.fileEntry.name.substringAfterLast('/'),
+        Name(file.fileEntry.name.substringAfterLast('/')),
         if (startOffset < 0) 0 else file.fileEntry.getLineNumber(startOffset) + 1,
     )
 
@@ -543,7 +544,7 @@ class IrModuleExtractor {
     private fun IrProperty.hasExtensionReceiver(): Boolean = (getter ?: setter)?.extensionReceiver() != null
 
     /** True when [this] property (or its getter) carries `@kotlin.jvm.JvmStatic`. */
-    private fun IrProperty.isJvmStatic(): Boolean = hasJvmStatic() || getter?.hasJvmStatic() ?: false
+    private fun IrProperty.isJvmStatic(): Boolean = hasJvmStatic() || getter?.hasJvmStatic() == true
 
     /**
      * A Kotlin PROPERTY may itself declare context parameters (`context(l: Logger) val summary: String`).
