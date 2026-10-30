@@ -1,6 +1,8 @@
 package dev.kettle.emitter
 
 import dev.kettle.model.scala3.Scala3Annotation
+import dev.kettle.model.scala3.TermPackageArg
+import dev.kettle.model.scala3.TypeArg
 import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
@@ -307,8 +309,8 @@ class SealedShapeAcceptanceTest {
             traitParents = listOf(Scala3TypeRef.OBJECT),
             isSealed = true,
             annotations = listOf(
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = CIRCLE),
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = SQUARE),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(CIRCLE)),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(SQUARE)),
             ),
         )
         val SHAPE_UNIT = Scala3SourceUnit(PKG, "Shape", classDef = SHAPE_CLASS)
@@ -361,11 +363,10 @@ class SealedShapeAcceptanceTest {
             traitParents = listOf(Scala3TypeRef.OBJECT),
             isSealed = true,
             annotations = listOf(
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = LOADED),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(LOADED)),
                 Scala3Annotation(
                     Scala3TypeRef.CHILD_ANNOTATION,
-                    termArgumentPackage = "kettle.emitted",
-                    termArgumentName = "Loading",
+                    TermPackageArg("kettle.emitted", "Loading"),
                 ),
             ),
         )
@@ -413,8 +414,8 @@ class SealedShapeAcceptanceTest {
             isSealed = true,
             isAbstract = true,
             annotations = listOf(
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = NUM),
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = NEG),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(NUM)),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(NEG)),
             ),
         )
         val EXPR_UNIT = Scala3SourceUnit(PKG, "Expr", classDef = EXPR_CLASS)
