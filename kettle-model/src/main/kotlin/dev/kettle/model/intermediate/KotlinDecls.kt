@@ -210,10 +210,10 @@ data class KFunctionDecl(
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
     /**
      * The JVM internal name of the class that really declares this member's implementation — a file
-     * facade for a top-level/extension function, or the owning class/object otherwise. Empty when
+     * facade for a top-level/extension function, or the owning class/object otherwise. `null` when
      * unknown; a runtime-backing forwarder is then skipped rather than guessed.
      */
-    val jvmOwnerInternalName: String = "",
+    val jvmOwnerInternalName: String? = null,
     /**
      * True when this function carries Kotlin's `operator` modifier (`IrSimpleFunction.isOperator`). The
      * compiled JVM method name is unchanged by this modifier — `operator fun plus(...)` still compiles to
@@ -284,10 +284,10 @@ data class KPropertyDecl(
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
     /**
      * The JVM internal name of the class that really declares this member's implementation — a file
-     * facade for a top-level/extension function, or the owning class/object otherwise. Empty when
+     * facade for a top-level/extension function, or the owning class/object otherwise. `null` when
      * unknown; a runtime-backing forwarder is then skipped rather than guessed.
      */
-    val jvmOwnerInternalName: String = "",
+    val jvmOwnerInternalName: String? = null,
     /**
      * The real compiled getter-method name, or null when kotlinc compiled NO getter at all — the
      * `@JvmField` shape, where the property is a hoisted static field instead.

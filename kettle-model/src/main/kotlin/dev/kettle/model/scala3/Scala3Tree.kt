@@ -302,8 +302,8 @@ data class Scala3DefDef(
     val contextParams: List<Scala3Param> = emptyList(),
     val params: List<Scala3Param> = emptyList(),
     val hasParamClause: Boolean = true,
-    /** JVM internal name of the real Kotlin class this method forwards to at runtime, or "" when unknown. */
-    val jvmOwnerInternalName: String = "",
+    /** JVM internal name of the real Kotlin class this method forwards to at runtime, or `null` when unknown. */
+    val jvmOwnerInternalName: String? = null,
     /** True when [jvmOwnerInternalName]'s member is a JVM STATIC (a file facade) rather than an instance
      *  method on a Kotlin `object` singleton reached through its `INSTANCE` field. */
     val jvmOwnerIsStatic: Boolean = true,
@@ -449,12 +449,12 @@ data class Scala3ValDef(
     val name: String,
     val type: Scala3TypeRef,
     /**
-     * JVM internal name of the real Kotlin class this property's getter forwards to at runtime, or "" when
-     * unknown/not applicable (e.g. a case-class constructor accessor, which [RuntimeBackingSpec]'s own
+     * JVM internal name of the real Kotlin class this property's getter forwards to at runtime, or `null`
+     * when unknown/not applicable (e.g. a case-class constructor accessor, which [RuntimeBackingSpec]'s own
      * `accessors`/`Accessor` mechanism already backs by reading the real field directly — this field is only
      * consulted for a `Scala3ObjectDef.values` entry, i.e. a module/companion-level property).
      */
-    val jvmOwnerInternalName: String = "",
+    val jvmOwnerInternalName: String? = null,
     /** True when [jvmOwnerInternalName]'s member is a JVM STATIC (a file facade) rather than an instance
      *  method on a Kotlin `object` singleton reached through its `INSTANCE` field (mirrors
      *  [Scala3DefDef.jvmOwnerIsStatic]). */
@@ -718,7 +718,7 @@ data class Scala3ObjectDef(
      * JVM internal name of the real host class this object's own members are declared on — the file
      * facade for a `$package` object, or `<pkg>/<simpleName>` for a plain Kotlin `object`. Used as the
      * default forwarding host by `ModuleFacadeRuntimeBacking` when a member's own
-     * [Scala3DefDef.jvmOwnerInternalName] is empty.
+     * [Scala3DefDef.jvmOwnerInternalName] is `null`.
      */
     val jvmFacadeInternalName: String = "",
     /**
