@@ -383,7 +383,7 @@ class MultiFileClassGroundTruthTest {
             sb.appendLine()
             sb.appendLine("## $label -- SPLIT GROUPS (>=2 KFileDecls sharing one non-empty jvmFacadeInternalName)")
             val splitGroups = result.module.files
-                .filter { it.jvmFacadeInternalName.isNotEmpty() }
+                .filter { it.jvmFacadeInternalName != null }
                 .groupBy { it.jvmFacadeInternalName }
                 .filterValues { it.size >= 2 }
             if (splitGroups.isEmpty()) {
@@ -457,7 +457,7 @@ class MultiFileClassGroundTruthTest {
         // SourceFile-sharing merge was already one KFileDecl before this fix touched anything -- see
         // MetadataModuleExtractor.kt's untouched ordinary-FileFacade branch, keyed by (package, fileName)).
         val realSplitGroups = real.module.files
-            .filter { it.jvmFacadeInternalName.isNotEmpty() }
+            .filter { it.jvmFacadeInternalName != null }
             .groupBy { it.jvmFacadeInternalName }
             .filterValues { it.size >= 2 }
         assertTrue(
