@@ -1015,10 +1015,10 @@ internal fun mapObjectDef(
             isSynthetic = isSynthetic,
             // Only a PLAIN top-level object's own class carries jvmFacadeInternalName here -- a companion's
             // real JVM host (e.g. `Widget$Companion`) is a different, unmeasured shape this plan's scope
-            // does not cover; leaving it empty means ModuleFacadeRuntimeBacking safely SKIPS a companion
+            // does not cover; leaving it null means ModuleFacadeRuntimeBacking safely SKIPS a companion
             // member rather than guessing a host that is not actually correct.
             jvmFacadeInternalName = when {
-                decl.isCompanion -> ""
+                decl.isCompanion -> null
                 pkg.isEmpty() -> simpleName
                 else -> "${pkg.replace('.', '/')}/$simpleName"
             },
