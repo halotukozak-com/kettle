@@ -4,6 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -58,7 +59,7 @@ class InnerClassConsumerProofTest {
         println("  mapperUnsupported = ${d.mapperUnsupported.map { it.render() }}")
         // Every front-end diagnostic must be located (never a silent, unlocated gap).
         assertTrue(
-            d.frontEndDiagnostics.all { it.location.fileName != "<unknown>" || it.subject == "<module>" },
+            d.frontEndDiagnostics.all { it.location.fileName != Name("<unknown>") || it.subject == "<module>" },
             "unlocated front-end diagnostic: ${d.frontEndDiagnostics}",
         )
     }
@@ -85,7 +86,7 @@ class InnerClassConsumerProofTest {
 
         if (innerDiags.isNotEmpty() || innerSkips.isNotEmpty()) {
             assertTrue(
-                innerDiags.all { it.location.fileName != "<unknown>" },
+                innerDiags.all { it.location.fileName != Name("<unknown>") },
                 "Outer.Inner LOCATED SKIP: every diagnostic must name a real source file: $innerDiags skips=$innerSkips",
             )
             assertTrue(

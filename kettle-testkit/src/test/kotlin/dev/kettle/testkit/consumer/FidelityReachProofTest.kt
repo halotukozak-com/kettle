@@ -4,6 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.Name
 import dev.kettle.util.asInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -93,8 +94,8 @@ class FidelityReachProofTest {
             println("[FidelityReachProofTest] $label SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
         } else {
             val allLocated =
-                diag.all { it.location.fileName.isNotBlank() && it.location.fileName != "<unknown>" } &&
-                    unsupported.all { it.location.fileName != "<unknown>" }
+                diag.all { it.location.fileName != Name("<unknown>") } &&
+                    unsupported.all { it.location.fileName != Name("<unknown>") }
             assertTrue(
                 allLocated,
                 "$label LOCATED SKIP: every diagnostic must name a real source file: diag=$diag unsupported=${
@@ -129,7 +130,7 @@ class FidelityReachProofTest {
         println("  report.runtimeBacking.backed = ${d.report.runtimeBacking.backed.map { it.fileName }}")
         // Every front-end diagnostic must be located (never a silent, unlocated gap).
         assertTrue(
-            d.frontEndDiagnostics.all { it.location.fileName != "<unknown>" || it.subject == "<module>" },
+            d.frontEndDiagnostics.all { it.location.fileName != Name("<unknown>") || it.subject == "<module>" },
             "unlocated front-end diagnostic: ${d.frontEndDiagnostics}",
         )
     }
@@ -340,7 +341,7 @@ class FidelityReachProofTest {
                     }
         if (located.isNotEmpty()) {
             assertTrue(
-                located.all { it.location.fileName != "<unknown>" },
+                located.all { it.location.fileName != Name("<unknown>") },
                 "the generic-supertype delegation refusal must be LOCATED: $located",
             )
             println(

@@ -10,6 +10,7 @@ import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.util.Name
 
 /**
  * A HAND-BUILT [KModule] for exactly the two classes kotlinc compiled
@@ -66,7 +67,7 @@ object ToyKModule {
         files = listOf(
             KFileDecl(
                 packageName = "kettle.sample",
-                fileName = "Point.kt",
+                fileName = Name("Point.kt"),
                 classes = listOf(POINT, BOX),
             ),
         ),

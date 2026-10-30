@@ -84,7 +84,7 @@ private val REQUIRED_SURFACE_SKIP_MARKERS: List<String> = listOf(
 
 private fun diagnosticsTouchingRequiredSurface(diagnostics: List<MetadataDiagnostic>): List<MetadataDiagnostic> =
     diagnostics.filter {
-        it.location.fileName in
+        it.location.fileName.value in
             REQUIRED_SURFACE_FILES
     }
 

@@ -5,6 +5,7 @@ import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.Name
 import dev.kettle.util.catchToNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -267,7 +268,7 @@ class MultiFileFacadeFixtureTest {
                 "$failureContext\n\n$content",
         )
         val merged = files.single()
-        assertEquals("Merged.kt", merged.fileName, "$failureContext\n\n$content")
+        assertEquals(Name("Merged.kt"), merged.fileName, "$failureContext\n\n$content")
         assertEquals("Merged", merged.facadeBaseName, "$failureContext\n\n$content")
         assertEquals(
             listOf("render", "render"),
@@ -307,15 +308,11 @@ class MultiFileFacadeFixtureTest {
                 ?.type
                 ?.simpleName == "String"
         }
-        assertEquals(
-            "MergeA.kt",
-            renderInt.location.fileName,
+        assertEquals(Name("MergeA.kt"), renderInt.location.fileName,
             "render(Int)'s per-member source location must stay MergeA.kt -- the fix changes the GROUPING key " +
                 "only, never the diagnostic location. $failureContext",
         )
-        assertEquals(
-            "MergeB.kt",
-            renderString.location.fileName,
+        assertEquals(Name("MergeB.kt"), renderString.location.fileName,
             "render(String)'s per-member source location must stay MergeB.kt -- the fix changes the GROUPING " +
                 "key only, never the diagnostic location. $failureContext",
         )
