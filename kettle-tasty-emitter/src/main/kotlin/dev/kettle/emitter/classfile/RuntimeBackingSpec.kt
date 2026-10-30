@@ -1264,7 +1264,7 @@ sealed interface RuntimeBackingSpec {
                 // target, which would always fail its own verify() check and print confusing skip noise.
                 assume(def.synthesis == null && def.suspendClause == null)
                 val host = def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
-                assume(host.isNotEmpty())
+                assume(host != null)
                 // A def carrying a direct-position Result marker (return, a param, or the receiver) that
                 // ALSO gets a real DirectBoxBridge must not ALSO get this ordinary forwarder: the
                 // ordinary shape is typed `Lkotlin/Result;` at the bridged position, a descriptor real
@@ -1335,7 +1335,7 @@ sealed interface RuntimeBackingSpec {
             val suspendForwarders = objectDef.methods.mapNullable { def ->
                 assume(def.suspendClause != null)
                 val host = def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
-                assume(host.isNotEmpty())
+                assume(host != null)
                 val descriptors = runCatchingNotNullOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) }
                 // A suspend forwarder's own direct-position kotlin.Result PARAMETER needs the identical
                 // unbox-before-call step DirectBoxBridge builds for an ordinary function -- kotlinc
@@ -1375,7 +1375,7 @@ sealed interface RuntimeBackingSpec {
                 // to at all -- it is routed to fieldForwarders below instead.
                 assume(value.jvmGetterName != null || value.jvmFieldName == null)
                 val host = value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
-                assume(host.isNotEmpty())
+                assume(host != null)
                 val descriptor = runCatchingOrAbort {
                     JvmDescriptors.methodDescriptor(emptyList(), value.type)
                 }
@@ -1404,7 +1404,7 @@ sealed interface RuntimeBackingSpec {
             val setterForwarders = objectDef.values.mapNullable { value ->
                 assume(value.isMutable)
                 val host = value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
-                assume(host.isNotEmpty())
+                assume(host != null)
                 val descriptor = runCatchingOrAbort {
                     JvmDescriptors.methodDescriptor(listOf(value.type), Scala3TypeRef.UNIT)
                 }
@@ -1433,7 +1433,7 @@ sealed interface RuntimeBackingSpec {
                 assume(value.jvmGetterName == null)
                 assumeNotNull(value.jvmFieldName)
                 val host = value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
-                assume(host.isNotEmpty())
+                assume(host != null)
                 val descriptor = runCatchingOrAbort { JvmDescriptors.methodDescriptor(emptyList(), value.type) }
                 FieldForwarder(
                     name = value.name,
@@ -1449,7 +1449,7 @@ sealed interface RuntimeBackingSpec {
             val defaultForwarders = objectDef.methods.mapNullable { def ->
                 assumeNotNull(def.synthesis as? Scala3DefaultForward)
                 val host = def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
-                assume(host.isNotEmpty())
+                assume(host != null)
                 val receiverSource = when {
                     def.receiverParam != null -> DefaultReceiverSource.LOAD_LEADING_PARAM
                     def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
@@ -1478,7 +1478,7 @@ sealed interface RuntimeBackingSpec {
             val operatorAliases = objectDef.methods.mapNullable { def ->
                 assume(def.synthesis is Scala3OperatorAlias && def.receiverParam == null)
                 val host = def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
-                assume(host.isNotEmpty())
+                assume(host != null)
                 val receiverSource = when {
                     def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
                     companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
@@ -1506,7 +1506,7 @@ sealed interface RuntimeBackingSpec {
                     def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() || def.directBridgeReceiver,
                 )
                 val host = def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
-                assume(host.isNotEmpty())
+                assume(host != null)
                 val receiverSource = when {
                     def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
                     companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
@@ -1537,7 +1537,7 @@ sealed interface RuntimeBackingSpec {
                 val realName = (def.synthesis as? Scala3OperatorAlias).nn().realMethodName
                 assumeNotNull(def.receiverParam)
                 val host = def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
-                assume(host.isNotEmpty())
+                assume(host != null)
                 val descriptors = runCatchingNotNullOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) }
                 Forwarder(
                     name = scalaJvmOperatorName(def.name),
@@ -1553,7 +1553,7 @@ sealed interface RuntimeBackingSpec {
             }
             val collisionsResolved = resolveVarargDescriptorCollisions(
                 methodForwarders + valueForwarders + setterForwarders + extensionOperatorAliasForwarders,
-                objectDef.jvmFacadeInternalName.ifEmpty { objectDef.simpleName },
+                objectDef.jvmFacadeInternalName ?: objectDef.simpleName,
             )
             return FacadeForwarders(
                 forwarders = collisionsResolved.forwarders,
