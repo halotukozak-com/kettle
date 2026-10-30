@@ -773,7 +773,6 @@ internal fun KClassDecl.mapClassDef(
                 typeParams = emptyList(),
                 params = mappedCtorParams,
                 hasParamClause = true,
-                jvmOwnerInternalName = "",
                 jvmOwnerIsStatic = false,
             )
             for (dropCount in 1..trailingDefaultRun) {
