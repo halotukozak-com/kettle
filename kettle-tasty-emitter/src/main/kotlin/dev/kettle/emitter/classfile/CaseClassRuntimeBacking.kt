@@ -56,31 +56,6 @@ internal object CaseClassRuntimeBacking {
         val skippedForwarders: List<String> = emptyList(),
     )
 
-    /** name+descriptor -> true when declared `ACC_STATIC`, built via the shared [readDeclaredMembers] walker. */
-    private data class HostShape(val members: Map<String, Boolean>)
-
-    private fun readHostShape(hostClassBytes: ByteArray): HostShape {
-        val members = mutableMapOf<String, Boolean>()
-        readDeclaredMembers(
-            ClassReader(hostClassBytes),
-            onMethod = { access, name, descriptor ->
-                members["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
-            },
-        )
-        return HostShape(members)
-    }
-
-    /** `Type.getType(returnDescriptor).getOpcode(Opcodes.IRETURN)` — `RETURN` for `V`, `ARETURN` for references. */
-    private fun MethodVisitor.emitReturn(returnDescriptor: String) {
-        visitInsn(Type.getType(returnDescriptor).getOpcode(Opcodes.IRETURN))
-    }
-
-    /** Splits a JVM method descriptor `(...)ret` into its ordered parameter descriptors and its return descriptor. */
-    private fun splitDescriptor(descriptor: String): Pair<List<String>, String> {
-        val methodType = Type.getMethodType(descriptor)
-        return methodType.argumentTypes.map { it.descriptor } to methodType.returnType.descriptor
-    }
-
     // ---- shared bytecode-shape helpers ----
 
     /** Loads [descriptors] onto the stack starting at [firstSlot], advancing by each type's real slot width. */
@@ -212,10 +187,10 @@ internal object CaseClassRuntimeBacking {
         val paramDescriptors = spec.accessors.map { it.descriptor }
         val applyDescriptor = "(" + paramDescriptors.joinToString("") + ")$rootDesc"
 
-        val hostShapes = mutableMapOf<String, HostShape?>()
+        val hostShapes = mutableMapOf<String, ClassMemberTable?>()
 
-        fun shapeOf(host: String): HostShape? = hostShapes.getOrPut(host) {
-            hostClassBytes(host)?.let { readHostShape(it) }
+        fun shapeOf(host: String): ClassMemberTable? = hostShapes.getOrPut(host) {
+            hostClassBytes(host)?.let { ClassMemberTable.read(it) }
         }
 
         return ClassFileEditor.moduleClass(
@@ -278,7 +253,7 @@ internal object CaseClassRuntimeBacking {
             for ((name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, _, _, varargElementInternalName) in spec.facade?.forwarders.orEmpty()) {
                 if (varargElementInternalName != null) {
                     // Seq-to-array forwarding is implemented for module facades only -- without this, the
-                    // Seq-shaped facade descriptor would simply fail the shape.members lookup below and
+                    // Seq-shaped facade descriptor would simply fail the shape.methods lookup below and
                     // produce a confusing "expected ... but that host declares under ..." message for a
                     // shape that is deliberately unsupported here.
                     skippedForwarders += "kettle: $module.$name has a repeated (vararg) parameter; " +
@@ -293,14 +268,14 @@ internal object CaseClassRuntimeBacking {
 
                         else -> {
                             val key = "$hostName$descriptor"
-                            val actualIsStatic = shape.members[key]
+                            val actualIsStatic = shape.methods[key]
                             when {
                                 actualIsStatic == null -> {
                                     skippedForwarders +=
                                         "kettle: $module.$name expected " +
                                         "$hostInternalName.$hostName$descriptor, but that host " +
                                         "declares under '$hostName': " +
-                                        shape.members.keys.filter { it.startsWith(hostName) }
+                                        shape.methods.keys.filter { it.startsWith(hostName) }
                                 }
 
                                 actualIsStatic != hostIsStatic -> {

@@ -474,17 +474,6 @@ internal object ModuleFacadeRuntimeBacking {
         return HostShape(members)
     }
 
-    /** `Type.getType(returnDescriptor).getOpcode(Opcodes.IRETURN)` — `RETURN` for `V`, `ARETURN` for references. */
-    private fun MethodVisitor.emitReturn(returnDescriptor: String) {
-        visitInsn(Type.getType(returnDescriptor).getOpcode(Opcodes.IRETURN))
-    }
-
-    /** Splits a JVM method descriptor `(...)ret` into its ordered parameter descriptors and its return descriptor. */
-    private fun splitDescriptor(descriptor: String): Pair<List<String>, String> {
-        val methodType = Type.getMethodType(descriptor)
-        return methodType.argumentTypes.map { it.descriptor } to methodType.returnType.descriptor
-    }
-
     /** A [RuntimeBackingSpec.Forwarder] that passed every verify-or-skip check: [effectiveHostName] is the
      *  real host method name to invoke (may diverge from [RuntimeBackingSpec.Forwarder.hostName] under
      *  [RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED]), and [transplantOps] is non-null

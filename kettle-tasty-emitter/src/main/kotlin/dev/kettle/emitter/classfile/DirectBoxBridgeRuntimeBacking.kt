@@ -99,16 +99,6 @@ internal object DirectBoxBridgeRuntimeBacking {
         visitInsn(Opcodes.ARETURN)
     }
 
-    /** name+descriptor -> true when declared `ACC_STATIC`, built via the shared [readDeclaredMembers] walker. */
-    private fun readStaticMembers(classBytes: ByteArray): Map<String, Boolean> = buildMap {
-        readDeclaredMembers(
-            ClassReader(classBytes),
-            onMethod = { access, name, descriptor ->
-                this["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
-            },
-        )
-    }
-
     /**
      * Verifies [bridge]'s real host method genuinely exists on [hostClassBytes] under
      * [RuntimeBackingSpec.DirectBoxBridge.hostName]/[RuntimeBackingSpec.DirectBoxBridge.hostDescriptor]
@@ -122,7 +112,7 @@ internal object DirectBoxBridgeRuntimeBacking {
         }
         val expectStatic = bridge.receiverSource == DefaultReceiverSource.NONE
         val key = "${bridge.hostName}${bridge.hostDescriptor}"
-        val actualStatic = readStaticMembers(hostClassBytes)[key]
+        val actualStatic = ClassMemberTable.read(hostClassBytes).methods[key]
 
         assume(actualStatic != null) {
             "kettle: expected ${bridge.hostInternalName}.$key, but that host declares no such member " +
