@@ -4,6 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -193,10 +194,7 @@ class VersionSkewConsumerProofTest {
                 otherDiagnostics.isNotEmpty() || d.skipped.isNotEmpty(),
                 "$label OUTCOME (b) requires at least one located diagnostic or skip",
             )
-            val allLocated = otherDiagnostics.all {
-                it.location.fileName.isNotBlank() &&
-                    it.location.fileName != "<unknown>"
-            }
+            val allLocated = otherDiagnostics.all { it.location.fileName != Name("<unknown>") }
             assertTrue(
                 allLocated,
                 "$label OUTCOME (b): every front-end diagnostic must name a real source file (located, never a " +

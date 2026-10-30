@@ -4,6 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -119,8 +120,8 @@ class A1FixtureProofTest {
                 "naming Marker or Concrete. Offending entries: ${badRefusals.map { it.render() }}",
         )
         assertTrue(
-            d.mapperUnsupported.all { it.location.fileName != "<unknown>" } &&
-                d.frontEndDiagnostics.all { it.location.fileName != "<unknown>" },
+            d.mapperUnsupported.all { it.location.fileName != Name("<unknown>") } &&
+                d.frontEndDiagnostics.all { it.location.fileName != Name("<unknown>") },
             "every diagnostic that does exist must be LOCATED (never unlocated): " +
                 "mapperUnsupported=${d.mapperUnsupported.map { it.render() }} " +
                 "frontEndDiagnostics=${d.frontEndDiagnostics}",

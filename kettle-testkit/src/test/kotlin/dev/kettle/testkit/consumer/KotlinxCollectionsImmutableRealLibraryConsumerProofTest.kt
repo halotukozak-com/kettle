@@ -115,7 +115,7 @@ class KotlinxCollectionsImmutableRealLibraryConsumerProofTest {
         // redeclare `get`/`containsKey`/`size` as interface-delegation members never called by this probe)
         // must not fail this gate -- it is not one of this probe's own call sites.
         val ownDeclaringFiles = setOf("extensions.kt", "ImmutableList.kt", "ImmutableMap.kt", "ImmutableCollection.kt")
-        val ownFrontEndDiagnostics = d.frontEndDiagnostics.filter { it.location.fileName in ownDeclaringFiles }
+        val ownFrontEndDiagnostics = d.frontEndDiagnostics.filter { it.location.fileName.value in ownDeclaringFiles }
         println("KOTLINX-COLLECTIONS-IMMUTABLE-SKIPPED: ${d.skipped.size}")
         d.skipped.forEach { println("  $it") }
         println("KOTLINX-COLLECTIONS-IMMUTABLE-UNSUPPORTED: ${d.mapperUnsupported.size}")
