@@ -3,13 +3,11 @@ package dev.kettle.mapper
 import dev.kettle.mapper.Scala3TypeMapping.toScala3
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
-import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.intermediate.UnsupportedConstruct
-import dev.kettle.model.intermediate.UnsupportedFeature
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.JvmErasure
 import dev.kettle.model.scala3.Scala3CaseClass
@@ -45,7 +43,6 @@ import dev.kettle.util.toNonEmpty
  * message. Every branch here corresponds to a deliberately-deferred (v2+) inner-class shape, or to a
  * hazard measured against real Scala 3 tooling.
  */
-context(mapper: KotlinToScala3Mapper)
 internal fun innerRefusalReason(owner: KClassDecl, inner: KClassDecl): String? = when {
     // Every isOuterGeneric inner class is promoted (promoteOuterTypeParams, called in
     // mapTopLevelClass BEFORE this refusal pass) before it ever reaches here, so this only guards the
@@ -87,7 +84,6 @@ internal fun innerRefusalReason(owner: KClassDecl, inner: KClassDecl): String? =
  * parameter's own upper bounds, any sibling promoted parameter's upper bounds, and the folded outer
  * constructor parameter's applied type arguments.
  */
-context(mapper: KotlinToScala3Mapper)
 internal fun promoteOuterTypeParams(owner: KClassDecl, inner: KClassDecl): KClassDecl {
     if (owner.typeParameters.isEmpty()) return inner
 
@@ -141,7 +137,6 @@ internal fun promoteOuterTypeParams(owner: KClassDecl, inner: KClassDecl): KClas
  *  ordinary inheritance instead of needing an explicit cast). Falls back to `Object`, unchanged, for
  *  any superclass this mapper can't represent as a type -- a handle's own supertype is never worth
  *  aborting the whole derivation over. */
-context(mapper: KotlinToScala3Mapper)
 internal fun Scala3ObjectDef.withCompanionHandle(
     pkg: String,
     ownerSimpleName: String,
@@ -179,9 +174,8 @@ internal fun Scala3ObjectDef.withCompanionHandle(
 // names are mangled), so an internal class/interface is always JVM-public bytecode and admissible
 // the same way a Kotlin-public one is. An internal object/enum class is excluded here for the
 // orthogonal NESTED_CLASS representability limit, handled separately.
-private fun KClassDecl.isJvmPubliclyVisible(): Boolean =
-    visibility == KVisibility.PUBLIC ||
-        (visibility == KVisibility.INTERNAL && (kind == KDeclKind.CLASS || kind == KDeclKind.INTERFACE))
+private fun KClassDecl.isJvmPubliclyVisible(): Boolean = visibility == KVisibility.PUBLIC ||
+    (visibility == KVisibility.INTERNAL && (kind == KDeclKind.CLASS || kind == KDeclKind.INTERFACE))
 
 context(mapper: KotlinToScala3Mapper)
 internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullable {
@@ -626,7 +620,6 @@ internal fun mapValueClassCompanion(
  * `Ior.Right<B>`, `Ior.Both<A, B>`) has its own type parameter, so for this scope the Mirror
  * surface is skipped entirely rather than guessed at.
  */
-context(mapper: KotlinToScala3Mapper)
 internal fun Scala3ClassDef.nestedCaseCompanion(pkg: String): Scala3ObjectDef {
     val owner = requireNotNull(owner) {
         "$simpleName has no owner; Task 1's invariant was violated"
@@ -909,13 +902,7 @@ internal fun KClassDecl.mapClassDef(
             // <init> is JVM-private); the same, already-proven pattern EnumSynthesis uses to keep an
             // enum root un-instantiable while still declaring real constructor parameters.
             isAbstract = (isAbstract || isValueClass) && !isTrait,
-            annotations = if (emitSealed) {
-                SealedHierarchySynthesis.childAnnotations(
-                    sealedSubclasses,
-                )
-            } else {
-                emptyList()
-            },
+            annotations = if (emitSealed) SealedHierarchySynthesis.childAnnotations(sealedSubclasses) else emptyList(),
         )
     }
 }
@@ -965,7 +952,6 @@ internal fun sealedChildMappingFailureReason(sub: KSealedSubclass): String? = re
  * bounds is now emitted as a Scala 3 intersection bound, not refused. The only real failure mode left
  * is an individually-unrepresentable bound, handled by the check below.
  */
-context(mapper: KotlinToScala3Mapper)
 internal val KTypeParam.isMappable: Boolean
     get() = !upperBounds.any { Scala3TypeMapping.unrepresentableReason(it) != null }
 
