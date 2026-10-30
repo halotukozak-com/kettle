@@ -3,6 +3,7 @@ package dev.kettle.metadata
 import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -92,12 +93,12 @@ class MetadataModuleExtractionTest {
     }
 
     @Test
-    fun `Shapes, Variance and Registry all have an empty jvmFacadeInternalName -- no top-level declarations`() {
+    fun `Shapes, Variance and Registry all have a null jvmFacadeInternalName -- no top-level declarations`() {
         val result = extractCoreFixture()
 
         for (name in listOf("Shapes.kt", "Variance.kt", "Registry.kt")) {
             val file = result.module.files.single { it.fileName == Name(name) }
-            assertEquals("", file.jvmFacadeInternalName)
+            assertNull(file.jvmFacadeInternalName)
             assertTrue(file.topLevelFunctions.isEmpty())
             assertTrue(file.topLevelProperties.isEmpty())
         }

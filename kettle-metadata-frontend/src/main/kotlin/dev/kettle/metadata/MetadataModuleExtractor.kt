@@ -206,7 +206,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
         }
         processEntries(index.internalNames(target))
 
-        // Step 4: merge + KFileDecl's own contract (jvmFacadeInternalName = "" when the file declares no
+        // Step 4: merge + KFileDecl's own contract (jvmFacadeInternalName = null when the file declares no
         // top-level function/property) + deterministic ordering.
         val files = groups.values
             .asSequence()
@@ -218,7 +218,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     classes = group.classes.toList(),
                     topLevelFunctions = group.functions.toList(),
                     topLevelProperties = group.properties.toList(),
-                    jvmFacadeInternalName = if (hasTopLevelMembers) group.facadeInternalName else "",
+                    jvmFacadeInternalName = if (hasTopLevelMembers) group.facadeInternalName else null,
                     topLevelTypeAliases = group.typeAliases.toList(),
                 )
             }.sortedWith(compareBy({ it.packageName }, { it.fileName.value }))
