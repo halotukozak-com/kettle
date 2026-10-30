@@ -12,6 +12,7 @@ import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -232,8 +233,8 @@ class EnumShapeAcceptanceTest {
                 Scala3DefDef("fromOrdinal", COLOR, params = listOf(Scala3Param("ordinal", Scala3TypeRef.INT))),
                 Scala3DefDef("ordinal", Scala3TypeRef.INT, params = listOf(Scala3Param($$"x$0", COLOR))),
             ),
-            enumCases = listOf("RED", "GREEN", "BLUE").mapIndexed { i, n -> Scala3EnumCase(n, i, COLOR) },
-            typeAliases = listOf(Scala3TypeAlias("MirroredMonoType", COLOR)),
+            enumCases = listOf("RED", "GREEN", "BLUE").mapIndexed { i, n -> Scala3EnumCase(Name(n), i, COLOR) },
+            typeAliases = listOf(Scala3TypeAlias(Name("MirroredMonoType"), COLOR)),
         )
 
         val UNIT = Scala3SourceUnit("kettle.emitted", "Color", CLASS_DEF, OBJECT_DEF)

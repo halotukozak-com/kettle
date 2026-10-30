@@ -12,6 +12,7 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -331,7 +332,7 @@ class JvmDescriptorsTest {
             listOf(
                 KFileDecl(
                     "bounds",
-                    "BoundedVararg.kt",
+                    Name("BoundedVararg.kt"),
                     classes = listOf(
                         KClassDecl(
                             packageName = "bounds",
@@ -496,7 +497,7 @@ class JvmDescriptorsTest {
             listOf(
                 KFileDecl(
                     "bounds",
-                    "$shapeName.kt",
+                    Name("$shapeName.kt"),
                     classes = listOf(
                         KClassDecl(
                             packageName = "bounds",

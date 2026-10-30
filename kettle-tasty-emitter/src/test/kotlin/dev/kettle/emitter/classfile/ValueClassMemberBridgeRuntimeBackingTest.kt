@@ -11,6 +11,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.util.Name
 import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -59,7 +60,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 },
                 functions = functions(metersSelfRef),
             )
-        val file = KFileDecl(PKG, "Meters.kt", classes = listOf(meters))
+        val file = KFileDecl(PKG, Name("Meters.kt"), classes = listOf(meters))
         val mapped = KModule(listOf(file)).mapped()
         return mapped.units.single().unit
     }

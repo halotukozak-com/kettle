@@ -8,6 +8,7 @@ import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -130,14 +131,14 @@ class TypeAliasShapeAcceptanceTest {
             ),
         )
 
-        val ALIASES_MONO = aliasesPackage(listOf(Scala3TypeAlias("Name", Scala3TypeRef(PKG, "Target"))))
+        val ALIASES_MONO = aliasesPackage(listOf(Scala3TypeAlias(Name("Name"), Scala3TypeRef(PKG, "Target"))))
 
         /** An additional alias whose target is an applied `kotlin.jvm.functions.Function1`. */
         val ALIASES_WITH_HANDLER = aliasesPackage(
             listOf(
-                Scala3TypeAlias("Name", Scala3TypeRef(PKG, "Target")),
+                Scala3TypeAlias(Name("Name"), Scala3TypeRef(PKG, "Target")),
                 Scala3TypeAlias(
-                    "Handler",
+                    Name("Handler"),
                     Scala3TypeRef(
                         "kotlin.jvm.functions",
                         "Function1",
