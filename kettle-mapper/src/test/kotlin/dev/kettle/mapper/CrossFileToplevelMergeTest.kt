@@ -13,6 +13,7 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -53,7 +54,7 @@ class CrossFileToplevelMergeTest {
         pkg: String = PKG
     ): KFileDecl = KFileDecl(
         pkg,
-        "$base.kt",
+        Name("$base.kt"),
         topLevelFunctions = functions,
         jvmFacadeInternalName = "${pkg.replace('.', '/')}/${base}Kt",
     )
@@ -64,7 +65,7 @@ class CrossFileToplevelMergeTest {
         functions: List<KFunctionDecl> = emptyList()
     ): KFileDecl = KFileDecl(
         PKG,
-        "$base.kt",
+        Name("$base.kt"),
         topLevelFunctions = functions,
         topLevelProperties = properties,
         jvmFacadeInternalName = "kettle/sample/${base}Kt",
@@ -395,7 +396,7 @@ class CrossFileToplevelMergeTest {
 
     @Test
     fun `a cross-file factory group that also names a companion still becomes companion apply`() {
-        val cfgFile = KFileDecl(PKG, "Cfg.kt", classes = listOf(companionClass("Cfg", "Default")))
+        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = listOf(companionClass("Cfg", "Default")))
         val cfgAFile =
             file("CfgA", listOf(plainFn("Cfg", returnType = CFG_REF, params = listOf(KValueParam("width", INT_REF)))))
         val cfgBFile =

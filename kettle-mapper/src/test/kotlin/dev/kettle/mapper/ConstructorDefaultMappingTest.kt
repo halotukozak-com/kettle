@@ -13,6 +13,7 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -35,7 +36,7 @@ private val FUNCTION1_REF = KTypeRef("kotlin", "Function1", typeArguments = list
  */
 class ConstructorDefaultMappingTest {
     private fun mapModule(decl: KClassDecl): MappedModule {
-        val file = KFileDecl(PKG, "${decl.simpleName}.kt", classes = listOf(decl))
+        val file = KFileDecl(PKG, Name("${decl.simpleName}.kt"), classes = listOf(decl))
         return KModule(listOf(file)).mapped()
     }
 
@@ -210,7 +211,7 @@ class ConstructorDefaultMappingTest {
                     KValueParam("c", INT_REF),
                     KValueParam("d", INT_REF, hasDefault = true),
                 ),
-                location = KSourceLocation("Clash.kt", 3),
+                location = KSourceLocation(Name("Clash.kt"), 3),
             )
         val result = mapModule(decl)
 
@@ -246,7 +247,7 @@ class ConstructorDefaultMappingTest {
                             KValueParam("count", INT_REF, hasDefault = true),
                             KValueParam("extra", KTypeRef("kotlin", "Boolean")),
                         ),
-                        location = KSourceLocation("Labeled.kt", 5),
+                        location = KSourceLocation(Name("Labeled.kt"), 5),
                     ),
                 ),
             )
@@ -272,7 +273,7 @@ class ConstructorDefaultMappingTest {
                             KValueParam("tag", KTypeRef("kotlin", "String")),
                             KValueParam("extra", KTypeRef("kotlin", "Boolean")),
                         ),
-                        location = KSourceLocation("Plain2.kt", 5),
+                        location = KSourceLocation(Name("Plain2.kt"), 5),
                     ),
                 ),
             )

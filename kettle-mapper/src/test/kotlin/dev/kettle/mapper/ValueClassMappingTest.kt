@@ -18,6 +18,7 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -49,7 +50,7 @@ class ValueClassMappingTest {
         listOf(
             KFileDecl(
                 PKG,
-                "VC.kt",
+                Name("VC.kt"),
                 topLevelFunctions =
                     fns.toList() + sanity,
             ),
@@ -343,7 +344,7 @@ class ValueClassMappingTest {
             KClassDecl(
                 packageName = PKG,
                 simpleName = "Lane",
-                shape = KEnumClass(entries = listOf(KEnumEntry("A"))),
+                shape = KEnumClass(entries = listOf(KEnumEntry(Name("A")))),
                 primaryConstructorParams = listOf(KValueParam("w", metersRef)),
                 properties = listOf(KPropertyDecl("w", metersRef)),
             )
@@ -442,7 +443,7 @@ class ValueClassMappingTest {
             KClassDecl(
                 packageName = PKG,
                 simpleName = "Lane",
-                shape = KEnumClass(entries = listOf(KEnumEntry("A"))),
+                shape = KEnumClass(entries = listOf(KEnumEntry(Name("A")))),
                 primaryConstructorParams = listOf(KValueParam("w", metersRef)),
                 properties = listOf(KPropertyDecl("w", metersRef)),
             )
@@ -475,7 +476,7 @@ class ValueClassMappingTest {
     // instead of hitting the blanket class-level refuse.
 
     private fun mapModuleWithClass(vararg classes: KClassDecl) =
-        KModule(listOf(KFileDecl(PKG, "VC.kt", classes = classes.toList()))).mapped()
+        KModule(listOf(KFileDecl(PKG, Name("VC.kt"), classes = classes.toList()))).mapped()
 
     @Test
     fun `an interface-implementing value class derives -- compareTo and plus both ship marked for a member bridge`() {

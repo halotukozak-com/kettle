@@ -13,6 +13,7 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -34,7 +35,7 @@ private val INT_REF = KTypeRef("kotlin", "Int")
  */
 class UnsupportedFeatureRegistryTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+        KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())))
 
     private fun mapModule(module: KModule) = module.mapped()
 
@@ -155,7 +156,7 @@ class UnsupportedFeatureRegistryTest {
     @Test
     fun `a declaration in the default package is refused as UNNAMED_PACKAGE`() {
         val topFun = KFunctionDecl("topFun", INT_REF)
-        val module = KModule(listOf(KFileDecl("", "Tops.kt", topLevelFunctions = listOf(topFun))))
+        val module = KModule(listOf(KFileDecl("", Name("Tops.kt"), topLevelFunctions = listOf(topFun))))
         val result = mapModule(module)
         assertEquals(UnsupportedConstruct.UNNAMED_PACKAGE, result.unsupported.single().construct)
     }
@@ -164,7 +165,7 @@ class UnsupportedFeatureRegistryTest {
     fun `the refused declaration is skipped and its supported sibling still maps`() {
         val ok = KFunctionDecl("ok", INT_REF)
         val bad = KFunctionDecl("bad", KTypeRef(PKG, "Outer.9Inner"))
-        val module = KModule(listOf(KFileDecl(PKG, "Fixture.kt", topLevelFunctions = listOf(ok, bad))))
+        val module = KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), topLevelFunctions = listOf(ok, bad))))
         val result = mapModule(module)
 
         assertEquals(1, result.units.size)
@@ -184,7 +185,7 @@ class UnsupportedFeatureRegistryTest {
 
     @Test
     fun `a refusal carries the declaration's source location`() {
-        val location = KSourceLocation("Sample.kt", 42)
+        val location = KSourceLocation(Name("Sample.kt"), 42)
         val fn = KFunctionDecl(
             "render",
             KTypeRef(PKG, "Outer.9Inner"),

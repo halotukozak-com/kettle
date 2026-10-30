@@ -11,6 +11,7 @@ import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -32,7 +33,7 @@ private val ANY_REF = KTypeRef("kotlin", "Any")
  */
 class NestedObjectSealedChildTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+        KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())))
 
     private fun mapModule(module: KModule) = module.mapped()
 
@@ -205,7 +206,7 @@ class NestedObjectSealedChildTest {
             KClassDecl(
                 packageName = PKG,
                 simpleName = "Suit",
-                shape = KEnumClass(entries = listOf(KEnumEntry("HEARTS"))),
+                shape = KEnumClass(entries = listOf(KEnumEntry(Name("HEARTS")))),
             )
         val card =
             KClassDecl(

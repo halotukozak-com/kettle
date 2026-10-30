@@ -10,6 +10,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -34,7 +35,7 @@ class VarargMappingTest {
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
         val holder =
             KClassDecl(packageName = PKG, simpleName = holderName, shape = KPlainClass(), functions = listOf(fn))
-        val file = KFileDecl(PKG, "$holderName.kt", classes = listOf(holder))
+        val file = KFileDecl(PKG, Name("$holderName.kt"), classes = listOf(holder))
         return mapModule(KModule(listOf(file)))
     }
 

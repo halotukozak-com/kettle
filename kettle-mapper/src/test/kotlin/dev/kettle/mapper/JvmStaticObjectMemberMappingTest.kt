@@ -10,6 +10,7 @@ import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -36,7 +37,7 @@ class JvmStaticObjectMemberMappingTest {
         )
         val registry =
             KClassDecl(packageName = PKG, simpleName = "Registry", shape = KObject(), properties = listOf(answer))
-        val file = KFileDecl(PKG, "Registry.kt", classes = listOf(registry))
+        val file = KFileDecl(PKG, Name("Registry.kt"), classes = listOf(registry))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -58,7 +59,7 @@ class JvmStaticObjectMemberMappingTest {
         )
         val registry =
             KClassDecl(packageName = PKG, simpleName = "Registry", shape = KObject(), properties = listOf(plain))
-        val file = KFileDecl(PKG, "Registry.kt", classes = listOf(registry))
+        val file = KFileDecl(PKG, Name("Registry.kt"), classes = listOf(registry))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -93,7 +94,7 @@ class JvmStaticObjectMemberMappingTest {
                 superClass = ANY_REF,
                 nested = listOf(companion),
             )
-        val file = KFileDecl(PKG, "Holder.kt", classes = listOf(holder))
+        val file = KFileDecl(PKG, Name("Holder.kt"), classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -119,7 +120,7 @@ class JvmStaticObjectMemberMappingTest {
         )
         val registry =
             KClassDecl(packageName = PKG, simpleName = "Registry", shape = KObject(), functions = listOf(get))
-        val file = KFileDecl(PKG, "Registry.kt", classes = listOf(registry))
+        val file = KFileDecl(PKG, Name("Registry.kt"), classes = listOf(registry))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)

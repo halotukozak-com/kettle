@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -75,7 +76,7 @@ class AppliedGenericMappingTest {
     fun `a function with an applied parameter type now maps`() {
         val boxOfString = KTypeRef(PKG, "Box", typeArguments = listOf(STRING_REF))
         val fn = KFunctionDecl("take", STRING_REF, valueParameters = listOf(KValueParam("b", boxOfString)))
-        val module = KModule(listOf(KFileDecl(PKG, "Tops.kt", topLevelFunctions = listOf(fn))))
+        val module = KModule(listOf(KFileDecl(PKG, Name("Tops.kt"), topLevelFunctions = listOf(fn))))
         val result = mapModule(module)
 
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
@@ -91,7 +92,7 @@ class AppliedGenericMappingTest {
     @Test
     fun `a function with its own type parameter now maps`() {
         val fn = KFunctionDecl("identity", KTypeRef.typeParameter("A"), typeParameters = listOf(KTypeParam("A")))
-        val module = KModule(listOf(KFileDecl(PKG, "Tops.kt", topLevelFunctions = listOf(fn))))
+        val module = KModule(listOf(KFileDecl(PKG, Name("Tops.kt"), topLevelFunctions = listOf(fn))))
         val result = mapModule(module)
 
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
@@ -108,7 +109,7 @@ class AppliedGenericMappingTest {
         val higherKinded =
             KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(STRING_REF), isTypeParameterRef = true)
         val fn = KFunctionDecl("take", STRING_REF, valueParameters = listOf(KValueParam("f", higherKinded)))
-        val module = KModule(listOf(KFileDecl(PKG, "Tops.kt", topLevelFunctions = listOf(fn))))
+        val module = KModule(listOf(KFileDecl(PKG, Name("Tops.kt"), topLevelFunctions = listOf(fn))))
         val result = mapModule(module)
 
         assertEquals(1, result.unsupported.size, "unsupported: ${result.unsupported}")

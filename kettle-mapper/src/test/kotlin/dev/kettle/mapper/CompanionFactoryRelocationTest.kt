@@ -15,6 +15,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3DefaultForward
+import dev.kettle.util.Name
 import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -62,7 +63,7 @@ class CompanionFactoryRelocationTest {
 
     @Test
     fun `a factory named like a class with a companion becomes apply overloads on that companion`() {
-        val cfgFile = KFileDecl(PKG, "Cfg.kt", classes = listOf(companionClass("Cfg", "Default")))
+        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = listOf(companionClass("Cfg", "Default")))
         val factory = KFunctionDecl(
             "Cfg",
             CFG_REF,
@@ -73,7 +74,7 @@ class CompanionFactoryRelocationTest {
         )
         val factoryFile = KFileDecl(
             PKG,
-            "CfgFactory.kt",
+            Name("CfgFactory.kt"),
             topLevelFunctions = listOf(factory),
             jvmFacadeInternalName = "kettle/sample/CfgFactoryKt",
         )
@@ -104,12 +105,12 @@ class CompanionFactoryRelocationTest {
 
     @Test
     fun `the facade keeps its other members when only the colliding factory moves`() {
-        val cfgFile = KFileDecl(PKG, "Cfg.kt", classes = listOf(companionClass("Cfg", "Default")))
+        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = listOf(companionClass("Cfg", "Default")))
         val factory = KFunctionDecl("Cfg", CFG_REF, valueParameters = listOf(KValueParam("width", INT_REF)))
         val other = KFunctionDecl("other", INT_REF)
         val factoryFile = KFileDecl(
             PKG,
-            "CfgFactory.kt",
+            Name("CfgFactory.kt"),
             topLevelFunctions = listOf(factory, other),
             jvmFacadeInternalName = "kettle/sample/CfgFactoryKt",
         )
@@ -134,7 +135,7 @@ class CompanionFactoryRelocationTest {
 
     @Test
     fun `an @JvmName-renamed factory keeps its real JVM name`() {
-        val cfgFile = KFileDecl(PKG, "Cfg.kt", classes = listOf(companionClass("Cfg", "Default")))
+        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = listOf(companionClass("Cfg", "Default")))
         val factory = KFunctionDecl(
             "Cfg",
             CFG_REF,
@@ -143,7 +144,7 @@ class CompanionFactoryRelocationTest {
         )
         val factoryFile = KFileDecl(
             PKG,
-            "CfgFactory.kt",
+            Name("CfgFactory.kt"),
             topLevelFunctions = listOf(factory),
             jvmFacadeInternalName = "kettle/sample/CfgFactoryKt",
         )
@@ -162,13 +163,13 @@ class CompanionFactoryRelocationTest {
     fun `an interface with a companion receives the factory too`() {
         val jobFile = KFileDecl(
             PKG,
-            "Job.kt",
+            Name("Job.kt"),
             classes = listOf(companionClass("Job", "Key", shape = KInterface())),
         )
         val factory = KFunctionDecl("Job", JOB_REF)
         val factoryFile = KFileDecl(
             PKG,
-            "JobFactory.kt",
+            Name("JobFactory.kt"),
             topLevelFunctions = listOf(factory),
             jvmFacadeInternalName = "kettle/sample/JobFactoryKt",
         )
@@ -186,19 +187,19 @@ class CompanionFactoryRelocationTest {
     fun `an enum keeps its same-named factory at package level`() {
         val modeFile = KFileDecl(
             PKG,
-            "Mode.kt",
+            Name("Mode.kt"),
             classes = listOf(
                 KClassDecl(
                     packageName = PKG,
                     simpleName = "Mode",
-                    shape = KEnumClass(entries = listOf(KEnumEntry("A"), KEnumEntry("B"))),
+                    shape = KEnumClass(entries = listOf(KEnumEntry(Name("A")), KEnumEntry(Name("B")))),
                 ),
             ),
         )
         val factory = KFunctionDecl("Mode", MODE_REF, valueParameters = listOf(KValueParam("i", INT_REF)))
         val factoryFile = KFileDecl(
             PKG,
-            "ModeFactory.kt",
+            Name("ModeFactory.kt"),
             topLevelFunctions = listOf(factory),
             jvmFacadeInternalName = "kettle/sample/ModeFactoryKt",
         )
@@ -225,7 +226,7 @@ class CompanionFactoryRelocationTest {
     fun `a class without a companion keeps its same-named package-level factory`() {
         val plainFile = KFileDecl(
             PKG,
-            "Plain.kt",
+            Name("Plain.kt"),
             classes = listOf(
                 KClassDecl(packageName = PKG, simpleName = "Plain", shape = KPlainClass(), superClass = ANY_REF),
             ),
@@ -233,7 +234,7 @@ class CompanionFactoryRelocationTest {
         val factory = KFunctionDecl("Plain", PLAIN_REF, valueParameters = listOf(KValueParam("s", STRING_REF)))
         val factoryFile = KFileDecl(
             PKG,
-            "PlainFactory.kt",
+            Name("PlainFactory.kt"),
             topLevelFunctions = listOf(factory),
             jvmFacadeInternalName = "kettle/sample/PlainFactoryKt",
         )
@@ -254,11 +255,11 @@ class CompanionFactoryRelocationTest {
 
     @Test
     fun `an extension function named like the class stays and is reported`() {
-        val cfgFile = KFileDecl(PKG, "Cfg.kt", classes = listOf(companionClass("Cfg", "Default")))
+        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = listOf(companionClass("Cfg", "Default")))
         val extensionFactory = KFunctionDecl("Cfg", CFG_REF, extensionReceiver = KValueParam("self", STRING_REF))
         val factoryFile = KFileDecl(
             PKG,
-            "CfgFactory.kt",
+            Name("CfgFactory.kt"),
             topLevelFunctions = listOf(extensionFactory),
             jvmFacadeInternalName = "kettle/sample/CfgFactoryKt",
         )
@@ -276,23 +277,23 @@ class CompanionFactoryRelocationTest {
         val feature = result.unsupported.single()
         assertEquals(UnsupportedConstruct.MEMBER_NAME_COLLISION, feature.construct)
         assertTrue(feature.declarationName.endsWith(".Cfg"))
-        assertEquals("CfgFactory.kt", feature.location.fileName)
+        assertEquals(Name("CfgFactory.kt"), feature.location.fileName)
     }
 
     @Test
     fun `two facades contributing the same erased factory keep the first and refuse the second`() {
-        val cfgFile = KFileDecl(PKG, "Cfg.kt", classes = listOf(companionClass("Cfg", "Default")))
+        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = listOf(companionClass("Cfg", "Default")))
         val factoryA = KFunctionDecl("Cfg", CFG_REF)
         val aFile = KFileDecl(
             PKG,
-            "A.kt",
+            Name("A.kt"),
             topLevelFunctions = listOf(factoryA),
             jvmFacadeInternalName = "kettle/sample/AKt",
         )
         val factoryB = KFunctionDecl("Cfg", CFG_REF)
         val bFile = KFileDecl(
             PKG,
-            "B.kt",
+            Name("B.kt"),
             topLevelFunctions = listOf(factoryB),
             jvmFacadeInternalName = "kettle/sample/BKt",
         )
@@ -317,7 +318,7 @@ class CompanionFactoryRelocationTest {
     fun `a factory colliding with a data class's synthesized apply is refused, not duplicated`() {
         val pointFile = KFileDecl(
             PKG,
-            "Point.kt",
+            Name("Point.kt"),
             classes = listOf(
                 KClassDecl(
                     packageName = PKG,
@@ -330,7 +331,7 @@ class CompanionFactoryRelocationTest {
         val factory = KFunctionDecl("Point", POINT_REF, valueParameters = listOf(KValueParam("x", INT_REF)))
         val factoryFile = KFileDecl(
             PKG,
-            "PointFactory.kt",
+            Name("PointFactory.kt"),
             topLevelFunctions = listOf(factory),
             jvmFacadeInternalName = "kettle/sample/PointFactoryKt",
         )
@@ -355,11 +356,11 @@ class CompanionFactoryRelocationTest {
 
     @Test
     fun `a same-named factory in a different package is left alone`() {
-        val cfgFile = KFileDecl(PKG, "Cfg.kt", classes = listOf(companionClass("Cfg", "Default")))
+        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = listOf(companionClass("Cfg", "Default")))
         val factory = KFunctionDecl("Cfg", KTypeRef(OTHER_PKG, "Cfg"))
         val otherFile = KFileDecl(
             OTHER_PKG,
-            "OtherCfg.kt",
+            Name("OtherCfg.kt"),
             topLevelFunctions = listOf(factory),
             jvmFacadeInternalName = "kettle/other/OtherCfgKt",
         )

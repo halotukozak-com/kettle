@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -126,7 +127,7 @@ class PermittedSubclassesPrecedenceTest {
             sealedSubclasses = listOf(KSealedSubclass(KTypeRef(PKG, "Circle"))),
             permittedSubclasses = listOf("kettle/sample/Circle", "kettle/sample/Phantom"),
         ).copy(isAbstract = true)
-        val module = KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = listOf(shape, circle))))
+        val module = KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), classes = listOf(shape, circle))))
         val result = module.mapped()
 
         val refusals = result.unsupported.filter { it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE }

@@ -9,6 +9,7 @@ import dev.kettle.model.intermediate.KObject
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -17,7 +18,7 @@ private const val PKG = "kettle.ib"
 private val ANY_REF = KTypeRef("kotlin", "Any")
 
 private fun fileWith(vararg classes: KClassDecl): KModule =
-    KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+    KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())))
 
 /**
  * A nested `CLASS`/`INTERFACE` declared Kotlin-`internal` is still JVM-public bytecode -- Kotlin's

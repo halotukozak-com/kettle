@@ -6,6 +6,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3OperatorAlias
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -67,7 +68,7 @@ class ExtensionOperatorAliasMapperTest {
             extensionReceiver = KValueParam("self", POINT_REF),
             isOperator = true,
         )
-        val file = KFileDecl(PKG, "Point.kt", topLevelFunctions = listOf(plus))
+        val file = KFileDecl(PKG, Name("Point.kt"), topLevelFunctions = listOf(plus))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -78,7 +79,7 @@ class ExtensionOperatorAliasMapperTest {
         assertEquals(listOf("plus", "+"), methods.map { it.name })
 
         val alias = methods.single { it.name == "+" }
-        assertEquals("plus", (alias.synthesis as Scala3OperatorAlias).realMethodName)
+        assertEquals(Name("plus"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
         assertEquals("self", alias.receiverParam?.name, "the alias must carry the SAME receiver clause as the primary")
         assertEquals(listOf("other"), alias.params.map { it.name })
         assertTrue(alias.hasParamClause, "a binary/infix alias keeps its ordinary () parameter clause")
@@ -97,7 +98,7 @@ class ExtensionOperatorAliasMapperTest {
             isOperator = true,
         )
         val doubled = KFunctionDecl("doubled", POINT_REF, extensionReceiver = KValueParam("self", POINT_REF))
-        val file = KFileDecl(PKG, "Point.kt", topLevelFunctions = listOf(doubled, plus))
+        val file = KFileDecl(PKG, Name("Point.kt"), topLevelFunctions = listOf(doubled, plus))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -120,7 +121,7 @@ class ExtensionOperatorAliasMapperTest {
             contextParameters = listOf(KValueParam("l", LOGGER_REF)),
             isOperator = true,
         )
-        val file = KFileDecl(PKG, "Point.kt", topLevelFunctions = listOf(contextualOperator))
+        val file = KFileDecl(PKG, Name("Point.kt"), topLevelFunctions = listOf(contextualOperator))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -152,7 +153,7 @@ class ExtensionOperatorAliasMapperTest {
             isOperator = true,
             isAbstract = true,
         )
-        val file = KFileDecl(PKG, "Point.kt", topLevelFunctions = listOf(abstractOperator))
+        val file = KFileDecl(PKG, Name("Point.kt"), topLevelFunctions = listOf(abstractOperator))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)

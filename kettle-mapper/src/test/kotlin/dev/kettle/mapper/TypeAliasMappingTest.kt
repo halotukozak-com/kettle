@@ -6,6 +6,7 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -26,13 +27,13 @@ import org.junit.jupiter.api.Test
  * mechanism is exercised on a target that path still rejects.
  */
 class TypeAliasMappingTest {
-    private val loc = KSourceLocation("Tops.kt", 7)
+    private val loc = KSourceLocation(Name("Tops.kt"), 7)
 
     private fun mapAlias(vararg aliases: KTypeAliasDecl) = KModule(
         files = listOf(
             KFileDecl(
                 packageName = "kettle.sample",
-                fileName = "Tops.kt",
+                fileName = Name("Tops.kt"),
                 topLevelTypeAliases = aliases.toList(),
             ),
         ),
@@ -40,7 +41,7 @@ class TypeAliasMappingTest {
 
     @Test
     fun `a monomorphic alias becomes a Scala3TypeAlias in the package module`() {
-        val result = mapAlias(KTypeAliasDecl("Name", KTypeRef("kettle.sample", "Box"), location = loc))
+        val result = mapAlias(KTypeAliasDecl(Name("Name"), KTypeRef("kettle.sample", "Box"), location = loc))
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
         val objectDef = result.units
             .single()
@@ -48,27 +49,27 @@ class TypeAliasMappingTest {
         assertEquals($$"Tops$package", objectDef.simpleName)
         assertTrue(objectDef.isSynthetic)
         val alias = objectDef.typeAliases.single()
-        assertEquals("Name", alias.name)
+        assertEquals(Name("Name"), alias.name)
         assertEquals("kettle.sample.Box", alias.target.dottedName)
     }
 
     @Test
     fun `a file with only a typealias still produces its package unit`() {
-        val result = mapAlias(KTypeAliasDecl("Only", KTypeRef("kettle.sample", "Box"), location = loc))
+        val result = mapAlias(KTypeAliasDecl(Name("Only"), KTypeRef("kettle.sample", "Box"), location = loc))
         assertEquals(1, result.units.size)
         val objectDef = result.units
             .single()
             .unit.objectDef!!
         assertTrue(objectDef.methods.isEmpty())
         assertTrue(objectDef.values.isEmpty())
-        assertEquals(listOf("Only"), objectDef.typeAliases.map { it.name })
+        assertEquals(listOf(Name("Only")), objectDef.typeAliases.map { it.name })
     }
 
     @Test
     fun `a generic alias is refused with a located TYPE_ALIAS diagnostic and produces no alias`() {
         val result = mapAlias(
             KTypeAliasDecl(
-                "Pair2",
+                Name("Pair2"),
                 KTypeRef("kotlin.collections", "List", typeArguments = listOf(KTypeRef.typeParameter("T"))),
                 typeParameterNames = listOf("T"),
                 location = loc,
@@ -95,7 +96,7 @@ class TypeAliasMappingTest {
             typeArguments = listOf(KTypeRef.typeParameter("T")),
             valueClassUnderlying = KTypeRef.typeParameter("T"),
         )
-        val result = mapAlias(KTypeAliasDecl("Id", target, location = loc))
+        val result = mapAlias(KTypeAliasDecl(Name("Id"), target, location = loc))
         assertTrue(result.units.isEmpty())
         val refusal = result.unsupported.single()
         assertEquals(Scala3TypeMapping.unrepresentableConstruct(target), refusal.construct)
@@ -107,7 +108,7 @@ class TypeAliasMappingTest {
     @Test
     fun `an alias to a nested reference with a non-identifier segment is refused through the same propagation path`() {
         val target = KTypeRef("kettle.sample", "Outer.1Inner")
-        val result = mapAlias(KTypeAliasDecl("Bad", target, location = loc))
+        val result = mapAlias(KTypeAliasDecl(Name("Bad"), target, location = loc))
         assertTrue(result.units.isEmpty())
         val refusal = result.unsupported.single()
         assertEquals(UnsupportedConstruct.NESTED_TYPE_REFERENCE, refusal.construct)
@@ -121,14 +122,14 @@ class TypeAliasMappingTest {
             "Function1",
             typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "String")),
         )
-        val result = mapAlias(KTypeAliasDecl("Handler", target, location = loc))
+        val result = mapAlias(KTypeAliasDecl(Name("Handler"), target, location = loc))
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
         val alias = result.units
             .single()
             .unit.objectDef!!
             .typeAliases
             .single()
-        assertEquals("Handler", alias.name)
+        assertEquals(Name("Handler"), alias.name)
         assertEquals("kotlin.jvm.functions", alias.target.packageName)
         assertEquals("Function1", alias.target.simpleName)
     }
@@ -137,7 +138,7 @@ class TypeAliasMappingTest {
     fun `a file whose only alias is refused produces no unit at all`() {
         val result = mapAlias(
             KTypeAliasDecl(
-                "G",
+                Name("G"),
                 KTypeRef("kotlin.collections", "List"),
                 typeParameterNames = listOf("T"),
                 location = loc,

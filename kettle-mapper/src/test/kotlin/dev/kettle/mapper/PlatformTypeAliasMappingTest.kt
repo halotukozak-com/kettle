@@ -10,6 +10,7 @@ import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -23,14 +24,14 @@ import org.junit.jupiter.api.Test
  * alongside, and a generic alias declaration is emitted iff its target expands to a platform class.
  */
 class PlatformTypeAliasMappingTest {
-    private val loc = KSourceLocation("Tops.kt", 7)
+    private val loc = KSourceLocation(Name("Tops.kt"), 7)
     private val typeParamT = KTypeRef.typeParameter("T")
 
     private fun mapAlias(vararg aliases: KTypeAliasDecl) = KModule(
         files = listOf(
             KFileDecl(
                 packageName = "kettle.sample",
-                fileName = "Tops.kt",
+                fileName = Name("Tops.kt"),
                 topLevelTypeAliases = aliases.toList(),
             ),
         ),
@@ -86,7 +87,7 @@ class PlatformTypeAliasMappingTest {
         )
         val result = mapAlias(
             KTypeAliasDecl(
-                "AtomicRef",
+                Name("AtomicRef"),
                 target,
                 typeParameterNames = listOf("T"),
                 location = loc,
@@ -99,7 +100,7 @@ class PlatformTypeAliasMappingTest {
             .unit.objectDef!!
         assertEquals($$"Tops$package", objectDef.simpleName)
         val alias = objectDef.typeAliases.single()
-        assertEquals("AtomicRef", alias.name)
+        assertEquals(Name("AtomicRef"), alias.name)
         assertEquals(listOf("T"), alias.typeParams)
         assertEquals("java.util.concurrent.atomic.AtomicReference", alias.target.dottedName)
     }
@@ -108,7 +109,7 @@ class PlatformTypeAliasMappingTest {
     fun `a generic alias whose target does not expand to a platform class is still refused`() {
         val result = mapAlias(
             KTypeAliasDecl(
-                "Pair2",
+                Name("Pair2"),
                 KTypeRef("kotlin.collections", "List", typeArguments = listOf(typeParamT)),
                 typeParameterNames = listOf("T"),
                 location = loc,

@@ -6,6 +6,7 @@ import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.Name
 
 /**
  * Synthesizes the Scala 3 case-class member set from scratch, given only the primary-constructor
@@ -132,7 +133,8 @@ internal object CaseClassSynthesis {
      */
     fun mirrorParent(): Scala3TypeRef = Scala3TypeRef.MIRROR_PRODUCT
 
-    fun mirrorTypeAlias(selfType: Scala3TypeRef): Scala3TypeAlias = Scala3TypeAlias("MirroredMonoType", selfType)
+    fun mirrorTypeAlias(selfType: Scala3TypeRef): Scala3TypeAlias =
+        Scala3TypeAlias(Name("MirroredMonoType"), selfType)
 
     fun mirrorMembers(selfType: Scala3TypeRef): List<Scala3DefDef> = listOf(
         Scala3DefDef("fromProduct", selfType, params = listOf(Scala3Param($$"x$0", Scala3TypeRef.PRODUCT))),
