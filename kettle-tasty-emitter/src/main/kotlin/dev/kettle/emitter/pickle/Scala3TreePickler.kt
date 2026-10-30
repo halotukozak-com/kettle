@@ -12,6 +12,9 @@ import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3Variance
+import dev.kettle.model.scala3.TermOwnerArg
+import dev.kettle.model.scala3.TermPackageArg
+import dev.kettle.model.scala3.TypeArg
 import dotty.tools.tasty.TastyBuffer
 import dotty.tools.tasty.TastyFormat
 
@@ -168,7 +171,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      */
     private fun annotation(ann: Scala3Annotation, owner: Scala3ClassDef?): ByteArray {
         val typeTree = typeRef(ann.type, owner)
-        val body = if (ann.typeArgument == null && ann.termArgumentName == null) {
+        val body = if (ann.argument == null) {
             ByteArray(0)
         } else {
             val ctorRef = names.signedRef(names.utf8(CONSTRUCTOR_NAME), names.qualified(ann.type.dottedName))
@@ -221,18 +224,25 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      *    <owner>$ ...`
      */
     private fun childArgument(ann: Scala3Annotation, owner: Scala3ClassDef?): ByteArray {
-        ann.typeArgument?.let { return typeRef(it, owner) }
-        val name = requireNotNull(ann.termArgumentName) { "annotation ${ann.type.dottedName} has no argument" }
-        val head = buffer {
-            writeByte(TastyFormat.TERMREF())
-            writeNat(names.utf8(name))
-        }
-        return when (val pkg = ann.termArgumentPackage) {
-            null -> head + ownerReference(requireNotNull(ann.termArgumentOwner))
+        val argument = requireNotNull(ann.argument) { "annotation ${ann.type.dottedName} has no argument" }
+        return when (argument) {
+            is TypeArg -> typeRef(argument.type, owner)
 
-            else -> head + buffer {
-                writeByte(TastyFormat.TERMREFpkg())
-                writeNat(names.qualified(pkg))
+            is TermOwnerArg -> {
+                buffer {
+                    writeByte(TastyFormat.TERMREF())
+                    writeNat(names.utf8(argument.name))
+                } + ownerReference(argument.owner)
+            }
+
+            is TermPackageArg -> {
+                buffer {
+                    writeByte(TastyFormat.TERMREF())
+                    writeNat(names.utf8(argument.name))
+                } + buffer {
+                    writeByte(TastyFormat.TERMREFpkg())
+                    writeNat(names.qualified(argument.packageName))
+                }
             }
         }
     }

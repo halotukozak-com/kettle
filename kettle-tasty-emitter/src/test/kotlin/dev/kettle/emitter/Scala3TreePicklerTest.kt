@@ -12,6 +12,9 @@ import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.model.scala3.Scala3Annotation
+import dev.kettle.model.scala3.TermOwnerArg
+import dev.kettle.model.scala3.TermPackageArg
+import dev.kettle.model.scala3.TypeArg
 import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
@@ -724,11 +727,7 @@ class Scala3TreePicklerTest {
             isSealed = true,
             isAbstract = true,
             annotations = listOf("RED", "GREEN", "BLUE").map {
-                Scala3Annotation(
-                    Scala3TypeRef.CHILD_ANNOTATION,
-                    termArgumentOwner = COLOR_REF,
-                    termArgumentName = it,
-                )
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TermOwnerArg(COLOR_REF, it))
             },
         )
         val unit = Scala3SourceUnit(PKG, "Color", classDef = cls)
@@ -830,7 +829,7 @@ class Scala3TreePicklerTest {
             "Shape",
             kind = Scala3Trait,
             isSealed = true,
-            annotations = listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = circleRef)),
+            annotations = listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(circleRef))),
         )
         val unit = Scala3SourceUnit(PKG, "Shape", classDef = cls)
         val (asts, names) = pickled(unit)
@@ -854,11 +853,7 @@ class Scala3TreePicklerTest {
             kind = Scala3Trait,
             isSealed = true,
             annotations = listOf(
-                Scala3Annotation(
-                    Scala3TypeRef.CHILD_ANNOTATION,
-                    termArgumentPackage = PKG,
-                    termArgumentName = "Loading",
-                ),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TermPackageArg(PKG, "Loading")),
             ),
         )
         val unit = Scala3SourceUnit(PKG, "Result", classDef = cls)
@@ -886,11 +881,7 @@ class Scala3TreePicklerTest {
             isSealed = true,
             isAbstract = true,
             annotations = listOf(
-                Scala3Annotation(
-                    Scala3TypeRef.CHILD_ANNOTATION,
-                    termArgumentOwner = colorRef,
-                    termArgumentName = "RED",
-                ),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TermOwnerArg(colorRef, "RED")),
             ),
         )
         val unit = Scala3SourceUnit(PKG, "Color", classDef = cls)

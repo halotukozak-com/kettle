@@ -1,6 +1,7 @@
 package dev.kettle.emitter
 
 import dev.kettle.model.scala3.Scala3Annotation
+import dev.kettle.model.scala3.TypeArg
 import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
@@ -207,8 +208,8 @@ class NestedClassShapeAcceptanceTest {
             traitParents = listOf(Scala3TypeRef.OBJECT),
             isSealed = true,
             annotations = listOf(
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = INNER_REF),
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = OTHER_REF),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(INNER_REF)),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(OTHER_REF)),
             ),
         )
 

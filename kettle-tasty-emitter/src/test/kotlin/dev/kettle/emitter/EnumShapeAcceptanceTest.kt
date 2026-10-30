@@ -1,6 +1,7 @@
 package dev.kettle.emitter
 
 import dev.kettle.model.scala3.Scala3Annotation
+import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3EnumCase
@@ -215,11 +216,7 @@ class EnumShapeAcceptanceTest {
             isSealed = true,
             isAbstract = true,
             annotations = listOf("RED", "GREEN", "BLUE").map {
-                Scala3Annotation(
-                    Scala3TypeRef.CHILD_ANNOTATION,
-                    termArgumentOwner = COLOR,
-                    termArgumentName = it,
-                )
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TermOwnerArg(COLOR, it))
             },
         )
 

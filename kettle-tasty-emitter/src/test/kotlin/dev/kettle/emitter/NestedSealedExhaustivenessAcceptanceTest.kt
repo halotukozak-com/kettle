@@ -1,6 +1,7 @@
 package dev.kettle.emitter
 
 import dev.kettle.model.scala3.Scala3Annotation
+import dev.kettle.model.scala3.TypeArg
 import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
@@ -358,8 +359,8 @@ class NestedSealedExhaustivenessAcceptanceTest {
             traitParents = listOf(Scala3TypeRef.OBJECT),
             isSealed = true,
             annotations = listOf(
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = NESTED_CHILD),
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = OTHER_CHILD),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(NESTED_CHILD)),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(OTHER_CHILD)),
             ),
         )
         val NESTED_UNIT = Scala3SourceUnit(PKG, "Nested", classDef = NESTED_CLASS)
@@ -375,8 +376,8 @@ class NestedSealedExhaustivenessAcceptanceTest {
             traitParents = listOf(Scala3TypeRef.OBJECT, NESTED),
             isSealed = true,
             annotations = listOf(
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = LEAF_A),
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = LEAF_B),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(LEAF_A)),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(LEAF_B)),
             ),
         )
         val NESTED_CHILD_UNIT = Scala3SourceUnit(PKG, "NestedChild", classDef = NESTED_CHILD_CLASS)
@@ -454,8 +455,8 @@ class NestedSealedExhaustivenessAcceptanceTest {
             traitParents = listOf(Scala3TypeRef.OBJECT),
             isSealed = true,
             annotations = listOf(
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = L2),
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = X_LEAF),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(L2)),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(X_LEAF)),
             ),
         )
         val L1_UNIT = Scala3SourceUnit(DEEP_PKG, "L1", classDef = L1_CLASS)
@@ -467,8 +468,8 @@ class NestedSealedExhaustivenessAcceptanceTest {
             traitParents = listOf(Scala3TypeRef.OBJECT, L1),
             isSealed = true,
             annotations = listOf(
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = L3),
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = Y_LEAF),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(L3)),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(Y_LEAF)),
             ),
         )
         val L2_UNIT = Scala3SourceUnit(DEEP_PKG, "L2", classDef = L2_CLASS)
@@ -479,7 +480,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
             kind = Scala3Trait,
             traitParents = listOf(Scala3TypeRef.OBJECT, L2),
             isSealed = true,
-            annotations = listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = Z_LEAF)),
+            annotations = listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(Z_LEAF))),
         )
         val L3_UNIT = Scala3SourceUnit(DEEP_PKG, "L3", classDef = L3_CLASS)
 
