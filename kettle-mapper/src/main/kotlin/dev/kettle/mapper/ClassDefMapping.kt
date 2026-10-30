@@ -175,6 +175,14 @@ internal fun Scala3ObjectDef.withCompanionHandle(
     }
 }
 
+// Kotlin's `internal` visibility has no JVM-level representation for a TYPE itself (only member
+// names are mangled), so an internal class/interface is always JVM-public bytecode and admissible
+// the same way a Kotlin-public one is. An internal object/enum class is excluded here for the
+// orthogonal NESTED_CLASS representability limit, handled separately.
+private fun KClassDecl.isJvmPubliclyVisible(): Boolean =
+    visibility == KVisibility.PUBLIC ||
+        (visibility == KVisibility.INTERNAL && (kind == KDeclKind.CLASS || kind == KDeclKind.INTERFACE))
+
 context(mapper: KotlinToScala3Mapper)
 internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullable {
     when (kind) {
@@ -194,19 +202,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
             val nestedDecls = nested
                 .asSequence()
                 .filterNot { it.isCompanion }
-                // Kotlin's `internal` visibility has no JVM-level representation for a TYPE itself
-                // (only member names are mangled) -- a nested interface/class with `internal`
-                // visibility is always JVM-public bytecode and must be admitted the same way a
-                // Kotlin-public one is. A genuinely JVM-private/protected nested class/interface stays
-                // excluded, as does a nested object/enum class, for the OTHER, orthogonal reason
-                // handled below (the structural NESTED_CLASS representability limit).
-                .filter {
-                    it.visibility == KVisibility.PUBLIC ||
-                        (
-                            it.visibility == KVisibility.INTERNAL &&
-                                (it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE)
-                        )
-                }
+                .filter { it.isJvmPubliclyVisible() }
                 // An inner class of a generic outer is promoted here, BEFORE the refusal pass below --
                 // the outer's own type parameters become genuinely the inner's own, so a promoted
                 // class never reaches `mapper.refuse`.
