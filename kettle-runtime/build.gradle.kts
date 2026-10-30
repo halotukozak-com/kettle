@@ -10,6 +10,11 @@ plugins {
 
 kotlin {
     jvmToolchain(21)
+    compilerOptions {
+        // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use
+        // bracket-literal [...] syntax for List/MutableList construction.
+        freeCompilerArgs.add("-Xcollection-literals")
+    }
 }
 
 // Production sources are Scala 3; Kotlin is applied only to compile the tests.
