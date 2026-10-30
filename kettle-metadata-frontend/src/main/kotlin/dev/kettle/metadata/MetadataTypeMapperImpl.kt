@@ -422,9 +422,15 @@ class MetadataTypeMapperImpl(
      * matching IR's own `classId.packageFqName`/`classId.relativeClassName` split exactly — a nested class's
      * simple name stays dot-joined (`"Widget.Companion"`), never further split. A name with no `/` at all is
      * in the default package. */
-    private fun splitClassName(name: ClassName): Pair<String, String> {
+    private data class SplitClassName(val packageName: String, val simpleName: String)
+
+    private fun splitClassName(name: ClassName): SplitClassName {
         val slash = name.lastIndexOf('/')
-        return if (slash < 0) "" to name else name.substring(0, slash).replace('/', '.') to name.substring(slash + 1)
+        return if (slash < 0) {
+            SplitClassName("", name)
+        } else {
+            SplitClassName(name.substring(0, slash).replace('/', '.'), name.substring(slash + 1))
+        }
     }
 
     /**

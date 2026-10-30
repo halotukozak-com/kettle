@@ -500,11 +500,13 @@ class MetadataClassExtractor(
      * reads `classId.relativeClassName.asString()` (dot-qualified). A nested class's own declaration must
      * carry the bare simpleName on itself, not the dot-qualified one.
      */
-    private fun splitClassName(name: ClassName): Pair<String, String> {
+    private data class SplitClassName(val packageName: String, val simpleName: String)
+
+    private fun splitClassName(name: ClassName): SplitClassName {
         val slash = name.lastIndexOf('/')
         val packageName = if (slash < 0) "" else name.substring(0, slash).replace('/', '.')
         val tail = if (slash < 0) name else name.substring(slash + 1)
-        return packageName to tail.substringAfterLast('.')
+        return SplitClassName(packageName, tail.substringAfterLast('.'))
     }
 
     /** [KSourceLocation.UNKNOWN] when a class carries no `SourceFile` attribute at all, otherwise the real
