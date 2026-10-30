@@ -1264,7 +1264,7 @@ sealed interface RuntimeBackingSpec {
                 // target, which would always fail its own verify() check and print confusing skip noise.
                 assume(def.synthesis == null && def.suspendClause == null)
                 val host = def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
-                assume(host != null)
+                assumeNotNull(host)
                 // A def carrying a direct-position Result marker (return, a param, or the receiver) that
                 // ALSO gets a real DirectBoxBridge must not ALSO get this ordinary forwarder: the
                 // ordinary shape is typed `Lkotlin/Result;` at the bridged position, a descriptor real
@@ -1333,9 +1333,9 @@ sealed interface RuntimeBackingSpec {
             // list so SuspendForward's own verify step can diagnose a suspend-specific
             // mismatch distinctly, per SC2 ("fails loud, a located skip").
             val suspendForwarders = objectDef.methods.mapNullable { def ->
-                assume(def.suspendClause != null)
+                assumeNotNull(def.suspendClause)
                 val host = def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
-                assume(host != null)
+                assumeNotNull(host)
                 val descriptors = runCatchingNotNullOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) }
                 // A suspend forwarder's own direct-position kotlin.Result PARAMETER needs the identical
                 // unbox-before-call step DirectBoxBridge builds for an ordinary function -- kotlinc
@@ -1375,7 +1375,7 @@ sealed interface RuntimeBackingSpec {
                 // to at all -- it is routed to fieldForwarders below instead.
                 assume(value.jvmGetterName != null || value.jvmFieldName == null)
                 val host = value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
-                assume(host != null)
+                assumeNotNull(host)
                 val descriptor = runCatchingOrAbort {
                     JvmDescriptors.methodDescriptor(emptyList(), value.type)
                 }
