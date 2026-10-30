@@ -2,6 +2,7 @@ package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KSourceLocation
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -126,7 +127,7 @@ class DataEnumSealedExtractionTest {
         val palette = classNamed(extract(), "Palette")
 
         assertEquals(
-            listOf("RED" to false, "GREEN" to true, "BLUE" to false),
+            listOf(Name("RED") to false, Name("GREEN") to true, Name("BLUE") to false),
             palette.enumEntries.map { it.name to it.hasBodyOverride },
         )
     }
@@ -136,7 +137,7 @@ class DataEnumSealedExtractionTest {
         val suit = classNamed(extract(), "Suit")
 
         assertEquals(
-            listOf("HEARTS" to false, "SPADES" to false, "CLUBS" to false),
+            listOf(Name("HEARTS") to false, Name("SPADES") to false, Name("CLUBS") to false),
             suit.enumEntries.map { it.name to it.hasBodyOverride },
         )
     }
