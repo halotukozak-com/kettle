@@ -333,8 +333,7 @@ class Scala3TreeTest {
     fun `an annotation with a term argument is attachable to an enum root`() {
         val annotation = Scala3Annotation(
             type = Scala3TypeRef.CHILD_ANNOTATION,
-            termArgumentOwner = colorRef,
-            termArgumentName = "Red",
+            argument = TermOwnerArg(colorRef, "Red"),
         )
         val root = Scala3ClassDef(
             packageName = pkg,
@@ -353,65 +352,23 @@ class Scala3TreeTest {
 
     @Test
     fun `an annotation with a class-shaped type argument constructs`() {
-        val annotation = Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = circleRef)
-        assertEquals(circleRef, annotation.typeArgument)
+        val annotation = Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(circleRef))
+        assertEquals(TypeArg(circleRef), annotation.argument)
     }
 
     @Test
     fun `an annotation with a top-level term argument constructs`() {
         val annotation = Scala3Annotation(
             Scala3TypeRef.CHILD_ANNOTATION,
-            termArgumentPackage = "kettle.emitted",
-            termArgumentName = "Loading",
+            TermPackageArg("kettle.emitted", "Loading"),
         )
-        assertEquals("kettle.emitted", annotation.termArgumentPackage)
-        assertEquals("Loading", annotation.termArgumentName)
+        assertEquals(TermPackageArg("kettle.emitted", "Loading"), annotation.argument)
     }
 
     @Test
     fun `an annotation with a companion-owned term argument still constructs exactly as it did in Phase 4`() {
-        val annotation =
-            Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, termArgumentOwner = colorRef, termArgumentName = "RED")
-        assertEquals(colorRef, annotation.termArgumentOwner)
-        assertEquals("RED", annotation.termArgumentName)
-    }
-
-    @Test
-    fun `a type argument and a term argument together are rejected`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            Scala3Annotation(
-                Scala3TypeRef.CHILD_ANNOTATION,
-                typeArgument = circleRef,
-                termArgumentName = "Loading",
-                termArgumentPackage = "p",
-            )
-        }
-    }
-
-    @Test
-    fun `a term argument with both an owner and a package qualifier is rejected`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            Scala3Annotation(
-                Scala3TypeRef.CHILD_ANNOTATION,
-                termArgumentOwner = colorRef,
-                termArgumentPackage = "p",
-                termArgumentName = "RED",
-            )
-        }
-    }
-
-    @Test
-    fun `a package qualifier without a name is rejected`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, termArgumentPackage = "p")
-        }
-    }
-
-    @Test
-    fun `a name without any qualifier is rejected`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, termArgumentName = "Loading")
-        }
+        val annotation = Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TermOwnerArg(colorRef, "RED"))
+        assertEquals(TermOwnerArg(colorRef, "RED"), annotation.argument)
     }
 
     @Test
@@ -421,7 +378,7 @@ class Scala3TreeTest {
             simpleName = "Shape",
             kind = Scala3Trait,
             isSealed = true,
-            annotations = listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = circleRef)),
+            annotations = listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(circleRef))),
         )
         assertTrue(root.isSealed)
         assertEquals(1, root.annotations.size)

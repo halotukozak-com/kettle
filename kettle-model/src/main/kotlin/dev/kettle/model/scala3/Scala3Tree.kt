@@ -517,43 +517,37 @@ data class Scala3EnumCase(
 }
 
 /**
- * An annotation on a declaration. Kettle emits exactly one: `@scala.annotation.internal.Child` on an
- * enum or sealed root, one per child, whose single argument identifies that child.
- *
- * The argument has THREE mutually exclusive shapes, because dotc's own `Annotations.Child` builds it as
+ * A [Scala3Annotation]'s single argument, because dotc's own `Annotations.Child` builds it as
  * `sym.owner.thisType.select(sym.name, sym)` — which is a `TermRef` for a term symbol and a `TypeRef` for
- * a type symbol:
- *  - [termArgumentOwner] + [termArgumentName]: a member term of another declaration, e.g. an enum case
- *    `val` in the enum's companion. Pickles as `TERMREF <name> -> THIS -> TYPEREF <owner>$`.
- *  - [termArgumentPackage] + [termArgumentName]: a TOP-LEVEL term, e.g. a Kotlin `object` sealed subtype.
- *    Pickles as `TERMREF <name> -> TERMREFpkg <package>`.
- *  - [typeArgument]: a TYPE child, e.g. a case-class sealed subtype. Pickles as the ordinary
- *    `TYPEREF <simple> -> TERMREFpkg <package>` pair.
- *
+ * a type symbol. Exactly one of these three shapes — a property of the type, not of require()
+ * cross-checking four separately-nullable fields (the same idiom [Scala3ClassKind] already uses).
  * Reusing the enum (term) shape for a class child would emit a `TERMREF` where dotc expects a `TYPEREF`.
  * Every shape is described BY NAME; the pickler never writes dotc's address back-references (see
  * Scala3TreePickler's class KDoc, invariant 1).
  */
+sealed interface Scala3AnnotationArgument
+
+/** A member term of another declaration, e.g. an enum case `val` in the enum's companion.
+ *  Pickles as `TERMREF <name> -> THIS -> TYPEREF <owner>$`. */
+data class TermOwnerArg(val owner: Scala3TypeRef, val name: String) : Scala3AnnotationArgument
+
+/** A TOP-LEVEL term, e.g. a Kotlin `object` sealed subtype.
+ *  Pickles as `TERMREF <name> -> TERMREFpkg <package>`. */
+data class TermPackageArg(val packageName: String, val name: String) : Scala3AnnotationArgument
+
+/** A TYPE child, e.g. a case-class sealed subtype.
+ *  Pickles as the ordinary `TYPEREF <simple> -> TERMREFpkg <package>` pair. */
+data class TypeArg(val type: Scala3TypeRef) : Scala3AnnotationArgument
+
+/**
+ * An annotation on a declaration. Kettle emits exactly one: `@scala.annotation.internal.Child` on an
+ * enum or sealed root, one per child, whose single [argument] identifies that child (`null` for a bare
+ * annotation with no argument at all).
+ */
 data class Scala3Annotation(
     val type: Scala3TypeRef,
-    val termArgumentOwner: Scala3TypeRef? = null,
-    val termArgumentName: String? = null,
-    val typeArgument: Scala3TypeRef? = null,
-    val termArgumentPackage: String? = null,
-) {
-    init {
-        require(!(termArgumentOwner != null && termArgumentPackage != null)) {
-            "a term argument has exactly one qualifier; got owner=$termArgumentOwner and package='$termArgumentPackage'"
-        }
-        require((termArgumentOwner != null || termArgumentPackage != null) == (termArgumentName != null)) {
-            "a term argument needs both a qualifier and a name; got owner=$termArgumentOwner, " +
-                "package='$termArgumentPackage', name=$termArgumentName"
-        }
-        require(typeArgument == null || termArgumentName == null) {
-            "an annotation argument is either a type or a term, never both; got type=$typeArgument, name=$termArgumentName"
-        }
-    }
-}
+    val argument: Scala3AnnotationArgument? = null,
+)
 
 /**
  * What a [Scala3ClassDef] IS: exactly one of these five shapes. A sealed type makes "exactly one of
