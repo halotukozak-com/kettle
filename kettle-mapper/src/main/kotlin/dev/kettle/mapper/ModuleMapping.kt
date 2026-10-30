@@ -45,6 +45,7 @@ internal fun mergeCrossFileToplevelCollisions(
         val fileIndex: Int,
         val unitIndex: Int,
         val file: KFileDecl,
+        val packageName: String,
     )
 
     fun isFacadeUnit(unit: Scala3SourceUnit): Boolean {
@@ -55,23 +56,24 @@ internal fun mergeCrossFileToplevelCollisions(
 
     val facadeRefs = perFile.flatMapIndexed { fileIndex, (file, units) ->
         units.mapIndexedNotNull { unitIndex, (unit) ->
-            ifOrNull(isFacadeUnit(unit)) {
-                FacadeRef(fileIndex, unitIndex, file)
+            val facade = unit.objectDef
+            ifOrNull(isFacadeUnit(unit) && facade != null) {
+                FacadeRef(fileIndex, unitIndex, file, facade.packageName)
             }
         }
     }
 
-    val byPackage = facadeRefs.groupBy {
-        perFile[it.fileIndex]
-            .second[it.unitIndex]
-            .unit.objectDef!!
-            .packageName
-    }
+    val byPackage = facadeRefs.groupBy { it.packageName }
     if (byPackage.values.none { it.size > 1 }) return perFile
 
     val working = perFile.map { (_, units) -> units.toMutableList() }
 
-    fun objectDefAt(ref: FacadeRef): Scala3ObjectDef = working[ref.fileIndex][ref.unitIndex].unit.objectDef!!
+    fun objectDefAt(ref: FacadeRef): Scala3ObjectDef {
+        val unit = working[ref.fileIndex][ref.unitIndex].unit
+        return checkNotNull(unit.objectDef) {
+            "FacadeRef(${ref.fileIndex}, ${ref.unitIndex}) in package ${ref.packageName} no longer has an objectDef"
+        }
+    }
 
     fun updateFacade(ref: FacadeRef, newObjectDef: Scala3ObjectDef) {
         val unit = working[ref.fileIndex][ref.unitIndex].unit
@@ -245,9 +247,13 @@ internal fun mergeCrossFileToplevelCollisions(
 
     return perFile.mapIndexed { fileIndex, (file, _) ->
         file to working[fileIndex].filter { mappedUnit ->
-            val objectDef = mappedUnit.unit.objectDef
-            !isFacadeUnit(mappedUnit.unit) || objectDef!!.methods.isNotEmpty() || objectDef.values.isNotEmpty() ||
-                objectDef.typeAliases.isNotEmpty()
+            val unit = mappedUnit.unit
+            if (!isFacadeUnit(unit)) {
+                true
+            } else {
+                val facade = checkNotNull(unit.objectDef) { "isFacadeUnit($unit) was true but objectDef is null" }
+                facade.methods.isNotEmpty() || facade.values.isNotEmpty() || facade.typeAliases.isNotEmpty()
+            }
         }
     }
 }
@@ -328,7 +334,9 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                     )
                     val key = jvmOverloadKey(moved)
                     val targetUnit = result[targetIndex].unit
-                    val targetObjectDef = targetUnit.objectDef!!
+                    val targetObjectDef = checkNotNull(targetUnit.objectDef) {
+                        "companionIndex entry $pkg.${m.name} -> $targetIndex has no objectDef"
+                    }
                     if (targetObjectDef.methods.any { jvmOverloadKey(it) == key }) {
                         mapper.refuse(
                             UnsupportedConstruct.MEMBER_NAME_COLLISION,
