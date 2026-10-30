@@ -20,16 +20,6 @@ import org.objectweb.asm.Type
  * alongside the real method, and the dummy value passed for a dropped (mask-bit-set) parameter is ignored.
  */
 internal object DefaultForwarderRuntimeBacking {
-    /** name+descriptor -> true when declared `ACC_STATIC`, built via the shared [readDeclaredMembers] walker. */
-    private fun readStaticMembers(classBytes: ByteArray): Map<String, Boolean> = buildMap {
-        readDeclaredMembers(
-            ClassReader(classBytes),
-            onMethod = { access, name, descriptor ->
-                this@buildMap["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
-            },
-        )
-    }
-
     /**
      * Verifies [forwarder]'s real `<name>$default` genuinely exists on [hostClassBytes] as a STATIC method
      * with the expected descriptor — the DESCRIPTOR SAFETY RULE every other runtime-backing file in this
@@ -43,7 +33,7 @@ internal object DefaultForwarderRuntimeBacking {
                 "which has no compiled class file; skipped"
         }
         val key = $$"$${forwarder.hostName}$default$${forwarder.defaultMethodDescriptor}"
-        when (readStaticMembers(hostClassBytes)[key]) {
+        when (ClassMemberTable.read(hostClassBytes).methods[key]) {
             null -> {
                 abort {
                     "kettle: expected ${forwarder.hostInternalName}.$key, but that host declares no such " +

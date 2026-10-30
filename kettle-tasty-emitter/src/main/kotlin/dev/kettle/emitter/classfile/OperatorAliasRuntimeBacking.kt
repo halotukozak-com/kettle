@@ -4,7 +4,6 @@ import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.onFalse
 import dev.kettle.util.reason
-import org.objectweb.asm.ClassReader
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -30,18 +29,6 @@ internal object OperatorAliasRuntimeBacking {
     /** [apply]'s payload, for [RuntimeBackingSpec.OperatorAliasRoot] (patches a real root class directly).
      *  [rootBytes] is the augmented root class. */
 
-    /** name+descriptor -> true when declared `ACC_STATIC`, built via the shared [readDeclaredMembers] walker. */
-    private fun readStaticMembers(classBytes: ByteArray): Map<String, Boolean> {
-        val members = mutableMapOf<String, Boolean>()
-        readDeclaredMembers(
-            ClassReader(classBytes),
-            onMethod = { access, name, descriptor ->
-                members["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
-            },
-        )
-        return members
-    }
-
     /**
      * Verifies [alias]'s real [RuntimeBackingSpec.OperatorAlias.realMethodName] genuinely exists on
      * [hostClassBytes] as an INSTANCE method with [alias]'s exact descriptor — the DESCRIPTOR SAFETY RULE
@@ -56,7 +43,7 @@ internal object OperatorAliasRuntimeBacking {
                 "${alias.hostInternalName}, which has no compiled class file; skipped"
         }
         val key = "${alias.realMethodName}${alias.descriptor}"
-        when (readStaticMembers(hostClassBytes)[key]) {
+        when (ClassMemberTable.read(hostClassBytes).methods[key]) {
             null -> {
                 abort {
                     "kettle: expected ${alias.hostInternalName}.$key, but that host declares no such member " +
