@@ -11,6 +11,7 @@ import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -109,11 +110,10 @@ class NestedObjectSealedChildTest {
         assertTrue(classDef.isSealed, "hierarchy should stay sealed")
         assertEquals(2, classDef.annotations.size)
         classDef.annotations.forEach { annotation ->
-            requireNotNull(annotation.termArgumentOwner) {
-                "expected an owner-qualified TERM argument, got $annotation"
-            }
-            assertTrue(annotation.termArgumentName == "Mem" || annotation.termArgumentName == "Str")
-            assertFalse(annotation.termArgumentName!!.contains('.'))
+            val argument = annotation.argument
+            require(argument is TermOwnerArg) { "expected an owner-qualified TERM argument, got $annotation" }
+            assertTrue(argument.name == "Mem" || argument.name == "Str")
+            assertFalse(argument.name.contains('.'))
         }
     }
 

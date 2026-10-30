@@ -5,6 +5,7 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3EnumCase
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.util.Name
 
 /**
@@ -22,8 +23,7 @@ internal object EnumSynthesis {
         entryNames.map { name ->
             Scala3Annotation(
                 Scala3TypeRef.CHILD_ANNOTATION,
-                termArgumentOwner = companionType,
-                termArgumentName = name.value,
+                TermOwnerArg(companionType, name.value),
             )
         }
 

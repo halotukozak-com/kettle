@@ -14,6 +14,7 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.scala3.TypeArg
 import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -195,8 +196,9 @@ class NestedClassMappingTest {
         assertTrue(classDef.isSealed)
         assertEquals(2, classDef.annotations.size)
         classDef.annotations.forEach { annotation ->
-            requireNotNull(annotation.typeArgument)
-            assertTrue(annotation.typeArgument!!.isNested)
+            val argument = annotation.argument
+            require(argument is TypeArg)
+            assertTrue(argument.type.isNested)
         }
     }
 

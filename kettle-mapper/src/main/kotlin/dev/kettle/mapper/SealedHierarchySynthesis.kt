@@ -5,6 +5,9 @@ import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.scala3.Scala3Annotation
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.TermOwnerArg
+import dev.kettle.model.scala3.TermPackageArg
+import dev.kettle.model.scala3.TypeArg
 import dev.kettle.util.assume
 import dev.kettle.util.nullable
 
@@ -45,25 +48,27 @@ internal object SealedHierarchySynthesis {
         when {
             sub.isObject && sub.type.simpleName.contains('.') -> {
                 val qualified = Scala3TypeMapping.ownerQualified(sub.type.packageName, sub.type.simpleName)
+                val owner = requireNotNull(qualified.owner) {
+                    "$qualified came from a dotted simpleName (\"${sub.type.simpleName}\") so ownerQualified " +
+                        "must have built an owner"
+                }
                 Scala3Annotation(
                     Scala3TypeRef.CHILD_ANNOTATION,
-                    termArgumentOwner = qualified.owner,
-                    termArgumentName = qualified.simpleName,
+                    TermOwnerArg(owner, qualified.simpleName),
                 )
             }
 
             sub.isObject -> {
                 Scala3Annotation(
                     Scala3TypeRef.CHILD_ANNOTATION,
-                    termArgumentPackage = sub.type.packageName,
-                    termArgumentName = sub.type.simpleName,
+                    TermPackageArg(sub.type.packageName, sub.type.simpleName),
                 )
             }
 
             else -> {
                 Scala3Annotation(
                     Scala3TypeRef.CHILD_ANNOTATION,
-                    typeArgument = Scala3TypeMapping.ownerQualified(sub.type.packageName, sub.type.simpleName),
+                    TypeArg(Scala3TypeMapping.ownerQualified(sub.type.packageName, sub.type.simpleName)),
                 )
             }
         }
