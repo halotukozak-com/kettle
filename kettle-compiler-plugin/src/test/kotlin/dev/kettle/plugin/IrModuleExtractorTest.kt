@@ -920,9 +920,9 @@ class IrModuleExtractorTest {
     }
 
     @Test
-    fun `a file with no top-level functions or properties has an empty jvmFacadeInternalName`() {
+    fun `a file with no top-level functions or properties has a null jvmFacadeInternalName`() {
         val file = extract("Foo.kt", "package a.b\nclass Foo")
-        assertEquals("", file.jvmFacadeInternalName)
+        assertNull(file.jvmFacadeInternalName)
     }
 
     @Test

@@ -171,7 +171,7 @@ class DifferentialEquivalenceTest {
     }
 
     /** Always folds the oracle's own multifile parts before comparing --
-     * `mergeMultifileFacades` is a no-op for every file with an empty `jvmFacadeInternalName`, so this is
+     * `mergeMultifileFacades` is a no-op for every file with a `null` `jvmFacadeInternalName`, so this is
      * safe for both non-multifile and multifile file-level comparisons alike. */
     private fun assertFilesEqual(fileName: String) {
         val expected = fileIn(KModuleNormalizer.normalize(mergeMultifileFacades(oracle)), fileName)
@@ -241,7 +241,7 @@ class DifferentialEquivalenceTest {
 }
 
 /**
- * Folds every `KFileDecl` sharing one non-empty `jvmFacadeInternalName` into a
+ * Folds every `KFileDecl` sharing one non-null `jvmFacadeInternalName` into a
  * single group keyed exactly the way `MetadataModuleExtractor`'s `MultiFileClassPart` branch now keys them
  * (`facade.substringAfterLast('/') + ".kt"`), concatenating members in stable order. Applied to the IR
  * ORACLE side only, so the two front ends can still be compared field-for-field on everything else. The
@@ -251,9 +251,9 @@ class DifferentialEquivalenceTest {
  * unfreezes to merge facades).
  */
 private fun mergeMultifileFacades(module: KModule): KModule {
-    val (multifile, rest) = module.files.partition { it.jvmFacadeInternalName.isNotEmpty() }
+    val (multifile, rest) = module.files.partition { it.jvmFacadeInternalName != null }
     val merged = multifile
-        .groupBy { it.packageName to it.jvmFacadeInternalName }
+        .groupBy { it.packageName to requireNotNull(it.jvmFacadeInternalName) }
         .map { (key, parts) ->
             val (packageName, facade) = key
             KFileDecl(
