@@ -79,7 +79,7 @@ internal fun mergeCrossFileToplevelCollisions(
             working[ref.fileIndex][ref.unitIndex].copy(unit = unit.copy(objectDef = newObjectDef))
     }
 
-    fun processNameCollision(
+    fun resolveNameCollision(
         pkg: String,
         refs: List<FacadeRef>,
         name: String,
@@ -214,7 +214,7 @@ internal fun mergeCrossFileToplevelCollisions(
         }
     }
 
-    fun processPackage(pkg: String, refs: List<FacadeRef>) {
+    fun resolveCollisionsInPackage(pkg: String, refs: List<FacadeRef>) {
         if (refs.size < 2) return
 
         val initialByRef = refs.associateWith { objectDefAt(it) }
@@ -235,12 +235,12 @@ internal fun mergeCrossFileToplevelCollisions(
         val allNames = (methodNamesByRef.values.flatten() + valueNamesByRef.values.flatten()).distinct()
 
         for (name in allNames) {
-            processNameCollision(pkg, refs, name, initialByRef, methodNamesByRef, valueNamesByRef)
+            resolveNameCollision(pkg, refs, name, initialByRef, methodNamesByRef, valueNamesByRef)
         }
     }
 
     for ((pkg, refs) in byPackage) {
-        processPackage(pkg, refs)
+        resolveCollisionsInPackage(pkg, refs)
     }
 
     return perFile.mapIndexed { fileIndex, (file, _) ->
