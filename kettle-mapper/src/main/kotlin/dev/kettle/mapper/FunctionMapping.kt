@@ -9,9 +9,6 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.UnsupportedConstruct
-import dev.kettle.model.intermediate.UnsupportedFeature
-import dev.kettle.model.scala3.JvmErasure
-import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3OperatorAlias
@@ -26,10 +23,8 @@ import dev.kettle.util.ifOrNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.onNull
-import dev.kettle.util.reason
 import dev.kettle.util.toNonEmpty
 
-context(mapper: KotlinToScala3Mapper)
 internal fun KTypeRef.isDirectResult(): Boolean = dottedName == "kotlin.Result" && !isNullable
 
 /**
@@ -153,8 +148,7 @@ internal fun KFunctionDecl.map(
         // position erases to its underlying primitive/String; every other value-class shape (generic,
         // nullable, non-primitive underlying, nested) falls through to the unchanged unrepresentableReason
         // refusal.
-        val erasedReturn = Scala3TypeMapping.tableStakesValueClassUnderlying(returnType)
-        if (erasedReturn == null) {
+        val erasedReturn = Scala3TypeMapping.tableStakesValueClassUnderlying(returnType).onNull {
             mapper.refuseAndAbortIfUnrepresentable(returnType, "function", fullName)
         }
 
@@ -266,7 +260,7 @@ internal fun KFunctionDecl.map(
             }
             if (vp.isVararg && mapped.simpleName == "Array" && mapped.typeArguments.singleOrNull()?.let {
                     it.packageName == "scala" && it.simpleName in KotlinToScala3Mapper.SCALA_PRIMITIVE_NAMES
-                } == true
+                } ?: false
             ) {
                 mapper.refuseAndAbort(
                     UnsupportedConstruct.OTHER,
@@ -746,7 +740,6 @@ internal fun boundReferencesOtherTypeParam(bound: KTypeRef, paramName: String): 
         (arg.isTypeParameterRef && arg.simpleName != paramName) || boundReferencesOtherTypeParam(arg, paramName)
     }
 
-context(mapper: KotlinToScala3Mapper)
 internal fun KVariance.toScala3(): Scala3Variance = when (this) {
     KVariance.INVARIANT -> Scala3Variance.INVARIANT
     KVariance.IN -> Scala3Variance.CONTRAVARIANT
