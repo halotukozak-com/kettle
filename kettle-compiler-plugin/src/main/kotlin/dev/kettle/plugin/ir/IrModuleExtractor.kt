@@ -171,15 +171,15 @@ class IrModuleExtractor {
                 }
             }
         }
-        // KFileDecl.jvmFacadeInternalName's own contract: empty when the file declares no top-level
+        // KFileDecl.jvmFacadeInternalName's own contract: null when the file declares no top-level
         // functions or properties -- there is then nothing a runtime-backing forwarder would ever need to
         // target on this file's facade, and computing it unconditionally would be a wasted IR read. A type
         // alias is a pure TASTY-level declaration with no JVM member behind it, so a typealias-only file
-        // still has an empty facade name -- kotlinc emits no facade class for it to target.
+        // still has no facade name -- kotlinc emits no facade class for it to target.
         val facadeInternalName = if (functions.isNotEmpty() || properties.isNotEmpty()) {
             file.jvmFacadeInternalName()
         } else {
-            ""
+            null
         }
         return KFileDecl(
             packageName = pkg,
