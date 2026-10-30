@@ -1,5 +1,6 @@
 package dev.kettle.model.intermediate
 
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -46,40 +47,40 @@ class KotlinDeclsTest {
 
     @Test
     fun `facadeBaseName capitalises the file name without extension`() {
-        assertEquals("Tops", KFileDecl("com.x", "Tops.kt").facadeBaseName)
-        assertEquals("Tops", KFileDecl("com.x", "tops.kt").facadeBaseName)
-        assertEquals("Tops", KFileDecl("com.x", "src/main/kotlin/com/x/Tops.kt").facadeBaseName)
+        assertEquals("Tops", KFileDecl("com.x", Name("Tops.kt")).facadeBaseName)
+        assertEquals("Tops", KFileDecl("com.x", Name("tops.kt")).facadeBaseName)
+        assertEquals("Tops", KFileDecl("com.x", Name("src/main/kotlin/com/x/Tops.kt")).facadeBaseName)
     }
 
     @Test
     fun `facadeBaseName turns extra dots into underscores the way kotlinc names the facade class`() {
         assertEquals(
             "CompletionHandler_common",
-            KFileDecl("kotlinx.coroutines", "CompletionHandler.common.kt").facadeBaseName,
+            KFileDecl("kotlinx.coroutines", Name("CompletionHandler.common.kt")).facadeBaseName,
         )
-        assertEquals("AtomicFU_common", KFileDecl("kotlinx.atomicfu", "AtomicFU.common.kt").facadeBaseName)
+        assertEquals("AtomicFU_common", KFileDecl("kotlinx.atomicfu", Name("AtomicFU.common.kt")).facadeBaseName)
         assertEquals(
             "PlatformStaticConfig_jvm",
-            KFileDecl("io.ktor.client.io", "src/jvm/PlatformStaticConfig.jvm.kt").facadeBaseName,
+            KFileDecl("io.ktor.client.io", Name("src/jvm/PlatformStaticConfig.jvm.kt")).facadeBaseName,
         )
-        assertEquals("Tops_common", KFileDecl("com.x", "tops.common.kt").facadeBaseName)
-        assertEquals("Tops", KFileDecl("com.x", "Tops.kt").facadeBaseName)
+        assertEquals("Tops_common", KFileDecl("com.x", Name("tops.common.kt")).facadeBaseName)
+        assertEquals("Tops", KFileDecl("com.x", Name("Tops.kt")).facadeBaseName)
     }
 
     @Test
     fun `facadeBaseName turns hyphens into underscores the way kotlinc names the facade class`() {
-        assertEquals("Gen_consumer_tags", KFileDecl("kotlinx.html", "gen-consumer-tags.kt").facadeBaseName)
-        assertEquals("Gen_tags_h", KFileDecl("kotlinx.html", "gen-tags-h.kt").facadeBaseName)
+        assertEquals("Gen_consumer_tags", KFileDecl("kotlinx.html", Name("gen-consumer-tags.kt")).facadeBaseName)
+        assertEquals("Gen_tags_h", KFileDecl("kotlinx.html", Name("gen-tags-h.kt")).facadeBaseName)
         assertEquals(
             "Gen_tag_groups",
-            KFileDecl("kotlinx.html", "src/commonMain/kotlin/gen-tag-groups.kt").facadeBaseName,
+            KFileDecl("kotlinx.html", Name("src/commonMain/kotlin/gen-tag-groups.kt")).facadeBaseName,
         )
-        assertEquals("My_file_common", KFileDecl("com.x", "my-file.common.kt").facadeBaseName)
+        assertEquals("My_file_common", KFileDecl("com.x", Name("my-file.common.kt")).facadeBaseName)
     }
 
     @Test
     fun `hasTopLevelDeclarations is false when both lists are empty`() {
-        val file = KFileDecl("com.x", "Tops.kt")
+        val file = KFileDecl("com.x", Name("Tops.kt"))
         assertFalse(file.hasTopLevelDeclarations)
     }
 
@@ -87,7 +88,7 @@ class KotlinDeclsTest {
     fun `hasTopLevelDeclarations is true when a top-level function exists`() {
         val file = KFileDecl(
             "com.x",
-            "Tops.kt",
+            Name("Tops.kt"),
             topLevelFunctions = listOf(KFunctionDecl("greet", KTypeRef("kotlin", "Unit"))),
         )
         assertTrue(file.hasTopLevelDeclarations)
@@ -97,7 +98,7 @@ class KotlinDeclsTest {
     fun `hasTopLevelDeclarations is true when a top-level property exists`() {
         val file = KFileDecl(
             "com.x",
-            "Tops.kt",
+            Name("Tops.kt"),
             topLevelProperties = listOf(KPropertyDecl("name", KTypeRef("kotlin", "String"))),
         )
         assertTrue(file.hasTopLevelDeclarations)
@@ -208,8 +209,8 @@ class KotlinDeclsTest {
 
     @Test
     fun `KEnumEntry with a body override is out of scope, a plain entry is not`() {
-        val waiting = KEnumEntry("WAITING", hasBodyOverride = true)
-        val red = KEnumEntry("RED")
+        val waiting = KEnumEntry(Name("WAITING"), hasBodyOverride = true)
+        val red = KEnumEntry(Name("RED"))
         assertTrue(waiting.isOutOfScope)
         assertFalse(red.isOutOfScope)
     }
@@ -217,7 +218,7 @@ class KotlinDeclsTest {
     @Test
     fun `KEnumEntry requires a non-blank name`() {
         assertThrows(IllegalArgumentException::class.java) {
-            KEnumEntry("")
+            KEnumEntry(Name(""))
         }
     }
 

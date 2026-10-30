@@ -1,5 +1,6 @@
 package dev.kettle.model.intermediate
 
+import dev.kettle.util.Name
 import dev.kettle.util.asInstanceOf
 
 /**
@@ -327,11 +328,7 @@ data class KPropertyDecl(
  * emitted as a plain companion `val`, losing its extra members, so the mapper MUST report a diagnostic
  * rather than drop it silently.
  */
-data class KEnumEntry(val name: String, val hasBodyOverride: Boolean = false) {
-    init {
-        require(name.isNotBlank()) { "KEnumEntry needs a name" }
-    }
-
+data class KEnumEntry(val name: Name, val hasBodyOverride: Boolean = false) {
     val isOutOfScope: Boolean get() = hasBodyOverride
 }
 
@@ -562,23 +559,19 @@ data class KClassDecl(
  * `UnsupportedFeature`.
  */
 data class KTypeAliasDecl(
-    val name: String,
+    val name: Name,
     val target: KTypeRef,
     val typeParameterNames: List<String> = emptyList(),
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
     /** True when [target] expands to a Java/metadataless platform class -- the jar-locality precondition
      * for preserving this alias's name at its own use sites (see [KTypeAbbreviation]). */
     val expandsToPlatformClass: Boolean = false,
-) {
-    init {
-        require(name.isNotBlank()) { "KTypeAliasDecl needs a name" }
-    }
-}
+)
 
 /** Everything Kettle read out of one Kotlin source file. */
 data class KFileDecl(
     val packageName: String,
-    val fileName: String,
+    val fileName: Name,
     val classes: List<KClassDecl> = emptyList(),
     val topLevelFunctions: List<KFunctionDecl> = emptyList(),
     val topLevelProperties: List<KPropertyDecl> = emptyList(),
@@ -592,10 +585,6 @@ data class KFileDecl(
     /** Public top-level `typealias` declarations. */
     val topLevelTypeAliases: List<KTypeAliasDecl> = emptyList(),
 ) {
-    init {
-        require(fileName.isNotBlank()) { "KFileDecl needs a file name" }
-    }
-
     /**
      * Base name of the Scala 3 `$package` module that will hold this file's top-level declarations.
      *
@@ -609,7 +598,7 @@ data class KFileDecl(
      * exist.
      */
     val facadeBaseName: String
-        get() = fileName
+        get() = fileName.value
             .substringAfterLast('/')
             .substringBeforeLast('.')
             .replace('.', '_')

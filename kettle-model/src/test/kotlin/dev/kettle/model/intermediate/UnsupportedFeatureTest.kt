@@ -1,5 +1,6 @@
 package dev.kettle.model.intermediate
 
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.Test
 class UnsupportedFeatureTest {
     @Test
     fun `KSourceLocation toString includes the line number`() {
-        assertEquals("Either.kt:488", KSourceLocation("Either.kt", 488).toString())
+        assertEquals("Either.kt:488", KSourceLocation(Name("Either.kt"), 488).toString())
     }
 
     @Test
@@ -25,12 +26,12 @@ class UnsupportedFeatureTest {
 
     @Test
     fun `KSourceLocation rejects a negative line`() {
-        assertThrows(IllegalArgumentException::class.java) { KSourceLocation("x", -1) }
+        assertThrows(IllegalArgumentException::class.java) { KSourceLocation(Name("x"), -1) }
     }
 
     @Test
     fun `KSourceLocation rejects a blank file name`() {
-        assertThrows(IllegalArgumentException::class.java) { KSourceLocation("", 1) }
+        assertThrows(IllegalArgumentException::class.java) { KSourceLocation(Name(""), 1) }
     }
 
     @Test
@@ -59,7 +60,7 @@ class UnsupportedFeatureTest {
             declarationKind = "function",
             declarationName = "kettle.sample.foo",
             reason = "some reason",
-            location = KSourceLocation("Either.kt", 488),
+            location = KSourceLocation(Name("Either.kt"), 488),
         )
         assertTrue(feature.render().contains("[at Either.kt:488]"))
     }

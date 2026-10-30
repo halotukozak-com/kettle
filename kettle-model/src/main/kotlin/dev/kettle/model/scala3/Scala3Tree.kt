@@ -1,5 +1,7 @@
 package dev.kettle.model.scala3
 
+import dev.kettle.util.Name
+import dev.kettle.util.NonEmptyList
 import dev.kettle.util.asInstanceOf
 
 /**
@@ -202,20 +204,14 @@ sealed interface Scala3DefDefSynthesis
  * descriptor and [mask].
  */
 data class Scala3DefaultForward(
-    val droppedParams: List<Scala3Param>,
+    val droppedParams: NonEmptyList<Scala3Param>,
     /**
      * Bitmask over ALL of the original function's value parameters (0-indexed, receiver/context NOT
      * counted): bit `i` set means value-parameter `i` is dropped by this overload. One bit per dropped
      * parameter: a trailing run, or a single non-trailing index.
      */
     val mask: Int,
-) : Scala3DefDefSynthesis {
-    init {
-        require(droppedParams.isNotEmpty()) {
-            "a trailing-default-suffix overload must drop at least one parameter"
-        }
-    }
-}
+) : Scala3DefDefSynthesis
 
 /**
  * Marks a [Scala3DefDef] as a SYNTHESIZED operator-alias forwarder: [realMethodName] is the ORIGINAL
@@ -224,11 +220,7 @@ data class Scala3DefaultForward(
  * `kettle-tasty-emitter`'s runtime backing needs no dummy values or mask (unlike [Scala3DefaultForward]) —
  * just a pure pass-through call to the real method under this different name.
  */
-data class Scala3OperatorAlias(val realMethodName: String) : Scala3DefDefSynthesis {
-    init {
-        require(realMethodName.isNotBlank()) { "operatorAlias name must not be blank" }
-    }
-}
+data class Scala3OperatorAlias(val realMethodName: Name) : Scala3DefDefSynthesis
 
 /**
  * Marks a [Scala3DefDef] as a SYNTHESIZED value-class companion `apply(underlying: U): V` -- the sole
@@ -515,12 +507,11 @@ data class Scala3ValDef(
 
 /** One Scala 3 enum case, emitted as a `val` in the enum's companion. */
 data class Scala3EnumCase(
-    val name: String,
+    val name: Name,
     val ordinal: Int,
     val enumType: Scala3TypeRef,
 ) {
     init {
-        require(name.isNotBlank()) { "Scala3EnumCase needs a name" }
         require(ordinal >= 0) { "$name has a negative ordinal $ordinal" }
     }
 }
@@ -694,14 +685,13 @@ data class Scala3ClassDef(
  * typed against the enum root without repeating its full applied form.
  */
 data class Scala3TypeAlias(
-    val name: String,
+    val name: Name,
     val target: Scala3TypeRef,
     /** The alias's own type-parameter names, e.g. `["T"]` for `type AtomicRef[T] = AtomicReference[T]`.
      *  Empty for a monomorphic alias (`type Lock = ReentrantLock`), which keeps the original byte path. */
     val typeParams: List<String> = emptyList(),
 ) {
     init {
-        require(name.isNotBlank()) { "Scala3TypeAlias needs a name" }
         require(typeParams.toSet().size == typeParams.size) {
             "$name has duplicate type parameter names: $typeParams"
         }

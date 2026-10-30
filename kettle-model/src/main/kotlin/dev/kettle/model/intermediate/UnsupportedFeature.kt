@@ -1,25 +1,26 @@
 package dev.kettle.model.intermediate
 
+import dev.kettle.util.Name
+
 /**
  * One place in Kotlin source, as a file name and a 1-based line. Purely descriptive — kettle-model has no
  * compiler dependency, so this is filled in by `IrModuleExtractor` from `IrFile.fileEntry.name` +
  * `fileEntry.getLineNumber(startOffset) + 1`.
  */
-data class KSourceLocation(val fileName: String, val line: Int) {
+data class KSourceLocation(val fileName: Name, val line: Int) {
     init {
-        require(fileName.isNotBlank()) { "KSourceLocation needs a file name" }
         require(line >= 0) { "KSourceLocation line must be non-negative, got $line" }
     }
 
     /** `Either.kt:488`, or just `Either.kt` when the line is unknown (0). */
     override fun toString(): String = if (line <= 0) {
-        fileName
+        fileName.value
     } else {
         "$fileName:$line"
     }
 
     companion object {
-        val UNKNOWN: KSourceLocation = KSourceLocation("<unknown>", 0)
+        val UNKNOWN: KSourceLocation = KSourceLocation(Name("<unknown>"), 0)
     }
 }
 
