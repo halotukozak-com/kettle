@@ -159,7 +159,7 @@ internal fun mergeCrossFileToplevelCollisions(
             val updatedMethods = facade.methods.map { m ->
                 if (m.name == name) {
                     m.copy(
-                        jvmOwnerInternalName = m.jvmOwnerInternalName.ifEmpty { facade.jvmFacadeInternalName },
+                        jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName,
                     )
                 } else {
                     m
@@ -207,7 +207,7 @@ internal fun mergeCrossFileToplevelCollisions(
             val origin = objectDefAt(valueRef)
             val movingValues = origin.values.asSequence().filter { it.name == name }.map {
                 it.copy(
-                    jvmOwnerInternalName = it.jvmOwnerInternalName.ifEmpty { origin.jvmFacadeInternalName },
+                    jvmOwnerInternalName = it.jvmOwnerInternalName ?: origin.jvmFacadeInternalName,
                 )
             }
             updateFacade(valueRef, origin.copy(values = origin.values.filterNot { it.name == name }))
@@ -329,7 +329,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                     val moved = m.copy(
                         name = "apply",
                         jvmMethodName = m.jvmMethodName ?: m.name,
-                        jvmOwnerInternalName = m.jvmOwnerInternalName.ifEmpty { facade.jvmFacadeInternalName },
+                        jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName,
                         jvmOwnerIsStatic = true,
                     )
                     val key = jvmOverloadKey(moved)
