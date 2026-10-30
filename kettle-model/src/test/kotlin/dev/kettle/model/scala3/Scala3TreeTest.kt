@@ -2,6 +2,7 @@
 
 package dev.kettle.model.scala3
 
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -299,7 +300,7 @@ class Scala3TreeTest {
         val obj = Scala3ObjectDef(
             packageName = pkg,
             simpleName = "Color",
-            enumCases = listOf(Scala3EnumCase("Red", 0, colorRef), Scala3EnumCase("Green", 1, colorRef)),
+            enumCases = listOf(Scala3EnumCase(Name("Red"), 0, colorRef), Scala3EnumCase(Name("Green"), 1, colorRef)),
         )
         assertEquals(2, obj.enumCases.size)
     }
@@ -310,7 +311,7 @@ class Scala3TreeTest {
             Scala3ObjectDef(
                 packageName = pkg,
                 simpleName = "Color",
-                enumCases = listOf(Scala3EnumCase("Red", 0, colorRef), Scala3EnumCase("Red", 1, colorRef)),
+                enumCases = listOf(Scala3EnumCase(Name("Red"), 0, colorRef), Scala3EnumCase(Name("Red"), 1, colorRef)),
             )
         }
     }
@@ -321,7 +322,7 @@ class Scala3TreeTest {
             Scala3ObjectDef(
                 packageName = pkg,
                 simpleName = "Color",
-                enumCases = listOf(Scala3EnumCase("Red", 0, colorRef), Scala3EnumCase("Green", 2, colorRef)),
+                enumCases = listOf(Scala3EnumCase(Name("Red"), 0, colorRef), Scala3EnumCase(Name("Green"), 2, colorRef)),
             )
         }
     }
@@ -613,7 +614,7 @@ class Scala3TreeTest {
             Scala3DefDef(
                 name = "apply",
                 returnType = Scala3TypeRef(pkg, "Body"),
-                synthesis = Scala3OperatorAlias("invoke"),
+                synthesis = Scala3OperatorAlias(Name("invoke")),
             )
         val obj = objectDef(
             "BodyMode",
