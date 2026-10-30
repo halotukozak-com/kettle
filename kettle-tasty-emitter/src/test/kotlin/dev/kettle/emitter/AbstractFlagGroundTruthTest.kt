@@ -16,6 +16,7 @@ import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
+import dev.kettle.util.Name
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -267,7 +268,7 @@ class AbstractFlagGroundTruthTest {
             packageName = PKG,
             simpleName = "Color",
             enumCases = listOf(
-                Scala3EnumCase("Red", 0, Scala3TypeRef(PKG, "Color")),
+                Scala3EnumCase(Name("Red"), 0, Scala3TypeRef(PKG, "Color")),
             ),
         )
         val unit = Scala3SourceUnit(PKG, "Color", classDef = null, objectDef = obj)

@@ -712,7 +712,7 @@ sealed interface RuntimeBackingSpec {
                         rootInternalName = rootInternalName,
                         moduleInternalName = moduleInternalName,
                         simpleName = unit.rootName,
-                        entryNames = obj.enumCases.sortedBy { it.ordinal }.map { it.name },
+                        entryNames = obj.enumCases.sortedBy { it.ordinal }.map { it.name.value },
                     )
                 }
 
@@ -1546,7 +1546,7 @@ sealed interface RuntimeBackingSpec {
                     varargElementInternalName = descriptors.varargElementInternalName,
                     hostInternalName = host,
                     hostIsStatic = def.jvmOwnerIsStatic,
-                    hostName = realName,
+                    hostName = realName.value,
                     companionOuterInternalName = companionOuterInternalName,
                     companionFieldName = companionFieldNameFor(host),
                 )
@@ -1712,7 +1712,7 @@ sealed interface RuntimeBackingSpec {
                     hostInternalName = host,
                     // Target the real @JvmName-compiled method name, falling back to the
                     // Kotlin operator name (realName) for every non-diverging alias.
-                    realMethodName = def.jvmMethodName ?: realName,
+                    realMethodName = def.jvmMethodName ?: realName.value,
                     receiverSource = receiverSource,
                     companionOuterInternalName = companionOuterInternalName,
                     companionFieldName = companionFieldName,

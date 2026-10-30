@@ -27,6 +27,7 @@ import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3Variance
+import dev.kettle.util.Name
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -907,7 +908,7 @@ class Scala3TreePicklerTest {
             i,
             n
             ->
-            Scala3EnumCase(n, i, COLOR_REF)
+            Scala3EnumCase(Name(n), i, COLOR_REF)
         },
         typeAliases: List<Scala3TypeAlias> = emptyList(),
         methods: List<Scala3DefDef> = emptyList(),
@@ -956,7 +957,7 @@ class Scala3TreePicklerTest {
             colorEnumObject(
                 typeAliases = listOf(
                     Scala3TypeAlias(
-                        "MirroredMonoType",
+                        Name("MirroredMonoType"),
                         COLOR_REF,
                     ),
                 ),

@@ -11,6 +11,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KObject
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.util.Name
 import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -256,7 +257,7 @@ class OperatorAliasRuntimeBackingSpecTest {
                 shape = KObject(),
                 functions = listOf(plus),
             )
-        val file = KFileDecl("kettle.sample", "Origin.kt", classes = listOf(origin))
+        val file = KFileDecl("kettle.sample", Name("Origin.kt"), classes = listOf(origin))
         val mapped = KModule(listOf(file)).mapped()
         val unit = mapped.units.single().unit
 

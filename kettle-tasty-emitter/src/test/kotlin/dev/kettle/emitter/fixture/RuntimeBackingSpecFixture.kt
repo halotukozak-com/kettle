@@ -15,6 +15,7 @@ import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.SuspendClause
+import dev.kettle.util.Name
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Properties
@@ -213,7 +214,7 @@ object RuntimeBackingSpecFixtureRunner {
                         primaryConstructorParams = listOf(KValueParam(spec.paramName, spec.paramType)),
                     )
                 val unit = KModule(
-                    listOf(KFileDecl(spec.packageName, "${spec.simpleName}.kt", classes = listOf(classDecl))),
+                    listOf(KFileDecl(spec.packageName, Name("${spec.simpleName}.kt"), classes = listOf(classDecl))),
                 ).mapped()
                     .units
                     .single()

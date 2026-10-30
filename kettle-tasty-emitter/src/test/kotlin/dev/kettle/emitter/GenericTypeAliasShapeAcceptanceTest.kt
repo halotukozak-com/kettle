@@ -12,6 +12,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.testkit.toKotlinList
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -165,10 +166,10 @@ class GenericTypeAliasShapeAcceptanceTest {
         val REENTRANT_LOCK = Scala3TypeRef("java.util.concurrent.locks", "ReentrantLock")
 
         /** `type AtomicRef[T] = java.util.concurrent.atomic.AtomicReference[T]`, declared in `Atomics$package`. */
-        val ATOMIC_REF_ALIAS = Scala3TypeAlias("AtomicRef", ATOMIC_REFERENCE_OF_T, typeParams = listOf("T"))
+        val ATOMIC_REF_ALIAS = Scala3TypeAlias(Name("AtomicRef"), ATOMIC_REFERENCE_OF_T, typeParams = listOf("T"))
 
         /** `type Lock = java.util.concurrent.locks.ReentrantLock`, declared alongside [ATOMIC_REF_ALIAS]. */
-        val LOCK_ALIAS = Scala3TypeAlias("Lock", REENTRANT_LOCK)
+        val LOCK_ALIAS = Scala3TypeAlias(Name("Lock"), REENTRANT_LOCK)
 
         val ATOMICS_UNIT = Scala3SourceUnit(
             packageName = PKG,

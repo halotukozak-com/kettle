@@ -850,7 +850,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * `STATIC`, `ENUM`.
      */
     private fun enumCaseValDef(case: Scala3EnumCase): ByteArray {
-        val nameRef = names.utf8(case.name)
+        val nameRef = names.utf8(case.name.value)
         return lengthFramed(
             TastyFormat.VALDEF(),
             buffer { writeNat(nameRef) } + typeRef(case.enumType, owner = null) + enumCaseFlags(),
@@ -880,7 +880,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * a type-lambda-bound parameter has no nameable owner-qualified path, exactly like a method's own.
      */
     private fun typeAlias(alias: Scala3TypeAlias): Picked {
-        val nameRef = names.utf8(alias.name)
+        val nameRef = names.utf8(alias.name.value)
         if (alias.typeParams.isEmpty()) {
             return plain(
                 lengthFramed(

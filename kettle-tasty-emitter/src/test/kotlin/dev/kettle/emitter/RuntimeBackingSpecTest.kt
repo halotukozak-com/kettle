@@ -16,6 +16,8 @@ import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
+import dev.kettle.util.Name
+import dev.kettle.util.nonEmptyListOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -67,7 +69,7 @@ class RuntimeBackingSpecTest {
     private val enumObjectDef = Scala3ObjectDef(
         packageName = pkg,
         simpleName = "Color",
-        enumCases = listOf("RED", "GREEN", "BLUE").mapIndexed { i, n -> Scala3EnumCase(n, i, color) },
+        enumCases = listOf("RED", "GREEN", "BLUE").mapIndexed { i, n -> Scala3EnumCase(Name(n), i, color) },
     )
 
     private val enumUnit = Scala3SourceUnit(pkg, "Color", enumClassDef, enumObjectDef)
@@ -333,7 +335,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         )
         val reduced = full.copy(
             params = listOf(Scala3Param("width", Scala3TypeRef.INT)),
-            synthesis = Scala3DefaultForward(droppedParams = listOf(Scala3Param("from", cfg)), mask = 1),
+            synthesis = Scala3DefaultForward(droppedParams = nonEmptyListOf(Scala3Param("from", cfg)), mask = 1),
         )
         val classDef = Scala3ClassDef(pkg, "Cfg", classParent = Scala3TypeRef.OBJECT, isAbstract = true)
         val objectDef = Scala3ObjectDef(pkg, "Cfg", methods = listOf(full, reduced))
@@ -463,7 +465,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         )
         val reduced = full.copy(
             params = listOf(Scala3Param("width", Scala3TypeRef.INT)),
-            synthesis = Scala3DefaultForward(droppedParams = listOf(Scala3Param("from", cfg)), mask = 1),
+            synthesis = Scala3DefaultForward(droppedParams = nonEmptyListOf(Scala3Param("from", cfg)), mask = 1),
         )
         val classDef = Scala3ClassDef(pkg, "Cfg", classParent = Scala3TypeRef.OBJECT, isAbstract = true)
         val objectDef = Scala3ObjectDef(pkg, "Cfg", methods = listOf(full, reduced))
@@ -482,7 +484,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
             returnType = Scala3TypeRef.UNIT,
             jvmMethodName = "hello",
             synthesis = Scala3DefaultForward(
-                droppedParams = listOf(Scala3Param("title", Scala3TypeRef.STRING)),
+                droppedParams = nonEmptyListOf(Scala3Param("title", Scala3TypeRef.STRING)),
                 mask = 1,
             ),
         )
@@ -1062,7 +1064,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         val overload = primary.copy(
             params = listOf(Scala3Param("name", Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = listOf(Scala3Param("greeting", Scala3TypeRef.STRING)),
+                droppedParams = nonEmptyListOf(Scala3Param("greeting", Scala3TypeRef.STRING)),
                 mask = 2,
             ),
         )
@@ -1108,14 +1110,14 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         val dropBlock = primary.copy(
             params = listOf(Scala3Param("classes", Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = listOf(Scala3Param("block", function1)),
+                droppedParams = nonEmptyListOf(Scala3Param("block", function1)),
                 mask = 2,
             ),
         )
         val dropBoth = primary.copy(
             params = emptyList(),
             synthesis = Scala3DefaultForward(
-                droppedParams = listOf(Scala3Param("classes", Scala3TypeRef.STRING), Scala3Param("block", function1)),
+                droppedParams = nonEmptyListOf(Scala3Param("classes", Scala3TypeRef.STRING), Scala3Param("block", function1)),
                 mask = 3,
             ),
         )
@@ -1158,7 +1160,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         val overload = primary.copy(
             params = listOf(Scala3Param("label", Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = listOf(Scala3Param("key", kRef)),
+                droppedParams = nonEmptyListOf(Scala3Param("key", kRef)),
                 mask = 1,
             ),
         )
@@ -1198,7 +1200,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         val overload = primary.copy(
             params = listOf(Scala3Param("label", Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = listOf(Scala3Param("count", Scala3TypeRef.INT)),
+                droppedParams = nonEmptyListOf(Scala3Param("count", Scala3TypeRef.INT)),
                 mask = 2,
             ),
         )
@@ -1231,7 +1233,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         val overload = primary.copy(
             params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
             synthesis = Scala3DefaultForward(
-                droppedParams = listOf(Scala3Param("y", Scala3TypeRef.INT)),
+                droppedParams = nonEmptyListOf(Scala3Param("y", Scala3TypeRef.INT)),
                 mask = 2,
             ),
         )
@@ -1257,7 +1259,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         val overload = primary.copy(
             params = listOf(Scala3Param("newW", Scala3TypeRef.INT)),
             synthesis = Scala3DefaultForward(
-                droppedParams = listOf(Scala3Param("newH", Scala3TypeRef.INT)),
+                droppedParams = nonEmptyListOf(Scala3Param("newH", Scala3TypeRef.INT)),
                 mask = 2,
             ),
         )
@@ -1293,7 +1295,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         val overload = primary.copy(
             params = emptyList(),
             synthesis = Scala3DefaultForward(
-                droppedParams = listOf(Scala3Param("name", Scala3TypeRef.STRING)),
+                droppedParams = nonEmptyListOf(Scala3Param("name", Scala3TypeRef.STRING)),
                 mask = 1,
             ),
         )
@@ -1337,7 +1339,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         )
         val overload = primary.copy(
             params = listOf(Scala3Param("block", function3)),
-            synthesis = Scala3DefaultForward(droppedParams = listOf(Scala3Param("cache", cache)), mask = 1),
+            synthesis = Scala3DefaultForward(droppedParams = nonEmptyListOf(Scala3Param("cache", cache)), mask = 1),
         )
         val forwarder = facadeDefaultForwarderFor(primary, overload)
         assertEquals("(Lkotlin/jvm/functions/Function3;)Ljava/lang/String;", forwarder.descriptor)
@@ -1360,7 +1362,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         )
         val overload = primary.copy(
             params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
-            synthesis = Scala3DefaultForward(droppedParams = listOf(Scala3Param("f", function1)), mask = 1),
+            synthesis = Scala3DefaultForward(droppedParams = nonEmptyListOf(Scala3Param("f", function1)), mask = 1),
         )
         val forwarder = facadeDefaultForwarderFor(primary, overload)
         assertEquals(
@@ -1387,7 +1389,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         val overload = primary.copy(
             params = listOf(Scala3Param("count", Scala3TypeRef.INT), Scala3Param("render", function1)),
             synthesis = Scala3DefaultForward(
-                droppedParams = listOf(Scala3Param("sep", Scala3TypeRef.STRING)),
+                droppedParams = nonEmptyListOf(Scala3Param("sep", Scala3TypeRef.STRING)),
                 mask = 2,
             ),
         )
@@ -1425,7 +1427,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         val overload = primary.copy(
             params = listOf(Scala3Param("s", Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = listOf(
+                droppedParams = nonEmptyListOf(
                     Scala3Param("width", Scala3TypeRef.INT),
                     Scala3Param("label", Scala3TypeRef.STRING),
                 ),
@@ -1572,7 +1574,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
             jvmOwnerInternalName = "kettle/sample/Origin",
             jvmOwnerIsStatic = false,
         )
-        val alias = plus.copy(name = "+", synthesis = Scala3OperatorAlias("plus"))
+        val alias = plus.copy(name = "+", synthesis = Scala3OperatorAlias(Name("plus")))
         val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Origin", methods = listOf(plus, alias))
         val unit = Scala3SourceUnit(pkg, "Origin", objectDef = objectDef)
 
@@ -1598,7 +1600,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
             jvmOwnerInternalName = "kettle/sample/Vec",
             jvmOwnerIsStatic = false,
         )
-        val alias = plus.copy(name = "+", synthesis = Scala3OperatorAlias("plus"))
+        val alias = plus.copy(name = "+", synthesis = Scala3OperatorAlias(Name("plus")))
         val classDef = Scala3ClassDef(
             packageName = pkg,
             simpleName = "Vec",
@@ -1635,7 +1637,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
             jvmOwnerInternalName = $$"kettle/sample/Point$Companion",
             jvmOwnerIsStatic = false,
         )
-        val alias = invoke.copy(name = "apply", synthesis = Scala3OperatorAlias("invoke"))
+        val alias = invoke.copy(name = "apply", synthesis = Scala3OperatorAlias(Name("invoke")))
         val companionWithInvoke = Scala3ObjectDef(
             packageName = pkg,
             simpleName = "Point",
@@ -1666,7 +1668,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
             jvmOwnerInternalName = "kettle/sample/Vec",
             jvmOwnerIsStatic = false,
         )
-        val alias = unaryMinus.copy(name = "unary_-", synthesis = Scala3OperatorAlias("unaryMinus"))
+        val alias = unaryMinus.copy(name = "unary_-", synthesis = Scala3OperatorAlias(Name("unaryMinus")))
         val classDef = Scala3ClassDef(
             packageName = pkg,
             simpleName = "Vec",
@@ -1730,7 +1732,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
         val overload = primary.copy(
             params = listOf(Scala3Param("n", Scala3TypeRef.INT)),
             synthesis = Scala3DefaultForward(
-                droppedParams = listOf(Scala3Param("x", Scala3TypeRef.INT)),
+                droppedParams = nonEmptyListOf(Scala3Param("x", Scala3TypeRef.INT)),
                 mask = 2,
             ),
         )
@@ -1924,7 +1926,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
             jvmOwnerIsStatic = false,
             jvmMethodName = "create",
         )
-        val alias = invoke.copy(name = "apply", synthesis = Scala3OperatorAlias("invoke"), jvmMethodName = "create")
+        val alias = invoke.copy(name = "apply", synthesis = Scala3OperatorAlias(Name("invoke")), jvmMethodName = "create")
         val companionWithInvoke = Scala3ObjectDef(
             packageName = pkg,
             simpleName = "Point",
@@ -2172,7 +2174,7 @@ facade = RuntimeBackingSpec.FacadeForwarders(
             params = listOf(Scala3Param("xs", Scala3TypeRef.array(elementType), isVararg = true)),
             jvmOwnerInternalName = "kettle/sample/VarargKt",
             jvmOwnerIsStatic = true,
-            synthesis = Scala3OperatorAlias("plus"),
+            synthesis = Scala3OperatorAlias(Name("plus")),
         )
         val spec = assertInstanceOf(
             RuntimeBackingSpec.ModuleFacade::class.java,

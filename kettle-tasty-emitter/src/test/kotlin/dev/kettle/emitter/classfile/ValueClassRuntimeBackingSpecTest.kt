@@ -10,6 +10,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.util.Name
 import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -39,7 +40,7 @@ class ValueClassRuntimeBackingSpecTest {
                 primaryConstructorVisibility = visibility,
                 primaryConstructorParams = listOf(KValueParam("v", KTypeRef("kotlin", "Double"))),
             )
-        val file = KFileDecl(PKG, "Meters.kt", classes = listOf(meters))
+        val file = KFileDecl(PKG, Name("Meters.kt"), classes = listOf(meters))
         val mapped = KModule(listOf(file)).mapped()
         return mapped.units.single().unit
     }
@@ -144,7 +145,7 @@ class ValueClassRuntimeBackingSpecTest {
                 shape = KPlainClass(isValueClass = true),
                 primaryConstructorParams = listOf(KValueParam("i", inner)),
             )
-        return KModule(listOf(KFileDecl(PKG, "Outer.kt", classes = listOf(outer))))
+        return KModule(listOf(KFileDecl(PKG, Name("Outer.kt"), classes = listOf(outer))))
             .mapped()
             .units
             .single()
