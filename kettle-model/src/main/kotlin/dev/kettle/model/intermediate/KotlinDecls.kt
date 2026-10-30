@@ -578,10 +578,10 @@ data class KFileDecl(
     /**
      * The JVM internal name of the class kotlinc really emits for this file's top-level declarations, e.g.
      * `arrow/core/EitherKt`. Read from Kotlin's own frontend rather than derived from the file name,
-     * because `@file:JvmName` and `@file:JvmMultifileClass` both change it. Empty when the file declares no
-     * top-level functions or properties.
+     * because `@file:JvmName` and `@file:JvmMultifileClass` both change it. `null` when the file declares
+     * no top-level functions or properties.
      */
-    val jvmFacadeInternalName: String = "",
+    val jvmFacadeInternalName: String? = null,
     /** Public top-level `typealias` declarations. */
     val topLevelTypeAliases: List<KTypeAliasDecl> = emptyList(),
 ) {
