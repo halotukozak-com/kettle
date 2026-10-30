@@ -712,9 +712,10 @@ data class Scala3ObjectDef(
      * JVM internal name of the real host class this object's own members are declared on — the file
      * facade for a `$package` object, or `<pkg>/<simpleName>` for a plain Kotlin `object`. Used as the
      * default forwarding host by `ModuleFacadeRuntimeBacking` when a member's own
-     * [Scala3DefDef.jvmOwnerInternalName] is `null`.
+     * [Scala3DefDef.jvmOwnerInternalName] is `null`. `null` when unknown (e.g. a companion's real JVM
+     * host, an unmeasured shape).
      */
-    val jvmFacadeInternalName: String = "",
+    val jvmFacadeInternalName: String? = null,
     /**
      * Classes declared inside the Kotlin OUTER class's body (`Either.Left`, `Ior.Both`), emitted as
      * TYPEDEF members of THIS object's module-class TEMPLATE — chosen over literal class-body nesting
