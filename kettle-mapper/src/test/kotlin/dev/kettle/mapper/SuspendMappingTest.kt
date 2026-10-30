@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KInterface
@@ -262,7 +261,7 @@ class SuspendMappingTest {
     }
 
     /**
-     * Negative control: [KFunctionDecl.map] is the SAME call site for top-level, object,
+     * Negative control: [KFunctionDecl.toScala3] is the SAME call site for top-level, object,
      * AND class/interface members ([KotlinToScala3Mapper.mapClassDef]'s `functions.flatMap { it.map(...) }`),
      * so the existing `isSuspend && valueClassMangledHost` refusal already fires here too -- re-measured
      * on a class-body member rather than assumed from the top-level/extension precedent.

@@ -16,13 +16,12 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.util.ifOrNull
 import dev.kettle.util.nullable
-import dev.kettle.util.reason
 
 context(mapper: KotlinToScala3Mapper)
 internal fun KModule.mapModule(): MappedModule {
     mapper.unsupported.clear()
     mapper.topLevelDeclsByFullName = files.flatMap { it.classes }.associateBy { it.fullName }
-    val perFile = files.map { file -> file to file.map() }
+    val perFile = files.map { file -> file to file.toScala3() }
     val units = relocateCompanionNamedFactories(mergeCrossFileToplevelCollisions(perFile))
     return MappedModule(units, mapper.unsupported.toList())
 }
@@ -387,7 +386,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
 }
 
 context(mapper: KotlinToScala3Mapper)
-internal fun KFileDecl.map(): List<MappedUnit> = nullable {
+internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
     context(KSourceLocation(fileName, 0)) {
         // Kotlin's default (unnamed) package has no measured TASTY shape — every fixture measured
         // pickles a named `TERMREFpkg`, and `NameTableWriter.qualified` rejects a blank dotted name outright.
@@ -414,7 +413,7 @@ internal fun KFileDecl.map(): List<MappedUnit> = nullable {
             val methods = topLevelFunctions
                 .asSequence()
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .flatMap { it.map(facadeBaseName) }
+                .flatMap { it.toScala3(facadeBaseName) }
                 .toList()
                 .resolveOperatorAliasCollisions(facadeBaseName)
                 .resolveDefaultOverloadCollisions(facadeBaseName)
@@ -422,10 +421,10 @@ internal fun KFileDecl.map(): List<MappedUnit> = nullable {
             val values = topLevelProperties
                 .asSequence()
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { it.map(facadeBaseName) }
+                .mapNotNull { it.toScala3(facadeBaseName) }
                 .toList()
 
-            val typeAliases = topLevelTypeAliases.mapNotNull { it.map(packageName) }
+            val typeAliases = topLevelTypeAliases.mapNotNull { it.toScala3(packageName) }
             ifOrNull(methods.isNotEmpty() || values.isNotEmpty() || typeAliases.isNotEmpty()) {
                 val facadeName = $$"$${facadeBaseName}$package"
                 val objectDef = Scala3ObjectDef(
@@ -472,7 +471,7 @@ internal fun KFileDecl.map(): List<MappedUnit> = nullable {
  * generic alias to a Kotlin-compiled target stays refused exactly as before.
  */
 context(mapper: KotlinToScala3Mapper)
-internal fun KTypeAliasDecl.map(pkg: String): Scala3TypeAlias? = nullable {
+internal fun KTypeAliasDecl.toScala3(pkg: String): Scala3TypeAlias? = nullable {
     context(location) {
         val fullName = "$pkg.$name"
         if (typeParameterNames.isNotEmpty() && !expandsToPlatformClass) {

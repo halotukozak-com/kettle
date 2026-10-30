@@ -79,7 +79,7 @@ internal fun KTypeRef.isDirectResult(): Boolean = dottedName == "kotlin.Result" 
  * compiles).
  */
 context(mapper: KotlinToScala3Mapper)
-internal fun KFunctionDecl.map(
+internal fun KFunctionDecl.toScala3(
     ownerFullName: String,
     jvmOwnerIsStatic: Boolean = true,
     ownerIsValueClass: Boolean = false,
@@ -125,7 +125,7 @@ internal fun KFunctionDecl.map(
         // UnsupportedFeature registry. Kotlin method type parameters are always KVariance.INVARIANT (declaration-site variance
         // is a class-level construct in Kotlin), so mapVariance needs no special-casing here.
         val mappedTypeParams = typeParameters.map { param ->
-            param.map(fullName, ownerIsMethod = true).nn()
+            param.toScala3(fullName, ownerIsMethod = true).nn()
         }
         if (isOutOfScope) {
             mapper.refuseAndAbort(
@@ -592,7 +592,7 @@ internal fun KFunctionDecl.map(
 }.orEmpty()
 
 context(mapper: KotlinToScala3Mapper)
-internal fun KPropertyDecl.map(
+internal fun KPropertyDecl.toScala3(
     ownerFullName: String,
     jvmOwnerIsStatic: Boolean = true,
     ownerIsValueClass: Boolean = false,
@@ -639,7 +639,7 @@ internal fun KPropertyDecl.map(
 }
 
 context(mapper: KotlinToScala3Mapper, ownerLocation: KSourceLocation)
-internal fun KTypeParam.map(
+internal fun KTypeParam.toScala3(
     ownerFullName: String,
     ownerIsClass: Boolean = false,
     ownerIsMethod: Boolean = false,

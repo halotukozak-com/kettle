@@ -355,7 +355,7 @@ internal fun KClassDecl.mapEnumClass(pkg: String): MappedUnit? = nullable {
         if (enumEntries.isEmpty()) {
             mapper.refuseAndAbort(UnsupportedConstruct.OTHER, "enum class", fullName, "has no entries")
         }
-        val typeParams = typeParameters.map { it.map(fullName, ownerIsClass = true).nn() }
+        val typeParams = typeParameters.map { it.toScala3(fullName, ownerIsClass = true).nn() }
 
         // An enum class is never a value class -- its own ctor param always erases.
         val mappedCtorParams = primaryConstructorParams.map { (name, type) ->
@@ -375,7 +375,7 @@ internal fun KClassDecl.mapEnumClass(pkg: String): MappedUnit? = nullable {
         val methods = functions
             .asSequence()
             .filter { it.visibility == KVisibility.PUBLIC }
-            .flatMap { it.map(fullName, jvmOwnerIsStatic = false) }
+            .flatMap { it.toScala3(fullName, jvmOwnerIsStatic = false) }
             .toList()
             .resolveOperatorAliasCollisions(fullName)
             .resolveDefaultOverloadCollisions(fullName)
@@ -383,7 +383,7 @@ internal fun KClassDecl.mapEnumClass(pkg: String): MappedUnit? = nullable {
         val values = properties
             .asSequence()
             .filter { it.visibility == KVisibility.PUBLIC }
-            .mapNotNull { it.map(fullName, jvmOwnerIsStatic = false, eraseValueClass = true) }
+            .mapNotNull { it.toScala3(fullName, jvmOwnerIsStatic = false, eraseValueClass = true) }
             .toList()
 
         val selfType = Scala3TypeRef(pkg, simpleName)
@@ -425,7 +425,7 @@ internal fun KClassDecl.mapEnumClass(pkg: String): MappedUnit? = nullable {
             ?.functions
             ?.asSequence()
             ?.filter { it.visibility == KVisibility.PUBLIC }
-            ?.flatMap { it.map(companion.fullName, jvmOwnerIsStatic = false) }
+            ?.flatMap { it.toScala3(companion.fullName, jvmOwnerIsStatic = false) }
             ?.toList()
             ?.resolveOperatorAliasCollisions(companion.fullName)
             ?.let { context(companion.location) { it.resolveDefaultOverloadCollisions(companion.fullName) } }
@@ -673,7 +673,7 @@ internal fun KClassDecl.mapClassDef(
             )
         }
 
-        val typeParams = typeParameters.map { it.map(fullName, ownerIsClass = true).nn() }
+        val typeParams = typeParameters.map { it.toScala3(fullName, ownerIsClass = true).nn() }
 
         val isTrait = kind == KDeclKind.INTERFACE
 
@@ -725,7 +725,7 @@ internal fun KClassDecl.mapClassDef(
         val methods = functions
             .asSequence()
             .filter { it.visibility == KVisibility.PUBLIC }
-            .flatMap { it.map(fullName, jvmOwnerIsStatic = false, ownerIsValueClass = isValueClass) }
+            .flatMap { it.toScala3(fullName, jvmOwnerIsStatic = false, ownerIsValueClass = isValueClass) }
             .toList()
             .resolveOperatorAliasCollisions(fullName)
             .resolveDefaultOverloadCollisions(fullName)
@@ -735,7 +735,7 @@ internal fun KClassDecl.mapClassDef(
             .asSequence()
             .filter { it.visibility == KVisibility.PUBLIC }
             .mapNotNull {
-                it.map(
+                it.toScala3(
                     fullName,
                     jvmOwnerIsStatic = false,
                     ownerIsValueClass = isValueClass,
@@ -944,7 +944,7 @@ internal fun sealedChildMappingFailureReason(sub: KSealedSubclass): String? = re
 }
 
 /**
- * Mirrors [map]'s own success condition without reporting diagnostics — used only to predict
+ * Mirrors [toScala3]'s own success condition without reporting diagnostics — used only to predict
  * whether a sealed child's own type parameter would map cleanly.
  *
  * The old `remaining.size <= 1` cap is gone — a type parameter with 2+ upper
@@ -994,7 +994,7 @@ internal fun mapObjectDef(
         val methods = decl.functions
             .asSequence()
             .filter { it.visibility == KVisibility.PUBLIC }
-            .flatMap { it.map(decl.fullName, jvmOwnerIsStatic = !it.hasDispatchableTwin) }
+            .flatMap { it.toScala3(decl.fullName, jvmOwnerIsStatic = !it.hasDispatchableTwin) }
             .toList()
             .resolveOperatorAliasCollisions(decl.fullName)
             .resolveDefaultOverloadCollisions(decl.fullName)
@@ -1002,7 +1002,7 @@ internal fun mapObjectDef(
         val values = decl.properties
             .asSequence()
             .filter { it.visibility == KVisibility.PUBLIC }
-            .mapNotNull { it.map(decl.fullName, jvmOwnerIsStatic = it.jvmGetterIsStatic) }
+            .mapNotNull { it.toScala3(decl.fullName, jvmOwnerIsStatic = it.jvmGetterIsStatic) }
             .toList()
 
         return Scala3ObjectDef(
