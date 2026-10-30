@@ -371,7 +371,7 @@ internal object ModuleFacadeRuntimeBacking {
                     val isAccessible = access and (Opcodes.ACC_PUBLIC or Opcodes.ACC_PROTECTED) != 0
                     val isStatic = access and Opcodes.ACC_STATIC != 0
                     val isBridgeOrSynthetic = access and (Opcodes.ACC_BRIDGE or Opcodes.ACC_SYNTHETIC) != 0
-                    val returnDescriptor = splitDescriptor(descriptor).second
+                    val returnDescriptor = splitDescriptor(descriptor).returnDescriptor
                     when {
                         name.startsWith("get") && !isStatic && !isBridgeOrSynthetic && isAccessible &&
                             descriptor.startsWith("()") -> {
