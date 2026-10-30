@@ -13,6 +13,7 @@ import dev.kettle.model.scala3.Scala3EnumCase
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -64,7 +65,7 @@ class EnumMappingTest {
         val annotations = unit.classDef!!.annotations
         assertEquals(3, annotations.size)
         annotations.forEach { assertEquals(Scala3TypeRef.CHILD_ANNOTATION, it.type) }
-        assertEquals(listOf("RED", "GREEN", "BLUE"), annotations.map { it.termArgumentName })
+        assertEquals(listOf("RED", "GREEN", "BLUE"), annotations.map { (it.argument as TermOwnerArg).name })
     }
 
     @Test
