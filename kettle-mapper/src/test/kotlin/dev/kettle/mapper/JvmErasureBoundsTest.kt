@@ -12,6 +12,7 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.JvmErasure
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.Name
 import dev.kettle.util.invoke
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -183,7 +184,7 @@ class JvmErasureBoundsTest {
                     shape = KPlainClass(),
                     functions = listOf(fn),
                 )
-            val module = KModule(listOf(KFileDecl("bounds", "$shapeName.kt", classes = listOf(decl))))
+            val module = KModule(listOf(KFileDecl("bounds", Name("$shapeName.kt"), classes = listOf(decl))))
             return module.mapped()
         }
 

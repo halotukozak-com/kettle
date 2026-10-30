@@ -19,6 +19,7 @@ import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3Variance
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -33,7 +34,7 @@ private val INT_REF = KTypeRef("kotlin", "Int")
 
 class KotlinToScala3MapperTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+        KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())))
 
     private fun mapModule(module: KModule) = module.mapped()
 
@@ -374,7 +375,7 @@ class KotlinToScala3MapperTest {
             listOf(
                 KFileDecl(
                     PKG,
-                    "Tops.kt",
+                    Name("Tops.kt"),
                     topLevelFunctions = listOf(topFun),
                     topLevelProperties = listOf(topVal),
                 ),
@@ -396,7 +397,7 @@ class KotlinToScala3MapperTest {
         val topFun = KFunctionDecl("topFun", INT_REF)
         val decl = KClassDecl(packageName = PKG, simpleName = "Widget", shape = KPlainClass(), superClass = ANY_REF)
         val module = KModule(
-            listOf(KFileDecl(PKG, "Tops.kt", classes = listOf(decl), topLevelFunctions = listOf(topFun))),
+            listOf(KFileDecl(PKG, Name("Tops.kt"), classes = listOf(decl), topLevelFunctions = listOf(topFun))),
         )
         val result = mapModule(module)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -410,7 +411,7 @@ class KotlinToScala3MapperTest {
     @Test
     fun `file whose top-level declarations are all skipped produces no facade unit`() {
         val privateFun = KFunctionDecl("hidden", INT_REF, visibility = KVisibility.PRIVATE)
-        val module = KModule(listOf(KFileDecl(PKG, "Tops.kt", topLevelFunctions = listOf(privateFun))))
+        val module = KModule(listOf(KFileDecl(PKG, Name("Tops.kt"), topLevelFunctions = listOf(privateFun))))
         val result = mapModule(module)
         assertTrue(result.units.isEmpty())
     }
@@ -711,7 +712,7 @@ class KotlinToScala3MapperTest {
         val reduced = withDefaultOverloads.single { it.params.size == 1 }
         assertFalse(reduced.isAbstract, "the reduced-arity forwarder must be concrete")
         val plusMethods = unit.classDef!!.methods.filter {
-            it.name == "plus" || (it.synthesis as? Scala3OperatorAlias)?.realMethodName == "plus"
+            it.name == "plus" || (it.synthesis as? Scala3OperatorAlias)?.realMethodName == Name("plus")
         }
         assertEquals(1, plusMethods.size, "an abstract operator function must get no extra symbolic alias")
         assertTrue(plusMethods.single().isAbstract)
@@ -777,7 +778,7 @@ class KotlinToScala3MapperTest {
             listOf(
                 KFileDecl(
                     PKG,
-                    "Fixture.kt",
+                    Name("Fixture.kt"),
                     classes = listOf(pair, shape, solo),
                     topLevelFunctions = listOf(topFun),
                 ),

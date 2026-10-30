@@ -5,6 +5,7 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3EnumCase
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.Name
 
 /**
  * Synthesizes the Scala 3 enum shape from a Kotlin enum class's entries — mirrors [CaseClassSynthesis]'s
@@ -17,9 +18,13 @@ import dev.kettle.model.scala3.Scala3TypeRef
  */
 internal object EnumSynthesis {
     /** One `@scala.annotation.internal.Child` per case, in ordinal order, pointing at the companion's val. */
-    fun childAnnotations(companionType: Scala3TypeRef, entryNames: List<String>): List<Scala3Annotation> =
+    fun childAnnotations(companionType: Scala3TypeRef, entryNames: List<Name>): List<Scala3Annotation> =
         entryNames.map { name ->
-            Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, termArgumentOwner = companionType, termArgumentName = name)
+            Scala3Annotation(
+                Scala3TypeRef.CHILD_ANNOTATION,
+                termArgumentOwner = companionType,
+                termArgumentName = name.value,
+            )
         }
 
     /**
@@ -36,6 +41,6 @@ internal object EnumSynthesis {
     )
 
     /** One [Scala3EnumCase] per entry, ordinals 0..n-1 in declaration order. */
-    fun enumCases(enumType: Scala3TypeRef, entryNames: List<String>): List<Scala3EnumCase> =
+    fun enumCases(enumType: Scala3TypeRef, entryNames: List<Name>): List<Scala3EnumCase> =
         entryNames.mapIndexed { index, name -> Scala3EnumCase(name, index, enumType) }
 }

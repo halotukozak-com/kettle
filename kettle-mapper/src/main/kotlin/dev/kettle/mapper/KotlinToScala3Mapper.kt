@@ -41,6 +41,7 @@ import dev.kettle.model.scala3.Scala3ValueClassRoot
 import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.util.BreakContext
+import dev.kettle.util.Name
 import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.ifOrNull
@@ -49,6 +50,7 @@ import dev.kettle.util.nullable
 import dev.kettle.util.onNull
 import dev.kettle.util.reason
 import dev.kettle.util.success
+import dev.kettle.util.toNonEmpty
 
 /**
  * One Scala 3 source unit plus what the emitter needs to know about its class files.
@@ -529,7 +531,7 @@ class KotlinToScala3Mapper {
                 refuseAndAbort(
                     UnsupportedConstruct.UNNAMED_PACKAGE,
                     "file",
-                    fileName,
+                    fileName.value,
                     "declarations in the default (unnamed) package have no representable TASTY shape",
                 )
             }
@@ -1022,7 +1024,7 @@ class KotlinToScala3Mapper {
                 traitParents = listOf(Scala3TypeRef.MIRROR_SUM),
                 methods = companionMethods,
                 enumCases = EnumSynthesis.enumCases(selfType, entryNames),
-                typeAliases = listOf(Scala3TypeAlias("MirroredMonoType", selfType)),
+                typeAliases = listOf(Scala3TypeAlias(Name("MirroredMonoType"), selfType)),
             )
 
             val unit = Scala3SourceUnit(
@@ -1363,7 +1365,7 @@ class KotlinToScala3Mapper {
                     ctorOverloads += ctorTemplate.copy(
                         params = mappedCtorParams.subList(0, keepCount).toList(),
                         synthesis = Scala3DefaultForward(
-                            droppedParams = mappedCtorParams.subList(keepCount, mappedCtorParams.size).toList(),
+                            droppedParams = mappedCtorParams.subList(keepCount, mappedCtorParams.size).toNonEmpty(),
                             mask = (keepCount until mappedCtorParams.size).sumOf { 1 shl it },
                         ),
                     )
@@ -1380,7 +1382,7 @@ class KotlinToScala3Mapper {
                     ctorOverloads += ctorTemplate.copy(
                         params = mappedCtorParams.filterIndexed { i, _ -> i !in dropped },
                         synthesis = Scala3DefaultForward(
-                            droppedParams = dropped.sorted().map { mappedCtorParams[it] },
+                            droppedParams = dropped.sorted().map { mappedCtorParams[it] }.toNonEmpty(),
                             mask = dropped.sumOf { 1 shl it },
                         ),
                     )
@@ -2183,7 +2185,7 @@ class KotlinToScala3Mapper {
                 if (trailingDefaultRun > 0) {
                     forwarders += (1..trailingDefaultRun).map { dropCount ->
                         val keepCount = params.size - dropCount
-                        val droppedParams = params.subList(keepCount, params.size).toList()
+                        val droppedParams = params.subList(keepCount, params.size).toNonEmpty()
                         val mask = (keepCount until params.size).sumOf { 1 shl it }
                         primary.copy(
                             params = params.subList(0, keepCount).toList(),
@@ -2226,7 +2228,7 @@ class KotlinToScala3Mapper {
                     params = params.filterIndexed { i, _ -> i !in dropped },
                     isAbstract = false,
                     synthesis = Scala3DefaultForward(
-                        droppedParams = dropped.sorted().map { params[it] },
+                        droppedParams = dropped.sorted().map { params[it] }.toNonEmpty(),
                         mask = dropped.sumOf { 1 shl it },
                     ),
                     // Generalizes the single-index safety clamp above to an arbitrary dropped SET:
@@ -2291,7 +2293,7 @@ class KotlinToScala3Mapper {
                     val isUnaryAlias = aliasName.startsWith("unary_")
                     forwarders += primary.copy(
                         name = aliasName,
-                        synthesis = Scala3OperatorAlias(name),
+                        synthesis = Scala3OperatorAlias(Name(name)),
                         hasParamClause = !isUnaryAlias || primary.receiverParam != null,
                     )
                 }

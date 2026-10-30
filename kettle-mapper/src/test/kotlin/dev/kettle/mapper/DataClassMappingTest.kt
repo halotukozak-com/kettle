@@ -14,6 +14,7 @@ import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -28,7 +29,7 @@ private val ANY_REF = KTypeRef("kotlin", "Any")
 
 class DataClassMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+        KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())))
 
     private fun mapModule(module: KModule) = module.mapped()
 
@@ -260,7 +261,7 @@ class DataClassMappingTest {
         val unit = mapOne(pointDecl())
         val objectDef = unit.objectDef!!
         val pointRef = Scala3TypeRef(PKG, "Point")
-        assertTrue(objectDef.typeAliases.contains(Scala3TypeAlias("MirroredMonoType", pointRef)))
+        assertTrue(objectDef.typeAliases.contains(Scala3TypeAlias(Name("MirroredMonoType"), pointRef)))
     }
 
     @Test
@@ -294,7 +295,7 @@ class DataClassMappingTest {
         val unit = mapOne(decl)
         val objectDef = unit.objectDef!!
         assertFalse(objectDef.traitParents.contains(Scala3TypeRef.MIRROR_PRODUCT))
-        assertTrue(objectDef.typeAliases.none { it.name == "MirroredMonoType" })
+        assertTrue(objectDef.typeAliases.none { it.name == Name("MirroredMonoType") })
         assertTrue(objectDef.methods.none { it.name == "fromProduct" })
     }
 }

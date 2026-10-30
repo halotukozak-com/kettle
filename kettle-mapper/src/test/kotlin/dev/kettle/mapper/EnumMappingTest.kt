@@ -13,6 +13,7 @@ import dev.kettle.model.scala3.Scala3EnumCase
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -24,7 +25,7 @@ private val colorRef = Scala3TypeRef(PKG, "Color")
 
 class EnumMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+        KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())))
 
     private fun mapModule(module: KModule) = module.mapped()
 
@@ -35,7 +36,7 @@ class EnumMappingTest {
     }
 
     private fun colorDecl(
-        entries: List<KEnumEntry> = listOf(KEnumEntry("RED"), KEnumEntry("GREEN"), KEnumEntry("BLUE")),
+        entries: List<KEnumEntry> = listOf(KEnumEntry(Name("RED")), KEnumEntry(Name("GREEN")), KEnumEntry(Name("BLUE"))),
         primaryConstructorParams: List<KValueParam> = emptyList(),
         properties: List<KPropertyDecl> = emptyList(),
     ): KClassDecl = KClassDecl(
@@ -71,9 +72,9 @@ class EnumMappingTest {
         val unit = mapOne(colorDecl())
         assertEquals(
             listOf(
-                Scala3EnumCase("RED", 0, colorRef),
-                Scala3EnumCase("GREEN", 1, colorRef),
-                Scala3EnumCase("BLUE", 2, colorRef),
+                Scala3EnumCase(Name("RED"), 0, colorRef),
+                Scala3EnumCase(Name("GREEN"), 1, colorRef),
+                Scala3EnumCase(Name("BLUE"), 2, colorRef),
             ),
             unit.objectDef!!.enumCases,
         )
@@ -97,7 +98,7 @@ class EnumMappingTest {
         val unit = mapOne(colorDecl())
         val objectDef = unit.objectDef!!
         assertTrue(objectDef.traitParents.contains(Scala3TypeRef.MIRROR_SUM))
-        assertTrue(objectDef.typeAliases.contains(Scala3TypeAlias("MirroredMonoType", colorRef)))
+        assertTrue(objectDef.typeAliases.contains(Scala3TypeAlias(Name("MirroredMonoType"), colorRef)))
     }
 
     @Test
@@ -116,7 +117,8 @@ class EnumMappingTest {
 
     @Test
     fun `enum entry with a body override still becomes one enum case and reports a diagnostic`() {
-        val decl = colorDecl(entries = listOf(KEnumEntry("RED"), KEnumEntry("GREEN", hasBodyOverride = true)))
+        val decl =
+            colorDecl(entries = listOf(KEnumEntry(Name("RED")), KEnumEntry(Name("GREEN"), hasBodyOverride = true)))
         val result = mapModule(fileWith(decl))
         val unit = result.units.single().unit
         assertEquals(2, unit.objectDef!!.enumCases.size)

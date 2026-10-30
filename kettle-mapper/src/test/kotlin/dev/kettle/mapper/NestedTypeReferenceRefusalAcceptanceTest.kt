@@ -11,6 +11,7 @@ import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -32,11 +33,12 @@ private val STRING_REF = KTypeRef("kotlin", "String")
  */
 class NestedTypeReferenceRefusalAcceptanceTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+        KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())))
 
     @Test
     fun `a sibling function referencing a refused nested enum is refused whole, while an unrelated sibling function stays mapped`() {
-        val e = KClassDecl(packageName = PKG, simpleName = "E", shape = KEnumClass(entries = listOf(KEnumEntry("A"))))
+        val e =
+            KClassDecl(packageName = PKG, simpleName = "E", shape = KEnumClass(entries = listOf(KEnumEntry(Name("A")))))
         val f = KFunctionDecl("f", INT_REF, valueParameters = listOf(KValueParam("e", KTypeRef(PKG, "Outer.E"))))
         val g = KFunctionDecl("g", INT_REF, valueParameters = listOf(KValueParam("x", STRING_REF)))
         val outer =
@@ -111,7 +113,12 @@ class NestedTypeReferenceRefusalAcceptanceTest {
      */
     @Test
     fun `a refused nested enum referenced from a different class in the same module also refuses the referencing function`() {
-        val e2 = KClassDecl(packageName = PKG, simpleName = "E2", shape = KEnumClass(entries = listOf(KEnumEntry("A"))))
+        val e2 =
+            KClassDecl(
+                packageName = PKG,
+                simpleName = "E2",
+                shape = KEnumClass(entries = listOf(KEnumEntry(Name("A")))),
+            )
         val a =
             KClassDecl(
                 packageName = PKG,

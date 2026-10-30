@@ -14,6 +14,7 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -47,14 +48,14 @@ class DefaultArgumentMappingTest {
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
         val holder =
             KClassDecl(packageName = PKG, simpleName = holderName, shape = KPlainClass(), functions = listOf(fn))
-        val file = KFileDecl(PKG, "$holderName.kt", classes = listOf(holder))
+        val file = KFileDecl(PKG, Name("$holderName.kt"), classes = listOf(holder))
         return mapModule(KModule(listOf(file)))
     }
 
     private fun mapHolderWithFunctions(functions: List<KFunctionDecl>, holderName: String = "Holder"): MappedModule {
         val holder =
             KClassDecl(packageName = PKG, simpleName = holderName, shape = KPlainClass(), functions = functions)
-        val file = KFileDecl(PKG, "$holderName.kt", classes = listOf(holder))
+        val file = KFileDecl(PKG, Name("$holderName.kt"), classes = listOf(holder))
         return mapModule(KModule(listOf(file)))
     }
 
@@ -64,7 +65,7 @@ class DefaultArgumentMappingTest {
         holderName: String
     ): MappedModule {
         val holder = KClassDecl(PKG, holderName, shape, functions = listOf(fn), isAbstract = true)
-        val file = KFileDecl(PKG, "$holderName.kt", classes = listOf(holder))
+        val file = KFileDecl(PKG, Name("$holderName.kt"), classes = listOf(holder))
         return mapModule(KModule(listOf(file)))
     }
 
@@ -76,7 +77,7 @@ class DefaultArgumentMappingTest {
     // The top-level/file-facade sibling of mapHolder/methods above -- mirrors ExtensionMappingTest's own
     // topLevelFunctions helper shape.
     private fun mapFileTopLevel(fn: KFunctionDecl): MappedModule {
-        val file = KFileDecl(PKG, "Ext.kt", topLevelFunctions = listOf(fn))
+        val file = KFileDecl(PKG, Name("Ext.kt"), topLevelFunctions = listOf(fn))
         return mapModule(KModule(listOf(file)))
     }
 
@@ -324,7 +325,7 @@ class DefaultArgumentMappingTest {
                 KValueParam("c", DOUBLE_REF, hasDefault = true),
                 KValueParam("d", STRING_REF),
             ),
-            location = KSourceLocation("Holder.kt", 7),
+            location = KSourceLocation(Name("Holder.kt"), 7),
         )
         val result = mapHolderWithFunctions(listOf(declared, withDefaults))
 
@@ -431,7 +432,7 @@ class DefaultArgumentMappingTest {
                     KValueParam("c", INT_REF),
                     KValueParam("d", INT_REF, hasDefault = true),
                 ),
-                location = KSourceLocation("Clash.kt", 3),
+                location = KSourceLocation(Name("Clash.kt"), 3),
             ),
             holderName = "Clash",
         )

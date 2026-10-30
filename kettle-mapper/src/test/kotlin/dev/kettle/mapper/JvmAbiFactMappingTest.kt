@@ -9,6 +9,7 @@ import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.scala3.Scala3OperatorAlias
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -30,7 +31,7 @@ class JvmAbiFactMappingTest {
         val ready = KPropertyDecl(name = "READY", type = SIGNAL_REF, jvmGetterName = null, jvmFieldName = "READY")
         val holder =
             KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = listOf(ready))
-        val file = KFileDecl(PKG, "Signal.kt", classes = listOf(holder))
+        val file = KFileDecl(PKG, Name("Signal.kt"), classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -48,7 +49,7 @@ class JvmAbiFactMappingTest {
         val plain = KPropertyDecl(name = "plain", type = SIGNAL_REF, jvmGetterName = "getPlain", jvmFieldName = "plain")
         val holder =
             KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = listOf(plain))
-        val file = KFileDecl(PKG, "Signal.kt", classes = listOf(holder))
+        val file = KFileDecl(PKG, Name("Signal.kt"), classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -71,7 +72,7 @@ class JvmAbiFactMappingTest {
         )
         val holder =
             KClassDecl(packageName = PKG, simpleName = "Envelope", shape = KPlainClass(), functions = listOf(invoke))
-        val file = KFileDecl(PKG, "Envelope.kt", classes = listOf(holder))
+        val file = KFileDecl(PKG, Name("Envelope.kt"), classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -83,7 +84,7 @@ class JvmAbiFactMappingTest {
         val alias = methods.single { it.name == "apply" }
         assertEquals("create", primary.jvmMethodName)
         assertEquals("create", alias.jvmMethodName)
-        assertEquals("invoke", (alias.synthesis as Scala3OperatorAlias).realMethodName)
+        assertEquals(Name("invoke"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
     }
 
     @Test
@@ -96,7 +97,7 @@ class JvmAbiFactMappingTest {
                 shape = KPlainClass(),
                 functions = listOf(plainFactory),
             )
-        val file = KFileDecl(PKG, "Envelope.kt", classes = listOf(holder))
+        val file = KFileDecl(PKG, Name("Envelope.kt"), classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)

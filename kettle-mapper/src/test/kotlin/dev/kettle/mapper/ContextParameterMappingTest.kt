@@ -10,6 +10,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -34,7 +35,7 @@ class ContextParameterMappingTest {
     @Test
     fun `a function with one representable context parameter maps into contextParams`() {
         val fn = KFunctionDecl("greet", STRING_REF, contextParameters = listOf(KValueParam("logger", LOGGER_REF)))
-        val file = KFileDecl(PKG, "Ctx.kt", topLevelFunctions = listOf(fn))
+        val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = listOf(fn))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -55,7 +56,7 @@ class ContextParameterMappingTest {
             STRING_REF,
             contextParameters = listOf(KValueParam("logger", LOGGER_REF), KValueParam("extra", EXTRA_REF)),
         )
-        val file = KFileDecl(PKG, "Ctx.kt", topLevelFunctions = listOf(fn))
+        val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = listOf(fn))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -74,7 +75,7 @@ class ContextParameterMappingTest {
         val nestedType = KTypeRef(PKG, "Outer.9Inner")
         val broken = KFunctionDecl("greet", STRING_REF, contextParameters = listOf(KValueParam("logger", nestedType)))
         val fine = KFunctionDecl("plain", INT_REF)
-        val file = KFileDecl(PKG, "Ctx.kt", topLevelFunctions = listOf(broken, fine))
+        val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = listOf(broken, fine))
         val result = mapModule(KModule(listOf(file)))
 
         val unsupported = result.unsupported.single()
@@ -91,7 +92,7 @@ class ContextParameterMappingTest {
     fun `a context parameter whose name is not a plain identifier is refused as NON_IDENTIFIER_NAME`() {
         val broken = KFunctionDecl("greet", STRING_REF, contextParameters = listOf(KValueParam("9logger", LOGGER_REF)))
         val fine = KFunctionDecl("plain", INT_REF)
-        val file = KFileDecl(PKG, "Ctx.kt", topLevelFunctions = listOf(broken, fine))
+        val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = listOf(broken, fine))
         val result = mapModule(KModule(listOf(file)))
 
         val unsupported = result.unsupported.single()
@@ -118,7 +119,7 @@ class ContextParameterMappingTest {
             contextParameters = listOf(KValueParam("logger", LOGGER_REF)),
             extensionReceiver = KValueParam("self", BOX_REF),
         )
-        val file = KFileDecl(PKG, "Ctx.kt", topLevelFunctions = listOf(fn))
+        val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = listOf(fn))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -136,7 +137,7 @@ class ContextParameterMappingTest {
     @Test
     fun `a function with no context parameters maps byte-for-byte as before -- regression`() {
         val fn = KFunctionDecl("triple", INT_REF)
-        val file = KFileDecl(PKG, "Ctx.kt", topLevelFunctions = listOf(fn))
+        val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = listOf(fn))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -158,7 +159,7 @@ class ContextParameterMappingTest {
     fun `a class-member function with a context parameter maps identically to the top-level case`() {
         val fn = KFunctionDecl("greet", STRING_REF, contextParameters = listOf(KValueParam("logger", LOGGER_REF)))
         val holder = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = listOf(fn))
-        val file = KFileDecl(PKG, "Ctx.kt", classes = listOf(holder))
+        val file = KFileDecl(PKG, Name("Ctx.kt"), classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)

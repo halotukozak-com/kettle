@@ -10,6 +10,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3OperatorAlias
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -35,7 +36,7 @@ class OperatorAliasMappingTest {
             isOperator = true,
         )
         val holder = KClassDecl(packageName = PKG, simpleName = "Vec", shape = KPlainClass(), functions = listOf(plus))
-        val file = KFileDecl(PKG, "Vec.kt", classes = listOf(holder))
+        val file = KFileDecl(PKG, Name("Vec.kt"), classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -45,7 +46,7 @@ class OperatorAliasMappingTest {
             .methods
         assertEquals(listOf("plus", "+"), methods.map { it.name })
         val alias = methods.single { it.name == "+" }
-        assertEquals("plus", (alias.synthesis as Scala3OperatorAlias).realMethodName)
+        assertEquals(Name("plus"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
         assertEquals(listOf("other"), alias.params.map { it.name })
         assertEquals(methods.single { it.name == "plus" }.returnType, alias.returnType)
         assertTrue(alias.hasParamClause, "a binary/infix alias keeps its ordinary () parameter clause")
@@ -59,7 +60,7 @@ class OperatorAliasMappingTest {
         val unaryMinus = KFunctionDecl("unaryMinus", INT_REF, isOperator = true)
         val holder =
             KClassDecl(packageName = PKG, simpleName = "Vec", shape = KPlainClass(), functions = listOf(unaryMinus))
-        val file = KFileDecl(PKG, "Vec.kt", classes = listOf(holder))
+        val file = KFileDecl(PKG, Name("Vec.kt"), classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -86,7 +87,7 @@ class OperatorAliasMappingTest {
             KFunctionDecl("invoke", INT_REF, valueParameters = listOf(KValueParam("x", INT_REF)), isOperator = true)
         val fnHolder =
             KClassDecl(packageName = PKG, simpleName = "Fn", shape = KPlainClass(), functions = listOf(invoke))
-        val file = KFileDecl(PKG, "Ops.kt", classes = listOf(boxHolder, fnHolder))
+        val file = KFileDecl(PKG, Name("Ops.kt"), classes = listOf(boxHolder, fnHolder))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -113,7 +114,7 @@ class OperatorAliasMappingTest {
     fun `a non-operator function coincidentally named get gets no apply alias`() {
         val get = KFunctionDecl("get", INT_REF, valueParameters = listOf(KValueParam("i", INT_REF)), isOperator = false)
         val holder = KClassDecl(packageName = PKG, simpleName = "Box", shape = KPlainClass(), functions = listOf(get))
-        val file = KFileDecl(PKG, "Box.kt", classes = listOf(holder))
+        val file = KFileDecl(PKG, Name("Box.kt"), classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -137,7 +138,7 @@ class OperatorAliasMappingTest {
                 shape = KPlainClass(),
                 functions = listOf(get, invoke, plain),
             )
-        val file = KFileDecl(PKG, "Box.kt", classes = listOf(holder))
+        val file = KFileDecl(PKG, Name("Box.kt"), classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
         val unsupported = result.unsupported.single()
@@ -155,7 +156,7 @@ class OperatorAliasMappingTest {
         assertEquals(listOf("get", "apply", "invoke", "plain"), methods.map { it.name })
         val alias = methods.single { it.name == "apply" }
         assertEquals(
-            "get",
+            Name("get"),
             (alias.synthesis as Scala3OperatorAlias).realMethodName,
             "the EARLIER (get's) alias must survive, not invoke's",
         )

@@ -9,6 +9,7 @@ import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -33,7 +34,7 @@ class AbstractPropertyTargetNameTest {
     )
 
     private fun mapOne(decl: KClassDecl): Scala3SourceUnit {
-        val result = KModule(listOf(KFileDecl(pkg, "Fixture.kt", classes = listOf(decl)))).mapped()
+        val result = KModule(listOf(KFileDecl(pkg, Name("Fixture.kt"), classes = listOf(decl)))).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         return result.units.single().unit
     }

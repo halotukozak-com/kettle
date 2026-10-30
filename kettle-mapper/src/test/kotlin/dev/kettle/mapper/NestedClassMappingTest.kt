@@ -14,6 +14,7 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -37,7 +38,7 @@ private val STRING_REF = KTypeRef("kotlin", "String")
  */
 class NestedClassMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+        KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())))
 
     private fun mapModule(module: KModule) = module.mapped()
 
@@ -273,7 +274,7 @@ class NestedClassMappingTest {
             KClassDecl(
                 packageName = PKG,
                 simpleName = "Suit",
-                shape = KEnumClass(entries = listOf(KEnumEntry("HEARTS"))),
+                shape = KEnumClass(entries = listOf(KEnumEntry(Name("HEARTS")))),
             )
         val card =
             KClassDecl(
