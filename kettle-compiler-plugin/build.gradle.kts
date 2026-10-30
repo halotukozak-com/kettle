@@ -13,6 +13,9 @@ kotlin {
         // @ExperimentalCompilerApi by the Kotlin compiler itself; this module's whole purpose is to
         // implement them, so the opt-in is project-wide rather than repeated per file.
         freeCompilerArgs.add("-opt-in=org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi")
+        // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use bracket-literal
+        // [...] syntax for List/MutableList construction.
+        freeCompilerArgs.add("-Xcollection-literals")
     }
     sourceSets.named("main") {
         kotlin.srcDir("src/compatKt24/kotlin")

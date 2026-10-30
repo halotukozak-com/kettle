@@ -10,6 +10,9 @@ kotlin {
         // are marked @ExperimentalCompilerApi by the Kotlin compiler itself, exactly the same opt-in
         // kettle-compiler-plugin/build.gradle.kts already carries for the same reason.
         freeCompilerArgs.add("-opt-in=org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi")
+        // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use bracket-literal
+        // [...] syntax for List/MutableList construction.
+        freeCompilerArgs.add("-Xcollection-literals")
     }
 }
 

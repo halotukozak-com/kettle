@@ -4,6 +4,11 @@ plugins {
 
 kotlin {
     jvmToolchain(21)
+    compilerOptions {
+        // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use
+        // bracket-literal [...] syntax for List/MutableList construction.
+        freeCompilerArgs.add("-Xcollection-literals")
+    }
 }
 
 // SKELETON ONLY at the time this module was created. This module carries no @Metadata -> KModule

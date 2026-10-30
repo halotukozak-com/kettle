@@ -6,6 +6,11 @@ plugins {
 
 kotlin {
     jvmToolchain(21)
+    compilerOptions {
+        // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use
+        // bracket-literal [...] syntax for List/MutableList construction.
+        freeCompilerArgs.add("-Xcollection-literals")
+    }
 }
 
 // Which Scala 3 version the acceptance oracle runs with. The default and both matrix legs live in
