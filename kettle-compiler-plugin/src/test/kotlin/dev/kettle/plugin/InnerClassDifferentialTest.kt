@@ -9,6 +9,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.plugin.support.KModuleNormalizer
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -113,7 +114,7 @@ class InnerClassDifferentialTest {
             it.subject.contains("Inner") || it.subject.contains("Outer") || it.subject.contains("View")
         }
         assertTrue(
-            innerRelated.all { it.location.fileName != "<unknown>" },
+            innerRelated.all { it.location.fileName != Name("<unknown>") },
             "every inner-class-slice metadata diagnostic must be located: $innerRelated",
         )
     }
@@ -179,7 +180,7 @@ class InnerClassDifferentialTest {
     }
 
     private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
-        .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = "x.kt", classes = listOf(c)))))
+        .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = Name("x.kt"), classes = listOf(c)))))
         .files
         .single()
         .classes

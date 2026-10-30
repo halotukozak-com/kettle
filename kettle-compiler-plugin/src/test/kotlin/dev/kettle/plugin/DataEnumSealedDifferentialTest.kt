@@ -7,6 +7,7 @@ import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KModuleNormalizer
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -152,7 +153,7 @@ class DataEnumSealedDifferentialTest {
      * PUBLIC [KModuleNormalizer.normalize] entry point -- keeps this file from reaching into that object's
      * private per-class helper. */
     private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
-        .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = "x.kt", classes = listOf(c)))))
+        .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = Name("x.kt"), classes = listOf(c)))))
         .files
         .single()
         .classes
@@ -167,7 +168,7 @@ class DataEnumSealedDifferentialTest {
         newName: String,
     ): KModule = module.copy(
         files = module.files.map { f ->
-            if (f.packageName == packageName && f.fileName == fileName) {
+            if (f.packageName == packageName && f.fileName == Name(fileName)) {
                 f.copy(
                     classes = f.classes.map { c ->
                         if (c.simpleName == className) {

@@ -2,6 +2,7 @@ package dev.kettle.plugin
 
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -30,7 +31,7 @@ class TypeAliasExtractionTest {
         return result.extractedModules
             .single()
             .files
-            .single { it.fileName == fileName }
+            .single { it.fileName == Name(fileName) }
     }
 
     @Test
@@ -47,10 +48,10 @@ class TypeAliasExtractionTest {
             """.trimIndent(),
         )
         val alias = file.topLevelTypeAliases.single()
-        assertEquals("Name", alias.name)
+        assertEquals(Name("Name"), alias.name)
         assertEquals("kettle.sample.Box", alias.target.dottedName)
         assertTrue(alias.typeParameterNames.isEmpty())
-        assertEquals("Aliases.kt", alias.location.fileName)
+        assertEquals(Name("Aliases.kt"), alias.location.fileName)
         assertNotEquals(0, alias.location.line, "a real source alias must carry a non-zero line")
     }
 
@@ -83,7 +84,7 @@ class TypeAliasExtractionTest {
             """.trimIndent(),
         )
         val alias = file.topLevelTypeAliases.single()
-        assertEquals("Pair2", alias.name)
+        assertEquals(Name("Pair2"), alias.name)
         assertEquals(listOf("T"), alias.typeParameterNames)
     }
 
@@ -117,7 +118,7 @@ class TypeAliasExtractionTest {
             """.trimIndent(),
         )
         val alias = file.topLevelTypeAliases.single()
-        assertEquals("Handler", alias.name)
+        assertEquals(Name("Handler"), alias.name)
         assertEquals("kotlin", alias.target.packageName)
         assertEquals("Function1", alias.target.simpleName)
         assertEquals(listOf("kotlin.Int", "kotlin.String"), alias.target.typeArguments.map { it.dottedName })

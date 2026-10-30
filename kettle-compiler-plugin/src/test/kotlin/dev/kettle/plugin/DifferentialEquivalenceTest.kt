@@ -7,6 +7,7 @@ import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KModuleNormalizer
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -134,7 +135,7 @@ class DifferentialEquivalenceTest {
                 it.jvmFacadeInternalName == "kettle/core/Utils"
             }.map { it.fileName }
             .toSet()
-        assertEquals(setOf("UtilsA.kt", "UtilsB.kt"), oracleUtilsFiles)
+        assertEquals(setOf(Name("UtilsA.kt"), Name("UtilsB.kt")), oracleUtilsFiles)
 
         val metadataUtilsFiles = metadata.module.files
             .filter {
@@ -142,7 +143,7 @@ class DifferentialEquivalenceTest {
                     "kettle/core/Utils"
             }.map { it.fileName }
             .toSet()
-        assertEquals(setOf("Utils.kt"), metadataUtilsFiles)
+        assertEquals(setOf(Name("Utils.kt")), metadataUtilsFiles)
     }
 
     @Test
@@ -193,13 +194,13 @@ class DifferentialEquivalenceTest {
         error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
     }
 
-    private fun fileIn(module: KModule, fileName: String): KFileDecl = module.files.single { it.fileName == fileName }
+    private fun fileIn(module: KModule, fileName: String): KFileDecl = module.files.single { it.fileName == Name(fileName) }
 
     /** Normalizes a single extracted class by wrapping it in a throwaway one-class [KModule] and reusing the
      * PUBLIC [KModuleNormalizer.normalize] entry point -- keeps this file from reaching into that object's
      * private per-class helper. */
     private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
-        .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = "x.kt", classes = listOf(c)))))
+        .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = Name("x.kt"), classes = listOf(c)))))
         .files
         .single()
         .classes
@@ -214,7 +215,7 @@ class DifferentialEquivalenceTest {
         newName: String,
     ): KModule = module.copy(
         files = module.files.map { f ->
-            if (f.packageName == packageName && f.fileName == fileName) {
+            if (f.packageName == packageName && f.fileName == Name(fileName)) {
                 f.copy(
                     classes = f.classes.map { c ->
                         if (c.simpleName == className) {
@@ -257,7 +258,7 @@ private fun mergeMultifileFacades(module: KModule): KModule {
             val (packageName, facade) = key
             KFileDecl(
                 packageName = packageName,
-                fileName = facade.substringAfterLast('/') + ".kt",
+                fileName = Name(facade.substringAfterLast('/') + ".kt"),
                 classes = parts.flatMap { it.classes },
                 topLevelFunctions = parts.flatMap { it.topLevelFunctions },
                 topLevelProperties = parts.flatMap { it.topLevelProperties },
@@ -265,5 +266,5 @@ private fun mergeMultifileFacades(module: KModule): KModule {
                 topLevelTypeAliases = parts.flatMap { it.topLevelTypeAliases },
             )
         }
-    return module.copy(files = (rest + merged).sortedWith(compareBy({ it.packageName }, { it.fileName })))
+    return module.copy(files = (rest + merged).sortedWith(compareBy({ it.packageName }, { it.fileName.value })))
 }
