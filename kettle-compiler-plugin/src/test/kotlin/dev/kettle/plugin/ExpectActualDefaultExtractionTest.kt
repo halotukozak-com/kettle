@@ -109,8 +109,10 @@ class ExpectActualDefaultExtractionTest {
         return CompiledPair(mppResult, plainResult)
     }
 
-    private fun KModule.function(name: String): KFunctionDecl =
-        files.asSequence().flatMap { it.topLevelFunctions.asSequence() }.first { it.name == name }
+    private fun KModule.function(name: String): KFunctionDecl = files
+        .asSequence()
+        .flatMap { it.topLevelFunctions.asSequence() }
+        .first { it.name == name }
 
     private fun KModule.classDecl(name: String): KClassDecl =
         files.asSequence().flatMap { it.classes.asSequence() }.first { it.simpleName == name }
@@ -124,7 +126,10 @@ class ExpectActualDefaultExtractionTest {
             Files.exists(classFile),
             "expected a compiled class at $classFile; found: " +
                 Files.walk(outputDir).use { paths ->
-                    paths.filter { it.toString().endsWith(".class") }.map { outputDir.relativize(it).toString() }.toList()
+                    paths
+                        .filter { it.toString().endsWith(".class") }
+                        .map { outputDir.relativize(it).toString() }
+                        .toList()
                 },
         )
         val names = mutableListOf<String>()
@@ -157,35 +162,55 @@ class ExpectActualDefaultExtractionTest {
         val shapes = [
             "top-level greet.name" to (
                 mpp.function("greet").valueParameters.flags() to plain.function("greet").valueParameters.flags()
-                ),
+            ),
             "class-member Greeter.hello.name" to (
-                mpp.classDecl("Greeter").functions.single { it.name == "hello" }.valueParameters.flags() to
-                    plain.classDecl("Greeter").functions.single { it.name == "hello" }.valueParameters.flags()
-                ),
+                mpp
+                    .classDecl("Greeter")
+                    .functions
+                    .single { it.name == "hello" }
+                    .valueParameters
+                    .flags() to
+                    plain
+                        .classDecl("Greeter")
+                        .functions
+                        .single { it.name == "hello" }
+                        .valueParameters
+                        .flags()
+            ),
             "primary ctor Greeter.prefix" to (
                 mpp.classDecl("Greeter").primaryConstructorParams.flags() to
                     plain.classDecl("Greeter").primaryConstructorParams.flags()
-                ),
+            ),
             "multi-trailing sum3" to (
                 mpp.function("sum3").valueParameters.flags() to plain.function("sum3").valueParameters.flags()
-                ),
+            ),
             "non-trailing middle" to (
                 mpp.function("middle").valueParameters.flags() to plain.function("middle").valueParameters.flags()
-                ),
+            ),
             "default-referencing-expect-val greetFallback" to (
                 mpp.function("greetFallback").valueParameters.flags() to
                     plain.function("greetFallback").valueParameters.flags()
-                ),
+            ),
             "suspend fetch" to (
                 mpp.function("fetch").valueParameters.flags() to plain.function("fetch").valueParameters.flags()
-                ),
+            ),
             "value-class-host scale" to (
                 mpp.function("scale").valueParameters.flags() to plain.function("scale").valueParameters.flags()
-                ),
+            ),
             "secondary ctor Conn" to (
-                mpp.classDecl("Conn").secondaryConstructors.single().params.flags() to
-                    plain.classDecl("Conn").secondaryConstructors.single().params.flags()
-                ),
+                mpp
+                    .classDecl("Conn")
+                    .secondaryConstructors
+                    .single()
+                    .params
+                    .flags() to
+                    plain
+                        .classDecl("Conn")
+                        .secondaryConstructors
+                        .single()
+                        .params
+                        .flags()
+            ),
         ]
 
         println("name | mpp flags | plain flags")
@@ -206,16 +231,57 @@ class ExpectActualDefaultExtractionTest {
     ) {
         val module = compileBoth(tmp).mppModule
 
-        assertTrue(module.function("greet").valueParameters.single { it.name == "name" }.hasDefault)
         assertTrue(
-            module.classDecl("Greeter").functions.single { it.name == "hello" }
-                .valueParameters.single { it.name == "name" }.hasDefault,
+            module
+                .function("greet")
+                .valueParameters
+                .single { it.name == "name" }
+                .hasDefault,
         )
-        assertTrue(module.classDecl("Greeter").primaryConstructorParams.single { it.name == "prefix" }.hasDefault)
-        assertTrue(module.function("sum3").valueParameters.single { it.name == "b" }.hasDefault)
-        assertTrue(module.function("sum3").valueParameters.single { it.name == "c" }.hasDefault)
-        assertTrue(module.function("middle").valueParameters.single { it.name == "b" }.hasDefault)
-        assertTrue(module.function("greetFallback").valueParameters.single { it.name == "name" }.hasDefault)
+        assertTrue(
+            module
+                .classDecl("Greeter")
+                .functions
+                .single { it.name == "hello" }
+                .valueParameters
+                .single { it.name == "name" }
+                .hasDefault,
+        )
+        assertTrue(
+            module
+                .classDecl("Greeter")
+                .primaryConstructorParams
+                .single { it.name == "prefix" }
+                .hasDefault,
+        )
+        assertTrue(
+            module
+                .function("sum3")
+                .valueParameters
+                .single { it.name == "b" }
+                .hasDefault,
+        )
+        assertTrue(
+            module
+                .function("sum3")
+                .valueParameters
+                .single { it.name == "c" }
+                .hasDefault,
+        )
+        assertTrue(
+            module
+                .function("middle")
+                .valueParameters
+                .single { it.name == "b" }
+                .hasDefault,
+        )
+        assertTrue(
+            module
+                .function("greetFallback")
+                .valueParameters
+                .single { it.name == "name" }
+                .hasDefault,
+        )
     }
 
     @Test
@@ -227,12 +293,12 @@ class ExpectActualDefaultExtractionTest {
         val greeterMethods = classMethodNames(compiled.mppResult.outputDirectoryPath, "kettle/kmpdefault/Greeter")
 
         assertTrue(
-            apiJvmMethods.contains("greet\$default"),
-            "expected ApiJvmKt to declare greet\$default; got: $apiJvmMethods",
+            apiJvmMethods.contains($$"greet$default"),
+            $$"expected ApiJvmKt to declare greet$default; got: $$apiJvmMethods",
         )
         assertTrue(
-            greeterMethods.contains("hello\$default"),
-            "expected Greeter to declare hello\$default; got: $greeterMethods",
+            greeterMethods.contains($$"hello$default"),
+            $$"expected Greeter to declare hello$default; got: $$greeterMethods",
         )
     }
 
@@ -241,8 +307,12 @@ class ExpectActualDefaultExtractionTest {
         @TempDir tmp: Path,
     ) {
         val compiled = compileBoth(tmp)
-        val mppLines = compiled.mppResult.messages.lines().filter { it.contains("Kettle:") }
-        val plainLines = compiled.plainResult.messages.lines().filter { it.contains("Kettle:") }
+        val mppLines = compiled.mppResult.messages
+            .lines()
+            .filter { it.contains("Kettle:") }
+        val plainLines = compiled.plainResult.messages
+            .lines()
+            .filter { it.contains("Kettle:") }
 
         val cases = [
             "fetch" to "is a suspend function AND has a default-valued parameter",

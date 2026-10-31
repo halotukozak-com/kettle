@@ -139,8 +139,7 @@ class DifferentialEquivalenceTest {
 
         val metadataUtilsFiles = metadata.module.files
             .filter {
-                it.jvmFacadeInternalName ==
-                    "kettle/core/Utils"
+                it.jvmFacadeInternalName == "kettle/core/Utils"
             }.map { it.fileName }
             .toSet()
         assertEquals(setOf(Name("Utils.kt")), metadataUtilsFiles)
@@ -194,7 +193,10 @@ class DifferentialEquivalenceTest {
         error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
     }
 
-    private fun fileIn(module: KModule, fileName: String): KFileDecl = module.files.single { it.fileName == Name(fileName) }
+    private fun fileIn(module: KModule, fileName: String): KFileDecl = module.files.single {
+        it.fileName ==
+            Name(fileName)
+    }
 
     /** Normalizes a single extracted class by wrapping it in a throwaway one-class [KModule] and reusing the
      * PUBLIC [KModuleNormalizer.normalize] entry point -- keeps this file from reaching into that object's

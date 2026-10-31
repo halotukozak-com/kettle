@@ -120,8 +120,7 @@ class FacadeJvmGroundTruthTest {
         const val MULTIFILE_FACADE_CLASS_NAME: String = "kettle/sample/EitherKt"
 
         /** The two multifile-facade functions' measured static descriptors, both landing on [MULTIFILE_FACADE_CLASS_NAME]. */
-        val MULTIFILE_FACADE_STATIC_MEMBERS: List<String> =
-            ["alpha ()Ljava/lang/String;", "beta ()Ljava/lang/String;"]
+        val MULTIFILE_FACADE_STATIC_MEMBERS: List<String> = ["alpha ()Ljava/lang/String;", "beta ()Ljava/lang/String;"]
 
         /**
          * Prefix of the part-class names kotlinc emits alongside [MULTIFILE_FACADE_CLASS_NAME] — one part
@@ -135,8 +134,7 @@ class FacadeJvmGroundTruthTest {
          * `EitherKt__EitherAKt`/`EitherKt__EitherBKt`, not the bare `EitherKt__EitherA`/`EitherKt__EitherB`
          * one might expect. Forwarding bodies must target these exact, `Kt`-suffixed names.
          */
-        val MULTIFILE_PART_CLASS_NAMES: List<String> =
-            ["kettle/sample/EitherKt__EitherAKt", "kettle/sample/EitherKt__EitherBKt"]
+        val MULTIFILE_PART_CLASS_NAMES: List<String> = ["kettle/sample/EitherKt__EitherAKt", "kettle/sample/EitherKt__EitherBKt"]
 
         /** `Ext.kt`'s facade class name — an extension function's receiver class plays no part in facade naming. */
         const val EXTENSION_FACADE_CLASS_NAME: String = "kettle/sample/ExtKt"
