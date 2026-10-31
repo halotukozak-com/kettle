@@ -107,8 +107,7 @@ data class Scala3TypeRef(
         fun continuation(result: Scala3TypeRef): Scala3TypeRef =
             Scala3TypeRef("kotlin.coroutines", "Continuation", typeArguments = [result])
 
-        fun array(element: Scala3TypeRef): Scala3TypeRef =
-            Scala3TypeRef("scala", "Array", typeArguments = [element])
+        fun array(element: Scala3TypeRef): Scala3TypeRef = Scala3TypeRef("scala", "Array", typeArguments = [element])
 
         /** Scala 3's repeated-parameter type, `scala.<repeated>[T]` — the ONE type `T*` call syntax is
          *  gated on. Signature-only: it must never reach a JVM descriptor. */
@@ -544,10 +543,7 @@ data class TypeArg(val type: Scala3TypeRef) : Scala3AnnotationArgument
  * enum or sealed root, one per child, whose single [argument] identifies that child (`null` for a bare
  * annotation with no argument at all).
  */
-data class Scala3Annotation(
-    val type: Scala3TypeRef,
-    val argument: Scala3AnnotationArgument? = null,
-)
+data class Scala3Annotation(val type: Scala3TypeRef, val argument: Scala3AnnotationArgument? = null,)
 
 /**
  * What a [Scala3ClassDef] IS: exactly one of these five shapes. A sealed type makes "exactly one of

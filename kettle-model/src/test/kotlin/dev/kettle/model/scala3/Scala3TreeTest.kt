@@ -567,12 +567,11 @@ class Scala3TreeTest {
         // Scala method literally named "apply" -- a genuine business method, not CaseClassSynthesis output.
         // The discriminator must key off `synthesis is Scala3OperatorAlias`, not mere method name, or every
         // such singleton would be wrongly rejected as an "orphaned companion".
-        val aliasedApply =
-            Scala3DefDef(
-                name = "apply",
-                returnType = Scala3TypeRef(pkg, "Body"),
-                synthesis = Scala3OperatorAlias(Name("invoke")),
-            )
+        val aliasedApply = Scala3DefDef(
+            name = "apply",
+            returnType = Scala3TypeRef(pkg, "Body"),
+            synthesis = Scala3OperatorAlias(Name("invoke")),
+        )
         val obj = objectDef(
             "BodyMode",
         ).copy(nestedObjects = [objectDef("Memory").copy(methods = [aliasedApply])])

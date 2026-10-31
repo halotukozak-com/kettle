@@ -110,8 +110,12 @@ object JvmErasure {
                         }
 
                         else -> {
-                            val internalPackage =
-                                if (ref.packageName.isEmpty()) "" else ref.packageName.replace('.', '/') + "/"
+                            val internalPackage = if (ref.packageName.isEmpty()) {
+                                ""
+                            } else {
+                                ref.packageName.replace('.', '/') +
+                                    "/"
+                            }
                             "L$internalPackage${ref.simpleName};"
                         }
                     }

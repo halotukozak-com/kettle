@@ -444,12 +444,12 @@ data class KInterface(
 
 /** A Kotlin `object` or `companion object`. An object can never be sealed, inner, or a value class — only
  *  [isData] (a `data object`) and [isCompanion] apply. */
-data class KObject(val isCompanion: Boolean = false, val isData: Boolean = false,) : KClassShape
+data class KObject(val isCompanion: Boolean = false, val isData: Boolean = false) : KClassShape
 
 /** A Kotlin `enum class`. [entries] carries what used to be `KClassDecl.enumEntries` — mirrors
  *  [dev.kettle.model.scala3.Scala3CaseClass.caseAccessors]'s identical "payload only this variant
  *  carries" shape. */
-data class KEnumClass(val entries: List<KEnumEntry> = [],) : KClassShape
+data class KEnumClass(val entries: List<KEnumEntry> = []) : KClassShape
 
 /**
  * A class, interface, object or enum class.
