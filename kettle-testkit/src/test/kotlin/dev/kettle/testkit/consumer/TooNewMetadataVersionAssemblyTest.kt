@@ -53,7 +53,7 @@ class TooNewMetadataVersionAssemblyTest {
 
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
-    private val tooNewMv = listOf(99, 0, 0)
+    private val tooNewMv = [99, 0, 0]
     private val moduleSubject = "<module>"
 
     /** Code-preserving `mv` patch: read WITH method bodies, rewrite only the `@Metadata.mv` array, write
@@ -98,7 +98,7 @@ class TooNewMetadataVersionAssemblyTest {
 
     private fun assemble(plainJar: Path, tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = plainJar,
-        classpath = listOf(kotlinStdlibJar),
+        classpath = [kotlinStdlibJar],
         workRoot = tmp,
         outJar = tmp.resolve("too-new-derived.jar"),
     )

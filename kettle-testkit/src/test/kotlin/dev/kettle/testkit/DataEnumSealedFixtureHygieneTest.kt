@@ -101,7 +101,7 @@ class DataEnumSealedFixtureHygieneTest {
                 .asSequence()
                 .map { it.name }
                 .toSet()
-            val expected = listOf(
+            val expected = [
                 "kettle/dataenum/Money.class",
                 "kettle/dataenum/Ratio.class",
                 "kettle/dataenum/Palette.class",
@@ -112,7 +112,7 @@ class DataEnumSealedFixtureHygieneTest {
                 "kettle/dataenum/Polygon.class",
                 "kettle/dataenum/Square.class",
                 "kettle/dataenum/Triangle.class",
-            )
+            ]
             expected.forEach { assertTrue(it in names, "missing $it: $names") }
         }
     }

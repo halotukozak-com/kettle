@@ -42,13 +42,13 @@ class KotlinxDatetimeExpectActualShapesTest {
 
     // Every probed actual declaration's own forbidden-term set -- none of these may appear in a
     // skipped/mapperUnsupported entry for the expect/actual re-check to hold.
-    private val probedActualTerms = listOf(
+    private val probedActualTerms = [
         "TimeZone",
         "FixedOffsetTimeZone",
         "currentSystemDefault",
         "UtcOffset.ZERO",
         "getZERO",
-    )
+    ]
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)

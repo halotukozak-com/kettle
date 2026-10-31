@@ -32,7 +32,7 @@ class DataEnumSealedProofTest {
     private fun derived(tmp: Path): DerivedJarResult {
         val d = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("data-enum-sealed-derived.jar"),
         )
@@ -46,7 +46,7 @@ class DataEnumSealedProofTest {
     ) {
         val d = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )

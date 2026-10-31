@@ -40,7 +40,7 @@ class ValueClassConsumerProofTest {
 
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = reachFixtureJar,
-        classpath = listOf(kotlinStdlibJar),
+        classpath = [kotlinStdlibJar],
         workRoot = tmp,
         outJar = tmp.resolve("reach-derived.jar"),
     )
@@ -125,7 +125,7 @@ class ValueClassConsumerProofTest {
         """.trimIndent()
         shipsOrLocatedSkip(
             "ValueClassPrimitiveConsumer",
-            listOf("mint", "render"),
+            ["mint", "render"],
             src,
             "kettle.consumer.reach.ValueClassPrimitiveConsumer",
             "user-42",
@@ -147,7 +147,7 @@ class ValueClassConsumerProofTest {
         """.trimIndent()
         shipsOrLocatedSkip(
             "ValueClassStringConsumer",
-            listOf("slugify"),
+            ["slugify"],
             src,
             "kettle.consumer.reach.ValueClassStringConsumer",
             "hello",
@@ -171,7 +171,7 @@ class ValueClassConsumerProofTest {
         """.trimIndent()
         shipsOrLocatedSkip(
             "UnsignedPrimitiveConsumer",
-            listOf("twice"),
+            ["twice"],
             src,
             "kettle.consumer.reach.UnsignedPrimitiveConsumer",
             42,
@@ -188,7 +188,7 @@ class ValueClassConsumerProofTest {
     ) {
         shipsOrLocatedSkip(
             "IdListConsumer",
-            listOf("idCount", "idsOf"),
+            ["idCount", "idsOf"],
             """
             package kettle.consumer.reach
             import kettle.reach.{idCount, idsOf}

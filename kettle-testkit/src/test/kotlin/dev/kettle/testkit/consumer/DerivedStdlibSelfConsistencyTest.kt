@@ -109,7 +109,7 @@ class DerivedStdlibSelfConsistencyTest {
             """.trimIndent(),
         )
 
-        val compileResult = ConsumerJarOracle.compileAgainst(source, outDir, listOf(derivedStdlibJar))
+        val compileResult = ConsumerJarOracle.compileAgainst(source, outDir, [derivedStdlibJar])
         println("[DerivedStdlibSelfConsistencyTest] S1 compile output:\n${compileResult.output}")
         assertTrue(
             compileResult.success,
@@ -117,7 +117,7 @@ class DerivedStdlibSelfConsistencyTest {
         )
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(outDir, derivedStdlibJar),
+            [outDir, derivedStdlibJar],
             "kettle.consumer.stdlibpair.ArrayDequeThroughSupertype",
             "run",
         )

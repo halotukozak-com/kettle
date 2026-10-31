@@ -43,7 +43,7 @@ class DataObjectFixtureTest {
     /** Drives the fixture jar through the REAL production assembler. */
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = dataObjectFixtureJar,
-        classpath = emptyList(),
+        classpath = [],
         workRoot = tmp.resolve("work"),
         outJar = tmp.resolve("data-object-fixture-derived.jar"),
     )
@@ -128,7 +128,7 @@ class DataObjectFixtureTest {
             "the INSTANCE field must be static final (access=0x%04x); fields=$fieldSummary".format(instance.access),
         )
         val methodNames = node.methods.map { it.name }.toSet()
-        listOf("equals", "hashCode", "toString").forEach { m ->
+        ["equals", "hashCode", "toString"].forEach { m ->
             assertTrue(
                 m in methodNames,
                 "a `data object` must carry a synthesised $m; methods=$methodSummary",
@@ -179,7 +179,7 @@ class DataObjectFixtureTest {
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("Body2Consumer.scala" to src),
             tmp.resolve("out-nested"),
-            listOf(d.jar),
+            [d.jar],
         )
         DataObjectEvidence.record(
             "31-01-fixture-nested-consumer",

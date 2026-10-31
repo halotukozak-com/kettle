@@ -22,7 +22,7 @@ class TastyQueryReadBackTest {
             check(Files.exists(outDir.resolve(ScalaFixtures.PLACEHOLDER_TASTY_PATH))) {
                 "no .tasty produced at " + ScalaFixtures.PLACEHOLDER_TASTY_PATH
             }
-            inspector = TastyInspector.open(listOf(outDir, ScalaOracle.scala3LibraryJar))
+            inspector = TastyInspector.open([outDir, ScalaOracle.scala3LibraryJar])
         }
     }
 
@@ -35,7 +35,7 @@ class TastyQueryReadBackTest {
     @Test
     fun `exposes declared members from the semantic model`() {
         val names = inspector.declaredNames(inspector.topLevelClass(ScalaFixtures.PLACEHOLDER_CLASS))
-        assertTrue(names.containsAll(listOf("label", "count", "describe", "copy")), "declared members were: $names")
+        assertTrue(names.containsAll(["label", "count", "describe", "copy"]), "declared members were: $names")
     }
 
     @Test

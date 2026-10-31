@@ -44,7 +44,7 @@ class MultiReleaseJarAssemblerProofTest {
     private fun derived(tmp: Path): DerivedJarResult {
         val d = DerivedJarAssembler.assemble(
             plainJar = mrjarFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("mrjar-derived.jar"),
         )
@@ -67,7 +67,7 @@ class MultiReleaseJarAssemblerProofTest {
     ) {
         val d = DerivedJarAssembler.assemble(
             plainJar = mrjarFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )

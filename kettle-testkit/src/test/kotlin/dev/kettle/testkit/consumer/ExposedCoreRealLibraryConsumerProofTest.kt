@@ -79,7 +79,7 @@ class ExposedCoreRealLibraryConsumerProofTest {
         // Every member the Scala probes below call. If any of these shows up in d.skipped,
         // d.frontEndDiagnostics, or a rendered d.mapperUnsupported entry, that call site is a gap pinned
         // as a tripwire assertion below, not fixed here.
-        val forbiddenDeclarations = listOf(
+        val forbiddenDeclarations = [
             "org/jetbrains/exposed/v1/core/Table.<init>",
             "org/jetbrains/exposed/v1/core/Table.integer",
             "org/jetbrains/exposed/v1/core/Table.varchar",
@@ -96,7 +96,7 @@ class ExposedCoreRealLibraryConsumerProofTest {
             "org/jetbrains/exposed/v1/core/QueryBuilder.<init>",
             "org/jetbrains/exposed/v1/core/QueryBuilder.invoke",
             "org/jetbrains/exposed/v1/core/QueryBuilder.append",
-        )
+        ]
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         println("EXPOSED-CORE-SKIPPED: ${d.skipped.size}")
         d.skipped.forEach { println("  $it") }

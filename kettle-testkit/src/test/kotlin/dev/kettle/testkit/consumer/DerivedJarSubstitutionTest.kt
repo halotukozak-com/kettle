@@ -46,7 +46,7 @@ class DerivedJarSubstitutionTest {
     private fun derived(tmp: Path): DerivedJarResult {
         val d = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("substitution-derived.jar"),
         )
@@ -70,7 +70,7 @@ class DerivedJarSubstitutionTest {
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("MoneySubstitutionConsumer.scala" to moneySrc),
             tmp.resolve("out-control-a"),
-            classpath = listOf(dataEnumSealedFixtureJar),
+            classpath = [dataEnumSealedFixtureJar],
         )
         assertFalse(
             result.success,
@@ -117,7 +117,7 @@ class DerivedJarSubstitutionTest {
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("MoneySubstitutionConsumer.scala" to moneySrc),
             tmp.resolve("out-control-c"),
-            classpath = listOf(dataEnumSealedFixtureJar, derived.derivedJar),
+            classpath = [dataEnumSealedFixtureJar, derived.derivedJar],
         )
         assertFalse(
             result.success,
@@ -138,7 +138,7 @@ class DerivedJarSubstitutionTest {
         val compiled = ConsumerJarOracle.compileAgainst(
             mapOf("MoneySubstitutionConsumer.scala" to moneySrc),
             outDir,
-            classpath = listOf(derived.derivedJar, dataEnumSealedFixtureJar),
+            classpath = [derived.derivedJar, dataEnumSealedFixtureJar],
         )
         assertTrue(
             compiled.success,
@@ -148,7 +148,7 @@ class DerivedJarSubstitutionTest {
 
         // The ORDER actually under test is the one actually executed.
         val value = ScalaOracle.invokeObjectMethod(
-            classpath = listOf(outDir, derived.derivedJar, dataEnumSealedFixtureJar, kotlinStdlibJar),
+            classpath = [outDir, derived.derivedJar, dataEnumSealedFixtureJar, kotlinStdlibJar],
             objectFqn = "kettle.consumer.MoneySubstitutionConsumer",
             methodName = "run",
         )

@@ -60,7 +60,7 @@ object ClassFileFacts {
         val reader = ClassReader(classBytes)
         var internalName = ""
         var superName: String? = null
-        var interfaces: List<String> = emptyList()
+        var interfaces: List<String> = []
         var classAccess = 0
         val methods = mutableListOf<DeclaredMember>()
         val fields = mutableListOf<DeclaredMember>()

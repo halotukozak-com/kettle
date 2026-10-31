@@ -57,7 +57,7 @@ class NativeScalaRuntimeShapeTest {
         """.trimIndent() + "\n"
 
         /** 24 rows, Red/Green/Blue expanded to 3 refs. */
-        private val FROZEN_CONSUMER_REFS: Set<MemberRef> = setOf(
+        private val FROZEN_CONSUMER_REFS: Set<MemberRef> = [
             MemberRef(RefKind.FIELD, "kettle/gt/Point$", "MODULE$", "Lkettle/gt/Point$;"),
             MemberRef(RefKind.METHOD, "kettle/gt/Point$", "apply", "(II)Lkettle/gt/Point;"),
             MemberRef(RefKind.METHOD, "kettle/gt/Point$", "unapply", "(Lkettle/gt/Point;)Lkettle/gt/Point;"),
@@ -95,7 +95,7 @@ class NativeScalaRuntimeShapeTest {
             ),
             MemberRef(RefKind.METHOD, "kettle/gt/consumer/Consumer$", "<init>", "()V"),
             MemberRef(RefKind.METHOD, "kettle/gt/consumer/Consumer$", "run", "()Ljava/lang/String;"),
-        )
+        ]
     }
 
     private fun compileShapes(outDir: Path): Path {
@@ -108,7 +108,7 @@ class NativeScalaRuntimeShapeTest {
         val result = ScalaOracle.compile(
             mapOf("Consumer.scala" to CONSUMER_SOURCE),
             consumerOut,
-            extraClasspath = listOf(shapesOut),
+            extraClasspath = [shapesOut],
         )
         check(result.success) { "Consumer.scala fixture compilation failed:\n" + result.output }
         return consumerOut
@@ -121,7 +121,7 @@ class NativeScalaRuntimeShapeTest {
         val outDir = compileShapes(tmp)
         val facts = ClassFileFacts.readAll(outDir).getValue("kettle/gt/Point")
 
-        listOf(
+        [
             "x" to "()I",
             "y" to "()I",
             "_1" to "()I",
@@ -134,7 +134,7 @@ class NativeScalaRuntimeShapeTest {
             "productElementName" to "(I)Ljava/lang/String;",
             "productIterator" to "()Lscala/collection/Iterator;",
             "productElementNames" to "()Lscala/collection/Iterator;",
-        ).forEach { (name, descriptor) ->
+        ].forEach { (name, descriptor) ->
             assertTrue(
                 facts.hasMethod(name, descriptor),
                 "missing $name$descriptor, declared were: " + facts.methodSignatures,
@@ -178,7 +178,7 @@ class NativeScalaRuntimeShapeTest {
         val outDir = compileShapes(tmp)
         val facts = ClassFileFacts.readAll(outDir).getValue($$"kettle/gt/Color$")
 
-        listOf("Red", "Green", "Blue").forEach { case ->
+        ["Red", "Green", "Blue"].forEach { case ->
             assertTrue(facts.hasField(case, "Lkettle/gt/Color;"), "fields were: " + facts.fields)
         }
         assertTrue(facts.hasMethod("values", "()[Lkettle/gt/Color;"), "methods were: " + facts.methodSignatures)
@@ -233,7 +233,7 @@ class NativeScalaRuntimeShapeTest {
         val consumerOut = compileConsumer(shapesOut, tmp.resolve("consumer"))
 
         val value = ScalaOracle.invokeObjectMethod(
-            classpath = listOf(shapesOut, consumerOut),
+            classpath = [shapesOut, consumerOut],
             objectFqn = "kettle.gt.consumer.Consumer",
             methodName = "run",
         )

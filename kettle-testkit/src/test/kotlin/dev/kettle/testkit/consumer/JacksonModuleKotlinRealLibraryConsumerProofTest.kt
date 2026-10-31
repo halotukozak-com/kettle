@@ -76,10 +76,10 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
 
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
 
-        val reifiedSuffixes = listOf(
+        val reifiedSuffixes = [
             ".readValue", ".readValues", ".treeToValue", ".convertValue", ".addMixIn", ".configOverride",
             ".jacksonTypeRef",
-        )
+        ]
         val reifiedLines = (d.skipped + d.frontEndDiagnostics.map { it.toString() } + mapperUnsupportedText)
             .filter { line -> reifiedSuffixes.any { line.contains(it) } || line.contains("REIFIED") }
         println("JACKSON-MODULE-KOTLIN-REIFIED: ${reifiedLines.size}")

@@ -38,7 +38,7 @@ import java.util.zip.ZipFile
  * `Option`'s `Some`/`None`, `Ior.Left`/`Right`/`Both`). The required surface below compiles `-Werror` and
  * executes real values.
  */
-private val REQUIRED_SURFACE_FILES: Set<String> = setOf("Either.kt", "Option.kt", "Ior.kt")
+private val REQUIRED_SURFACE_FILES: Set<String> = ["Either.kt", "Option.kt", "Ior.kt"]
 
 /**
  * The narrowest literal substring of the measured pre-fix skip entry for Arrow's real bounded-vararg
@@ -69,7 +69,7 @@ private val RAISE_GET_VALUE_NOTHING_SKIP_MARKER: String =
 private val RAISE_CONTEXTUAL_RAISE_NOTHING_SKIP_MARKER: String =
     "RaiseContextualKt.raise(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing\$;"
 
-private val REQUIRED_SURFACE_SKIP_MARKERS: List<String> = listOf(
+private val REQUIRED_SURFACE_SKIP_MARKERS: List<String> = [
     "Either\$package\$.right",
     "Either\$package\$.left",
     "Either\$package\$.merge",
@@ -80,7 +80,7 @@ private val REQUIRED_SURFACE_SKIP_MARKERS: List<String> = listOf(
     "Ior\$.Left",
     "Ior\$.Right",
     "Ior\$.Both",
-)
+]
 
 private fun diagnosticsTouchingRequiredSurface(diagnostics: List<MetadataDiagnostic>): List<MetadataDiagnostic> =
     diagnostics.filter {

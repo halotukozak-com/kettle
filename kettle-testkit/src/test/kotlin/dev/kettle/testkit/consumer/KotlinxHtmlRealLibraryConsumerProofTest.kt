@@ -127,11 +127,11 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         // own bounded type parameter is now erased to its bound, not Object, when the $default descriptor is
         // computed. `html` still carries its own, separately tracked default-argument-overload collision
         // (FIDELITY-01), so it is checked for skips only, not for mapperUnsupported.
-        val noSkip = listOf(
+        val noSkip = [
             "createHTML", "finalize",
             "html", "body", "div", "p", "htmlObject", "htmlVar",
             "colGroup", "hGroup", "map", "optGroup", "rp", "samp", "sup",
-        )
+        ]
         val noUnsupported = noSkip - "html"
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         println("KOTLINX-HTML-SKIPPED: ${d.skipped.size}")
@@ -201,7 +201,7 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
             ClassFileFacts.read(classBytesFromJar(d.jar, entry)).methodSignatures.any { it.startsWith("$methodName(") }
         }
 
-        listOf("body", "div", "p").forEach { tag ->
+        ["body", "div", "p"].forEach { tag ->
             val hosts = hostsOf(tag)
             assertEquals(
                 listOf(hostEntry),

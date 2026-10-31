@@ -44,7 +44,7 @@ class ExtensionOperatorAliasProofTest {
     private fun derived(tmp: Path): DerivedJarResult {
         val d = DerivedJarAssembler.assemble(
             plainJar = extContextFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("ext-context-operator-derived.jar"),
         )
@@ -126,8 +126,8 @@ class ExtensionOperatorAliasProofTest {
         @TempDir tmp: Path,
     ) {
         val derivedResult = derived(tmp)
-        val neverPatched = listOf("kettle/extctx/PointKt.class", "kettle/extctx/WeighingKt.class")
-        val excludedByName = setOf("kettle/extctx/Point.class", "kettle/extctx/Logger.class")
+        val neverPatched = ["kettle/extctx/PointKt.class", "kettle/extctx/WeighingKt.class"]
+        val excludedByName = ["kettle/extctx/Point.class", "kettle/extctx/Logger.class"]
 
         for (name in neverPatched) {
             val before =

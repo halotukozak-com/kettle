@@ -40,7 +40,7 @@ class FidelityReachProofTest {
 
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = reachFixtureJar,
-        classpath = listOf(kotlinStdlibJar),
+        classpath = [kotlinStdlibJar],
         workRoot = tmp,
         outJar = tmp.resolve("reach-derived.jar"),
     )
@@ -64,7 +64,7 @@ class FidelityReachProofTest {
         expected: Any?,
         fallbackClassInternalName: String,
         tmp: Path,
-        options: List<String> = listOf("-Werror"),
+        options: List<String> = ["-Werror"],
     ) {
         val d = derive(tmp)
         val diag = d.frontEndDiagnostics.filter { g -> subjectMarkers.any { g.subject.contains(it) } }
@@ -154,7 +154,7 @@ class FidelityReachProofTest {
         """.trimIndent()
         proveShipsOrLocatedSkip(
             "NullableConsumer",
-            listOf("NullableHolder"),
+            ["NullableHolder"],
             src,
             "kettle.consumer.reach.NullableConsumer",
             3,
@@ -179,7 +179,7 @@ class FidelityReachProofTest {
         """.trimIndent()
         proveShipsOrLocatedSkip(
             "FirstNonBlankConsumer",
-            listOf("firstNonBlank"),
+            ["firstNonBlank"],
             src,
             "kettle.consumer.reach.FirstNonBlankConsumer",
             "y",
@@ -206,7 +206,7 @@ class FidelityReachProofTest {
         """.trimIndent()
         proveShipsOrLocatedSkip(
             "NameAliasConsumer",
-            listOf("greetByName", "Name"),
+            ["greetByName", "Name"],
             src,
             "kettle.consumer.reach.NameAliasConsumer",
             4,
@@ -236,7 +236,7 @@ class FidelityReachProofTest {
         """.trimIndent()
         proveShipsOrLocatedSkip(
             "LeafAliasConsumer",
-            listOf("LeafAlias", "Tree"),
+            ["LeafAlias", "Tree"],
             src,
             "kettle.consumer.reach.LeafAliasConsumer",
             21,
@@ -415,7 +415,7 @@ class FidelityReachProofTest {
         """.trimIndent()
         proveShipsOrLocatedSkip(
             "VecOpConsumer",
-            listOf("Vec"),
+            ["Vec"],
             src,
             "kettle.consumer.reach.VecOpConsumer",
             3,
@@ -444,7 +444,7 @@ class FidelityReachProofTest {
         """.trimIndent()
         proveShipsOrLocatedSkip(
             "ConfigConsumer",
-            listOf("Config", "level", "label"),
+            ["Config", "level", "label"],
             src,
             "kettle.consumer.reach.ConfigConsumer",
             "L1|9",
@@ -468,7 +468,7 @@ class FidelityReachProofTest {
         """.trimIndent()
         proveShipsOrLocatedSkip(
             "WidgetConsumer",
-            listOf("Widget"),
+            ["Widget"],
             src,
             "kettle.consumer.reach.WidgetConsumer",
             5,
@@ -505,7 +505,7 @@ class FidelityReachProofTest {
         """.trimIndent()
         proveShipsOrLocatedSkip(
             "PrefsCtorConsumer",
-            listOf("Prefs"),
+            ["Prefs"],
             src,
             "kettle.consumer.reach.PrefsCtorConsumer",
             "dark/14/false|light/14/false|light/20/false",
@@ -572,7 +572,7 @@ class FidelityReachProofTest {
         """.trimIndent()
         proveShipsOrLocatedSkip(
             "PrefsCopyConsumer",
-            listOf("Prefs"),
+            ["Prefs"],
             src,
             "kettle.consumer.reach.PrefsCopyConsumer",
             "light/14/false|dark/99/true",
@@ -597,7 +597,7 @@ class FidelityReachProofTest {
         """.trimIndent()
         proveShipsOrLocatedSkip(
             "GreetConsumer",
-            listOf("greet"),
+            ["greet"],
             src,
             "kettle.consumer.reach.GreetConsumer",
             "Hello, K|HELLO, K",

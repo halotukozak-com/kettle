@@ -45,11 +45,11 @@ class OkHttpConsumerProofTest {
      *  under test (only okhttp-jvm is derived, mirroring `ArrowConsumerProofTest`'s own arrow-core-only rule). */
     private val okhttpSiblingJars: List<Path> = okhttpFiles.filterNot { it == okhttpJvmJar }
 
-    private val abstractTerminatedEntries: List<String> = listOf(
+    private val abstractTerminatedEntries: List<String> = [
         "okhttp3/WebSocketListener.tasty",
         "okhttp3/internal/concurrent/Task.tasty",
         "okhttp3/internal/dns/MemoryCache.tasty",
-    )
+    ]
 
     /**
      * Derives the real, unmodified `okhttp-jvm` jar through the REAL production [DerivedJarAssembler].
@@ -145,7 +145,7 @@ class OkHttpConsumerProofTest {
                 val frames = DerivedTastyInspector.sections(bytes)
                 val names = frames.map { it.name }
                 val trailingLen = frames.lastOrNull()?.byteLength
-                ifOrNull(names != listOf("ASTs", "KettlePadding") || trailingLen != 0) {
+                ifOrNull(names != ["ASTs", "KettlePadding"] || trailingLen != 0) {
                     "$name -> sections=$names trailingByteLength=$trailingLen"
                 }
             }.sorted()

@@ -68,7 +68,7 @@ class Http4kConsumerProofTest {
      *  stopgap. That refuse has since been removed (the pickler now threads the real enclosing owner),
      *  so they must now derive with ZERO such refusals. */
     private val previouslyEnclosingBoundRefused: Set<String> =
-        setOf("org.http4k.lens.LensExtractor", "org.http4k.lens.LensInjector", "org.http4k.lens.BiDiLens")
+        ["org.http4k.lens.LensExtractor", "org.http4k.lens.LensInjector", "org.http4k.lens.BiDiLens"]
 
     /**
      * Derives the real, unmodified `http4k-core` jar through the REAL production [DerivedJarAssembler].
@@ -230,11 +230,11 @@ class Http4kConsumerProofTest {
         // derived at all -- prove each of them still emits a real .tasty entry (same accessor pattern as
         // the BodyMode/Wildcard probe above).
         val entries = DerivedTastyInspector.tastyEntries(d.jar)
-        val expectedTastyPaths = setOf(
+        val expectedTastyPaths = [
             "org/http4k/lens/LensExtractor.tasty",
             "org/http4k/lens/LensInjector.tasty",
             "org/http4k/lens/BiDiLens.tasty",
-        )
+        ]
         assertTrue(
             expectedTastyPaths.all { it in entries.keys },
             "expected all three previously-refused org.http4k.lens.* types ($expectedTastyPaths) to now " +
@@ -363,7 +363,7 @@ class Http4kConsumerProofTest {
         // Anti-vacuity: the compiled source must textually reference the real types this rung unblocks, and
         // the compiler output must be free of any enclosing-class diagnostic (the regression signal for the
         // mapper refuse removal above).
-        val referencesLensTypes = listOf("BiDiLens", "Query", "Path").all { src.contains(it) }
+        val referencesLensTypes = ["BiDiLens", "Query", "Path"].all { src.contains(it) }
         val hasEnclosingClassDiagnostic = result.output.contains("enclosing class", ignoreCase = true)
 
         // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.

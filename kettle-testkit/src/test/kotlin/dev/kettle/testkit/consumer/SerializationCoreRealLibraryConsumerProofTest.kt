@@ -99,11 +99,11 @@ class SerializationCoreRealLibraryConsumerProofTest {
         // (`kotlinx/serialization/builtins/BuiltinSerializersKt.serializer(CompanionObject)`, a pre-existing,
         // out-of-scope companion-object-descriptor mismatch) that a bare "mentions 'serializer'" check would
         // wrongly conflate with this plan's own `SerializersKt` multifile targets.
-        val forbiddenDeclarations = listOf(
+        val forbiddenDeclarations = [
             $$"kotlinx/serialization/SerializersKt$package$.serializer",
             $$"kotlinx/serialization/descriptors/SerialDescriptors$package$.PrimitiveSerialDescriptor",
             $$"kotlinx/serialization/builtins/BuiltinSerializers$package$.ListSerializer",
-        )
+        ]
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         println("KMP-06-SERIALIZATION-SKIPPED: ${d.skipped.size}")
         d.skipped.forEach { println("  $it") }

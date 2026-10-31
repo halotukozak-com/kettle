@@ -32,7 +32,7 @@ class DefaultBridgeFixtureTest {
     /** Drives the fixture jar through the REAL production assembler. */
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = defaultBridgeFixtureJar,
-        classpath = emptyList(),
+        classpath = [],
         workRoot = tmp.resolve("work"),
         outJar = tmp.resolve("default-bridge-fixture-derived.jar"),
     )
@@ -123,7 +123,7 @@ class DefaultBridgeFixtureTest {
         val reducedResult = ConsumerJarOracle.compileAgainst(
             mapOf("ReducedProbe.scala" to reducedSrc),
             reducedOutDir,
-            listOf(d.jar),
+            [d.jar],
         )
         val reducedOutcome = ifOrNull(reducedResult.success) {
             runCatching {
@@ -218,10 +218,10 @@ class DefaultBridgeFixtureTest {
             }
         """.trimIndent()
         val outDir = tmp.resolve("out-rung3")
-        val result = ConsumerJarOracle.compileAgainst(mapOf("DefaultBridgeProbe.scala" to src), outDir, listOf(d.jar))
+        val result = ConsumerJarOracle.compileAgainst(mapOf("DefaultBridgeProbe.scala" to src), outDir, [d.jar])
 
         val executionOutcomes = if (result.success) {
-            listOf("reduced", "plain").associateWith { method ->
+            ["reduced", "plain"].associateWith { method ->
                 runCatching {
                     ConsumerJarOracle.run(
                         DerivedJarResult(d.jar, d.skipped),

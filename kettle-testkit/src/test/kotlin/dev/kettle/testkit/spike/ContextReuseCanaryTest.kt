@@ -127,14 +127,14 @@ class ContextReuseCanaryTest {
         val a = target.compile(
             sources = mapOf("A.scala" to C1_DEFINER),
             outDir = root.resolve("a"),
-            extraClasspath = emptyList(),
+            extraClasspath = [],
         )
         assertTrue(a.success, "$label canary 1 step A must define c1lib cleanly -- $redMeans:\n${a.output}")
 
         val b = target.compile(
             sources = mapOf("B.scala" to C1_USE_CLASS),
             outDir = root.resolve("b"),
-            extraClasspath = emptyList(),
+            extraClasspath = [],
         )
         assertFalse(
             b.success,
@@ -149,7 +149,7 @@ class ContextReuseCanaryTest {
         val c = target.compile(
             sources = mapOf("C.scala" to C1_USE_OBJECT),
             outDir = root.resolve("c"),
-            extraClasspath = emptyList(),
+            extraClasspath = [],
         )
         assertFalse(
             c.success,
@@ -185,7 +185,7 @@ class ContextReuseCanaryTest {
             val consumer = control.compile(
                 sources = mapOf("Consumer.scala" to C2_CONSUMER),
                 outDir = tmp.resolve("control-consumer"),
-                extraClasspath = listOf(artifactDir),
+                extraClasspath = [artifactDir],
             )
             assertTrue(
                 consumer.success,
@@ -206,7 +206,7 @@ class ContextReuseCanaryTest {
         val consumer = oracle.compile(
             sources = mapOf("Consumer.scala" to C2_CONSUMER),
             outDir = tmp.resolve("consumer"),
-            extraClasspath = listOf(artifactDir),
+            extraClasspath = [artifactDir],
         )
         assertTrue(
             consumer.success,
@@ -244,12 +244,12 @@ class ContextReuseCanaryTest {
                 repeat(BENCH_WARMUP) { i -> benchCompile(freshOracle, tmp, "bwfresh$i") }
                 repeat(BENCH_WARMUP) { i -> benchCompile(reuseOracle, tmp, "bwreuse$i") }
 
-                windows = listOf(
+                windows = [
                     benchWindow(freshOracle, tmp, window = 1, mode = "fresh", order = "fresh-first"),
                     benchWindow(reuseOracle, tmp, window = 2, mode = "reuse", order = "fresh-first"),
                     benchWindow(reuseOracle, tmp, window = 3, mode = "reuse", order = "reuse-first"),
                     benchWindow(freshOracle, tmp, window = 4, mode = "fresh", order = "reuse-first"),
-                )
+                ]
             }
         }
 
@@ -326,7 +326,7 @@ class ContextReuseCanaryTest {
 
     private fun listing(dir: Path): List<String> =
         if (!Files.exists(dir)) {
-            emptyList()
+            []
         } else {
             Files.walk(dir).use { paths -> paths.filter(Files::isRegularFile).map { dir.relativize(it).toString() }.toList() }
         }

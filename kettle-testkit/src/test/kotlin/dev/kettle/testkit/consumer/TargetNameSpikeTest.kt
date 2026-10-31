@@ -67,7 +67,7 @@ class TargetNameSpikeTest {
     private fun compileStage1(outDir: Path) = ScalaOracle.compile(
         sources = mapOf("Lib.scala" to stage1Source()),
         outDir = outDir,
-        options = listOf("-Werror"),
+        options = ["-Werror"],
     )
 
     @Test
@@ -126,10 +126,10 @@ class TargetNameSpikeTest {
         val arm2 = ScalaOracle.compile(
             sources = mapOf("C.scala" to consumerSource()),
             outDir = stage2Dir,
-            extraClasspath = listOf(stage1Dir),
-            options = listOf("-Werror"),
+            extraClasspath = [stage1Dir],
+            options = ["-Werror"],
         )
-        val arm2Refs = if (arm2.success) ClassFileFacts.referencesFrom(stage2Dir, "kettle/spike/") else emptySet()
+        val arm2Refs = if (arm2.success) ClassFileFacts.referencesFrom(stage2Dir, "kettle/spike/") else []
         report.appendLine("=== ARM 2: separate compilation (stage2, extraClasspath = stage1 only) ===")
         report.appendLine(consumerSource())
         report.appendLine("compile.success = ${arm2.success}, errorCount = ${arm2.errorCount}")
@@ -151,7 +151,7 @@ class TargetNameSpikeTest {
 
         // Arm 3 -- real JVM execution: only correct per-overload dispatch yields 12 (2 + 10).
         val arm3Outcome = runCatching {
-            ScalaOracle.invokeObjectMethod(listOf(stage2Dir, stage1Dir), "kettle.spike.consumer.C", "go")
+            ScalaOracle.invokeObjectMethod([stage2Dir, stage1Dir], "kettle.spike.consumer.C", "go")
         }
         report.appendLine("=== ARM 3: real JVM execution ===")
         arm3Outcome.fold(
@@ -241,7 +241,7 @@ class TargetNameSpikeTest {
         val hasStringConst = printed.contains("STRINGconst")
         val hasPickString = printed.contains("pick\$vararg\$String")
 
-        val addressBackReferences = listOf("SHAREDtype", "TYPEREFsymbol", "TERMREFdirect")
+        val addressBackReferences = ["SHAREDtype", "TYPEREFsymbol", "TERMREFdirect"]
             .filter { printed.contains(it) }
 
         val report = buildString {

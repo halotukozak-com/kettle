@@ -264,11 +264,11 @@ class MultiFileClassGroundTruthTest {
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `LocalDate is Shape B -- two ordinary k=2 file facades, NOT a multifile class`() {
         val entries = classEntriesOf(datetimeJar).associateBy { it.first }
-        val names = listOf(
+        val names = [
             "kotlinx/datetime/LocalDateKt.class",
             "kotlinx/datetime/LocalDateJvmKt.class",
             "kotlinx/datetime/LocalDate.class",
-        )
+        ]
         val facts = names.map { n -> factsOf(entries[n] ?: error("no entry $n in $datetimeJar")) }
 
         val sb = StringBuilder()

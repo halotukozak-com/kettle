@@ -218,7 +218,7 @@ class MultiFileFacadeFixtureTest {
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the two parts extract into exactly ONE merged KFileDecl`() {
-        val result = MetadataModuleExtractor.extractFrom(fixtureJar, listOf(kotlinStdlibJar))
+        val result = MetadataModuleExtractor.extractFrom(fixtureJar, [kotlinStdlibJar])
         val files = result.module.files.filter { it.packageName == "kettle.multifile" }
 
         val content = buildString {
@@ -413,7 +413,7 @@ class MultiFileFacadeFixtureTest {
     ) {
         val d = DerivedJarAssembler.assemble(
             plainJar = fixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp.resolve("mf-work-health"),
             outJar = tmp.resolve("multifile-derived-health.jar"),
         )

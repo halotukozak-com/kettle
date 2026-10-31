@@ -57,7 +57,7 @@ class MirrorFormalValidationTest {
     private fun derived(tmp: Path): DerivedJarResult {
         val d = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("mirror-formal-validation-derived.jar"),
         )
@@ -71,7 +71,7 @@ class MirrorFormalValidationTest {
     ) {
         val d = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
@@ -214,7 +214,7 @@ class MirrorFormalValidationTest {
         // (b) Mirror-surface synthesis stays confined to its known, measured-against-real-scalac sites.
         val mirrorToken = Regex("""Mirror(?!s)""") // the Scala API word, not the English "Mirrors"
         val surfaceFiles = sortedSetOf<String>()
-        listOf("kettle-mapper/src/main", "kettle-tasty-emitter/src/main", "kettle-model/src/main").forEach { rel ->
+        ["kettle-mapper/src/main", "kettle-tasty-emitter/src/main", "kettle-model/src/main"].forEach { rel ->
             val dir = root.resolve(rel)
             check(Files.isDirectory(dir)) { "expected source directory to exist: $dir" }
             dir.toFile().walkTopDown().filter { it.isFile }.forEach { file ->

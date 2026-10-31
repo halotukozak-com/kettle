@@ -210,7 +210,7 @@ class AllLibrariesCollisionTest {
             outJar = tmp.resolve("kotlinx-datetime-jvm-derived.jar"),
         )
 
-        val derivedJars = listOf(
+        val derivedJars = [
             exposedDerived.jar,
             kxJsonDerived.jar,
             jacksonDerived.jar,
@@ -220,7 +220,7 @@ class AllLibrariesCollisionTest {
             koinDerived.jar,
             coroutinesDerived.jar,
             datetimeDerived.jar,
-        )
+        ]
         println("ALL-LIBRARIES-DERIVED-JARS: $derivedJars")
 
         val entriesByJar = derivedJars.associateWith(::classAndTastyEntries)

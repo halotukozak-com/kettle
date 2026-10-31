@@ -189,7 +189,7 @@ class ConsumerJarProofTest {
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("FieldShapeConsumer.scala" to fieldShapeSrc),
             tmp.resolve("out"),
-            classpath = listOf(corruptedJar),
+            classpath = [corruptedJar],
         )
         assertFalse(result.success, "expected a mismatched TASTY UUID to fail compilation under -Werror")
 
@@ -247,7 +247,7 @@ class ConsumerJarProofTest {
         val fieldResult = ConsumerJarOracle.compileAgainst(
             mapOf("FieldShapeConsumer.scala" to fieldShapeSrc),
             tmp.resolve("out-field"),
-            classpath = listOf(bareJar),
+            classpath = [bareJar],
         )
         println(
             "[CSPIKE-01] bare .tasty (unattributed sibling .class present) COMPILE-time result on " +
@@ -268,7 +268,7 @@ class ConsumerJarProofTest {
         if (fieldResult.success) {
             val thrown = runCatching {
                 ScalaOracle.invokeObjectMethod(
-                    listOf(fieldResult.outDir, bareJar),
+                    [fieldResult.outDir, bareJar],
                     "kettle.consumer.FieldShapeConsumer",
                     "run",
                 )
@@ -304,7 +304,7 @@ class ConsumerJarProofTest {
         val javaShapeResult = ConsumerJarOracle.compileAgainst(
             mapOf("JavaShapeConsumer.scala" to javaShapeSrc),
             tmp.resolve("out-getter"),
-            classpath = listOf(bareJar),
+            classpath = [bareJar],
         )
         println(
             "[CSPIKE-01] bare .tasty Java-interop-shape (getX()) COMPILE-time result on " +
@@ -328,7 +328,7 @@ class ConsumerJarProofTest {
             val helpResult = ScalaOracle.compile(
                 mapOf("Nothing0.scala" to "object Nothing0"),
                 tmp.resolve("help-out"),
-                options = listOf("-help"),
+                options = ["-help"],
             )
             if (helpResult.output.isBlank()) {
                 println(
@@ -369,7 +369,7 @@ class ConsumerJarProofTest {
         val withOriginalFirst = ConsumerJarOracle.compileAgainst(
             mapOf("FieldShapeConsumer.scala" to fieldShapeSrc),
             tmp.resolve("out-original-first"),
-            classpath = listOf(ConsumerJarOracle.toyFixtureJar, derived.derivedJar),
+            classpath = [ConsumerJarOracle.toyFixtureJar, derived.derivedJar],
         )
         assertFalse(
             withOriginalFirst.success,

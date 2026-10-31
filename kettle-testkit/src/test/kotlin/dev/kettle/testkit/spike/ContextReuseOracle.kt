@@ -58,8 +58,8 @@ internal class ContextReuseOracle(private val strategy: ContextStrategy) : AutoC
     fun compile(
         sources: Map<String, String>,
         outDir: Path,
-        extraClasspath: List<Path> = emptyList(),
-        options: List<String> = emptyList(),
+        extraClasspath: List<Path> = [],
+        options: List<String> = [],
     ): ScalaCompileResult {
         check(!closed) { "ContextReuseOracle($strategy) is closed" }
         Files.createDirectories(outDir)
