@@ -238,8 +238,7 @@ class SealedRefusalTest {
         )
 
         val sealedRefusals = result.mapperUnsupported.filter {
-            it.construct ==
-                UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
+            it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
         }
         assertEquals(
             1,
