@@ -105,9 +105,9 @@ class VarargFixtureTest {
         val concerning = ["echo", "echoPairs", "countArray", "plain"]
         val unexpectedSkips = d.skipped.filter { skip -> concerning.any { skip.contains(it) } }
         val unexpectedMapperUnsupported = d.mapperUnsupported.filter { u ->
-            concerning.any { u.declarationName.contains(it) }
+            concerning.any { u.declarationName.value.contains(it) }
         }
-        val leadingVarargRefused = d.mapperUnsupported.any { it.declarationName.contains("leadingVararg") }
+        val leadingVarargRefused = d.mapperUnsupported.any { it.declarationName.value.contains("leadingVararg") }
         val collisionDiagnostics = d.skipped.filter { it.contains("repeated parameters") }
 
         // (c) the derived facade's own declared shape.
@@ -533,7 +533,7 @@ class VarargFixtureTest {
         val concerning = ["sortedOf", "maxOfAll", "totalLength"]
         val unexpectedSkips = d.skipped.filter { skip -> concerning.any { skip.contains(it) } }
         val unexpectedMapperUnsupported = d.mapperUnsupported.filter { u ->
-            concerning.any { u.declarationName.contains(it) }
+            concerning.any { u.declarationName.value.contains(it) }
         }
 
         // Facade shape: the derived module facade declares each with a Seq-shaped parameter and no

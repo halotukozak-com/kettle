@@ -3,6 +3,7 @@ package dev.kettle.testkit.consumer
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -99,7 +100,7 @@ class KoinCoreRealLibraryConsumerProofTest {
             "a skip entry mentions GlobalContext/KoinApplication: ${d.skipped}",
         )
         assertTrue(
-            d.mapperUnsupported.none { u -> requiredWorkingOwners.any { u.declarationName.contains(it) } },
+            d.mapperUnsupported.none { u -> requiredWorkingOwners.any { u.declarationName.value.contains(it) } },
             "a mapperUnsupported entry mentions GlobalContext/KoinApplication: $mapperUnsupportedText",
         )
         assertTrue(
@@ -135,7 +136,7 @@ class KoinCoreRealLibraryConsumerProofTest {
             "org.koin.core.module.Module.factory",
         ]
         val confirmedRefusals = expectedReifiedRefusals.filter { name ->
-            d.mapperUnsupported.any { it.declarationName == name && it.construct == UnsupportedConstruct.REIFIED_TYPE_PARAMETER }
+            d.mapperUnsupported.any { it.declarationName == Name(name) && it.construct == UnsupportedConstruct.REIFIED_TYPE_PARAMETER }
         }
         println("KOIN-CORE-REIFIED-REFUSALS-CONFIRMED: ${confirmedRefusals.size} of 7")
         assertEquals(

@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.intermediate.UnsupportedFeature
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.util.BreakContext
+import dev.kettle.util.Name
 import dev.kettle.util.abort
 import dev.kettle.util.reason
 
@@ -130,7 +131,7 @@ class KotlinToScala3Mapper {
         reason: String?,
     ): Nothing? {
         if (reason != null) {
-            unsupported += UnsupportedFeature(construct, kind, fullName, reason, location)
+            unsupported += UnsupportedFeature(construct, kind, Name(fullName), reason, location)
         }
         return null
     }
@@ -142,7 +143,7 @@ class KotlinToScala3Mapper {
         fullName: String,
         reason: String,
     ): Nothing? {
-        unsupported += UnsupportedFeature(construct, kind, fullName, reason, location)
+        unsupported += UnsupportedFeature(construct, kind, Name(fullName), reason, location)
         abort()
     }
 

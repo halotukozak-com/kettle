@@ -276,7 +276,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         val derived = deriveDurationSlice(tmp)
 
         val badRefusals = derived.mapperUnsupported.filter { u ->
-            [".plus", ".minus", ".times", ".div", ".unaryMinus", ".compareTo"].any { u.declarationName.endsWith(it) }
+            [".plus", ".minus", ".times", ".div", ".unaryMinus", ".compareTo"].any { u.declarationName.value.endsWith(it) }
         }
         assertTrue(
             badRefusals.isEmpty(),

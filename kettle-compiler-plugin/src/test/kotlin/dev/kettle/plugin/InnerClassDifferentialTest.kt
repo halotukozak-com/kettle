@@ -152,7 +152,7 @@ class InnerClassDifferentialTest {
         // (out-of-slice value-class shapes, etc.) -- only $outerSimpleName.$nestedSimpleName's own
         // diagnostics matter here.
         val relevant = mapped.unsupported.filter {
-            it.declarationName.contains(outerSimpleName) || it.declarationName.contains(nestedSimpleName)
+            it.declarationName.value.contains(outerSimpleName) || it.declarationName.value.contains(nestedSimpleName)
         }
         assertTrue(
             relevant.isEmpty(),

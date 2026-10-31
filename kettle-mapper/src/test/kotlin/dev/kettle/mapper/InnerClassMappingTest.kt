@@ -192,7 +192,7 @@ class InnerClassMappingTest {
         val result = mapModule(fileWith(outer))
         val refusal = result.unsupported.single()
         assertEquals(UnsupportedConstruct.INNER_CLASS, refusal.construct)
-        assertEquals("kettle.sample.InnerData", refusal.declarationName)
+        assertEquals(Name("kettle.sample.InnerData"), refusal.declarationName)
         assertTrue(refusal.reason.contains("copy") || refusal.reason.contains("component"), "reason: ${refusal.reason}")
         val objectDef = result.units
             .single()
@@ -227,7 +227,7 @@ class InnerClassMappingTest {
         val result = mapModule(fileWith(outer))
         val refusal = result.unsupported.single()
         assertEquals(UnsupportedConstruct.INNER_CLASS, refusal.construct)
-        assertEquals("kettle.sample.Middle", refusal.declarationName)
+        assertEquals(Name("kettle.sample.Middle"), refusal.declarationName)
         assertTrue(refusal.reason.contains("multi-level"), "reason: ${refusal.reason}")
         val objectDef = result.units
             .single()

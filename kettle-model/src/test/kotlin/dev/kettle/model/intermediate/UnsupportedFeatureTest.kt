@@ -47,7 +47,7 @@ class UnsupportedFeatureTest {
         val feature = UnsupportedFeature(
             construct = UnsupportedConstruct.APPLIED_GENERIC_TYPE,
             declarationKind = "function",
-            declarationName = "kettle.sample.foo",
+            declarationName = Name("kettle.sample.foo"),
             reason = "some reason",
         )
         assertTrue(feature.render().startsWith("function kettle.sample.foo: some reason"))
@@ -58,7 +58,7 @@ class UnsupportedFeatureTest {
         val feature = UnsupportedFeature(
             construct = UnsupportedConstruct.APPLIED_GENERIC_TYPE,
             declarationKind = "function",
-            declarationName = "kettle.sample.foo",
+            declarationName = Name("kettle.sample.foo"),
             reason = "some reason",
             location = KSourceLocation(Name("Either.kt"), 488),
         )
@@ -70,7 +70,7 @@ class UnsupportedFeatureTest {
         val feature = UnsupportedFeature(
             construct = UnsupportedConstruct.OTHER,
             declarationKind = "function",
-            declarationName = "kettle.sample.foo",
+            declarationName = Name("kettle.sample.foo"),
             reason = "some reason",
         )
         assertFalse(feature.render().contains("[at "))
@@ -79,21 +79,21 @@ class UnsupportedFeatureTest {
     @Test
     fun `constructing with a blank declarationKind throws`() {
         assertThrows(IllegalArgumentException::class.java) {
-            UnsupportedFeature(UnsupportedConstruct.OTHER, "", "kettle.sample.foo", "reason")
+            UnsupportedFeature(UnsupportedConstruct.OTHER, "", Name("kettle.sample.foo"), "reason")
         }
     }
 
     @Test
     fun `constructing with a blank declarationName throws`() {
         assertThrows(IllegalArgumentException::class.java) {
-            UnsupportedFeature(UnsupportedConstruct.OTHER, "function", "", "reason")
+            UnsupportedFeature(UnsupportedConstruct.OTHER, "function", Name(""), "reason")
         }
     }
 
     @Test
     fun `constructing with a blank reason throws`() {
         assertThrows(IllegalArgumentException::class.java) {
-            UnsupportedFeature(UnsupportedConstruct.OTHER, "function", "kettle.sample.foo", "")
+            UnsupportedFeature(UnsupportedConstruct.OTHER, "function", Name("kettle.sample.foo"), "")
         }
     }
 }

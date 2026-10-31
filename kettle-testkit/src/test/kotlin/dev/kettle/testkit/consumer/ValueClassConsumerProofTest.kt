@@ -75,7 +75,7 @@ class ValueClassConsumerProofTest {
         tmp: Path,
     ) {
         val d = derive(tmp)
-        val refusals = d.mapperUnsupported.filter { u -> markers.any { u.declarationName.contains(it) } }
+        val refusals = d.mapperUnsupported.filter { u -> markers.any { u.declarationName.value.contains(it) } }
         val skips = d.skipped.filter { s -> markers.any { s.contains(it) } }
         println(
             "[ValueClassConsumerProofTest] $label on Scala ${ScalaOracle.scalaVersion}: refusals=${
@@ -222,8 +222,8 @@ class ValueClassConsumerProofTest {
         val d = derive(tmp)
         val located = d.frontEndDiagnostics.filter { it.subject.contains("AppliedIntRepo") } +
             d.mapperUnsupported
-                .filter { it.declarationName.contains("AppliedIntRepo") }
-                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
+                .filter { it.declarationName.value.contains("AppliedIntRepo") }
+                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.value, it.reason, it.location) }
         if (located.isNotEmpty()) {
             assertTrue(
                 located.all {
@@ -296,8 +296,8 @@ class ValueClassConsumerProofTest {
         val d = derive(tmp)
         val located = d.frontEndDiagnostics.filter { it.subject.contains("IntComparator") } +
             d.mapperUnsupported
-                .filter { it.declarationName.contains("IntComparator") }
-                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
+                .filter { it.declarationName.value.contains("IntComparator") }
+                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.value, it.reason, it.location) }
         if (located.isNotEmpty()) {
             assertTrue(
                 located.all { it.location.fileName != Name("<unknown>") },
@@ -350,8 +350,8 @@ class ValueClassConsumerProofTest {
         val d = derive(tmp)
         val located = d.frontEndDiagnostics.filter { it.subject.contains("IntBox") } +
             d.mapperUnsupported
-                .filter { it.declarationName.contains("IntBox") }
-                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
+                .filter { it.declarationName.value.contains("IntBox") }
+                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.value, it.reason, it.location) }
         if (located.isNotEmpty()) {
             assertTrue(
                 located.all { it.location.fileName != Name("<unknown>") },

@@ -276,7 +276,7 @@ class CompanionFactoryRelocationTest {
         assertEquals(1, result.unsupported.size)
         val feature = result.unsupported.single()
         assertEquals(UnsupportedConstruct.MEMBER_NAME_COLLISION, feature.construct)
-        assertTrue(feature.declarationName.endsWith(".Cfg"))
+        assertTrue(feature.declarationName.value.endsWith(".Cfg"))
         assertEquals(Name("CfgFactory.kt"), feature.location.fileName)
     }
 

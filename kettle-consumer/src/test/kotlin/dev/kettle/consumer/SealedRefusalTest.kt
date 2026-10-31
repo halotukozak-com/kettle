@@ -133,7 +133,7 @@ class SealedRefusalTest {
         )
         val refusal = sealedRefusals.single()
         assertTrue(
-            refusal.declarationName.contains("Polygon"),
+            refusal.declarationName.value.contains("Polygon"),
             "expected the refusal to name Polygon (the hierarchy level that lost a child), got: ${refusal.declarationName}",
         )
 
@@ -203,7 +203,7 @@ class SealedRefusalTest {
         )
         val shapeClassDef = requireNotNull(shapeUnit!!.unit.classDef)
 
-        val shapeRefusal = mapped.unsupported.any { it.declarationName.contains("Shape") }
+        val shapeRefusal = mapped.unsupported.any { it.declarationName.value.contains("Shape") }
         assertFalse(shapeRefusal, "measured: Shape itself is not named in any refusal")
         assertTrue(
             shapeClassDef.isSealed,
@@ -247,7 +247,7 @@ class SealedRefusalTest {
                 "mapperUnsupported, got: ${result.mapperUnsupported}",
         )
         assertTrue(
-            sealedRefusals.single().declarationName.contains("Polygon"),
+            sealedRefusals.single().declarationName.value.contains("Polygon"),
             "expected the surfaced refusal to name Polygon, got: ${sealedRefusals.single().declarationName}",
         )
         assertTrue(

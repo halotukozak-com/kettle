@@ -78,9 +78,9 @@ class InnerClassConsumerProofTest {
             d.frontEndDiagnostics.filter { it.subject.contains("Inner") || it.subject.contains("Outer") } +
                 d.mapperUnsupported
                     .filter {
-                        it.declarationName.contains("Inner") &&
-                            !it.declarationName.contains("GInner")
-                    }.map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
+                        it.declarationName.value.contains("Inner") &&
+                            !it.declarationName.value.contains("GInner")
+                    }.map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.value, it.reason, it.location) }
         val innerSkips = d.skipped.filter { (it.contains("Inner") || it.contains("Outer")) && !it.contains("View") }
 
         if (innerDiags.isNotEmpty() || innerSkips.isNotEmpty()) {
@@ -138,8 +138,8 @@ class InnerClassConsumerProofTest {
         val d = derive(tmp)
         val blockingDiags = d.frontEndDiagnostics.filter { it.subject.contains("Inner") } +
             d.mapperUnsupported
-                .filter { it.declarationName.endsWith(".Inner") }
-                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
+                .filter { it.declarationName.value.endsWith(".Inner") }
+                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.value, it.reason, it.location) }
         org.junit.jupiter.api.Assumptions.assumeTrue(
             blockingDiags.isEmpty(),
             "Outer.Inner is a LOCATED SKIP on this run; identity control is only meaningful when it ships",
@@ -189,9 +189,9 @@ class InnerClassConsumerProofTest {
             d.frontEndDiagnostics.filter { it.subject.contains("View") || it.subject.contains("GenericOuter") } +
                 d.mapperUnsupported
                     .filter {
-                        it.declarationName.contains("View") ||
-                            it.declarationName.contains("GenericOuter")
-                    }.map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
+                        it.declarationName.value.contains("View") ||
+                            it.declarationName.value.contains("GenericOuter")
+                    }.map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.value, it.reason, it.location) }
         if (located.isNotEmpty()) {
             throw AssertionError(
                 "GenericOuter.View expected to SHIP (isOuterGeneric is now promoted, not refused) but a " +
