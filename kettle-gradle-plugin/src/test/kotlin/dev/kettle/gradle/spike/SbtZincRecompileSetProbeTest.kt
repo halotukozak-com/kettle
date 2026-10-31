@@ -159,7 +159,7 @@ class SbtZincRecompileSetProbeTest {
 }
 
 /** The 4 consumer sources, shared by both legs' snapshot/name bookkeeping. */
-private val ZINC_NAMES = listOf("DirectUser", "LedgerUser", "TransitiveUser", "Independent")
+private val ZINC_NAMES = ["DirectUser", "LedgerUser", "TransitiveUser", "Independent"]
 
 private fun renderNames(names: List<String>): String = if (names.isEmpty()) "(none)" else names.joinToString(", ")
 
@@ -286,7 +286,7 @@ private fun recompiledZincNames(before: List<ZincFileSnapshot>, after: List<Zinc
 /** Lines from Zinc's own `last Compile / compileIncremental` debug replay that name what it invalidated,
  *  what it decided to (re)compile, and how it classified the changed dependency. */
 private fun extractZincLog(output: String): List<String> {
-    val markers = listOf("Invalidat", "invalidat", "source changes", "compiling", "Library", "library", "binary")
+    val markers = ["Invalidat", "invalidat", "source changes", "compiling", "Library", "library", "binary"]
     return output.lines().filter { line -> markers.any { line.contains(it) } }
 }
 
@@ -328,7 +328,7 @@ private fun runZincLeg(
 
     val buildSbtV1 = Files.readString(projectDir.resolve("build.sbt"))
 
-    val baselineResult = sbt(listOf("export Compile / fullClasspath", "compile"))
+    val baselineResult = sbt(["export Compile / fullClasspath", "compile"])
         .requireSuccess("$legName leg: sbt export Compile / fullClasspath, compile @ 1.0")
     val cpBefore = extractClasspathLine(baselineResult.output)
     val classesDir = findClassesDir(projectDir)
@@ -340,7 +340,7 @@ private fun runZincLeg(
     var latestSnapshot = snapshotBaseline
     if (isKettleLeg) {
         Thread.sleep(1500)
-        noopResult = sbt(listOf("compile")).requireSuccess("$legName leg: no-op sbt compile @ 1.0 (false-positive control)")
+        noopResult = sbt(["compile"]).requireSuccess("$legName leg: no-op sbt compile @ 1.0 (false-positive control)")
         snapshotAfterNoop = snapshotZincFiles(classesDir, ZINC_NAMES)
         noopRecompiled = recompiledZincNames(snapshotBaseline, snapshotAfterNoop)
         latestSnapshot = snapshotAfterNoop
@@ -352,7 +352,7 @@ private fun runZincLeg(
     )
     val buildSbtV2 = Files.readString(projectDir.resolve("build.sbt"))
     Thread.sleep(1500)
-    val bumpResult = sbt(listOf("export Compile / fullClasspath", "compile", "last Compile / compileIncremental"))
+    val bumpResult = sbt(["export Compile / fullClasspath", "compile", "last Compile / compileIncremental"])
         .requireSuccess("$legName leg: sbt export/compile/last-compileIncremental @ 1.1 (bump)")
     val cpAfter = extractClasspathLine(bumpResult.output)
     val snapshotFinal = snapshotZincFiles(classesDir, ZINC_NAMES)

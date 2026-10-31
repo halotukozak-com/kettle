@@ -47,14 +47,14 @@ class MillBspExportProbeTest {
             projectDir = projectDir,
             isolation = isolation,
             args = args,
-            extraFlags = listOf("--no-daemon"),
+            extraFlags = ["--no-daemon"],
             timeoutMinutes = 30,
             launcher = launcher,
             extraEnv = extraEnv,
         )
 
         // (a) positive control -- the ONLY classification assertion in this test.
-        val controlResult = run(listOf("show", "probe.compileClasspath"))
+        val controlResult = run(["show", "probe.compileClasspath"])
             .requireSuccess("mill show probe.compileClasspath")
         val controlCp = MillPluginFixture.resolveClasspathPaths(controlResult.output)
         val controlVisibility = classifyKettleSubstitution(controlCp)
@@ -65,24 +65,24 @@ class MillBspExportProbeTest {
         )
 
         // (b) BSP install -- discovery only, neither attempt working is not fatal.
-        val bspInstallFlagResult = run(listOf("--bsp-install"))
+        val bspInstallFlagResult = run(["--bsp-install"])
         val bspInstallCommand = if (bspInstallFlagResult.succeeded) {
             "--bsp-install"
         } else {
-            val taskResult = run(listOf("mill.bsp.BSP/install"))
+            val taskResult = run(["mill.bsp.BSP/install"])
             if (taskResult.succeeded) "mill.bsp.BSP/install" else "none-worked"
         }
         val bspConnectionFile = projectDir.resolve(".bsp/mill-bsp.json")
         val bspConnectionText = if (Files.isRegularFile(bspConnectionFile)) Files.readString(bspConnectionFile) else "(absent)"
 
         // (c) Discovery -- a resolve scan for any BSP-shaped task, cross-checked with `show` if found.
-        val resolveResult = run(listOf("resolve", "probe._"))
+        val resolveResult = run(["resolve", "probe._"])
         val bspTaskLines = resolveResult.output.lines().filter { it.contains("bsp", ignoreCase = true) }
         val bspTaskCandidate = bspTaskLines
             .map { it.trim() }
             .firstOrNull { it.contains("classpath", ignoreCase = true) }
         val bspTaskSection = if (bspTaskCandidate != null) {
-            val showResult = run(listOf("show", bspTaskCandidate))
+            val showResult = run(["show", bspTaskCandidate])
             val classification = if (showResult.succeeded) {
                 classifyKettleSubstitution(MillPluginFixture.resolveClasspathPaths(showResult.output)).name
             } else {
@@ -98,10 +98,10 @@ class MillBspExportProbeTest {
             projectDir,
             isolation,
             extraEnv,
-            listOf(launcher.toString(), "--bsp"),
+            [launcher.toString(), "--bsp"],
         )
         val (fallbackAttemptLabel, fallbackSession) = if (primarySession == null) {
-            runMillBspSession(projectDir, isolation, extraEnv, listOf(launcher.toString(), "--bsp", "--no-daemon"))
+            runMillBspSession(projectDir, isolation, extraEnv, [launcher.toString(), "--bsp", "--no-daemon"])
         } else {
             null to null
         }
@@ -119,7 +119,7 @@ class MillBspExportProbeTest {
         )
 
         // Best-effort: never leave a Mill daemon outliving the test.
-        run(listOf("shutdown"))
+        run(["shutdown"])
 
         val buildMillText = Files.readString(projectDir.resolve("build.mill"))
         val header = "mill=${MillPluginFixture.MILL_VERSION} scala=$scalaVersion kettle=$kettleVersion\n\n"

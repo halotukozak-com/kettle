@@ -189,7 +189,7 @@ private fun runSbtNativeBspSession(
     extraEnv: Map<String, String>,
     sbt: (List<String>) -> LaunchResult,
 ): Pair<SubstitutionVisibility, String> {
-    sbt(listOf("bspConfig")).requireSuccess("sbt bspConfig")
+    sbt(["bspConfig"]).requireSuccess("sbt bspConfig")
     val bspJson = Files.readString(projectDir.resolve(".bsp/sbt.json"))
     val argv = parseJsonStringArray(bspJson, "argv")
     val builder = ProcessBuilder(argv).directory(projectDir.toFile())

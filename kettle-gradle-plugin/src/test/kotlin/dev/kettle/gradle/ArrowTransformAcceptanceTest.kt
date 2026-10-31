@@ -41,7 +41,7 @@ class ArrowTransformAcceptanceTest {
         private const val CONSUMER_FQN = "kettle.consumer.arrow.ArrowTransformConsumer"
 
         private val ARROW_SIBLING_NAMES =
-            listOf("arrow-annotations-jvm", "arrow-atomic-jvm", "arrow-exception-utils-jvm")
+            ["arrow-annotations-jvm", "arrow-atomic-jvm", "arrow-exception-utils-jvm"]
     }
 
     @Test

@@ -112,14 +112,14 @@ class StdlibPassThroughTest {
     ) {
         for (
         name in
-        listOf(
+        [
             "kotlin-stdlib-2.4.0.jar",
             "kotlin-stdlib-jdk7-2.4.0.jar",
             "kotlin-stdlib-jdk8-2.4.0.jar",
             "kotlin-stdlib-common-2.4.0.jar",
             "kotlin-reflect-2.4.0.jar",
             "annotations-13.0.jar",
-        )
+        ]
         ) {
             val jar = emptyJar(dir, name)
             assertTrue(
@@ -136,12 +136,12 @@ class StdlibPassThroughTest {
     ) {
         for (
         name in
-        listOf(
+        [
             "arrow-core-jvm-2.2.3.jar",
             "arrow-annotations-jvm-2.2.3.jar",
             "kettle-dataenum-fixture-1.0.jar",
             "scala3-library_3-3.3.8.jar",
-        )
+        ]
         ) {
             val jar = emptyJar(dir, name)
             assertFalse(
@@ -205,7 +205,7 @@ class StdlibPassThroughTest {
         }
         KettleConsumerSampleProject.write(
             projectDir,
-            extraImplementationCoordinates = listOf("org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion"),
+            extraImplementationCoordinates = ["org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion"],
         )
 
         val result = GradleRunner

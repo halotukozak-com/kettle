@@ -49,7 +49,7 @@ object SbtScratchProject {
         scalaVersion: String,
         sbtVersion: String = DEFAULT_SBT_1X,
         kotlinVersion: String,
-        fallbackToolJars: List<Path> = emptyList(),
+        fallbackToolJars: List<Path> = [],
     ): Path {
         writeCommon(projectDir, sbtVersion)
 

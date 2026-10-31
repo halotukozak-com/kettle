@@ -112,7 +112,7 @@ object MillPluginFixture {
             projectDir = pluginDir(),
             isolation = isolation,
             args = args,
-            extraFlags = listOf("--no-daemon"),
+            extraFlags = ["--no-daemon"],
             timeoutMinutes = 25,
             launcher = launcher,
         )
@@ -132,7 +132,7 @@ object MillPluginFixture {
         // Rung 1: publishM2Local --m2RepoPath <build/kettle-test-repo> -- confirmed working on real Mill
         // 1.0.6: the task's real signature is `--m2RepoPath <str>`, a NAMED flag, not a positional
         // argument.
-        val rung1Args = listOf("publishM2Local", "--m2RepoPath", repo.toString())
+        val rung1Args = ["publishM2Local", "--m2RepoPath", repo.toString()]
         val rung1 = run(rung1Args)
         recordRung("publishM2Local-arg", rung1Args, rung1)
         if (rung1.succeeded) {
@@ -154,7 +154,7 @@ object MillPluginFixture {
         }
 
         // Rung 2: publishM2Local (bare) -> ~/.m2/repository, then copy the whole version dir over.
-        val rung2Args = listOf("publishM2Local")
+        val rung2Args = ["publishM2Local"]
         val rung2 = run(rung2Args)
         recordRung("publishM2Local-bare", rung2Args, rung2)
         if (rung2.succeeded) {
@@ -184,13 +184,13 @@ object MillPluginFixture {
 
         // Rung 3: artifact-copy -- `show jar` / `show pom` / `show artifactName`, hand-assembled into a
         // Maven-layout directory (with matching .sha1 checksums, LocalMavenRepoFixture-style).
-        val nameArgs = listOf("show", "artifactName")
+        val nameArgs = ["show", "artifactName"]
         val nameResult = run(nameArgs)
         recordRung("artifact-copy (show artifactName)", nameArgs, nameResult)
-        val jarArgs = listOf("show", "jar")
+        val jarArgs = ["show", "jar"]
         val jarResult = run(jarArgs)
         recordRung("artifact-copy (show jar)", jarArgs, jarResult)
-        val pomArgs = listOf("show", "pom")
+        val pomArgs = ["show", "pom"]
         val pomResult = run(pomArgs)
         recordRung("artifact-copy (show pom)", pomArgs, pomResult)
 
@@ -246,7 +246,7 @@ object MillPluginFixture {
         publishedCoordinate: String,
         scalaVersion: String,
         moduleBody: String,
-        extraHeaderLines: List<String> = emptyList(),
+        extraHeaderLines: List<String> = [],
         extraSourceFiles: Map<String, String> = emptyMap(),
     ): Path {
         write(projectDir.resolve(".mill-version"), "1.0.6-jvm\n")

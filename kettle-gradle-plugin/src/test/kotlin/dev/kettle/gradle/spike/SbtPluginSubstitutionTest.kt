@@ -87,7 +87,7 @@ class SbtPluginSubstitutionTest {
             .runSbt(
                 projectDir,
                 isolation,
-                listOf("export Compile / fullClasspath"),
+                ["export Compile / fullClasspath"],
                 timeoutMinutes = 25,
                 extraEnv = extraEnv,
             ).requireSuccess("sbt export Compile / fullClasspath")
@@ -95,7 +95,7 @@ class SbtPluginSubstitutionTest {
             .runSbt(
                 projectDir,
                 isolation,
-                listOf("export Runtime / fullClasspath"),
+                ["export Runtime / fullClasspath"],
                 timeoutMinutes = 25,
                 extraEnv = extraEnv,
             ).requireSuccess("sbt export Runtime / fullClasspath")
@@ -103,7 +103,7 @@ class SbtPluginSubstitutionTest {
             .runSbt(
                 projectDir,
                 isolation,
-                listOf("compile"),
+                ["compile"],
                 timeoutMinutes = 25,
                 extraEnv = extraEnv,
             ).requireSuccess("sbt compile")
@@ -111,7 +111,7 @@ class SbtPluginSubstitutionTest {
             .runSbt(
                 projectDir,
                 isolation,
-                listOf("run"),
+                ["run"],
                 timeoutMinutes = 25,
                 extraEnv = extraEnv,
             ).requireSuccess("sbt run")
@@ -128,7 +128,7 @@ class SbtPluginSubstitutionTest {
         val compileDerivedJar = assertSubstitutedClasspath(compileCp, "Compile", kotlinStdlibSha256)
         assertSubstitutedClasspath(runtimeCp, "Runtime", kotlinStdlibSha256)
 
-        val allOutputs = listOf(compileCpResult.output, runtimeCpResult.output, compileResult.output, runResult.output)
+        val allOutputs = [compileCpResult.output, runtimeCpResult.output, compileResult.output, runResult.output]
         assertTrue(
             allOutputs.any { it.contains("Kettle: derived ") },
             "ConsumerMain's own banner 'Kettle: derived ' never appeared across the four sbt invocations " +

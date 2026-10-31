@@ -70,7 +70,7 @@ class SbtPluginCacheNoOpTest {
             .runSbt(
                 projectDir,
                 isolation,
-                listOf("compile"),
+                ["compile"],
                 timeoutMinutes = 25,
                 extraEnv = env,
             ).requireSuccess("sbt compile (run 1, cold Kettle cache)")
@@ -123,7 +123,7 @@ class SbtPluginCacheNoOpTest {
             .runSbt(
                 projectDir,
                 isolation,
-                listOf("compile"),
+                ["compile"],
                 timeoutMinutes = 25,
                 extraEnv = env,
             ).requireSuccess("sbt compile (run 2, warm Kettle cache)")
@@ -167,7 +167,7 @@ class SbtPluginCacheNoOpTest {
             .runSbt(
                 projectDir,
                 isolation,
-                listOf("compile"),
+                ["compile"],
                 timeoutMinutes = 25,
                 extraEnv = env,
             ).requireSuccess("sbt compile (run 3, cache deleted)")
@@ -230,7 +230,7 @@ class SbtPluginCacheNoOpTest {
 }
 
 private fun listCacheJars(cacheDir: Path): List<Path> {
-    if (!Files.isDirectory(cacheDir)) return emptyList()
+    if (!Files.isDirectory(cacheDir)) return []
     return Files.list(cacheDir).use { it.toList() }.filter { it.fileName.toString().endsWith(".jar") }
 }
 

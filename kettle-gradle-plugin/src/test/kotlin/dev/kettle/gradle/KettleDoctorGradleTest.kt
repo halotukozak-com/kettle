@@ -29,7 +29,7 @@ class KettleDoctorGradleTest {
         }
         KettleConsumerSampleProject.write(
             projectDir,
-            extraImplementationCoordinates = listOf("org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion"),
+            extraImplementationCoordinates = ["org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion"],
         )
 
         val result = GradleRunner
@@ -58,7 +58,7 @@ class KettleDoctorGradleTest {
         }
         KettleConsumerSampleProject.write(
             projectDir,
-            extraImplementationCoordinates = listOf("org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion"),
+            extraImplementationCoordinates = ["org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion"],
         )
 
         GradleRunner
@@ -94,7 +94,7 @@ class KettleDoctorGradleTest {
             assertTrue(line.matches(rowPattern), "row did not match ROW_PATTERN, was: $line")
         }
 
-        for (scope in listOf("compile", "runtime")) {
+        for (scope in ["compile", "runtime"]) {
             val scopeRows = rows.map { it.substring(it.indexOf(KettleDoctorReport.LINE_PREFIX)) }
                 .filter { it.contains("scope=$scope") }
             assertTrue(scopeRows.isNotEmpty(), "expected rows for scope=$scope in output:\n$output")
@@ -124,7 +124,7 @@ class KettleDoctorGradleTest {
                 stream.filter { it.fileName.toString().endsWith("-kettle-derived.jar") }.toList()
             }
         } else {
-            emptyList()
+            []
         }
         assertTrue(derivedJars.isEmpty(), "expected no *-kettle-derived.jar anywhere, found: $derivedJars")
         assertFalse(

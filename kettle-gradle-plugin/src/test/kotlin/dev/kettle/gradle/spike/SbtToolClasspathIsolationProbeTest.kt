@@ -56,11 +56,11 @@ class SbtToolClasspathIsolationProbeTest {
             kotlinVersion,
         )
 
-        val compileCpResult = ExternalLauncher.runSbt(projectDir, isolation, listOf("export Compile / fullClasspath"))
+        val compileCpResult = ExternalLauncher.runSbt(projectDir, isolation, ["export Compile / fullClasspath"])
         compileCpResult.requireSuccess("sbt export Compile / fullClasspath")
-        val runtimeCpResult = ExternalLauncher.runSbt(projectDir, isolation, listOf("export Runtime / fullClasspath"))
+        val runtimeCpResult = ExternalLauncher.runSbt(projectDir, isolation, ["export Runtime / fullClasspath"])
         runtimeCpResult.requireSuccess("sbt export Runtime / fullClasspath")
-        val compileResult = ExternalLauncher.runSbt(projectDir, isolation, listOf("compile"))
+        val compileResult = ExternalLauncher.runSbt(projectDir, isolation, ["compile"])
         compileResult.requireSuccess("sbt compile")
 
         val compileCp = extractClasspathLine(compileCpResult.output)
@@ -157,7 +157,7 @@ class SbtToolClasspathIsolationProbeTest {
             kotlinVersion,
         )
 
-        val deriveResult = ExternalLauncher.runSbt(projectDir, isolation, listOf("kettleDerive"))
+        val deriveResult = ExternalLauncher.runSbt(projectDir, isolation, ["kettleDerive"])
         deriveResult.requireSuccess("sbt kettleDerive")
 
         val derivedJarDir = projectDir.resolve("target/kettle-derived")
@@ -214,7 +214,7 @@ class SbtToolClasspathIsolationProbeTest {
  * `tasty-core_3` via its own toolchain -- that case is measured and RECORDED separately below rather
  * than being silently tolerated or falsely failed.
  */
-val TOOL_LEAK_DENYLIST = listOf(
+val TOOL_LEAK_DENYLIST = [
     "asm-",
     "kotlin-metadata",
     "kettle-consumer",
@@ -222,7 +222,7 @@ val TOOL_LEAK_DENYLIST = listOf(
     "kettle-tasty-emitter",
     "kettle-mapper",
     "kettle-model",
-)
+]
 
 /** Shared by [SbtToolClasspathIsolationProbeTest] and [SbtHostileNeighborProbeTest] (same package). */
 internal data class ToolClasspathResolution(val showOutput: String, val usedFallback: Boolean)
@@ -260,7 +260,7 @@ internal fun resolveToolClasspath(
     scalaVersion: String,
     kotlinVersion: String,
 ): ToolClasspathResolution {
-    val first = ExternalLauncher.runSbt(projectDir, isolation, listOf("show kettleToolClasspath"))
+    val first = ExternalLauncher.runSbt(projectDir, isolation, ["show kettleToolClasspath"])
     if (first.succeeded) {
         return ToolClasspathResolution(first.output, usedFallback = false)
     }
@@ -281,7 +281,7 @@ internal fun resolveToolClasspath(
         ),
     )
 
-    val retry = ExternalLauncher.runSbt(projectDir, isolation, listOf("show kettleToolClasspath"))
+    val retry = ExternalLauncher.runSbt(projectDir, isolation, ["show kettleToolClasspath"])
     retry.requireSuccess(
         "sbt show kettleToolClasspath (fallback route, after the coordinate route's recorded failure above)",
     )

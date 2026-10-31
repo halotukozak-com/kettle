@@ -68,7 +68,7 @@ class SbtPluginHostileNeighborTest {
         Files.writeString(hostileSbt, hostileSbtContent)
         assertTrue(Files.exists(hostileSbt), "hostile.sbt was not written to $hostileSbt")
 
-        val nameResult = ExternalLauncher.runSbt(projectDir, isolation, listOf("show name"), extraEnv = env)
+        val nameResult = ExternalLauncher.runSbt(projectDir, isolation, ["show name"], extraEnv = env)
         nameResult.requireSuccess("sbt show name (with the hostile global plugin present)")
 
         val hostileArtifact = findArtifactUnder(isolation.resolve("csr"), "asm-7.0")
@@ -89,21 +89,21 @@ class SbtPluginHostileNeighborTest {
             .runSbt(
                 projectDir,
                 isolation,
-                listOf("export Compile / fullClasspath"),
+                ["export Compile / fullClasspath"],
                 extraEnv = env,
             ).requireSuccess("sbt export Compile / fullClasspath (hostile neighbour present)")
         val runtimeCpResult = ExternalLauncher
             .runSbt(
                 projectDir,
                 isolation,
-                listOf("export Runtime / fullClasspath"),
+                ["export Runtime / fullClasspath"],
                 extraEnv = env,
             ).requireSuccess("sbt export Runtime / fullClasspath (hostile neighbour present)")
         val compileResult = ExternalLauncher
-            .runSbt(projectDir, isolation, listOf("compile"), extraEnv = env)
+            .runSbt(projectDir, isolation, ["compile"], extraEnv = env)
             .requireSuccess("sbt compile (hostile neighbour present)")
         val runResult = ExternalLauncher
-            .runSbt(projectDir, isolation, listOf("run"), extraEnv = env)
+            .runSbt(projectDir, isolation, ["run"], extraEnv = env)
             .requireSuccess("sbt run (hostile neighbour present)")
 
         val compileCp = extractClasspathLine(compileCpResult.output)
@@ -135,7 +135,7 @@ class SbtPluginHostileNeighborTest {
         evidence.appendLine("RUNTIME FULLCLASSPATH END")
         evidence.appendLine()
 
-        for ((scopeName, cp) in listOf("Compile" to compileCp, "Runtime" to runtimeCp)) {
+        for ((scopeName, cp) in ["Compile" to compileCp, "Runtime" to runtimeCp]) {
             for (denied in TOOL_LEAK_DENYLIST) {
                 val hits = cp.filter { it.contains(denied) }
                 if (hits.isNotEmpty()) {
@@ -269,7 +269,7 @@ class SbtPluginHostileNeighborTest {
             .runSbt(
                 projectDir,
                 isolation,
-                listOf("compile"),
+                ["compile"],
                 timeoutMinutes = 25,
                 extraEnv = env,
             ).requireSuccess("sbt compile (Test B, triggers substitution + a real derivation)")
@@ -277,7 +277,7 @@ class SbtPluginHostileNeighborTest {
             .runSbt(
                 projectDir,
                 isolation,
-                listOf("kettleForkProof"),
+                ["kettleForkProof"],
                 timeoutMinutes = 25,
                 extraEnv = env,
             ).requireSuccess("sbt kettleForkProof")
@@ -331,7 +331,7 @@ class SbtPluginHostileNeighborTest {
         val scalaFiles = Files.walk(pluginSrcRoot).use { s -> s.filter { it.toString().endsWith(".scala") }.toList() }
         val scalaFileTexts = scalaFiles.associateWith { Files.readString(it) }
         val containsForkJava = scalaFileTexts.values.any { it.contains("Fork.java") }
-        val forbiddenPatterns = listOf("runMain", "Compile / run :=", "sys.process", "Runtime.getRuntime")
+        val forbiddenPatterns = ["runMain", "Compile / run :=", "sys.process", "Runtime.getRuntime"]
         val forbiddenHits = scalaFileTexts.flatMap { (path, text) ->
             forbiddenPatterns.filter { text.contains(it) }.map { pattern -> "'$pattern' found in $path" }
         }

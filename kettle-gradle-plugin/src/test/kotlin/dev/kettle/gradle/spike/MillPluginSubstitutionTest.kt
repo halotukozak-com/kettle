@@ -54,7 +54,7 @@ class MillPluginSubstitutionTest {
             projectDir = projectDir,
             isolation = isolation,
             args = args,
-            extraFlags = listOf("--no-daemon"),
+            extraFlags = ["--no-daemon"],
             timeoutMinutes = 30,
             launcher = launcher,
             extraEnv = extraEnv,
@@ -62,11 +62,11 @@ class MillPluginSubstitutionTest {
 
         // Four SEPARATE, SEQUENTIAL Mill invocations sharing ONE isolation root -- never two at once.
         val compileCpResult = run(
-            listOf("show", "probe.compileClasspath"),
+            ["show", "probe.compileClasspath"],
         ).requireSuccess("mill show probe.compileClasspath")
-        val runCpResult = run(listOf("show", "probe.runClasspath")).requireSuccess("mill show probe.runClasspath")
-        val compileResult = run(listOf("probe.compile")).requireSuccess("mill probe.compile")
-        val runResult = run(listOf("probe.run")).requireSuccess("mill probe.run")
+        val runCpResult = run(["show", "probe.runClasspath"]).requireSuccess("mill show probe.runClasspath")
+        val compileResult = run(["probe.compile"]).requireSuccess("mill probe.compile")
+        val runResult = run(["probe.run"]).requireSuccess("mill probe.run")
 
         val compileCp = MillPluginFixture.resolveClasspathPaths(compileCpResult.output)
         val runCp = MillPluginFixture.resolveClasspathPaths(runCpResult.output)
@@ -100,7 +100,7 @@ class MillPluginSubstitutionTest {
             "kotlin-stdlib on compileClasspath ($compileStdlib) and runClasspath ($runStdlib) are not byte-identical",
         )
 
-        val allOutputs = listOf(compileCpResult.output, runCpResult.output, compileResult.output, runResult.output)
+        val allOutputs = [compileCpResult.output, runCpResult.output, compileResult.output, runResult.output]
         assertTrue(
             allOutputs.any { it.contains("Kettle: derived ") },
             "ConsumerMain's own banner 'Kettle: derived ' never appeared across the four mill invocations -- " +

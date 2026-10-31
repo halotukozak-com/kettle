@@ -56,7 +56,7 @@ class SpikeHarnessSmokeTest {
         )
 
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
-        val result = ExternalLauncher.runSbt(projectDir, isolation, listOf("export Compile / fullClasspath"))
+        val result = ExternalLauncher.runSbt(projectDir, isolation, ["export Compile / fullClasspath"])
         result.requireSuccess("sbt export Compile / fullClasspath")
 
         assertTrue(
@@ -75,7 +75,7 @@ class SpikeHarnessSmokeTest {
         ExternalLauncher.assumeLauncherPresent(ExternalLauncher.MILL_LAUNCHER_PROPERTY)
 
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
-        val result = ExternalLauncher.runMill(projectDir, isolation, listOf("--version"))
+        val result = ExternalLauncher.runMill(projectDir, isolation, ["--version"])
         result.requireSuccess("mill --version")
 
         assertTrue(

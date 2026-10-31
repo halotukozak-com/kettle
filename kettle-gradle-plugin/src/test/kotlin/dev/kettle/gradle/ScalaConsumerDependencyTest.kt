@@ -159,8 +159,8 @@ class ScalaConsumerDependencyTest {
         val compiled = ScalaOracle.compile(
             mapOf("DepConsumer.scala" to CONSUMER_SOURCE),
             consumerOut,
-            extraClasspath = listOf(jar),
-            options = listOf("-Werror"),
+            extraClasspath = [jar],
+            options = ["-Werror"],
         )
         assertTrue(
             compiled.success,
@@ -179,14 +179,14 @@ class ScalaConsumerDependencyTest {
         val compiled = ScalaOracle.compile(
             mapOf("DepConsumer.scala" to CONSUMER_SOURCE),
             consumerOut,
-            extraClasspath = listOf(jar),
-            options = listOf("-Werror"),
+            extraClasspath = [jar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer compilation against the real jar failed:\n" + compiled.output)
 
         val result = try {
             ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, jar, kotlinStdlibJar),
+                [consumerOut, jar, kotlinStdlibJar],
                 CONSUMER_FQN,
                 "run",
             )
@@ -212,7 +212,7 @@ class ScalaConsumerDependencyTest {
         val compiled = ScalaOracle.compile(
             mapOf("DepConsumer.scala" to CONSUMER_SOURCE),
             consumerOut,
-            extraClasspath = listOf(strippedJar),
+            extraClasspath = [strippedJar],
             // No -Werror: a genuine hard compile error is expected here, not a warning promoted to one
             // (SealedHierarchyAcceptanceTest's consumerResultWithoutWerror idiom).
         )

@@ -81,7 +81,7 @@ object KmpGroundTruthSupport {
 
     /** The same `actual` declarations 70-01 compares, shared so a dual-target JVM compile is checked against
      *  the identical declaration list. */
-    val STRUCTURAL_COMPARISONS: List<Pair<String, Boolean>> = listOf(
+    val STRUCTURAL_COMPARISONS: List<Pair<String, Boolean>> = [
         "com.example.Greeter" to false,
         "com.example.Greeter" to true,
         "com.example.Formatter" to false,
@@ -89,7 +89,7 @@ object KmpGroundTruthSupport {
         "com.example.Registry" to true,
         "com.example.ApiJvm\$package" to true,
         "com.example.Common\$package" to true,
-    )
+    ]
 
     /** Redacts the real (symlink-resolved) absolute project dir out of a raw compiler-args line, and keeps
      *  only the flags that reveal the multiplatform fragment/actualization scheme. */

@@ -144,7 +144,7 @@ class KettleKmpGroundTruthTest {
         val apiJvmPackage = kmpInspector.moduleClass("com.example.ApiJvm\$package")
         val names = kmpInspector.declaredNames(apiJvmPackage)
         assertTrue(
-            names.containsAll(listOf("AliasTarget", "platformName", "CONSTANT")),
+            names.containsAll(["AliasTarget", "platformName", "CONSTANT"]),
             "ApiJvm\$package declared names were: $names",
         )
     }
@@ -263,7 +263,7 @@ class KettleKmpGroundTruthTest {
     }
 
     private companion object {
-        val STRUCTURAL_COMPARISONS: List<Pair<String, Boolean>> = listOf(
+        val STRUCTURAL_COMPARISONS: List<Pair<String, Boolean>> = [
             "com.example.Greeter" to false,
             "com.example.Greeter" to true,
             "com.example.Formatter" to false,
@@ -271,6 +271,6 @@ class KettleKmpGroundTruthTest {
             "com.example.Registry" to true,
             "com.example.ApiJvm\$package" to true,
             "com.example.Common\$package" to true,
-        )
+        ]
     }
 }

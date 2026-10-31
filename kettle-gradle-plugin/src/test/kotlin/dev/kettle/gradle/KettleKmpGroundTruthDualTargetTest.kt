@@ -126,7 +126,7 @@ class KettleKmpGroundTruthDualTargetTest {
         val dir = Files.createTempDirectory("kettle-kmp-dual-js")
         jsDir = dir
         KettleKmpSampleProject.write(dir, NonJvmTarget.JS)
-        val primaryArgs = listOf("assemble", "--stacktrace", LOG_ARG)
+        val primaryArgs = ["assemble", "--stacktrace", LOG_ARG]
         val result = try {
             runner(dir, *primaryArgs.toTypedArray()).build()
         } catch (failure: UnexpectedBuildFailure) {
@@ -134,7 +134,7 @@ class KettleKmpGroundTruthDualTargetTest {
             val looksLikeNodeDownload = "kotlinNpmInstall" in output || "yarn" in output || "NodeJs" in output
             if (!looksLikeNodeDownload) throw failure
             val fallbackArgs =
-                listOf("compileKotlinJvm", "compileKotlinJs", "jvmJar", JVM_ATTRIBUTION_TASK.removePrefix(":"), "--stacktrace", LOG_ARG)
+                ["compileKotlinJvm", "compileKotlinJs", "jvmJar", JVM_ATTRIBUTION_TASK.removePrefix(":"), "--stacktrace", LOG_ARG]
             jsInvocation = fallbackArgs.joinToString(" ")
             return runner(dir, *fallbackArgs.toTypedArray()).build().also { jsResult = it }
         }
@@ -158,7 +158,7 @@ class KettleKmpGroundTruthDualTargetTest {
         val dir = Files.createTempDirectory("kettle-kmp-dual-linuxx64")
         linuxX64Dir = dir
         KettleKmpSampleProject.write(dir, NonJvmTarget.LINUX_X64)
-        val args = listOf("assemble", "--stacktrace", LOG_ARG)
+        val args = ["assemble", "--stacktrace", LOG_ARG]
         val result = runner(dir, *args.toTypedArray()).build()
         linuxX64Invocation = args.joinToString(" ")
         linuxX64Result = result

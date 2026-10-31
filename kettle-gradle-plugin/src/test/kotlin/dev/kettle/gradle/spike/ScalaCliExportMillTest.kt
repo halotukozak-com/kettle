@@ -64,7 +64,7 @@ class ScalaCliExportMillTest {
             .runScalaCli(
                 projectDir = scalaCliSrc,
                 isolation = isolation,
-                args = listOf("export", "--power", "--mill", "-o", exportDir.toString(), scalaCliSrc.toString()),
+                args = ["export", "--power", "--mill", "-o", exportDir.toString(), scalaCliSrc.toString()],
                 timeoutMinutes = 15,
             ).requireSuccess("scala-cli export --mill")
 
@@ -159,14 +159,14 @@ class ScalaCliExportMillTest {
                 projectDir = exportDir,
                 isolation = isolation,
                 args = args,
-                extraFlags = listOf("--no-daemon"),
+                extraFlags = ["--no-daemon"],
                 timeoutMinutes = 30,
                 launcher = exportedMill,
                 extraEnv = extraEnv,
             ).requireSuccess(ctx)
 
-        val cpResult = mill(listOf("show", "project.runClasspath"), "mill show project.runClasspath")
-        val runResult = mill(listOf("project.run"), "mill project.run")
+        val cpResult = mill(["show", "project.runClasspath"], "mill show project.runClasspath")
+        val runResult = mill(["project.run"], "mill project.run")
 
         // Classpath assertions on the resolved PathRef entries -- resolveClasspathPaths strips Mill's own
         // `ref:v0:<hash>:` / `qref:v1:<hash>:` prefix; a naive File(entry) on the raw ref-string is never a
@@ -220,7 +220,7 @@ class ScalaCliExportMillTest {
             runResult.output.contains("KETTLE-SCALACLI-MILL-RUN=8"),
             "expected 'KETTLE-SCALACLI-MILL-RUN=8' in the run output -- full output:\n${runResult.output}",
         )
-        val bothOutputs = listOf(cpResult.output, runResult.output)
+        val bothOutputs = [cpResult.output, runResult.output]
         assertTrue(
             bothOutputs.any { it.contains("Kettle: derived ") || it.contains("Kettle: cache hit ") },
             "neither 'Kettle: derived ' nor 'Kettle: cache hit ' appeared across the two Mill outputs -- " +
