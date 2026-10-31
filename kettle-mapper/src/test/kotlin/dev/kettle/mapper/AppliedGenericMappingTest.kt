@@ -34,7 +34,7 @@ class AppliedGenericMappingTest {
 
     @Test
     fun `an applied type maps with its arguments intact`() {
-        val ref = KTypeRef(PKG, "Box", typeArguments = listOf(STRING_REF))
+        val ref = KTypeRef(PKG, "Box", typeArguments = [STRING_REF])
         val result = ref.toScala3()
         assertEquals(PKG, result.packageName)
         assertEquals("Box", result.simpleName)
@@ -43,8 +43,8 @@ class AppliedGenericMappingTest {
 
     @Test
     fun `a nested applied type maps recursively`() {
-        val boxOfInt = KTypeRef(PKG, "Box", typeArguments = listOf(INT_REF))
-        val boxOfBoxOfInt = KTypeRef(PKG, "Box", typeArguments = listOf(boxOfInt))
+        val boxOfInt = KTypeRef(PKG, "Box", typeArguments = [INT_REF])
+        val boxOfBoxOfInt = KTypeRef(PKG, "Box", typeArguments = [boxOfInt])
         val result = boxOfBoxOfInt.toScala3()
         assertEquals(
             "scala.Int",
@@ -58,7 +58,7 @@ class AppliedGenericMappingTest {
 
     @Test
     fun `an applied builtin keeps its arguments`() {
-        val listOfInt = KTypeRef("kotlin.collections", "List", typeArguments = listOf(INT_REF))
+        val listOfInt = KTypeRef("kotlin.collections", "List", typeArguments = [INT_REF])
         val result = listOfInt.toScala3()
         assertTrue(result.isApplied)
         assertEquals(listOf(Scala3TypeRef.INT), result.typeArguments)
@@ -67,16 +67,16 @@ class AppliedGenericMappingTest {
     @Test
     fun `a higher-kinded reference is refused with a category`() {
         val higherKinded =
-            KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(INT_REF), isTypeParameterRef = true)
+            KTypeRef(packageName = "", simpleName = "F", typeArguments = [INT_REF], isTypeParameterRef = true)
         assertNotNull(Scala3TypeMapping.unrepresentableReason(higherKinded))
         assertNotNull(Scala3TypeMapping.unrepresentableConstruct(higherKinded))
     }
 
     @Test
     fun `a function with an applied parameter type now maps`() {
-        val boxOfString = KTypeRef(PKG, "Box", typeArguments = listOf(STRING_REF))
-        val fn = KFunctionDecl("take", STRING_REF, valueParameters = listOf(KValueParam("b", boxOfString)))
-        val module = KModule(listOf(KFileDecl(PKG, Name("Tops.kt"), topLevelFunctions = listOf(fn))))
+        val boxOfString = KTypeRef(PKG, "Box", typeArguments = [STRING_REF])
+        val fn = KFunctionDecl("take", STRING_REF, valueParameters = [KValueParam("b", boxOfString)])
+        val module = KModule([KFileDecl(PKG, Name("Tops.kt"), topLevelFunctions = [fn])])
         val result = mapModule(module)
 
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
@@ -91,8 +91,8 @@ class AppliedGenericMappingTest {
 
     @Test
     fun `a function with its own type parameter now maps`() {
-        val fn = KFunctionDecl("identity", KTypeRef.typeParameter("A"), typeParameters = listOf(KTypeParam("A")))
-        val module = KModule(listOf(KFileDecl(PKG, Name("Tops.kt"), topLevelFunctions = listOf(fn))))
+        val fn = KFunctionDecl("identity", KTypeRef.typeParameter("A"), typeParameters = [KTypeParam("A")])
+        val module = KModule([KFileDecl(PKG, Name("Tops.kt"), topLevelFunctions = [fn])])
         val result = mapModule(module)
 
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
@@ -107,9 +107,9 @@ class AppliedGenericMappingTest {
     @Test
     fun `a function with a higher-kinded parameter is still refused`() {
         val higherKinded =
-            KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(STRING_REF), isTypeParameterRef = true)
-        val fn = KFunctionDecl("take", STRING_REF, valueParameters = listOf(KValueParam("f", higherKinded)))
-        val module = KModule(listOf(KFileDecl(PKG, Name("Tops.kt"), topLevelFunctions = listOf(fn))))
+            KTypeRef(packageName = "", simpleName = "F", typeArguments = [STRING_REF], isTypeParameterRef = true)
+        val fn = KFunctionDecl("take", STRING_REF, valueParameters = [KValueParam("f", higherKinded)])
+        val module = KModule([KFileDecl(PKG, Name("Tops.kt"), topLevelFunctions = [fn])])
         val result = mapModule(module)
 
         assertEquals(1, result.unsupported.size, "unsupported: ${result.unsupported}")

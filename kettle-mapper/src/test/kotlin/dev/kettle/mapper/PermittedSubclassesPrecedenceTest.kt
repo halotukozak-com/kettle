@@ -37,8 +37,8 @@ class PermittedSubclassesPrecedenceTest {
     @Test
     fun `absent PermittedSubclasses -- unrepresentableReason is null for a valid hierarchy, unchanged`() {
         val decl = shapeWith(
-            sealedSubclasses = listOf(KSealedSubclass(KTypeRef(PKG, "Circle"))),
-            permittedSubclasses = emptyList(),
+            sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Circle"))],
+            permittedSubclasses = [],
         )
         assertNull(SealedHierarchySynthesis.unrepresentableReason(decl))
     }
@@ -46,11 +46,11 @@ class PermittedSubclassesPrecedenceTest {
     @Test
     fun `agreeing sets in a different order -- null`() {
         val decl = shapeWith(
-            sealedSubclasses = listOf(
+            sealedSubclasses = [
                 KSealedSubclass(KTypeRef(PKG, "Circle")),
                 KSealedSubclass(KTypeRef(PKG, "Square")),
-            ),
-            permittedSubclasses = listOf("kettle/sample/Square", "kettle/sample/Circle"),
+            ],
+            permittedSubclasses = ["kettle/sample/Square", "kettle/sample/Circle"],
         )
         assertNull(SealedHierarchySynthesis.unrepresentableReason(decl))
     }
@@ -63,10 +63,10 @@ class PermittedSubclassesPrecedenceTest {
                 simpleName = "Tree",
                 shape = KPlainClass(
                     isSealed = true,
-                    sealedSubclasses = listOf(
+                    sealedSubclasses = [
                         KSealedSubclass(KTypeRef(PKG, "Tree.Leaf"), isTopLevel = false),
-                    ),
-                    permittedSubclasses = listOf("kettle/sample/Tree\$Leaf"),
+                    ],
+                    permittedSubclasses = ["kettle/sample/Tree\$Leaf"],
                 ),
                 isAbstract = true,
             )
@@ -76,11 +76,11 @@ class PermittedSubclassesPrecedenceTest {
     @Test
     fun `@Metadata has an extra child not in PermittedSubclasses -- reason names PermittedSubclasses and the missing internal name`() {
         val decl = shapeWith(
-            sealedSubclasses = listOf(
+            sealedSubclasses = [
                 KSealedSubclass(KTypeRef(PKG, "Circle")),
                 KSealedSubclass(KTypeRef(PKG, "Square")),
-            ),
-            permittedSubclasses = listOf("kettle/sample/Circle"),
+            ],
+            permittedSubclasses = ["kettle/sample/Circle"],
         )
         val reason = SealedHierarchySynthesis.unrepresentableReason(decl)
         assertTrue(reason != null && reason.contains("PermittedSubclasses"), "got: $reason")
@@ -90,8 +90,8 @@ class PermittedSubclassesPrecedenceTest {
     @Test
     fun `PermittedSubclasses has an extra unknown entry -- reason names it`() {
         val decl = shapeWith(
-            sealedSubclasses = listOf(KSealedSubclass(KTypeRef(PKG, "Circle"))),
-            permittedSubclasses = listOf("kettle/sample/Circle", "kettle/sample/Phantom"),
+            sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Circle"))],
+            permittedSubclasses = ["kettle/sample/Circle", "kettle/sample/Phantom"],
         )
         val reason = SealedHierarchySynthesis.unrepresentableReason(decl)
         assertTrue(reason != null && reason.contains("kettle/sample/Phantom"), "got: $reason")
@@ -100,10 +100,10 @@ class PermittedSubclassesPrecedenceTest {
     @Test
     fun `a non-emittable child AND a disagreement -- the pre-existing declared-inside-another-class-body reason wins, unchanged text`() {
         val decl = shapeWith(
-            sealedSubclasses = listOf(
+            sealedSubclasses = [
                 KSealedSubclass(KTypeRef(PKG, "Nested.Inner"), isTopLevel = false),
-            ),
-            permittedSubclasses = listOf("kettle/sample/Phantom"),
+            ],
+            permittedSubclasses = ["kettle/sample/Phantom"],
         )
         val reason = SealedHierarchySynthesis.unrepresentableReason(decl)
         assertEquals(
@@ -124,10 +124,10 @@ class PermittedSubclassesPrecedenceTest {
                 superClass = KTypeRef(PKG, "Shape"),
             )
         val shape = shapeWith(
-            sealedSubclasses = listOf(KSealedSubclass(KTypeRef(PKG, "Circle"))),
-            permittedSubclasses = listOf("kettle/sample/Circle", "kettle/sample/Phantom"),
+            sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Circle"))],
+            permittedSubclasses = ["kettle/sample/Circle", "kettle/sample/Phantom"],
         ).copy(isAbstract = true)
-        val module = KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), classes = listOf(shape, circle))))
+        val module = KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = [shape, circle])])
         val result = module.mapped()
 
         val refusals = result.unsupported.filter { it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE }

@@ -19,9 +19,9 @@ import org.junit.jupiter.api.Test
 private const val PKG = "kettle.sample"
 private val STRING_REF = KTypeRef("kotlin", "String")
 private val INT_REF = KTypeRef("kotlin", "Int")
-private val PAIR_OF_STRING_INT = KTypeRef("kotlin", "Pair", typeArguments = listOf(STRING_REF, INT_REF))
-private val ARRAY_OF_STRING = KTypeRef("kotlin", "Array", typeArguments = listOf(STRING_REF))
-private val ARRAY_OF_PAIR = KTypeRef("kotlin", "Array", typeArguments = listOf(PAIR_OF_STRING_INT))
+private val PAIR_OF_STRING_INT = KTypeRef("kotlin", "Pair", typeArguments = [STRING_REF, INT_REF])
+private val ARRAY_OF_STRING = KTypeRef("kotlin", "Array", typeArguments = [STRING_REF])
+private val ARRAY_OF_PAIR = KTypeRef("kotlin", "Array", typeArguments = [PAIR_OF_STRING_INT])
 private val INT_ARRAY = KTypeRef("kotlin", "IntArray")
 
 /**
@@ -34,9 +34,9 @@ class VarargMappingTest {
 
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
         val holder =
-            KClassDecl(packageName = PKG, simpleName = holderName, shape = KPlainClass(), functions = listOf(fn))
-        val file = KFileDecl(PKG, Name("$holderName.kt"), classes = listOf(holder))
-        return mapModule(KModule(listOf(file)))
+            KClassDecl(packageName = PKG, simpleName = holderName, shape = KPlainClass(), functions = [fn])
+        val file = KFileDecl(PKG, Name("$holderName.kt"), classes = [holder])
+        return mapModule(KModule([file]))
     }
 
     private fun MappedModule.methods(): List<Scala3DefDef> = units
@@ -49,7 +49,7 @@ class VarargMappingTest {
         val fn = KFunctionDecl(
             "echo",
             INT_REF,
-            valueParameters = listOf(KValueParam("parts", ARRAY_OF_STRING, varargElementType = STRING_REF)),
+            valueParameters = [KValueParam("parts", ARRAY_OF_STRING, varargElementType = STRING_REF)],
         )
         val result = mapHolder(fn)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -67,7 +67,7 @@ class VarargMappingTest {
         val fn = KFunctionDecl(
             "echoPairs",
             INT_REF,
-            valueParameters = listOf(KValueParam("pairs", ARRAY_OF_PAIR, varargElementType = PAIR_OF_STRING_INT)),
+            valueParameters = [KValueParam("pairs", ARRAY_OF_PAIR, varargElementType = PAIR_OF_STRING_INT)],
         )
         val result = mapHolder(fn)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -90,7 +90,7 @@ class VarargMappingTest {
         val fn = KFunctionDecl(
             "countArray",
             INT_REF,
-            valueParameters = listOf(KValueParam("parts", ARRAY_OF_STRING)),
+            valueParameters = [KValueParam("parts", ARRAY_OF_STRING)],
         )
         val result = mapHolder(fn)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -108,10 +108,10 @@ class VarargMappingTest {
         val fn = KFunctionDecl(
             "leadingVararg",
             INT_REF,
-            valueParameters = listOf(
+            valueParameters = [
                 KValueParam("parts", ARRAY_OF_STRING, varargElementType = STRING_REF),
                 KValueParam("tail", INT_REF),
-            ),
+            ],
         )
         val result = mapHolder(fn)
         assertTrue(result.methods().none { it.name == "leadingVararg" }, "leadingVararg must not be mapped")
@@ -126,7 +126,7 @@ class VarargMappingTest {
         val fn = KFunctionDecl(
             "sum",
             INT_REF,
-            valueParameters = listOf(KValueParam("xs", INT_ARRAY, varargElementType = INT_REF)),
+            valueParameters = [KValueParam("xs", INT_ARRAY, varargElementType = INT_REF)],
         )
         val result = mapHolder(fn)
         assertTrue(result.methods().none { it.name == "sum" }, "sum must not be mapped")

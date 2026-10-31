@@ -29,7 +29,7 @@ private val ANY_REF = KTypeRef("kotlin", "Any")
 
 class DataClassMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())))
+        KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
 
     private fun mapModule(module: KModule) = module.mapped()
 
@@ -44,7 +44,7 @@ class DataClassMappingTest {
         simpleName = "Point",
         shape = KPlainClass(isData = true),
         superClass = superClass,
-        primaryConstructorParams = listOf(KValueParam("x", INT_REF), KValueParam("y", INT_REF)),
+        primaryConstructorParams = [KValueParam("x", INT_REF), KValueParam("y", INT_REF)],
     )
 
     @Test
@@ -100,14 +100,14 @@ class DataClassMappingTest {
         val copies = methods.filter { it.name == "copy" }
         assertEquals(
             listOf(
-                listOf("x", "y"),
-                listOf("x"),
-                emptyList(),
+                ["x", "y"],
+                ["x"],
+                [],
             ),
             copies.map { c -> c.params.map { it.name } },
         )
         assertEquals(
-            listOf(null, listOf(0), emptyList<Int>()),
+            listOf(null, [0], emptyList<Int>()),
             copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices },
         )
         val byName = methods.associateBy { it.name }
@@ -134,23 +134,23 @@ class DataClassMappingTest {
                 packageName = PKG,
                 simpleName = "Person",
                 shape = KPlainClass(isData = true),
-                primaryConstructorParams = listOf(
+                primaryConstructorParams = [
                     KValueParam("name", KTypeRef("kotlin", "String")),
                     KValueParam("age", INT_REF),
-                ),
+                ],
             )
         val unit = mapOne(personDecl)
         val copies = unit.classDef!!.methods.filter { it.name == "copy" }
         assertEquals(
-            listOf(null, listOf(0), emptyList<Int>(), listOf(1)),
+            listOf(null, [0], emptyList<Int>(), [1]),
             copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices },
         )
         assertEquals(
             listOf(
-                listOf("name", "age"),
-                listOf("name"),
-                emptyList(),
-                listOf("age"),
+                ["name", "age"],
+                ["name"],
+                [],
+                ["age"],
             ),
             copies.map { c -> c.params.map { it.name } },
         )
@@ -191,7 +191,7 @@ class DataClassMappingTest {
                 packageName = PKG,
                 simpleName = "Bad",
                 shape = KPlainClass(isData = true),
-                primaryConstructorParams = listOf(KValueParam("things", nestedType)),
+                primaryConstructorParams = [KValueParam("things", nestedType)],
             )
         val result = mapModule(fileWith(decl))
         assertTrue(result.units.isEmpty())
@@ -208,9 +208,9 @@ class DataClassMappingTest {
                 packageName = PKG,
                 simpleName = "Companion",
                 shape = KObject(isCompanion = true),
-                functions = listOf(create),
+                functions = [create],
             )
-        val decl = pointDecl().copy(nested = listOf(companion))
+        val decl = pointDecl().copy(nested = [companion])
         val unit = mapOne(decl)
         val names = unit.objectDef!!.methods.map { it.name }
         assertTrue(names.contains("create"))

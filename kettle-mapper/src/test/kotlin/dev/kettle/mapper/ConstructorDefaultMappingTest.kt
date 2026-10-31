@@ -25,7 +25,7 @@ private val DOUBLE_REF = KTypeRef("kotlin", "Double")
 private val LONG_REF = KTypeRef("kotlin", "Long")
 private val UNIT_REF = KTypeRef("kotlin", "Unit")
 private val STRING_REF = KTypeRef("kotlin", "String")
-private val FUNCTION1_REF = KTypeRef("kotlin", "Function1", typeArguments = listOf(STRING_REF, UNIT_REF))
+private val FUNCTION1_REF = KTypeRef("kotlin", "Function1", typeArguments = [STRING_REF, UNIT_REF])
 
 /**
  * Mapper-level coverage only: hand-built [KModule] fixtures run straight through [KotlinToScala3Mapper],
@@ -36,8 +36,8 @@ private val FUNCTION1_REF = KTypeRef("kotlin", "Function1", typeArguments = list
  */
 class ConstructorDefaultMappingTest {
     private fun mapModule(decl: KClassDecl): MappedModule {
-        val file = KFileDecl(PKG, Name("${decl.simpleName}.kt"), classes = listOf(decl))
-        return KModule(listOf(file)).mapped()
+        val file = KFileDecl(PKG, Name("${decl.simpleName}.kt"), classes = [decl])
+        return KModule([file]).mapped()
     }
 
     private fun MappedModule.classDef(): Scala3ClassDef = units.single().unit.classDef!!
@@ -52,10 +52,10 @@ class ConstructorDefaultMappingTest {
                 packageName = PKG,
                 simpleName = "Sized",
                 shape = KPlainClass(),
-                primaryConstructorParams = listOf(
+                primaryConstructorParams = [
                     KValueParam("w", INT_REF),
                     KValueParam("h", INT_REF, hasDefault = true),
-                ),
+                ],
             )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -81,17 +81,17 @@ class ConstructorDefaultMappingTest {
                 packageName = PKG,
                 simpleName = "Two",
                 shape = KPlainClass(),
-                primaryConstructorParams = listOf(
+                primaryConstructorParams = [
                     KValueParam("a", INT_REF),
                     KValueParam("b", INT_REF, hasDefault = true),
                     KValueParam("c", INT_REF, hasDefault = true),
-                ),
+                ],
             )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val overloads = result.ctorOverloads()
         assertEquals(
-            listOf(listOf("a", "b"), listOf("a")),
+            listOf(["a", "b"], ["a"]),
             overloads.map { it.params.map { p -> p.name } },
         )
         assertEquals(listOf(4, 6), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
@@ -105,11 +105,11 @@ class ConstructorDefaultMappingTest {
                 packageName = PKG,
                 simpleName = "Middle",
                 shape = KPlainClass(),
-                primaryConstructorParams = listOf(
+                primaryConstructorParams = [
                     KValueParam("a", INT_REF),
                     KValueParam("b", INT_REF, hasDefault = true),
                     KValueParam("c", INT_REF),
-                ),
+                ],
             )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -128,23 +128,23 @@ class ConstructorDefaultMappingTest {
                 packageName = PKG,
                 simpleName = "Multi",
                 shape = KPlainClass(),
-                primaryConstructorParams = listOf(
+                primaryConstructorParams = [
                     KValueParam("a", INT_REF),
                     KValueParam("b", BOOLEAN_REF, hasDefault = true),
                     KValueParam("c", KTypeRef("kotlin", "String")),
                     KValueParam("d", DOUBLE_REF, hasDefault = true),
                     KValueParam("e", LONG_REF),
-                ),
+                ],
             )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val overloads = result.ctorOverloads()
         assertEquals(
-            listOf(listOf("a", "c", "d", "e"), listOf("a", "b", "c", "e"), listOf("a", "c", "e")),
+            listOf(["a", "c", "d", "e"], ["a", "b", "c", "e"], ["a", "c", "e"]),
             overloads.map { it.params.map { p -> p.name } },
         )
         assertEquals(listOf(2, 8, 10), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
-        val dropBoth = overloads.single { it.params.map { p -> p.name } == listOf("a", "c", "e") }
+        val dropBoth = overloads.single { it.params.map { p -> p.name } == ["a", "c", "e"] }
         assertEquals(listOf("b", "d"), (dropBoth.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name })
     }
 
@@ -157,18 +157,18 @@ class ConstructorDefaultMappingTest {
                 packageName = PKG,
                 simpleName = "Tail",
                 shape = KPlainClass(),
-                primaryConstructorParams = listOf(
+                primaryConstructorParams = [
                     KValueParam("a", INT_REF),
                     KValueParam("b", BOOLEAN_REF, hasDefault = true),
                     KValueParam("c", KTypeRef("kotlin", "String")),
                     KValueParam("d", DOUBLE_REF, hasDefault = true),
-                ),
+                ],
             )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val overloads = result.ctorOverloads()
         assertEquals(
-            listOf(listOf("a", "b", "c"), listOf("a", "c", "d"), listOf("a", "c")),
+            listOf(["a", "b", "c"], ["a", "c", "d"], ["a", "c"]),
             overloads.map { it.params.map { p -> p.name } },
         )
         assertEquals(listOf(8, 2, 10), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
@@ -183,10 +183,10 @@ class ConstructorDefaultMappingTest {
                 packageName = PKG,
                 simpleName = "Plain",
                 shape = KPlainClass(),
-                primaryConstructorParams = listOf(
+                primaryConstructorParams = [
                     KValueParam("a", INT_REF),
                     KValueParam("b", INT_REF),
-                ),
+                ],
             )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -205,12 +205,12 @@ class ConstructorDefaultMappingTest {
                 packageName = PKG,
                 simpleName = "Clash",
                 shape = KPlainClass(),
-                primaryConstructorParams = listOf(
+                primaryConstructorParams = [
                     KValueParam("a", INT_REF),
                     KValueParam("b", INT_REF, hasDefault = true),
                     KValueParam("c", INT_REF),
                     KValueParam("d", INT_REF, hasDefault = true),
-                ),
+                ],
                 location = KSourceLocation(Name("Clash.kt"), 3),
             )
         val result = mapModule(decl)
@@ -222,7 +222,7 @@ class ConstructorDefaultMappingTest {
 
         val overloads = result.ctorOverloads()
         assertEquals(
-            listOf(listOf("a", "b", "c"), listOf("a", "c")),
+            listOf(["a", "b", "c"], ["a", "c"]),
             overloads.map { it.params.map { p -> p.name } },
             "exactly the suffix sibling and the new non-colliding combo must survive the collision",
         )
@@ -236,20 +236,20 @@ class ConstructorDefaultMappingTest {
                 packageName = PKG,
                 simpleName = "Labeled",
                 shape = KPlainClass(),
-                primaryConstructorParams = listOf(
+                primaryConstructorParams = [
                     KValueParam("tag", KTypeRef("kotlin", "String")),
                     KValueParam("count", INT_REF),
-                ),
-                secondaryConstructors = listOf(
+                ],
+                secondaryConstructors = [
                     KSecondaryConstructor(
-                        params = listOf(
+                        params = [
                             KValueParam("tag", KTypeRef("kotlin", "String")),
                             KValueParam("count", INT_REF, hasDefault = true),
                             KValueParam("extra", KTypeRef("kotlin", "Boolean")),
-                        ),
+                        ],
                         location = KSourceLocation(Name("Labeled.kt"), 5),
                     ),
-                ),
+                ],
             )
         val labeledResult = mapModule(withDefault)
         val refusal = labeledResult.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
@@ -266,16 +266,16 @@ class ConstructorDefaultMappingTest {
                 packageName = PKG,
                 simpleName = "Plain2",
                 shape = KPlainClass(),
-                primaryConstructorParams = listOf(KValueParam("tag", KTypeRef("kotlin", "String"))),
-                secondaryConstructors = listOf(
+                primaryConstructorParams = [KValueParam("tag", KTypeRef("kotlin", "String"))],
+                secondaryConstructors = [
                     KSecondaryConstructor(
-                        params = listOf(
+                        params = [
                             KValueParam("tag", KTypeRef("kotlin", "String")),
                             KValueParam("extra", KTypeRef("kotlin", "Boolean")),
-                        ),
+                        ],
                         location = KSourceLocation(Name("Plain2.kt"), 5),
                     ),
-                ),
+                ],
             )
         val plainResult = mapModule(withoutDefault)
         assertTrue(
@@ -293,20 +293,20 @@ class ConstructorDefaultMappingTest {
                 packageName = PKG,
                 simpleName = "Blocky",
                 shape = KPlainClass(),
-                primaryConstructorParams = listOf(
+                primaryConstructorParams = [
                     KValueParam("label", STRING_REF, hasDefault = true),
                     KValueParam("init", FUNCTION1_REF, hasDefault = true),
-                ),
+                ],
             )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val overloads = result.ctorOverloads()
         assertTrue(
-            overloads.none { it.params.map { p -> p.name } == listOf("init") },
+            overloads.none { it.params.map { p -> p.name } == ["init"] },
             "no block-only init overload may be synthesized",
         )
         assertEquals(
-            listOf(listOf("label"), emptyList()),
+            listOf(["label"], []),
             overloads.map { it.params.map { p -> p.name } },
         )
     }

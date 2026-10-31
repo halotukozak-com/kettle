@@ -33,7 +33,7 @@ class InnerClassMappingTest {
     private val loc = KSourceLocation(Name("Inner.kt"), 5)
 
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule(listOf(KFileDecl(PKG, Name("Inner.kt"), classes = classes.toList())))
+        KModule([KFileDecl(PKG, Name("Inner.kt"), classes = classes.toList())])
 
     private fun mapModule(module: KModule) = module.mapped()
 
@@ -44,10 +44,10 @@ class InnerClassMappingTest {
                 packageName = PKG,
                 simpleName = "Inner",
                 shape = KPlainClass(isInner = true),
-                primaryConstructorParams = listOf(
+                primaryConstructorParams = [
                     KValueParam("outer", KTypeRef(PKG, "Outer")),
                     KValueParam("n", INT_REF),
-                ),
+                ],
             )
         val outer =
             KClassDecl(
@@ -55,7 +55,7 @@ class InnerClassMappingTest {
                 simpleName = "Outer",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(inner),
+                nested = [inner],
             )
 
         val result = mapModule(fileWith(outer))
@@ -78,11 +78,11 @@ class InnerClassMappingTest {
                 packageName = PKG,
                 simpleName = "GInner",
                 shape = KPlainClass(isInner = true, isOuterGeneric = true),
-                typeParameters = listOf(KTypeParam("Q")),
-                primaryConstructorParams = listOf(
+                typeParameters = [KTypeParam("Q")],
+                primaryConstructorParams = [
                     KValueParam("outer", KTypeRef(PKG, "GOuter")),
                     KValueParam("extra", INT_REF),
-                ),
+                ],
                 location = loc,
             )
         val gouter =
@@ -91,8 +91,8 @@ class InnerClassMappingTest {
                 simpleName = "GOuter",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                typeParameters = listOf(KTypeParam("P")),
-                nested = listOf(ginner),
+                typeParameters = [KTypeParam("P")],
+                nested = [ginner],
             )
 
         val result = mapModule(fileWith(gouter))
@@ -128,11 +128,11 @@ class InnerClassMappingTest {
                 packageName = PKG,
                 simpleName = "SInner",
                 shape = KPlainClass(isInner = true, isOuterGeneric = true),
-                typeParameters = listOf(KTypeParam("P")),
-                primaryConstructorParams = listOf(
+                typeParameters = [KTypeParam("P")],
+                primaryConstructorParams = [
                     KValueParam("outer", KTypeRef(PKG, "SOuter")),
                     KValueParam("extra", KTypeRef(packageName = "", simpleName = "P", isTypeParameterRef = true)),
-                ),
+                ],
                 location = loc,
             )
         val souter =
@@ -141,8 +141,8 @@ class InnerClassMappingTest {
                 simpleName = "SOuter",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                typeParameters = listOf(KTypeParam("P")),
-                nested = listOf(sinner),
+                typeParameters = [KTypeParam("P")],
+                nested = [sinner],
             )
 
         val result = mapModule(fileWith(souter))
@@ -182,10 +182,10 @@ class InnerClassMappingTest {
                 packageName = PKG,
                 simpleName = "InnerData",
                 shape = KPlainClass(isInner = true, isData = true),
-                primaryConstructorParams = listOf(
+                primaryConstructorParams = [
                     KValueParam("outer", KTypeRef(PKG, "Outer")),
                     KValueParam("v", INT_REF),
-                ),
+                ],
                 location = loc,
             )
         val outer =
@@ -194,7 +194,7 @@ class InnerClassMappingTest {
                 simpleName = "Outer",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(innerData),
+                nested = [innerData],
             )
 
         val result = mapModule(fileWith(outer))
@@ -215,15 +215,15 @@ class InnerClassMappingTest {
                 packageName = PKG,
                 simpleName = "Leaf",
                 shape = KPlainClass(isInner = true),
-                primaryConstructorParams = listOf(KValueParam("outer", KTypeRef(PKG, "Middle"))),
+                primaryConstructorParams = [KValueParam("outer", KTypeRef(PKG, "Middle"))],
             )
         val middle =
             KClassDecl(
                 packageName = PKG,
                 simpleName = "Middle",
                 shape = KPlainClass(isInner = true),
-                primaryConstructorParams = listOf(KValueParam("outer", KTypeRef(PKG, "Outer"))),
-                nested = listOf(leaf),
+                primaryConstructorParams = [KValueParam("outer", KTypeRef(PKG, "Outer"))],
+                nested = [leaf],
                 location = loc,
             )
         val outer =
@@ -232,7 +232,7 @@ class InnerClassMappingTest {
                 simpleName = "Outer",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(middle),
+                nested = [middle],
             )
 
         val result = mapModule(fileWith(outer))
@@ -261,7 +261,7 @@ class InnerClassMappingTest {
                 simpleName = "Holder",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(plain),
+                nested = [plain],
             )
 
         val result = mapModule(fileWith(holder))
@@ -292,7 +292,7 @@ class InnerClassMappingTest {
                 simpleName = "Outer",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(badInner, siblingPlain),
+                nested = [badInner, siblingPlain],
             )
 
         val result = mapModule(fileWith(outer))

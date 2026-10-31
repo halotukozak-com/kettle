@@ -25,7 +25,7 @@ private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(name)
  */
 class ClassLevelFBoundNarrowingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())))
+        KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
 
     private fun mapModule(module: KModule) = module.mapped()
 
@@ -36,13 +36,13 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `Sorter with a self-referencing Comparable bound is not refused`() {
         // class Sorter<T : Comparable<T>>
-        val comparableOfT = KTypeRef("kotlin", "Comparable", typeArguments = listOf(tp("T")), isInterface = true)
+        val comparableOfT = KTypeRef("kotlin", "Comparable", typeArguments = [tp("T")], isInterface = true)
         val decl =
             KClassDecl(
                 packageName = PKG,
                 simpleName = "Sorter",
                 shape = KPlainClass(),
-                typeParameters = listOf(KTypeParam("T", upperBounds = listOf(comparableOfT))),
+                typeParameters = [KTypeParam("T", upperBounds = [comparableOfT])],
             )
 
         val result = mapModule(fileWith(decl))
@@ -62,13 +62,13 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `Builder with a self-referencing owner-class bound is not refused`() {
         // class Builder<T : Builder<T>>
-        val builderOfT = KTypeRef(PKG, "Builder", typeArguments = listOf(tp("T")))
+        val builderOfT = KTypeRef(PKG, "Builder", typeArguments = [tp("T")])
         val decl =
             KClassDecl(
                 packageName = PKG,
                 simpleName = "Builder",
                 shape = KPlainClass(),
-                typeParameters = listOf(KTypeParam("T", upperBounds = listOf(builderOfT))),
+                typeParameters = [KTypeParam("T", upperBounds = [builderOfT])],
             )
 
         val result = mapModule(fileWith(decl))
@@ -88,13 +88,13 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `EnumBox with a self-referencing Enum bound is not refused`() {
         // class EnumBox<T : Enum<T>>
-        val enumOfT = KTypeRef("kotlin", "Enum", typeArguments = listOf(tp("T")))
+        val enumOfT = KTypeRef("kotlin", "Enum", typeArguments = [tp("T")])
         val decl =
             KClassDecl(
                 packageName = PKG,
                 simpleName = "EnumBox",
                 shape = KPlainClass(),
-                typeParameters = listOf(KTypeParam("T", upperBounds = listOf(enumOfT))),
+                typeParameters = [KTypeParam("T", upperBounds = [enumOfT])],
             )
 
         val result = mapModule(fileWith(decl))
@@ -117,7 +117,7 @@ class ClassLevelFBoundNarrowingTest {
         val comparableOfString = KTypeRef(
             "kotlin",
             "Comparable",
-            typeArguments = listOf(KTypeRef("kotlin", "String")),
+            typeArguments = [KTypeRef("kotlin", "String")],
             isInterface = true,
         )
         val decl =
@@ -125,7 +125,7 @@ class ClassLevelFBoundNarrowingTest {
                 packageName = PKG,
                 simpleName = "Labeled",
                 shape = KPlainClass(),
-                typeParameters = listOf(KTypeParam("T", upperBounds = listOf(comparableOfString))),
+                typeParameters = [KTypeParam("T", upperBounds = [comparableOfString])],
             )
 
         val result = mapModule(fileWith(decl))
@@ -151,7 +151,7 @@ class ClassLevelFBoundNarrowingTest {
                 packageName = PKG,
                 simpleName = "Named",
                 shape = KPlainClass(),
-                typeParameters = listOf(KTypeParam("T", upperBounds = listOf(charSequence))),
+                typeParameters = [KTypeParam("T", upperBounds = [charSequence])],
             )
 
         val result = mapModule(fileWith(decl))
@@ -171,14 +171,14 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `Ranked with several bounds including an applied one is refused`() {
         // class Ranked<T> where T : Comparable<T>, T : java.io.Serializable
-        val comparableOfT = KTypeRef("kotlin", "Comparable", typeArguments = listOf(tp("T")), isInterface = true)
+        val comparableOfT = KTypeRef("kotlin", "Comparable", typeArguments = [tp("T")], isInterface = true)
         val serializable = KTypeRef("java.io", "Serializable", isInterface = true)
         val decl =
             KClassDecl(
                 packageName = PKG,
                 simpleName = "Ranked",
                 shape = KPlainClass(),
-                typeParameters = listOf(KTypeParam("T", upperBounds = listOf(comparableOfT, serializable))),
+                typeParameters = [KTypeParam("T", upperBounds = [comparableOfT, serializable])],
             )
 
         val result = mapModule(fileWith(decl))
@@ -191,13 +191,13 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `Paired with a bound naming a sibling type parameter is refused`() {
         // class Paired<A, B : Comparable<A>>
-        val comparableOfA = KTypeRef("kotlin", "Comparable", typeArguments = listOf(tp("A")), isInterface = true)
+        val comparableOfA = KTypeRef("kotlin", "Comparable", typeArguments = [tp("A")], isInterface = true)
         val decl =
             KClassDecl(
                 packageName = PKG,
                 simpleName = "Paired",
                 shape = KPlainClass(),
-                typeParameters = listOf(KTypeParam("A"), KTypeParam("B", upperBounds = listOf(comparableOfA))),
+                typeParameters = [KTypeParam("A"), KTypeParam("B", upperBounds = [comparableOfA])],
             )
 
         val result = mapModule(fileWith(decl))
@@ -210,16 +210,16 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `Handler with a Self bound naming sibling type parameters is refused (the http4k RoutingHandler shape)`() {
         // class Handler<R, F, Self : Matcher<R, F>>
-        val matcherOfRF = KTypeRef(PKG, "Matcher", typeArguments = listOf(tp("R"), tp("F")))
+        val matcherOfRF = KTypeRef(PKG, "Matcher", typeArguments = [tp("R"), tp("F")])
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Handler",
             shape = KPlainClass(),
-            typeParameters = listOf(
+            typeParameters = [
                 KTypeParam("R"),
                 KTypeParam("F"),
-                KTypeParam("Self", upperBounds = listOf(matcherOfRF)),
-            ),
+                KTypeParam("Self", upperBounds = [matcherOfRF]),
+            ],
         )
 
         val result = mapModule(fileWith(decl))

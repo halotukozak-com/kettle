@@ -18,7 +18,7 @@ private const val PKG = "kettle.ib"
 private val ANY_REF = KTypeRef("kotlin", "Any")
 
 private fun fileWith(vararg classes: KClassDecl): KModule =
-    KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())))
+    KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
 
 /**
  * A nested `CLASS`/`INTERFACE` declared Kotlin-`internal` is still JVM-public bytecode -- Kotlin's
@@ -49,7 +49,7 @@ class InternalNestedInterfaceAcceptanceTest {
                 simpleName = "Op",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(opBoolean, nullMarker),
+                nested = [opBoolean, nullMarker],
             )
         val comparisonOp =
             KClassDecl(
@@ -57,7 +57,7 @@ class InternalNestedInterfaceAcceptanceTest {
                 simpleName = "ComparisonOp",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                superInterfaces = listOf(KTypeRef(PKG, "Op.OpBoolean")),
+                superInterfaces = [KTypeRef(PKG, "Op.OpBoolean")],
             )
         return fileWith(op, comparisonOp).mapped()
     }

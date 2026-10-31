@@ -43,21 +43,21 @@ internal object CaseClassSynthesis {
             Scala3DefDef(name = "_${index + 1}", returnType = param.type, hasParamClause = false)
         }
         val fullArityCopy = Scala3DefDef("copy", selfType, params = ctorParams)
-        val protocol = listOf(
-            Scala3DefDef("equals", Scala3TypeRef.BOOLEAN, params = listOf(Scala3Param("that", Scala3TypeRef.ANY))),
+        val protocol = [
+            Scala3DefDef("equals", Scala3TypeRef.BOOLEAN, params = [Scala3Param("that", Scala3TypeRef.ANY)]),
             Scala3DefDef("hashCode", Scala3TypeRef.INT, hasParamClause = false),
             Scala3DefDef("toString", Scala3TypeRef.STRING, hasParamClause = false),
-            Scala3DefDef("canEqual", Scala3TypeRef.BOOLEAN, params = listOf(Scala3Param("that", Scala3TypeRef.ANY))),
+            Scala3DefDef("canEqual", Scala3TypeRef.BOOLEAN, params = [Scala3Param("that", Scala3TypeRef.ANY)]),
             Scala3DefDef("productArity", Scala3TypeRef.INT, hasParamClause = false),
             Scala3DefDef("productPrefix", Scala3TypeRef.STRING, hasParamClause = false),
-            Scala3DefDef("productElement", Scala3TypeRef.ANY, params = listOf(Scala3Param("n", Scala3TypeRef.INT))),
+            Scala3DefDef("productElement", Scala3TypeRef.ANY, params = [Scala3Param("n", Scala3TypeRef.INT)]),
             Scala3DefDef(
                 "productElementName",
                 Scala3TypeRef.STRING,
-                params = listOf(Scala3Param("n", Scala3TypeRef.INT)),
+                params = [Scala3Param("n", Scala3TypeRef.INT)],
             ),
-        )
-        val partialCopies = if (synthesizePartialCopy) copyOverloads(selfType, ctorParams) else emptyList()
+        ]
+        val partialCopies = if (synthesizePartialCopy) copyOverloads(selfType, ctorParams) else []
         return listOf(fullArityCopy) + partialCopies + protocol + positional
     }
 
@@ -114,11 +114,11 @@ internal object CaseClassSynthesis {
     fun companionMembers(
         selfType: Scala3TypeRef,
         ctorParams: List<Scala3Param>,
-        typeParams: List<Scala3TypeParam> = emptyList(),
-    ): List<Scala3DefDef> = listOf(
+        typeParams: List<Scala3TypeParam> = [],
+    ): List<Scala3DefDef> = [
         Scala3DefDef("apply", selfType, typeParams = typeParams, params = ctorParams),
-        Scala3DefDef("unapply", selfType, typeParams = typeParams, params = listOf(Scala3Param($$"x$1", selfType))),
-    )
+        Scala3DefDef("unapply", selfType, typeParams = typeParams, params = [Scala3Param($$"x$1", selfType)]),
+    ]
 
     /**
      * The `scala.deriving.Mirror.Product` surface: the companion's extra parent, its `MirroredMonoType`
@@ -136,7 +136,7 @@ internal object CaseClassSynthesis {
     fun mirrorTypeAlias(selfType: Scala3TypeRef): Scala3TypeAlias =
         Scala3TypeAlias(Name("MirroredMonoType"), selfType)
 
-    fun mirrorMembers(selfType: Scala3TypeRef): List<Scala3DefDef> = listOf(
-        Scala3DefDef("fromProduct", selfType, params = listOf(Scala3Param($$"x$0", Scala3TypeRef.PRODUCT))),
-    )
+    fun mirrorMembers(selfType: Scala3TypeRef): List<Scala3DefDef> = [
+        Scala3DefDef("fromProduct", selfType, params = [Scala3Param($$"x$0", Scala3TypeRef.PRODUCT)]),
+    ]
 }

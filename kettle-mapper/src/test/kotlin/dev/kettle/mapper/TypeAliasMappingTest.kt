@@ -30,13 +30,13 @@ class TypeAliasMappingTest {
     private val loc = KSourceLocation(Name("Tops.kt"), 7)
 
     private fun mapAlias(vararg aliases: KTypeAliasDecl) = KModule(
-        files = listOf(
+        files = [
             KFileDecl(
                 packageName = "kettle.sample",
                 fileName = Name("Tops.kt"),
                 topLevelTypeAliases = aliases.toList(),
             ),
-        ),
+        ],
     ).mapped()
 
     @Test
@@ -70,8 +70,8 @@ class TypeAliasMappingTest {
         val result = mapAlias(
             KTypeAliasDecl(
                 Name("Pair2"),
-                KTypeRef("kotlin.collections", "List", typeArguments = listOf(KTypeRef.typeParameter("T"))),
-                typeParameterNames = listOf("T"),
+                KTypeRef("kotlin.collections", "List", typeArguments = [KTypeRef.typeParameter("T")]),
+                typeParameterNames = ["T"],
                 location = loc,
             ),
         )
@@ -93,7 +93,7 @@ class TypeAliasMappingTest {
             "kettle.sample",
             "Box",
             isValueClass = true,
-            typeArguments = listOf(KTypeRef.typeParameter("T")),
+            typeArguments = [KTypeRef.typeParameter("T")],
             valueClassUnderlying = KTypeRef.typeParameter("T"),
         )
         val result = mapAlias(KTypeAliasDecl(Name("Id"), target, location = loc))
@@ -120,7 +120,7 @@ class TypeAliasMappingTest {
         val target = KTypeRef(
             "kotlin",
             "Function1",
-            typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "String")),
+            typeArguments = [KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "String")],
         )
         val result = mapAlias(KTypeAliasDecl(Name("Handler"), target, location = loc))
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
@@ -140,7 +140,7 @@ class TypeAliasMappingTest {
             KTypeAliasDecl(
                 Name("G"),
                 KTypeRef("kotlin.collections", "List"),
-                typeParameterNames = listOf("T"),
+                typeParameterNames = ["T"],
                 location = loc,
             ),
         )
