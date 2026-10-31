@@ -81,8 +81,8 @@ class NullableTypeAcceptanceTest {
         return ScalaOracle.compile(
             mapOf("$name.scala" to source),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = if (werror) listOf("-Werror") else emptyList(),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = if (werror) ["-Werror"] else [],
         )
     }
 
@@ -95,7 +95,7 @@ class NullableTypeAcceptanceTest {
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         val out = fixture(tmp)
         return ScalaOracle.invokeObjectMethod(
-            listOf(tmp.resolve(name), out.classesDir, kotlinStdlibJar),
+            [tmp.resolve(name), out.classesDir, kotlinStdlibJar],
             "kettle.consumer.nullable.$name",
             "run",
         )
@@ -195,7 +195,7 @@ class NullableTypeAcceptanceTest {
             java.lang.reflect.InvocationTargetException::class.java,
         ) {
             ScalaOracle.invokeObjectMethod(
-                listOf(tmp.resolve("NullNonNullConsumer"), out.classesDir, kotlinStdlibJar),
+                [tmp.resolve("NullNonNullConsumer"), out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.nullable.NullNonNullConsumer",
                 "run",
             )

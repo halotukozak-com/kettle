@@ -70,7 +70,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         /** The nine real, javap-measured Duration instance bridges (erased, TASTY-visible descriptors) both
          *  Task 2 tests check for -- eight arithmetic (shape 1, static-only) plus compareTo (shape 2,
          *  name-mangled dispatchable). */
-        val DURATION_BRIDGE_SIGNATURES = listOf(
+        val DURATION_BRIDGE_SIGNATURES = [
             "plus(J)J",
             "minus(J)J",
             "times(I)J",
@@ -80,7 +80,7 @@ class ValueClassMemberBridgeAcceptanceTest {
             "div(J)D",
             "unaryMinus()J",
             "compareTo(J)I",
-        )
+        ]
     }
 
     /** Reads a real class file's own declared methods as `"name+descriptor" -> isStatic`, code/debug/frames
@@ -124,7 +124,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         val slice = tmp.resolve("duration-slice.jar")
         ZipFile(kotlinStdlibJar.toFile()).use { zip ->
             JarOutputStream(Files.newOutputStream(slice)).use { jos ->
-                for (name in listOf("kotlin/time/Duration.class", "kotlin/time/Duration\$Companion.class")) {
+                for (name in ["kotlin/time/Duration.class", "kotlin/time/Duration\$Companion.class"]) {
                     val entry = zip.getEntry(name) ?: error("$name not found in $kotlinStdlibJar")
                     jos.putNextEntry(JarEntry(name))
                     zip.getInputStream(entry).use { it.copyTo(jos) }
@@ -142,7 +142,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         val slice = buildDurationSliceJar(tmp)
         val derived = DerivedJarAssembler.assemble(
             plainJar = slice,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = Files.createDirectories(tmp.resolve("derive")),
             outJar = tmp.resolve("duration-derived.jar"),
         )
@@ -220,13 +220,13 @@ class ValueClassMemberBridgeAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "Distance's companion apply + member bridges must compile under -Werror:\n" + compiled.output)
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.vc621distance.Consumer",
             "run",
         )
@@ -240,13 +240,13 @@ class ValueClassMemberBridgeAcceptanceTest {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to DISTANCE_FIXTURE.trimIndent())
 
         val rootMethods = readMethodStaticness(out.classesDir.resolve("kettle/sample/Distance.class"))
-        listOf(
+        [
             "plus(D)D",
             "between(DD)D",
             "label()Ljava/lang/String;",
             "scaled(I)D",
             "compareTo(D)I",
-        ).forEach { nameDescriptor ->
+        ].forEach { nameDescriptor ->
             assertTrue(
                 rootMethods.containsKey(nameDescriptor),
                 "expected Distance.class to declare $nameDescriptor; got: ${rootMethods.keys.sorted()}",
@@ -276,7 +276,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         val derived = deriveDurationSlice(tmp)
 
         val badRefusals = derived.mapperUnsupported.filter { u ->
-            listOf(".plus", ".minus", ".times", ".div", ".unaryMinus", ".compareTo").any { u.declarationName.endsWith(it) }
+            [".plus", ".minus", ".times", ".div", ".unaryMinus", ".compareTo"].any { u.declarationName.endsWith(it) }
         }
         assertTrue(
             badRefusals.isEmpty(),
@@ -292,7 +292,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         // own `$default` bounce is a different, unrelated mechanism entirely.
         val memberBridgeSkips = derived.skipped.filter { "value-class member bridge" in it }
         val badMemberBridgeSkips = memberBridgeSkips.filter { skip ->
-            listOf(".plus", ".minus", ".times", ".div", ".unaryMinus", ".compareTo").any { it in skip }
+            [".plus", ".minus", ".times", ".div", ".unaryMinus", ".compareTo"].any { it in skip }
         }
         assertTrue(
             badMemberBridgeSkips.isEmpty(),
@@ -343,8 +343,8 @@ class ValueClassMemberBridgeAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("Consumer.scala" to durationConsumerSource()),
             consumerOut,
-            extraClasspath = listOf(helperOut.classesDir, derived.jar, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [helperOut.classesDir, derived.jar, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(
             compiled.success,
@@ -353,7 +353,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         )
 
         val expected = "8,2,15,2,1,2,-5|" + (5.seconds / 3.seconds).toString()
-        val greenClasspath = listOf(consumerOut, helperOut.classesDir, derived.jar, kotlinStdlibJar)
+        val greenClasspath = [consumerOut, helperOut.classesDir, derived.jar, kotlinStdlibJar]
         val result = ScalaOracle.invokeObjectMethod(greenClasspath, "kettle.consumer.vc621duration.Consumer", "run")
         assertEquals(expected, result)
     }
@@ -372,14 +372,14 @@ class ValueClassMemberBridgeAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("Consumer.scala" to durationConsumerSource()),
             consumerOut,
-            extraClasspath = listOf(helperOut.classesDir, derived.jar, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [helperOut.classesDir, derived.jar, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "Duration compareTo consumer must compile under -Werror:\n" + compiled.output)
 
         // RED: the ORIGINAL stdlib Duration.class wins the run classpath -- the mangled instance
         // compareTo-<hash>(J)I is real, but nothing named plain `compareTo(J)I` exists on it.
-        val redClasspath = listOf(consumerOut, helperOut.classesDir, kotlinStdlibJar, derived.jar)
+        val redClasspath = [consumerOut, helperOut.classesDir, kotlinStdlibJar, derived.jar]
         val failure = assertThrows<Throwable> {
             ScalaOracle.invokeObjectMethod(redClasspath, "kettle.consumer.vc621duration.CompareConsumer", "run")
         }
@@ -389,7 +389,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         println("[ValueClassMemberBridgeAcceptanceTest] RED NoSuchMethodError: ${notFoundCompareTo.message}")
 
         // GREEN: the patched Duration.class wins -- the shape-2 bridge resolves and dispatches correctly.
-        val greenClasspath = listOf(consumerOut, helperOut.classesDir, derived.jar, kotlinStdlibJar)
+        val greenClasspath = [consumerOut, helperOut.classesDir, derived.jar, kotlinStdlibJar]
         val expected = "${5.seconds.compareTo(3.seconds)},${5.seconds.compareTo(8.seconds)}"
         val result = ScalaOracle.invokeObjectMethod(greenClasspath, "kettle.consumer.vc621duration.CompareConsumer", "run")
         assertEquals(expected, result)

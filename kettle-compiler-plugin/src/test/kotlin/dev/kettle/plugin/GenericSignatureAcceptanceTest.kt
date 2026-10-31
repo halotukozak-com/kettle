@@ -105,8 +105,8 @@ class GenericSignatureAcceptanceTest {
         ): ScalaCompileResult = ScalaOracle.compile(
             mapOf(fileName to source),
             Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-            options = if (werror) listOf("-Werror") else emptyList(),
+            extraClasspath = [out.classesDir],
+            options = if (werror) ["-Werror"] else [],
         )
     }
 
@@ -126,7 +126,7 @@ class GenericSignatureAcceptanceTest {
         val compiled = compile(out, tmp, "UnwrapConsumer.scala", consumer)
         assertTrue(compiled.success, "scalac rejected an applied parameter type call:\n" + compiled.output)
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.generics.UnwrapConsumer",
             "run",
         ) as String
@@ -202,7 +202,7 @@ class GenericSignatureAcceptanceTest {
             "scalac rejected a generic extension function with its own type parameter:\n" + compiled.output,
         )
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.generics.BoxedConsumer",
             "run",
         ) as String
@@ -233,7 +233,7 @@ class GenericSignatureAcceptanceTest {
             "scalac rejected a generic top-level function with an applied parameter:\n" + compiled.output,
         )
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.generics.UnboxConsumer",
             "run",
         ) as String
@@ -259,7 +259,7 @@ class GenericSignatureAcceptanceTest {
         val compiled = compile(out, tmp, "StillWorksConsumer.scala", consumer)
         assertTrue(compiled.success, "the rest of the module must still typecheck:\n" + compiled.output)
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.generics.StillWorksConsumer",
             "run",
         ) as String

@@ -75,12 +75,12 @@ class CallableReferenceAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("$name.scala" to source),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.callableref.$name",
             "run",
         )
@@ -143,12 +143,12 @@ class CallableReferenceAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.callableref.RefBuiltConsumer",
             "run",
         )

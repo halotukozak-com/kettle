@@ -41,8 +41,8 @@ class SealedHierarchyAcceptanceTest {
     ): ScalaCompileResult = ScalaOracle.compile(
         mapOf("C.scala" to source),
         Files.createTempDirectory(tmp, "scala-out"),
-        extraClasspath = listOf(out.classesDir),
-        options = listOf("-Werror"),
+        extraClasspath = [out.classesDir],
+        options = ["-Werror"],
     )
 
     /** For the pure-rejection legs: an error is expected, not a warning, so `-Werror` is not needed. */
@@ -53,7 +53,7 @@ class SealedHierarchyAcceptanceTest {
     ): ScalaCompileResult = ScalaOracle.compile(
         mapOf("D.scala" to source),
         Files.createTempDirectory(tmp, "scala-out"),
-        extraClasspath = listOf(out.classesDir),
+        extraClasspath = [out.classesDir],
     )
 
     private fun shapeFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
@@ -147,7 +147,7 @@ class SealedHierarchyAcceptanceTest {
         val inspector = TastyInspector.open(listOf(out.classesDir) + ScalaOracle.classpathEntries)
         val shape = inspector.topLevelClass("kettle.sample.Shape")
         val declared = inspector.declaredNames(shape)
-        listOf("values", "valueOf", "fromOrdinal").forEach {
+        ["values", "valueOf", "fromOrdinal"].forEach {
             assertFalse(it in declared, "Shape must NOT carry Scala 3 enum scaffolding member $it: $declared")
         }
     }

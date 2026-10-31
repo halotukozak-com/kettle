@@ -77,8 +77,8 @@ class ResultValueClassRuntimeRoundTripTest {
             ScalaOracle.compile(
                 mapOf("$name.scala" to source),
                 Files.createDirectories(tmp.resolve(name)),
-                extraClasspath = listOf(classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
+                extraClasspath = [classesDir, kotlinStdlibJar],
+                options = ["-Werror"],
             )
     }
 
@@ -107,7 +107,7 @@ class ResultValueClassRuntimeRoundTripTest {
         )
         assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.resultvc.OrdinaryResultOk",
             "run",
         )
@@ -132,7 +132,7 @@ class ResultValueClassRuntimeRoundTripTest {
         )
         assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.resultvc.OrdinaryResultFail",
             "run",
         )
@@ -162,7 +162,7 @@ class ResultValueClassRuntimeRoundTripTest {
         )
         assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.resultvc.OrdinaryResultParam",
             "run",
         )
@@ -203,7 +203,7 @@ class ResultValueClassRuntimeRoundTripTest {
         val compiled = compileConsumer(tmp, "ResultReceivers", consumer, out.classesDir)
         assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.resultrecv.ResultReceivers",
             "run",
         )

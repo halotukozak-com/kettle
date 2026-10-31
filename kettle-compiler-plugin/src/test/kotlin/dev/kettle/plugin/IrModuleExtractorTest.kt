@@ -733,7 +733,7 @@ class IrModuleExtractorTest {
             name = "withCtx",
             returnType = dev.kettle.model.intermediate
                 .KTypeRef(packageName = "kotlin", simpleName = "Int"),
-            skippedParameterKinds = listOf("SomeFutureUnrepresentableKind"),
+            skippedParameterKinds = ["SomeFutureUnrepresentableKind"],
         )
         assertTrue(fn.isOutOfScope)
         assertTrue(fn.extensionReceiver == null)

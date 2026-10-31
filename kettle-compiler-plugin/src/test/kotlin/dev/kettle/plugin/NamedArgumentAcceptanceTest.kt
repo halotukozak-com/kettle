@@ -58,12 +58,12 @@ class NamedArgumentAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("$name.scala" to source),
             consumerOut,
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir),
+            [consumerOut, out.classesDir],
             "kettle.consumer.named.$name",
             "run",
         )

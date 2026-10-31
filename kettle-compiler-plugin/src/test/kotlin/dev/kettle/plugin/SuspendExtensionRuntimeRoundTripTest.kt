@@ -119,8 +119,8 @@ class SuspendExtensionRuntimeRoundTripTest {
             return ScalaOracle.compile(
                 mapOf("$name.scala" to source),
                 consumerOut,
-                extraClasspath = listOf(classesDir, kotlinStdlibJar, kettleRuntimeJar),
-                options = if (werror) listOf("-Werror") else emptyList(),
+                extraClasspath = [classesDir, kotlinStdlibJar, kettleRuntimeJar],
+                options = if (werror) ["-Werror"] else [],
             )
         }
 

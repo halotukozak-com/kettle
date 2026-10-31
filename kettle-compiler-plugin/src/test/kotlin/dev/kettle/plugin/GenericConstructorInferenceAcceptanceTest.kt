@@ -83,8 +83,8 @@ class GenericConstructorInferenceAcceptanceTest {
         return ScalaOracle.compile(
             mapOf("$name.scala" to source),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = if (werror) listOf("-Werror") else emptyList(),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = if (werror) ["-Werror"] else [],
         )
     }
 

@@ -72,8 +72,8 @@ class StdlibComparableAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(
             compiled.success,
@@ -81,7 +81,7 @@ class StdlibComparableAcceptanceTest {
         )
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.StdlibRun",
             "run",
         )
@@ -106,8 +106,8 @@ class StdlibComparableAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         if (!compiled.success) {
             // Measured, known limitation -- keep the test, assert the observed failure rather than force it.
@@ -117,7 +117,7 @@ class StdlibComparableAcceptanceTest {
         }
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.ExtRun",
             "run",
         )

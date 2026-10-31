@@ -78,13 +78,13 @@ class UnsignedPrimitiveAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "the erased unsigned round-trip must compile under -Werror:\n" + compiled.output)
 
         return ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             "$consumerPackage.Consumer",
             "run",
         )

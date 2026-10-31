@@ -37,8 +37,8 @@ class NestedSubtypeAcceptanceTest {
     ): ScalaCompileResult = ScalaOracle.compile(
         mapOf("C.scala" to source),
         Files.createTempDirectory(tmp, "scala-out"),
-        extraClasspath = listOf(out.classesDir),
-        options = listOf("-Werror"),
+        extraClasspath = [out.classesDir],
+        options = ["-Werror"],
     )
 
     /** For the pure-rejection legs: an error is expected, not a warning, so `-Werror` is not needed. */
@@ -49,7 +49,7 @@ class NestedSubtypeAcceptanceTest {
     ): ScalaCompileResult = ScalaOracle.compile(
         mapOf("D.scala" to source),
         Files.createTempDirectory(tmp, "scala-out"),
-        extraClasspath = listOf(out.classesDir),
+        extraClasspath = [out.classesDir],
     )
 
     private fun outcomeFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
@@ -83,7 +83,7 @@ class NestedSubtypeAcceptanceTest {
 
         // kotlinc's own real nested-class JVM naming, byte-identical to Scala's own object-member flatname
         // (see RuntimeBackingSpec's KDoc) -- the fact the whole companion-object model rests on.
-        listOf("Failure", "Success", "Partial").forEach { inner ->
+        ["Failure", "Success", "Partial"].forEach { inner ->
             assertTrue(
                 out.files.contains("kettle/sample/Outcome\$$inner.class"),
                 "expected a real kotlinc-emitted nested class file for $inner, files were: " + out.files,
@@ -112,13 +112,13 @@ class NestedSubtypeAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("NestedConsumer.scala" to consumer),
             consumerOut,
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir),
+            [consumerOut, out.classesDir],
             "kettle.consumer.nested.NestedConsumer",
             "run",
         ) as String
@@ -153,8 +153,8 @@ class NestedSubtypeAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("MatchConsumer.scala" to consumer),
             consumerOut,
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir],
+            options = ["-Werror"],
         )
         assertTrue(
             compiled.success,
@@ -162,7 +162,7 @@ class NestedSubtypeAcceptanceTest {
         )
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir),
+            [consumerOut, out.classesDir],
             "kettle.consumer.nested.MatchConsumer",
             "run",
         ) as String

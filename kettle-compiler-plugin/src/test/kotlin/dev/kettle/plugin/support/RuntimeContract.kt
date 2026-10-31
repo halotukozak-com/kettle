@@ -76,7 +76,7 @@ object RuntimeContract {
      * exercised by every real consumer's pattern match, only that the case class DECLARES them (already
      * covered by `NativeScalaRuntimeShapeTest`).
      */
-    val REQUIRED: Set<MemberRef> = setOf(
+    val REQUIRED: Set<MemberRef> = [
         MemberRef(RefKind.FIELD, "kettle/sample/Point$", "MODULE$", "Lkettle/sample/Point$;"),
         MemberRef(RefKind.METHOD, "kettle/sample/Point$", "apply", "(II)Lkettle/sample/Point;"),
         MemberRef(
@@ -103,7 +103,7 @@ object RuntimeContract {
         MemberRef(RefKind.METHOD, "kettle/sample/Color$", "valueOf", "(Ljava/lang/String;)Lkettle/sample/Color;"),
         MemberRef(RefKind.METHOD, "kettle/sample/Color$", "fromOrdinal", "(I)Lkettle/sample/Color;"),
         MemberRef(RefKind.METHOD, "kettle/sample/Color", "ordinal", "()I"),
-    )
+    ]
 
     /** Contract entries that the class files under [classesDir] do NOT provide. */
     fun missingFrom(classesDir: Path): Set<MemberRef> {

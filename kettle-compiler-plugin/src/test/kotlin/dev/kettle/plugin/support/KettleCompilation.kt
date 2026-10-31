@@ -39,7 +39,7 @@ object KettleCompilation {
         outputDir: File? = null,
         onIrModule: (IrModuleFragment) -> Unit = {},
         jvmTarget: String? = null,
-        extraArgs: List<String> = emptyList(),
+        extraArgs: List<String> = [],
     ): KettleCompilationResult = run(
         sources.map { (name, text) -> SourceFile.kotlin(name, text) },
         workingDir = workingDir,
@@ -113,13 +113,13 @@ object KettleCompilation {
         workingDir: File?,
         outputDir: File?,
         onIrModule: (IrModuleFragment) -> Unit,
-        extraArgs: List<String> = emptyList(),
+        extraArgs: List<String> = [],
         jvmTarget: String? = null,
     ): KettleCompilationResult {
         val extracted = mutableListOf<KModule>()
         val compilation = KotlinCompilation().apply {
             this.sources = sources
-            compilerPluginRegistrars = listOf(
+            compilerPluginRegistrars = [
                 KettlePluginRegistrar(
                     onModuleExtracted = { extracted.add(it) },
                     configure = { configuration ->
@@ -129,8 +129,8 @@ object KettleCompilation {
                     },
                     onIrModule = onIrModule,
                 ),
-            )
-            commandLineProcessors = listOf(KettleCommandLineProcessor())
+            ]
+            commandLineProcessors = [KettleCommandLineProcessor()]
             applyStdlibClasspathOverride()
             messageOutputStream = ByteArrayOutputStream()
             workingDir?.let { this.workingDir = it }

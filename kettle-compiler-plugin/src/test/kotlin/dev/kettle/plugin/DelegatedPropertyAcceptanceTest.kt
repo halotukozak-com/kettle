@@ -94,12 +94,12 @@ class DelegatedPropertyAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("$name.scala" to source),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.delegated.$name",
             "run",
         )

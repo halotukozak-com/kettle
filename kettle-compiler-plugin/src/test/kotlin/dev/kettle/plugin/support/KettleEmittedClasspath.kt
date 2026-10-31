@@ -43,7 +43,7 @@ object KettleEmittedClasspath {
         tmp: Path,
         vararg sources: Pair<String, String>,
         jvmTarget: String? = null,
-        extraArgs: List<String> = emptyList(),
+        extraArgs: List<String> = [],
     ): KettleEmittedOutput {
         val classesDir = Files.createDirectories(tmp.resolve("classes"))
         val result = KettleCompilation.compile(

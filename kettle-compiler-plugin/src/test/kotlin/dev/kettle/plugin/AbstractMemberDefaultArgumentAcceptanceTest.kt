@@ -94,8 +94,8 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
     ) = ScalaOracle.compile(
         mapOf("$name.scala" to CONSUMER_SOURCE.trimIndent()),
         Files.createDirectories(tmp.resolve(name)),
-        extraClasspath = listOf(classesDir, kotlinStdlibJar),
-        options = listOf("-Werror"),
+        extraClasspath = [classesDir, kotlinStdlibJar],
+        options = ["-Werror"],
     )
 
     /** Runs the full fixture+consumer+bytecode pipeline for one leg, and returns [tmp]'s consumer dir. */
@@ -103,7 +103,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         tmp: Path,
         legName: String,
         jvmTarget: String,
-        extraArgs: List<String> = emptyList(),
+        extraArgs: List<String> = [],
     ) {
         val out = KettleEmittedClasspath.from(
             tmp,
@@ -123,7 +123,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.abstractdefaults.Consumer",
             "run",
         )
@@ -178,7 +178,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
 
         val destDir = Path.of("build/ground-truth/abstract-default-patched", legName)
         if (Files.exists(destDir)) destDir.toFile().deleteRecursively()
-        for (rel in listOf("kettle/sample/Svc.class", "kettle/sample/Base.class")) {
+        for (rel in ["kettle/sample/Svc.class", "kettle/sample/Base.class"]) {
             val dest = destDir.resolve(rel)
             Files.createDirectories(dest.parent)
             Files.copy(classesDir.resolve(rel), dest, StandardCopyOption.REPLACE_EXISTING)
@@ -200,7 +200,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
     fun `-Xjvm-default=disable still resolves via the Svc DefaultImpls fallback`(
         @TempDir tmp: Path
     ) {
-        runLeg(tmp, "jvm21-disable", "21", extraArgs = listOf("-Xjvm-default=disable"))
+        runLeg(tmp, "jvm21-disable", "21", extraArgs = ["-Xjvm-default=disable"])
     }
 
     @Test
@@ -235,8 +235,8 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("ScalaImplementorCheck.scala" to source),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
@@ -247,7 +247,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         // fails identically), so this is a pre-existing gap, not a DEFARG-04 regression.
         val greetingFailure = assertThrows(InvocationTargetException::class.java) {
             ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+                [consumerOut, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.abstractdefaults.ScalaImplementorCheck",
                 "runGreeting",
             )
@@ -262,7 +262,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
 
         val svcFailure = assertThrows(InvocationTargetException::class.java) {
             ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+                [consumerOut, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.abstractdefaults.ScalaImplementorCheck",
                 "runSvc",
             )

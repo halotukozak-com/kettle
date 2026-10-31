@@ -89,8 +89,8 @@ object KModuleNormalizer {
     )
 
     private fun KClassShape.withoutPermittedSubclasses(): KClassShape = when (this) {
-        is KPlainClass -> copy(permittedSubclasses = emptyList())
-        is KInterface -> copy(permittedSubclasses = emptyList())
+        is KPlainClass -> copy(permittedSubclasses = [])
+        is KInterface -> copy(permittedSubclasses = [])
         else -> this
     }
 
@@ -116,7 +116,7 @@ object KModuleNormalizer {
         val e = normalize(expected)
         val a = normalize(actual)
         if (e.files.size != a.files.size) {
-            return listOf("KModule.files: ${e.files.size} files vs ${a.files.size} files")
+            return ["KModule.files: ${e.files.size} files vs ${a.files.size} files"]
         }
         return e.files.zip(a.files).flatMap { (ef, af) -> describeFile(ef, af) }
     }
@@ -144,7 +144,7 @@ object KModuleNormalizer {
         expected: List<KClassDecl>,
         actual: List<KClassDecl>,
     ): List<String> {
-        if (expected.size != actual.size) return listOf("$label: ${expected.size} classes vs ${actual.size} classes")
+        if (expected.size != actual.size) return ["$label: ${expected.size} classes vs ${actual.size} classes"]
         return expected.zip(actual).flatMap { (ec, ac) -> describeClass(label, ec, ac) }
     }
 
@@ -171,7 +171,7 @@ object KModuleNormalizer {
         actual: List<KFunctionDecl>,
     ): List<String> {
         if (expected.size != actual.size) {
-            return listOf("$label: ${expected.size} functions vs ${actual.size} functions")
+            return ["$label: ${expected.size} functions vs ${actual.size} functions"]
         }
         return expected.zip(actual).flatMap { (ef, af) ->
             diffFieldLists("$label.${ef.name}", functionFields(ef), functionFields(af))
@@ -184,7 +184,7 @@ object KModuleNormalizer {
         actual: List<KPropertyDecl>,
     ): List<String> {
         if (expected.size != actual.size) {
-            return listOf("$label: ${expected.size} properties vs ${actual.size} properties")
+            return ["$label: ${expected.size} properties vs ${actual.size} properties"]
         }
         return expected.zip(actual).flatMap { (ep, ap) ->
             diffFieldLists("$label.${ep.name}", propertyFields(ep), propertyFields(ap))
@@ -197,7 +197,7 @@ object KModuleNormalizer {
         actual: List<KTypeAliasDecl>,
     ): List<String> {
         if (expected.size != actual.size) {
-            return listOf("$label: ${expected.size} typealiases vs ${actual.size} typealiases")
+            return ["$label: ${expected.size} typealiases vs ${actual.size} typealiases"]
         }
         return expected.zip(actual).flatMap { (et, at) ->
             diffFieldLists("$label.${et.name}", typeAliasFields(et), typeAliasFields(at))
@@ -217,7 +217,7 @@ object KModuleNormalizer {
     // Deliberately EXCLUDES `functions`/`properties`/`nested`/`superInterfaces` -- those are recursed into
     // separately by `describeClass` so a divergence inside one of them is attributed to THAT construct, not
     // reported as a whole-class blob diff.
-    private fun classFields(c: KClassDecl): List<Pair<String, Any?>> = listOf(
+    private fun classFields(c: KClassDecl): List<Pair<String, Any?>> = [
         "simpleName" to c.simpleName,
         "kind" to c.kind,
         "typeParameters" to c.typeParameters,
@@ -234,9 +234,9 @@ object KModuleNormalizer {
         "isInner" to c.isInner,
         "isOuterGeneric" to c.isOuterGeneric,
         "secondaryConstructors" to c.secondaryConstructors,
-    )
+    ]
 
-    private fun functionFields(fn: KFunctionDecl): List<Pair<String, Any?>> = listOf(
+    private fun functionFields(fn: KFunctionDecl): List<Pair<String, Any?>> = [
         "name" to fn.name,
         "returnType" to fn.returnType,
         "typeParameters" to fn.typeParameters,
@@ -250,22 +250,22 @@ object KModuleNormalizer {
         "jvmOwnerInternalName" to fn.jvmOwnerInternalName,
         "isOperator" to fn.isOperator,
         "isSuspend" to fn.isSuspend,
-    )
+    ]
 
-    private fun propertyFields(p: KPropertyDecl): List<Pair<String, Any?>> = listOf(
+    private fun propertyFields(p: KPropertyDecl): List<Pair<String, Any?>> = [
         "name" to p.name,
         "type" to p.type,
         "isMutable" to p.isMutable,
         "isAbstract" to p.isAbstract,
         "visibility" to p.visibility,
         "jvmOwnerInternalName" to p.jvmOwnerInternalName,
-    )
+    ]
 
-    private fun typeAliasFields(t: KTypeAliasDecl): List<Pair<String, Any?>> = listOf(
+    private fun typeAliasFields(t: KTypeAliasDecl): List<Pair<String, Any?>> = [
         "name" to t.name,
         "target" to t.target,
         "typeParameterNames" to t.typeParameterNames,
-    )
+    ]
 }
 
 /**
@@ -278,22 +278,22 @@ class KModuleNormalizerTest {
         simpleName = "Point",
         shape = KPlainClass(),
         superClass = KTypeRef(packageName = "kotlin", simpleName = "Any"),
-        functions = listOf(
+        functions = [
             KFunctionDecl(
                 name = "sum",
                 returnType = KTypeRef(packageName = "kotlin", simpleName = "Int"),
                 location = KSourceLocation(Name("Shapes.kt"), line),
             ),
-        ),
-        properties = listOf(
+        ],
+        properties = [
             KPropertyDecl(name = "y", type = KTypeRef("kotlin", "Int")),
             KPropertyDecl(name = "x", type = KTypeRef("kotlin", "Int")),
-        ),
+        ],
         location = KSourceLocation(Name("Shapes.kt"), line),
     )
 
     private fun moduleOf(vararg classes: KClassDecl) = KModule(
-        files = listOf(KFileDecl(packageName = "kettle.core", fileName = Name("Shapes.kt"), classes = classes.toList())),
+        files = [KFileDecl(packageName = "kettle.core", fileName = Name("Shapes.kt"), classes = classes.toList())],
     )
 
     @Test

@@ -66,7 +66,7 @@ class ActualTypeAliasAcceptanceTest {
         @Language("Scala") source: String,
     ): Any? {
         val (common, jvm) = writeKmpFixture(tmp)
-        val out = KettleEmittedClasspath.fromFiles(tmp, listOf(common, jvm))
+        val out = KettleEmittedClasspath.fromFiles(tmp, [common, jvm])
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
             out.attribution.runtimeBacking.skipped.isEmpty(),
@@ -77,12 +77,12 @@ class ActualTypeAliasAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("$name.scala" to source),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.monoalias.$name",
             "run",
         )
@@ -117,7 +117,7 @@ class ActualTypeAliasAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val (common, jvm) = writeKmpFixture(tmp)
-        val out = KettleEmittedClasspath.fromFiles(tmp, listOf(common, jvm))
+        val out = KettleEmittedClasspath.fromFiles(tmp, [common, jvm])
 
         println("KMP-03-PLUGIN-TASTY: " + out.files.filter { it.endsWith(".tasty") })
         assertTrue(
@@ -139,7 +139,7 @@ class ActualTypeAliasAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val (common, jvm) = writeKmpFixture(tmp)
-        val kmp = KettleEmittedClasspath.fromFiles(tmp, listOf(common, jvm))
+        val kmp = KettleEmittedClasspath.fromFiles(tmp, [common, jvm])
         assertTrue(
             kmp.kettleWarnings.isEmpty(),
             "expected no Kettle warnings on the kmp leg; got: ${kmp.kettleWarnings}",
@@ -158,7 +158,7 @@ class ActualTypeAliasAcceptanceTest {
         Files.writeString(plainCommon, plainCommonSource.trimIndent())
         Files.writeString(plainJvm, plainJvmSource)
 
-        val plain = KettleEmittedClasspath.fromFiles(tmp.resolve("plain-out"), listOf(plainCommon, plainJvm))
+        val plain = KettleEmittedClasspath.fromFiles(tmp.resolve("plain-out"), [plainCommon, plainJvm])
         assertTrue(
             plain.kettleWarnings.isEmpty(),
             "expected no Kettle warnings on the plain-typealias control; got: ${plain.kettleWarnings}",

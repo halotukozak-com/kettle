@@ -97,7 +97,7 @@ class ExpectActualDefaultExtractionTest {
         Files.writeString(common, COMMON_SOURCE.trimIndent())
         Files.writeString(jvm, JVM_SOURCE.trimIndent())
 
-        val mppResult = KettleCompilation.compileFiles(listOf(common, jvm), workingDir = tmp.resolve("mpp-work").toFile())
+        val mppResult = KettleCompilation.compileFiles([common, jvm], workingDir = tmp.resolve("mpp-work").toFile())
         assertTrue(mppResult.success, "multiplatform fixture failed to compile:\n" + mppResult.messages)
 
         val plainResult = KettleCompilation.compile(
@@ -154,7 +154,7 @@ class ExpectActualDefaultExtractionTest {
         val mpp = compiled.mppModule
         val plain = compiled.plainModule
 
-        val shapes = listOf(
+        val shapes = [
             "top-level greet.name" to (
                 mpp.function("greet").valueParameters.flags() to plain.function("greet").valueParameters.flags()
                 ),
@@ -186,7 +186,7 @@ class ExpectActualDefaultExtractionTest {
                 mpp.classDecl("Conn").secondaryConstructors.single().params.flags() to
                     plain.classDecl("Conn").secondaryConstructors.single().params.flags()
                 ),
-        )
+        ]
 
         println("name | mpp flags | plain flags")
         shapes.forEach { (name, pair) -> println("$name | ${pair.first} | ${pair.second}") }
@@ -244,11 +244,11 @@ class ExpectActualDefaultExtractionTest {
         val mppLines = compiled.mppResult.messages.lines().filter { it.contains("Kettle:") }
         val plainLines = compiled.plainResult.messages.lines().filter { it.contains("Kettle:") }
 
-        val cases = listOf(
+        val cases = [
             "fetch" to "is a suspend function AND has a default-valued parameter",
             "scale" to "AND has a default-valued parameter",
             "Conn" to "its defaulted parameters cannot be omitted from Scala",
-        )
+        ]
         cases.forEach { (declName, reason) ->
             val mppHas = mppLines.any { it.contains(declName) && it.contains(reason) }
             val plainHas = plainLines.any { it.contains(declName) && it.contains(reason) }

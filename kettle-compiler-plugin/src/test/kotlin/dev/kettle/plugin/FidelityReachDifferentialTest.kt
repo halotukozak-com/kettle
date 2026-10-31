@@ -55,7 +55,7 @@ class FidelityReachDifferentialTest {
         val result = KettleCompilation.compileFiles(files, outputDir = tmp.resolve("kettle-out").toFile())
         check(result.success) { "reachFixture compilation failed:\n" + result.messages }
         oracle = result.extractedModules.single()
-        metadata = MetadataModuleExtractor.extractFrom(result.outputDirectoryPath, listOf(kotlinStdlibJar))
+        metadata = MetadataModuleExtractor.extractFrom(result.outputDirectoryPath, [kotlinStdlibJar])
     }
 
     @Test
@@ -151,7 +151,7 @@ class FidelityReachDifferentialTest {
         }
 
     private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
-        .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = Name("x.kt"), classes = listOf(c)))))
+        .normalize(KModule(files = [KFileDecl(packageName = "x", fileName = Name("x.kt"), classes = [c])]))
         .files
         .single()
         .classes

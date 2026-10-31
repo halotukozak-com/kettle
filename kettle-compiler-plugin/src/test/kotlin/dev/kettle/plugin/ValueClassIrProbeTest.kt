@@ -66,7 +66,7 @@ class ValueClassIrProbeTest {
         val methods = mutableListOf<MemberInfo>()
         val fields = mutableListOf<MemberInfo>()
         var internalName = ""
-        var interfaces: List<String> = emptyList()
+        var interfaces: List<String> = []
         ClassReader(bytes).accept(
             object : ClassVisitor(Opcodes.ASM9) {
                 override fun visit(
@@ -247,7 +247,7 @@ class ValueClassIrProbeTest {
          * measures: a public INSTANCE `getV()D` getter for the underlying property, and public INSTANCE
          * `equals`/`hashCode`/`toString` that simply delegate to their `-impl` static twins.
          */
-        val METERS_METHOD_SET: List<String> = listOf(
+        val METERS_METHOD_SET: List<String> = [
             "<init>(D)V",
             "box-impl(D)Lkettle/sample/Meters;",
             "constructor-impl(D)D",
@@ -260,7 +260,7 @@ class ValueClassIrProbeTest {
             "toString()Ljava/lang/String;",
             "toString-impl(D)Ljava/lang/String;",
             "unbox-impl()D",
-        )
+        ]
 
         /** MEASURED access flags (hex) for the load-bearing members of [METERS_METHOD_SET]. */
         const val METERS_INIT_ACCESS: Int = Opcodes.ACC_PRIVATE or Opcodes.ACC_SYNTHETIC // 0x1002
@@ -309,7 +309,7 @@ class ValueClassIrProbeTest {
          * method set — the SAME `-impl` shape as [METERS_METHOD_SET] with the underlying `Ljava/lang/String;`
          * substituted for `D`, confirming the ABI is underlying-type-agnostic.
          */
-        val NAME_METHOD_SET: List<String> = listOf(
+        val NAME_METHOD_SET: List<String> = [
             "<init>(Ljava/lang/String;)V",
             "box-impl(Ljava/lang/String;)Lkettle/sample/Name;",
             "constructor-impl(Ljava/lang/String;)Ljava/lang/String;",
@@ -322,7 +322,7 @@ class ValueClassIrProbeTest {
             "toString()Ljava/lang/String;",
             "toString-impl(Ljava/lang/String;)Ljava/lang/String;",
             "unbox-impl()Ljava/lang/String;",
-        )
+        ]
 
         /** MEASURED: `Name`'s (`String`-underlying) mangled host method names — same ABI shape as `Meters`. */
         const val GREET_MEMBER: String = "greet-u2C2qPs(Ljava/lang/String;)Ljava/lang/String;"
@@ -373,7 +373,7 @@ class ValueClassIrProbeTest {
          * refused in v1.1 regardless (a scope decision, not a functional necessity this measurement
          * reveals).
          */
-        val IFACE_VC_SUPERTYPES: List<String> = listOf("java.lang.Comparable")
+        val IFACE_VC_SUPERTYPES: List<String> = ["java.lang.Comparable"]
         const val IFACE_VC_DETECTABLE_FROM_CLASSFILE: Boolean = true
         const val BUMP_MEMBER: String = "bump-3ee8mFU(I)I"
     }
@@ -429,7 +429,7 @@ class ValueClassIrProbeTest {
             return "$base -> ${m.nameDescriptor} [mangled=$mangled; $note]"
         }
 
-        val measured = listOf(
+        val measured = [
             matrixLine("stretch", "direct param+return both ERASE to underlying D"),
             matrixLine("raw", "param m:Meters ERASEs to D, return was already Double"),
             matrixLine("boxNullable", "nullable position BOXES to Lkettle/sample/Meters;"),
@@ -441,7 +441,7 @@ class ValueClassIrProbeTest {
                 "asAny",
                 "direct param position still ERASEs to D even though the function's OWN return type is Any",
             ),
-        ).joinToString("\n")
+        ].joinToString("\n")
 
         assertEquals(
             BOX_VS_ERASE_MATRIX,

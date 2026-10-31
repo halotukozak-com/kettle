@@ -158,7 +158,7 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
         val plainJar = compilePlainFixtureJar(tmp, "Delegations.kt", FIXTURE)
         val derived = DerivedJarAssembler.assemble(
             plainJar = plainJar,
-            classpath = listOf(ConsumerJarOracle.kotlinStdlibJar),
+            classpath = [ConsumerJarOracle.kotlinStdlibJar],
             workRoot = Files.createDirectories(tmp.resolve("derive")),
             outJar = tmp.resolve("derived.jar"),
         )
@@ -180,13 +180,13 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("$objectName.scala" to source.trimIndent()),
             consumerOut,
-            extraClasspath = listOf(d.jar, ConsumerJarOracle.kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [d.jar, ConsumerJarOracle.kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "$objectName must compile under -Werror:\n" + compiled.output)
 
         return ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, d.jar, ConsumerJarOracle.kotlinStdlibJar),
+            [consumerOut, d.jar, ConsumerJarOracle.kotlinStdlibJar],
             "kettle.consumer.deleg.$objectName",
             "run",
         )

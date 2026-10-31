@@ -95,8 +95,8 @@ class OperatorOverloadAcceptanceTest {
         return ScalaOracle.compile(
             mapOf("$name.scala" to source),
             consumerOut,
-            extraClasspath = listOf(classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
     }
 
@@ -116,7 +116,7 @@ class OperatorOverloadAcceptanceTest {
         val compiled = compileConsumer(tmp, name, source, out.classesDir)
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
-            listOf(tmp.resolve(name), out.classesDir, kotlinStdlibJar),
+            [tmp.resolve(name), out.classesDir, kotlinStdlibJar],
             "kettle.consumer.ops.$name",
             "run",
         )
@@ -379,7 +379,7 @@ class OperatorOverloadAcceptanceTest {
         )
         assertTrue(plainCompiled.success, "g.get(3) must still compile:\n" + plainCompiled.output)
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(tmp.resolve("PlainGetterPlainCall"), out.classesDir, kotlinStdlibJar),
+            [tmp.resolve("PlainGetterPlainCall"), out.classesDir, kotlinStdlibJar],
             "kettle.consumer.ops.PlainGetterPlainCall",
             "run",
         )

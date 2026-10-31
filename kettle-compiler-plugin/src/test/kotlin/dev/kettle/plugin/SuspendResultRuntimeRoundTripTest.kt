@@ -93,8 +93,8 @@ class SuspendResultRuntimeRoundTripTest {
         ) = ScalaOracle.compile(
             mapOf("$name.scala" to source),
             Files.createDirectories(tmp.resolve(name)),
-            extraClasspath = listOf(classesDir, kotlinStdlibJar, kettleRuntimeJar),
-            options = listOf("-Werror"),
+            extraClasspath = [classesDir, kotlinStdlibJar, kettleRuntimeJar],
+            options = ["-Werror"],
         )
 
         fun run(

@@ -117,8 +117,8 @@ class ConstructorDefaultAcceptanceTest {
         return ScalaOracle.compile(
             mapOf("$name.scala" to source),
             consumerOut,
-            extraClasspath = listOf(classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
     }
 
@@ -140,12 +140,12 @@ class ConstructorDefaultAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("$name.scala" to source),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.ctors.$name",
             "run",
         )
@@ -255,7 +255,7 @@ class ConstructorDefaultAcceptanceTest {
             "new Point(1) must compile against Kettle-emitted TASTY:\n" + newCompiled.output,
         )
         val viaNew = ScalaOracle.invokeObjectMethod(
-            listOf(tmp.resolve("CtorPointNew"), out.classesDir, kotlinStdlibJar),
+            [tmp.resolve("CtorPointNew"), out.classesDir, kotlinStdlibJar],
             "kettle.consumer.ctors.CtorPointNew",
             "run",
         )
@@ -303,7 +303,7 @@ class ConstructorDefaultAcceptanceTest {
 
         // The emitted DEFDEF/constructor parameter lists must contain no DefaultConstructorMarker and no
         // int mask -- proven by a real TASTY read-back (tasty-query), never a binary grep.
-        listOf("kettle.sample.Sized" to 2, "kettle.sample.Middle" to 3).forEach { (fqn, primaryArity) ->
+        ["kettle.sample.Sized" to 2, "kettle.sample.Middle" to 3].forEach { (fqn, primaryArity) ->
             val cls = inspector.topLevelClass(fqn)
             val ctors = cls
                 .declarations(inspector.context)
@@ -374,7 +374,7 @@ class ConstructorDefaultAcceptanceTest {
             "the primary constructor must still compile against Kettle TASTY:\n" + compiled.output,
         )
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(tmp.resolve("LabeledPrimary"), out.classesDir, kotlinStdlibJar),
+            [tmp.resolve("LabeledPrimary"), out.classesDir, kotlinStdlibJar],
             "kettle.consumer.ctors.LabeledPrimary",
             "run",
         )

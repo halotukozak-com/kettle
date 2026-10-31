@@ -167,8 +167,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             return ScalaOracle.compile(
                 mapOf("$name.scala" to source),
                 consumerOut,
-                extraClasspath = listOf(classesDir, kotlinStdlibJar, kettleRuntimeJar),
-                options = if (werror) listOf("-Werror") else emptyList(),
+                extraClasspath = [classesDir, kotlinStdlibJar, kettleRuntimeJar],
+                options = if (werror) ["-Werror"] else [],
             )
         }
 
@@ -214,7 +214,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 .associate { classFile ->
                     var internalName = ""
                     var superName: String? = null
-                    var interfaces: List<String> = emptyList()
+                    var interfaces: List<String> = []
                     val methods = mutableMapOf<String, Int>()
                     ClassReader(Files.readAllBytes(classFile)).accept(
                         object : ClassVisitor(Opcodes.ASM9) {
@@ -332,7 +332,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
         )
 
         val classes = compiledClasses(out.classesDir)
-        val fixtureMemberNames = setOf(
+        val fixtureMemberNames = [
             "answer",
             "plus",
             "label",
@@ -347,8 +347,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             "load",
             "loadLater",
             "describe",
-        )
-        val namesToPrint = listOf(
+        ]
+        val namesToPrint = [
             "kettle/sample/Counter",
             "kettle/sample/UserDao",
             "kettle/sample/InMemoryUserDao",
@@ -360,7 +360,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             "kettle/sample/LoudGreeting",
             "kettle/sample/Repo",
             "kettle/sample/CachedRepo",
-        )
+        ]
         for (className in namesToPrint) {
             val shape = classes[className]
             println("class $className superName=${shape?.superName} interfaces=${shape?.interfaces}")
@@ -389,22 +389,22 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 "answerLater (Lkettle/sample/Gate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             ) != null,
         )
-        listOf(
+        [
             "answer (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "plus (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "label (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "answerLater (Lkettle/sample/Gate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-        ).forEach { nameDesc ->
+        ].forEach { nameDesc ->
             val flags = access(counter, nameDesc) ?: error("missing $nameDesc")
             assertTrue(flags and Opcodes.ACC_STATIC == 0, "$nameDesc unexpectedly static: ${renderFlags(flags)}")
         }
 
         val userDao = "kettle/sample/UserDao"
-        listOf(
+        [
             "count (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "findName (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "deleteAll (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-        ).forEach { nameDesc ->
+        ].forEach { nameDesc ->
             val flags = access(userDao, nameDesc) ?: error("missing $nameDesc on UserDao")
             assertTrue(flags and Opcodes.ACC_ABSTRACT != 0, "$nameDesc expected ACC_ABSTRACT: ${renderFlags(flags)}")
         }
@@ -480,8 +480,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
         val compiled = ScalaOracle.compile(
             mapOf("CallSites.scala" to consumerSource),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar, kettleRuntimeJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar, kettleRuntimeJar],
+            options = ["-Werror"],
         )
         println("consumer compile success: ${compiled.success}")
         println("consumer compile output:\n${compiled.output}")
@@ -769,7 +769,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
         )
         val verified = out.attribution.runtimeBacking.verified
             .toSet()
-        val expectedKeys = listOf(
+        val expectedKeys = [
             "kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "kettle/sample/Counter.plus(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "kettle/sample/Counter.label(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
@@ -792,7 +792,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             "kettle/sample/Repo.loadLater(Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "kettle/sample/CachedRepo.load(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "kettle/sample/CachedRepo.loadLater(Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-        )
+        ]
         expectedKeys.forEach { key ->
             assertTrue(
                 verified.contains(key),
@@ -1098,8 +1098,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar, kettleRuntimeJar),
-            options = emptyList(),
+            extraClasspath = [out.classesDir, kotlinStdlibJar, kettleRuntimeJar],
+            options = [],
         )
         assertFalse(
             compiled.success,

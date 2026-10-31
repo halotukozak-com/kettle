@@ -65,7 +65,7 @@ class AppliedParentAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
         )
         assertTrue(
             compiled.success,
@@ -78,7 +78,7 @@ class AppliedParentAcceptanceTest {
         )
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.appliedparent.StringBoxConsumer",
             "run",
         ) as String
