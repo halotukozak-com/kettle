@@ -245,13 +245,12 @@ class IrModuleExtractor {
         val superClass = ifOrNull(kind != KDeclKind.INTERFACE) { classes.singleOrNull()?.toKotlin() }
         // Extracted for every class, not just data classes — sealed subtypes need primary-constructor
         // parameters too, and a non-data class's parameters are otherwise unreachable.
-        val declaredCtorParams =
-            irClass.primaryConstructor
-                ?.regularParameters()
-                ?.asSequence()
-                ?.map { it.toKotlin() }
-                ?.toList()
-                .orEmpty()
+        val declaredCtorParams = irClass.primaryConstructor
+            ?.regularParameters()
+            ?.asSequence()
+            ?.map { it.toKotlin() }
+            ?.toList()
+            .orEmpty()
 
         // An `inner class`'s primary constructor additionally carries a leading dispatch-receiver
         // parameter holding the OUTER INSTANCE, as the first JVM argument
@@ -497,7 +496,10 @@ class IrModuleExtractor {
      * times as needed to avoid colliding with a name in [takenNames].
      */
     private fun outerParamName(takenNames: List<String>): String =
-        generateSequence(OUTER_BASE_NAME) { it + "_" }.first { it !in takenNames }
+        generateSequence(OUTER_BASE_NAME) { it + "_" }.first {
+            it !in
+                takenNames
+        }
 
     /**
      * Kotlin extension PROPERTIES are a separate construct not handled here: a property's getter may

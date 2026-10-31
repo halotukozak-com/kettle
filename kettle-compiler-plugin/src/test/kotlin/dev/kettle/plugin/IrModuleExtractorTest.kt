@@ -238,7 +238,7 @@ class IrModuleExtractorTest {
         val companion = requireNotNull(point.companion)
         val origin = companion.functions.single { it.name == "origin" }
         assertEquals(
-            "kettle/sample/Point\$Companion",
+            $$"kettle/sample/Point$Companion",
             origin.jvmOwnerInternalName,
             "a companion's own function must record the real, nested, dollar-joined host name",
         )
@@ -366,7 +366,7 @@ class IrModuleExtractorTest {
         val file = extract("Point.kt", "package kettle.sample\ndata class Point(val x: Int, val y: Int)")
         val point = file.classes.single()
         val functionNames = point.functions.map { it.name }
-        for (synthesized in listOf("equals", "hashCode", "toString", "copy", "component1", "component2")) {
+        for (synthesized in ["equals", "hashCode", "toString", "copy", "component1", "component2"]) {
             assertFalse(
                 functionNames.contains(synthesized),
                 "expected $synthesized to be excluded from functions, but functions were: $functionNames",
@@ -392,7 +392,7 @@ class IrModuleExtractorTest {
             functionNames.contains("toString"),
             "expected user-authored toString to be preserved: $functionNames",
         )
-        for (synthesized in listOf("equals", "hashCode", "copy", "component1")) {
+        for (synthesized in ["equals", "hashCode", "copy", "component1"]) {
             assertFalse(
                 functionNames.contains(synthesized),
                 "expected $synthesized to still be excluded from functions, but functions were: $functionNames",
@@ -406,7 +406,7 @@ class IrModuleExtractorTest {
         val plain = file.classes.single()
         assertFalse(plain.isData)
         assertEquals(
-            listOf("x" to "kotlin.Int"),
+            ["x" to "kotlin.Int"],
             plain.primaryConstructorParams.map { it.name to it.type.dottedName },
         )
     }
@@ -843,10 +843,10 @@ class IrModuleExtractorTest {
         val file = extract(
             "Tops.kt",
             //language=kotlin
-            """
+            $$"""
             package kettle.sample
 
-            fun greet(name: String): String = "hi ${'$'}name"
+            fun greet(name: String): String = "hi $name"
             """.trimIndent(),
         )
         assertEquals(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME, file.jvmFacadeInternalName)
@@ -864,14 +864,14 @@ class IrModuleExtractorTest {
         val file = extract(
             "Tops.kt",
             //language=kotlin
-            """
+            $$"""
             @file:JvmName("Custom")
 
             package kettle.sample
 
             import kotlin.jvm.JvmName
 
-            fun greet(name: String): String = "hi ${'$'}name"
+            fun greet(name: String): String = "hi $name"
             """.trimIndent(),
         )
         assertEquals(FacadeJvmGroundTruthTest.JVMNAME_FACADE_CLASS_NAME, file.jvmFacadeInternalName)

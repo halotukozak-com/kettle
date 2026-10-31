@@ -147,10 +147,8 @@ class ExtensionReceiverIrProbeTest {
         val isZero = module.allFunctions().named("isZero")
 
         fun receiverTypeOf(fn: IrSimpleFunction): IrType = fn.parameters
-            .single {
-                it.kind ==
-                    IrParameterKind.ExtensionReceiver
-            }.type
+            .single { it.kind == IrParameterKind.ExtensionReceiver }
+            .type
 
         assertEquals("kettle.sample.Box", receiverTypeOf(double).qualifiedName())
         assertEquals("kettle.sample.Box", receiverTypeOf(tripled).qualifiedName())
