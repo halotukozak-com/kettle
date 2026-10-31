@@ -37,7 +37,7 @@ enum class Scala3Variance { INVARIANT, COVARIANT, CONTRAVARIANT }
 data class Scala3TypeRef(
     val packageName: String,
     val simpleName: String,
-    val typeArguments: List<Scala3TypeRef> = emptyList(),
+    val typeArguments: List<Scala3TypeRef> = [],
     val isTypeParamRef: Boolean = false,
     val owner: Scala3TypeRef? = null,
     /** Non-null marks THIS ref as a use-site reference to a top-level type alias named
@@ -105,15 +105,15 @@ data class Scala3TypeRef(
          *  bare alias -- a Scala consumer needs no `kettle-runtime` on its classpath just to declare/call
          *  a derived suspend signature. */
         fun continuation(result: Scala3TypeRef): Scala3TypeRef =
-            Scala3TypeRef("kotlin.coroutines", "Continuation", typeArguments = listOf(result))
+            Scala3TypeRef("kotlin.coroutines", "Continuation", typeArguments = [result])
 
         fun array(element: Scala3TypeRef): Scala3TypeRef =
-            Scala3TypeRef("scala", "Array", typeArguments = listOf(element))
+            Scala3TypeRef("scala", "Array", typeArguments = [element])
 
         /** Scala 3's repeated-parameter type, `scala.<repeated>[T]` — the ONE type `T*` call syntax is
          *  gated on. Signature-only: it must never reach a JVM descriptor. */
         fun repeated(element: Scala3TypeRef): Scala3TypeRef =
-            Scala3TypeRef("scala", "<repeated>", typeArguments = listOf(element))
+            Scala3TypeRef("scala", "<repeated>", typeArguments = [element])
 
         /** What dotc's own erasure turns a `scala.<repeated>[T]` parameter into at a call site — measured,
          *  not assumed. The module-facade forwarder's own descriptor must use this at the repeated
@@ -142,7 +142,7 @@ data class Scala3TypeParam(
     val variance: Scala3Variance = Scala3Variance.INVARIANT,
     val lowerBound: Scala3TypeRef = Scala3TypeRef.NOTHING,
     val upperBound: Scala3TypeRef = Scala3TypeRef.ANY,
-    val additionalUpperBounds: List<Scala3TypeRef> = emptyList(),
+    val additionalUpperBounds: List<Scala3TypeRef> = [],
 ) {
     init {
         require(name.isNotBlank()) { "Scala3TypeParam needs a name" }
@@ -287,7 +287,7 @@ data class SuspendClause(val param: Scala3Param)
 data class Scala3DefDef(
     val name: String,
     val returnType: Scala3TypeRef,
-    val typeParams: List<Scala3TypeParam> = emptyList(),
+    val typeParams: List<Scala3TypeParam> = [],
     val receiverParam: Scala3Param? = null,
     /**
      * Scala 3 CONTEXTUAL parameters — the `using` clause of `def f(using logger: Logger)(name: String): R`
@@ -299,8 +299,8 @@ data class Scala3DefDef(
      * `DEFDEF` + a `ContextResultCount` annotation). Both erase to the identical JVM descriptor and support
      * identical caller syntax — implicit `given` auto-supply AND explicit `f(using x)`.
      */
-    val contextParams: List<Scala3Param> = emptyList(),
-    val params: List<Scala3Param> = emptyList(),
+    val contextParams: List<Scala3Param> = [],
+    val params: List<Scala3Param> = [],
     val hasParamClause: Boolean = true,
     /** JVM internal name of the real Kotlin class this method forwards to at runtime, or `null` when unknown. */
     val jvmOwnerInternalName: String? = null,
@@ -380,7 +380,7 @@ data class Scala3DefDef(
      * [RuntimeBackingSpec.DirectBoxBridge.paramBridgedIndices] re-expresses these against the FULL
      * context+receiver+params+trailing descriptor list, never against [params] alone -- see [directBridgeReceiver].
      */
-    val directBridgeParamIndices: Set<Int> = emptySet(),
+    val directBridgeParamIndices: Set<Int> = [],
     /**
      * True only when [receiverParam] is a DIRECT, non-nullable `kotlin.Result<T>` reference -- the
      * receiver-position sibling of [directBridgeReturn]/[directBridgeParamIndices]. kotlinc compiles this
@@ -598,14 +598,14 @@ data class Scala3ClassDef(
     val packageName: String,
     val simpleName: String,
     val kind: Scala3ClassKind = Scala3PlainClass,
-    val typeParams: List<Scala3TypeParam> = emptyList(),
+    val typeParams: List<Scala3TypeParam> = [],
     val classParent: Scala3TypeRef? = null,
-    val traitParents: List<Scala3TypeRef> = emptyList(),
-    val methods: List<Scala3DefDef> = emptyList(),
-    val values: List<Scala3ValDef> = emptyList(),
+    val traitParents: List<Scala3TypeRef> = [],
+    val methods: List<Scala3DefDef> = [],
+    val values: List<Scala3ValDef> = [],
     val isSealed: Boolean = false,
     val isAbstract: Boolean = false,
-    val ctorParams: List<Scala3Param> = emptyList(),
+    val ctorParams: List<Scala3Param> = [],
     /**
      * True when a primary-constructor parameter erased through a value class; kotlinc makes that
      * constructor private, pairing it with a public synthetic `DefaultConstructorMarker` twin only
@@ -614,7 +614,7 @@ data class Scala3ClassDef(
      * enum (never set).
      */
     val valueClassErasedCtor: Boolean = false,
-    val annotations: List<Scala3Annotation> = emptyList(),
+    val annotations: List<Scala3Annotation> = [],
     /**
      * The COMPANION OBJECT this class is a member of, as an owner-qualified reference target, or null for
      * a top-level class. Pickled as the `THIS -> TYPEREF <owner>$ -> TERMREFpkg <pkg>` qualifier — the same
@@ -683,7 +683,7 @@ data class Scala3TypeAlias(
     val target: Scala3TypeRef,
     /** The alias's own type-parameter names, e.g. `["T"]` for `type AtomicRef[T] = AtomicReference[T]`.
      *  Empty for a monomorphic alias (`type Lock = ReentrantLock`), which keeps the original byte path. */
-    val typeParams: List<String> = emptyList(),
+    val typeParams: List<String> = [],
 ) {
     init {
         require(typeParams.toSet().size == typeParams.size) {
@@ -702,12 +702,12 @@ data class Scala3ObjectDef(
     val packageName: String,
     val simpleName: String,
     val classParent: Scala3TypeRef = Scala3TypeRef.OBJECT,
-    val traitParents: List<Scala3TypeRef> = emptyList(),
-    val methods: List<Scala3DefDef> = emptyList(),
-    val values: List<Scala3ValDef> = emptyList(),
+    val traitParents: List<Scala3TypeRef> = [],
+    val methods: List<Scala3DefDef> = [],
+    val values: List<Scala3ValDef> = [],
     val isSynthetic: Boolean = false,
-    val enumCases: List<Scala3EnumCase> = emptyList(),
-    val typeAliases: List<Scala3TypeAlias> = emptyList(),
+    val enumCases: List<Scala3EnumCase> = [],
+    val typeAliases: List<Scala3TypeAlias> = [],
     /**
      * JVM internal name of the real host class this object's own members are declared on — the file
      * facade for a `$package` object, or `<pkg>/<simpleName>` for a plain Kotlin `object`. Used as the
@@ -726,7 +726,7 @@ data class Scala3ObjectDef(
      * A nested class's own `packageName` is its ENCLOSING PACKAGE and its `simpleName` is the bare inner
      * name (`Left`, never `Either.Left`); its [Scala3ClassDef.owner] names this object.
      */
-    val nestedClasses: List<Scala3ClassDef> = emptyList(),
+    val nestedClasses: List<Scala3ClassDef> = [],
     /**
      * Each [nestedClasses] entry's OWN companion: `apply`/`unapply`/`copy`, plus `Mirror.Product` only when
      * zero type params (no generic-Mirror TASTY shape yet). Emitted as the `VALDEF <Inner>` + `TYPEDEF
@@ -749,7 +749,7 @@ data class Scala3ObjectDef(
      * misclassify a `sealed interface`-parented singleton, which has no `classParent`, only `traitParents`.
      * See the `init` block below for the exact check.
      */
-    val nestedObjects: List<Scala3ObjectDef> = emptyList(),
+    val nestedObjects: List<Scala3ObjectDef> = [],
 ) {
     init {
         require(simpleName.isNotBlank()) { "Scala3ObjectDef needs a simple name" }

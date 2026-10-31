@@ -147,7 +147,7 @@ class Scala3TreeTest {
             Scala3DefDef(
                 name = "bad",
                 returnType = Scala3TypeRef.OBJECT,
-                params = listOf(Scala3Param("x", Scala3TypeRef.OBJECT)),
+                params = [Scala3Param("x", Scala3TypeRef.OBJECT)],
                 hasParamClause = false,
             )
         }
@@ -208,7 +208,7 @@ class Scala3TreeTest {
 
     @Test
     fun `applied ref renders type arguments and isApplied is true`() {
-        val ref = Scala3TypeRef("scala", "Array", typeArguments = listOf(colorRef))
+        val ref = Scala3TypeRef("scala", "Array", typeArguments = [colorRef])
         assertTrue(ref.isApplied)
         assertEquals("scala.Array[kettle.sample.Color]", ref.toString())
     }
@@ -225,7 +225,7 @@ class Scala3TreeTest {
     @Test
     fun `repeated builds scala repeated of the given element`() {
         val element = Scala3TypeRef("java.lang", "String")
-        assertEquals(Scala3TypeRef("scala", "<repeated>", listOf(element)), Scala3TypeRef.repeated(element))
+        assertEquals(Scala3TypeRef("scala", "<repeated>", [element]), Scala3TypeRef.repeated(element))
     }
 
     @Test
@@ -253,8 +253,8 @@ class Scala3TreeTest {
             packageName = pkg,
             simpleName = "Point",
             classParent = Scala3TypeRef.OBJECT,
-            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT))),
-            ctorParams = listOf(Scala3Param("x", Scala3TypeRef.INT)),
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("x", Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param("x", Scala3TypeRef.INT)],
         )
         assertEquals(1, cls.arity)
     }
@@ -266,8 +266,8 @@ class Scala3TreeTest {
                 packageName = pkg,
                 simpleName = "Point",
                 classParent = Scala3TypeRef.OBJECT,
-                kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT))),
-                ctorParams = emptyList(),
+                kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("x", Scala3TypeRef.INT)]),
+                ctorParams = [],
             )
         }
     }
@@ -300,7 +300,7 @@ class Scala3TreeTest {
         val obj = Scala3ObjectDef(
             packageName = pkg,
             simpleName = "Color",
-            enumCases = listOf(Scala3EnumCase(Name("Red"), 0, colorRef), Scala3EnumCase(Name("Green"), 1, colorRef)),
+            enumCases = [Scala3EnumCase(Name("Red"), 0, colorRef), Scala3EnumCase(Name("Green"), 1, colorRef)],
         )
         assertEquals(2, obj.enumCases.size)
     }
@@ -311,7 +311,7 @@ class Scala3TreeTest {
             Scala3ObjectDef(
                 packageName = pkg,
                 simpleName = "Color",
-                enumCases = listOf(Scala3EnumCase(Name("Red"), 0, colorRef), Scala3EnumCase(Name("Red"), 1, colorRef)),
+                enumCases = [Scala3EnumCase(Name("Red"), 0, colorRef), Scala3EnumCase(Name("Red"), 1, colorRef)],
             )
         }
     }
@@ -322,7 +322,7 @@ class Scala3TreeTest {
             Scala3ObjectDef(
                 packageName = pkg,
                 simpleName = "Color",
-                enumCases = listOf(Scala3EnumCase(Name("Red"), 0, colorRef), Scala3EnumCase(Name("Green"), 2, colorRef)),
+                enumCases = [Scala3EnumCase(Name("Red"), 0, colorRef), Scala3EnumCase(Name("Green"), 2, colorRef)],
             )
         }
     }
@@ -341,7 +341,7 @@ class Scala3TreeTest {
             classParent = Scala3TypeRef.REFLECT_ENUM,
             kind = Scala3EnumRoot,
             isSealed = true,
-            annotations = listOf(annotation),
+            annotations = [annotation],
         )
         assertEquals(listOf(annotation), root.annotations)
     }
@@ -378,7 +378,7 @@ class Scala3TreeTest {
             simpleName = "Shape",
             kind = Scala3Trait,
             isSealed = true,
-            annotations = listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(circleRef))),
+            annotations = [Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(circleRef))],
         )
         assertTrue(root.isSealed)
         assertEquals(1, root.annotations.size)
@@ -433,7 +433,7 @@ class Scala3TreeTest {
                 name = "bad2",
                 returnType = Scala3TypeRef.INT,
                 receiverParam = Scala3Param("self", colorRef),
-                params = listOf(Scala3Param("self", Scala3TypeRef.INT)),
+                params = [Scala3Param("self", Scala3TypeRef.INT)],
             )
         }
         assertTrue(exception.message!!.contains("bad2"))
@@ -447,7 +447,7 @@ class Scala3TreeTest {
         val defDef = Scala3DefDef(
             name = "greet",
             returnType = Scala3TypeRef.STRING,
-            contextParams = listOf(Scala3Param("logger", colorRef)),
+            contextParams = [Scala3Param("logger", colorRef)],
         )
         assertTrue(defDef.hasParamClause)
     }
@@ -458,7 +458,7 @@ class Scala3TreeTest {
             Scala3DefDef(
                 name = "bad3",
                 returnType = Scala3TypeRef.STRING,
-                contextParams = listOf(Scala3Param("logger", colorRef)),
+                contextParams = [Scala3Param("logger", colorRef)],
                 hasParamClause = false,
             )
         }
@@ -470,8 +470,8 @@ class Scala3TreeTest {
             Scala3DefDef(
                 name = "bad4",
                 returnType = Scala3TypeRef.STRING,
-                contextParams = listOf(Scala3Param("logger", colorRef)),
-                params = listOf(Scala3Param("logger", Scala3TypeRef.STRING)),
+                contextParams = [Scala3Param("logger", colorRef)],
+                params = [Scala3Param("logger", Scala3TypeRef.STRING)],
             )
         }
         assertTrue(exception.message!!.contains("bad4"))
@@ -485,7 +485,7 @@ class Scala3TreeTest {
                 name = "bad5",
                 returnType = Scala3TypeRef.STRING,
                 receiverParam = Scala3Param("logger", colorRef),
-                contextParams = listOf(Scala3Param("logger", colorRef)),
+                contextParams = [Scala3Param("logger", colorRef)],
             )
         }
         assertTrue(exception.message!!.contains("bad5"))
@@ -498,7 +498,7 @@ class Scala3TreeTest {
             Scala3DefDef(
                 name = "bad6",
                 returnType = Scala3TypeRef.STRING,
-                contextParams = listOf(Scala3Param("logger", colorRef), Scala3Param("logger", colorRef)),
+                contextParams = [Scala3Param("logger", colorRef), Scala3Param("logger", colorRef)],
             )
         }
         assertTrue(exception.message!!.contains("bad6"))
@@ -517,7 +517,7 @@ class Scala3TreeTest {
     @Test
     fun `a Scala3ObjectDef with a valid nestedClasses entry constructs`() {
         val ownerRef = Scala3TypeRef(pkg, "Either")
-        val obj = objectDef("Either").copy(nestedClasses = listOf(nestedClassDef("Left", ownerRef)))
+        val obj = objectDef("Either").copy(nestedClasses = [nestedClassDef("Left", ownerRef)])
         assertEquals(1, obj.nestedClasses.size)
         assertEquals("Left", obj.nestedClasses.single().simpleName)
     }
@@ -526,7 +526,7 @@ class Scala3TreeTest {
     fun `a nestedClasses entry with a dotted simpleName is rejected`() {
         val ownerRef = Scala3TypeRef(pkg, "Either")
         assertThrows(IllegalArgumentException::class.java) {
-            objectDef("Either").copy(nestedClasses = listOf(nestedClassDef("Either.Left", ownerRef)))
+            objectDef("Either").copy(nestedClasses = [nestedClassDef("Either.Left", ownerRef)])
         }
     }
 
@@ -535,7 +535,7 @@ class Scala3TreeTest {
         val ownerRef = Scala3TypeRef(pkg, "Either")
         assertThrows(IllegalArgumentException::class.java) {
             objectDef("Either").copy(
-                nestedClasses = listOf(nestedClassDef("Left", ownerRef), nestedClassDef("Left", ownerRef)),
+                nestedClasses = [nestedClassDef("Left", ownerRef), nestedClassDef("Left", ownerRef)],
             )
         }
     }
@@ -545,7 +545,7 @@ class Scala3TreeTest {
         // A standalone nested singleton (no nestedClasses sibling, no synthesised `apply`) is a legal shape:
         // a Kotlin `object`/`data object` that is a sealed-hierarchy child declared in its parent's class
         // body.
-        val obj = objectDef("Either").copy(nestedObjects = listOf(objectDef("Left")))
+        val obj = objectDef("Either").copy(nestedObjects = [objectDef("Left")])
         assertEquals(1, obj.nestedObjects.size)
         assertTrue(obj.nestedClasses.isEmpty())
     }
@@ -557,7 +557,7 @@ class Scala3TreeTest {
         // entry with `apply` is a real bug: an orphaned companion, not a standalone singleton.
         val applyMethod = Scala3DefDef(name = "apply", returnType = Scala3TypeRef(pkg, "Left"))
         assertThrows(IllegalArgumentException::class.java) {
-            objectDef("Either").copy(nestedObjects = listOf(objectDef("Left").copy(methods = listOf(applyMethod))))
+            objectDef("Either").copy(nestedObjects = [objectDef("Left").copy(methods = [applyMethod])])
         }
     }
 
@@ -575,21 +575,21 @@ class Scala3TreeTest {
             )
         val obj = objectDef(
             "BodyMode",
-        ).copy(nestedObjects = listOf(objectDef("Memory").copy(methods = listOf(aliasedApply))))
+        ).copy(nestedObjects = [objectDef("Memory").copy(methods = [aliasedApply])])
         assertEquals(1, obj.nestedObjects.size)
     }
 
     @Test
     fun `a nestedObjects entry with a dotted simpleName is rejected even when standalone`() {
         assertThrows(IllegalArgumentException::class.java) {
-            objectDef("Either").copy(nestedObjects = listOf(objectDef("Body2.Mem")))
+            objectDef("Either").copy(nestedObjects = [objectDef("Body2.Mem")])
         }
     }
 
     @Test
     fun `duplicate nestedObjects names are rejected`() {
         assertThrows(IllegalArgumentException::class.java) {
-            objectDef("Either").copy(nestedObjects = listOf(objectDef("Mem"), objectDef("Mem")))
+            objectDef("Either").copy(nestedObjects = [objectDef("Mem"), objectDef("Mem")])
         }
     }
 
@@ -597,7 +597,7 @@ class Scala3TreeTest {
     fun `a nestedClasses entry with no owner is rejected`() {
         assertThrows(IllegalArgumentException::class.java) {
             objectDef("Either").copy(
-                nestedClasses = listOf(classDef("Left")),
+                nestedClasses = [classDef("Left")],
             )
         }
     }
@@ -606,8 +606,8 @@ class Scala3TreeTest {
     fun `a nestedClasses entry with a matching nestedObjects companion constructs`() {
         val ownerRef = Scala3TypeRef(pkg, "Either")
         val obj = objectDef("Either").copy(
-            nestedClasses = listOf(nestedClassDef("Left", ownerRef)),
-            nestedObjects = listOf(objectDef("Left")),
+            nestedClasses = [nestedClassDef("Left", ownerRef)],
+            nestedObjects = [objectDef("Left")],
         )
         assertEquals(1, obj.nestedObjects.size)
     }

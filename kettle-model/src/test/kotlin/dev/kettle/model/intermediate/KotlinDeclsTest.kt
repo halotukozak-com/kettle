@@ -40,7 +40,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `nested type arguments round-trip as List of String`() {
-        val ref = KTypeRef("kotlin.collections", "List", listOf(KTypeRef("kotlin", "String")))
+        val ref = KTypeRef("kotlin.collections", "List", [KTypeRef("kotlin", "String")])
         assertEquals("kotlin.collections.List<kotlin.String>", ref.toString())
         assertEquals(listOf(KTypeRef("kotlin", "String")), ref.typeArguments)
     }
@@ -89,7 +89,7 @@ class KotlinDeclsTest {
         val file = KFileDecl(
             "com.x",
             Name("Tops.kt"),
-            topLevelFunctions = listOf(KFunctionDecl("greet", KTypeRef("kotlin", "Unit"))),
+            topLevelFunctions = [KFunctionDecl("greet", KTypeRef("kotlin", "Unit"))],
         )
         assertTrue(file.hasTopLevelDeclarations)
     }
@@ -99,7 +99,7 @@ class KotlinDeclsTest {
         val file = KFileDecl(
             "com.x",
             Name("Tops.kt"),
-            topLevelProperties = listOf(KPropertyDecl("name", KTypeRef("kotlin", "String"))),
+            topLevelProperties = [KPropertyDecl("name", KTypeRef("kotlin", "String"))],
         )
         assertTrue(file.hasTopLevelDeclarations)
     }
@@ -141,7 +141,7 @@ class KotlinDeclsTest {
             packageName = "com.x",
             simpleName = "Foo",
             shape = KPlainClass(),
-            nested = listOf(companion),
+            nested = [companion],
         )
         assertEquals(companion, owner.companion)
     }
@@ -158,7 +158,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `KTypeParam carries variance and upper bounds`() {
-        val param = KTypeParam("T", KVariance.OUT, listOf(KTypeRef("kotlin", "Any")))
+        val param = KTypeParam("T", KVariance.OUT, [KTypeRef("kotlin", "Any")])
         assertEquals(KVariance.OUT, param.variance)
         assertEquals(listOf(KTypeRef("kotlin", "Any")), param.upperBounds)
     }
@@ -175,7 +175,7 @@ class KotlinDeclsTest {
         val fn = KFunctionDecl(
             name = "extFn",
             returnType = KTypeRef("kotlin", "Unit"),
-            skippedParameterKinds = listOf("ExtensionReceiver"),
+            skippedParameterKinds = ["ExtensionReceiver"],
         )
         assertTrue(fn.isOutOfScope)
     }
@@ -195,7 +195,7 @@ class KotlinDeclsTest {
                 packageName = "com.x",
                 simpleName = "Empty",
                 shape = KPlainClass(isData = true),
-                primaryConstructorParams = emptyList(),
+                primaryConstructorParams = [],
             )
         }
         assertTrue(exception.message!!.contains("data class"))
@@ -248,7 +248,7 @@ class KotlinDeclsTest {
         val decl = KClassDecl(
             packageName = "kettle.sample",
             simpleName = "Shape",
-            shape = KPlainClass(isSealed = true, sealedSubclasses = listOf(circle, square)),
+            shape = KPlainClass(isSealed = true, sealedSubclasses = [circle, square]),
         )
         assertTrue(decl.isSealed)
         assertEquals(listOf(circle, square), decl.sealedSubclasses)
@@ -261,7 +261,7 @@ class KotlinDeclsTest {
             simpleName = "Shape",
             shape = KInterface(
                 isSealed = true,
-                sealedSubclasses = listOf(KSealedSubclass(KTypeRef("kettle.sample", "Circle"))),
+                sealedSubclasses = [KSealedSubclass(KTypeRef("kettle.sample", "Circle"))],
             ),
         )
         assertTrue(decl.isSealed)
@@ -278,7 +278,7 @@ class KotlinDeclsTest {
         assertThrows(IllegalArgumentException::class.java) {
             KPlainClass(
                 isSealed = false,
-                sealedSubclasses = listOf(KSealedSubclass(KTypeRef("kettle.sample", "Circle"))),
+                sealedSubclasses = [KSealedSubclass(KTypeRef("kettle.sample", "Circle"))],
             )
         }
     }
@@ -321,7 +321,7 @@ class KotlinDeclsTest {
             KFunctionDecl(
                 name = "double",
                 returnType = KTypeRef("kotlin", "Int"),
-                valueParameters = listOf(KValueParam("self", KTypeRef("kotlin", "Int"))),
+                valueParameters = [KValueParam("self", KTypeRef("kotlin", "Int"))],
                 extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
             )
         }
@@ -346,7 +346,7 @@ class KotlinDeclsTest {
             name = "double",
             returnType = KTypeRef("kotlin", "Int"),
             extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
-            skippedParameterKinds = listOf("Context"),
+            skippedParameterKinds = ["Context"],
         )
         assertTrue(fn.isExtension)
         assertTrue(fn.isOutOfScope)
@@ -360,8 +360,8 @@ class KotlinDeclsTest {
             KFunctionDecl(
                 name = "greet",
                 returnType = KTypeRef("kotlin", "String"),
-                valueParameters = listOf(KValueParam("logger", KTypeRef("kotlin", "String"))),
-                contextParameters = listOf(KValueParam("logger", KTypeRef("kettle.sample", "Logger"))),
+                valueParameters = [KValueParam("logger", KTypeRef("kotlin", "String"))],
+                contextParameters = [KValueParam("logger", KTypeRef("kettle.sample", "Logger"))],
             )
         }
         assertTrue(exception.message!!.contains("greet"))
@@ -375,7 +375,7 @@ class KotlinDeclsTest {
                 name = "greet",
                 returnType = KTypeRef("kotlin", "String"),
                 extensionReceiver = KValueParam("logger", KTypeRef("kettle.sample", "Box")),
-                contextParameters = listOf(KValueParam("logger", KTypeRef("kettle.sample", "Logger"))),
+                contextParameters = [KValueParam("logger", KTypeRef("kettle.sample", "Logger"))],
             )
         }
         assertTrue(exception.message!!.contains("greet"))
@@ -388,10 +388,10 @@ class KotlinDeclsTest {
             KFunctionDecl(
                 name = "greet",
                 returnType = KTypeRef("kotlin", "String"),
-                contextParameters = listOf(
+                contextParameters = [
                     KValueParam("logger", KTypeRef("kettle.sample", "Logger")),
                     KValueParam("logger", KTypeRef("kettle.sample", "Logger")),
-                ),
+                ],
             )
         }
         assertTrue(exception.message!!.contains("greet"))

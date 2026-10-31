@@ -106,7 +106,7 @@ object JvmErasure {
                         }
 
                         ref.isApplied -> {
-                            callRecursive(ref.copy(typeArguments = emptyList()), emptyMap(), hostAliases)
+                            callRecursive(ref.copy(typeArguments = []), emptyMap(), hostAliases)
                         }
 
                         else -> {
