@@ -14,6 +14,7 @@ import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeAlias
+import dev.kettle.util.discard
 import dev.kettle.util.ifOrNull
 import dev.kettle.util.nullable
 
@@ -182,7 +183,7 @@ internal fun mergeCrossFileToplevelCollisions(
                 for (def in moving) {
                     val key = jvmOverloadKey(def)
                     if (key in seen) {
-                        val _ = context(KSourceLocation(ref.file.fileName, 0)) {
+                        context(KSourceLocation(ref.file.fileName, 0)) {
                             mapper.refuse(
                                 UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                 "function",
@@ -191,7 +192,7 @@ internal fun mergeCrossFileToplevelCollisions(
                                     "JVM signature $key; Scala 3 cannot hold both in one package, so " +
                                     "this copy is skipped",
                             )
-                        }
+                        }.discard()
                     } else {
                         seen += key
                         keptMoving += def
