@@ -77,6 +77,15 @@ suspend fun resumesTwice(done: CountDownLatch, escaped: AtomicReference<Throwabl
 // declared type to a real Function3/Function4, the exact shape dev.kettle.runtime.suspend2/suspend3 build
 // from plain Scala -- matching e.g. FlowKt.scan's accumulator (Function3) or a 3-flow Flow.combine's
 // transform (Function4).
-suspend fun callSuspend2(a: Int, b: Int, action: suspend (Int, Int) -> Int): Int = action(a, b)
+suspend fun callSuspend2(
+    a: Int,
+    b: Int,
+    action: suspend (Int, Int) -> Int
+): Int = action(a, b)
 
-suspend fun callSuspend3(a: Int, b: Int, c: Int, action: suspend (Int, Int, Int) -> Int): Int = action(a, b, c)
+suspend fun callSuspend3(
+    a: Int,
+    b: Int,
+    c: Int,
+    action: suspend (Int, Int, Int) -> Int
+): Int = action(a, b, c)
