@@ -168,8 +168,11 @@ internal val KOTLIN_BUILTIN_INTERFACES: Set<ClassName> = [
  */
 class TypeParameterScope private constructor(private val frames: List<Map<Int, String>>) {
     /** Pushes one more scope frame — [params]'s own `id -> name` map — as the new innermost frame. */
-    fun push(params: List<KmTypeParameter>): TypeParameterScope =
-        TypeParameterScope(frames + params.associate { it.id to it.name })
+    fun push(params: List<KmTypeParameter>): TypeParameterScope = TypeParameterScope(
+        frames + params.associate {
+            it.id to it.name
+        },
+    )
 
     /** Resolves [id] to a name, innermost frame first. `null` when no live frame declares this id. */
     fun nameOf(id: Int): String? = frames.indices.reversed().firstNotNullOfOrNull { i ->

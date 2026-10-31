@@ -31,10 +31,8 @@ class PropertyOverrideExtractionTest {
         return requireNotNull(extractor.extractClass(resolved.classFile, resolved.kmClass))
     }
 
-    private fun overrideFlags(
-        internalName: String,
-        classpath: List<Path> = [overrideFixtureJar, kotlinStdlibJar]
-    ) = extract(internalName, classpath).properties.associate { it.name to it.isOverride }
+    private fun overrideFlags(internalName: String, classpath: List<Path> = [overrideFixtureJar, kotlinStdlibJar]) =
+        extract(internalName, classpath).properties.associate { it.name to it.isOverride }
 
     @Test
     fun `fresh abstract and concrete properties of a root class are not overrides`() {
@@ -60,8 +58,7 @@ class PropertyOverrideExtractionTest {
             extract("kettle/overridefixture/StillAbstract", classpath)
                 .properties
                 .single {
-                    it.name ==
-                        "note"
+                    it.name == "note"
                 }.isOverride,
         )
     }
@@ -79,8 +76,7 @@ class PropertyOverrideExtractionTest {
     @Test
     fun `the real stdlib AbstractList size is an override`() {
         val size = extract("kotlin/collections/AbstractList", listOf(kotlinStdlibJar)).properties.single {
-            it.name ==
-                "size"
+            it.name == "size"
         }
         assertEquals(true to true, size.isAbstract to size.isOverride)
     }

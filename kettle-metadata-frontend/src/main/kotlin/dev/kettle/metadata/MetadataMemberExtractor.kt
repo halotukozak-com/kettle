@@ -210,7 +210,10 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
      * equivalent (see [RECEIVER_BASE_NAME]'s own KDoc).
      */
     private fun receiverName(takenNames: List<String>): String =
-        generateSequence(RECEIVER_BASE_NAME) { it + "_" }.first { it !in takenNames }
+        generateSequence(RECEIVER_BASE_NAME) { it + "_" }.first {
+            it !in
+                takenNames
+        }
 
     /** True when [descriptor]'s return is the JVM box of [type]'s own non-null primitive classifier (`kotlin/Int`
      *  returned as `Ljava/lang/Integer;`): kotlinc boxes a delegated member that overrides a generic `T` return,
