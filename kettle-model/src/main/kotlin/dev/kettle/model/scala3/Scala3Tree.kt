@@ -541,9 +541,14 @@ data class TypeArg(val type: Scala3TypeRef) : Scala3AnnotationArgument
 /**
  * An annotation on a declaration. Kettle emits exactly one: `@scala.annotation.internal.Child` on an
  * enum or sealed root, one per child, whose single [argument] identifies that child (`null` for a bare
- * annotation with no argument at all).
+ * annotation with no argument at all). [type] defaults to [Scala3TypeRef.CHILD_ANNOTATION] since every
+ * current call site constructs that one kind -- kept as a real parameter, not hardcoded, in case a
+ * second annotation kind is ever needed.
  */
-data class Scala3Annotation(val type: Scala3TypeRef, val argument: Scala3AnnotationArgument? = null,)
+data class Scala3Annotation(
+    val type: Scala3TypeRef = Scala3TypeRef.CHILD_ANNOTATION,
+    val argument: Scala3AnnotationArgument? = null,
+)
 
 /**
  * What a [Scala3ClassDef] IS: exactly one of these five shapes. A sealed type makes "exactly one of

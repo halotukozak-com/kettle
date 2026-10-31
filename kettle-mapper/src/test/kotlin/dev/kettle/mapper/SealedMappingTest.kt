@@ -73,8 +73,8 @@ class SealedMappingTest {
         assertEquals(listOf(Scala3TypeRef.OBJECT), classDef.traitParents)
         assertEquals(
             listOf(
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(Scala3TypeRef(PKG, "Circle"))),
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(Scala3TypeRef(PKG, "Square"))),
+                Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, "Circle"))),
+                Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, "Square"))),
             ),
             classDef.annotations,
         )
@@ -100,7 +100,7 @@ class SealedMappingTest {
         assertTrue(classDef.isSealed)
         assertTrue(classDef.isAbstract)
         assertEquals(
-            listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(Scala3TypeRef(PKG, "Num")))),
+            listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, "Num")))),
             classDef.annotations,
         )
     }
@@ -162,12 +162,12 @@ class SealedMappingTest {
             .unit.classDef!!
         assertTrue(rootDef.isSealed)
         assertEquals(
-            listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(Scala3TypeRef(PKG, "Nested")))),
+            listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, "Nested")))),
             rootDef.annotations,
         )
         assertTrue(nestedDef.isSealed)
         assertEquals(
-            listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(Scala3TypeRef(PKG, "Leaf")))),
+            listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, "Leaf")))),
             nestedDef.annotations,
         )
     }

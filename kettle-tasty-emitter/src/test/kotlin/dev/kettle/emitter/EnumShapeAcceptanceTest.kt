@@ -216,7 +216,7 @@ class EnumShapeAcceptanceTest {
             isSealed = true,
             isAbstract = true,
             annotations = ["RED", "GREEN", "BLUE"].map {
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TermOwnerArg(COLOR, it))
+                Scala3Annotation(argument = TermOwnerArg(COLOR, it))
             },
         )
 

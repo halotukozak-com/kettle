@@ -726,7 +726,7 @@ class Scala3TreePicklerTest {
             isSealed = true,
             isAbstract = true,
             annotations = listOf("RED", "GREEN", "BLUE").map {
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TermOwnerArg(COLOR_REF, it))
+                Scala3Annotation(argument = TermOwnerArg(COLOR_REF, it))
             },
         )
         val unit = Scala3SourceUnit(PKG, "Color", classDef = cls)
@@ -828,7 +828,7 @@ class Scala3TreePicklerTest {
             "Shape",
             kind = Scala3Trait,
             isSealed = true,
-            annotations = [Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(circleRef))],
+            annotations = [Scala3Annotation(argument = TypeArg(circleRef))],
         )
         val unit = Scala3SourceUnit(PKG, "Shape", classDef = cls)
         val (asts, names) = pickled(unit)
@@ -852,7 +852,7 @@ class Scala3TreePicklerTest {
             kind = Scala3Trait,
             isSealed = true,
             annotations = [
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TermPackageArg(PKG, "Loading")),
+                Scala3Annotation(argument = TermPackageArg(PKG, "Loading")),
             ],
         )
         val unit = Scala3SourceUnit(PKG, "Result", classDef = cls)
@@ -880,7 +880,7 @@ class Scala3TreePicklerTest {
             isSealed = true,
             isAbstract = true,
             annotations = [
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TermOwnerArg(colorRef, "RED")),
+                Scala3Annotation(argument = TermOwnerArg(colorRef, "RED")),
             ],
         )
         val unit = Scala3SourceUnit(PKG, "Color", classDef = cls)

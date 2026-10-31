@@ -352,22 +352,19 @@ class Scala3TreeTest {
 
     @Test
     fun `an annotation with a class-shaped type argument constructs`() {
-        val annotation = Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(circleRef))
+        val annotation = Scala3Annotation(argument = TypeArg(circleRef))
         assertEquals(TypeArg(circleRef), annotation.argument)
     }
 
     @Test
     fun `an annotation with a top-level term argument constructs`() {
-        val annotation = Scala3Annotation(
-            Scala3TypeRef.CHILD_ANNOTATION,
-            TermPackageArg("kettle.emitted", "Loading"),
-        )
+        val annotation = Scala3Annotation(argument = TermPackageArg("kettle.emitted", "Loading"))
         assertEquals(TermPackageArg("kettle.emitted", "Loading"), annotation.argument)
     }
 
     @Test
     fun `an annotation with a companion-owned term argument still constructs exactly as it did in Phase 4`() {
-        val annotation = Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TermOwnerArg(colorRef, "RED"))
+        val annotation = Scala3Annotation(argument = TermOwnerArg(colorRef, "RED"))
         assertEquals(TermOwnerArg(colorRef, "RED"), annotation.argument)
     }
 
@@ -378,7 +375,7 @@ class Scala3TreeTest {
             simpleName = "Shape",
             kind = Scala3Trait,
             isSealed = true,
-            annotations = [Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(circleRef))],
+            annotations = [Scala3Annotation(argument = TypeArg(circleRef))],
         )
         assertTrue(root.isSealed)
         assertEquals(1, root.annotations.size)
