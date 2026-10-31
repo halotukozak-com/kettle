@@ -86,8 +86,8 @@ class PerUnitEmissionRobustnessTest {
 
     private fun compileFixtureJar(tmp: Path): Path {
         val compilation = KotlinCompilation().apply {
-            sources = listOf(SourceFile.kotlin("RobustnessFixture.kt", fixtureSource))
-            compilerPluginRegistrars = emptyList()
+            sources = [SourceFile.kotlin("RobustnessFixture.kt", fixtureSource)]
+            compilerPluginRegistrars = []
             inheritClassPath = true
             messageOutputStream = ByteArrayOutputStream()
             workingDir = Files.createDirectories(tmp.resolve("kctfork")).toFile()
@@ -135,7 +135,7 @@ class PerUnitEmissionRobustnessTest {
 
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = compileFixtureJar(tmp),
-        classpath = listOf(kotlinStdlibJar),
+        classpath = [kotlinStdlibJar],
         workRoot = tmp.resolve("work"),
         outJar = tmp.resolve("derived.jar"),
     )

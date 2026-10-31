@@ -65,7 +65,7 @@ object DerivedJarAssembler {
      */
     fun assemble(
         plainJar: Path,
-        classpath: List<Path> = emptyList(),
+        classpath: List<Path> = [],
         workRoot: Path,
         outJar: Path,
     ): DerivedJar {

@@ -38,9 +38,9 @@ object MultiReleaseJarSupport {
      *  [skippedNoBaseTasty] is a versioned copy whose base sibling class was never Kettle-mapped (e.g. an
      *  unrelated Java-only helper copied verbatim) -- left alone, never an error. */
     data class Report(
-        val patched: List<Path> = emptyList(),
-        val alreadyAttributed: List<Path> = emptyList(),
-        val skippedNoBaseTasty: List<Path> = emptyList(),
+        val patched: List<Path> = [],
+        val alreadyAttributed: List<Path> = [],
+        val skippedNoBaseTasty: List<Path> = [],
     ) {
         val total: Int get() = patched.size + alreadyAttributed.size + skippedNoBaseTasty.size
     }

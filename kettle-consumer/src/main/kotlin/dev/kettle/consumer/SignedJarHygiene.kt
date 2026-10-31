@@ -21,7 +21,7 @@ import java.util.jar.Manifest
  */
 object SignedJarHygiene {
     /** Case-sensitive, matching jarsigner's own uppercased output: `.SF`, `.RSA`, `.DSA`, `.EC`. */
-    private val SIGNATURE_EXTENSIONS = setOf("SF", "RSA", "DSA", "EC")
+    private val SIGNATURE_EXTENSIONS = ["SF", "RSA", "DSA", "EC"]
 
     private const val META_INF = "META-INF/"
 

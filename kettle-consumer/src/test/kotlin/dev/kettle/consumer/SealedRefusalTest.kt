@@ -74,7 +74,7 @@ class SealedRefusalTest {
         @TempDir tmp: Path,
     ) {
         val mutilated = mutilatedJar(tmp.resolve("mutilated.jar"), omittedEntry)
-        val result = MetadataModuleExtractor.extractFrom(mutilated, listOf(kotlinStdlibJar))
+        val result = MetadataModuleExtractor.extractFrom(mutilated, [kotlinStdlibJar])
 
         // A genuinely missing `.class` entry is reported TWICE for the same root cause -- once by
         // `toKSealedSubclass`'s own explicit `diagnostics.skip(..., "unresolved sealed subclass on the
@@ -104,7 +104,7 @@ class SealedRefusalTest {
             .flatMap { it.classes }
             .map { it.simpleName }
             .toSet()
-        val expectedSurvivors = setOf("Money", "Palette", "Suit", "Shape", "Circle", "Polygon", "Triangle")
+        val expectedSurvivors = ["Money", "Palette", "Suit", "Shape", "Circle", "Polygon", "Triangle"]
         assertTrue(
             extractedSimpleNames.containsAll(expectedSurvivors),
             "expected every other class to still extract, got: $extractedSimpleNames",
@@ -120,7 +120,7 @@ class SealedRefusalTest {
         @TempDir tmp: Path,
     ) {
         val mutilated = mutilatedJar(tmp.resolve("mutilated.jar"), omittedEntry)
-        val module = MetadataModuleExtractor.extractFrom(mutilated, listOf(kotlinStdlibJar)).module
+        val module = MetadataModuleExtractor.extractFrom(mutilated, [kotlinStdlibJar]).module
         val mapped = module.mapped()
 
         val sealedRefusals = mapped.unsupported.filter {
@@ -147,7 +147,7 @@ class SealedRefusalTest {
         @TempDir tmp: Path,
     ) {
         val mutilated = mutilatedJar(tmp.resolve("mutilated.jar"), omittedEntry)
-        val module = MetadataModuleExtractor.extractFrom(mutilated, listOf(kotlinStdlibJar)).module
+        val module = MetadataModuleExtractor.extractFrom(mutilated, [kotlinStdlibJar]).module
         val mapped = module.mapped()
 
         val polygonUnit = mapped.units.singleOrNull { it.unit.classDef?.simpleName == "Polygon" }
@@ -189,7 +189,7 @@ class SealedRefusalTest {
         @TempDir tmp: Path,
     ) {
         val mutilated = mutilatedJar(tmp.resolve("mutilated.jar"), omittedEntry)
-        val module = MetadataModuleExtractor.extractFrom(mutilated, listOf(kotlinStdlibJar)).module
+        val module = MetadataModuleExtractor.extractFrom(mutilated, [kotlinStdlibJar]).module
         val mapped = module.mapped()
 
         val shapeUnit = mapped.units.singleOrNull { it.unit.classDef?.simpleName == "Shape" }
@@ -232,7 +232,7 @@ class SealedRefusalTest {
         val mutilated = mutilatedJar(tmp.resolve("mutilated.jar"), omittedEntry)
         val result = DerivedJarAssembler.assemble(
             plainJar = mutilated,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
