@@ -190,7 +190,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ?.let { entries ->
             DefaultForward(
                 rootInternalName = rootInternalName,
-                moduleInternalName = "",
+                moduleInternalName = null,
                 simpleName = unit.rootName,
                 defaultForwarders = entries,
             )
@@ -212,7 +212,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ?.let { entries ->
             OperatorAliasRoot(
                 rootInternalName = rootInternalName,
-                moduleInternalName = "",
+                moduleInternalName = null,
                 simpleName = unit.rootName,
                 operatorAliases = entries,
             )
@@ -286,7 +286,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ?.let { entries ->
             DirectBoxBridgeRoot(
                 rootInternalName = rootInternalName,
-                moduleInternalName = "",
+                moduleInternalName = null,
                 simpleName = unit.rootName,
                 directBoxBridges = entries,
             )
@@ -319,7 +319,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         if (entries.isEmpty()) return@run null
         ValueClassMemberBridgeRoot(
             rootInternalName = rootInternalName,
-            moduleInternalName = "",
+            moduleInternalName = null,
             simpleName = unit.rootName,
             valueClassMemberBridges = entries,
         )
@@ -378,7 +378,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ?.let {
             ValueClassErasureBridge(
                 rootInternalName = rootInternalName,
-                moduleInternalName = "",
+                moduleInternalName = null,
                 simpleName = unit.rootName,
                 valueClassErasureForwarders = valueClassErasureForwarderEntries,
                 erasedCtorDescriptor = erasedCtorDescriptor,
@@ -397,7 +397,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ?.let { entries ->
             CtorDefaultForward(
                 rootInternalName = rootInternalName,
-                moduleInternalName = "",
+                moduleInternalName = null,
                 simpleName = unit.rootName,
                 ctorDefaultForwarders = entries,
             )
@@ -416,7 +416,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ?.let { entries ->
             SuspendForward(
                 rootInternalName = rootInternalName,
-                moduleInternalName = "",
+                moduleInternalName = null,
                 simpleName = unit.rootName,
                 suspendForwarders = entries,
             )
@@ -567,7 +567,7 @@ private fun plainAccessorsSpec(
     values: List<Scala3ValDef>,
 ): PlainAccessors = PlainAccessors(
     rootInternalName = rootInternalName,
-    moduleInternalName = "",
+    moduleInternalName = null,
     simpleName = simpleName,
     accessors = values
         .asSequence()

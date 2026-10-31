@@ -278,7 +278,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         )
         val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
             rootInternalName = "kettle/sample/Container",
-            moduleInternalName = "",
+            moduleInternalName = null,
             simpleName = "Container",
             directBoxBridges = [bridge],
         )
@@ -354,7 +354,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         )
         val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
             rootInternalName = "kettle/sample/Container",
-            moduleInternalName = "",
+            moduleInternalName = null,
             simpleName = "Container",
             directBoxBridges = [bridge],
         )
@@ -390,7 +390,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         )
         val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
             rootInternalName = "kettle/sample/Container",
-            moduleInternalName = "",
+            moduleInternalName = null,
             simpleName = "Container",
             directBoxBridges = [bridge],
         )

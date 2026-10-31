@@ -144,7 +144,7 @@ enum class DefaultReceiverSource {
  */
 sealed interface RuntimeBackingSpec {
     val rootInternalName: String
-    val moduleInternalName: String
+    val moduleInternalName: String?
     val simpleName: String
 
     /**
@@ -154,7 +154,7 @@ sealed interface RuntimeBackingSpec {
      */
     data class CaseClass(
         override val rootInternalName: String,
-        override val moduleInternalName: String,
+        override val moduleInternalName: String?,
         override val simpleName: String,
         val accessors: List<Accessor> = [],
         val facade: FacadeForwarders? = null,
@@ -167,7 +167,7 @@ sealed interface RuntimeBackingSpec {
      */
     data class EnumClass(
         override val rootInternalName: String,
-        override val moduleInternalName: String,
+        override val moduleInternalName: String?,
         override val simpleName: String,
         val entryNames: List<String> = [],
     ) : RuntimeBackingSpec
@@ -178,7 +178,7 @@ sealed interface RuntimeBackingSpec {
      */
     data class ModuleFacade(
         override val rootInternalName: String,
-        override val moduleInternalName: String,
+        override val moduleInternalName: String?,
         override val simpleName: String,
         val facade: FacadeForwarders,
         val parentInternalName: String? = null,
@@ -188,7 +188,7 @@ sealed interface RuntimeBackingSpec {
     /** A plain (non-case, non-enum) class's own constructor `val`/`var` property accessors. */
     data class PlainAccessors(
         override val rootInternalName: String,
-        override val moduleInternalName: String,
+        override val moduleInternalName: String?,
         override val simpleName: String,
         val accessors: List<Accessor> = [],
     ) : RuntimeBackingSpec
@@ -197,7 +197,7 @@ sealed interface RuntimeBackingSpec {
      *  class member's default-suffix overload, patched directly onto [rootInternalName]). */
     data class DefaultForward(
         override val rootInternalName: String,
-        override val moduleInternalName: String,
+        override val moduleInternalName: String?,
         override val simpleName: String,
         val defaultForwarders: List<DefaultForwarder> = [],
     ) : RuntimeBackingSpec
@@ -206,7 +206,7 @@ sealed interface RuntimeBackingSpec {
      *  colliding with the nested [OperatorAlias] entry-payload type. */
     data class OperatorAliasRoot(
         override val rootInternalName: String,
-        override val moduleInternalName: String,
+        override val moduleInternalName: String?,
         override val simpleName: String,
         val operatorAliases: List<OperatorAlias> = [],
     ) : RuntimeBackingSpec
@@ -214,7 +214,7 @@ sealed interface RuntimeBackingSpec {
     /** A Kotlin class's own defaulted-primary-constructor reduced-arity overloads. */
     data class CtorDefaultForward(
         override val rootInternalName: String,
-        override val moduleInternalName: String,
+        override val moduleInternalName: String?,
         override val simpleName: String,
         val ctorDefaultForwarders: List<CtorDefaultForwarder> = [],
     ) : RuntimeBackingSpec
@@ -222,7 +222,7 @@ sealed interface RuntimeBackingSpec {
     /** A class/interface's OWN suspend members (verify-only, never written). */
     data class SuspendForward(
         override val rootInternalName: String,
-        override val moduleInternalName: String,
+        override val moduleInternalName: String?,
         override val simpleName: String,
         val suspendForwarders: List<Forwarder> = [],
     ) : RuntimeBackingSpec
@@ -230,7 +230,7 @@ sealed interface RuntimeBackingSpec {
     /** A derived `@JvmInline value class`'s companion `apply`, patched to box-impl. */
     data class ValueClass(
         override val rootInternalName: String,
-        override val moduleInternalName: String,
+        override val moduleInternalName: String?,
         override val simpleName: String,
         val accessors: List<Accessor> = [],
     ) : RuntimeBackingSpec
@@ -239,7 +239,7 @@ sealed interface RuntimeBackingSpec {
      *  Named *Root* to avoid colliding with the nested [DirectBoxBridge] entry-payload type. */
     data class DirectBoxBridgeRoot(
         override val rootInternalName: String,
-        override val moduleInternalName: String,
+        override val moduleInternalName: String?,
         override val simpleName: String,
         val directBoxBridges: List<DirectBoxBridge> = [],
     ) : RuntimeBackingSpec
@@ -248,7 +248,7 @@ sealed interface RuntimeBackingSpec {
      *  Named *Root* to avoid colliding with the nested [ValueClassMemberBridge] entry-payload type. */
     data class ValueClassMemberBridgeRoot(
         override val rootInternalName: String,
-        override val moduleInternalName: String,
+        override val moduleInternalName: String?,
         override val simpleName: String,
         val valueClassMemberBridges: List<ValueClassMemberBridge> = [],
     ) : RuntimeBackingSpec
@@ -259,7 +259,7 @@ sealed interface RuntimeBackingSpec {
      *  class can have one, the other, or both (ctor-only erasure with no erased member still gets a spec). */
     data class ValueClassErasureBridge(
         override val rootInternalName: String,
-        override val moduleInternalName: String,
+        override val moduleInternalName: String?,
         override val simpleName: String,
         val valueClassErasureForwarders: List<ValueClassErasureForwarder> = [],
         val erasedCtorDescriptor: String? = null,

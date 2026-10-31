@@ -9,6 +9,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.SuspendClause
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -98,7 +99,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         val specs = RuntimeBackingSpec.allFor(unit)
         val spec = assertInstanceOf(RuntimeBackingSpec.SuspendForward::class.java, specs.single())
         assertEquals("kettle/sample/Counter", spec.rootInternalName)
-        assertEquals("", spec.moduleInternalName)
+        assertNull(spec.moduleInternalName)
 
         val forwarder = spec.suspendForwarders.single()
         assertEquals("answer", forwarder.name)

@@ -119,7 +119,7 @@ class ValueClassRuntimeBackingSpecTest {
 
         // The base companion module -- MODULE_FACADE would already have written this before this kind's
         // own sidecar runs; built fresh here with zero members to isolate what THIS augmentation adds.
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName, []) {}
+        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName!!, []) {}
 
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -158,7 +158,7 @@ class ValueClassRuntimeBackingSpecTest {
             ).filterIsInstance<RuntimeBackingSpec.ValueClass>()
             .single()
         assertEquals(listOf(RuntimeBackingSpec.Accessor("i", "I")), spec.accessors)
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName, []) {}
+        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName!!, []) {}
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
@@ -176,7 +176,7 @@ class ValueClassRuntimeBackingSpecTest {
         val unit = mapMeters()
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
         val bogus = spec.copy(accessors = [])
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName, []) {}
+        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName!!, []) {}
 
         val result = ValueClassRuntimeBacking.apply(bogus, baseModuleBytes)
         assertTrue(result is BackingResult.Skipped, "expected Skipped, got $result")

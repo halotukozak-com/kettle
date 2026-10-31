@@ -193,7 +193,7 @@ class OperatorAliasRuntimeBackingTest {
         )
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
             rootInternalName = "kettle/sample/Box",
-            moduleInternalName = "",
+            moduleInternalName = null,
             simpleName = "Box",
             operatorAliases = [alias],
         )
@@ -223,7 +223,7 @@ class OperatorAliasRuntimeBackingTest {
         )
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
             rootInternalName = "kettle/sample/Box",
-            moduleInternalName = "",
+            moduleInternalName = null,
             simpleName = "Box",
             operatorAliases = [alias],
         )
@@ -246,7 +246,7 @@ class OperatorAliasRuntimeBackingTest {
         val bad = good.copy(name = "unary_-", realMethodName = "doesNotExist")
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
             rootInternalName = "kettle/sample/Box",
-            moduleInternalName = "",
+            moduleInternalName = null,
             simpleName = "Box",
             operatorAliases = [good, bad],
         )
@@ -345,7 +345,7 @@ class OperatorAliasRuntimeBackingTest {
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
 
         write(tmp, "kettle/sample/OpsHost", hostBytes)
-        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass("kettle.sample.OpsHost$")
         val module = moduleClass.getField("MODULE$").get(null)

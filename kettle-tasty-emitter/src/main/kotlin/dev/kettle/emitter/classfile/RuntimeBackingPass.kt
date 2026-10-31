@@ -69,7 +69,10 @@ object RuntimeBackingPass {
                             ) {
                                 is BackingResult.Backed -> {
                                     Files.write(rootClassFile, result.value.rootBytes)
-                                    val moduleClassFile = rootDir.resolve(spec.moduleInternalName + ".class")
+                                    val module = requireNotNull(spec.moduleInternalName) {
+                                        "${spec.rootInternalName}: a CaseClass spec always has a module"
+                                    }
+                                    val moduleClassFile = rootDir.resolve("$module.class")
                                     Files.createDirectories(moduleClassFile.parent)
                                     Files.write(moduleClassFile, result.value.moduleBytes)
                                     backedFiles.add(rootClassFile)
@@ -209,7 +212,10 @@ object RuntimeBackingPass {
                             when (val result = EnumRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))) {
                                 is BackingResult.Backed -> {
                                     Files.write(rootClassFile, result.value.rootBytes)
-                                    val moduleClassFile = rootDir.resolve(spec.moduleInternalName + ".class")
+                                    val module = requireNotNull(spec.moduleInternalName) {
+                                        "${spec.rootInternalName}: an EnumClass spec always has a module"
+                                    }
+                                    val moduleClassFile = rootDir.resolve("$module.class")
                                     Files.createDirectories(moduleClassFile.parent)
                                     Files.write(moduleClassFile, result.value.moduleBytes)
                                     backedFiles.add(rootClassFile)
@@ -247,10 +253,13 @@ object RuntimeBackingPass {
                             // ("...module_facade...") sorts before this one's ("...value_class...") in the
                             // sorted walk above, so MODULE$ and any ordinary companion members already exist
                             // on disk by the time this runs.
-                            val moduleClassFile = rootDir.resolve(spec.moduleInternalName + ".class")
+                            val module = requireNotNull(spec.moduleInternalName) {
+                                "${spec.rootInternalName}: a ValueClass spec always has a module"
+                            }
+                            val moduleClassFile = rootDir.resolve("$module.class")
                             if (!Files.exists(moduleClassFile)) {
                                 skippedReasons +=
-                                    "kettle: ${spec.moduleInternalName}.class not found; value-class " +
+                                    "kettle: $module.class not found; value-class " +
                                     "construction backing skipped"
                             } else {
                                 when (
@@ -325,7 +334,10 @@ object RuntimeBackingPass {
                                 }
                             ) {
                                 is BackingResult.Backed -> {
-                                    val moduleClassFile = rootDir.resolve(spec.moduleInternalName + ".class")
+                                    val module = requireNotNull(spec.moduleInternalName) {
+                                        "${spec.rootInternalName}: a ModuleFacade spec always has a module"
+                                    }
+                                    val moduleClassFile = rootDir.resolve("$module.class")
                                     Files.createDirectories(moduleClassFile.parent)
                                     Files.write(moduleClassFile, result.value.moduleBytes)
                                     backedFiles.add(moduleClassFile)
@@ -345,7 +357,7 @@ object RuntimeBackingPass {
                                         if (Files.exists(parentClassFile)) {
                                             val patch = ClassFileEditor.addPermittedSubclass(
                                                 Files.readAllBytes(parentClassFile),
-                                                spec.moduleInternalName,
+                                                module,
                                             )
                                             if (patch is ClassFileEditor.PermittedSubclassPatch.Patched) {
                                                 Files.write(parentClassFile, patch.classBytes)
