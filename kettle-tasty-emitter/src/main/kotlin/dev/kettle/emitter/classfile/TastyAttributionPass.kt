@@ -30,15 +30,15 @@ import kotlin.io.path.nameWithoutExtension
 object TastyAttributionPass {
     /** What the pass did. Reported by the compiler plugin / Gradle task so the work is visible. */
     data class Report(
-        val patched: List<Path> = emptyList(),
-        val created: List<Path> = emptyList(),
-        val alreadyAttributed: List<Path> = emptyList(),
+        val patched: List<Path> = [],
+        val created: List<Path> = [],
+        val alreadyAttributed: List<Path> = [],
         val runtimeBacking: RuntimeBackingPass.Report = RuntimeBackingPass.Report(),
         /** Units whose attribution itself threw (e.g. a Kotlin-Multiplatform common-package facade whose
          *  file name carries a literal '.', illegal as a JVM internal name) -- isolated per unit rather than
          *  aborting the whole directory walk, mirroring [dev.kettle.consumer.DerivedJarAssembler]'s own
          *  per-unit emission guard. */
-        val skipped: List<String> = emptyList(),
+        val skipped: List<String> = [],
     ) {
         val total: Int get() = patched.size + created.size + alreadyAttributed.size
     }

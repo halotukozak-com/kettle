@@ -69,15 +69,15 @@ class IntersectionBoundGroundTruthTest {
     @Test
     fun `scalac ACCEPTS the dumped intersection bound — a consumer module resolves it`() {
         val dep = Files.createTempDirectory("kettle-intersectionbound-dep")
-        val depResult = ScalaOracle.compile(mapOf("Dep.scala" to DEP_SOURCE), dep, options = listOf("-Werror"))
+        val depResult = ScalaOracle.compile(mapOf("Dep.scala" to DEP_SOURCE), dep, options = ["-Werror"])
         assertTrue(depResult.success, "dep compile failed:\n" + depResult.output)
 
         val okOut = Files.createTempDirectory("kettle-intersectionbound-consumer-ok")
         val ok = ScalaOracle.compile(
             mapOf("Use.scala" to CONSUMER_OK_SOURCE),
             okOut,
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(
             ok.success,
@@ -89,8 +89,8 @@ class IntersectionBoundGroundTruthTest {
         val bad = ScalaOracle.compile(
             mapOf("BadUse.scala" to CONSUMER_BAD_SOURCE),
             badOut,
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertFalse(
             bad.success,

@@ -43,7 +43,7 @@ object AstDecoder {
      * confirmed by a real decode overrun; `TERMREFin`/`TYPEREFin`/`REFINEDtype` are the same shape and
      * added preemptively since a future fixture can hit them with no other warning.
      */
-    private val NAME_FIRST: Set<Int> = setOf(
+    private val NAME_FIRST: Set<Int> = [
         TastyFormat.TYPEDEF(),
         TastyFormat.VALDEF(),
         TastyFormat.DEFDEF(),
@@ -54,7 +54,7 @@ object AstDecoder {
         TastyFormat.TERMREFin(),
         TastyFormat.TYPEREFin(),
         TastyFormat.REFINEDtype(),
-    )
+    ]
 
     /**
      * Length-framed tags whose content is `resultType TypesNames`, where `TypesNames` is zero or more
@@ -72,11 +72,11 @@ object AstDecoder {
      * inside a METHOD BODY, never a declaration signature, so no ground-truth assertion in this codebase
      * needs `TypesNames`' own content.
      */
-    private val PARAM_PAIR_TAGS: Set<Int> = setOf(
+    private val PARAM_PAIR_TAGS: Set<Int> = [
         TastyFormat.POLYtype(),
         TastyFormat.METHODtype(),
         TastyFormat.TYPELAMBDAtype(),
-    )
+    ]
 
     /**
      * Length-framed tags whose ENTIRE content is exactly two plain `Nat`s — no nested tree at all
@@ -87,7 +87,7 @@ object AstDecoder {
      * (`case class Left[+A](value: A) extends Either[A, Nothing]`) — the reference to the enclosing
      * lambda's own bound parameter.
      */
-    private val NAT_PAIR_TAGS: Set<Int> = setOf(TastyFormat.PARAMtype())
+    private val NAT_PAIR_TAGS: Set<Int> = [TastyFormat.PARAMtype()]
 
     /**
      * Category-2 (`tag Nat`) tags whose operand is a signed 2's-complement literal value, read via
@@ -98,7 +98,7 @@ object AstDecoder {
      * literal — invisible on the trait/class/generic fixtures measured before this plan, since none of
      * them had a case-class-only synthetic member reaching this code path.
      */
-    private val LITERAL_CONST_TAGS: Set<Int> = setOf(
+    private val LITERAL_CONST_TAGS: Set<Int> = [
         TastyFormat.BYTEconst(),
         TastyFormat.SHORTconst(),
         TastyFormat.CHARconst(),
@@ -106,9 +106,9 @@ object AstDecoder {
         TastyFormat.LONGconst(),
         TastyFormat.FLOATconst(),
         TastyFormat.DOUBLEconst(),
-    )
+    ]
 
-    fun decode(asts: ByteArray, names: List<String> = emptyList()): List<AstNode> {
+    fun decode(asts: ByteArray, names: List<String> = []): List<AstNode> {
         val reader = TastyReader(asts)
         val roots = mutableListOf<AstNode>()
         while (!reader.isAtEnd) roots += readNode(reader, names)
@@ -126,7 +126,7 @@ object AstDecoder {
     }
 
     /** Indented rendering, one line per node — paste into a summary or a failure message. */
-    fun render(asts: ByteArray, names: List<String> = emptyList()): String =
+    fun render(asts: ByteArray, names: List<String> = []): String =
         buildString { decode(asts, names).forEach { renderNode(it, 0, this) } }
 
     private fun renderNode(
@@ -175,27 +175,27 @@ object AstDecoder {
 
             tag >= TastyFormat.firstNatASTTreeTag() -> {
                 val nameRef = reader.readNat()
-                AstNode(tag, tagName, null, nameRef, names.getOrNull(nameRef), listOf(readNode(reader, names)))
+                AstNode(tag, tagName, null, nameRef, names.getOrNull(nameRef), [readNode(reader, names)])
             }
 
             tag >= TastyFormat.firstASTTreeTag() -> {
-                AstNode(tag, tagName, null, null, null, listOf(readNode(reader, names)))
+                AstNode(tag, tagName, null, null, null, [readNode(reader, names)])
             }
 
             tag in LITERAL_CONST_TAGS -> {
                 // Consumes the correct number of bytes for a signed 2's-complement literal; not a
                 // name-table ref, so nameRef/name stay null (see LITERAL_CONST_TAGS doc).
                 reader.readLongInt()
-                AstNode(tag, tagName, null, null, null, emptyList())
+                AstNode(tag, tagName, null, null, null, [])
             }
 
             tag >= TastyFormat.firstNatTreeTag() -> {
                 val nat = reader.readNat()
-                AstNode(tag, tagName, null, nat, names.getOrNull(nat), emptyList())
+                AstNode(tag, tagName, null, nat, names.getOrNull(nat), [])
             }
 
             else -> {
-                AstNode(tag, tagName, null, null, null, emptyList())
+                AstNode(tag, tagName, null, null, null, [])
             }
         }
     }

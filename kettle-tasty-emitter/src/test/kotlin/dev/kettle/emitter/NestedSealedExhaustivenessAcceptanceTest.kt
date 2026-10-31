@@ -58,8 +58,8 @@ class NestedSealedExhaustivenessAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out1"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(
             ok.success,
@@ -88,8 +88,8 @@ class NestedSealedExhaustivenessAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out2"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         // This is the load-bearing test of the whole plan: it can only pass if scalac read NestedChild's
         // OWN @Child list (LeafA, LeafB) and descended into it while checking a match typed over Nested, the
@@ -124,8 +124,8 @@ class NestedSealedExhaustivenessAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out3"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         // If this ever measures success == true, that is a REAL FINDING about the emitted @Child metadata
         // (it would mean the intermediate node's own descent silently didn't fire) -- never a reason to
@@ -161,7 +161,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                     """.trimIndent(),
             ),
             tmp.resolve("out4"),
-            extraClasspath = listOf(dep),
+            extraClasspath = [dep],
         )
         assertFalse(bad.success, "a leaf the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
@@ -186,8 +186,8 @@ class NestedSealedExhaustivenessAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out5"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(
             ok.success,
@@ -214,8 +214,8 @@ class NestedSealedExhaustivenessAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out6"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         // Tests 5 and 6 are a pair; neither is meaningful alone -- 5 proves NestedChild is
         // exhaustiveness-checked in its own right, 6 proves that check is genuinely live, not vacuous.
@@ -256,8 +256,8 @@ class NestedSealedExhaustivenessAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out7"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         // Fully expanded, no intermediate-type branches: this can only hold if BOTH L2's and L3's own
         // @Child lists were read while checking a match typed over L1, two and three levels up
@@ -288,8 +288,8 @@ class NestedSealedExhaustivenessAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out8"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         // If this ever measures success == true, that is a REAL FINDING about the emitted metadata --
         // never a reason to weaken this assertion.
@@ -310,13 +310,13 @@ class NestedSealedExhaustivenessAcceptanceTest {
      */
     private fun writeHierarchy(tmp: Path): Path {
         val outDir = tmp.resolve("dep")
-        listOf(
+        [
             NESTED_UNIT,
             NESTED_CHILD_UNIT,
             OTHER_CHILD_UNIT,
             LEAF_A_UNIT,
             LEAF_B_UNIT,
-        ).forEach { Scala3TastyEmitter().writeTo(it, outDir, createRootClassFile = true) }
+        ].forEach { Scala3TastyEmitter().writeTo(it, outDir, createRootClassFile = true) }
         return outDir
     }
 
@@ -328,14 +328,14 @@ class NestedSealedExhaustivenessAcceptanceTest {
      */
     private fun writeDeepHierarchy(tmp: Path): Path {
         val outDir = tmp.resolve("deepDep")
-        listOf(
+        [
             L1_UNIT,
             L2_UNIT,
             L3_UNIT,
             X_LEAF_UNIT,
             Y_LEAF_UNIT,
             Z_LEAF_UNIT,
-        ).forEach { Scala3TastyEmitter().writeTo(it, outDir, createRootClassFile = true) }
+        ].forEach { Scala3TastyEmitter().writeTo(it, outDir, createRootClassFile = true) }
         return outDir
     }
 
@@ -356,12 +356,12 @@ class NestedSealedExhaustivenessAcceptanceTest {
             packageName = PKG,
             simpleName = "Nested",
             kind = Scala3Trait,
-            traitParents = listOf(Scala3TypeRef.OBJECT),
+            traitParents = [Scala3TypeRef.OBJECT],
             isSealed = true,
-            annotations = listOf(
+            annotations = [
                 Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(NESTED_CHILD)),
                 Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(OTHER_CHILD)),
-            ),
+            ],
         )
         val NESTED_UNIT = Scala3SourceUnit(PKG, "Nested", classDef = NESTED_CLASS)
 
@@ -373,12 +373,12 @@ class NestedSealedExhaustivenessAcceptanceTest {
             packageName = PKG,
             simpleName = "NestedChild",
             kind = Scala3Trait,
-            traitParents = listOf(Scala3TypeRef.OBJECT, NESTED),
+            traitParents = [Scala3TypeRef.OBJECT, NESTED],
             isSealed = true,
-            annotations = listOf(
+            annotations = [
                 Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(LEAF_A)),
                 Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(LEAF_B)),
-            ),
+            ],
         )
         val NESTED_CHILD_UNIT = Scala3SourceUnit(PKG, "NestedChild", classDef = NESTED_CHILD_CLASS)
 
@@ -386,17 +386,17 @@ class NestedSealedExhaustivenessAcceptanceTest {
             packageName = PKG,
             simpleName = "OtherChild",
             classParent = Scala3TypeRef.OBJECT,
-            traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, NESTED),
-            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("y", INT))),
-            ctorParams = listOf(Scala3Param("y", INT)),
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, NESTED],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("y", INT)]),
+            ctorParams = [Scala3Param("y", INT)],
         )
         val OTHER_CHILD_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "OtherChild",
-            methods = listOf(
-                Scala3DefDef("apply", OTHER_CHILD, params = listOf(Scala3Param("y", INT))),
-                Scala3DefDef("unapply", OTHER_CHILD, params = listOf(Scala3Param($$"x$1", OTHER_CHILD))),
-            ),
+            methods = [
+                Scala3DefDef("apply", OTHER_CHILD, params = [Scala3Param("y", INT)]),
+                Scala3DefDef("unapply", OTHER_CHILD, params = [Scala3Param($$"x$1", OTHER_CHILD)]),
+            ],
         )
         val OTHER_CHILD_UNIT = Scala3SourceUnit(PKG, "OtherChild", OTHER_CHILD_CLASS, OTHER_CHILD_OBJECT)
 
@@ -404,17 +404,17 @@ class NestedSealedExhaustivenessAcceptanceTest {
             packageName = PKG,
             simpleName = "LeafA",
             classParent = Scala3TypeRef.OBJECT,
-            traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, NESTED_CHILD),
-            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("a", INT))),
-            ctorParams = listOf(Scala3Param("a", INT)),
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, NESTED_CHILD],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("a", INT)]),
+            ctorParams = [Scala3Param("a", INT)],
         )
         val LEAF_A_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "LeafA",
-            methods = listOf(
-                Scala3DefDef("apply", LEAF_A, params = listOf(Scala3Param("a", INT))),
-                Scala3DefDef("unapply", LEAF_A, params = listOf(Scala3Param($$"x$1", LEAF_A))),
-            ),
+            methods = [
+                Scala3DefDef("apply", LEAF_A, params = [Scala3Param("a", INT)]),
+                Scala3DefDef("unapply", LEAF_A, params = [Scala3Param($$"x$1", LEAF_A)]),
+            ],
         )
         val LEAF_A_UNIT = Scala3SourceUnit(PKG, "LeafA", LEAF_A_CLASS, LEAF_A_OBJECT)
 
@@ -422,17 +422,17 @@ class NestedSealedExhaustivenessAcceptanceTest {
             packageName = PKG,
             simpleName = "LeafB",
             classParent = Scala3TypeRef.OBJECT,
-            traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, NESTED_CHILD),
-            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("b", INT))),
-            ctorParams = listOf(Scala3Param("b", INT)),
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, NESTED_CHILD],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("b", INT)]),
+            ctorParams = [Scala3Param("b", INT)],
         )
         val LEAF_B_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "LeafB",
-            methods = listOf(
-                Scala3DefDef("apply", LEAF_B, params = listOf(Scala3Param("b", INT))),
-                Scala3DefDef("unapply", LEAF_B, params = listOf(Scala3Param($$"x$1", LEAF_B))),
-            ),
+            methods = [
+                Scala3DefDef("apply", LEAF_B, params = [Scala3Param("b", INT)]),
+                Scala3DefDef("unapply", LEAF_B, params = [Scala3Param($$"x$1", LEAF_B)]),
+            ],
         )
         val LEAF_B_UNIT = Scala3SourceUnit(PKG, "LeafB", LEAF_B_CLASS, LEAF_B_OBJECT)
 
@@ -452,12 +452,12 @@ class NestedSealedExhaustivenessAcceptanceTest {
             packageName = DEEP_PKG,
             simpleName = "L1",
             kind = Scala3Trait,
-            traitParents = listOf(Scala3TypeRef.OBJECT),
+            traitParents = [Scala3TypeRef.OBJECT],
             isSealed = true,
-            annotations = listOf(
+            annotations = [
                 Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(L2)),
                 Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(X_LEAF)),
-            ),
+            ],
         )
         val L1_UNIT = Scala3SourceUnit(DEEP_PKG, "L1", classDef = L1_CLASS)
 
@@ -465,12 +465,12 @@ class NestedSealedExhaustivenessAcceptanceTest {
             packageName = DEEP_PKG,
             simpleName = "L2",
             kind = Scala3Trait,
-            traitParents = listOf(Scala3TypeRef.OBJECT, L1),
+            traitParents = [Scala3TypeRef.OBJECT, L1],
             isSealed = true,
-            annotations = listOf(
+            annotations = [
                 Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(L3)),
                 Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(Y_LEAF)),
-            ),
+            ],
         )
         val L2_UNIT = Scala3SourceUnit(DEEP_PKG, "L2", classDef = L2_CLASS)
 
@@ -478,9 +478,9 @@ class NestedSealedExhaustivenessAcceptanceTest {
             packageName = DEEP_PKG,
             simpleName = "L3",
             kind = Scala3Trait,
-            traitParents = listOf(Scala3TypeRef.OBJECT, L2),
+            traitParents = [Scala3TypeRef.OBJECT, L2],
             isSealed = true,
-            annotations = listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(Z_LEAF))),
+            annotations = [Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(Z_LEAF))],
         )
         val L3_UNIT = Scala3SourceUnit(DEEP_PKG, "L3", classDef = L3_CLASS)
 
@@ -488,17 +488,17 @@ class NestedSealedExhaustivenessAcceptanceTest {
             packageName = DEEP_PKG,
             simpleName = "XLeaf",
             classParent = Scala3TypeRef.OBJECT,
-            traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, L1),
-            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("x", INT))),
-            ctorParams = listOf(Scala3Param("x", INT)),
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, L1],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("x", INT)]),
+            ctorParams = [Scala3Param("x", INT)],
         )
         val X_LEAF_OBJECT = Scala3ObjectDef(
             packageName = DEEP_PKG,
             simpleName = "XLeaf",
-            methods = listOf(
-                Scala3DefDef("apply", X_LEAF, params = listOf(Scala3Param("x", INT))),
-                Scala3DefDef("unapply", X_LEAF, params = listOf(Scala3Param($$"x$1", X_LEAF))),
-            ),
+            methods = [
+                Scala3DefDef("apply", X_LEAF, params = [Scala3Param("x", INT)]),
+                Scala3DefDef("unapply", X_LEAF, params = [Scala3Param($$"x$1", X_LEAF)]),
+            ],
         )
         val X_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, "XLeaf", X_LEAF_CLASS, X_LEAF_OBJECT)
 
@@ -506,17 +506,17 @@ class NestedSealedExhaustivenessAcceptanceTest {
             packageName = DEEP_PKG,
             simpleName = "YLeaf",
             classParent = Scala3TypeRef.OBJECT,
-            traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, L2),
-            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("y", INT))),
-            ctorParams = listOf(Scala3Param("y", INT)),
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, L2],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("y", INT)]),
+            ctorParams = [Scala3Param("y", INT)],
         )
         val Y_LEAF_OBJECT = Scala3ObjectDef(
             packageName = DEEP_PKG,
             simpleName = "YLeaf",
-            methods = listOf(
-                Scala3DefDef("apply", Y_LEAF, params = listOf(Scala3Param("y", INT))),
-                Scala3DefDef("unapply", Y_LEAF, params = listOf(Scala3Param($$"x$1", Y_LEAF))),
-            ),
+            methods = [
+                Scala3DefDef("apply", Y_LEAF, params = [Scala3Param("y", INT)]),
+                Scala3DefDef("unapply", Y_LEAF, params = [Scala3Param($$"x$1", Y_LEAF)]),
+            ],
         )
         val Y_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, "YLeaf", Y_LEAF_CLASS, Y_LEAF_OBJECT)
 
@@ -524,17 +524,17 @@ class NestedSealedExhaustivenessAcceptanceTest {
             packageName = DEEP_PKG,
             simpleName = "ZLeaf",
             classParent = Scala3TypeRef.OBJECT,
-            traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, L3),
-            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("z", INT))),
-            ctorParams = listOf(Scala3Param("z", INT)),
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, L3],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("z", INT)]),
+            ctorParams = [Scala3Param("z", INT)],
         )
         val Z_LEAF_OBJECT = Scala3ObjectDef(
             packageName = DEEP_PKG,
             simpleName = "ZLeaf",
-            methods = listOf(
-                Scala3DefDef("apply", Z_LEAF, params = listOf(Scala3Param("z", INT))),
-                Scala3DefDef("unapply", Z_LEAF, params = listOf(Scala3Param($$"x$1", Z_LEAF))),
-            ),
+            methods = [
+                Scala3DefDef("apply", Z_LEAF, params = [Scala3Param("z", INT)]),
+                Scala3DefDef("unapply", Z_LEAF, params = [Scala3Param($$"x$1", Z_LEAF)]),
+            ],
         )
         val Z_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, "ZLeaf", Z_LEAF_CLASS, Z_LEAF_OBJECT)
     }

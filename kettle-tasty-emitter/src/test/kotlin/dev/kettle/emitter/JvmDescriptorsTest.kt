@@ -98,7 +98,7 @@ class JvmDescriptorsTest {
     // the raw head's descriptor (unlike Array, whose element type stays part of the descriptor).
     @Test
     fun `an applied type whose simpleName is not Array erases to its raw head descriptor`() {
-        val boxOfInt = Scala3TypeRef("kettle.sample", "Box", typeArguments = listOf(Scala3TypeRef.INT))
+        val boxOfInt = Scala3TypeRef("kettle.sample", "Box", typeArguments = [Scala3TypeRef.INT])
         assertEquals("Lkettle/sample/Box;", JvmDescriptors.descriptorOf(boxOfInt))
     }
 
@@ -107,9 +107,9 @@ class JvmDescriptorsTest {
         val boxOfBoxOfInt = Scala3TypeRef(
             "kettle.sample",
             "Box",
-            typeArguments = listOf(
-                Scala3TypeRef("kettle.sample", "Box", typeArguments = listOf(Scala3TypeRef.INT)),
-            ),
+            typeArguments = [
+                Scala3TypeRef("kettle.sample", "Box", typeArguments = [Scala3TypeRef.INT]),
+            ],
         )
         assertEquals("Lkettle/sample/Box;", JvmDescriptors.descriptorOf(boxOfBoxOfInt))
     }
@@ -117,7 +117,7 @@ class JvmDescriptorsTest {
     @Test
     fun `an applied type argument that is a type parameter erases to Object, not a crash`() {
         // The exact shape a generic method's own applied return type takes, e.g. fun <A> A.boxed(): Box<A>.
-        val boxOfA = Scala3TypeRef("kettle.sample", "Box", typeArguments = listOf(Scala3TypeRef.typeParam("A")))
+        val boxOfA = Scala3TypeRef("kettle.sample", "Box", typeArguments = [Scala3TypeRef.typeParam("A")])
         assertEquals("Lkettle/sample/Box;", JvmDescriptors.descriptorOf(boxOfA))
     }
 
@@ -138,7 +138,7 @@ class JvmDescriptorsTest {
                     Scala3TypeRef(
                         "kotlin",
                         "Pair",
-                        typeArguments = listOf(Scala3TypeRef("java.lang", "String"), Scala3TypeRef("scala", "Int")),
+                        typeArguments = [Scala3TypeRef("java.lang", "String"), Scala3TypeRef("scala", "Int")],
                     ),
                 ),
             ),
@@ -314,13 +314,13 @@ class JvmDescriptorsTest {
     @Test
     fun `methodDescriptor threads the bounds map into a vararg array element, matching Arrow's real sort descriptor`() {
         val tRef = Scala3TypeRef.typeParam("T")
-        val comparableOfT = Scala3TypeRef("java.lang", "Comparable", typeArguments = listOf(tRef))
+        val comparableOfT = Scala3TypeRef("java.lang", "Comparable", typeArguments = [tRef])
         val typeParamBounds = mapOf("T" to comparableOfT)
         assertEquals(
             "(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/util/List;",
             JvmDescriptors.methodDescriptor(
-                listOf(tRef, Scala3TypeRef.array(tRef)),
-                Scala3TypeRef("java.util", "List", typeArguments = listOf(tRef)),
+                [tRef, Scala3TypeRef.array(tRef)],
+                Scala3TypeRef("java.util", "List", typeArguments = [tRef]),
                 typeParamBounds = typeParamBounds,
             ),
         )
@@ -329,52 +329,52 @@ class JvmDescriptorsTest {
     @Test
     fun `the live mapper plus descriptorsOf pipeline erases a Comparable-bounded vararg element to Comparable`() {
         val module = KModule(
-            listOf(
+            [
                 KFileDecl(
                     "bounds",
                     Name("BoundedVararg.kt"),
-                    classes = listOf(
+                    classes = [
                         KClassDecl(
                             packageName = "bounds",
                             simpleName = "BoundedVararg",
                             shape = KPlainClass(),
-                            functions = listOf(
+                            functions = [
                                 KFunctionDecl(
                                     name = "sortedOf",
                                     returnType = KTypeRef(
                                         "kotlin.collections",
                                         "List",
-                                        typeArguments = listOf(KTypeRef.typeParameter("T")),
+                                        typeArguments = [KTypeRef.typeParameter("T")],
                                     ),
-                                    typeParameters = listOf(
+                                    typeParameters = [
                                         KTypeParam(
                                             "T",
-                                            upperBounds = listOf(
+                                            upperBounds = [
                                                 KTypeRef(
                                                     "kotlin",
                                                     "Comparable",
-                                                    typeArguments = listOf(KTypeRef.typeParameter("T")),
+                                                    typeArguments = [KTypeRef.typeParameter("T")],
                                                 ),
-                                            ),
+                                            ],
                                         ),
-                                    ),
-                                    valueParameters = listOf(
+                                    ],
+                                    valueParameters = [
                                         KValueParam(
                                             "xs",
                                             KTypeRef(
                                                 "kotlin",
                                                 "Array",
-                                                typeArguments = listOf(KTypeRef.typeParameter("T")),
+                                                typeArguments = [KTypeRef.typeParameter("T")],
                                             ),
                                             varargElementType = KTypeRef.typeParameter("T"),
                                         ),
-                                    ),
+                                    ],
                                 ),
-                            ),
+                            ],
                         ),
-                    ),
+                    ],
                 ),
-            ),
+            ],
         ).mapped()
         assertTrue(module.unsupported.isEmpty(), "unexpected refusal: ${module.unsupported}")
         val def = module.units
@@ -410,7 +410,7 @@ class JvmDescriptorsTest {
     ) {
         val t = Scala3TypeRef.typeParam("T")
         val typeParamBounds = bound?.let { mapOf("T" to it) } ?: emptyMap()
-        assertEquals(expected, JvmDescriptors.methodDescriptor(listOf(t), t, typeParamBounds = typeParamBounds), name)
+        assertEquals(expected, JvmDescriptors.methodDescriptor([t], t, typeParamBounds = typeParamBounds), name)
     }
 
     @ParameterizedTest

@@ -53,8 +53,8 @@ class ExtensionShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out1"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected dot-syntax resolution of the emitted extension method:\n" + ok.output)
     }
@@ -77,8 +77,8 @@ class ExtensionShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out2"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(
             ok.success,
@@ -124,7 +124,7 @@ class ExtensionShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("D.scala" to consumer),
             tmp.resolve("out3"),
-            extraClasspath = listOf(dep),
+            extraClasspath = [dep],
         )
         assertFalse(
             ok.success,
@@ -168,8 +168,8 @@ class ExtensionShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("E.scala" to consumer),
             tmp.resolve("out4"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         if (currentScalaHasSip54()) {
             assertTrue(
@@ -203,7 +203,7 @@ class ExtensionShapeAcceptanceTest {
 
     private fun writeUnits(tmp: Path): Path {
         val outDir = tmp.resolve("dep")
-        listOf(BOX_UNIT, MONEY_UNIT, EXT_UNIT, MONEY_EXT_UNIT, PLAIN_UNIT).forEach {
+        [BOX_UNIT, MONEY_UNIT, EXT_UNIT, MONEY_EXT_UNIT, PLAIN_UNIT].forEach {
             Scala3TastyEmitter().writeTo(it, outDir, createRootClassFile = true)
         }
         return outDir
@@ -228,16 +228,16 @@ class ExtensionShapeAcceptanceTest {
         val EXT_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "BoxExt",
-            methods = listOf(
+            methods = [
                 Scala3DefDef("double", Scala3TypeRef.INT, receiverParam = Scala3Param("self", BOX)),
                 Scala3DefDef(
                     "plus",
                     Scala3TypeRef.INT,
                     receiverParam = Scala3Param("self", BOX),
-                    params = listOf(Scala3Param("n", Scala3TypeRef.INT)),
+                    params = [Scala3Param("n", Scala3TypeRef.INT)],
                 ),
                 Scala3DefDef("describe", Scala3TypeRef.STRING, receiverParam = Scala3Param("self", BOX)),
-            ),
+            ],
         )
         val EXT_UNIT = Scala3SourceUnit(PKG, "BoxExt", objectDef = EXT_OBJECT)
 
@@ -246,9 +246,9 @@ class ExtensionShapeAcceptanceTest {
         val MONEY_EXT_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "MoneyExt",
-            methods = listOf(
+            methods = [
                 Scala3DefDef("describe", Scala3TypeRef.STRING, receiverParam = Scala3Param("self", MONEY)),
-            ),
+            ],
         )
         val MONEY_EXT_UNIT = Scala3SourceUnit(PKG, "MoneyExt", objectDef = MONEY_EXT_OBJECT)
 
@@ -258,13 +258,13 @@ class ExtensionShapeAcceptanceTest {
         val PLAIN_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "BoxPlain",
-            methods = listOf(
+            methods = [
                 Scala3DefDef(
                     "doubled",
                     Scala3TypeRef.INT,
-                    params = listOf(Scala3Param("self", BOX)),
+                    params = [Scala3Param("self", BOX)],
                 ),
-            ),
+            ],
         )
         val PLAIN_UNIT = Scala3SourceUnit(PKG, "BoxPlain", objectDef = PLAIN_OBJECT)
     }

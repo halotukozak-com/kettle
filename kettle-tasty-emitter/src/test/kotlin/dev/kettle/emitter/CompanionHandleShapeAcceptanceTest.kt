@@ -37,8 +37,8 @@ class CompanionHandleShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("P.scala" to CONSUMER_SOURCE),
             tmp.resolve("out1"),
-            extraClasspath = listOf(depA, depB),
-            options = listOf("-Werror"),
+            extraClasspath = [depA, depB],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected the cross-unit companion-handle consumer:\n" + ok.output)
         assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
@@ -54,8 +54,8 @@ class CompanionHandleShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("P.scala" to CONSUMER_SOURCE),
             outDir,
-            extraClasspath = listOf(depA, depB),
-            options = listOf("-Werror"),
+            extraClasspath = [depA, depB],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected the cross-unit companion-handle consumer:\n" + ok.output)
 
@@ -92,8 +92,8 @@ class CompanionHandleShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("P.scala" to CONSUMER_SOURCE),
             tmp.resolve("out3"),
-            extraClasspath = listOf(depA, depB),
-            options = listOf("-Werror"),
+            extraClasspath = [depA, depB],
+            options = ["-Werror"],
         )
         println("CompanionHandleShapeAcceptanceTest today's-shape compiler output:\n" + ok.output)
         assertFalse(ok.success, "expected today's shape (no handle) to fail on the Companion reference")
@@ -118,7 +118,7 @@ class CompanionHandleShapeAcceptanceTest {
             }
         """.trimIndent()
         val outDir = tmp.resolve("out4")
-        val ok = ScalaOracle.compile(mapOf("B.scala" to source), outDir, options = listOf("-Werror"))
+        val ok = ScalaOracle.compile(mapOf("B.scala" to source), outDir, options = ["-Werror"])
         assertTrue(ok.success, "scalac rejected the plain module-typed-parameter probe:\n" + ok.output)
 
         val node = ClassNode()
@@ -178,7 +178,7 @@ class CompanionHandleShapeAcceptanceTest {
             packageName = PKG,
             simpleName = "Witness",
             classParent = Scala3TypeRef.OBJECT,
-            ctorParams = listOf(Scala3Param("id", Scala3TypeRef.INT)),
+            ctorParams = [Scala3Param("id", Scala3TypeRef.INT)],
         )
 
         val HANDLE_CLASS = Scala3ClassDef(
@@ -191,26 +191,26 @@ class CompanionHandleShapeAcceptanceTest {
         val WITNESS_OBJECT_WITH_HANDLE = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Witness",
-            methods = listOf(Scala3DefDef("tag", STRING, params = emptyList())),
-            values = listOf(Scala3ValDef("Companion", HANDLE)),
-            nestedClasses = listOf(HANDLE_CLASS),
+            methods = [Scala3DefDef("tag", STRING, params = [])],
+            values = [Scala3ValDef("Companion", HANDLE)],
+            nestedClasses = [HANDLE_CLASS],
         )
 
         // Today's real mapper output shape: no handle declaration at all.
         val WITNESS_OBJECT_TODAY = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Witness",
-            methods = listOf(Scala3DefDef("tag", STRING, params = emptyList())),
+            methods = [Scala3DefDef("tag", STRING, params = [])],
         )
 
         val USER_CLASS = Scala3ClassDef(
             packageName = PKG,
             simpleName = "WitnessUser",
             classParent = Scala3TypeRef.OBJECT,
-            methods = listOf(
-                Scala3DefDef("take", STRING, params = listOf(Scala3Param("c", HANDLE))),
-                Scala3DefDef("take", STRING, params = listOf(Scala3Param("s", STRING))),
-            ),
+            methods = [
+                Scala3DefDef("take", STRING, params = [Scala3Param("c", HANDLE)]),
+                Scala3DefDef("take", STRING, params = [Scala3Param("s", STRING)]),
+            ],
         )
 
         //language=Scala

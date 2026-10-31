@@ -69,15 +69,15 @@ class TastyGroundTruthTest {
     ) {
         val dep = tmp.resolve("dep")
         JavaClassStub.compile("kettle.ref", "Foo", dep)
-        val stripped = TastyDump.retainSections(referenceTasty, setOf("ASTs"))
+        val stripped = TastyDump.retainSections(referenceTasty, ["ASTs"])
         Files.write(dep.resolve("kettle/ref/Foo.tasty"), stripped)
         assertTrue(stripped.size < referenceTasty.size, "stripping removed nothing")
 
         val result = ScalaOracle.compile(
             sources = mapOf("GroundTruthConsumer.scala" to CONSUMER_SOURCE),
             outDir = tmp.resolve("consumer"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(result.success, "ASTs-only tasty was rejected:\n" + result.output)
         assertEquals(0, result.errorCount)
@@ -89,12 +89,12 @@ class TastyGroundTruthTest {
     ) {
         val dep = tmp.resolve("dep")
         Files.createDirectories(dep.resolve("kettle/ref"))
-        Files.write(dep.resolve("kettle/ref/Foo.tasty"), TastyDump.retainSections(referenceTasty, setOf("ASTs")))
+        Files.write(dep.resolve("kettle/ref/Foo.tasty"), TastyDump.retainSections(referenceTasty, ["ASTs"]))
 
         val result = ScalaOracle.compile(
             sources = mapOf("GroundTruthConsumer.scala" to CONSUMER_SOURCE),
             outDir = tmp.resolve("consumer"),
-            extraClasspath = listOf(dep),
+            extraClasspath = [dep],
         )
         check(ScalaOracle.scalaVersion == "3.9.0") { "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion }
         // scalac 3.9.0 natively resolves a lone .tasty file with no companion .class. The emitter still

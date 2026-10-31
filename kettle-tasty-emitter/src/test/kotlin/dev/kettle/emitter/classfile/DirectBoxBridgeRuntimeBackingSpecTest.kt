@@ -29,12 +29,12 @@ import org.objectweb.asm.Type
  */
 class DirectBoxBridgeRuntimeBackingSpecTest {
     private val pkg = "kettle.sample"
-    private val resultOfInt = Scala3TypeRef("kotlin", "Result", typeArguments = listOf(Scala3TypeRef("scala", "Int")))
+    private val resultOfInt = Scala3TypeRef("kotlin", "Result", typeArguments = [Scala3TypeRef("scala", "Int")])
     private val hostInternalName = "kettle/sample/BridgeKt"
     private val function1Ref = Scala3TypeRef(
         "kotlin.jvm.functions",
         "Function1",
-        typeArguments = listOf(Scala3TypeRef("scala", "Int"), Scala3TypeRef("scala", "Int")),
+        typeArguments = [Scala3TypeRef("scala", "Int"), Scala3TypeRef("scala", "Int")],
     )
     private val resultRaiseRef = Scala3TypeRef("arrow.core.raise", "ResultRaise")
 
@@ -150,7 +150,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val f = Scala3DefDef(
             name = "f",
             returnType = resultOfInt,
-            params = listOf(Scala3Param("x", Scala3TypeRef("scala", "Int"))),
+            params = [Scala3Param("x", Scala3TypeRef("scala", "Int"))],
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
             directBridgeReturn = true,
@@ -169,10 +169,10 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val g = Scala3DefDef(
             name = "g",
             returnType = Scala3TypeRef("scala", "Boolean"),
-            params = listOf(Scala3Param("r", resultOfInt)),
+            params = [Scala3Param("r", resultOfInt)],
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
-            directBridgeParamIndices = setOf(0),
+            directBridgeParamIndices = [0],
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(g)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val bridge = spec.facade.directBoxBridges.single { it.name == "g" }
@@ -188,7 +188,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val plain = Scala3DefDef(
             name = "plain",
             returnType = Scala3TypeRef("scala", "Int"),
-            params = listOf(Scala3Param("x", Scala3TypeRef("scala", "Int"))),
+            params = [Scala3Param("x", Scala3TypeRef("scala", "Int"))],
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
         )
@@ -204,7 +204,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val f = Scala3DefDef(
             name = "f",
             returnType = resultOfInt,
-            params = listOf(Scala3Param("x", Scala3TypeRef("scala", "Int"))),
+            params = [Scala3Param("x", Scala3TypeRef("scala", "Int"))],
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
             directBridgeReturn = true,
@@ -235,10 +235,10 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val g = Scala3DefDef(
             name = "g",
             returnType = Scala3TypeRef("scala", "Boolean"),
-            params = listOf(Scala3Param("r", resultOfInt)),
+            params = [Scala3Param("r", resultOfInt)],
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
-            directBridgeParamIndices = setOf(0),
+            directBridgeParamIndices = [0],
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(g)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val bridge = spec.facade.directBoxBridges.single { it.name == "g" }
@@ -277,7 +277,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             rootInternalName = "kettle/sample/Container",
             moduleInternalName = "",
             simpleName = "Container",
-            directBoxBridges = listOf(bridge),
+            directBoxBridges = [bridge],
         )
         val hostBytes = stubHostBytes("kettle/sample/Container", "f", "(I)Ljava/lang/Object;", isStatic = false)
 
@@ -312,7 +312,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             rootInternalName = "kettle/sample/Container",
             moduleInternalName = "",
             simpleName = "Container",
-            directBoxBridges = listOf(bridge),
+            directBoxBridges = [bridge],
         )
         // A host that declares no "f" method at all -- must SKIP, never throw.
         val hostBytes = stubHostBytes("kettle/sample/Container", "somethingElse", "()Z", isStatic = false)
@@ -330,7 +330,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             name = "flatMapR",
             returnType = resultOfInt,
             receiverParam = Scala3Param("receiver", resultOfInt),
-            params = listOf(Scala3Param("transform", function1Ref)),
+            params = [Scala3Param("transform", function1Ref)],
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
             directBridgeReturn = true,
@@ -375,7 +375,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val bind = Scala3DefDef(
             name = "bind",
             returnType = Scala3TypeRef("scala", "Int"),
-            contextParams = listOf(Scala3Param("raise", resultRaiseRef)),
+            contextParams = [Scala3Param("raise", resultRaiseRef)],
             receiverParam = Scala3Param("receiver", resultOfInt),
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
@@ -394,11 +394,11 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val def = Scala3DefDef(
             name = "r",
             returnType = Scala3TypeRef("scala", "Boolean"),
-            contextParams = listOf(Scala3Param("raise", resultRaiseRef)),
-            params = listOf(Scala3Param("r", resultOfInt)),
+            contextParams = [Scala3Param("raise", resultRaiseRef)],
+            params = [Scala3Param("r", resultOfInt)],
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
-            directBridgeParamIndices = setOf(0),
+            directBridgeParamIndices = [0],
         )
         val spec =
             RuntimeBackingSpec.allFor(facadeUnit(def)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
@@ -414,7 +414,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             name = "flatMapR",
             returnType = resultOfInt,
             receiverParam = Scala3Param("receiver", resultOfInt),
-            params = listOf(Scala3Param("transform", function1Ref)),
+            params = [Scala3Param("transform", function1Ref)],
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
             directBridgeReturn = true,
@@ -451,7 +451,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val f = Scala3DefDef(
             name = "f",
             returnType = resultOfInt,
-            params = listOf(Scala3Param("x", Scala3TypeRef("scala", "Int"))),
+            params = [Scala3Param("x", Scala3TypeRef("scala", "Int"))],
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
             directBridgeReturn = true,
@@ -469,7 +469,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val plain = Scala3DefDef(
             name = "plain",
             returnType = Scala3TypeRef("scala", "Int"),
-            params = listOf(Scala3Param("x", Scala3TypeRef("scala", "Int"))),
+            params = [Scala3Param("x", Scala3TypeRef("scala", "Int"))],
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
         )
@@ -486,7 +486,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val f = Scala3DefDef(
             name = "f",
             returnType = resultOfInt,
-            params = listOf(Scala3Param("x", Scala3TypeRef("scala", "Int"))),
+            params = [Scala3Param("x", Scala3TypeRef("scala", "Int"))],
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
             directBridgeReturn = true,
@@ -494,7 +494,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val plain = Scala3DefDef(
             name = "plain",
             returnType = Scala3TypeRef("scala", "Int"),
-            params = listOf(Scala3Param("x", Scala3TypeRef("scala", "Int"))),
+            params = [Scala3Param("x", Scala3TypeRef("scala", "Int"))],
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
         )
@@ -522,20 +522,20 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val malformedArray = Scala3TypeRef(
             "scala",
             "Array",
-            typeArguments = listOf(Scala3TypeRef("scala", "Int"), Scala3TypeRef("scala", "Int")),
+            typeArguments = [Scala3TypeRef("scala", "Int"), Scala3TypeRef("scala", "Int")],
         )
         val broken = Scala3DefDef(
             name = "broken",
             returnType = malformedArray,
-            params = listOf(Scala3Param("r", resultOfInt)),
+            params = [Scala3Param("r", resultOfInt)],
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
-            directBridgeParamIndices = setOf(0),
+            directBridgeParamIndices = [0],
         )
         val sibling = Scala3DefDef(
             name = "sibling",
             returnType = Scala3TypeRef("scala", "Int"),
-            params = listOf(Scala3Param("x", Scala3TypeRef("scala", "Int"))),
+            params = [Scala3Param("x", Scala3TypeRef("scala", "Int"))],
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
         )

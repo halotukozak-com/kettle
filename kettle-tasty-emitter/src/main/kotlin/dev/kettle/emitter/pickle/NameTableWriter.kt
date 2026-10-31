@@ -53,7 +53,7 @@ class NameTableWriter {
     fun signed(
         original: String,
         resultTypeDottedName: String,
-        paramTypeDottedNames: List<String> = emptyList(),
+        paramTypeDottedNames: List<String> = [],
     ): Int {
         val originalRef = utf8(original)
         val resultRef = qualified(resultTypeDottedName)
@@ -89,7 +89,7 @@ class NameTableWriter {
     fun signedRef(
         originalRef: Int,
         resultRef: Int,
-        paramRefs: List<Int> = emptyList(),
+        paramRefs: List<Int> = [],
     ): Int = intern(Key.SignedRef(originalRef, resultRef, paramRefs), SIGNED) {
         it.writeNat(originalRef)
         it.writeNat(resultRef)

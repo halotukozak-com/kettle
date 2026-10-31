@@ -152,7 +152,7 @@ internal object ModuleFacadeRuntimeBacking {
     private data class SuperInit(
         val internalName: String,
         val descriptor: String,
-        val args: List<ClassFileEditor.SuperCtorArg> = emptyList(),
+        val args: List<ClassFileEditor.SuperCtorArg> = [],
     )
 
     private const val OBJECT_INTERNAL_NAME = "java/lang/Object"
@@ -196,7 +196,7 @@ internal object ModuleFacadeRuntimeBacking {
             hasMarkerCtor -> SuperInit(
                 parentInternalName,
                 ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC,
-                listOf(ClassFileEditor.SuperCtorArg.ConstNull("Lkotlin/jvm/internal/DefaultConstructorMarker;")),
+                [ClassFileEditor.SuperCtorArg.ConstNull("Lkotlin/jvm/internal/DefaultConstructorMarker;")],
             )
 
             hasPlainCtor -> SuperInit(parentInternalName, PLAIN_NO_ARG_INIT_DESC)
@@ -341,7 +341,7 @@ internal object ModuleFacadeRuntimeBacking {
         // unreadable class, or MAX_SUPERCLASS_CHAIN_HOPS -- never visiting java.lang.Object itself, which is
         // what keeps its own toString()/getClass() out of the candidate pool below.
         val chainNodes = if (rootInternalName == OBJECT_INTERNAL_NAME) {
-            emptyList()
+            []
         } else {
             generateSequence(rootInternalName to rootBytes) { (_, bytes) ->
                 val superName = ClassReader(bytes).superName

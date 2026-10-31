@@ -22,7 +22,7 @@ internal class ClassMemberTable(
     val instanceFields: Map<String, String>,
     /** `name + descriptor` of every method declared ACC_FINAL, neither ACC_STATIC nor ACC_PRIVATE -- the
      *  ones a subclass is forbidden to re-declare. */
-    val finalInstanceMethods: Set<String> = emptySet(),
+    val finalInstanceMethods: Set<String> = [],
 ) {
     /** Real names of methods declared as `<hostName>-<suffix><descriptor>` with the given staticness --
      *  a kotlinc name-mangle keyed off an erased value-class parameter, receiver, or property type. */

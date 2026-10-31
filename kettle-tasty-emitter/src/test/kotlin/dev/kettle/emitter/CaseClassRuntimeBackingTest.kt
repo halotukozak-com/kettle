@@ -34,10 +34,10 @@ class CaseClassRuntimeBackingTest {
         rootInternalName = "kettle/sample/Point",
         moduleInternalName = "kettle/sample/Point$",
         simpleName = "Point",
-        accessors = listOf(
+        accessors = [
             RuntimeBackingSpec.Accessor("x", "I"),
             RuntimeBackingSpec.Accessor("y", "I"),
-        ),
+        ],
     )
 
     private val pointCtorDescriptor = "(II)V"
@@ -71,7 +71,7 @@ class CaseClassRuntimeBackingTest {
                 visitEnd()
             }
 
-            for (name in listOf("x" to "getX", "y" to "getY")) {
+            for (name in ["x" to "getX", "y" to "getY"]) {
                 with(visitMethod(Opcodes.ACC_PUBLIC, name.second, "()I", null, null)) {
                     visitCode()
                     visitVarInsn(Opcodes.ALOAD, 0)
@@ -122,7 +122,7 @@ class CaseClassRuntimeBackingTest {
         rootInternalName = "kettle/sample/Named",
         moduleInternalName = "kettle/sample/Named$",
         simpleName = "Named",
-        accessors = listOf(RuntimeBackingSpec.Accessor("name", "Ljava/lang/String;")),
+        accessors = [RuntimeBackingSpec.Accessor("name", "Ljava/lang/String;")],
     )
     private val namedCtorDescriptor = "(Ljava/lang/String;)V"
 
@@ -228,9 +228,9 @@ class CaseClassRuntimeBackingTest {
         )
         val spec = pointSpec.copy(
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = emptyList(),
-                defaultForwarders = emptyList(),
-                fieldForwarders = listOf(fieldForwarder),
+                forwarders = [],
+                defaultForwarders = [],
+                fieldForwarders = [fieldForwarder],
             ),
         )
         val skipped = mutableListOf<String>()
@@ -318,7 +318,7 @@ class CaseClassRuntimeBackingTest {
         val moduleClass = loader.loadClass("kettle.sample.Point$")
         val module = moduleClass.getField("MODULE$").get(null)
         val productClass = loader.loadClass("scala.Product")
-        val proxy = productProxy(loader, listOf(7, 8))
+        val proxy = productProxy(loader, [7, 8])
 
         val instance = moduleClass.getMethod("fromProduct", productClass).invoke(module, proxy)
 
@@ -338,7 +338,7 @@ class CaseClassRuntimeBackingTest {
         val moduleClass = loader.loadClass("kettle.sample.Named$")
         val module = moduleClass.getField("MODULE$").get(null)
         val productClass = loader.loadClass("scala.Product")
-        val proxy = productProxy(loader, listOf("hi"))
+        val proxy = productProxy(loader, ["hi"])
 
         val instance = moduleClass.getMethod("fromProduct", productClass).invoke(module, proxy)
 
@@ -418,10 +418,10 @@ class CaseClassRuntimeBackingTest {
         // Point(x, y) with the DEFARG-01 overload set that survives the erasure filter for two Int fields:
         // drop-y (suppliedIndices [0]) and the zero-arg copy (suppliedIndices []).
         val spec = pointSpec.copy(
-            copyOverloads = listOf(
-                RuntimeBackingSpec.CopyOverload(listOf(0)),
-                RuntimeBackingSpec.CopyOverload(emptyList()),
-            ),
+            copyOverloads = [
+                RuntimeBackingSpec.CopyOverload([0]),
+                RuntimeBackingSpec.CopyOverload([]),
+            ],
         )
         val result = CaseClassRuntimeBacking.apply(spec, stubPointBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }

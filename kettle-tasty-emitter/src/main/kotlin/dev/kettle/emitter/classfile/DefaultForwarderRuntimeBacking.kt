@@ -188,7 +188,7 @@ internal object DefaultForwarderRuntimeBacking {
             )
         }
 
-        val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
+        val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
             for ((forwarder, hostIsInterface) in ok) {
                 method(forwarder.name, forwarder.descriptor) {
                     emitBody(forwarder, hostIsInterface = hostIsInterface)

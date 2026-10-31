@@ -70,7 +70,7 @@ class PropertyNameBridgeClassHostTest {
             simpleName = "AbstractBody",
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
-            values = listOf(Scala3ValDef("kindLike", Scala3TypeRef.STRING, isAbstract = true, jvmGetterName = "getKindLike")),
+            values = [Scala3ValDef("kindLike", Scala3TypeRef.STRING, isAbstract = true, jvmGetterName = "getKindLike")],
         )
         val spec = assertInstanceOf(
             RuntimeBackingSpec.DirectBoxBridgeRoot::class.java,
@@ -99,8 +99,8 @@ class PropertyNameBridgeClassHostTest {
             .associate { m -> m.name to m.instructions.filterIsInstance<MethodInsnNode>().map { "${it.opcode} ${it.owner}.${it.name} itf=${it.itf}" } }
         assertEquals(
             mapOf(
-                "kindLike" to listOf("${Opcodes.INVOKEVIRTUAL} $host.getKindLike itf=false"),
-                "getKindLike" to listOf("${Opcodes.INVOKEVIRTUAL} $host.kindLike itf=false"),
+                "kindLike" to ["${Opcodes.INVOKEVIRTUAL} $host.getKindLike itf=false"],
+                "getKindLike" to ["${Opcodes.INVOKEVIRTUAL} $host.kindLike itf=false"],
             ),
             calls,
         )
@@ -119,7 +119,7 @@ class PropertyNameBridgeClassHostTest {
         val scalaStyle = loader.loadClass("kettle.sample.ScalaStyle").getConstructor().newInstance()
         val kotlinStyle = loader.loadClass("kettle.sample.KotlinStyle").getConstructor().newInstance()
 
-        assertEquals(listOf("scala", "scala"), listOf(call(scalaStyle, "kindLike"), call(scalaStyle, "getKindLike")))
-        assertEquals(listOf("kotlin", "kotlin"), listOf(call(kotlinStyle, "kindLike"), call(kotlinStyle, "getKindLike")))
+        assertEquals(listOf("scala", "scala"), [call(scalaStyle, "kindLike"), call(scalaStyle, "getKindLike")])
+        assertEquals(listOf("kotlin", "kotlin"), [call(kotlinStyle, "kindLike"), call(kotlinStyle, "getKindLike")])
     }
 }

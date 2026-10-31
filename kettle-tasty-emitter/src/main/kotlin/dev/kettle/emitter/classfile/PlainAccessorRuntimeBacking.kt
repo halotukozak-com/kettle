@@ -171,7 +171,7 @@ internal object PlainAccessorRuntimeBacking {
         val settersToWrite = realSetters.filterNot { $$"$${it.name}_$eq($${it.descriptor})V" in inheritedFinal }
         if (accessorsToWrite.isEmpty() && settersToWrite.isEmpty()) return BackingResult.Backed(rootClassBytes)
 
-        val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
+        val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
             for (accessor in accessorsToWrite) {
                 method(accessor.name, "()${accessor.descriptor}") {
                     visitVarInsn(Opcodes.ALOAD, 0)

@@ -36,9 +36,9 @@ class RuntimeBackingPassTest {
         simpleName = "Point",
         classParent = Scala3TypeRef.OBJECT,
         kind = Scala3CaseClass(
-            caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT), Scala3ValDef("y", Scala3TypeRef.INT)),
+            caseAccessors = [Scala3ValDef("x", Scala3TypeRef.INT), Scala3ValDef("y", Scala3TypeRef.INT)],
         ),
-        ctorParams = listOf(Scala3Param("x", Scala3TypeRef.INT), Scala3Param("y", Scala3TypeRef.INT)),
+        ctorParams = [Scala3Param("x", Scala3TypeRef.INT), Scala3Param("y", Scala3TypeRef.INT)],
     )
     private val caseObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Point")
     private val caseUnit = Scala3SourceUnit(pkg, "Point", caseClassDef, caseObjectDef)
@@ -123,7 +123,7 @@ class RuntimeBackingPassTest {
         rootInternalName = "kettle/sample/Color",
         moduleInternalName = "kettle/sample/Color\$",
         simpleName = "Color",
-        entryNames = listOf("RED", "GREEN", "BLUE"),
+        entryNames = ["RED", "GREEN", "BLUE"],
     )
 
     /** A kotlinc-shaped stub `Color`: a real `java.lang.Enum<Color>` subclass with RED/GREEN/BLUE constants. */
@@ -140,7 +140,7 @@ class RuntimeBackingPassTest {
                 "java/lang/Enum",
                 null,
             )
-            val entryNames = listOf("RED", "GREEN", "BLUE")
+            val entryNames = ["RED", "GREEN", "BLUE"]
             entryNames.forEach { name ->
                 visitField(
                     Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_ENUM,
@@ -293,15 +293,15 @@ class RuntimeBackingPassTest {
         moduleInternalName = $$"kettle/sample/Tops$package$",
         simpleName = "Tops",
         facade = RuntimeBackingSpec.FacadeForwarders(
-            forwarders = listOf(
+            forwarders = [
                 RuntimeBackingSpec.Forwarder(
                     name = "greet",
                     descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
                     hostInternalName = "kettle/sample/TopsKt",
                     hostIsStatic = true,
                 ),
-            ),
-            defaultForwarders = emptyList(),
+            ],
+            defaultForwarders = [],
         ),
     )
 
@@ -381,7 +381,7 @@ class RuntimeBackingPassTest {
         rootInternalName = $$"kettle/sample/Either$Left",
         moduleInternalName = $$"kettle/sample/Either$Left$",
         simpleName = "Left",
-        accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
+        accessors = [RuntimeBackingSpec.Accessor("value", "I")],
     )
     private val nestedRightSpec = nestedLeftSpec.copy(
         rootInternalName = $$"kettle/sample/Either$Right",
@@ -482,17 +482,17 @@ class RuntimeBackingPassTest {
             rootInternalName = "kettle/sample/Dot",
             moduleInternalName = $$"kettle/sample/Dot$",
             simpleName = "Dot",
-            interfaceInternalNames = listOf("kettle/sample/Shape"),
+            interfaceInternalNames = ["kettle/sample/Shape"],
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = emptyList(),
-                defaultForwarders = emptyList(),
+                forwarders = [],
+                defaultForwarders = [],
             ),
         )
         Files.writeString(tmp.resolve("kettle/sample/Dot.kettle-backing"), RuntimeBackingSpec.render(dotSpec))
         val shapeClassFile = tmp.resolve("kettle/sample/Shape.class")
         Files.write(
             shapeClassFile,
-            sealedInterfaceBytes("kettle/sample/Shape", listOf("kettle/sample/Dot", "kettle/sample/Line")),
+            sealedInterfaceBytes("kettle/sample/Shape", ["kettle/sample/Dot", "kettle/sample/Line"]),
         )
 
         val report = RuntimeBackingPass.run(tmp)
@@ -532,8 +532,8 @@ class RuntimeBackingPassTest {
         internalName: String,
         superName: String,
         access: Int = Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
-        fields: List<FieldSpec> = emptyList(),
-        methods: List<MethodSpec> = emptyList(),
+        fields: List<FieldSpec> = [],
+        methods: List<MethodSpec> = [],
     ): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(Opcodes.V1_8, access, internalName, null, superName, null)
@@ -631,7 +631,7 @@ class RuntimeBackingPassTest {
         rootInternalName = "kettle/sample/Leaf",
         moduleInternalName = "",
         simpleName = "Leaf",
-        accessors = listOf(RuntimeBackingSpec.Accessor("size", "I", isMutable = isMutable)),
+        accessors = [RuntimeBackingSpec.Accessor("size", "I", isMutable = isMutable)],
     )
 
     @Test
@@ -645,11 +645,11 @@ class RuntimeBackingPassTest {
                 "kettle/sample/Base",
                 "java/lang/Object",
                 access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
-                methods = listOf(
+                methods = [
                     noArgCtorCalling("java/lang/Object"),
                     MethodSpec(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getSize", "()I"),
                     sizeBridge("kettle/sample/Base", final = true),
-                ),
+                ],
             ),
         )
         writeClass(
@@ -658,11 +658,11 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Leaf",
                 "kettle/sample/Base",
-                fields = listOf(FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")),
-                methods = listOf(
+                fields = [FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")],
+                methods = [
                     intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Base"),
                     getSizeReturningField("kettle/sample/Leaf"),
-                ),
+                ],
             ),
         )
         writeSidecar(tmp, leafAccessorSpec())
@@ -688,11 +688,11 @@ class RuntimeBackingPassTest {
                 "kettle/sample/Root",
                 "java/lang/Object",
                 access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
-                methods = listOf(
+                methods = [
                     noArgCtorCalling("java/lang/Object"),
                     MethodSpec(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getSize", "()I"),
                     sizeBridge("kettle/sample/Root", final = true),
-                ),
+                ],
             ),
         )
         writeClass(
@@ -702,7 +702,7 @@ class RuntimeBackingPassTest {
                 "kettle/sample/Mid",
                 "kettle/sample/Root",
                 access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
-                methods = listOf(noArgCtorCalling("kettle/sample/Root")),
+                methods = [noArgCtorCalling("kettle/sample/Root")],
             ),
         )
         writeClass(
@@ -711,11 +711,11 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Leaf",
                 "kettle/sample/Mid",
-                fields = listOf(FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")),
-                methods = listOf(
+                fields = [FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")],
+                methods = [
                     intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Mid"),
                     getSizeReturningField("kettle/sample/Leaf"),
-                ),
+                ],
             ),
         )
         writeSidecar(tmp, leafAccessorSpec())
@@ -741,11 +741,11 @@ class RuntimeBackingPassTest {
                 "kettle/sample/Base",
                 "java/lang/Object",
                 access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
-                methods = listOf(
+                methods = [
                     noArgCtorCalling("java/lang/Object"),
                     MethodSpec(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getSize", "()I"),
                     sizeBridge("kettle/sample/Base", final = false),
-                ),
+                ],
             ),
         )
         writeClass(
@@ -754,11 +754,11 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Leaf",
                 "kettle/sample/Base",
-                fields = listOf(FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")),
-                methods = listOf(
+                fields = [FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")],
+                methods = [
                     intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Base"),
                     getSizeReturningField("kettle/sample/Leaf"),
-                ),
+                ],
             ),
         )
         writeSidecar(tmp, leafAccessorSpec())
@@ -783,13 +783,13 @@ class RuntimeBackingPassTest {
                 "kettle/sample/Base",
                 "java/lang/Object",
                 access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
-                methods = listOf(
+                methods = [
                     noArgCtorCalling("java/lang/Object"),
                     MethodSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "()I") {
                         visitLdcInsn(0)
                         visitInsn(Opcodes.IRETURN)
                     },
-                ),
+                ],
             ),
         )
         writeClass(
@@ -798,8 +798,8 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Leaf",
                 "kettle/sample/Base",
-                fields = listOf(FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")),
-                methods = listOf(intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Base")),
+                fields = [FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")],
+                methods = [intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Base")],
             ),
         )
         writeSidecar(tmp, leafAccessorSpec())
@@ -824,11 +824,11 @@ class RuntimeBackingPassTest {
                 "kettle/sample/Base",
                 "java/lang/Object",
                 access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
-                methods = listOf(
+                methods = [
                     noArgCtorCalling("java/lang/Object"),
                     MethodSpec(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getSize", "()I"),
                     sizeBridge("kettle/sample/Base", final = true),
-                ),
+                ],
             ),
         )
         writeClass(
@@ -837,11 +837,11 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Leaf",
                 "kettle/sample/Base",
-                fields = listOf(
+                fields = [
                     FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I"),
                     FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "label", "Ljava/lang/String;"),
-                ),
-                methods = listOf(
+                ],
+                methods = [
                     MethodSpec(Opcodes.ACC_PUBLIC, "<init>", "(ILjava/lang/String;)V") {
                         visitVarInsn(Opcodes.ALOAD, 0)
                         visitMethodInsn(Opcodes.INVOKESPECIAL, "kettle/sample/Base", "<init>", "()V", false)
@@ -859,7 +859,7 @@ class RuntimeBackingPassTest {
                         visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/Leaf", "label", "Ljava/lang/String;")
                         visitInsn(Opcodes.ARETURN)
                     },
-                ),
+                ],
             ),
         )
         writeSidecar(
@@ -868,10 +868,10 @@ class RuntimeBackingPassTest {
                 rootInternalName = "kettle/sample/Leaf",
                 moduleInternalName = "",
                 simpleName = "Leaf",
-                accessors = listOf(
+                accessors = [
                     RuntimeBackingSpec.Accessor("size", "I"),
                     RuntimeBackingSpec.Accessor("label", "Ljava/lang/String;"),
-                ),
+                ],
             ),
         )
 
@@ -894,11 +894,11 @@ class RuntimeBackingPassTest {
                 "kettle/sample/Base",
                 "java/lang/Object",
                 access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
-                methods = listOf(
+                methods = [
                     noArgCtorCalling("java/lang/Object"),
                     MethodSpec(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getSize", "()I"),
                     sizeBridge("kettle/sample/Base", final = true),
-                ),
+                ],
             ),
         )
         writeClass(
@@ -907,11 +907,11 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Leaf",
                 "kettle/sample/Base",
-                fields = listOf(FieldSpec(Opcodes.ACC_PRIVATE, "size", "I")),
-                methods = listOf(
+                fields = [FieldSpec(Opcodes.ACC_PRIVATE, "size", "I")],
+                methods = [
                     intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Base"),
                     getSizeReturningField("kettle/sample/Leaf"),
-                ),
+                ],
             ),
         )
         writeSidecar(tmp, leafAccessorSpec(isMutable = true))

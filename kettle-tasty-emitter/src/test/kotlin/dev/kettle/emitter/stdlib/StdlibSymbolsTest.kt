@@ -80,7 +80,7 @@ class StdlibSymbolsTest {
 
     @Test
     fun `a truncated classpath resolves Any but not Product, which is why the whole classpath is required`() {
-        val truncated = StdlibSymbols.open(listOf(ScalaOracle.scala3LibraryJar))
+        val truncated = StdlibSymbols.open([ScalaOracle.scala3LibraryJar])
         // Any keeps working, which is exactly what makes the mistake hard to notice.
         assertEquals("scala.Any", catchToNull { truncated.resolve(QualifiedRef.ANY).dottedName })
         assertThrows(StdlibResolutionException::class.java) {

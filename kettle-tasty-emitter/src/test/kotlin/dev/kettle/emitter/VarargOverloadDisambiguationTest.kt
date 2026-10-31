@@ -280,14 +280,14 @@ class VarargOverloadDisambiguationTest {
         val nonVarargSeq = Scala3DefDef(
             name = "merge",
             returnType = Scala3TypeRef.INT,
-            params = listOf(Scala3Param("xs", seqType)),
+            params = [Scala3Param("xs", seqType)],
         ).withStaticOwner()
         val vararg = Scala3DefDef(
             name = "merge",
             returnType = Scala3TypeRef.INT,
-            params = listOf(Scala3Param("xs", Scala3TypeRef.array(stringType), isVararg = true)),
+            params = [Scala3Param("xs", Scala3TypeRef.array(stringType), isVararg = true)],
         ).withStaticOwner()
-        val targets = VarargOverloadDisambiguation.targetNames(listOf(nonVarargSeq, vararg))
+        val targets = VarargOverloadDisambiguation.targetNames([nonVarargSeq, vararg])
         assertTrue(
             targets.keys.none { it == VarargOverloadDisambiguation.keyOf(nonVarargSeq) },
             "the non-vararg def must never receive a target name: $targets",
@@ -301,17 +301,17 @@ class VarargOverloadDisambiguationTest {
         val byString = Scala3DefDef(
             name = "merge",
             returnType = Scala3TypeRef.INT,
-            params = listOf(Scala3Param("xs", Scala3TypeRef.array(stringType), isVararg = true)),
+            params = [Scala3Param("xs", Scala3TypeRef.array(stringType), isVararg = true)],
         ).withStaticOwner()
         val byStringAgain = Scala3DefDef(
             name = "merge",
             returnType = Scala3TypeRef.INT,
-            params = listOf(Scala3Param("xs", Scala3TypeRef.array(stringType), isVararg = true)),
+            params = [Scala3Param("xs", Scala3TypeRef.array(stringType), isVararg = true)],
         ).withStaticOwner()
         val byInteger = Scala3DefDef(
             name = "merge",
             returnType = Scala3TypeRef.INT,
-            params = listOf(Scala3Param("ys", Scala3TypeRef.array(integerType), isVararg = true)),
+            params = [Scala3Param("ys", Scala3TypeRef.array(integerType), isVararg = true)],
         ).withStaticOwner()
         assertEquals(VarargOverloadDisambiguation.keyOf(byString), VarargOverloadDisambiguation.keyOf(byStringAgain))
         assertTrue(VarargOverloadDisambiguation.keyOf(byString) != VarargOverloadDisambiguation.keyOf(byInteger))
@@ -337,9 +337,9 @@ class VarargOverloadDisambiguationTest {
         val echo = Scala3DefDef(
             name = "echo",
             returnType = Scala3TypeRef.INT,
-            params = listOf(Scala3Param("parts", Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true)),
+            params = [Scala3Param("parts", Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true)],
         ).withStaticOwner()
-        val unit = facadeUnit(listOf(echo))
+        val unit = facadeUnit([echo])
         assertTrue(VarargOverloadDisambiguation.targetNames(unit.objectDef!!.methods).isEmpty())
 
         // Pickling is a pure function of the unit -- two independent runs must agree byte-for-byte.
@@ -359,14 +359,14 @@ class VarargOverloadDisambiguationTest {
         val byString = Scala3DefDef(
             name = "merge",
             returnType = Scala3TypeRef.INT,
-            params = listOf(Scala3Param("xs", Scala3TypeRef.array(stringType), isVararg = true)),
+            params = [Scala3Param("xs", Scala3TypeRef.array(stringType), isVararg = true)],
         ).withStaticOwner()
         val byInteger = Scala3DefDef(
             name = "merge",
             returnType = Scala3TypeRef.INT,
-            params = listOf(Scala3Param("ys", Scala3TypeRef.array(integerType), isVararg = true)),
+            params = [Scala3Param("ys", Scala3TypeRef.array(integerType), isVararg = true)],
         ).withStaticOwner()
-        val unit = facadeUnit(listOf(byString, byInteger))
+        val unit = facadeUnit([byString, byInteger])
         val targets = VarargOverloadDisambiguation.targetNames(unit.objectDef!!.methods)
         assertEquals(2, targets.size, "targets was: $targets")
 

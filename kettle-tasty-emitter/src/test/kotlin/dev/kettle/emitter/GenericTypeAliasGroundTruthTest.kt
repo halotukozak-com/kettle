@@ -28,8 +28,8 @@ class GenericTypeAliasGroundTruthTest {
         fileName: String,
         source: String,
         tastyRelPath: String,
-        extraClasspath: List<Path> = emptyList(),
-        options: List<String> = emptyList(),
+        extraClasspath: List<Path> = [],
+        options: List<String> = [],
     ): Compiled {
         val out = Files.createTempDirectory("kettle-generic-alias-shape")
         val result = ScalaOracle.compile(
@@ -81,7 +81,7 @@ class GenericTypeAliasGroundTruthTest {
             "Use.scala",
             USE_SOURCE,
             "kettle/ref/Use\$package.tasty",
-            extraClasspath = listOf(decl.outDir),
+            extraClasspath = [decl.outDir],
         )
 
         val probeOut = Files.createTempDirectory("kettle-generic-alias-probe")
@@ -100,8 +100,8 @@ class GenericTypeAliasGroundTruthTest {
                     """.trimIndent(),
             ),
             probeOut,
-            extraClasspath = listOf(decl.outDir, use.outDir),
-            options = listOf("-Werror"),
+            extraClasspath = [decl.outDir, use.outDir],
+            options = ["-Werror"],
         )
         assertTrue(
             result.success,
@@ -109,7 +109,7 @@ class GenericTypeAliasGroundTruthTest {
                 result.output,
         )
         val invoked = ScalaOracle.invokeObjectMethod(
-            listOf(probeOut, decl.outDir, use.outDir),
+            [probeOut, decl.outDir, use.outDir],
             "kettle.ref.AliasProbe",
             "run",
         )

@@ -94,7 +94,7 @@ internal object EnumRuntimeBacking {
 
         return ClassFileEditor.moduleClass(
             module,
-            listOf(MIRROR_SUM_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME),
+            [MIRROR_SUM_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             for (name in entryNames) {
                 field(name, rootDescriptor, Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL)
@@ -195,7 +195,7 @@ internal object EnumRuntimeBacking {
 
         val augmentedRoot = ClassFileEditor.augment(
             rootClassBytes,
-            addInterfaces = listOf(PRODUCT_INTERNAL_NAME, SCALA_ENUM_INTERNAL_NAME),
+            addInterfaces = [PRODUCT_INTERNAL_NAME, SCALA_ENUM_INTERNAL_NAME],
         ) {
             method("canEqual", "(Ljava/lang/Object;)Z") {
                 visitVarInsn(Opcodes.ALOAD, 1)

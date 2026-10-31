@@ -33,7 +33,7 @@ class ObjectShapeAcceptanceTest {
     fun `a standalone object round-trips through a real Scala 3 compiler`(
         @TempDir tmp: Path,
     ) {
-        val dep = EmittedDependency.write(listOf(SOLO), tmp.resolve("dep"))
+        val dep = EmittedDependency.write([SOLO], tmp.resolve("dep"))
         val ok = ScalaOracle.compile(
             mapOf(
                 "C.scala" to
@@ -47,8 +47,8 @@ class ObjectShapeAcceptanceTest {
                     """.trimIndent(),
             ),
             tmp.resolve("out"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected the emitted object:\n" + ok.output)
 
@@ -64,7 +64,7 @@ class ObjectShapeAcceptanceTest {
     fun `the emitted tasty is really read, not silently ignored`(
         @TempDir tmp: Path,
     ) {
-        val dep = EmittedDependency.write(listOf(SOLO), tmp.resolve("dep"))
+        val dep = EmittedDependency.write([SOLO], tmp.resolve("dep"))
         val bad = ScalaOracle.compile(
             mapOf(
                 "D.scala" to
@@ -78,7 +78,7 @@ class ObjectShapeAcceptanceTest {
                     """.trimIndent(),
             ),
             tmp.resolve("out"),
-            extraClasspath = listOf(dep),
+            extraClasspath = [dep],
         )
         assertFalse(bad.success, "a member the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
@@ -88,7 +88,7 @@ class ObjectShapeAcceptanceTest {
     fun `a class and its companion object are linked`(
         @TempDir tmp: Path,
     ) {
-        val dep = EmittedDependency.write(listOf(PAIR), tmp.resolve("dep"))
+        val dep = EmittedDependency.write([PAIR], tmp.resolve("dep"))
         val ok = ScalaOracle.compile(
             mapOf(
                 "C.scala" to
@@ -103,8 +103,8 @@ class ObjectShapeAcceptanceTest {
                     """.trimIndent(),
             ),
             tmp.resolve("out"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected the companion pair:\n" + ok.output)
         // One .tasty holds both halves (03-01 Shape 5) — assert the file layout, not just the compile.
@@ -116,7 +116,7 @@ class ObjectShapeAcceptanceTest {
     fun `top-level defs resolve through the package, with no wrapper class named`(
         @TempDir tmp: Path,
     ) {
-        val dep = EmittedDependency.write(listOf(TOPS), tmp.resolve("dep"))
+        val dep = EmittedDependency.write([TOPS], tmp.resolve("dep"))
         //language=Scala
         val consumer = """
             package kettle.consumer
@@ -131,8 +131,8 @@ class ObjectShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac could not resolve top-level defs through the package:\n" + ok.output)
         // The actual ask: no wrapper class is exposed to the consumer.
@@ -151,7 +151,7 @@ class ObjectShapeAcceptanceTest {
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = "Solo",
-                methods = listOf(Scala3DefDef("greet", STRING)),
+                methods = [Scala3DefDef("greet", STRING)],
             ),
         )
 
@@ -163,7 +163,7 @@ class ObjectShapeAcceptanceTest {
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = "Pair",
-                methods = listOf(Scala3DefDef("make", Scala3TypeRef(PKG, "Pair"))),
+                methods = [Scala3DefDef("make", Scala3TypeRef(PKG, "Pair"))],
             ),
         )
 
@@ -174,10 +174,10 @@ class ObjectShapeAcceptanceTest {
                 packageName = PKG,
                 simpleName = $$"Tops$package",
                 isSynthetic = true,
-                methods = listOf(
-                    Scala3DefDef("topFun", INT, params = listOf(Scala3Param("x", INT))),
-                ),
-                values = listOf(Scala3ValDef("topVal", INT)),
+                methods = [
+                    Scala3DefDef("topFun", INT, params = [Scala3Param("x", INT)]),
+                ],
+                values = [Scala3ValDef("topVal", INT)],
             ),
         )
     }

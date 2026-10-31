@@ -98,14 +98,14 @@ class DefaultForwarderRuntimeBackingTest {
          * MUST reproduce this byte-for-byte — a regression in the strict-trailing-drop mechanism fails this
          * assertion first.
          */
-        private val TRAILING_DROP_INSTRUCTIONS = listOf(
+        private val TRAILING_DROP_INSTRUCTIONS = [
             "ILOAD 1",
             "ICONST_0",
             "LDC 2",
             "ACONST_NULL",
             $$"INVOKESTATIC kettle/sample/F.f$default(IIILjava/lang/Object;)I",
             "IRETURN",
-        )
+        ]
     }
 
     @Test
@@ -117,7 +117,7 @@ class DefaultForwarderRuntimeBackingTest {
             defaultMethodDescriptor = "(IIILjava/lang/Object;)I",
             receiverSource = DefaultReceiverSource.NONE,
             mask = 2,
-            droppedParamDescriptors = listOf("I"),
+            droppedParamDescriptors = ["I"],
         )
         assertEquals(TRAILING_DROP_INSTRUCTIONS, emit(forwarder))
     }
@@ -188,7 +188,7 @@ class DefaultForwarderRuntimeBackingTest {
             defaultMethodDescriptor = "(Lkettle/sample/Box;IIIILjava/lang/Object;)I",
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
             mask = 2,
-            droppedParamDescriptors = listOf("I"),
+            droppedParamDescriptors = ["I"],
         )
         assertEquals(
             listOf(
@@ -217,7 +217,7 @@ class DefaultForwarderRuntimeBackingTest {
             defaultMethodDescriptor = "(Lkettle/sample/Box;IIILjava/lang/Object;)I",
             receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
             mask = 2,
-            droppedParamDescriptors = listOf("I"),
+            droppedParamDescriptors = ["I"],
         )
         assertEquals(
             listOf(
@@ -244,7 +244,7 @@ class DefaultForwarderRuntimeBackingTest {
             defaultMethodDescriptor = "(Lkettle/sample/Box;IIIILjava/lang/Object;)I",
             receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
             mask = 2,
-            droppedParamDescriptors = listOf("I"),
+            droppedParamDescriptors = ["I"],
         )
         assertEquals(
             listOf(
@@ -348,7 +348,7 @@ class DefaultForwarderRuntimeBackingTest {
             rootInternalName = rootInternalName,
             moduleInternalName = "",
             simpleName = "Svc",
-            defaultForwarders = listOf(
+            defaultForwarders = [
                 RuntimeBackingSpec.DefaultForwarder(
                     name = "bar",
                     descriptor = "()Ljava/lang/String;",
@@ -356,9 +356,9 @@ class DefaultForwarderRuntimeBackingTest {
                     defaultMethodDescriptor = "(L$rootInternalName;IILjava/lang/Object;)Ljava/lang/String;",
                     receiverSource = DefaultReceiverSource.ALOAD_THIS,
                     mask = 1,
-                    droppedParamDescriptors = listOf("I"),
+                    droppedParamDescriptors = ["I"],
                 ),
-            ),
+            ],
         )
 
     @Test
@@ -465,7 +465,7 @@ class DefaultForwarderRuntimeBackingTest {
             rootInternalName = root,
             moduleInternalName = "",
             simpleName = "Cfg",
-            defaultForwarders = listOf(
+            defaultForwarders = [
                 RuntimeBackingSpec.DefaultForwarder(
                     name = "apply",
                     hostName = "Cfg",
@@ -474,9 +474,9 @@ class DefaultForwarderRuntimeBackingTest {
                     defaultMethodDescriptor = "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
                     receiverSource = DefaultReceiverSource.NONE,
                     mask = 1,
-                    droppedParamDescriptors = listOf("Lkettle/sample/Cfg;"),
+                    droppedParamDescriptors = ["Lkettle/sample/Cfg;"],
                 ),
-            ),
+            ],
         )
         val rootBytes = classWithStaticMethod(
             root,
@@ -505,7 +505,7 @@ class DefaultForwarderRuntimeBackingTest {
             defaultMethodDescriptor = "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
             receiverSource = DefaultReceiverSource.NONE,
             mask = 1,
-            droppedParamDescriptors = listOf("Lkettle/sample/Cfg;"),
+            droppedParamDescriptors = ["Lkettle/sample/Cfg;"],
         )
         val correctHostBytes = classWithStaticMethod(
             "kettle/sample/CfgFactoryKt",

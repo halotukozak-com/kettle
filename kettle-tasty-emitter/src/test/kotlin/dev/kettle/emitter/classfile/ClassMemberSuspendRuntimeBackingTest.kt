@@ -72,7 +72,7 @@ class ClassMemberSuspendRuntimeBackingTest {
     @Test
     fun `allFor gives a plain class with a concrete suspend member one SUSPEND_FORWARD spec on its own root`() {
         val plainDef = Scala3DefDef(name = "size", returnType = Scala3TypeRef.INT, jvmOwnerIsStatic = false)
-        val classDef = Scala3ClassDef(packageName = pkg, simpleName = "Counter", classParent = Scala3TypeRef.OBJECT, methods = listOf(answerDef(), plainDef))
+        val classDef = Scala3ClassDef(packageName = pkg, simpleName = "Counter", classParent = Scala3TypeRef.OBJECT, methods = [answerDef(), plainDef])
         val unit = Scala3SourceUnit(pkg, "Counter", classDef)
 
         val specs = RuntimeBackingSpec.allFor(unit)

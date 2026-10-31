@@ -230,8 +230,8 @@ class ModuleFacadeRuntimeBackingTest {
             moduleInternalName = $$"kettle/sample/Empty$package$",
             simpleName = "Empty",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = emptyList(),
-                defaultForwarders = emptyList(),
+                forwarders = [],
+                defaultForwarders = [],
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { null }
@@ -256,15 +256,15 @@ class ModuleFacadeRuntimeBackingTest {
             moduleInternalName = $$"kettle/sample/Tops$package$",
             simpleName = "Tops",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = listOf(
+                forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = "greet",
                         descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
                         hostInternalName = "kettle/sample/TopsKt",
                         hostIsStatic = true,
                     ),
-                ),
-                defaultForwarders = emptyList(),
+                ],
+                defaultForwarders = [],
             ),
         )
         val hostBytes = stubTopsKtBytes()
@@ -295,15 +295,15 @@ class ModuleFacadeRuntimeBackingTest {
             moduleInternalName = "kettle/sample/Solo$",
             simpleName = "Solo",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = listOf(
+                forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = "hi",
                         descriptor = "()Ljava/lang/String;",
                         hostInternalName = "kettle/sample/Solo",
                         hostIsStatic = false,
                     ),
-                ),
-                defaultForwarders = emptyList(),
+                ],
+                defaultForwarders = [],
             ),
         )
         val hostBytes = stubSoloBytes()
@@ -334,15 +334,15 @@ class ModuleFacadeRuntimeBackingTest {
             moduleInternalName = $$"kettle/sample/Math$package$",
             simpleName = "Math",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = listOf(
+                forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = "sum",
                         descriptor = "(JD)Ljava/lang/String;",
                         hostInternalName = "kettle/sample/MathHost",
                         hostIsStatic = true,
                     ),
-                ),
-                defaultForwarders = emptyList(),
+                ],
+                defaultForwarders = [],
             ),
         )
         val hostBytes = stubMathHostBytes()
@@ -377,15 +377,15 @@ class ModuleFacadeRuntimeBackingTest {
             moduleInternalName = $$"kettle/sample/Tops$package$",
             simpleName = "Tops",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = listOf(
+                forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = "greet",
                         descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
                         hostInternalName = "kettle/sample/TopsKt",
                         hostIsStatic = true,
                     ),
-                ),
-                defaultForwarders = emptyList(),
+                ],
+                defaultForwarders = [],
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { null }
@@ -416,15 +416,15 @@ class ModuleFacadeRuntimeBackingTest {
             moduleInternalName = $$"kettle/sample/Tops$package$",
             simpleName = "Tops",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = listOf(
+                forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = "greet",
                         descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
                         hostInternalName = "kettle/sample/TopsKt",
                         hostIsStatic = true,
                     ),
-                ),
-                defaultForwarders = emptyList(),
+                ],
+                defaultForwarders = [],
             ),
         )
         val hostBytes = stubTopsKtWrongDescriptorBytes()
@@ -548,7 +548,7 @@ class ModuleFacadeRuntimeBackingTest {
             moduleInternalName = $$"kettle/sample/Point$",
             simpleName = "Point",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = listOf(
+                forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = "origin",
                         descriptor = "()Ljava/lang/String;",
@@ -557,8 +557,8 @@ class ModuleFacadeRuntimeBackingTest {
                         companionOuterInternalName = outerInternalName,
                         companionFieldName = "Companion",
                     ),
-                ),
-                defaultForwarders = emptyList(),
+                ],
+                defaultForwarders = [],
             ),
         )
         val outerBytes = stubPointOuterBytes()
@@ -593,8 +593,8 @@ class ModuleFacadeRuntimeBackingTest {
             moduleInternalName = "kettle/sample/Solo$",
             simpleName = "Solo",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = emptyList(),
-                defaultForwarders = emptyList(),
+                forwarders = [],
+                defaultForwarders = [],
             ),
         )
         val hostBytes = stubSoloBytes()
@@ -642,7 +642,7 @@ class ModuleFacadeRuntimeBackingTest {
                 "java/lang/Object",
                 null,
             )
-            for (name in listOf("stretch-$mangledSuffix", "plain")) {
+            for (name in ["stretch-$mangledSuffix", "plain"]) {
                 with(
                     visitMethod(
                         Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
@@ -670,7 +670,7 @@ class ModuleFacadeRuntimeBackingTest {
         moduleInternalName = $$"kettle/sample/Meters$package$",
         simpleName = "Meters",
         facade = RuntimeBackingSpec.FacadeForwarders(
-            forwarders = listOf(
+            forwarders = [
                 RuntimeBackingSpec.Forwarder(
                     name = "stretch",
                     descriptor = "(D)D",
@@ -678,8 +678,8 @@ class ModuleFacadeRuntimeBackingTest {
                     hostIsStatic = true,
                     hostNameResolution = RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED,
                 ),
-            ),
-            defaultForwarders = emptyList(),
+            ],
+            defaultForwarders = [],
         ),
     )
 
@@ -723,7 +723,7 @@ class ModuleFacadeRuntimeBackingTest {
                 "java/lang/Object",
                 null,
             )
-            for (name in listOf("plain", "stretchX-y")) {
+            for (name in ["plain", "stretchX-y"]) {
                 with(visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, name, "(D)D", null, null)) {
                     visitCode()
                     visitVarInsn(Opcodes.DLOAD, 0)
@@ -773,7 +773,7 @@ class ModuleFacadeRuntimeBackingTest {
                 "java/lang/Object",
                 null,
             )
-            for (name in listOf("stretch-abc123", "stretch-def456")) {
+            for (name in ["stretch-abc123", "stretch-def456"]) {
                 with(visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, name, "(D)D", null, null)) {
                     visitCode()
                     visitVarInsn(Opcodes.DLOAD, 0)
@@ -815,15 +815,15 @@ class ModuleFacadeRuntimeBackingTest {
             moduleInternalName = $$"kettle/sample/Tops$package$",
             simpleName = "Tops",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = listOf(
+                forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = "greet",
                         descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
                         hostInternalName = "kettle/sample/TopsKt",
                         hostIsStatic = true,
                     ),
-                ),
-                defaultForwarders = emptyList(),
+                ],
+                defaultForwarders = [],
             ),
         )
         val hostBytes = stubTopsKtBytes()
@@ -850,8 +850,8 @@ class ModuleFacadeRuntimeBackingTest {
             moduleInternalName = $$"kettle/sample/Empty$package$",
             simpleName = "Empty",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = emptyList(),
-                defaultForwarders = emptyList(),
+                forwarders = [],
+                defaultForwarders = [],
             ),
         )
         // hostClassBytes returns null for EVERY host, including spec.rootInternalName itself -- exactly the
@@ -886,7 +886,7 @@ class ModuleFacadeRuntimeBackingTest {
                 "java/lang/Object",
                 null,
             )
-            for (methodName in listOf("echo", "countArray")) {
+            for (methodName in ["echo", "countArray"]) {
                 with(
                     visitMethod(
                         Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_VARARGS,
@@ -933,8 +933,8 @@ class ModuleFacadeRuntimeBackingTest {
             moduleInternalName = $$"kettle/sample/Vararg$package$",
             simpleName = "Vararg",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = listOf(varargEchoForwarder(), countArrayForwarder()),
-                defaultForwarders = emptyList(),
+                forwarders = [varargEchoForwarder(), countArrayForwarder()],
+                defaultForwarders = [],
             ),
         )
         val hostBytes = stubVarargKtBytes()
@@ -984,8 +984,8 @@ class ModuleFacadeRuntimeBackingTest {
             moduleInternalName = $$"kettle/sample/Vararg$package$",
             simpleName = "Vararg",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = listOf(varargEchoForwarder()),
-                defaultForwarders = emptyList(),
+                forwarders = [varargEchoForwarder()],
+                defaultForwarders = [],
             ),
         )
         // A host that declares NO method named echo at all -- the negative control proving verification
@@ -1021,7 +1021,7 @@ class ModuleFacadeRuntimeBackingTest {
                 "java/lang/Object",
                 null,
             )
-            for (descriptor in listOf("([Ljava/lang/String;)I", "([Lkotlin/Pair;)I")) {
+            for (descriptor in ["([Ljava/lang/String;)I", "([Lkotlin/Pair;)I"]) {
                 with(
                     visitMethod(
                         Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_VARARGS,
@@ -1072,8 +1072,8 @@ class ModuleFacadeRuntimeBackingTest {
             moduleInternalName = $$"kettle/sample/Merge$package$",
             simpleName = "Merge",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = listOf(mergeStringForwarder(), mergePairForwarder()),
-                defaultForwarders = emptyList(),
+                forwarders = [mergeStringForwarder(), mergePairForwarder()],
+                defaultForwarders = [],
             ),
         )
         val hostBytes = stubMergeKtBytes()
@@ -1531,8 +1531,8 @@ class ModuleFacadeRuntimeBackingTest {
         simpleName = "Q",
         parentInternalName = "kettle/sample/SpecBase",
         facade = RuntimeBackingSpec.FacadeForwarders(
-            forwarders = emptyList(),
-            defaultForwarders = emptyList(),
+            forwarders = [],
+            defaultForwarders = [],
         ),
     )
 
@@ -1765,7 +1765,7 @@ class ModuleFacadeRuntimeBackingTest {
                 null,
                 null,
             )
-            for (name in listOf("getA", "getB")) {
+            for (name in ["getA", "getB"]) {
                 with(
                     visitMethod(
                         Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
@@ -1800,8 +1800,8 @@ class ModuleFacadeRuntimeBackingTest {
             simpleName = "AmbigHost",
             parentInternalName = "kettle/sample/AmbigParent",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = emptyList(),
-                defaultForwarders = emptyList(),
+                forwarders = [],
+                defaultForwarders = [],
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
@@ -1883,8 +1883,8 @@ class ModuleFacadeRuntimeBackingTest {
             simpleName = "LonelyHost",
             parentInternalName = "kettle/sample/LonelyParent",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = emptyList(),
-                defaultForwarders = emptyList(),
+                forwarders = [],
+                defaultForwarders = [],
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
@@ -1972,8 +1972,8 @@ class ModuleFacadeRuntimeBackingTest {
             simpleName = "AbstractHost",
             parentInternalName = "kettle/sample/AbstractParent",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = emptyList(),
-                defaultForwarders = emptyList(),
+                forwarders = [],
+                defaultForwarders = [],
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
@@ -2014,8 +2014,8 @@ class ModuleFacadeRuntimeBackingTest {
             simpleName = "NoSingleton",
             parentInternalName = "kettle/sample/SoloParent",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = emptyList(),
-                defaultForwarders = emptyList(),
+                forwarders = [],
+                defaultForwarders = [],
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
@@ -2107,8 +2107,8 @@ class ModuleFacadeRuntimeBackingTest {
             simpleName = "MultiCtorHost",
             parentInternalName = "kettle/sample/MultiCtorParent",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = emptyList(),
-                defaultForwarders = emptyList(),
+                forwarders = [],
+                defaultForwarders = [],
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
@@ -2235,8 +2235,8 @@ class ModuleFacadeRuntimeBackingTest {
             simpleName = "TwinHost",
             parentInternalName = "kettle/sample/TwinParent",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = emptyList(),
-                defaultForwarders = emptyList(),
+                forwarders = [],
+                defaultForwarders = [],
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
@@ -2303,8 +2303,8 @@ class ModuleFacadeRuntimeBackingTest {
             simpleName = "PrimHost",
             parentInternalName = "kettle/sample/PrimParent",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = emptyList(),
-                defaultForwarders = emptyList(),
+                forwarders = [],
+                defaultForwarders = [],
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }

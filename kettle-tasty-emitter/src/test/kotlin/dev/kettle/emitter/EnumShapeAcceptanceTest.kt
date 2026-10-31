@@ -56,8 +56,8 @@ class EnumShapeAcceptanceTest {
                     """.trimIndent(),
             ),
             tmp.resolve("out1"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected the emitted enum:\n" + ok.output)
     }
@@ -82,8 +82,8 @@ class EnumShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out2"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected a consumer calling the companion scaffolding:\n" + ok.output)
     }
@@ -109,8 +109,8 @@ class EnumShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out3"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         // This is the assertion that proves the @Child metadata is live: under -Werror a non-exhaustivity
         // warning becomes a hard error, so a clean, zero-output pass IS the proof it was both written and
@@ -139,8 +139,8 @@ class EnumShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out4"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         // If this ever measures success == true, that is a REAL FINDING about the emitted @Child metadata
         // (it would mean the exhaustivity check silently didn't fire) — not something to weaken the
@@ -170,7 +170,7 @@ class EnumShapeAcceptanceTest {
                     """.trimIndent(),
             ),
             tmp.resolve("out5"),
-            extraClasspath = listOf(dep),
+            extraClasspath = [dep],
         )
         assertFalse(bad.success, "a case the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
@@ -189,7 +189,7 @@ class EnumShapeAcceptanceTest {
 
         val moduleClass = inspector.moduleClass("kettle.emitted.Color")
         val declared = inspector.declaredNames(moduleClass)
-        listOf("RED", "GREEN", "BLUE", "values", "valueOf", "fromOrdinal").forEach {
+        ["RED", "GREEN", "BLUE", "values", "valueOf", "fromOrdinal"].forEach {
             assertTrue(it in declared, "missing declared member $it, declared were: $declared")
         }
     }
@@ -211,11 +211,11 @@ class EnumShapeAcceptanceTest {
             packageName = "kettle.emitted",
             simpleName = "Color",
             classParent = Scala3TypeRef.OBJECT,
-            traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
+            traitParents = [Scala3TypeRef.REFLECT_ENUM],
             kind = Scala3EnumRoot,
             isSealed = true,
             isAbstract = true,
-            annotations = listOf("RED", "GREEN", "BLUE").map {
+            annotations = ["RED", "GREEN", "BLUE"].map {
                 Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TermOwnerArg(COLOR, it))
             },
         )
@@ -223,15 +223,15 @@ class EnumShapeAcceptanceTest {
         val OBJECT_DEF = Scala3ObjectDef(
             packageName = "kettle.emitted",
             simpleName = "Color",
-            traitParents = listOf(Scala3TypeRef.MIRROR_SUM),
-            methods = listOf(
+            traitParents = [Scala3TypeRef.MIRROR_SUM],
+            methods = [
                 Scala3DefDef("values", Scala3TypeRef.array(COLOR), hasParamClause = false),
-                Scala3DefDef("valueOf", COLOR, params = listOf(Scala3Param($$"$name", Scala3TypeRef.STRING))),
-                Scala3DefDef("fromOrdinal", COLOR, params = listOf(Scala3Param("ordinal", Scala3TypeRef.INT))),
-                Scala3DefDef("ordinal", Scala3TypeRef.INT, params = listOf(Scala3Param($$"x$0", COLOR))),
-            ),
-            enumCases = listOf("RED", "GREEN", "BLUE").mapIndexed { i, n -> Scala3EnumCase(Name(n), i, COLOR) },
-            typeAliases = listOf(Scala3TypeAlias(Name("MirroredMonoType"), COLOR)),
+                Scala3DefDef("valueOf", COLOR, params = [Scala3Param($$"$name", Scala3TypeRef.STRING)]),
+                Scala3DefDef("fromOrdinal", COLOR, params = [Scala3Param("ordinal", Scala3TypeRef.INT)]),
+                Scala3DefDef("ordinal", Scala3TypeRef.INT, params = [Scala3Param($$"x$0", COLOR)]),
+            ],
+            enumCases = ["RED", "GREEN", "BLUE"].mapIndexed { i, n -> Scala3EnumCase(Name(n), i, COLOR) },
+            typeAliases = [Scala3TypeAlias(Name("MirroredMonoType"), COLOR)],
         )
 
         val UNIT = Scala3SourceUnit("kettle.emitted", "Color", CLASS_DEF, OBJECT_DEF)

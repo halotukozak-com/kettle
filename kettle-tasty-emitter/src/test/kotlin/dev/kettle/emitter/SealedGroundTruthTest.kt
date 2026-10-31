@@ -18,14 +18,14 @@ class SealedGroundTruthTest {
     companion object {
         /** Measured flag tags on a plain `sealed trait` root TYPEDEF (isTrait + isSealed, no ENUM, no CASE), in
          *  written order. Used externally by `Scala3TreePicklerTest`. */
-        val SEALED_TRAIT_ROOT_FLAG_TAGS: List<Int> = listOf(TastyFormat.SEALED(), TastyFormat.TRAIT())
+        val SEALED_TRAIT_ROOT_FLAG_TAGS: List<Int> = [TastyFormat.SEALED(), TastyFormat.TRAIT()]
 
         /** Measured flag tags on a `sealed abstract class` root TYPEDEF (no ENUM, no TRAIT), in written order.
          *  Used externally by `Scala3TreePicklerTest`. */
-        val SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS: List<Int> = listOf(TastyFormat.SEALED(), TastyFormat.ABSTRACT())
+        val SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS: List<Int> = [TastyFormat.SEALED(), TastyFormat.ABSTRACT()]
 
         /** Measured node-tag path of a CLASS-shaped `@Child` argument: the tag of the argument node, then of its
          *  qualifier. Used externally by `Scala3TreePicklerTest`. */
-        val CLASS_CHILD_ARGUMENT_TAGS: List<Int> = listOf(TastyFormat.TYPEREF(), TastyFormat.TERMREFpkg())
+        val CLASS_CHILD_ARGUMENT_TAGS: List<Int> = [TastyFormat.TYPEREF(), TastyFormat.TERMREFpkg()]
     }
 }

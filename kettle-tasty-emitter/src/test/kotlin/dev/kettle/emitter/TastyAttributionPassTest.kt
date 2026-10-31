@@ -163,8 +163,8 @@ class TastyAttributionPassTest {
                     "  val s: String = kettle.emitted.Solo.greet()\n}\n",
             ),
             tmp.resolve("out"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(result.success, "scalac rejected the attributed, production-emitted Solo:\n" + result.output)
     }
@@ -176,7 +176,7 @@ class TastyAttributionPassTest {
             objectDef = Scala3ObjectDef(
                 packageName = "kettle.emitted",
                 simpleName = "Solo",
-                methods = listOf(Scala3DefDef("greet", Scala3TypeRef("java.lang", "String"))),
+                methods = [Scala3DefDef("greet", Scala3TypeRef("java.lang", "String"))],
             ),
         )
     }

@@ -78,15 +78,15 @@ class AbstractFlagGroundTruthTest {
             packageName = PKG,
             simpleName = "AbstractFlagFixture",
             classParent = Scala3TypeRef.OBJECT,
-            methods = listOf(
+            methods = [
                 Scala3DefDef(name = "abstractMethod", returnType = INT, isAbstract = true),
                 Scala3DefDef(name = "concreteMethod", returnType = INT, isAbstract = false),
-            ),
-            values = listOf(
+            ],
+            values = [
                 Scala3ValDef("abstractVal", INT, isAbstract = true),
                 Scala3ValDef("concreteVal", INT, isAbstract = false),
                 Scala3ValDef("mutableVar", INT, isAbstract = false, isMutable = true),
-            ),
+            ],
         )
     }
 
@@ -208,8 +208,8 @@ class AbstractFlagGroundTruthTest {
             packageName = PKG,
             simpleName = "Point",
             classParent = Scala3TypeRef.OBJECT,
-            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("x", INT))),
-            ctorParams = listOf(Scala3Param("x", INT)),
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("x", INT)]),
+            ctorParams = [Scala3Param("x", INT)],
         )
         val unit = Scala3SourceUnit(PKG, "Point", cls)
         val (asts, names) = pickled(unit)
@@ -225,8 +225,8 @@ class AbstractFlagGroundTruthTest {
             packageName = PKG,
             simpleName = "Point2",
             classParent = Scala3TypeRef.OBJECT,
-            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("x", INT))),
-            ctorParams = listOf(Scala3Param("x", INT)),
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("x", INT)]),
+            ctorParams = [Scala3Param("x", INT)],
         )
         val unit = Scala3SourceUnit(PKG, "Point2", cls)
         val (asts, names) = pickled(unit)
@@ -267,9 +267,9 @@ class AbstractFlagGroundTruthTest {
         val obj = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Color",
-            enumCases = listOf(
+            enumCases = [
                 Scala3EnumCase(Name("Red"), 0, Scala3TypeRef(PKG, "Color")),
-            ),
+            ],
         )
         val unit = Scala3SourceUnit(PKG, "Color", classDef = null, objectDef = obj)
         val (asts, names) = pickled(unit)

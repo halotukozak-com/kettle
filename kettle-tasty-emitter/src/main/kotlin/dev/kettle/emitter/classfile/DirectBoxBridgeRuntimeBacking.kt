@@ -352,7 +352,7 @@ internal object DirectBoxBridgeRuntimeBacking {
             reverseTargets.map { "${it.hostName}${it.hostDescriptor}" }.toSet(),
         )
 
-        val augmentedRoot = ClassFileEditor.augment(strippedRoot, addInterfaces = emptyList()) {
+        val augmentedRoot = ClassFileEditor.augment(strippedRoot, addInterfaces = []) {
             for (bridge in ok) {
                 method(bridge.name, bridge.descriptor) {
                     emitBody(bridge, hostIsInterface)

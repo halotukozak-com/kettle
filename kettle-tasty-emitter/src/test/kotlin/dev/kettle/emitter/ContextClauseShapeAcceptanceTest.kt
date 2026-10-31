@@ -46,8 +46,8 @@ class ContextClauseShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("CtxGiven.scala" to consumer),
             tmp.resolve("out1"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected given-resolution of the emitted contextual method:\n" + ok.output)
     }
@@ -68,8 +68,8 @@ class ContextClauseShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("CtxExplicit.scala" to consumer),
             tmp.resolve("out2"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(
             ok.success,
@@ -93,8 +93,8 @@ class ContextClauseShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("CtxMixed.scala" to consumer),
             tmp.resolve("out3"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(
             ok.success,
@@ -117,7 +117,7 @@ class ContextClauseShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("CtxMissingGiven.scala" to consumer),
             tmp.resolve("out4"),
-            extraClasspath = listOf(dep),
+            extraClasspath = [dep],
         )
         assertFalse(
             ok.success,
@@ -147,8 +147,8 @@ class ContextClauseShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("CtxTwo.scala" to consumer),
             tmp.resolve("out5"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(
             ok.success,
@@ -158,7 +158,7 @@ class ContextClauseShapeAcceptanceTest {
 
     private fun writeUnits(tmp: Path): Path {
         val outDir = tmp.resolve("dep")
-        listOf(LOGGER_UNIT, CTX_UNIT).forEach {
+        [LOGGER_UNIT, CTX_UNIT].forEach {
             Scala3TastyEmitter().writeTo(it, outDir, createRootClassFile = true)
         }
         return outDir
@@ -178,7 +178,7 @@ class ContextClauseShapeAcceptanceTest {
             kind = Scala3Trait,
             classParent = null,
             // Mandatory: 03-08 measured a trait needs java.lang.Object explicit in its own parents.
-            traitParents = listOf(Scala3TypeRef.OBJECT),
+            traitParents = [Scala3TypeRef.OBJECT],
         )
         val LOGGER_UNIT = Scala3SourceUnit(PKG, "Logger", classDef = LOGGER_CLASS)
 
@@ -187,27 +187,27 @@ class ContextClauseShapeAcceptanceTest {
         val CTX_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Ctx",
-            methods = listOf(
+            methods = [
                 Scala3DefDef(
                     "greet",
                     STRING,
-                    contextParams = listOf(Scala3Param("logger", LOGGER)),
-                    params = emptyList(),
+                    contextParams = [Scala3Param("logger", LOGGER)],
+                    params = [],
                     hasParamClause = true,
                 ),
                 Scala3DefDef(
                     "greetMixed",
                     STRING,
-                    contextParams = listOf(Scala3Param("logger", LOGGER)),
-                    params = listOf(Scala3Param("name", STRING)),
+                    contextParams = [Scala3Param("logger", LOGGER)],
+                    params = [Scala3Param("name", STRING)],
                 ),
                 Scala3DefDef(
                     "greetTwo",
                     STRING,
-                    contextParams = listOf(Scala3Param("logger", LOGGER), Scala3Param("extra", STRING)),
-                    params = emptyList(),
+                    contextParams = [Scala3Param("logger", LOGGER), Scala3Param("extra", STRING)],
+                    params = [],
                 ),
-            ),
+            ],
         )
         val CTX_UNIT = Scala3SourceUnit(PKG, "Ctx", objectDef = CTX_OBJECT)
     }

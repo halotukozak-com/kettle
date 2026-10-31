@@ -53,7 +53,7 @@ internal object CaseClassRuntimeBacking {
     class Applied(
         val rootBytes: ByteArray,
         val moduleBytes: ByteArray,
-        val skippedForwarders: List<String> = emptyList(),
+        val skippedForwarders: List<String> = [],
     )
 
     // ---- shared bytecode-shape helpers ----
@@ -195,7 +195,7 @@ internal object CaseClassRuntimeBacking {
 
         return ClassFileEditor.moduleClass(
             module,
-            listOf(MIRROR_PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME),
+            [MIRROR_PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             method("apply", applyDescriptor) {
                 constructAndReturn(root, ctorDescriptor, paramDescriptors)
@@ -474,7 +474,7 @@ internal object CaseClassRuntimeBacking {
 
         val augmentedRoot = ClassFileEditor.augment(
             rootClassBytes,
-            addInterfaces = listOf(PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME),
+            addInterfaces = [PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             for ((name, descriptor) in realAccessors) {
                 method(name, "()$descriptor") {

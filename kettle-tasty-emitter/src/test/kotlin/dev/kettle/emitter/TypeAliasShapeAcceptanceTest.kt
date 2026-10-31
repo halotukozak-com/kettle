@@ -32,7 +32,7 @@ class TypeAliasShapeAcceptanceTest {
     fun `a Kettle-emitted top-level type alias resolves from a real Scala 3 consumer`(
         @TempDir tmp: Path,
     ) {
-        val dep = EmittedDependency.write(listOf(TARGET, ALIASES_MONO), tmp.resolve("dep"))
+        val dep = EmittedDependency.write([TARGET, ALIASES_MONO], tmp.resolve("dep"))
         //language=Scala
         val consumer = """
             package kettle.consumer
@@ -43,8 +43,8 @@ class TypeAliasShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out"),
-            extraClasspath = listOf(dep, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [dep, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac could not resolve the emitted type alias:\n" + ok.output)
 
@@ -60,7 +60,7 @@ class TypeAliasShapeAcceptanceTest {
     fun `a Kettle-emitted function-type alias resolves from a real Scala 3 consumer`(
         @TempDir tmp: Path,
     ) {
-        val dep = EmittedDependency.write(listOf(TARGET, ALIASES_WITH_HANDLER), tmp.resolve("dep"))
+        val dep = EmittedDependency.write([TARGET, ALIASES_WITH_HANDLER], tmp.resolve("dep"))
         //language=Scala
         val consumer = """
             package kettle.consumer
@@ -71,8 +71,8 @@ class TypeAliasShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C2.scala" to consumer),
             tmp.resolve("out"),
-            extraClasspath = listOf(dep, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [dep, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac could not resolve the emitted function-type alias:\n" + ok.output)
 
@@ -86,7 +86,7 @@ class TypeAliasShapeAcceptanceTest {
     fun `the emitted alias is really read, not silently ignored`(
         @TempDir tmp: Path,
     ) {
-        val dep = EmittedDependency.write(listOf(TARGET, ALIASES_MONO), tmp.resolve("dep"))
+        val dep = EmittedDependency.write([TARGET, ALIASES_MONO], tmp.resolve("dep"))
         //language=Scala
         val consumer = """
             package kettle.consumer.bad
@@ -97,7 +97,7 @@ class TypeAliasShapeAcceptanceTest {
         val bad = ScalaOracle.compile(
             mapOf("D.scala" to consumer),
             tmp.resolve("out"),
-            extraClasspath = listOf(dep, kotlinStdlibJar),
+            extraClasspath = [dep, kotlinStdlibJar],
         )
         assertFalse(bad.success, "a type the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
@@ -131,21 +131,21 @@ class TypeAliasShapeAcceptanceTest {
             ),
         )
 
-        val ALIASES_MONO = aliasesPackage(listOf(Scala3TypeAlias(Name("Name"), Scala3TypeRef(PKG, "Target"))))
+        val ALIASES_MONO = aliasesPackage([Scala3TypeAlias(Name("Name"), Scala3TypeRef(PKG, "Target"))])
 
         /** An additional alias whose target is an applied `kotlin.jvm.functions.Function1`. */
         val ALIASES_WITH_HANDLER = aliasesPackage(
-            listOf(
+            [
                 Scala3TypeAlias(Name("Name"), Scala3TypeRef(PKG, "Target")),
                 Scala3TypeAlias(
                     Name("Handler"),
                     Scala3TypeRef(
                         "kotlin.jvm.functions",
                         "Function1",
-                        typeArguments = listOf(Scala3TypeRef.INT, Scala3TypeRef.STRING),
+                        typeArguments = [Scala3TypeRef.INT, Scala3TypeRef.STRING],
                     ),
                 ),
-            ),
+            ],
         )
     }
 }

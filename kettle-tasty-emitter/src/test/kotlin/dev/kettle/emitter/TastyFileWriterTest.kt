@@ -123,7 +123,7 @@ class TastyFileWriterTest {
     @Test
     fun `the trailing section's name is not one of dotc's four standard section names`() {
         assertTrue(
-            NameTableWriter.PADDING_SECTION_NAME !in setOf("ASTs", "Positions", "Comments", "Attributes"),
+            NameTableWriter.PADDING_SECTION_NAME !in ["ASTs", "Positions", "Comments", "Attributes"],
             "PADDING_SECTION_NAME must not collide with a standard section name, was: " +
                 NameTableWriter.PADDING_SECTION_NAME,
         )
