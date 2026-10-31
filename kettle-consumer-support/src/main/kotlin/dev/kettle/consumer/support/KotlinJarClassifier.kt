@@ -20,14 +20,14 @@ object KotlinJarClassifier {
     // delivery layer (Gradle/sbt/Mill) unchanged -- real, undereived Kotlin bytecode, not a hypothetical:
     // measured via examples/coroutines-showcase (`Dispatchers.getDefault()` instead of `.Default`,
     // `Flow.collect`'s raw positional `Continuation`/`Object` instead of a derived `using`/union return).
-    private val KOTLIN_RUNTIME_JAR_NAME_PREFIXES: List<String> = listOf(
+    private val KOTLIN_RUNTIME_JAR_NAME_PREFIXES: List<String> = [
         "kotlin-stdlib-jdk7",
         "kotlin-stdlib-jdk8",
         "kotlin-stdlib-common",
         "kotlin-stdlib",
         "kotlin-reflect",
         "annotations-",
-    )
+    ]
 
     // kotlin-stdlib's own manifest carries this line verbatim -- stdlib-exclusive, and survives a
     // filename rename/relocation.
