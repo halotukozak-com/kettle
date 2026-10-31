@@ -114,9 +114,10 @@ internal object ValueClassMemberBridgeRuntimeBacking {
                     target.fieldDescriptor,
                 )
             }
-            Type.getArgumentTypes(bridge.descriptor).fold(1) { slot, argType ->
+            var slot = 1
+            for (argType in Type.getArgumentTypes(bridge.descriptor)) {
                 visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
-                slot + argType.size
+                slot += argType.size
             }
             visitMethodInsn(
                 if (target.fieldDescriptor == null) Opcodes.INVOKEVIRTUAL else Opcodes.INVOKESTATIC,

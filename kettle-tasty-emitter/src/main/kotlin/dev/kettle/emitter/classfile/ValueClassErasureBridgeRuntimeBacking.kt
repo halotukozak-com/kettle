@@ -50,9 +50,10 @@ internal object ValueClassErasureBridgeRuntimeBacking {
         target: String,
     ) = with(mv) {
         visitVarInsn(Opcodes.ALOAD, 0)
-        Type.getArgumentTypes(forwarder.descriptor).fold(1) { slot, argType ->
+        var slot = 1
+        for (argType in Type.getArgumentTypes(forwarder.descriptor)) {
             visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
-            slot + argType.size
+            slot += argType.size
         }
         visitMethodInsn(Opcodes.INVOKEVIRTUAL, forwarder.hostInternalName, target, forwarder.descriptor, false)
         visitInsn(Type.getReturnType(forwarder.descriptor).getOpcode(Opcodes.IRETURN))

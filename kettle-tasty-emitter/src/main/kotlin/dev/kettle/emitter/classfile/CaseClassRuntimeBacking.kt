@@ -60,10 +60,11 @@ internal object CaseClassRuntimeBacking {
 
     /** Loads [descriptors] onto the stack starting at [firstSlot], advancing by each type's real slot width. */
     private fun MethodVisitor.loadArgs(descriptors: List<String>, firstSlot: Int) {
-        descriptors.fold(firstSlot) { slot, descriptor ->
+        var slot = firstSlot
+        for (descriptor in descriptors) {
             val type = Type.getType(descriptor)
             visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
-            slot + type.size
+            slot += type.size
         }
     }
 
@@ -126,15 +127,15 @@ internal object CaseClassRuntimeBacking {
     ) {
         visitTypeInsn(Opcodes.NEW, rootInternalName)
         visitInsn(Opcodes.DUP)
-        accessors.foldIndexed(1) { index, slot, accessor ->
+        var slot = 1
+        for ((index, accessor) in accessors.withIndex()) {
             val type = Type.getType(accessor.descriptor)
             if (index in suppliedIndices) {
                 visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
-                slot + type.size
+                slot += type.size
             } else {
                 visitVarInsn(Opcodes.ALOAD, 0)
                 visitFieldInsn(Opcodes.GETFIELD, rootInternalName, accessor.name, accessor.descriptor)
-                slot
             }
         }
         visitMethodInsn(Opcodes.INVOKESPECIAL, rootInternalName, "<init>", ctorDescriptor, false)
