@@ -68,15 +68,15 @@ class StdlibSymbols private constructor(private val context: Contexts.Context, p
          * Pass the WHOLE Scala oracle classpath, not just a single library jar: on the 3.3.8 leg the
          * stdlib is split across scala3-library_3 and scala-library 2.13, and on the 3.8.4 leg
          * scala3-library_3 is an empty shim whose real content lives in `org.scala-lang:scala-library`.
-         * Passing a subset resolves `scala.Any` fine and then fails on `scala.Product` — see 02-03's
-         * measured facts.
+         * Passing a subset resolves `scala.Any` fine and then fails on `scala.Product` — measured
+         * directly.
          */
         fun open(classpathEntries: List<Path>): StdlibSymbols {
             // NOTE: must be `classpathEntries + listOf(javaBaseModulePath())`, not `+ javaBaseModulePath()`.
             // `java.nio.file.Path` implements `Iterable<Path>` over its own name segments, so the
             // single-element overload of `+` is ambiguous with the Iterable-flattening one; Kotlin silently
             // picks the latter, splitting the module path into bogus root-relative segments instead of
-            // appending it as one classpath entry (documented in TastyInspector.kt / STATE.md 01-03).
+            // appending it as one classpath entry (documented in TastyInspector.kt).
             val paths = (classpathEntries + listOf(javaBaseModulePath())).distinct()
             val classpath = ClasspathLoaders.read(paths.toScalaList())
             return StdlibSymbols(Contexts.Context.initialize(classpath), paths.size)

@@ -167,15 +167,15 @@ internal object ModuleFacadeRuntimeBacking {
     /**
      * Reads [parentInternalName]'s real `.class` (via [hostClassBytes]) for a PUBLIC or PROTECTED `<init>`
      * this module class's own `<init>` can call in `super()` position, preferring
-     * [ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC] over a plain `()V` one — 08-08 measured (real
-     * vendored `arrow.core.Option`/`None`) that Kotlin's own `private Option()` primary constructor is
+     * [ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC] over a plain `()V` one — measured directly on real
+     * vendored `arrow.core.Option`/`None`: Kotlin's own `private Option()` primary constructor is
      * NOT externally callable, but Kotlin always also generates a PUBLIC
      * `Option(DefaultConstructorMarker)` overload specifically for external subclass delegation, which is
      * exactly the one `None`'s own real `<init>` itself calls (`aload_0; aconst_null; invokespecial
      * Option.<init>(DefaultConstructorMarker); return`). When neither shape is confirmed PUBLIC/PROTECTED
      * on the real class file (including when [parentInternalName] is null, or the class file cannot be
-     * read), this degrades to plain `java.lang.Object` — [ClassFileEditor.moduleClass]'s pre-08-08
-     * behaviour — rather than emitting a `super()` call that would fail to link.
+     * read), this degrades to plain `java.lang.Object` — [ClassFileEditor.moduleClass]'s original
+     * fallback behaviour — rather than emitting a `super()` call that would fail to link.
      */
     private fun resolveSuperInit(
         parentInternalName: String?,
@@ -724,11 +724,11 @@ internal object ModuleFacadeRuntimeBacking {
             }
 
             // One thin forwarder per suspend member -- IDENTICAL loadArgs/INVOKESTATIC|INVOKEVIRTUAL/
-            // emitReturn body shape the spec.facade.forwarders loop above already uses (51-03's own measurement: a
+            // emitReturn body shape the spec.facade.forwarders loop above already uses (measured directly: a
             // suspend forwarder's real ABI, one extra trailing reference parameter and an Object return, is
             // already handled correctly by this SAME mechanism with zero new emission code). Verified by
             // SuspendRuntimeBacking.verify FIRST, whose own skip reason is "suspend forwarder"-prefixed, so a
-            // suspend-specific real-descriptor mismatch is diagnosable as such in a build log (SC2).
+            // suspend-specific real-descriptor mismatch is diagnosable as such in a build log.
             for (forwarder in spec.facade.suspendForwarders) {
                 val reason = SuspendRuntimeBacking.verify(forwarder, hostClassBytes(forwarder.hostInternalName))
                 when {
@@ -793,13 +793,13 @@ internal object ModuleFacadeRuntimeBacking {
 // A suspend function's own synchronous fast-path return -- a genuine, direct,
                                 // non-nullable kotlin.Result<T> -- needs the COROUTINE_SUSPENDED-check-then-box-impl
                                 // sequence kotlinc's own compiled invokeSuspend already uses at this exact position
-                                // (evidence/62.2-01); every OTHER suspend forwarder keeps the plain, unmodified
+                                // (measured directly); every OTHER suspend forwarder keeps the plain, unmodified
                                 // emitReturn shape.
                             }
                             // A suspend function's own synchronous fast-path return -- a genuine, direct,
                             // non-nullable kotlin.Result<T> -- needs the COROUTINE_SUSPENDED-check-then-box-impl
                             // sequence kotlinc's own compiled invokeSuspend already uses at this exact position
-                            // (evidence/62.2-01); every OTHER suspend forwarder keeps the plain, unmodified
+                            // (measured directly); every OTHER suspend forwarder keeps the plain, unmodified
                             // emitReturn shape.
                             if (forwarder.directBridgeReturn) {
                                 emitSuspendCheckedBoxReturn()

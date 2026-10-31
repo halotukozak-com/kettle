@@ -77,8 +77,8 @@ internal object VarargOverloadDisambiguation {
      * The collision decision: [methods] whose real facade descriptors collide (same name, same Seq-shaped
      * facade descriptor, at least one of them a vararg) each need a distinct real JVM name so both can keep
      * `T*` call-site syntax. Declines (returns no entry for that group) when the proposed names would
-     * themselves collide -- with each other, or with any other method already named that -- leaving plan
-     * 40-05's array-revert fallback to handle it. Independent of input order: no positional information
+     * themselves collide -- with each other, or with any other method already named that -- leaving the
+     * array-revert fallback to handle it. Independent of input order: no positional information
      * (declaration index) ever enters the decision or the generated name.
      */
     fun targetNames(methods: List<Scala3DefDef>): Map<String, String> {

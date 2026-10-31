@@ -9,8 +9,8 @@ import java.io.ByteArrayOutputStream
  *  - Kotlin `object Solo`      -> `Solo.class` with an `INSTANCE` field, never `Solo$.class`
  *  - Kotlin top-level in Tops.kt -> `TopsKt.class`, never `Tops$package.class` / `Tops$package$.class`
  * Scala 3 resolves `kettle.emitted.Solo` by finding `Solo.class`, reading its `TASTY` attribute, and
- * unpickling the sibling `Solo.tasty` (02-02 ground truth: without the attribute the `.tasty` is silently
- * ignored). So every name the emitted TASTY declares needs a class file to hang that attribute on.
+ * unpickling the sibling `Solo.tasty` -- measured directly: without the attribute the `.tasty` is silently
+ * ignored. So every name the emitted TASTY declares needs a class file to hang that attribute on.
  *
  * The produced class is deliberately empty — public, extends `java.lang.Object`, no fields, no methods,
  * no attributes. Scala 3 takes the entire signature from the `.tasty`; the class file is only the carrier.

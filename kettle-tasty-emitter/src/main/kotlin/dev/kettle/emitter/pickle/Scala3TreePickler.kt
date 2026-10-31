@@ -732,11 +732,11 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         concatPicked([plain(moduleValue(obj, owner = null)), moduleClass(obj, owner = null)])
 
     /**
-     * [owner] (08-07): non-null only when [obj] is a NESTED companion (one of another object's own
+     * [owner]: non-null only when [obj] is a NESTED companion (one of another object's own
      * [Scala3ObjectDef.nestedObjects]) — the outer's own [Scala3ClassDef.owner] the matching
      * [Scala3ObjectDef.nestedClasses] entry carries, threaded straight through by [moduleClass]'s own
-     * `nested` recursion. A top-level object (every call before 08-07, and every [pickleObject] call still
-     * today) passes `owner = null` and gets byte-identical output to before this parameter existed.
+     * `nested` recursion. A top-level object (every [pickleObject] call today) passes `owner = null` and
+     * gets byte-identical output to before this parameter existed.
      */
     private fun moduleValue(obj: Scala3ObjectDef, owner: Scala3TypeRef?): ByteArray {
         val valueNameRef = names.utf8(obj.simpleName) // interned first, like every other declaration
@@ -779,12 +779,12 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             writeByte(TastyFormat.SINGLETONtpt())
         } + moduleValueTermRef(obj, owner)
         val constructor = moduleConstructor()
-        // 08-07: one TYPEDEF/VALDEF/TYPEDEF$ triple per nested case class, in the order
+        // One TYPEDEF/VALDEF/TYPEDEF$ triple per nested case class, in the order
         // ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS measured (TYPEDEF(Inner), VALDEF(Inner),
         // TYPEDEF(Inner$)). Recursion is free: pickleClass()/moduleValue()/moduleClass() already handle
         // everything a nested case class and its own companion need, because both are ordinary
-        // Scala3ClassDef/Scala3ObjectDef values -- no new writer, no new node kind. cls.owner (Task 1's
-        // invariant: every nestedClasses entry carries one) is threaded through as the nested companion's
+        // Scala3ClassDef/Scala3ObjectDef values -- no new writer, no new node kind. cls.owner (the
+        // invariant that every nestedClasses entry carries one) is threaded through as the nested companion's
         // OWN owner, so ITS moduleValue/moduleClass calls route through ownerReference too.
         val nested = obj.nestedClasses.flatMap { cls ->
             listOf(pickleClass(cls)) +
@@ -869,7 +869,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         )
     }
 
-    /** The measured enum-case VALDEF flag set (`EnumGroundTruthTest.ENUM_CASE_VALDEF_FLAG_TAGS`, 04-01). */
+    /** The measured enum-case VALDEF flag set (`EnumGroundTruthTest.ENUM_CASE_VALDEF_FLAG_TAGS`). */
     private fun enumCaseFlags(): ByteArray = buffer {
         writeByte(TastyFormat.CASE())
         writeByte(TastyFormat.STATIC())
@@ -878,10 +878,10 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
     /**
      * A type alias member: a `TYPEDEF <name> <bare type>` — no `TEMPLATE`, which is what distinguishes a
-     * type alias from a class/module `TYPEDEF`. 04-07 needs this to give a case-class companion its
-     * `MirroredMonoType` alias to `scala.deriving.Mirror.Product`'s `MirroredMonoType`; 04-06 reuses it
-     * verbatim for an enum companion's own `MirroredMonoType` alias to `scala.deriving.Mirror.Sum`'s.
-     * [owner] is always `null` here because every [Scala3TypeAlias] target measured so far (04-01) is
+     * type alias from a class/module `TYPEDEF`. A case-class companion needs this to give its own
+     * `MirroredMonoType` alias to `scala.deriving.Mirror.Product`'s `MirroredMonoType`; an enum companion
+     * reuses it verbatim for its own `MirroredMonoType` alias to `scala.deriving.Mirror.Sum`'s.
+     * [owner] is always `null` here because every [Scala3TypeAlias] target measured so far is
      * either a package-rooted or owner-qualified [Scala3TypeRef], never a type-parameter reference.
      *
      * A GENERIC alias (`alias.typeParams` non-empty, e.g. `type AtomicRef[T] = AtomicReference[T]`) instead
@@ -915,7 +915,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         )
     }
 
-    /** `OBJECT`, then `SYNTHETIC` for the `<File>$package` facade. Measured order (03-01 Shape 6). */
+    /** `OBJECT`, then `SYNTHETIC` for the `<File>$package` facade. Measured order. */
     private fun moduleFlags(obj: Scala3ObjectDef): ByteArray = buffer {
         writeByte(TastyFormat.OBJECT())
         if (obj.isSynthetic) writeByte(TastyFormat.SYNTHETIC())
@@ -936,7 +936,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     /**
      * By-name replacement for dotc's `TYPEREFsymbol` reference to the module class.
      *
-     * 08-07: [owner] non-null (a NESTED companion, e.g. `Inner$` inside `Root$`) routes through the SAME
+     * [owner] non-null (a NESTED companion, e.g. `Inner$` inside `Root$`) routes through the SAME
      * [ownerReference] chain a nested-class reference uses ([typeRef]'s `ref.owner != null` branch),
      * instead of the package-rooted `TERMREFpkg` form — a package-rooted self-type on a member nested
      * inside another object's own TEMPLATE is exactly the shape that left `Root.Inner` unresolvable
@@ -1533,7 +1533,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
     /**
      * [selfAwareTpt]'s nested-argument-position counterpart, mirroring [typeRef] vs [tpt]'s own split: a
-     * nested applied-type argument never gets the [identTpt] sugar wrapper (04-01's established
+     * nested applied-type argument never gets the [identTpt] sugar wrapper (the established
      * simplification — "constructor parameter types stay TYPEREF, not IDENTtpt" — extended here to any
      * nested argument position), self-referencing or not.
      */
@@ -1570,7 +1570,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     }
 
     /**
-     * The measured shape (08-06, a real-scalac 3.3.8 ground-truth spike over `identity[A](a: A): A` — see
+     * The measured shape (a real-scalac 3.3.8 ground-truth spike over `identity[A](a: A): A` — see
      * `defDef()`'s own KDoc) for a reference to a method's own type parameter: `IDENTtpt(name) ->
      * TYPEREFdirect(<address of the TYPEPARAM's own tag byte>)`. Kettle always writes a FRESH
      * `TYPEREFdirect` for every occurrence — never dotc's own `SHAREDtype` de-duplication for a second
@@ -1670,7 +1670,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
         /**
          * TASTY `APPLIEDtpt` — the tag a *declared* applied-generic type uses (`scala.Array[Color]`'s own
-         * result-type annotation), measured by 04-01 as `EnumGroundTruthTest.ENUM_VALUES_APPLIED_TAG`.
+         * result-type annotation), measured as `EnumGroundTruthTest.ENUM_VALUES_APPLIED_TAG`.
          * `TastyFormat` has no accessor usable from a `const val` (it is a Scala method, not a Java static
          * final field), so the literal is hardcoded here exactly as `ENUM_VALUES_APPLIED_TAG` is.
          */
@@ -1679,7 +1679,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         /**
          * TASTY `APPLIEDtype` — the SEMANTIC-reader tag for an applied generic type, used at exactly the
          * three positions real dotc reads through `readType()` rather than `readTpt()`/`readTree()` (see
-         * the class KDoc's A1FIX-01 paragraph and [appliedType]'s own KDoc). `readType()` has a case for
+         * this class's own KDoc on tag 161 vs. 162, and [appliedType]'s own KDoc). `readType()` has a case for
          * this tag and NO case for [APPLIED_TYPE_TAG] at all — writing 162 at one of these three positions
          * crashes real scalac with `scala.MatchError: 162 (of class java.lang.Integer)` while unpickling.
          */
