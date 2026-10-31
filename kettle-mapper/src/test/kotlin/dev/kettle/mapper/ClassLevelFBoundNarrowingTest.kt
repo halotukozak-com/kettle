@@ -179,7 +179,7 @@ class ClassLevelFBoundNarrowingTest {
 
         val refusals = classRefusals(result)
         assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
-        assertTrue(refusals.single().declarationName.endsWith(".T"))
+        assertTrue(refusals.single().declarationName.value.endsWith(".T"))
     }
 
     @Test
@@ -197,7 +197,7 @@ class ClassLevelFBoundNarrowingTest {
 
         val refusals = classRefusals(result)
         assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
-        assertTrue(refusals.single().declarationName.endsWith(".B"))
+        assertTrue(refusals.single().declarationName.value.endsWith(".B"))
     }
 
     @Test
@@ -219,6 +219,6 @@ class ClassLevelFBoundNarrowingTest {
 
         val refusals = classRefusals(result)
         assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
-        assertTrue(refusals.single().declarationName.endsWith(".Self"))
+        assertTrue(refusals.single().declarationName.value.endsWith(".Self"))
     }
 }

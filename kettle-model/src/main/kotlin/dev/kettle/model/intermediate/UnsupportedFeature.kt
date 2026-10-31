@@ -158,13 +158,12 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
 data class UnsupportedFeature(
     val construct: UnsupportedConstruct,
     val declarationKind: String,
-    val declarationName: String,
+    val declarationName: Name,
     val reason: String,
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
 ) {
     init {
         require(declarationKind.isNotBlank()) { "UnsupportedFeature needs a declaration kind" }
-        require(declarationName.isNotBlank()) { "UnsupportedFeature needs a declaration name" }
         require(reason.isNotBlank()) { "UnsupportedFeature needs a reason" }
     }
 

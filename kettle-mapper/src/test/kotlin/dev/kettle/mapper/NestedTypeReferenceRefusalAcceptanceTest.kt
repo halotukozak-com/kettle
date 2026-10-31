@@ -65,13 +65,13 @@ class NestedTypeReferenceRefusalAcceptanceTest {
             "g (no reference to E) must stay mapped: ${classDef.methods.map { it.name }}",
         )
         assertTrue(
-            result.unsupported.any { it.declarationName == "$PKG.Outer.f" },
+            result.unsupported.any { it.declarationName == Name("$PKG.Outer.f") },
             "expected a refusal entry for Outer.f, got: ${result.unsupported}",
         )
         // E's own refusal is unaffected and stays present -- a stable control.
         assertTrue(
             result.unsupported.any {
-                it.declarationName == "$PKG.Outer.E" && it.construct == UnsupportedConstruct.NESTED_CLASS
+                it.declarationName == Name("$PKG.Outer.E") && it.construct == UnsupportedConstruct.NESTED_CLASS
             },
             "expected E's own NESTED_CLASS refusal to be unaffected, got: ${result.unsupported}",
         )
@@ -142,7 +142,7 @@ class NestedTypeReferenceRefusalAcceptanceTest {
                 "${bClassDef.methods.map { it.name }}",
         )
         assertTrue(
-            result.unsupported.any { it.declarationName == "$PKG.B.uses" },
+            result.unsupported.any { it.declarationName == Name("$PKG.B.uses") },
             "expected a refusal entry for B.uses, got: ${result.unsupported}",
         )
     }

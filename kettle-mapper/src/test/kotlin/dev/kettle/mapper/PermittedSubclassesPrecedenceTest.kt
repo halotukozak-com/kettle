@@ -130,7 +130,7 @@ class PermittedSubclassesPrecedenceTest {
 
         val refusals = result.unsupported.filter { it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE }
         assertEquals(1, refusals.size, "expected exactly one refusal, got: ${result.unsupported}")
-        assertEquals("kettle.sample.Shape", refusals.single().declarationName)
+        assertEquals(Name("kettle.sample.Shape"), refusals.single().declarationName)
 
         val shapeClassDef = result.units
             .first { it.unit.rootName == "Shape" }

@@ -173,6 +173,7 @@ class UnsupportedFeatureRegistryTest {
             result.unsupported
                 .single()
                 .declarationName
+                .value
                 .endsWith(".bad"),
         )
     }

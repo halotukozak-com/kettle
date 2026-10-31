@@ -1,5 +1,6 @@
 package dev.kettle.model.intermediate
 
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -36,7 +37,7 @@ class InnerClassDeclTest {
         val feature = UnsupportedFeature(
             UnsupportedConstruct.INNER_CLASS,
             "inner class",
-            "kettle.sample.Outer.Inner",
+            Name("kettle.sample.Outer.Inner"),
             "an inner class of a generic outer captures the outer's type parameters, which Kettle does not represent",
         )
         assertTrue(feature.render().contains("[inner class; tracked as INNER-01]"), feature.render())

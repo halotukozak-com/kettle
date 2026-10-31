@@ -2,6 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -108,7 +109,7 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
                 // Match the declaration's OWNER only (text before the first '.'), never a bare substring:
                 // `Extensions.registerKotlinModule` itself contains the substring "KotlinModule" in its
                 // OWN member name, which a plain `.contains("KotlinModule")` would wrongly flag.
-                val owner = it.declarationName.substringBefore('.')
+                val owner = it.declarationName.value.substringBefore('.')
                 owner == "KotlinModule" || owner == "KotlinFeature"
             },
             "a mapperUnsupported entry's owner is KotlinModule/KotlinFeature: $mapperUnsupportedText",
@@ -127,7 +128,7 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
         // zero-arg `jacksonObjectMapper()` function Task 2 calls (a distinct, always-present JVM method,
         // untouched by this skip) -- Task 2's own real `-Werror` compile + JVM execution of that exact
         // spelling is the authoritative confirmation, not this string match alone.
-        val jacksonObjectMapperEntries = d.mapperUnsupported.filter { it.declarationName == "Extensions.jacksonObjectMapper" }
+        val jacksonObjectMapperEntries = d.mapperUnsupported.filter { it.declarationName == Name("Extensions.jacksonObjectMapper") }
         println("JACKSON-MODULE-KOTLIN-FACADE-FIDELITY: ${jacksonObjectMapperEntries.size}")
         jacksonObjectMapperEntries.forEach { println("  ${it.render()}") }
         assertTrue(

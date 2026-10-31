@@ -177,7 +177,7 @@ class NestedObjectSealedChildTest {
 
         val entry = result.unsupported.single { it.construct == UnsupportedConstruct.NESTED_CLASS }
         assertTrue(
-            entry.declarationName.endsWith("Extra"),
+            entry.declarationName.value.endsWith("Extra"),
             "expected the refusal to name Extra, got: ${entry.declarationName}",
         )
         assertTrue(

@@ -79,7 +79,7 @@ class TypeAliasMappingTest {
         val refusal = result.unsupported.single()
         assertEquals(UnsupportedConstruct.TYPE_ALIAS, refusal.construct)
         assertEquals("type alias", refusal.declarationKind)
-        assertEquals("kettle.sample.Pair2", refusal.declarationName)
+        assertEquals(Name("kettle.sample.Pair2"), refusal.declarationName)
         assertEquals(loc, refusal.location)
         assertTrue(refusal.reason.contains("type lambda"), "reason: ${refusal.reason}")
     }

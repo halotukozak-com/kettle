@@ -93,7 +93,7 @@ class FBoundedMethodTypeParamNarrowingTest {
             refusals.size,
             "exactly one FBOUNDED_METHOD_TYPE_PARAMETER refusal expected: ${result.unsupported}",
         )
-        assertEquals("$PKG.Holder.pick.T", refusals.single().declarationName)
+        assertEquals(Name("$PKG.Holder.pick.T"), refusals.single().declarationName)
         val classDef = result.units
             .single()
             .unit.classDef

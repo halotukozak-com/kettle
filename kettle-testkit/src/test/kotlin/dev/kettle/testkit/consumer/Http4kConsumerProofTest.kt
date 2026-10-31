@@ -6,6 +6,7 @@ import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.Name
 import dev.kettle.util.ifOrNull
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.AfterAll
@@ -198,8 +199,8 @@ class Http4kConsumerProofTest {
                     feature.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
             ) &&
                 (
-                    feature.declarationName.startsWith("org.http4k.core.BodyMode") ||
-                        feature.declarationName.startsWith("org.http4k.server.ServerConfig")
+                    feature.declarationName.value.startsWith("org.http4k.core.BodyMode") ||
+                        feature.declarationName.value.startsWith("org.http4k.server.ServerConfig")
                 )
         }
         assertTrue(
@@ -216,7 +217,7 @@ class Http4kConsumerProofTest {
                 it.reason.contains("enclosing class", ignoreCase = true) &&
                     it.reason.contains("type parameter", ignoreCase = true)
                 // declarationName is "<Class>.<method>.<param>" -- reduce to the declaring class.
-            }.map { it.declarationName.substringBeforeLast('.').substringBeforeLast('.') }
+            }.map { it.declarationName.value.substringBeforeLast('.').substringBeforeLast('.') }
             .toSet()
         assertEquals(
             emptySet<String>(),
@@ -880,12 +881,12 @@ class Http4kConsumerProofTest {
                 appendLine()
                 appendLine(
                     "MARKER: EnumParam.T refused -> " +
-                        if (classRefusals.contains("org.http4k.lens.EnumParam.T")) "yes" else "no",
+                        if (classRefusals.contains(Name("org.http4k.lens.EnumParam.T"))) "yes" else "no",
                 )
                 appendLine(
                     "MARKER: UriValueFactory.DOMAIN -> " +
                         when {
-                            classRefusals.contains("org.http4k.core.UriValueFactory.DOMAIN") -> "refused"
+                            classRefusals.contains(Name("org.http4k.core.UriValueFactory.DOMAIN")) -> "refused"
                             uriValueFactorySkipped.isNotEmpty() -> "skipped"
                             uriValueFactoryTastyPresent -> "emitted"
                             else -> "absent"
@@ -900,15 +901,15 @@ class Http4kConsumerProofTest {
         )
 
         assertTrue(
-            classRefusals.none { it == "org.http4k.lens.EnumParam.T" },
+            classRefusals.none { it == Name("org.http4k.lens.EnumParam.T") },
             "expected EnumParam.T to no longer be refused; classRefusals were: $classRefusals",
         )
         assertTrue(
-            classRefusals.contains("org.http4k.routing.RoutingHandler.Self"),
+            classRefusals.contains(Name("org.http4k.routing.RoutingHandler.Self")),
             "RoutingHandler.Self references a sibling type parameter and must stay refused; classRefusals were: $classRefusals",
         )
         assertTrue(
-            classRefusals.contains("org.http4k.routing.TemplatedRoute.F"),
+            classRefusals.contains(Name("org.http4k.routing.TemplatedRoute.F")),
             "TemplatedRoute.F references a sibling type parameter and must stay refused; classRefusals were: $classRefusals",
         )
         assertTrue(

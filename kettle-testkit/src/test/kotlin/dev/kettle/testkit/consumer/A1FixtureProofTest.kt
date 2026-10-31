@@ -111,8 +111,8 @@ class A1FixtureProofTest {
                 "${entries.keys.filter { it.startsWith("kettle/a1/") }.sorted()}",
         )
         val badRefusals = d.mapperUnsupported.filter {
-            it.declarationName.contains("Marker") ||
-                it.declarationName.contains("Concrete")
+            it.declarationName.value.contains("Marker") ||
+                it.declarationName.value.contains("Concrete")
         }
         assertTrue(
             badRefusals.isEmpty(),

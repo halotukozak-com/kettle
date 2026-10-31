@@ -126,7 +126,7 @@ class PermittedSubclassesDisagreementTest {
 
         val refusals = mapped.unsupported.filter {
             it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE &&
-                it.declarationName.contains("Shape")
+                it.declarationName.value.contains("Shape")
         }
         assertEquals(1, refusals.size, "expected exactly one Shape refusal, got: ${mapped.unsupported}")
         val reason = refusals.single().reason
@@ -158,7 +158,7 @@ class PermittedSubclassesDisagreementTest {
 
         val refusals = mapped.unsupported.filter {
             it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE &&
-                it.declarationName.contains("Shape")
+                it.declarationName.value.contains("Shape")
         }
         assertEquals(1, refusals.size, "expected exactly one Shape refusal, got: ${mapped.unsupported}")
         val reason = refusals.single().reason
