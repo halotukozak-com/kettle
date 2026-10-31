@@ -645,7 +645,7 @@ class RuntimeBackingPassTest {
 
     private fun leafAccessorSpec(isMutable: Boolean = false) = RuntimeBackingSpec.PlainAccessors(
         rootInternalName = "kettle/sample/Leaf",
-        moduleInternalName = "",
+        moduleInternalName = null,
         simpleName = "Leaf",
         accessors = [RuntimeBackingSpec.Accessor("size", "I", isMutable = isMutable)],
     )
@@ -882,7 +882,7 @@ class RuntimeBackingPassTest {
             tmp,
             RuntimeBackingSpec.PlainAccessors(
                 rootInternalName = "kettle/sample/Leaf",
-                moduleInternalName = "",
+                moduleInternalName = null,
                 simpleName = "Leaf",
                 accessors = [
                     RuntimeBackingSpec.Accessor("size", "I"),

@@ -164,7 +164,7 @@ class SuspendRuntimeBackingTest {
         // host's own sentinel value -- proven by actual invocation, never byte inspection alone -- and passes
         // ASM's own bytecode verifier with no output.
         write(tmp, "kettle/sample/SuspKt", hostBytes)
-        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
         val module = moduleClass.getField("MODULE\$").get(null)
@@ -210,7 +210,7 @@ class SuspendRuntimeBackingTest {
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
 
         write(tmp, "kettle/sample/SuspKt", hostBytes)
-        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
         val module = moduleClass.getField("MODULE\$").get(null)
@@ -333,7 +333,7 @@ class SuspendRuntimeBackingTest {
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
 
         write(tmp, "kettle/sample/SuspKt", hostBytes)
-        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
         val module = moduleClass.getField("MODULE\$").get(null)
@@ -664,7 +664,7 @@ class SuspendRuntimeBackingTest {
         check(syncResult is BackingResult.Backed) { "expected Backed, got $syncResult" }
 
         write(tmp, forwarder.hostInternalName, syncHostBytes)
-        write(tmp, spec.moduleInternalName, syncResult.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!, syncResult.value.moduleBytes)
         val syncLoader = classpathLoader(tmp)
         val syncModuleClass = syncLoader.loadClass("kettle.sample.SuspResult\$package\$")
         val syncModule = syncModuleClass.getField("MODULE\$").get(null)

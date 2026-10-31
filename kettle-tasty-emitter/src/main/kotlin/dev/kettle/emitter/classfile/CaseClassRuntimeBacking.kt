@@ -183,7 +183,7 @@ internal object CaseClassRuntimeBacking {
         skippedForwarders: MutableList<String> = mutableListOf(),
     ): ByteArray {
         val root = spec.rootInternalName
-        val module = spec.moduleInternalName
+        val module = requireNotNull(spec.moduleInternalName) { "$root: a CaseClass spec always has a module" }
         val rootDesc = "L$root;"
         val paramDescriptors = spec.accessors.map { it.descriptor }
         val applyDescriptor = "(" + paramDescriptors.joinToString("") + ")$rootDesc"

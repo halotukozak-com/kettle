@@ -346,7 +346,7 @@ class DefaultForwarderRuntimeBackingTest {
     private fun defaultForwarderSpec(rootInternalName: String): RuntimeBackingSpec.DefaultForward =
         RuntimeBackingSpec.DefaultForward(
             rootInternalName = rootInternalName,
-            moduleInternalName = "",
+            moduleInternalName = null,
             simpleName = "Svc",
             defaultForwarders = [
                 RuntimeBackingSpec.DefaultForwarder(
@@ -463,7 +463,7 @@ class DefaultForwarderRuntimeBackingTest {
         val root = "kettle/sample/CfgFactoryKt"
         val spec = RuntimeBackingSpec.DefaultForward(
             rootInternalName = root,
-            moduleInternalName = "",
+            moduleInternalName = null,
             simpleName = "Cfg",
             defaultForwarders = [
                 RuntimeBackingSpec.DefaultForwarder(

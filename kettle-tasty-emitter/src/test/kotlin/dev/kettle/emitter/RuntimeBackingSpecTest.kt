@@ -710,7 +710,7 @@ class RuntimeBackingSpecTest {
         val specs = RuntimeBackingSpec.allFor(outerUnit)
         val nestedSpec = specs.filterIsInstance<RuntimeBackingSpec.PlainAccessors>().single()
         assertEquals($$"kettle/sample/Outer$Inner", nestedSpec.rootInternalName)
-        assertEquals("", nestedSpec.moduleInternalName)
+        assertNull(nestedSpec.moduleInternalName)
         assertEquals("Inner", nestedSpec.simpleName)
         assertEquals(
             listOf(
@@ -1005,7 +1005,7 @@ class RuntimeBackingSpecTest {
     fun `PLAIN_ACCESSORS spec render-parse round-trips`() {
         val spec = RuntimeBackingSpec.PlainAccessors(
             rootInternalName = "kettle/sample/Box",
-            moduleInternalName = "",
+            moduleInternalName = null,
             simpleName = "Box",
             accessors = [RuntimeBackingSpec.Accessor("value", "I")],
         )
@@ -1560,7 +1560,7 @@ class RuntimeBackingSpecTest {
         )
         val spec = RuntimeBackingSpec.DefaultForward(
             rootInternalName = "kettle/sample/Box",
-            moduleInternalName = "",
+            moduleInternalName = null,
             simpleName = "Box",
             defaultForwarders = listOf(plain, withCompanion),
         )
@@ -1713,7 +1713,7 @@ class RuntimeBackingSpecTest {
         val specs = RuntimeBackingSpec.allFor(unit)
         val opSpec = specs.filterIsInstance<RuntimeBackingSpec.OperatorAliasRoot>().single()
         assertEquals("kettle/sample/Vec", opSpec.rootInternalName)
-        assertEquals("", opSpec.moduleInternalName)
+        assertNull(opSpec.moduleInternalName)
         val opAlias = opSpec.operatorAliases.single()
         assertEquals(
             "\$plus",
@@ -1806,7 +1806,7 @@ class RuntimeBackingSpecTest {
         )
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
             rootInternalName = "kettle/sample/Vec",
-            moduleInternalName = "",
+            moduleInternalName = null,
             simpleName = "Vec",
             operatorAliases = [plain, withCompanion],
         )

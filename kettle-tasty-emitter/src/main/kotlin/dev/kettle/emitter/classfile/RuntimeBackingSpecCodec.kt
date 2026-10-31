@@ -72,7 +72,10 @@ fun RuntimeBackingSpec.Companion.render(spec: RuntimeBackingSpec): String {
         is ValueClassErasureBridge -> KIND_VALUE_CLASS_ERASURE_BRIDGE
     }
     lines += "root ${spec.rootInternalName}"
-    lines += "module ${spec.moduleInternalName}"
+    // Written even when null -- an empty-after-prefix "module " line round-trips as null in
+    // [parse] below, byte-identical to the "" sentinel this format already used before
+    // moduleInternalName became String?.
+    lines += "module ${spec.moduleInternalName ?: ""}"
     lines += "simple ${spec.simpleName}"
 
     // Content lines are printed whenever non-empty, independent of which variant [spec] is --
@@ -530,13 +533,16 @@ fun RuntimeBackingSpec.Companion.parse(text: String): RuntimeBackingSpec {
     }
 
     val requiredRoot = requireNotNull(root) { "kettle-backing text is missing a 'root' line" }
-    val requiredModule = requireNotNull(module) { "kettle-backing text is missing a 'module' line" }
+    // The line itself must be present (a genuine format error otherwise); an empty value after the
+    // "module " prefix means "no module" -- see render's own comment on the same line.
+    val moduleInternalName = requireNotNull(module) { "kettle-backing text is missing a 'module' line" }
+        .ifEmpty { null }
     val requiredSimple = requireNotNull(simple) { "kettle-backing text is missing a 'simple' line" }
 
     return when (requireNotNull(kind) { "kettle-backing text is missing a 'kind' line" }) {
         KIND_CASE -> CaseClass(
             rootInternalName = requiredRoot,
-            moduleInternalName = requiredModule,
+            moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             accessors = accessors,
             // The sidecar text has no way to distinguish "no companion at all" from "a companion
@@ -557,14 +563,14 @@ fun RuntimeBackingSpec.Companion.parse(text: String): RuntimeBackingSpec {
 
         KIND_ENUM -> EnumClass(
             rootInternalName = requiredRoot,
-            moduleInternalName = requiredModule,
+            moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             entryNames = entries,
         )
 
         KIND_FACADE -> ModuleFacade(
             rootInternalName = requiredRoot,
-            moduleInternalName = requiredModule,
+            moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             facade = FacadeForwarders(
                 forwarders = forwarders,
@@ -581,63 +587,63 @@ fun RuntimeBackingSpec.Companion.parse(text: String): RuntimeBackingSpec {
 
         KIND_PLAIN -> PlainAccessors(
             rootInternalName = requiredRoot,
-            moduleInternalName = requiredModule,
+            moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             accessors = accessors,
         )
 
         KIND_DEFAULT_FORWARD -> DefaultForward(
             rootInternalName = requiredRoot,
-            moduleInternalName = requiredModule,
+            moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             defaultForwarders = defaultForwarders,
         )
 
         KIND_OPERATOR_ALIAS -> OperatorAliasRoot(
             rootInternalName = requiredRoot,
-            moduleInternalName = requiredModule,
+            moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             operatorAliases = operatorAliases,
         )
 
         KIND_CTOR_DEFAULT_FORWARD -> CtorDefaultForward(
             rootInternalName = requiredRoot,
-            moduleInternalName = requiredModule,
+            moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             ctorDefaultForwarders = ctorDefaultForwarders,
         )
 
         KIND_SUSPEND_FORWARD -> SuspendForward(
             rootInternalName = requiredRoot,
-            moduleInternalName = requiredModule,
+            moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             suspendForwarders = suspendForwarders,
         )
 
         KIND_VALUE_CLASS -> ValueClass(
             rootInternalName = requiredRoot,
-            moduleInternalName = requiredModule,
+            moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             accessors = accessors,
         )
 
         KIND_DIRECT_BOX_BRIDGE -> DirectBoxBridgeRoot(
             rootInternalName = requiredRoot,
-            moduleInternalName = requiredModule,
+            moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             directBoxBridges = directBoxBridges,
         )
 
         KIND_VALUE_CLASS_MEMBER_BRIDGE -> ValueClassMemberBridgeRoot(
             rootInternalName = requiredRoot,
-            moduleInternalName = requiredModule,
+            moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             valueClassMemberBridges = valueClassMemberBridges,
         )
 
         KIND_VALUE_CLASS_ERASURE_BRIDGE -> ValueClassErasureBridge(
             rootInternalName = requiredRoot,
-            moduleInternalName = requiredModule,
+            moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             valueClassErasureForwarders = valueClassErasureForwarders,
             erasedCtorDescriptor = erasedCtorDescriptor,

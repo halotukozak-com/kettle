@@ -156,7 +156,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
 
         val spec = RuntimeBackingSpec.CtorDefaultForward(
             rootInternalName = "kettle/sample/Sized",
-            moduleInternalName = "",
+            moduleInternalName = null,
             simpleName = "Sized",
             ctorDefaultForwarders = [forwarder],
         )

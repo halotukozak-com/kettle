@@ -101,7 +101,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             ).filterIsInstance<RuntimeBackingSpec.ValueClassMemberBridgeRoot>()
             .single()
         assertEquals("kettle/sample/Meters", spec.rootInternalName)
-        assertEquals("", spec.moduleInternalName)
+        assertNull(spec.moduleInternalName)
         assertEquals(
             listOf(
                 RuntimeBackingSpec.ValueClassMemberBridge("plus", "(D)D", "kettle/sample/Meters", "plus", "v"),
@@ -177,7 +177,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     fun `a VALUE_CLASS_MEMBER_BRIDGE spec round-trips through render and parse`() {
         val spec = RuntimeBackingSpec.ValueClassMemberBridgeRoot(
             rootInternalName = "kettle/sample/Meters",
-            moduleInternalName = "",
+            moduleInternalName = null,
             simpleName = "Meters",
             valueClassMemberBridges = [
                 RuntimeBackingSpec.ValueClassMemberBridge("plus", "(D)D", "kettle/sample/Meters", "plus", "v"),
@@ -208,7 +208,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     private fun specFor(vararg bridges: RuntimeBackingSpec.ValueClassMemberBridge) =
         RuntimeBackingSpec.ValueClassMemberBridgeRoot(
             rootInternalName = ROOT,
-            moduleInternalName = "",
+            moduleInternalName = null,
             simpleName = "Meters",
             valueClassMemberBridges = bridges.toList(),
         )

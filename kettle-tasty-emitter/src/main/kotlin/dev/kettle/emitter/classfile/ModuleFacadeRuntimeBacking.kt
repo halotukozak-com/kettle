@@ -501,10 +501,11 @@ internal object ModuleFacadeRuntimeBacking {
      *   reason — never forwarded blind.
      */
     fun apply(spec: RuntimeBackingSpec.ModuleFacade, hostClassBytes: (String) -> ByteArray?): BackingResult<Applied> {
-        if (spec.moduleInternalName.isBlank()) {
+        val moduleInternalName = spec.moduleInternalName
+        if (moduleInternalName.isNullOrBlank()) {
             return BackingResult.Skipped(
                 "kettle: ModuleFacadeRuntimeBacking.apply called with " +
-                    "moduleInternalName='${spec.moduleInternalName}' -- not a usable ModuleFacade spec",
+                    "moduleInternalName='$moduleInternalName' -- not a usable ModuleFacade spec",
             )
         }
 
@@ -525,7 +526,7 @@ internal object ModuleFacadeRuntimeBacking {
         val superInit = resolveSuperInit(spec.parentInternalName, spec.rootInternalName, hostClassBytes)
 
         val moduleBytes = ClassFileEditor.moduleClass(
-            spec.moduleInternalName,
+            moduleInternalName,
             interfaces = spec.interfaceInternalNames,
             superInternalName = superInit.internalName,
             superInitDescriptor = superInit.descriptor,
@@ -550,7 +551,7 @@ internal object ModuleFacadeRuntimeBacking {
                 nullable {
                     val (name, _, hostInternalName, hostIsStatic, hostName, _, _, hostNameResolution, hostDescriptor, _) = forwarder
                     val shape = shapeOf(hostInternalName) ?: skip(
-                        "kettle: ${spec.moduleInternalName}.$name forwards to " +
+                        "kettle: $moduleInternalName.$name forwards to " +
                             "$hostInternalName, which has no compiled class file; skipped",
                     )
                     val effectiveHostName: String
@@ -560,7 +561,7 @@ internal object ModuleFacadeRuntimeBacking {
                         RuntimeBackingSpec.HostNameResolution.EXACT -> {
                             val key = "$hostName$hostDescriptor"
                             val resolved = shape.members[key] ?: skip(
-                                "kettle: ${spec.moduleInternalName}.$name expected " +
+                                "kettle: $moduleInternalName.$name expected " +
                                     "$hostInternalName.$hostName$hostDescriptor, but that host " +
                                     "declares under '$hostName': " +
                                     shape.members.keys.filter { it.startsWith(hostName) },
@@ -576,7 +577,7 @@ internal object ModuleFacadeRuntimeBacking {
                             }
                             if (candidates.size != 1) {
                                 skip(
-                                    "kettle: ${spec.moduleInternalName}.$name -> a name-mangled " +
+                                    "kettle: $moduleInternalName.$name -> a name-mangled " +
                                         "value-class method on $hostInternalName: expected exactly one method " +
                                         "matching '$name-*$hostDescriptor', found ${candidates.size}: " +
                                         "$candidates; skipped",
@@ -590,7 +591,7 @@ internal object ModuleFacadeRuntimeBacking {
                     }
                     if (actualIsStatic != hostIsStatic) {
                         skip(
-                            "kettle: ${spec.moduleInternalName}.$name expected " +
+                            "kettle: $moduleInternalName.$name expected " +
                                 "$hostInternalName.$effectiveHostName$hostDescriptor to be " +
                                 "${if (hostIsStatic) "static" else "an instance method"}, but it is " +
                                 "${if (actualIsStatic) "static" else "an instance method"}; skipped",
@@ -612,7 +613,7 @@ internal object ModuleFacadeRuntimeBacking {
 
                         actualIsStatic -> {
                             skip(
-                                "kettle: ${spec.moduleInternalName}.$name forwards to non-public " +
+                                "kettle: $moduleInternalName.$name forwards to non-public " +
                                     "static $hostInternalName.$effectiveHostName$hostDescriptor; skipped (no safe " +
                                     "way to call a private static target)",
                             )
@@ -872,7 +873,7 @@ internal object ModuleFacadeRuntimeBacking {
                         }
 
                         bridge.receiverSource == DefaultReceiverSource.NONE -> {
-                            skippedMembers += "kettle: ${spec.moduleInternalName}.${bridge.name} forwards to " +
+                            skippedMembers += "kettle: $moduleInternalName.${bridge.name} forwards to " +
                                 "non-public static ${bridge.hostInternalName}.${bridge.hostName}${bridge.hostDescriptor}; " +
                                 "skipped (no safe way to call a private static target)"
                             abort()
