@@ -78,36 +78,37 @@ fun Project.registerPurityGate(
 ): TaskProvider<Task> = tasks.register(taskName) {
     group = "verification"
     description = "Fails if $moduleName resolves any $kind artifact."
-    val classpathConfigurations =
-        listOf("compileClasspath", "runtimeClasspath", "testCompileClasspath", "testRuntimeClasspath")
-            .map { project.configurations.getByName(it) }
+    val classpathConfigurations = listOf(
+        "compileClasspath",
+        "runtimeClasspath",
+        "testCompileClasspath",
+        "testRuntimeClasspath",
+    ).map { project.configurations.getByName(it) }
     // A single FileCollection, not a List<Configuration>: a captured Configuration list stores into the
     // configuration cache without any reported problem and then fails to LOAD back out of it
     // ("Could not load the value of field `a` of `java.util.Arrays$ArrayList`", measured). The scan
     // below already flattened and de-duplicated the four classpaths, so the union is the same set.
     val classpaths = project.files(classpathConfigurations)
     inputs.files(classpaths).withPropertyName("${taskName}Classpaths")
-    val projectDependencies =
-        if (forbidProjectDependencies) {
-            classpathConfigurations
-                .asSequence()
-                .flatMap { it.allDependencies.withType<ProjectDependency>().asSequence() }
-                .map { it.path }
-                .distinct()
-                .sorted()
-                .toList()
-        } else {
-            emptyList()
-        }
+    val projectDependencies = if (forbidProjectDependencies) {
+        classpathConfigurations
+            .asSequence()
+            .flatMap { it.allDependencies.withType<ProjectDependency>().asSequence() }
+            .map { it.path }
+            .distinct()
+            .sorted()
+            .toList()
+    } else {
+        emptyList()
+    }
     doLast {
-        val offenders =
-            classpaths.files
-                .asSequence()
-                .map { it.name }
-                .filter { fileName -> forbidden.any { it in fileName } }
-                .distinct()
-                .sorted()
-                .toList()
+        val offenders = classpaths.files
+            .asSequence()
+            .map { it.name }
+            .filter { fileName -> forbidden.any { it in fileName } }
+            .distinct()
+            .sorted()
+            .toList()
         if (offenders.isNotEmpty() || projectDependencies.isNotEmpty()) {
             throw GradleException(
                 "$taskName violation: $moduleName must have zero $kind dependencies, but resolved: $offenders" +
