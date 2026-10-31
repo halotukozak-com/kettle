@@ -87,11 +87,14 @@ internal object ModuleFacadeRuntimeBacking {
         facadeParamDescriptors: List<String>,
         hostParamDescriptors: List<String>,
         firstSlot: Int,
-    ) = facadeParamDescriptors.foldIndexed(firstSlot) { index, slot, descriptor ->
-        val type = Type.getType(descriptor)
-        visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
-        castNothingArg(descriptor, hostParamDescriptors[index])
-        slot + type.size
+    ) {
+        var slot = firstSlot
+        for ((index, descriptor) in facadeParamDescriptors.withIndex()) {
+            val type = Type.getType(descriptor)
+            visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
+            castNothingArg(descriptor, hostParamDescriptors[index])
+            slot += type.size
+        }
     }
 
     /** [loadArgs], but `INVOKEVIRTUAL`s `kotlin/Result.unbox-impl` immediately after loading any argument
@@ -106,14 +109,17 @@ internal object ModuleFacadeRuntimeBacking {
         firstSlot: Int,
         bridgedIndices: Set<Int>,
         hostDescriptors: List<String>? = null,
-    ) = descriptors.foldIndexed(firstSlot) { index, slot, descriptor ->
-        val type = Type.getType(descriptor)
-        visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
-        if (index in bridgedIndices) {
-            emitUnboxImpl()
+    ) {
+        var slot = firstSlot
+        for ((index, descriptor) in descriptors.withIndex()) {
+            val type = Type.getType(descriptor)
+            visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
+            if (index in bridgedIndices) {
+                emitUnboxImpl()
+            }
+            hostDescriptors?.let { castNothingArg(descriptor, it[index]) }
+            slot += type.size
         }
-        hostDescriptors?.let { castNothingArg(descriptor, it[index]) }
-        slot + type.size
     }
 
     private const val SCALA_SEQ_INTERNAL_NAME = "scala/collection/immutable/Seq"

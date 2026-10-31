@@ -1644,9 +1644,10 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         if (parts.isEmpty()) return ByteArray(0)
         val out = ByteArray(parts.sumOf { it.size })
 
-        parts.fold(0) { offset, it ->
-            it.copyInto(out, offset)
-            offset + it.size
+        var offset = 0
+        for (part in parts) {
+            part.copyInto(out, offset)
+            offset += part.size
         }
         return out
     }

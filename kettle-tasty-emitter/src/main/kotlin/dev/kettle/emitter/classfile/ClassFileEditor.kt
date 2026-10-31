@@ -57,6 +57,7 @@ object ClassFileEditor {
          * [body] runs between `visitCode()` and `visitMaxs(0, 0)`/`visitEnd()` — with `COMPUTE_FRAMES` the
          * `visitMaxs` arguments are ignored but the call is still required by the ASM contract.
          */
+        @IgnorableReturnValue
         fun method(
             name: String,
             descriptor: String,

@@ -60,6 +60,7 @@ class Scala3TastyEmitter {
      * method runs before kotlinc has emitted any bytecode at all. `TastyAttributionPass` consumes the
      * sidecar after compilation, when the real class file exists, and deletes it — it never reaches a jar.
      */
+    @IgnorableReturnValue
     fun writeTo(
         unit: Scala3SourceUnit,
         outDir: Path,

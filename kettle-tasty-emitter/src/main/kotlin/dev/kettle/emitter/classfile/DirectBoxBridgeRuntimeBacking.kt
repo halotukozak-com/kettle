@@ -211,7 +211,8 @@ internal object DirectBoxBridgeRuntimeBacking {
             }
         }
 
-        Type.getArgumentTypes(bridge.descriptor).foldIndexed(1) { index, slot, argType ->
+        var slot = 1
+        for ((index, argType) in Type.getArgumentTypes(bridge.descriptor).withIndex()) {
             visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
             if (index in bridge.paramBridgedIndices) {
                 visitMethodInsn(
@@ -222,7 +223,7 @@ internal object DirectBoxBridgeRuntimeBacking {
                     false,
                 )
             }
-            slot + argType.size
+            slot += argType.size
         }
 
         // ALOAD_THIS means the real target lives on THIS SAME class -- for RuntimeBackingSpec
@@ -269,12 +270,13 @@ internal object DirectBoxBridgeRuntimeBacking {
         ownerIsInterface: Boolean,
     ) {
         visitVarInsn(Opcodes.ALOAD, 0)
-        Type.getArgumentTypes(bridge.hostDescriptor).foldIndexed(1) { index, slot, argType ->
+        var slot = 1
+        for ((index, argType) in Type.getArgumentTypes(bridge.hostDescriptor).withIndex()) {
             visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
             if (index in bridge.paramBridgedIndices) {
                 visitMethodInsn(Opcodes.INVOKESTATIC, RESULT_INTERNAL_NAME, "box-impl", BOX_IMPL_DESCRIPTOR, false)
             }
-            slot + argType.size
+            slot += argType.size
         }
         visitMethodInsn(
             if (ownerIsInterface) Opcodes.INVOKEINTERFACE else Opcodes.INVOKEVIRTUAL,

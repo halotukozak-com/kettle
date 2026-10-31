@@ -22,6 +22,7 @@ class NameTableWriter {
     val size: Int get() = entries.size
 
     /** Interns a plain UTF-8 name, returning its name-table index. */
+    @IgnorableReturnValue
     fun utf8(text: String): Int = intern(Key.Utf8(text), UTF8) {
         it.writeBytes(
             text.toByteArray(Charsets.UTF_8),
@@ -98,11 +99,11 @@ class NameTableWriter {
 
     /** The encoded name table, ready to be length-framed by [TastyFileWriter]. */
     fun toByteArray(): ByteArray {
-        val total = entries.fold(0) { total, it -> total + it.size }
-        val out = ByteArray(total)
-        entries.fold(0) { offset, entry ->
+        val out = ByteArray(entries.sumOf { it.size })
+        var offset = 0
+        for (entry in entries) {
             entry.copyInto(out, offset)
-            offset + entry.size
+            offset += entry.size
         }
         return out
     }
