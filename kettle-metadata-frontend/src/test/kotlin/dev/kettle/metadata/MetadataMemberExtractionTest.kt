@@ -33,7 +33,7 @@ import kotlin.metadata.modality
  * `KmClass.functions`/`.properties`, tagged `MemberKind.DELEGATION`.
  */
 class MetadataMemberExtractionTest {
-    private val index = ClasspathIndex.of(listOf(coreFixtureJar, kotlinStdlibJar))
+    private val index = ClasspathIndex.of([coreFixtureJar, kotlinStdlibJar])
     private val diagnostics = MetadataDiagnostics()
     private val types = MetadataTypeMapperImpl(index, diagnostics)
     private val extractor = MetadataMemberExtractor(types, diagnostics)
@@ -44,7 +44,7 @@ class MetadataMemberExtractionTest {
      *  over the real `kettle.reach` package's DELEGATION fixtures, so one test's diagnostics never leak
      *  into another's assertion. */
     private class ReachHarness {
-        val index: ClasspathIndex = ClasspathIndex.of(listOf(reachFixtureJar, kotlinStdlibJar))
+        val index: ClasspathIndex = ClasspathIndex.of([reachFixtureJar, kotlinStdlibJar])
         val diagnostics: MetadataDiagnostics = MetadataDiagnostics()
         val extractor: MetadataMemberExtractor =
             MetadataMemberExtractor(MetadataTypeMapperImpl(index, diagnostics), diagnostics)

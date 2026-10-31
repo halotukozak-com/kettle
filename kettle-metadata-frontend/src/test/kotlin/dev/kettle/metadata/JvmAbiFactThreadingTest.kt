@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
  * `JvmSignatureFacts.kt`, not off Kotlin's source-level name alone.
  */
 class JvmAbiFactThreadingTest {
-    private val index = ClasspathIndex.of(listOf(companionFixtureJar, kotlinStdlibJar))
+    private val index = ClasspathIndex.of([companionFixtureJar, kotlinStdlibJar])
     private val diagnostics = MetadataDiagnostics()
     private val types = MetadataTypeMapperImpl(index, diagnostics)
     private val extractor = MetadataMemberExtractor(types, diagnostics)

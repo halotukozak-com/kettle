@@ -130,7 +130,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                     hasParameterClause = true,
                     isAbstract = fn.modality == Modality.ABSTRACT,
                     visibility = fn.visibility.toKotlin(),
-                    skippedParameterKinds = emptyList(),
+                    skippedParameterKinds = [],
                     location = location,
                     jvmOwnerInternalName = ownerInternalName,
                     isOperator = fn.isOperator,

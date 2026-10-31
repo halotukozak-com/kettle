@@ -21,7 +21,7 @@ import java.util.zip.ZipFile
  */
 class MetadataModuleExtractionTest {
     private fun extractCoreFixture(): MetadataExtractionResult =
-        MetadataModuleExtractor.extractFrom(coreFixtureJar, listOf(kotlinStdlibJar))
+        MetadataModuleExtractor.extractFrom(coreFixtureJar, [kotlinStdlibJar])
 
     @Test
     fun `extract returns exactly the four fixture file groups, no facade or companion-derived file`() {
@@ -96,7 +96,7 @@ class MetadataModuleExtractionTest {
     fun `Shapes, Variance and Registry all have a null jvmFacadeInternalName -- no top-level declarations`() {
         val result = extractCoreFixture()
 
-        for (name in listOf("Shapes.kt", "Variance.kt", "Registry.kt")) {
+        for (name in ["Shapes.kt", "Variance.kt", "Registry.kt"]) {
             val file = result.module.files.single { it.fileName == Name(name) }
             assertNull(file.jvmFacadeInternalName)
             assertTrue(file.topLevelFunctions.isEmpty())
@@ -131,7 +131,7 @@ class MetadataModuleExtractionTest {
         }
 
         val jarResult = extractCoreFixture()
-        val dirIndex = ClasspathIndex.of(listOf(explodedDir, kotlinStdlibJar))
+        val dirIndex = ClasspathIndex.of([explodedDir, kotlinStdlibJar])
         val dirResult = MetadataModuleExtractor(dirIndex).extract(explodedDir)
 
         assertEquals(jarResult.module, dirResult.module)
@@ -148,7 +148,7 @@ class MetadataModuleExtractionTest {
             Files.write(out, bytes)
         }
 
-        val index = ClasspathIndex.of(listOf(tempDir, kotlinStdlibJar))
+        val index = ClasspathIndex.of([tempDir, kotlinStdlibJar])
         val result = MetadataModuleExtractor(index).extract(tempDir)
 
         val shapes = result.module.files.single { it.fileName == Name("Shapes.kt") }

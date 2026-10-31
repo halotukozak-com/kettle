@@ -13,7 +13,7 @@ import java.util.zip.ZipFile
 class ClasspathIndexTest {
     @Test
     fun `indexes both roots up front, class entries findable per root`() {
-        val index = ClasspathIndex.of(listOf(coreFixtureJar, kotlinStdlibJar))
+        val index = ClasspathIndex.of([coreFixtureJar, kotlinStdlibJar])
         val names = index.internalNames(coreFixtureJar)
         assertTrue(names.contains("kettle/core/Point"))
         assertTrue(names.contains("kettle/core/Utils"))
@@ -26,7 +26,7 @@ class ClasspathIndexTest {
         // (measured: `unzip -l kotlin-stdlib-2.4.0.jar` has no such entries). Uses a real interface/
         // final-class pair that DOES ship a genuine .class + @Metadata in kotlin-stdlib instead, out of the
         // SAME different-from-the-fixture jar the test intends to exercise.
-        val index = ClasspathIndex.of(listOf(coreFixtureJar, kotlinStdlibJar))
+        val index = ClasspathIndex.of([coreFixtureJar, kotlinStdlibJar])
         val sequence = index.resolve("kotlin/sequences/Sequence")
         val pair = index.resolve("kotlin/Pair")
         assertNotNull(sequence)

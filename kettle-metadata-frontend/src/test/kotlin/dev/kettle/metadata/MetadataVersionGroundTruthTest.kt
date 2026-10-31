@@ -23,7 +23,7 @@ import kotlin.metadata.jvm.KotlinClassMetadata
 class MetadataVersionGroundTruthTest {
     private val ceiling: List<Int>
         get() = JvmMetadataVersion.LATEST_STABLE_SUPPORTED.let {
-            listOf(it.major, it.minor, it.patch)
+            [it.major, it.minor, it.patch]
         }
 
     @Test
@@ -51,7 +51,7 @@ class MetadataVersionGroundTruthTest {
         val mv = node.metadataVersion()
         assertNotNull(mv, "expected an @Metadata annotation on the older-metadata toy's Point.class")
         assertTrue(
-            mv!!.take(2) == listOf(2, 0),
+            mv!!.take(2) == [2, 0],
             "expected the older-metadata toy's mv to start with [2, 0], observed mv=$mv",
         )
 
@@ -117,7 +117,7 @@ class MetadataVersionGroundTruthTest {
     @Test
     fun `a synthetic too-new metadata version reads leniently and never aborts`() {
         val pinnedBytes = classBytesFromJar(PINNED_TOY_JAR, "kettle/sample/Point.class")
-        val tooNewMv = listOf(99, 0, 0)
+        val tooNewMv = [99, 0, 0]
         val patched = patchMetadataVersion(pinnedBytes, tooNewMv)
         val patchedNode = classNodeOf(patched)
         assertEquals(tooNewMv, patchedNode.metadataVersion(), "the mv patch itself did not take effect")

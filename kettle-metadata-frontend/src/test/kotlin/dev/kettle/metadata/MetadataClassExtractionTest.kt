@@ -21,7 +21,7 @@ import java.nio.file.Path
  * unresolved supertype degrades to a located diagnostic rather than a crash.
  */
 class MetadataClassExtractionTest {
-    private val index = ClasspathIndex.of(listOf(coreFixtureJar, kotlinStdlibJar))
+    private val index = ClasspathIndex.of([coreFixtureJar, kotlinStdlibJar])
     private val diagnostics = MetadataDiagnostics()
     private val types = MetadataTypeMapperImpl(index, diagnostics)
     private val members = MetadataMemberExtractor(types, diagnostics)
@@ -119,7 +119,7 @@ class MetadataClassExtractionTest {
         // Kotlin's own default upper bound for an unbounded type parameter is `Any?` -- the differential
         // test caught the pre-fix EMPTY `upperBounds` as a genuine divergence from the IR oracle
         // (`IrTypeParameter.superTypes` always carries this bound explicitly).
-        val implicitAny = listOf(KTypeRef(packageName = "kotlin", simpleName = "Any", isNullable = true))
+        val implicitAny = [KTypeRef(packageName = "kotlin", simpleName = "Any", isNullable = true)]
         assertEquals(
             listOf(KTypeParam("T", variance = KVariance.OUT, upperBounds = implicitAny)),
             crateDecl.typeParameters,
@@ -139,7 +139,7 @@ class MetadataClassExtractionTest {
         Files.write(target, coreEntry("kettle/core/EnglishGreeter.class"))
         // Deliberately no Greeter.class copied alongside it.
 
-        val isolatedIndex = ClasspathIndex.of(listOf(tempDir))
+        val isolatedIndex = ClasspathIndex.of([tempDir])
         val isolatedDiagnostics = MetadataDiagnostics()
         val isolatedTypes = MetadataTypeMapperImpl(isolatedIndex, isolatedDiagnostics)
         val isolatedMembers = MetadataMemberExtractor(isolatedTypes, isolatedDiagnostics)

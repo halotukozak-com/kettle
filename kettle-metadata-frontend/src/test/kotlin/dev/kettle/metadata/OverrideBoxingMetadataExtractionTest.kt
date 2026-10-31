@@ -26,7 +26,7 @@ import kotlin.metadata.kind
  * pure metadata-shape logic without a real classfile round-trip).
  */
 class OverrideBoxingMetadataExtractionTest {
-    private val index = ClasspathIndex.of(listOf(reachFixtureJar, kotlinStdlibJar))
+    private val index = ClasspathIndex.of([reachFixtureJar, kotlinStdlibJar])
     private val diagnostics = MetadataDiagnostics()
     private val types = MetadataTypeMapperImpl(index, diagnostics)
     private val members = MetadataMemberExtractor(types, diagnostics)

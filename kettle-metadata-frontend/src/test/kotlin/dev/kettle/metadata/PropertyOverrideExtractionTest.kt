@@ -33,7 +33,7 @@ class PropertyOverrideExtractionTest {
 
     private fun overrideFlags(
         internalName: String,
-        classpath: List<Path> = listOf(overrideFixtureJar, kotlinStdlibJar)
+        classpath: List<Path> = [overrideFixtureJar, kotlinStdlibJar]
     ) = extract(internalName, classpath).properties.associate { it.name to it.isOverride }
 
     @Test
@@ -93,7 +93,7 @@ class PropertyOverrideExtractionTest {
 
     @Test
     fun `an unreadable supertype leaves the answer unknown and an abstract property counts as an override`() {
-        val withoutStdlib = listOf(overrideFixtureJar)
+        val withoutStdlib = [overrideFixtureJar]
         val km = (
             ClasspathIndex
                 .of(

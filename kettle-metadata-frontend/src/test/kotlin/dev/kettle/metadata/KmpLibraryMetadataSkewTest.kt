@@ -39,14 +39,14 @@ class KmpLibraryMetadataSkewTest {
         val usableClassSample: String?,
     )
 
-    private val jarSpecs = listOf(
+    private val jarSpecs = [
         JarSpec("ATOMICFU", "atomicfu-jvm-", "org.jetbrains.kotlinx"),
         JarSpec("SERIALIZATION", "kotlinx-serialization-core-jvm-", "org.jetbrains.kotlinx"),
         JarSpec("KTOR", "ktor-client-core-jvm-", "io.ktor"),
-    )
+    ]
 
     private val ceiling: List<Int>
-        get() = JvmMetadataVersion.LATEST_STABLE_SUPPORTED.let { listOf(it.major, it.minor, it.patch) }
+        get() = JvmMetadataVersion.LATEST_STABLE_SUPPORTED.let { [it.major, it.minor, it.patch] }
 
     private lateinit var summaries: Map<String, JarSummary>
     private var atomicfuMetadataEntry: Pair<String, ByteArray>? = null
@@ -88,7 +88,7 @@ class KmpLibraryMetadataSkewTest {
         var withMetadata = 0
         val lenientNullClasses = mutableListOf<String>()
         val mvSet = sortedSetOf(Comparator(::compareMv))
-        var mvMax = listOf(0, 0, 0)
+        var mvMax = [0, 0, 0]
         var aboveCeiling = 0
         var usableSample: String? = null
         ZipFile(jar).use { zip ->

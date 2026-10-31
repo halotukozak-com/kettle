@@ -43,7 +43,7 @@ internal const val KOTLIN_ANY_CLASS_NAME: ClassName = "kotlin/Any"
  * is deliberately absent from this set -- measured to have a real physical `.class` file (a genuine Kotlin
  * `object`), so it resolves normally.
  */
-private val KOTLIN_BUILTIN_CLASSIFIERS: Set<ClassName> = setOf(
+private val KOTLIN_BUILTIN_CLASSIFIERS: Set<ClassName> = [
     KOTLIN_ANY_CLASS_NAME,
     "kotlin/Nothing",
     "kotlin/Boolean",
@@ -100,7 +100,7 @@ private val KOTLIN_BUILTIN_CLASSIFIERS: Set<ClassName> = setOf(
     "kotlin/collections/MutableList",
     "kotlin/collections/MutableSet",
     "kotlin/collections/MutableMap",
-)
+]
 
 /**
  * Kotlin's own built-in function-type classifiers `kotlin/Function0` .. `kotlin/Function22` -- the
@@ -125,7 +125,7 @@ private fun ClassName.isKnownUnbackedBuiltin(): Boolean = this in KOTLIN_BUILTIN
 
 /** Members of [KOTLIN_BUILTIN_CLASSIFIERS] that are interfaces; they never resolve, so their kind is known
  * by name. */
-internal val KOTLIN_BUILTIN_INTERFACES: Set<ClassName> = setOf(
+internal val KOTLIN_BUILTIN_INTERFACES: Set<ClassName> = [
     "kotlin/CharSequence",
     "kotlin/Comparable",
     "kotlin/Annotation",
@@ -154,7 +154,7 @@ internal val KOTLIN_BUILTIN_INTERFACES: Set<ClassName> = setOf(
     "kotlin/collections/MutableList",
     "kotlin/collections/MutableSet",
     "kotlin/collections/MutableMap",
-)
+]
 
 /**
  * Resolution scope for `KmClassifier.TypeParameter(id)`. Metadata identifies a type parameter by a numeric
@@ -177,7 +177,7 @@ class TypeParameterScope private constructor(private val frames: List<Map<Int, S
     }
 
     companion object {
-        val EMPTY: TypeParameterScope = TypeParameterScope(emptyList())
+        val EMPTY: TypeParameterScope = TypeParameterScope([])
     }
 }
 
@@ -449,7 +449,7 @@ class MetadataTypeMapperImpl(
             // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (nullable),
             // per the language spec -- confirmed here by direct equality against the IR oracle's own
             // synthesized bound.
-            ?: listOf(KTypeRef(packageName = "kotlin", simpleName = "Any", isNullable = true)),
+            ?: [KTypeRef(packageName = "kotlin", simpleName = "Any", isNullable = true)],
         isReified = isReified,
     )
 

@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test
  * since it is only ever consumed as a pre-compiled dependency, never IR-plugin-compiled from source.
  */
 class ValueClassMetadataExtractionTest {
-    private val index = ClasspathIndex.of(listOf(kotlinStdlibJar))
+    private val index = ClasspathIndex.of([kotlinStdlibJar])
     private val diagnostics = MetadataDiagnostics()
     private val types = MetadataTypeMapperImpl(index, diagnostics)
     private val members = MetadataMemberExtractor(types, diagnostics)

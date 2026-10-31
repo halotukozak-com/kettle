@@ -26,7 +26,7 @@ import kotlin.metadata.jvm.JvmMetadataVersion
  * helper -- no new Gradle-level fixture, no new source set. The original fixture jar is never mutated.
  */
 class TooNewMetadataVersionDiagnosticTest {
-    private val tooNewMv = listOf(99, 0, 0)
+    private val tooNewMv = [99, 0, 0]
     private val moduleSubject = "<module>"
 
     private fun hasMetadata(classBytes: ByteArray): Boolean = classNodeOf(classBytes).metadataAnnotation() != null
@@ -60,7 +60,7 @@ class TooNewMetadataVersionDiagnosticTest {
         rebuiltCoreJar(out) { _, bytes -> ifOrNull(hasMetadata(bytes)) { patchMetadataVersion(bytes, tooNewMv) } }
 
     private fun extract(jar: Path): MetadataExtractionResult =
-        MetadataModuleExtractor.extractFrom(jar, listOf(kotlinStdlibJar))
+        MetadataModuleExtractor.extractFrom(jar, [kotlinStdlibJar])
 
     @Test
     fun `exactly one module-level diagnostic, never one per class`(
