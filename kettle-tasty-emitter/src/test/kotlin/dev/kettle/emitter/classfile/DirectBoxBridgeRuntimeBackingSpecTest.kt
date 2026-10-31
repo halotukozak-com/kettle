@@ -301,6 +301,83 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         )
     }
 
+    /** An abstract class declaring [methodName]/[methodDescriptor] as `ACC_ABSTRACT` -- enough for
+     *  [DirectBoxBridgeRuntimeBacking.apply] to route the bridge through [emitReverseBody] rather than
+     *  [emitBody], since [DirectBoxBridgeRuntimeBacking.apply] takes the reverse route only when the real
+     *  host member is abstract. */
+    private fun abstractHostBytes(
+        internalName: String,
+        methodName: String,
+        methodDescriptor: String,
+    ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER or Opcodes.ACC_ABSTRACT,
+            internalName,
+            null,
+            "java/lang/Object",
+            null,
+        )
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+        visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT,
+            methodName,
+            methodDescriptor,
+            null,
+            null,
+        ).visitEnd()
+        visitEnd()
+        toByteArray()
+    }
+
+    @Test
+    fun `DirectBoxBridgeRuntimeBacking reverse route loads each argument from its real cumulative JVM slot, not its 0-based position`() {
+        // A long first parameter (2 JVM slots: 1 and 2) makes the real cumulative slot for the SECOND
+        // parameter (3) diverge from its 0-based index (1) -- the exact divergence a slot/index lambda-
+        // parameter swap inside emitReverseBody's foldIndexed would corrupt. The second parameter is the
+        // one marked bridged, so both the loaded slot AND the box-impl placement are checked at once.
+        val bridge = RuntimeBackingSpec.DirectBoxBridge(
+            name = "f",
+            descriptor = "(JLkotlin/Result;)V",
+            hostInternalName = "kettle/sample/Container",
+            hostDescriptor = "(JLjava/lang/Object;)V",
+            returnBridged = false,
+            paramBridgedIndices = [1],
+            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+        )
+        val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
+            rootInternalName = "kettle/sample/Container",
+            moduleInternalName = "",
+            simpleName = "Container",
+            directBoxBridges = [bridge],
+        )
+        val hostBytes = abstractHostBytes("kettle/sample/Container", "f", bridge.hostDescriptor)
+
+        val result = DirectBoxBridgeRuntimeBacking.apply(spec, hostBytes)
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
+
+        val insns = instructionsOf(result.value.rootBytes, bridge.hostName, bridge.hostDescriptor)
+        assertEquals(
+            listOf(
+                "VAR_${Opcodes.ALOAD} 0",
+                "VAR_${Opcodes.LLOAD} 1",
+                "VAR_${Opcodes.ALOAD} 3",
+                "INVOKESTATIC kotlin/Result.box-impl(Ljava/lang/Object;)Lkotlin/Result;",
+                "INVOKEVIRTUAL kettle/sample/Container.f${bridge.descriptor}",
+                "INSN_${Opcodes.RETURN}",
+            ),
+            insns,
+        )
+    }
+
     @Test
     fun `DirectBoxBridgeRuntimeBacking is skipped, never crashes, when the real host method genuinely does not exist`() {
         val bridge = RuntimeBackingSpec.DirectBoxBridge(
