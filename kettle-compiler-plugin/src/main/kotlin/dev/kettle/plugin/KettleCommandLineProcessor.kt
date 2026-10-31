@@ -16,14 +16,14 @@ import org.jetbrains.kotlin.config.CompilerConfiguration
 class KettleCommandLineProcessor : CommandLineProcessor {
     override val pluginId: String = KettlePluginCoordinates.PLUGIN_ID
 
-    override val pluginOptions: Collection<AbstractCliOption> = listOf(
+    override val pluginOptions: Collection<AbstractCliOption> = [
         CliOption(
             optionName = OUTPUT_DIR_OPTION,
             valueDescription = "<path>",
             description = "Directory to write .tasty output into, normally the Kotlin classes output directory",
             required = false,
         ),
-    )
+    ]
 
     override fun processOption(
         option: AbstractCliOption,

@@ -92,15 +92,15 @@ class ValueClassMangledMemberAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(
             compiled.success,
             "Ruler's value-class-erased member forwarders must compile under -Werror:\n" + compiled.output,
         )
 
-        val classpath = listOf(consumerOut, out.classesDir, kotlinStdlibJar)
+        val classpath = [consumerOut, out.classesDir, kotlinStdlibJar]
         val one = ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.vcmember.Consumer", "one")
         val two = ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.vcmember.Consumer", "two")
         val ctl = ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.vcmember.Consumer", "ctl")

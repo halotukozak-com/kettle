@@ -92,14 +92,14 @@ class CompanionFactoryRelocationAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("$name.scala" to source),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         println("[$name] scalac success=${compiled.success}")
         println("[$name] scalac output:\n${compiled.output}")
         val result = ifOrNull(compiled.success) {
             ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+                [consumerOut, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.relocation.$name",
                 "run",
             )

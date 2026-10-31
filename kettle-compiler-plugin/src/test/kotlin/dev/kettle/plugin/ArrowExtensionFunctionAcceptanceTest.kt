@@ -47,8 +47,8 @@ class ArrowExtensionFunctionAcceptanceTest {
             ScalaOracle.compile(
                 mapOf(fileName to source),
                 Files.createTempDirectory(tmp, "scala-out"),
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = if (werror) listOf("-Werror") else emptyList(),
+                extraClasspath = [out.classesDir, kotlinStdlibJar],
+                options = if (werror) ["-Werror"] else [],
             )
 
         /** Test-harness-only classpath addition: a real consumer of a Kettle-built library needs kotlin-stdlib transitively. */
@@ -106,7 +106,7 @@ class ArrowExtensionFunctionAcceptanceTest {
                 "08-06 Task 2):\n" + compiled.output,
         )
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.arrowext.ArrowExtConsumer",
             "run",
         ) as String
@@ -132,7 +132,7 @@ class ArrowExtensionFunctionAcceptanceTest {
             "consumer compilation against Kettle TASTY failed for arrow.core.left:\n" + compiled.output,
         )
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.arrowext.ArrowExtLeftConsumer",
             "run",
         ) as String
@@ -238,7 +238,7 @@ class ArrowExtensionFunctionAcceptanceTest {
                 "function-typed member) -- FIDELITY-07's fix should make this representable:\n" + compiled.output,
         )
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.arrowext.ArrowMapLeftConsumer",
             "run",
         ) as String

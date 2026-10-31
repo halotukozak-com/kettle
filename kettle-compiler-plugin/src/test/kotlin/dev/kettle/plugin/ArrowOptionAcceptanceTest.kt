@@ -52,7 +52,7 @@ class ArrowOptionAcceptanceTest {
     }
 
     private fun execClasspath(consumerOut: Path): List<Path> =
-        listOf(consumerOut, ArrowEmittedClasspath.output.classesDir, kotlinStdlibJar)
+        [consumerOut, ArrowEmittedClasspath.output.classesDir, kotlinStdlibJar]
 
     private fun compileConsumer(
         tmp: Path,
@@ -65,8 +65,8 @@ class ArrowOptionAcceptanceTest {
             ScalaOracle.compile(
                 mapOf("$name.scala" to source),
                 consumerOut,
-                extraClasspath = listOf(ArrowEmittedClasspath.output.classesDir, kotlinStdlibJar),
-                options = if (werror) listOf("-Werror") else emptyList(),
+                extraClasspath = [ArrowEmittedClasspath.output.classesDir, kotlinStdlibJar],
+                options = if (werror) ["-Werror"] else [],
             )
         return consumerOut to result
     }

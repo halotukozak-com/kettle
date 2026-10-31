@@ -83,7 +83,7 @@ class NothingErasureAcceptanceTest {
         val plainJar = compilePlainFixtureJar(tmp, fileName, fixture)
         val derived = DerivedJarAssembler.assemble(
             plainJar = plainJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = Files.createDirectories(tmp.resolve("derive")),
             outJar = tmp.resolve("derived.jar"),
         )
@@ -117,13 +117,13 @@ class NothingErasureAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("NothingConsumer.scala" to NOTHING_CONSUMER.trimIndent()),
             consumerOut,
-            extraClasspath = listOf(derived.jar, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [derived.jar, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer must compile under -Werror:\n" + compiled.output)
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, derived.jar, kotlinStdlibJar),
+            [consumerOut, derived.jar, kotlinStdlibJar],
             "kettle.consumer.nothing.NothingConsumer",
             "run",
         )

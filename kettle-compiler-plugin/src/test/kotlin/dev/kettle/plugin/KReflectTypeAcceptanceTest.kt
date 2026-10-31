@@ -140,13 +140,13 @@ class KReflectTypeAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf(consumerFile to consumer.trimIndent()),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer must compile under -Werror:\n" + compiled.output)
 
         return ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             objectFqn,
             "run",
         )
@@ -166,7 +166,7 @@ class KReflectTypeAcceptanceTest {
         val plainJar = compilePlainFixtureJar(tmp, fileName, fixture)
         val derived = DerivedJarAssembler.assemble(
             plainJar = plainJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = Files.createDirectories(tmp.resolve("derive")),
             outJar = tmp.resolve("derived.jar"),
         )
@@ -188,13 +188,13 @@ class KReflectTypeAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf(consumerFile to consumer.trimIndent()),
             consumerOut,
-            extraClasspath = listOf(derived.jar, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [derived.jar, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer must compile under -Werror:\n" + compiled.output)
 
         return ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, derived.jar, kotlinStdlibJar),
+            [consumerOut, derived.jar, kotlinStdlibJar],
             objectFqn,
             "run",
         )

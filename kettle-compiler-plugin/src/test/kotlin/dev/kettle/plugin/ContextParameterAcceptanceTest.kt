@@ -114,8 +114,8 @@ class ContextParameterAcceptanceTest {
         ): ScalaCompileResult = ScalaOracle.compile(
             mapOf(fileName to source),
             Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = if (werror) listOf("-Werror") else emptyList(),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = if (werror) ["-Werror"] else [],
         )
 
         /** Runs [name].scala's `run` method, real kotlinc -> real Kettle plugin -> real scalac -> real JVM. */
@@ -129,7 +129,7 @@ class ContextParameterAcceptanceTest {
             val compiled = compile(out, consumerOut, "$name.scala", source)
             assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
             return ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+                [compiled.outDir, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.ctx.$name",
                 "run",
             )

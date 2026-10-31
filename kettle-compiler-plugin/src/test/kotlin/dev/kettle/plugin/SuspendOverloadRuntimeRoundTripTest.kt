@@ -146,8 +146,8 @@ class SuspendOverloadRuntimeRoundTripTest {
             return ScalaOracle.compile(
                 mapOf("$name.scala" to source),
                 consumerOut,
-                extraClasspath = listOf(classesDir, kotlinStdlibJar, kettleRuntimeJar),
-                options = if (werror) listOf("-Werror") else emptyList(),
+                extraClasspath = [classesDir, kotlinStdlibJar, kettleRuntimeJar],
+                options = if (werror) ["-Werror"] else [],
             )
         }
 
@@ -188,7 +188,7 @@ class SuspendOverloadRuntimeRoundTripTest {
                 .associate { classFile ->
                     var internalName = ""
                     var superName: String? = null
-                    var interfaces: List<String> = emptyList()
+                    var interfaces: List<String> = []
                     val methods = mutableMapOf<String, Int>()
                     ClassReader(Files.readAllBytes(classFile)).accept(
                         object : ClassVisitor(Opcodes.ASM9) {
@@ -367,14 +367,14 @@ class SuspendOverloadRuntimeRoundTripTest {
         val facade = classes["kettle/sample/SuspendOverloadsKt"]
         assertTrue(facade != null, "expected facade kettle/sample/SuspendOverloadsKt; classes were: ${classes.keys}")
         println("facade methods: ${facade!!.methods.keys}")
-        for (nameDesc in listOf(
+        for (nameDesc in [
             "load (I)Ljava/lang/String;",
             "load (ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "tally (Ljava/util/List;)I",
             "tally (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "fetch (I)Ljava/lang/String;",
             "fetch (ILkettle/sample/Gate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-        )) {
+        ]) {
             assertTrue(
                 facade.methods.containsKey(nameDesc),
                 "expected facade to declare $nameDesc; had: ${facade.methods.keys}",
@@ -401,7 +401,7 @@ class SuspendOverloadRuntimeRoundTripTest {
         val inspector = openInspector(out)
         val facade = inspector.moduleClass(facadeFqn)
 
-        for (name in listOf("load", "tally", "fetch")) {
+        for (name in ["load", "tally", "fetch"]) {
             val signed = inspector.signedNamesOf(facade, name)
             println("signedNamesOf(facade, \"$name\") = $signed")
             assertEquals(2, signed.size, "expected two signed names for '$name'; got: $signed")
@@ -418,7 +418,7 @@ class SuspendOverloadRuntimeRoundTripTest {
         }
 
         val svc = inspector.topLevelClass("kettle.sample.Svc")
-        for (name in listOf("get", "describe")) {
+        for (name in ["get", "describe"]) {
             val signed = inspector.signedNamesOf(svc, name)
             println("signedNamesOf(Svc, \"$name\") = $signed")
             assertEquals(2, signed.size, "expected two signed names for Svc.'$name'; got: $signed")
@@ -461,9 +461,9 @@ class SuspendOverloadRuntimeRoundTripTest {
         )
         check(result.success) { "fixture did not compile:\n" + result.messages }
         val oracle = result.extractedModules.single()
-        val metadata = MetadataModuleExtractor.extractFrom(result.outputDirectoryPath, listOf(kotlinStdlibJar)).module
+        val metadata = MetadataModuleExtractor.extractFrom(result.outputDirectoryPath, [kotlinStdlibJar]).module
 
-        for ((label, module) in listOf("IR oracle" to oracle, "metadata" to metadata)) {
+        for ((label, module) in ["IR oracle" to oracle, "metadata" to metadata]) {
             assertIrPair(topLevelFunctionsNamed(module, "load"), "$label load")
             assertIrPair(topLevelFunctionsNamed(module, "tally"), "$label tally")
             assertIrPair(topLevelFunctionsNamed(module, "fetch"), "$label fetch")

@@ -151,7 +151,7 @@ class DataClassIrOriginTest {
         )
         val point = module.findClass("Point")
 
-        for (name in listOf("equals", "hashCode", "toString")) {
+        for (name in ["equals", "hashCode", "toString"]) {
             val origin = point.member(name).origin.toString()
             assertEquals(
                 SYNTHESIZED_MEMBER_ORIGIN_NAME,

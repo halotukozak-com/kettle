@@ -38,8 +38,8 @@ class DataClassAcceptanceTest {
     ): ScalaCompileResult = ScalaOracle.compile(
         mapOf("C.scala" to source),
         Files.createTempDirectory(tmp, "scala-out"),
-        extraClasspath = listOf(out.classesDir),
-        options = listOf("-Werror"),
+        extraClasspath = [out.classesDir],
+        options = ["-Werror"],
     )
 
     /** For the pure-rejection legs: an error is expected, not a warning, so `-Werror` is not needed. */
@@ -50,7 +50,7 @@ class DataClassAcceptanceTest {
     ): ScalaCompileResult = ScalaOracle.compile(
         mapOf("D.scala" to source),
         Files.createTempDirectory(tmp, "scala-out"),
-        extraClasspath = listOf(out.classesDir),
+        extraClasspath = [out.classesDir],
     )
 
     private fun pointFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(

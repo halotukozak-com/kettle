@@ -26,7 +26,7 @@ class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
     data class Report(
         val writtenFiles: List<Path>,
         val diagnostics: List<String>,
-        val unsupported: List<UnsupportedFeature> = emptyList(),
+        val unsupported: List<UnsupportedFeature> = [],
         val skippedNoOutputDir: Boolean,
     ) {
         /** Grouped by category — what the Arrow-scale smoke test asserts against. */
@@ -40,7 +40,7 @@ class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
                 "no output directory available (neither the '${KettleCommandLineProcessor.OUTPUT_DIR_OPTION}' " +
                     "plugin option nor JVMConfigurationKeys.OUTPUT_DIRECTORY is set); no .tasty was written",
             )
-            Report(emptyList(), emptyList(), skippedNoOutputDir = true)
+            Report([], [], skippedNoOutputDir = true)
         }
 
         else -> {

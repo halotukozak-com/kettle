@@ -88,8 +88,8 @@ class KReflectRichSurfaceAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("RichConsumer.scala" to CONSUMER.trimIndent()),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer must compile under -Werror:\n" + compiled.output)
 
@@ -112,7 +112,7 @@ class KReflectRichSurfaceAcceptanceTest {
         )
 
         val (consumerOut, classesDir) = compileConsumer(tmp)
-        val present = listOf(consumerOut, classesDir, kotlinStdlibJar, kotlinReflectJar)
+        val present = [consumerOut, classesDir, kotlinStdlibJar, kotlinReflectJar]
 
         assertEquals(
             "doubled,equals,hashCode,toString,triple,value|1|kotlin.Int|15|15",
@@ -144,7 +144,7 @@ class KReflectRichSurfaceAcceptanceTest {
         )
 
         val (consumerOut, classesDir) = compileConsumer(tmp)
-        val absent = listOf(consumerOut, classesDir, kotlinStdlibJar)
+        val absent = [consumerOut, classesDir, kotlinStdlibJar]
 
         val thrown = assertThrows<Throwable> {
             ScalaOracle.invokeObjectMethod(absent, "kettle.consumer.kreflect.rich.RichConsumer", "rich")

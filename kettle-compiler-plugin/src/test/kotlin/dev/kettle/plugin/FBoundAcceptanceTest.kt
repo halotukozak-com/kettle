@@ -153,7 +153,7 @@ class FBoundAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
         )
         assertTrue(
             compiled.success,
@@ -164,7 +164,7 @@ class FBoundAcceptanceTest {
             "expected no Cyclic reference while compiling the Builder consumer:\n" + compiled.output,
         )
 
-        val classpath = listOf(compiled.outDir, out.classesDir, kotlinStdlibJar)
+        val classpath = [compiled.outDir, out.classesDir, kotlinStdlibJar]
         val run = ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.RunBuilder", "run")
         val inherited = ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.RunBuilder", "inherited")
         val scalaSide = ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.RunBuilder", "scalaSide")
@@ -206,7 +206,7 @@ class FBoundAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
         )
         assertTrue(
             compiled.success,
@@ -214,7 +214,7 @@ class FBoundAcceptanceTest {
         )
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.RunSorter",
             "run",
         )
@@ -249,7 +249,7 @@ class FBoundAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
         )
         assertTrue(
             compiled.success,
@@ -257,7 +257,7 @@ class FBoundAcceptanceTest {
         )
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.RunLabeled",
             "run",
         )
@@ -313,7 +313,7 @@ class FBoundAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
         )
         assertTrue(
             compiled.success,
@@ -324,7 +324,7 @@ class FBoundAcceptanceTest {
         // (e) the compiled consumer EXECUTES on a real JVM and returns the concrete value 7, not merely a
         // zero exit code / successful compile.
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.Run3",
             "run",
         )

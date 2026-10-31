@@ -121,7 +121,7 @@ class FacadeJvmGroundTruthTest {
 
         /** The two multifile-facade functions' measured static descriptors, both landing on [MULTIFILE_FACADE_CLASS_NAME]. */
         val MULTIFILE_FACADE_STATIC_MEMBERS: List<String> =
-            listOf("alpha ()Ljava/lang/String;", "beta ()Ljava/lang/String;")
+            ["alpha ()Ljava/lang/String;", "beta ()Ljava/lang/String;"]
 
         /**
          * Prefix of the part-class names kotlinc emits alongside [MULTIFILE_FACADE_CLASS_NAME] — one part
@@ -136,7 +136,7 @@ class FacadeJvmGroundTruthTest {
          * one might expect. Forwarding bodies must target these exact, `Kt`-suffixed names.
          */
         val MULTIFILE_PART_CLASS_NAMES: List<String> =
-            listOf("kettle/sample/EitherKt__EitherAKt", "kettle/sample/EitherKt__EitherBKt")
+            ["kettle/sample/EitherKt__EitherAKt", "kettle/sample/EitherKt__EitherBKt"]
 
         /** `Ext.kt`'s facade class name — an extension function's receiver class plays no part in facade naming. */
         const val EXTENSION_FACADE_CLASS_NAME: String = "kettle/sample/ExtKt"

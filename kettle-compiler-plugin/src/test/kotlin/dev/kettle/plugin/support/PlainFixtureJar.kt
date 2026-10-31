@@ -23,8 +23,8 @@ internal fun compilePlainFixtureJar(
     jarName: String = "plain-fixture.jar",
 ): Path {
     val compilation = KotlinCompilation().apply {
-        sources = listOf(SourceFile.kotlin(fileName, source.trimIndent()))
-        compilerPluginRegistrars = emptyList()
+        sources = [SourceFile.kotlin(fileName, source.trimIndent())]
+        compilerPluginRegistrars = []
         applyStdlibClasspathOverride()
         messageOutputStream = ByteArrayOutputStream()
         workingDir = Files.createDirectories(tmp.resolve("kctfork")).toFile()

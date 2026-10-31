@@ -54,12 +54,12 @@ class DataClassRuntimeRoundTripTest {
             val compiled = ScalaOracle.compile(
                 mapOf("Consumer.scala" to CONSUMER_SOURCE),
                 consumerOut,
-                extraClasspath = listOf(out.classesDir),
+                extraClasspath = [out.classesDir],
             )
             assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
             val result = ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir),
+                [consumerOut, out.classesDir],
                 CONSUMER_FQN,
                 "run",
             ) as String

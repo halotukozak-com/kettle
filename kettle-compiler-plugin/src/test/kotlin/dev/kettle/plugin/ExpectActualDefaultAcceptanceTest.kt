@@ -59,7 +59,7 @@ class ExpectActualDefaultAcceptanceTest {
         Files.writeString(common, COMMON_SOURCE.trimIndent())
         Files.writeString(jvm, JVM_SOURCE.trimIndent())
 
-        val out = KettleEmittedClasspath.fromFiles(tmp, listOf(common, jvm))
+        val out = KettleEmittedClasspath.fromFiles(tmp, [common, jvm])
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
             out.attribution.runtimeBacking.skipped.isEmpty(),
@@ -70,12 +70,12 @@ class ExpectActualDefaultAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("$name.scala" to source),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.kmpdefault.$name",
             "run",
         )

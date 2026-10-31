@@ -98,7 +98,7 @@ class ActualDeclarationKindAcceptanceTest {
         Files.writeString(common, COMMON_SOURCE.trimIndent())
         Files.writeString(jvm, JVM_SOURCE.trimIndent())
 
-        val out = KettleEmittedClasspath.fromFiles(tmp, listOf(common, jvm))
+        val out = KettleEmittedClasspath.fromFiles(tmp, [common, jvm])
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
             out.attribution.runtimeBacking.skipped.isEmpty(),
@@ -111,7 +111,7 @@ class ActualDeclarationKindAcceptanceTest {
     private fun plainControl(tmp: Path): KettleEmittedOutput {
         val plainJvm = Files.createDirectories(tmp.resolve("src")).resolve("ApiJvm.kt")
         Files.writeString(plainJvm, JVM_SOURCE.trimIndent().replace("actual ", ""))
-        val out = KettleEmittedClasspath.fromFiles(tmp, listOf(plainJvm))
+        val out = KettleEmittedClasspath.fromFiles(tmp, [plainJvm])
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings on the plain control; got: ${out.kettleWarnings}")
         return out
     }
@@ -127,12 +127,12 @@ class ActualDeclarationKindAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("$name.scala" to source),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.kmpkinds.$name",
             "run",
         )
@@ -272,7 +272,7 @@ class ActualDeclarationKindAcceptanceTest {
     ) {
         val kmp = emit(tmp.resolve("kmp"))
         val plain = plainControl(tmp.resolve("plain"))
-        for ((label, out) in listOf("kmp" to kmp, "plain" to plain)) {
+        for ((label, out) in ["kmp" to kmp, "plain" to plain]) {
             assertTrue(
                 "kettle/kmpkinds/MyAnno.class" in out.files,
                 "expected MyAnno.class present in the $label output; got: ${out.files}",
@@ -296,12 +296,12 @@ class ActualDeclarationKindAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("AnnotationKind.scala" to source),
             consumerOut,
-            extraClasspath = listOf(kmp.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [kmp.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, kmp.classesDir, kotlinStdlibJar),
+            [consumerOut, kmp.classesDir, kotlinStdlibJar],
             "kettle.consumer.kmpkinds.AnnotationKind",
             "run",
         )

@@ -73,8 +73,8 @@ class ExtensionRuntimeRoundTripTest {
         ): ScalaCompileResult = ScalaOracle.compile(
             mapOf(fileName to source),
             Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-            options = if (werror) listOf("-Werror") else emptyList(),
+            extraClasspath = [out.classesDir],
+            options = if (werror) ["-Werror"] else [],
         )
     }
 
@@ -96,7 +96,7 @@ class ExtensionRuntimeRoundTripTest {
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.facade.TopLevelConsumer",
             "run",
         ) as String
@@ -121,7 +121,7 @@ class ExtensionRuntimeRoundTripTest {
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.facade.ExtConsumer",
             "run",
         ) as String
@@ -146,7 +146,7 @@ class ExtensionRuntimeRoundTripTest {
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.facade.JoinConsumer",
             "run",
         ) as String
@@ -171,7 +171,7 @@ class ExtensionRuntimeRoundTripTest {
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.facade.ObjectConsumer",
             "run",
         ) as String

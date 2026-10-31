@@ -90,7 +90,7 @@ class KettleTastyPipelineTest {
         val configuration = CompilerConfiguration()
         configuration.kettleMessageCollector = collector
 
-        val module = KModule(files = listOf(KFileDecl(packageName = "a.b", fileName = Name("Widget.kt"))))
+        val module = KModule(files = [KFileDecl(packageName = "a.b", fileName = Name("Widget.kt"))])
         val report = KettleTastyPipeline(configuration).run(module)
 
         assertTrue(report.skippedNoOutputDir)

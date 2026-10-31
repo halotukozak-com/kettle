@@ -82,13 +82,13 @@ class PropertyAndAccessorRuntimeBackingAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("GreetingConsumer.scala" to consumer),
             Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "scalac rejected a top-level val read:\n" + compiled.output)
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.props.GreetingConsumer",
             "run",
         ) as String
@@ -167,13 +167,13 @@ class PropertyAndAccessorRuntimeBackingAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("BoxConsumer.scala" to consumer),
             Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "scalac rejected a plain class's own property read:\n" + compiled.output)
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.props.BoxConsumer",
             "run",
         ) as String

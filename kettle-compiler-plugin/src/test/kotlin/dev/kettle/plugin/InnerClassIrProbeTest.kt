@@ -228,7 +228,7 @@ class InnerClassIrProbeTest {
          * parameter. Before 13-02 this list was `["n"]` — the outer silently ABSENT, no diagnostic anywhere
          * (INNER-01's whole motivation). This inversion IS the visible diff proving the silent drop is gone.
          */
-        val TODAY_INNER_CTOR_PARAM_NAMES: List<String> = listOf("outer", "n")
+        val TODAY_INNER_CTOR_PARAM_NAMES: List<String> = ["outer", "n"]
 
         /**
          * The extractor's `primaryConstructorParams` name list for the static-nested control,
@@ -237,7 +237,7 @@ class InnerClassIrProbeTest {
          * `Inner`'s entry, THIS assertion must survive 13-02 COMPLETELY UNCHANGED — it is the
          * extraction-level twin of `NestedClassShapeAcceptanceTest`'s `NESTED_CLASS_TYPEDEF_TAGS` tripwire.
          */
-        val PLAIN_CTOR_PARAM_NAMES: List<String> = listOf("n")
+        val PLAIN_CTOR_PARAM_NAMES: List<String> = ["n"]
 
         /**
          * The measured `typeParameters` name list of the extracted `kettle.sample.GInner` model. ASSERT WHAT
@@ -246,7 +246,7 @@ class InnerClassIrProbeTest {
          * `["P", "Q"]` would mean the capture IS visible. This single fact decides HOW 13-02 detects the
          * refused generic-outer sub-case — see `13-INNER-VERDICT.md`.
          */
-        val GINNER_TYPE_PARAM_NAMES: List<String> = listOf("Q")
+        val GINNER_TYPE_PARAM_NAMES: List<String> = ["Q"]
     }
 
     @Test
@@ -403,7 +403,7 @@ class InnerClassIrProbeTest {
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
         // Fully-qualified, not bare "Inner"/"Bare" -- "GInner" contains "Inner" as a substring and would
         // otherwise false-positive.
-        for (needle in listOf("kettle.sample.Inner", "kettle.sample.Bare", "kettle.sample.GInner")) {
+        for (needle in ["kettle.sample.Inner", "kettle.sample.Bare", "kettle.sample.GInner"]) {
             assertFalse(
                 result.messages.contains(needle),
                 "expected no compiler diagnostic mentioning '$needle' -- it is a supported inner-class " +

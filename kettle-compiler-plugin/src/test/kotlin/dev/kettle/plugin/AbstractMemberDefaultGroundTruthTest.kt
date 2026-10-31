@@ -41,7 +41,7 @@ class AbstractMemberDefaultGroundTruthTest {
         tmp: Path,
         leg: String,
         jvmTarget: String,
-        extraArgs: List<String> = emptyList(),
+        extraArgs: List<String> = [],
     ): Pair<Path, Map<String, ClassFacts>> {
         val legDir = Files.createDirectories(tmp.resolve(leg))
         val classesDir = Files.createDirectories(legDir.resolve("classes"))

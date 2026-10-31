@@ -105,8 +105,8 @@ import org.jetbrains.kotlin.types.Variance
 class IrModuleExtractor {
     companion object {
         private val COMPONENT_N = Regex("^component[0-9]+$")
-        private val DATA_CLASS_OVERRIDABLE = setOf("equals", "hashCode", "toString")
-        private val ENUM_SYNTHETIC_NAMES = setOf("values", "valueOf", "entries")
+        private val DATA_CLASS_OVERRIDABLE = ["equals", "hashCode", "toString"]
+        private val ENUM_SYNTHETIC_NAMES = ["values", "valueOf", "entries"]
 
         // Verified against a real kotlinc; must stay in sync with
         // dev.kettle.plugin.DataClassIrOriginTest.SYNTHESIZED_MEMBER_ORIGIN_NAME.
@@ -121,7 +121,7 @@ class IrModuleExtractor {
         private val PLAIN_IDENTIFIER = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
 
         /** Kotlin's 8 JVM-primitive-backed builtins -- the same key set `Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES` uses. */
-        private val PRIMITIVE_BACKED_BUILTINS = setOf(
+        private val PRIMITIVE_BACKED_BUILTINS = [
             "kotlin.Int",
             "kotlin.Long",
             "kotlin.Short",
@@ -130,7 +130,7 @@ class IrModuleExtractor {
             "kotlin.Char",
             "kotlin.Float",
             "kotlin.Double",
-        )
+        ]
     }
 
     fun extract(module: IrModuleFragment): KModule = KModule(files = module.files.map { extractFile(it) })
@@ -305,7 +305,7 @@ class IrModuleExtractor {
                 KEnumEntry(name = Name(it.name.asString()), hasBodyOverride = it.correspondingClass != null)
             }
         } else {
-            emptyList()
+            []
         }
         // Sealed subclasses are read, not computed: Kotlin's K2 frontend runs
         // FirSealedClassInheritorsProcessor as a two-pass collector/transformer over every file in the
@@ -314,7 +314,7 @@ class IrModuleExtractor {
         // level (a grandchild attaches to its own immediate sealed parent, never an ancestor). Kotlin's own
         // JVM backend trusts this same field to emit the Java 17+ PermittedSubclasses attribute.
         val isSealed = irClass.modality == Modality.SEALED
-        val sealedChildren = if (isSealed) irClass.sealedSubclasses.map { it.toKSealedSubclass() } else emptyList()
+        val sealedChildren = if (isSealed) irClass.sealedSubclasses.map { it.toKSealedSubclass() } else []
         // The owning class/object's own JVM class -- `<pkg>/<ClassName>` for a top-level declaration (e.g.
         // `kettle/sample/Solo`), or `<ownerInternalName>$<ClassName>` for one nested one level down (e.g. a
         // companion object) -- matching kotlinc's own `$`-joined nested-class naming. Still only a single

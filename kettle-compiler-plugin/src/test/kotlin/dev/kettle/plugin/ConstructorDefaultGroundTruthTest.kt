@@ -151,8 +151,8 @@ class ConstructorDefaultGroundTruthTest {
         return ScalaOracle.compile(
             mapOf("$name.scala" to source),
             consumerOut,
-            extraClasspath = listOf(classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
     }
 
@@ -213,27 +213,27 @@ class ConstructorDefaultGroundTruthTest {
          * full-arity constructor plus a synthetic overload carrying a trailing `int` mask and a
          * `kotlin.jvm.internal.DefaultConstructorMarker`.
          */
-        val SIZED_INIT_DESCRIPTORS: List<String> = listOf(
+        val SIZED_INIT_DESCRIPTORS: List<String> = [
             "(II)V",
             "(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V",
-        )
+        ]
 
         /**
          * MEASURED — `kettle/sample/Labeled`'s full sorted `<init>` descriptor set: the real primary
          * `(Ljava/lang/String;I)V`, the real secondary `(Ljava/lang/String;IZ)V`, and a marker+mask
          * overload for the SECONDARY constructor (the primary carries no default, so it gets none).
          */
-        val LABELED_INIT_DESCRIPTORS: List<String> = listOf(
+        val LABELED_INIT_DESCRIPTORS: List<String> = [
             "(Ljava/lang/String;I)V",
             "(Ljava/lang/String;IZ)V",
             "(Ljava/lang/String;IZILkotlin/jvm/internal/DefaultConstructorMarker;)V",
-        )
+        ]
 
         /** MEASURED — `kettle/sample/Point`'s (a `data class`) full sorted `<init>` descriptor set. */
-        val POINT_INIT_DESCRIPTORS: List<String> = listOf(
+        val POINT_INIT_DESCRIPTORS: List<String> = [
             "(II)V",
             "(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V",
-        )
+        ]
 
         /**
          * MEASURED — kotlinc DOES emit a static `copy$default` for a `data class`. Informational only:
@@ -243,10 +243,10 @@ class ConstructorDefaultGroundTruthTest {
         const val POINT_COPY_DEFAULT_MEMBER: String = "copy\$default (Lkettle/sample/Point;IIILjava/lang/Object;)Lkettle/sample/Point;"
 
         /** MEASURED — `kettle/sample/Middle`'s full sorted `<init>` descriptor set (non-trailing default `b`). */
-        val MIDDLE_INIT_DESCRIPTORS: List<String> = listOf(
+        val MIDDLE_INIT_DESCRIPTORS: List<String> = [
             "(III)V",
             "(IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V",
-        )
+        ]
 
         /** The mask bit for a defaulted constructor parameter at 0-based value-parameter index `i` is `1 shl i`. */
         fun maskFor(vararg droppedZeroBasedIndices: Int): Int = droppedZeroBasedIndices.sumOf { 1 shl it }
@@ -456,7 +456,7 @@ class ConstructorDefaultGroundTruthTest {
         assertEquals(
             15,
             ScalaOracle.invokeObjectMethod(
-                listOf(tmp.resolve("SizedOmitted"), out.classesDir, kotlinStdlibJar),
+                [tmp.resolve("SizedOmitted"), out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.ctordefaults.SizedOmitted",
                 "run",
             ),
@@ -481,7 +481,7 @@ class ConstructorDefaultGroundTruthTest {
                 "construct:\n" + fullArity.output,
         )
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(tmp.resolve("SizedFullArity"), out.classesDir, kotlinStdlibJar),
+            [tmp.resolve("SizedFullArity"), out.classesDir, kotlinStdlibJar],
             "kettle.consumer.ctordefaults.SizedFullArity",
             "run",
         )
@@ -520,7 +520,7 @@ class ConstructorDefaultGroundTruthTest {
         assertEquals(
             12,
             ScalaOracle.invokeObjectMethod(
-                listOf(tmp.resolve("PointPartialCopy"), out.classesDir, kotlinStdlibJar),
+                [tmp.resolve("PointPartialCopy"), out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.ctordefaults.PointPartialCopy",
                 "run",
             ),
@@ -546,7 +546,7 @@ class ConstructorDefaultGroundTruthTest {
             "the full-arity `Point(1, 2).copy(10, 2)` must compile:\n" + fullArity.output,
         )
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(tmp.resolve("PointFullCopy"), out.classesDir, kotlinStdlibJar),
+            [tmp.resolve("PointFullCopy"), out.classesDir, kotlinStdlibJar],
             "kettle.consumer.ctordefaults.PointFullCopy",
             "run",
         )

@@ -94,7 +94,7 @@ class ReifiedTypeParameterAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
         )
         assertFalse(
             compiled.success,
@@ -121,12 +121,12 @@ class ReifiedTypeParameterAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "greet should compile fine despite its reified siblings:\n" + compiled.output)
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.reified.Consumer2",
             "run",
         )

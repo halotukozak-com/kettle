@@ -158,15 +158,15 @@ class ValueClassMemberPositionAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "the value-class-erased ctor round trip must compile under -Werror ($evidence):\n" + compiled.output)
 
         assertEquals(
             5.0,
             ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+                [consumerOut, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.vcctor.Consumer",
                 "newBox",
             ),
@@ -174,7 +174,7 @@ class ValueClassMemberPositionAcceptanceTest {
         assertEquals(
             4.0,
             ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+                [consumerOut, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.vcctor.Consumer",
                 "applyPointy",
             ),
@@ -182,7 +182,7 @@ class ValueClassMemberPositionAcceptanceTest {
         assertEquals(
             6.0,
             ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+                [consumerOut, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.vcctor.Consumer",
                 "copyPointy",
             ),
@@ -207,15 +207,15 @@ class ValueClassMemberPositionAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "the delegated value-class property round trip must compile under -Werror:\n" + compiled.output)
 
         assertEquals(
             4.0,
             ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+                [consumerOut, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.vclazy.Consumer",
                 "run",
             ),
@@ -265,15 +265,15 @@ class ValueClassMemberPositionAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "the erased property round trip must compile under -Werror ($evidence):\n" + compiled.output)
 
         assertEquals(
             5.0,
             ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+                [consumerOut, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.vcprop.Consumer",
                 "readM",
             ),
@@ -281,7 +281,7 @@ class ValueClassMemberPositionAcceptanceTest {
         assertEquals(
             9.0,
             ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+                [consumerOut, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.vcprop.Consumer",
                 "writeM",
             ),
@@ -289,7 +289,7 @@ class ValueClassMemberPositionAcceptanceTest {
         assertEquals(
             4.0,
             ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+                [consumerOut, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.vcprop.Consumer",
                 "readPointy",
             ),
@@ -315,15 +315,15 @@ class ValueClassMemberPositionAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "the control (non-value-class) property must compile under -Werror:\n" + compiled.output)
 
         assertEquals(
             7,
             ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+                [consumerOut, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.vcpropctl.Consumer",
                 "control",
             ),
@@ -355,14 +355,14 @@ class ValueClassMemberPositionAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "a nullable value-class property must compile under -Werror:\n" + compiled.output)
         assertEquals(
             "Meters(value=8.0)",
             ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+                [consumerOut, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.sweepb.C",
                 "run",
             ),

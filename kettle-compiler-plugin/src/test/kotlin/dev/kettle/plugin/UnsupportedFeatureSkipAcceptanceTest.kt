@@ -102,13 +102,13 @@ class UnsupportedFeatureSkipAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("RegistryConsumer.scala" to CONSUMER_SOURCE),
             consumerOut,
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             CONSUMER_FQN,
             "run",
         ) as String

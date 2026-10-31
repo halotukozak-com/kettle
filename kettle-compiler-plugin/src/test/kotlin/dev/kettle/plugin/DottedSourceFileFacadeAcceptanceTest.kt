@@ -45,11 +45,11 @@ class DottedSourceFileFacadeAcceptanceTest {
 
     private fun fixture(tmp: Path) = KettleEmittedClasspath.fromFiles(
         tmp,
-        listOf(
+        [
             Files.createDirectories(tmp.resolve("src")).resolve("Handlers.common.kt").also {
                 Files.writeString(it, SOURCE.trimIndent())
             },
-        ),
+        ],
     )
 
     @Test
@@ -92,12 +92,12 @@ class DottedSourceFileFacadeAcceptanceTest {
                     """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         val value = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.dottedfile.DottedProbe",
             "run",
         )

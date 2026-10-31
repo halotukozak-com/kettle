@@ -31,10 +31,10 @@ class RuntimeContractGroundTruthTest {
          * this test. Filtered out before the equality check below so the test is deterministic; the
          * SAFE (intersection) set is what `RuntimeContract.REQUIRED` freezes.
          */
-        private val UNSTABLE_REFS = setOf(
+        private val UNSTABLE_REFS = [
             MemberRef(RefKind.METHOD, "kettle/sample/Point", "_1", "()I"),
             MemberRef(RefKind.METHOD, "kettle/sample/Point", "_2", "()I"),
-        )
+        ]
     }
 
     private fun kettleOutput(tmp: Path) =
@@ -49,7 +49,7 @@ class RuntimeContractGroundTruthTest {
         val ok = ScalaOracle.compile(
             mapOf("Consumer.scala" to RuntimeContract.CONSUMER_SOURCE),
             consumerOut,
-            extraClasspath = listOf(out.classesDir),
+            extraClasspath = [out.classesDir],
         )
         assertTrue(ok.success, "consumer compilation against Kettle TASTY failed:\n" + ok.output)
 
@@ -81,12 +81,12 @@ class RuntimeContractGroundTruthTest {
         val missing = RuntimeContract.missingFrom(out.classesDir)
 
         assertTrue(missing.isEmpty(), "expected an empty gap after 04-11+04-12, still missing: $missing")
-        listOf(
+        [
             "kettle/sample/Color\$.MODULE\$",
             "kettle/sample/Color\$.values",
             "kettle/sample/Point\$.apply",
             "kettle/sample/Point.canEqual",
-        ).forEach { label ->
+        ].forEach { label ->
             val (owner, name) = label.split(".", limit = 2)
             assertTrue(
                 missing.none { it.ownerInternalName == owner && it.name == name },
@@ -104,7 +104,7 @@ class RuntimeContractGroundTruthTest {
 
         val provided = RuntimeContract.REQUIRED.filter { ref ->
             (ref.ownerInternalName == "kettle/sample/Point" || ref.ownerInternalName == "kettle/sample/Color") &&
-                ref.name in setOf("equals", "hashCode", "toString")
+                ref.name in ["equals", "hashCode", "toString"]
         }
         provided.forEach { ref ->
             assertFalse(ref in missing, "expected $ref to already be provided by kotlinc, but it was missing")

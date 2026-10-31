@@ -134,8 +134,8 @@ class WhenOverSealedAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("DescriberConsumer.scala" to DISPATCH_CONSUMER_SOURCE),
             consumerOut,
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
     }
@@ -149,12 +149,12 @@ class WhenOverSealedAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("DescriberConsumer.scala" to DISPATCH_CONSUMER_SOURCE),
             consumerOut,
-            extraClasspath = listOf(out.classesDir),
+            extraClasspath = [out.classesDir],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             DISPATCH_CONSUMER_FQN,
             "run",
         ) as String
@@ -215,12 +215,12 @@ class WhenOverSealedAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("ScalaMatchConsumer.scala" to MATCH_CONSUMER_SOURCE),
             consumerOut,
-            extraClasspath = listOf(out.classesDir),
+            extraClasspath = [out.classesDir],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             MATCH_CONSUMER_FQN,
             "run",
         ) as String

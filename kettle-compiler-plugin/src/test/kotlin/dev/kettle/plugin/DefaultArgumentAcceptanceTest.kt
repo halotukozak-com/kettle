@@ -118,8 +118,8 @@ class DefaultArgumentAcceptanceTest {
         return ScalaOracle.compile(
             mapOf("$name.scala" to source),
             consumerOut,
-            extraClasspath = listOf(classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
     }
 
@@ -148,12 +148,12 @@ class DefaultArgumentAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("$name.scala" to source),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            [consumerOut, out.classesDir, kotlinStdlibJar],
             "kettle.consumer.defaults.$name",
             "run",
         )
@@ -317,7 +317,7 @@ class DefaultArgumentAcceptanceTest {
             "the full-arity call must still work unchanged:\n" + fullArityCompiled.output,
         )
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(tmp.resolve("MiddleDefaultFullArity"), out.classesDir, kotlinStdlibJar),
+            [tmp.resolve("MiddleDefaultFullArity"), out.classesDir, kotlinStdlibJar],
             "kettle.consumer.defaults.MiddleDefaultFullArity",
             "run",
         )

@@ -59,7 +59,7 @@ class DataEnumSealedDifferentialTest {
         val result = KettleCompilation.compileFiles(files, outputDir = tmp.resolve("kettle-out").toFile())
         check(result.success) { "dataEnumSealed fixture compilation failed:\n" + result.messages }
         oracle = result.extractedModules.single()
-        metadata = MetadataModuleExtractor.extractFrom(result.outputDirectoryPath, listOf(kotlinStdlibJar))
+        metadata = MetadataModuleExtractor.extractFrom(result.outputDirectoryPath, [kotlinStdlibJar])
     }
 
     @Test
@@ -153,7 +153,7 @@ class DataEnumSealedDifferentialTest {
      * PUBLIC [KModuleNormalizer.normalize] entry point -- keeps this file from reaching into that object's
      * private per-class helper. */
     private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
-        .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = Name("x.kt"), classes = listOf(c)))))
+        .normalize(KModule(files = [KFileDecl(packageName = "x", fileName = Name("x.kt"), classes = [c])]))
         .files
         .single()
         .classes

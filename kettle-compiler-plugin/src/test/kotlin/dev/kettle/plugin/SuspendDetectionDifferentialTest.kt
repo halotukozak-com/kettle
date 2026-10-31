@@ -51,7 +51,7 @@ class SuspendDetectionDifferentialTest {
         )
         check(result.success) { "suspend-detection fixture compilation failed:\n" + result.messages }
         oracle = result.extractedModules.single()
-        metadata = MetadataModuleExtractor.extractFrom(result.outputDirectoryPath, listOf(kotlinStdlibJar))
+        metadata = MetadataModuleExtractor.extractFrom(result.outputDirectoryPath, [kotlinStdlibJar])
     }
 
     @Test

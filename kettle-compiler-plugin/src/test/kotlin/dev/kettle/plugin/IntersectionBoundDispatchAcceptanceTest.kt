@@ -77,15 +77,15 @@ class IntersectionBoundDispatchAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf(fileName to source),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(
             compiled.success,
             "expected $fqn to compile against the emitted intersection-bound TASTY:\n" + compiled.output,
         )
         return ScalaOracle.invokeObjectMethod(
-            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            [compiled.outDir, out.classesDir, kotlinStdlibJar],
             fqn,
             "run",
         )

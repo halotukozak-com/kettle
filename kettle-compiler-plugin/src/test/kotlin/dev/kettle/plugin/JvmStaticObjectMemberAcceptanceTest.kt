@@ -67,7 +67,7 @@ class JvmStaticObjectMemberAcceptanceTest {
         val plainJar = compilePlainFixtureJar(tmp, "Registry.kt", FIXTURE, jarName = "jvmstatic-fixture.jar")
         val derived = DerivedJarAssembler.assemble(
             plainJar = plainJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = Files.createDirectories(tmp.resolve("derive")),
             outJar = tmp.resolve("jvmstatic-derived.jar"),
         )
@@ -185,13 +185,13 @@ class JvmStaticObjectMemberAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf("Consumer.scala" to CONSUMER.trimIndent()),
             consumerOut,
-            extraClasspath = listOf(derived.jar, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [derived.jar, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(compiled.success, "Registry/Holder consumer must compile under -Werror:\n" + compiled.output)
 
         val result = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, derived.jar, kotlinStdlibJar),
+            [consumerOut, derived.jar, kotlinStdlibJar],
             "kettle.consumer.jvmstatic.Consumer",
             "run",
         )
