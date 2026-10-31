@@ -208,8 +208,8 @@ class NestedClassShapeAcceptanceTest {
             traitParents = [Scala3TypeRef.OBJECT],
             isSealed = true,
             annotations = [
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(INNER_REF)),
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(OTHER_REF)),
+                Scala3Annotation(argument = TypeArg(INNER_REF)),
+                Scala3Annotation(argument = TypeArg(OTHER_REF)),
             ],
         )
 

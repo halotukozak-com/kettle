@@ -309,8 +309,8 @@ class SealedShapeAcceptanceTest {
             traitParents = [Scala3TypeRef.OBJECT],
             isSealed = true,
             annotations = [
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(CIRCLE)),
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(SQUARE)),
+                Scala3Annotation(argument = TypeArg(CIRCLE)),
+                Scala3Annotation(argument = TypeArg(SQUARE)),
             ],
         )
         val SHAPE_UNIT = Scala3SourceUnit(PKG, "Shape", classDef = SHAPE_CLASS)
@@ -363,11 +363,8 @@ class SealedShapeAcceptanceTest {
             traitParents = [Scala3TypeRef.OBJECT],
             isSealed = true,
             annotations = [
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(LOADED)),
-                Scala3Annotation(
-                    Scala3TypeRef.CHILD_ANNOTATION,
-                    TermPackageArg("kettle.emitted", "Loading"),
-                ),
+                Scala3Annotation(argument = TypeArg(LOADED)),
+                Scala3Annotation(argument = TermPackageArg("kettle.emitted", "Loading")),
             ],
         )
         val RESULT_UNIT = Scala3SourceUnit(PKG, "Result", classDef = RESULT_CLASS)
@@ -414,8 +411,8 @@ class SealedShapeAcceptanceTest {
             isSealed = true,
             isAbstract = true,
             annotations = [
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(NUM)),
-                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(NEG)),
+                Scala3Annotation(argument = TypeArg(NUM)),
+                Scala3Annotation(argument = TypeArg(NEG)),
             ],
         )
         val EXPR_UNIT = Scala3SourceUnit(PKG, "Expr", classDef = EXPR_CLASS)
