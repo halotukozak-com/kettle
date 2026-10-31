@@ -9,7 +9,7 @@ import kotlin.io.path.nameWithoutExtension
 /**
  * Makes every `.tasty` under a compiler output directory visible to `scalac`.
  *
- * 02-01 ground truth: a `.tasty` with no TASTY-attributed sibling `.class` is **silently ignored** by
+ * Measured directly: a `.tasty` with no TASTY-attributed sibling `.class` is **silently ignored** by
  * scalac 3.3.8 — no error, the file is simply never opened. So each `<Root>.tasty` needs a `<Root>.class`
  * carrying the `TASTY` (16 uuid bytes) and `Scala` (empty) attributes.
  *
@@ -24,7 +24,7 @@ import kotlin.io.path.nameWithoutExtension
  * is mandatory, not incidental: runtime backing rewrites class files through ASM
  * ([ClassFileEditor.augment]), and an ASM `ClassReader`->`ClassWriter` round trip drops the non-standard
  * `TASTY`/`Scala` attributes this pass writes. Attributing first and backing second would silently
- * un-attribute every augmented class — the `.tasty` would then be invisible to scalac (02-01 ground truth)
+ * un-attribute every augmented class — the `.tasty` would then be invisible to scalac, as measured above,
  * even though the class file itself looked correctly augmented.
  */
 object TastyAttributionPass {

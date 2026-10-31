@@ -74,7 +74,7 @@ internal object DirectBoxBridgeRuntimeBacking {
     /**
      * Emits a suspend forwarder's own synchronous fast-path return sequence -- the exact shape kotlinc's
      * own compiled `invokeSuspend` already uses for a suspend function whose declared return is a direct,
-     * non-nullable `kotlin.Result<T>` (evidence/62.2-01, `SpikeKt$resultOk$1.invokeSuspend`): `DUP` the raw
+     * non-nullable `kotlin.Result<T>` (measured directly against `SpikeKt$resultOk$1.invokeSuspend`): `DUP` the raw
      * returned value, compare it against `COROUTINE_SUSPENDED` -- `ARETURN` unchanged when it genuinely IS
      * that sentinel (the function suspended), else `box-impl` it into a real `kotlin.Result` first. Reuses
      * this file's own `box-impl` step ([RESULT_INTERNAL_NAME]/[BOX_IMPL_DESCRIPTOR], the same [emitBody]

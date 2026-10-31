@@ -317,7 +317,7 @@ internal fun KFunctionDecl.toScala3(
 
         // The interaction between the trailing Continuation parameter and kotlinc's own
         // `<name>$default` mask-based overload synthesis has not been measured against a real
-        // fixture (SUSPEND-02 SC4) -- refusing the whole function rather than emitting an unverified
+        // fixture -- refusing the whole function rather than emitting an unverified
         // shape, mirroring the valueClassMangledHost+default precedent immediately above.
         if (isSuspend && valueParameters.any { it.hasDefault }) {
             mapper.refuseAndAbort(
@@ -326,12 +326,12 @@ internal fun KFunctionDecl.toScala3(
                 fullName,
                 "is a suspend function AND has a default-valued parameter; the interaction between the " +
                     $$"trailing Continuation parameter and kotlinc's own $default overload synthesis has not " +
-                    "been measured against a real fixture (SUSPEND-02 SC4) -- refusing rather than emitting " +
+                    "been measured against a real fixture -- refusing rather than emitting " +
                     "an unverified shape",
             )
         }
 
-        // 51-04's own real end-to-end measurement: SuspendRuntimeBacking.verify (51-03) performs an
+        // A real end-to-end measurement found that SuspendRuntimeBacking.verify performs an
         // EXACT host-name/descriptor lookup only for a suspend forwarder, never consulting
         // hostNameResolution/KOTLIN_VALUE_CLASS_MANGLED the way an ordinary forwarder does -- so a
         // value-class-erased suspend function's real, kotlinc-mangled host method name is never found
@@ -345,7 +345,7 @@ internal fun KFunctionDecl.toScala3(
                 fullName,
                 "is a suspend function AND takes or returns a @JvmInline value class; the real compiled " +
                     "host method's name-mangled form is not resolvable by the suspend forwarder's exact " +
-                    "host-name lookup (measured: a real, located runtime-backing skip, SUSPEND-02 SC4) -- " +
+                    "host-name lookup (measured: a real, located runtime-backing skip) -- " +
                     "refusing rather than emitting a signature with no working forwarder behind it",
             )
         }
@@ -376,7 +376,7 @@ internal fun KFunctionDecl.toScala3(
             )
         }
 
-        // The trailing `using Continuation[T]` clause 51-01 built the pickler-side machinery for --
+        // The pickler-side machinery builds a trailing `using Continuation[T]` clause for this --
         // T is the function's own real (possibly value-class-erased) return type, never the
         // pickler's own `T | CoroutineSuspended` wrap (that stays Scala3TreePickler's job). `$completion`
         // is a fixed, Kettle-synthesized identifier that can never collide with a Kotlin-sourced name
@@ -523,8 +523,8 @@ internal fun KFunctionDecl.toScala3(
         // Still excludes an ABSTRACT member -- unlike a default-value overload's `$default`
         // INVOKESTATIC bounce, `OperatorAliasRuntimeBacking.emitBody` always emits a hardcoded,
         // unconditional `INVOKEVIRTUAL` to the real method, which is invalid bytecode against an
-        // interface's own abstract member (needs `INVOKEINTERFACE`) -- unverified, out of DEFARG-04's
-        // own narrow scope. Also excludes a marked bridge member of either shape: an alias would
+        // interface's own abstract member (needs `INVOKEINTERFACE`) -- unverified, out of this
+        // alias's own narrow scope. Also excludes a marked bridge member of either shape: an alias would
         // INVOKEVIRTUAL a method that only exists after the emitter's own bridge patching runs.
         if (!isAbstract && isOperator && !valueClassMangledHost && !valueClassMemberBridge) {
             KotlinToScala3Mapper.OPERATOR_ALIAS_MAP[name]?.let { aliasName ->
@@ -558,14 +558,14 @@ internal fun KFunctionDecl.toScala3(
         // to COMPILE, not merely at runtime (measured). Deliberately NOT gated on `fn.isOperator`:
         // @JvmName divergence is independent of the operator modifier. Still excludes an ABSTRACT
         // member for the same reason as the operator alias above: this alternate-named alias is
-        // unverified against an abstract member's real ABI, and out of DEFARG-04's own narrow scope.
+        // unverified against an abstract member's real ABI, and out of its own narrow scope.
         // Also excludes a marked value-class member bridge (either shape): unlike a genuine, author-
         // chosen `@JvmName` divergence, `jvmMethodName` here is kotlinc's OWN internal ABI-mangling
         // hash suffix -- a nonsensical, redundant extra Scala member to expose -- and a `.copy()`
         // alias inherits `valueClassMemberBridge = true` too, which would mark a SECOND bridge
         // candidate whose own name IS the real mangled name; `ValueClassMemberBridgeRuntimeBacking`'s
         // resolve() always looks for a FURTHER `<hostName>-<hash>` suffix beyond `hostName`, so that
-        // second candidate can never resolve (measured: 62.1-03's own real kotlin.time.Duration
+        // second candidate can never resolve (measured against a real kotlin.time.Duration
         // proof -- every arithmetic member's alias entry produced a spurious skip).
         // Same reasoning applies to `realHostNameMangled` (an ORDINARY function/member whose own
         // PARAMETER directly erases to a value class's underlying, e.g. `render`/`twice`/`metersRaw`):

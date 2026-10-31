@@ -15,13 +15,13 @@ import org.objectweb.asm.Opcodes
  * [DefaultForwarderRuntimeBacking.verify]'s shape (the same DESCRIPTOR SAFETY RULE every runtime-backing
  * file in this package follows: never trust a computed descriptor over the real class file).
  *
- * 51-03's own measurement found [ModuleFacadeRuntimeBacking]'s existing `loadArgs`/`INVOKESTATIC`/
+ * A real measurement found [ModuleFacadeRuntimeBacking]'s existing `loadArgs`/`INVOKESTATIC`/
  * `INVOKEVIRTUAL` body-emission shape already correct for a suspend forwarder -- a suspend function's real
  * ABI is just one extra trailing reference parameter (`Continuation`) and an `Object` return, both already
  * carried in [RuntimeBackingSpec.Forwarder.descriptor]/[RuntimeBackingSpec.Forwarder.hostDescriptor] by
- * [VarargOverloadDisambiguation.descriptorsOf]'s suspend-aware branch (51-01). This file's ONLY job is a
+ * [VarargOverloadDisambiguation.descriptorsOf]'s suspend-aware branch. This file's ONLY job is a
  * suspend-specific, separately-prefixed verify step, so a suspend forwarder's real mismatch is diagnosed as
- * such in a build log (SC2's "fails loud, a located skip") rather than folded anonymously into an ordinary
+ * such in a build log ("fails loud, a located skip") rather than folded anonymously into an ordinary
  * forwarder's own generic skip reason.
  */
 internal object SuspendRuntimeBacking {
@@ -43,8 +43,8 @@ internal object SuspendRuntimeBacking {
      * `ACC_STATIC`-ness. Returns a human-readable, "kettle: suspend forwarder ..."-prefixed skip reason, or
      * null when it is safe to emit -- never a crash, never bytecode that lies.
      *
-     * Handles the [RuntimeBackingSpec.HostNameResolution.EXACT] shape only (the one 51-03 measured and
-     * tests): a suspend member combined with a value-class name-mangled host is untested this phase and would
+     * Handles the [RuntimeBackingSpec.HostNameResolution.EXACT] shape only (the one shape measured and
+     * tested): a suspend member combined with a value-class name-mangled host is untested and would
      * simply fail this EXACT lookup, SKIPPED with a reason -- never silently mis-resolved.
      */
     fun verify(forwarder: RuntimeBackingSpec.Forwarder, hostClassBytes: ByteArray?): String? = reason {
