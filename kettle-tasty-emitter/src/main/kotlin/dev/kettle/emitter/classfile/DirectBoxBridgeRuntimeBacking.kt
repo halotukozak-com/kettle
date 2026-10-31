@@ -269,7 +269,7 @@ internal object DirectBoxBridgeRuntimeBacking {
         ownerIsInterface: Boolean,
     ) {
         visitVarInsn(Opcodes.ALOAD, 0)
-        Type.getArgumentTypes(bridge.hostDescriptor).foldIndexed(1) { slot, index, argType ->
+        Type.getArgumentTypes(bridge.hostDescriptor).foldIndexed(1) { index, slot, argType ->
             visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
             if (index in bridge.paramBridgedIndices) {
                 visitMethodInsn(Opcodes.INVOKESTATIC, RESULT_INTERNAL_NAME, "box-impl", BOX_IMPL_DESCRIPTOR, false)
