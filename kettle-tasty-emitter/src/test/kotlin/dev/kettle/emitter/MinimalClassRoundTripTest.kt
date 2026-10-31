@@ -93,8 +93,8 @@ class MinimalClassRoundTripTest {
         val compiled = ScalaOracle.compile(
             sources = mapOf(CONSUMER_FILE_NAME to CONSUMER_SOURCE),
             outDir = tmp.resolve("consumer"),
-            extraClasspath = listOf(dependency),
-            options = listOf("-Werror"),
+            extraClasspath = [dependency],
+            options = ["-Werror"],
         )
 
         assertTrue(compiled.success, "scalac rejected Kettle-emitted TASTY:\n" + compiled.output)
@@ -110,12 +110,12 @@ class MinimalClassRoundTripTest {
         val compiled = ScalaOracle.compile(
             sources = mapOf(CONSUMER_FILE_NAME to CONSUMER_SOURCE),
             outDir = consumerOut,
-            extraClasspath = listOf(dependency),
+            extraClasspath = [dependency],
         )
         check(compiled.success) { "consumer compilation failed:\n" + compiled.output }
 
         val value = ScalaOracle.invokeObjectMethod(
-            classpath = listOf(consumerOut, dependency),
+            classpath = [consumerOut, dependency],
             objectFqn = CONSUMER_OBJECT,
             methodName = CONSUMER_METHOD,
         )
@@ -131,7 +131,7 @@ class MinimalClassRoundTripTest {
         val control = ScalaOracle.compile(
             sources = mapOf(CONSUMER_FILE_NAME to CONSUMER_SOURCE),
             outDir = tmp.resolve("consumer-good"),
-            extraClasspath = listOf(good),
+            extraClasspath = [good],
         )
         assertTrue(control.success, "control leg must compile:\n" + control.output)
 
@@ -146,7 +146,7 @@ class MinimalClassRoundTripTest {
         val result = ScalaOracle.compile(
             sources = mapOf(CONSUMER_FILE_NAME to CONSUMER_SOURCE),
             outDir = tmp.resolve("consumer-bad"),
-            extraClasspath = listOf(mismatched),
+            extraClasspath = [mismatched],
         )
 
         assertFalse(
@@ -168,7 +168,7 @@ class MinimalClassRoundTripTest {
         val result = ScalaOracle.compile(
             sources = mapOf("WrongType.scala" to TYPE_ERROR_SOURCE),
             outDir = tmp.resolve("consumer"),
-            extraClasspath = listOf(dependency),
+            extraClasspath = [dependency],
         )
         assertFalse(result.success, "a type error against the emitted API must be rejected:\n" + result.output)
         assertTrue(result.errorCount >= 1)

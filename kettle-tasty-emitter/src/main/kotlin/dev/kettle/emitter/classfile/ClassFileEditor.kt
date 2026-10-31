@@ -126,7 +126,7 @@ object ClassFileEditor {
      */
     fun augment(
         classBytes: ByteArray,
-        addInterfaces: List<String> = emptyList(),
+        addInterfaces: List<String> = [],
         build: Emitter.() -> Unit,
     ): ByteArray {
         val reader = ClassReader(classBytes)
@@ -285,7 +285,7 @@ object ClassFileEditor {
         interfaces: List<String>,
         superInternalName: String = OBJECT_INTERNAL_NAME,
         superInitDescriptor: String = "()V",
-        superInitArgs: List<SuperCtorArg> = emptyList(),
+        superInitArgs: List<SuperCtorArg> = [],
         build: Emitter.() -> Unit,
     ): ByteArray {
         val superInitParams = Type.getMethodType(superInitDescriptor).argumentTypes.map { it.descriptor }

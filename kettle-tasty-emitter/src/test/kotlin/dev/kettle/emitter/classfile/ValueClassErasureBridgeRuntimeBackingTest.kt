@@ -38,15 +38,15 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             simpleName = "Ruler",
             classParent = Scala3TypeRef.OBJECT,
             kind = if (isValueClass) Scala3ValueClassRoot else Scala3PlainClass,
-            ctorParams = if (isValueClass) listOf(Scala3Param("v", D)) else emptyList(),
-            methods = listOf(
+            ctorParams = if (isValueClass) [Scala3Param("v", D)] else [],
+            methods = [
                 Scala3DefDef(
                     name = "lengthPlusOne",
                     returnType = D,
-                    params = listOf(Scala3Param("x", D)),
+                    params = [Scala3Param("x", D)],
                     valueClassMangledHost = mangled,
                 ),
-            ),
+            ],
         )
         return Scala3SourceUnit(PKG, "Ruler", classDef)
     }
@@ -99,7 +99,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             rootInternalName = "kettle/sample/Ruler",
             moduleInternalName = "",
             simpleName = "Ruler",
-            valueClassErasureForwarders = listOf(
+            valueClassErasureForwarders = [
                 RuntimeBackingSpec.ValueClassErasureForwarder(
                     "lengthPlusOne",
                     "(D)D",
@@ -107,7 +107,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                     "lengthPlusOne",
                 ),
                 RuntimeBackingSpec.ValueClassErasureForwarder("scaled", "(DI)D", "kettle/sample/Ruler", "scaled"),
-            ),
+            ],
         )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
     }
@@ -176,8 +176,8 @@ class ValueClassErasureBridgeRuntimeBackingTest {
      *  see the real declared shape a synthetic root would carry. */
     private fun buildRootBytes(
         internalName: String,
-        fields: List<String> = emptyList(),
-        methods: List<StubMethod> = emptyList(),
+        fields: List<String> = [],
+        methods: List<StubMethod> = [],
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
         visit(
             Opcodes.V1_8,
@@ -318,7 +318,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
 
     @Test
     fun `apply patches a plain-named forwarder that INVOKEVIRTUALs the real mangled instance method`() {
-        val root = buildRootBytes(ROOT, methods = listOf(StubMethod("lengthPlusOne-WBzxQrk", "(D)D")))
+        val root = buildRootBytes(ROOT, methods = [StubMethod("lengthPlusOne-WBzxQrk", "(D)D")])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("lengthPlusOne", "(D)D")), root)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
@@ -336,7 +336,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
 
     @Test
     fun `apply patches a forwarder with a trailing non-value-class parameter`() {
-        val root = buildRootBytes(ROOT, methods = listOf(StubMethod("scaled-Qq1", "(DI)D")))
+        val root = buildRootBytes(ROOT, methods = [StubMethod("scaled-Qq1", "(DI)D")])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("scaled", "(DI)D")), root)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
@@ -355,7 +355,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     fun `two candidates is a located skip naming both`() {
         val root = buildRootBytes(
             ROOT,
-            methods = listOf(StubMethod("f-aaa", "(D)D"), StubMethod("f-bbb", "(D)D")),
+            methods = [StubMethod("f-aaa", "(D)D"), StubMethod("f-bbb", "(D)D")],
         )
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("f", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
@@ -374,7 +374,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
 
     @Test
     fun `a member with no value-class erasure in its signature is unaffected -- control`() {
-        val root = buildRootBytes(ROOT, methods = listOf(StubMethod("plain", "(I)I")))
+        val root = buildRootBytes(ROOT, methods = [StubMethod("plain", "(I)I")])
         val originalPlain = instructionsOf(root, "plain", "(I)I")
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("lengthPlusOne", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped (plain is not in the spec at all), got $result" }
@@ -385,13 +385,13 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     fun `already declared -- a forwarder whose method the root already declares is dropped silently`() {
         val root = buildRootBytes(
             ROOT,
-            methods = listOf(
+            methods = [
                 // The root already has a REAL instance lengthPlusOne(D)D -- unrelated to the
                 // mangled-forwarder shape, a distinguishable stub body so the test can confirm it stays
                 // untouched.
                 StubMethod("lengthPlusOne", "(D)D"),
                 StubMethod("scaled-impl", "(DI)D"),
-            ),
+            ],
         )
         val originalLengthPlusOne = instructionsOf(root, "lengthPlusOne", "(D)D")
         val result = ValueClassErasureBridgeRuntimeBacking.apply(
@@ -416,7 +416,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         rootInternalName = ROOT,
         moduleInternalName = "",
         simpleName = "Lazy",
-        accessors = listOf(RuntimeBackingSpec.Accessor(name, descriptor)),
+        accessors = [RuntimeBackingSpec.Accessor(name, descriptor)],
     )
 
     @Test
@@ -543,11 +543,11 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     fun `widenToPublic rewrites one method's access from private to public, body and other methods untouched`() {
         val root = buildRootBytes(
             ROOT,
-            methods = listOf(
+            methods = [
                 StubMethod("<init>", "(D)V", access = Opcodes.ACC_PRIVATE),
                 StubMethod("<init>", "(D$MARKER_DESC)V", access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC),
                 StubMethod("other", "(I)I"),
-            ),
+            ],
         )
         val originalOther = instructionsOf(root, "other", "(I)I")
         val widened = ClassFileEditor.widenToPublic(root, "<init>(D)V")
@@ -568,7 +568,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
 
     @Test
     fun `widenToPublic is a byte-for-byte no-op when the key is absent`() {
-        val root = buildRootBytes(ROOT, methods = listOf(StubMethod("other", "(I)I")))
+        val root = buildRootBytes(ROOT, methods = [StubMethod("other", "(I)I")])
         val result = ClassFileEditor.widenToPublic(root, "<init>(D)V")
         assertNull(accessFlagsOf(result, "<init>", "(D)V"))
     }
@@ -590,10 +590,10 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     fun `apply widens the measured private erased ctor to public when no forwarders are present`() {
         val root = buildRootBytes(
             ROOT,
-            methods = listOf(
+            methods = [
                 StubMethod("<init>", "(D)V", access = Opcodes.ACC_PRIVATE),
                 StubMethod("<init>", "(D$MARKER_DESC)V", access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC),
-            ),
+            ],
         )
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -607,11 +607,11 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     fun `apply widens the ctor AND patches a forwarder in the same pass`() {
         val root = buildRootBytes(
             ROOT,
-            methods = listOf(
+            methods = [
                 StubMethod("<init>", "(D)V", access = Opcodes.ACC_PRIVATE),
                 StubMethod("<init>", "(D$MARKER_DESC)V", access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC),
                 StubMethod("lengthPlusOne-WBzxQrk", "(D)D"),
-            ),
+            ],
         )
         val result = ValueClassErasureBridgeRuntimeBacking.apply(
             ctorSpec("(D)V", forwarder("lengthPlusOne", "(D)D")),
@@ -627,7 +627,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
 
     @Test
     fun `apply located-skips a private erased ctor with no marker twin, leaving its flags unchanged`() {
-        val root = buildRootBytes(ROOT, methods = listOf(StubMethod("<init>", "(D)V", access = Opcodes.ACC_PRIVATE)))
+        val root = buildRootBytes(ROOT, methods = [StubMethod("<init>", "(D)V", access = Opcodes.ACC_PRIVATE)])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
         assertTrue(result.reason.contains("<init>(D)V"), "reason was: ${result.reason}")
@@ -638,7 +638,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
 
     @Test
     fun `apply is a silent no-op (not a skip reason) when the erased ctor is already public, but still skips overall with no forwarders`() {
-        val root = buildRootBytes(ROOT, methods = listOf(StubMethod("<init>", "(D)V", access = Opcodes.ACC_PUBLIC)))
+        val root = buildRootBytes(ROOT, methods = [StubMethod("<init>", "(D)V", access = Opcodes.ACC_PUBLIC)])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
         check(result is BackingResult.Skipped) { "expected Skipped (nothing to back at all), got $result" }
         assertTrue(
@@ -651,10 +651,10 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     fun `a spec carrying only a ctor descriptor does not hit the no-forwarders skip when widening actually happens`() {
         val root = buildRootBytes(
             ROOT,
-            methods = listOf(
+            methods = [
                 StubMethod("<init>", "(D)V", access = Opcodes.ACC_PRIVATE),
                 StubMethod("<init>", "(D$MARKER_DESC)V", access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC),
-            ),
+            ],
         )
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
         assertTrue(

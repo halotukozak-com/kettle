@@ -154,7 +154,7 @@ class ClassPicklerTest {
     @Test
     fun `Bar pickles into the golden ASTs bytes and the golden name table`() {
         val names = NameTableWriter()
-        val asts = ClassPickler(names).pickle(BAR, listOf(stdlib.resolve(QualifiedRef.OBJECT)))
+        val asts = ClassPickler(names).pickle(BAR, [stdlib.resolve(QualifiedRef.OBJECT)])
 
         assertArrayEquals(GOLDEN_ASTS, asts, "ASTs bytes drifted from the planning reference")
         assertEquals(85, names.toByteArray().size, "name table byte length drifted")
@@ -163,7 +163,7 @@ class ClassPicklerTest {
 
     @Test
     fun `the section is a single PACKAGE node whose declared length covers the rest`() {
-        val asts = ClassPickler(NameTableWriter()).pickle(BAR, listOf(stdlib.resolve(QualifiedRef.OBJECT)))
+        val asts = ClassPickler(NameTableWriter()).pickle(BAR, [stdlib.resolve(QualifiedRef.OBJECT)])
         assertEquals(TastyFormat.PACKAGE(), asts[0].toInt() and 0xFF)
         val declared = asts[1].toInt() and 0x7F
         assertEquals(asts.size - 2, declared, "PACKAGE length must cover exactly the remaining bytes")
@@ -172,9 +172,9 @@ class ClassPicklerTest {
     @Test
     fun `a scala Any parent produces the same tag sequence with different name refs`() {
         val objectNames = NameTableWriter()
-        val objectAsts = ClassPickler(objectNames).pickle(BAR, listOf(stdlib.resolve(QualifiedRef.OBJECT)))
+        val objectAsts = ClassPickler(objectNames).pickle(BAR, [stdlib.resolve(QualifiedRef.OBJECT)])
         val anyNames = NameTableWriter()
-        val anyAsts = ClassPickler(anyNames).pickle(BAR, listOf(stdlib.resolve(QualifiedRef.ANY)))
+        val anyAsts = ClassPickler(anyNames).pickle(BAR, [stdlib.resolve(QualifiedRef.ANY)])
         assertEquals(coreTagSequence(objectAsts), coreTagSequence(anyAsts))
         assertTrue(
             anyNames.toByteArray().size < objectNames.toByteArray().size,
@@ -184,7 +184,7 @@ class ClassPicklerTest {
 
     @Test
     fun `more than one parent is rejected`() {
-        val twoParents = BAR.copy(parents = listOf(QualifiedRef.OBJECT, QualifiedRef.PRODUCT))
+        val twoParents = BAR.copy(parents = [QualifiedRef.OBJECT, QualifiedRef.PRODUCT])
         val resolved = twoParents.parents.map { stdlib.resolve(it) }
         val error = assertThrows(IllegalArgumentException::class.java) {
             ClassPickler(NameTableWriter()).pickle(twoParents, resolved)
@@ -196,8 +196,8 @@ class ClassPicklerTest {
     fun `a trait parent is rejected`() {
         val error = assertThrows(IllegalArgumentException::class.java) {
             ClassPickler(NameTableWriter()).pickle(
-                BAR.copy(parents = listOf(QualifiedRef.PRODUCT)),
-                listOf(stdlib.resolve(QualifiedRef.PRODUCT)),
+                BAR.copy(parents = [QualifiedRef.PRODUCT]),
+                [stdlib.resolve(QualifiedRef.PRODUCT)],
             )
         }
         assertTrue(error.message!!.contains("trait"), "message was: " + error.message)
@@ -215,7 +215,7 @@ class ClassPicklerTest {
         val referenceTags = coreTagSequence(reference.section("ASTs")!!.bytes)
 
         val kettleTags = coreTagSequence(
-            ClassPickler(NameTableWriter()).pickle(BAR, listOf(stdlib.resolve(QualifiedRef.OBJECT))),
+            ClassPickler(NameTableWriter()).pickle(BAR, [stdlib.resolve(QualifiedRef.OBJECT)]),
         )
 
         // coreTagSequence already normalises away the owner-type node (Kettle's duplicated

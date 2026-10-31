@@ -30,7 +30,7 @@ class EnumRuntimeBackingTest {
         rootInternalName = "kettle/sample/Color",
         moduleInternalName = "kettle/sample/Color$",
         simpleName = "Color",
-        entryNames = listOf("RED", "GREEN", "BLUE"),
+        entryNames = ["RED", "GREEN", "BLUE"],
     )
 
     private val colorRootDescriptor = "Lkettle/sample/Color;"
@@ -42,7 +42,7 @@ class EnumRuntimeBackingTest {
      * pattern in `<clinit>`, plus the compiler-generated `values()[LColor;`/`valueOf(String)LColor;`
      * statics and the inherited (final, from `java.lang.Enum`) `ordinal()I`.
      */
-    private fun stubColorBytes(entryNames: List<String> = listOf("RED", "GREEN", "BLUE")): ByteArray =
+    private fun stubColorBytes(entryNames: List<String> = ["RED", "GREEN", "BLUE"]): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             val internalName = "kettle/sample/Color"
             val descriptor = "L$internalName;"
@@ -360,7 +360,7 @@ class EnumRuntimeBackingTest {
     @Test
     fun `apply returns Skipped naming the missing enum constant when a declared entry has no matching field`() {
         // stub Color missing the BLUE constant entirely.
-        val result = EnumRuntimeBacking.apply(colorSpec, stubColorBytes(entryNames = listOf("RED", "GREEN")))
+        val result = EnumRuntimeBacking.apply(colorSpec, stubColorBytes(entryNames = ["RED", "GREEN"]))
 
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
         assertTrue(result.reason.contains("has no enum constant 'BLUE'"), "reason was: ${result.reason}")

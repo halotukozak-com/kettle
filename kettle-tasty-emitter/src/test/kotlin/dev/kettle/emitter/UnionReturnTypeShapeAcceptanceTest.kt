@@ -51,8 +51,8 @@ class UnionReturnTypeShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("UseArity0.scala" to consumer),
             tmp.resolve("out1"),
-            extraClasspath = listOf(dep, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [dep, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected the arity-0 suspend-shaped def:\n" + ok.output)
     }
@@ -78,8 +78,8 @@ class UnionReturnTypeShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("UseArityN.scala" to consumer),
             tmp.resolve("out2"),
-            extraClasspath = listOf(dep, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [dep, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected the arity-N suspend-shaped def:\n" + ok.output)
     }
@@ -104,8 +104,8 @@ class UnionReturnTypeShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("UsePrimitiveT.scala" to consumer),
             tmp.resolve("out3"),
-            extraClasspath = listOf(dep, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [dep, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected the primitive-T suspend-shaped def:\n" + ok.output)
     }
@@ -134,15 +134,15 @@ class UnionReturnTypeShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("UseMatch.scala" to consumer),
             tmp.resolve("out4"),
-            extraClasspath = listOf(dep, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [dep, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected a pattern match over the suspend union result:\n" + ok.output)
     }
 
     private fun writeUnits(tmp: Path): Path {
         val outDir = tmp.resolve("dep")
-        listOf(COROUTINE_SUSPENDED_UNIT, FACADE_UNIT).forEach {
+        [COROUTINE_SUSPENDED_UNIT, FACADE_UNIT].forEach {
             Scala3TastyEmitter().writeTo(it, outDir, createRootClassFile = true)
         }
         return outDir
@@ -170,7 +170,7 @@ class UnionReturnTypeShapeAcceptanceTest {
                 Scala3TypeRef.COROUTINE_SUSPENDED.packageName,
                 Scala3TypeRef.COROUTINE_SUSPENDED.simpleName,
                 kind = Scala3Trait,
-                traitParents = listOf(Scala3TypeRef.OBJECT),
+                traitParents = [Scala3TypeRef.OBJECT],
             ),
         )
 
@@ -181,32 +181,32 @@ class UnionReturnTypeShapeAcceptanceTest {
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = "SuspendFacade",
-                methods = listOf(
+                methods = [
                     Scala3DefDef(
                         name = "arity0",
                         returnType = Scala3TypeRef.STRING,
-                        params = emptyList(),
+                        params = [],
                         hasParamClause = true,
                         suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.STRING))),
                     ),
                     Scala3DefDef(
                         name = "arityN",
                         returnType = Scala3TypeRef.STRING,
-                        params = listOf(
+                        params = [
                             Scala3Param("x", Scala3TypeRef.INT),
                             Scala3Param("y", Scala3TypeRef.STRING),
-                        ),
+                        ],
                         hasParamClause = true,
                         suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.STRING))),
                     ),
                     Scala3DefDef(
                         name = "primitiveT",
                         returnType = Scala3TypeRef.INT,
-                        params = emptyList(),
+                        params = [],
                         hasParamClause = true,
                         suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
                     ),
-                ),
+                ],
             ),
         )
     }

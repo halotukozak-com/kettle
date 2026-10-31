@@ -18,9 +18,9 @@ object RuntimeBackingPass {
      * human-readable reasons, safe to print in a build log; [verified] lists every member whose real
      * descriptor was confirmed without writing any bytes. */
     data class Report(
-        val backed: List<Path> = emptyList(),
-        val skipped: List<String> = emptyList(),
-        val verified: List<String> = emptyList(),
+        val backed: List<Path> = [],
+        val skipped: List<String> = [],
+        val verified: List<String> = [],
     )
 
     /** Walks [rootDir], applies every `.kettle-backing` sidecar found, and deletes each sidecar afterwards. */

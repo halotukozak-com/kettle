@@ -31,7 +31,7 @@ class GenericTypeAliasShapeAcceptanceTest {
     fun `a Kettle-emitted generic type alias resolves from a real Scala 3 consumer`(
         @TempDir tmp: Path,
     ) {
-        val dep = EmittedDependency.write(listOf(ATOMICS_UNIT), tmp.resolve("dep"))
+        val dep = EmittedDependency.write([ATOMICS_UNIT], tmp.resolve("dep"))
         //language=Scala
         val consumer = """
             package kettle.consumer1
@@ -41,8 +41,8 @@ class GenericTypeAliasShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C1.scala" to consumer),
             tmp.resolve("out"),
-            extraClasspath = listOf(dep, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [dep, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac could not resolve the emitted generic type alias:\n" + ok.output)
     }
@@ -51,7 +51,7 @@ class GenericTypeAliasShapeAcceptanceTest {
     fun `a same-package name-based reference to a generic alias resolves from a real Scala 3 consumer`(
         @TempDir tmp: Path,
     ) {
-        val dep = EmittedDependency.write(listOf(ATOMICS_UNIT, USE_UNIT), tmp.resolve("dep"))
+        val dep = EmittedDependency.write([ATOMICS_UNIT, USE_UNIT], tmp.resolve("dep"))
         //language=Scala
         val consumer = """
             package kettle.consumer2
@@ -62,8 +62,8 @@ class GenericTypeAliasShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C2.scala" to consumer),
             tmp.resolve("out"),
-            extraClasspath = listOf(dep, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [dep, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac could not resolve the same-package generic-alias reference:\n" + ok.output)
     }
@@ -72,7 +72,7 @@ class GenericTypeAliasShapeAcceptanceTest {
     fun `a cross-package name-based reference to a generic alias resolves from a real Scala 3 consumer`(
         @TempDir tmp: Path,
     ) {
-        val dep = EmittedDependency.write(listOf(ATOMICS_UNIT, OTHER_UNIT), tmp.resolve("dep"))
+        val dep = EmittedDependency.write([ATOMICS_UNIT, OTHER_UNIT], tmp.resolve("dep"))
         //language=Scala
         val consumer = """
             package kettle.consumer3
@@ -83,8 +83,8 @@ class GenericTypeAliasShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C3.scala" to consumer),
             tmp.resolve("out"),
-            extraClasspath = listOf(dep, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [dep, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac could not resolve the cross-package generic-alias reference:\n" + ok.output)
     }
@@ -93,7 +93,7 @@ class GenericTypeAliasShapeAcceptanceTest {
     fun `a same-package name-based reference to a monomorphic alias resolves from a real Scala 3 consumer`(
         @TempDir tmp: Path,
     ) {
-        val dep = EmittedDependency.write(listOf(ATOMICS_UNIT, USE_UNIT), tmp.resolve("dep"))
+        val dep = EmittedDependency.write([ATOMICS_UNIT, USE_UNIT], tmp.resolve("dep"))
         //language=Scala
         val consumer = """
             package kettle.consumer4
@@ -104,8 +104,8 @@ class GenericTypeAliasShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C4.scala" to consumer),
             tmp.resolve("out"),
-            extraClasspath = listOf(dep, kotlinStdlibJar),
-            options = listOf("-Werror"),
+            extraClasspath = [dep, kotlinStdlibJar],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac could not resolve the alias-named monomorphic-alias reference:\n" + ok.output)
     }
@@ -119,7 +119,7 @@ class GenericTypeAliasShapeAcceptanceTest {
         )
         assertEquals(
             "(Ljava/lang/Object;)Ljava/util/concurrent/atomic/AtomicReference;",
-            JvmDescriptors.methodDescriptor(listOf(Scala3TypeRef.typeParam("T")), GENERIC_ALIAS_REF),
+            JvmDescriptors.methodDescriptor([Scala3TypeRef.typeParam("T")], GENERIC_ALIAS_REF),
         )
     }
 
@@ -127,7 +127,7 @@ class GenericTypeAliasShapeAcceptanceTest {
     fun `the emitted generic alias is really read back, preserving its own name, not silently expanded`(
         @TempDir tmp: Path,
     ) {
-        val dep = EmittedDependency.write(listOf(ATOMICS_UNIT, USE_UNIT), tmp.resolve("dep"))
+        val dep = EmittedDependency.write([ATOMICS_UNIT, USE_UNIT], tmp.resolve("dep"))
         val inspector = TastyInspector.open(listOf(dep, kotlinStdlibJar) + ScalaOracle.classpathEntries)
         val module = inspector.moduleClass($$"kettle.emitted.Use$package")
         assertTrue(
@@ -159,14 +159,14 @@ class GenericTypeAliasShapeAcceptanceTest {
         val ATOMIC_REFERENCE_OF_T = Scala3TypeRef(
             "java.util.concurrent.atomic",
             "AtomicReference",
-            typeArguments = listOf(Scala3TypeRef.typeParam("T")),
+            typeArguments = [Scala3TypeRef.typeParam("T")],
         )
 
         /** `java.util.concurrent.locks.ReentrantLock`, the monomorphic alias's own target. */
         val REENTRANT_LOCK = Scala3TypeRef("java.util.concurrent.locks", "ReentrantLock")
 
         /** `type AtomicRef[T] = java.util.concurrent.atomic.AtomicReference[T]`, declared in `Atomics$package`. */
-        val ATOMIC_REF_ALIAS = Scala3TypeAlias(Name("AtomicRef"), ATOMIC_REFERENCE_OF_T, typeParams = listOf("T"))
+        val ATOMIC_REF_ALIAS = Scala3TypeAlias(Name("AtomicRef"), ATOMIC_REFERENCE_OF_T, typeParams = ["T"])
 
         /** `type Lock = java.util.concurrent.locks.ReentrantLock`, declared alongside [ATOMIC_REF_ALIAS]. */
         val LOCK_ALIAS = Scala3TypeAlias(Name("Lock"), REENTRANT_LOCK)
@@ -178,7 +178,7 @@ class GenericTypeAliasShapeAcceptanceTest {
                 packageName = PKG,
                 simpleName = $$"Atomics$package",
                 isSynthetic = true,
-                typeAliases = listOf(ATOMIC_REF_ALIAS, LOCK_ALIAS),
+                typeAliases = [ATOMIC_REF_ALIAS, LOCK_ALIAS],
             ),
         )
 
@@ -186,7 +186,7 @@ class GenericTypeAliasShapeAcceptanceTest {
         val GENERIC_ALIAS_REF = Scala3TypeRef(
             PKG,
             "AtomicRef",
-            typeArguments = listOf(Scala3TypeRef.typeParam("T")),
+            typeArguments = [Scala3TypeRef.typeParam("T")],
             aliasExpansion = ATOMIC_REFERENCE_OF_T,
             aliasModule = $$"Atomics$package",
         )
@@ -203,21 +203,21 @@ class GenericTypeAliasShapeAcceptanceTest {
         val CROSS_PACKAGE_ALIAS_REF = Scala3TypeRef(
             PKG,
             "AtomicRef",
-            typeArguments = listOf(Scala3TypeRef.typeParam("T")),
+            typeArguments = [Scala3TypeRef.typeParam("T")],
             aliasExpansion = ATOMIC_REFERENCE_OF_T,
         )
 
         val NEW_REF_DEF = Scala3DefDef(
             name = "newRef",
             returnType = GENERIC_ALIAS_REF,
-            typeParams = listOf(Scala3TypeParam("T")),
-            params = listOf(Scala3Param("initial", Scala3TypeRef.typeParam("T"))),
+            typeParams = [Scala3TypeParam("T")],
+            params = [Scala3Param("initial", Scala3TypeRef.typeParam("T"))],
         )
 
         val NEW_LOCK_DEF = Scala3DefDef(
             name = "newLock",
             returnType = MONO_ALIAS_REF,
-            params = emptyList(),
+            params = [],
         )
 
         val USE_UNIT = Scala3SourceUnit(
@@ -227,15 +227,15 @@ class GenericTypeAliasShapeAcceptanceTest {
                 packageName = PKG,
                 simpleName = $$"Use$package",
                 isSynthetic = true,
-                methods = listOf(NEW_REF_DEF, NEW_LOCK_DEF),
+                methods = [NEW_REF_DEF, NEW_LOCK_DEF],
             ),
         )
 
         val OTHER_REF_DEF = Scala3DefDef(
             name = "otherRef",
             returnType = CROSS_PACKAGE_ALIAS_REF,
-            typeParams = listOf(Scala3TypeParam("T")),
-            params = listOf(Scala3Param("initial", Scala3TypeRef.typeParam("T"))),
+            typeParams = [Scala3TypeParam("T")],
+            params = [Scala3Param("initial", Scala3TypeRef.typeParam("T"))],
         )
 
         val OTHER_UNIT = Scala3SourceUnit(
@@ -245,7 +245,7 @@ class GenericTypeAliasShapeAcceptanceTest {
                 packageName = "$PKG.other",
                 simpleName = $$"Other$package",
                 isSynthetic = true,
-                methods = listOf(OTHER_REF_DEF),
+                methods = [OTHER_REF_DEF],
             ),
         )
     }

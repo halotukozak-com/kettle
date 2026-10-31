@@ -40,7 +40,7 @@ object TastyFileWriter {
     fun uuidBytes(
         nameTable: ByteArray,
         asts: ByteArray,
-        otherSections: List<ByteArray> = emptyList(),
+        otherSections: List<ByteArray> = [],
     ): ByteArray {
         val high = TastyHash.pjwHash64(nameTable) xor TastyHash.pjwHash64(asts)
         val low = otherSections.fold(0L) { low, it -> low xor TastyHash.pjwHash64(it) }
@@ -59,10 +59,10 @@ object TastyFileWriter {
         val paddingRef = names.utf8(NameTableWriter.PADDING_SECTION_NAME)
         return assemble(
             names.toByteArray(),
-            listOf(
+            [
                 TastySectionData(NameTableWriter.ASTS_SECTION_NAME, 0, asts),
                 TastySectionData(NameTableWriter.PADDING_SECTION_NAME, paddingRef, ByteArray(0)),
-            ),
+            ],
         )
     }
 
@@ -73,7 +73,7 @@ object TastyFileWriter {
      */
     fun uuidBytes(names: NameTableWriter, asts: ByteArray): ByteArray {
         names.utf8(NameTableWriter.PADDING_SECTION_NAME)
-        return uuidBytes(names.toByteArray(), asts, otherSections = listOf(ByteArray(0)))
+        return uuidBytes(names.toByteArray(), asts, otherSections = [ByteArray(0)])
     }
 
     /**

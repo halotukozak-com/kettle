@@ -116,7 +116,7 @@ class SuspendRuntimeBackingTest {
         val def = Scala3DefDef(
             name = "answer",
             returnType = Scala3TypeRef.INT,
-            params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
+            params = [Scala3Param("x", Scala3TypeRef.INT)],
             suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
             jvmOwnerInternalName = "kettle/sample/SuspKt",
             jvmOwnerIsStatic = true,
@@ -125,7 +125,7 @@ class SuspendRuntimeBackingTest {
             packageName = "kettle.sample",
             simpleName = $$"Susp$package",
             isSynthetic = true,
-            methods = listOf(def),
+            methods = [def],
             jvmFacadeInternalName = "kettle/sample/SuspKt",
         )
         val unit = Scala3SourceUnit(
@@ -194,9 +194,9 @@ class SuspendRuntimeBackingTest {
             moduleInternalName = $$"kettle/sample/Susp$package$",
             simpleName = "Susp",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = emptyList(),
-                defaultForwarders = emptyList(),
-                suspendForwarders = listOf(suspendAnswerForwarder()),
+                forwarders = [],
+                defaultForwarders = [],
+                suspendForwarders = [suspendAnswerForwarder()],
             ),
         )
         val hostBytes = stubSuspKtBytes()
@@ -225,9 +225,9 @@ class SuspendRuntimeBackingTest {
             moduleInternalName = $$"kettle/sample/Susp$package$",
             simpleName = "Susp",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = emptyList(),
-                defaultForwarders = emptyList(),
-                suspendForwarders = listOf(suspendAnswerForwarder()),
+                forwarders = [],
+                defaultForwarders = [],
+                suspendForwarders = [suspendAnswerForwarder()],
             ),
         )
         // Deliberately-broken host: declares NO method matching the expected suspend descriptor at all --
@@ -318,9 +318,9 @@ class SuspendRuntimeBackingTest {
             moduleInternalName = $$"kettle/sample/Susp$package$",
             simpleName = "Susp",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = listOf(ordinaryForwarder),
-                defaultForwarders = emptyList(),
-                suspendForwarders = listOf(suspendAnswerForwarder()),
+                forwarders = [ordinaryForwarder],
+                defaultForwarders = [],
+                suspendForwarders = [suspendAnswerForwarder()],
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
@@ -363,16 +363,16 @@ class SuspendRuntimeBackingTest {
             moduleInternalName = $$"kettle/sample/Susp$package$",
             simpleName = "Susp",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = listOf(
+                forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = "greet",
                         descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
                         hostInternalName = "kettle/sample/SuspKt",
                         hostIsStatic = true,
                     ),
-                ),
-                defaultForwarders = emptyList(),
-                suspendForwarders = listOf(suspendAnswerForwarder()),
+                ],
+                defaultForwarders = [],
+                suspendForwarders = [suspendAnswerForwarder()],
             ),
         )
         val parsed = assertInstanceOf(
@@ -386,7 +386,7 @@ class SuspendRuntimeBackingTest {
     // ---- Reuse the DIRECT_BOX_BRIDGE box/unbox bridge inside a suspend forwarder's own synchronous
     // fast-path return branch ----
 
-    private val resultOfInt = Scala3TypeRef("kotlin", "Result", typeArguments = listOf(Scala3TypeRef("scala", "Int")))
+    private val resultOfInt = Scala3TypeRef("kotlin", "Result", typeArguments = [Scala3TypeRef("scala", "Int")])
 
     /** Instructions of one method in [classBytes], as readable tokens -- extends
      *  `DirectBoxBridgeRuntimeBackingSpecTest`'s own `instructionsOf` convention with jump/label capture,
@@ -543,17 +543,17 @@ class SuspendRuntimeBackingTest {
         val g = Scala3DefDef(
             name = "resultParam",
             returnType = Scala3TypeRef.BOOLEAN,
-            params = listOf(Scala3Param("r", resultOfInt)),
+            params = [Scala3Param("r", resultOfInt)],
             suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.BOOLEAN))),
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             jvmOwnerIsStatic = true,
-            directBridgeParamIndices = setOf(0),
+            directBridgeParamIndices = [0],
         )
         val objectDef = Scala3ObjectDef(
             packageName = "kettle.sample",
             simpleName = $$"SuspResult$package",
             isSynthetic = true,
-            methods = listOf(g),
+            methods = [g],
             jvmFacadeInternalName = "kettle/sample/SuspResultKt",
         )
         val unit =
@@ -598,9 +598,9 @@ class SuspendRuntimeBackingTest {
             moduleInternalName = $$"kettle/sample/Susp$package$",
             simpleName = "Susp",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = emptyList(),
-                defaultForwarders = emptyList(),
-                suspendForwarders = listOf(forwarder),
+                forwarders = [],
+                defaultForwarders = [],
+                suspendForwarders = [forwarder],
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
@@ -629,7 +629,7 @@ class SuspendRuntimeBackingTest {
         val f = Scala3DefDef(
             name = "resultOkSync",
             returnType = resultOfInt,
-            params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
+            params = [Scala3Param("x", Scala3TypeRef.INT)],
             suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(resultOfInt))),
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             jvmOwnerIsStatic = true,
@@ -639,7 +639,7 @@ class SuspendRuntimeBackingTest {
             packageName = "kettle.sample",
             simpleName = $$"SuspResult$package",
             isSynthetic = true,
-            methods = listOf(f),
+            methods = [f],
             jvmFacadeInternalName = "kettle/sample/SuspResultKt",
         )
         val unit =

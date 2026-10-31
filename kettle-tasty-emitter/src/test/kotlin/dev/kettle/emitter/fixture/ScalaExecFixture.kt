@@ -45,7 +45,7 @@ data class ScalaExecFixtureSpec(
                 entryPointFqn = entryPoint.substring(0, lastDot),
                 entryPointMethod = entryPoint.substring(lastDot + 1),
                 scalaOptions = props.getProperty("scalaOptions")?.trim()?.split(Regex("\\s+"))
-                    ?.filter { it.isNotBlank() } ?: listOf("-Werror"),
+                    ?.filter { it.isNotBlank() } ?: ["-Werror"],
                 description = props.getProperty("description")?.trim()?.ifBlank { null },
             )
         }
@@ -87,7 +87,7 @@ object ScalaExecFixtureRunner {
             return fail("expected the fixture source to compile but it failed:\n${compileResult.output}")
         }
 
-        val actual = ScalaOracle.invokeObjectMethod(listOf(out), spec.entryPointFqn, spec.entryPointMethod).toString()
+        val actual = ScalaOracle.invokeObjectMethod([out], spec.entryPointFqn, spec.entryPointMethod).toString()
         log("[${dir.name}] actual: $actual")
         log("[${dir.name}] expected: $expectedCheck")
         return if (actual != expectedCheck) {
@@ -100,7 +100,7 @@ object ScalaExecFixtureRunner {
     /** Lists every fixture subdirectory directly under [root] (one level, each containing its own
      *  `setup.properties`), sorted by name for stable test-report ordering. */
     fun discover(root: Path): List<Path> {
-        if (!Files.isDirectory(root)) return emptyList()
+        if (!Files.isDirectory(root)) return []
         return Files.list(root).use { stream ->
             stream.filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }
                 .sorted(compareBy { it.name })

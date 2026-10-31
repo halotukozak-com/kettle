@@ -49,22 +49,22 @@ class EnumGroundTruthTest {
          * Measured flag tags on the `Color` sealed-root TYPEDEF, in declaration order. Every Kotlin enum
          * class's Scala 3 root class must carry this exact set for the pickler to pickle against.
          */
-        val ENUM_ROOT_FLAG_TAGS: List<Int> = listOf(
+        val ENUM_ROOT_FLAG_TAGS: List<Int> = [
             TastyFormat.ENUM(),
             TastyFormat.SEALED(),
             TastyFormat.ABSTRACT(),
-        )
+        ]
 
         /**
          * Measured flag tags on the `Red` companion-module VALDEF, in declaration order. Every simple
          * Kotlin enum entry's Scala 3 companion `val` must carry this exact set for the pickler to pickle
          * against.
          */
-        val ENUM_CASE_VALDEF_FLAG_TAGS: List<Int> = listOf(
+        val ENUM_CASE_VALDEF_FLAG_TAGS: List<Int> = [
             TastyFormat.CASE(),
             TastyFormat.STATIC(),
             TastyFormat.ENUM(),
-        )
+        ]
 
         /**
          * The measured tag for the enum companion's `values` result type. Real scalac uses `APPLIEDtpt`

@@ -102,9 +102,9 @@ class TastyEmitterTest {
 
     @Test
     fun `an emitter whose resolver cannot see the stdlib fails loudly`() {
-        val blind = TastyEmitter(StdlibSymbols.open(emptyList()))
+        val blind = TastyEmitter(StdlibSymbols.open([]))
         assertThrows(StdlibResolutionException::class.java) {
-            blind.emit(BAR.copy(parents = listOf(QualifiedRef.PRODUCT)))
+            blind.emit(BAR.copy(parents = [QualifiedRef.PRODUCT]))
         }
     }
 }

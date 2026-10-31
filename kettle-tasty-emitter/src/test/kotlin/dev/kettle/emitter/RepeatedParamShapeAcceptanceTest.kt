@@ -51,8 +51,8 @@ class RepeatedParamShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C1.scala" to consumer),
             tmp.resolve("out1"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected echo(\"a\", \"b\", \"c\"):\n" + ok.output)
     }
@@ -78,8 +78,8 @@ class RepeatedParamShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C2.scala" to consumer),
             tmp.resolve("out2"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected $spliceCall:\n" + ok.output)
     }
@@ -101,8 +101,8 @@ class RepeatedParamShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C3.scala" to consumer),
             tmp.resolve("out3"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected echoLists(a, b):\n" + ok.output)
     }
@@ -123,7 +123,7 @@ class RepeatedParamShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C4.scala" to consumer),
             tmp.resolve("out4"),
-            extraClasspath = listOf(dep),
+            extraClasspath = [dep],
         )
         assertFalse(
             ok.success,
@@ -146,31 +146,31 @@ class RepeatedParamShapeAcceptanceTest {
         // A JDK type, not kotlin.Pair -- spike Arm C's kotlin.Pair probe failed with "could not resolve
         // reference kotlin.Pair ... might be missing from the classpath" because kotlin-stdlib was absent
         // from that probe's scalac classpath, a harness confound this test must not reproduce.
-        val JAVA_LIST_OF_STRING = Scala3TypeRef("java.util", "List", typeArguments = listOf(STRING_REF))
+        val JAVA_LIST_OF_STRING = Scala3TypeRef("java.util", "List", typeArguments = [STRING_REF])
 
         val ECHO_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Echo",
-            methods = listOf(
+            methods = [
                 Scala3DefDef(
                     "echo",
                     Scala3TypeRef.INT,
-                    params = listOf(Scala3Param("parts", Scala3TypeRef.array(STRING_REF), isVararg = true)),
+                    params = [Scala3Param("parts", Scala3TypeRef.array(STRING_REF), isVararg = true)],
                 ),
                 Scala3DefDef(
                     "echoLists",
                     Scala3TypeRef.INT,
-                    params = listOf(
+                    params = [
                         Scala3Param("xs", Scala3TypeRef.array(JAVA_LIST_OF_STRING), isVararg = true),
-                    ),
+                    ],
                 ),
                 // The negative control: same array-of-String shape as echo, but NOT marked repeated.
                 Scala3DefDef(
                     "countArray",
                     Scala3TypeRef.INT,
-                    params = listOf(Scala3Param("parts", Scala3TypeRef.array(STRING_REF), isVararg = false)),
+                    params = [Scala3Param("parts", Scala3TypeRef.array(STRING_REF), isVararg = false)],
                 ),
-            ),
+            ],
         )
         val ECHO_UNIT = Scala3SourceUnit(PKG, "Echo", objectDef = ECHO_OBJECT)
     }

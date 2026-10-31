@@ -7,7 +7,7 @@ package dev.kettle.emitter.model
 data class MinimalClassDef(
     val packageName: String,
     val simpleName: String,
-    val parents: List<QualifiedRef> = listOf(QualifiedRef.OBJECT),
+    val parents: List<QualifiedRef> = [QualifiedRef.OBJECT],
 ) {
     init {
         require(packageName.isNotBlank()) { "packageName must not be blank" }

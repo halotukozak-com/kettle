@@ -147,7 +147,7 @@ private fun <T> parseTypeRefGeneric(raw: String, build: (pkg: String, simple: St
     if (lt == -1) {
         val dot = s.lastIndexOf('.')
         check(dot > 0) { "type ref '$s' must be 'package.Simple'" }
-        return build(s.substring(0, dot), s.substring(dot + 1), emptyList())
+        return build(s.substring(0, dot), s.substring(dot + 1), [])
     }
     check(s.endsWith(">")) { "type ref '$s' has an unmatched '<'" }
     val base = s.substring(0, lt)
@@ -211,10 +211,10 @@ object RuntimeBackingSpecFixtureRunner {
                         packageName = spec.packageName,
                         simpleName = spec.simpleName,
                         shape = KPlainClass(isValueClass = true),
-                        primaryConstructorParams = listOf(KValueParam(spec.paramName, spec.paramType)),
+                        primaryConstructorParams = [KValueParam(spec.paramName, spec.paramType)],
                     )
                 val unit = KModule(
-                    listOf(KFileDecl(spec.packageName, Name("${spec.simpleName}.kt"), classes = listOf(classDecl))),
+                    [KFileDecl(spec.packageName, Name("${spec.simpleName}.kt"), classes = [classDecl])],
                 ).mapped()
                     .units
                     .single()
@@ -243,7 +243,7 @@ object RuntimeBackingSpecFixtureRunner {
                     packageName = spec.objectPackageName,
                     simpleName = spec.objectSimpleName,
                     isSynthetic = true,
-                    methods = listOf(defDef),
+                    methods = [defDef],
                     jvmFacadeInternalName = spec.jvmFacadeInternalName,
                 )
                 val unit = Scala3SourceUnit(
@@ -276,7 +276,7 @@ object RuntimeBackingSpecFixtureRunner {
     }
 
     fun discover(root: Path): List<Path> {
-        if (!Files.isDirectory(root)) return emptyList()
+        if (!Files.isDirectory(root)) return []
         return Files.list(root).use { stream ->
             stream
                 .filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }

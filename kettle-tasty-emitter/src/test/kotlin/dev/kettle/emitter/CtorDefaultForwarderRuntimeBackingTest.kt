@@ -97,7 +97,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
             descriptor = "(I)V",
             defaultCtorDescriptor = "(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V",
             mask = 2,
-            droppedParamDescriptors = listOf("I"),
+            droppedParamDescriptors = ["I"],
         )
         assertEquals(
             listOf("ALOAD 0", "ILOAD 1", "ICONST_0", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN"),
@@ -113,7 +113,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
             descriptor = "(II)V",
             defaultCtorDescriptor = "(IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V",
             mask = 2,
-            droppedParamDescriptors = listOf("I"),
+            droppedParamDescriptors = ["I"],
         )
         assertEquals(
             listOf("ALOAD 0", "ILOAD 1", "ICONST_0", "ILOAD 2", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN"),
@@ -129,7 +129,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
             descriptor = "(JJ)V",
             defaultCtorDescriptor = "(JJJILkotlin/jvm/internal/DefaultConstructorMarker;)V",
             mask = 2,
-            droppedParamDescriptors = listOf("J"),
+            droppedParamDescriptors = ["J"],
         )
         assertEquals(
             listOf("ALOAD 0", "LLOAD 1", "LCONST_0", "LLOAD 3", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN"),
@@ -143,7 +143,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
             descriptor = "(I)V",
             defaultCtorDescriptor = "(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V",
             mask = 2,
-            droppedParamDescriptors = listOf("I"),
+            droppedParamDescriptors = ["I"],
         )
         val rootBytes = classWithOnlyFullArityInit()
 
@@ -158,7 +158,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
             rootInternalName = "kettle/sample/Sized",
             moduleInternalName = "",
             simpleName = "Sized",
-            ctorDefaultForwarders = listOf(forwarder),
+            ctorDefaultForwarders = [forwarder],
         )
         val result = CtorDefaultForwarderRuntimeBacking.apply(spec, rootBytes)
         assertTrue(

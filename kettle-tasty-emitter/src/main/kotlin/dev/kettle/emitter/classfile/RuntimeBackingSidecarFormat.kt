@@ -168,10 +168,10 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     val directBridgeReturn = hasDirectBridge && rawParts[rawParts.size - 2] == "1"
     val directBridgeParamIndices = if (hasDirectBridge) {
         rawParts[rawParts.size - 1].let { text ->
-            if (text == "-") emptySet() else text.split(",").map { it.toInt() }.toSet()
+            if (text == "-") [] else text.split(",").map { it.toInt() }.toSet()
         }
     } else {
-        emptySet()
+        []
     }
     val afterResultBridge = if (hasDirectBridge) rawParts.dropLast(4) else rawParts
     val mangled = afterResultBridge.lastOrNull() == FORWARDER_MANGLED

@@ -32,7 +32,7 @@ class InnerClassShapeAcceptanceTest {
     fun `a Kettle-emitted inner class resolves from a real Scala 3 consumer, outer instance first`(
         @TempDir tmp: Path,
     ) {
-        val dep = EmittedDependency.write(listOf(OUTER_UNIT), tmp.resolve("dep"))
+        val dep = EmittedDependency.write([OUTER_UNIT], tmp.resolve("dep"))
         //language=Scala
         val consumer = """
             package kettle.consumer
@@ -44,8 +44,8 @@ class InnerClassShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out1"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(
             ok.success,
@@ -57,7 +57,7 @@ class InnerClassShapeAcceptanceTest {
     fun `the outer parameter is required, not optional`(
         @TempDir tmp: Path,
     ) {
-        val dep = EmittedDependency.write(listOf(OUTER_UNIT), tmp.resolve("dep"))
+        val dep = EmittedDependency.write([OUTER_UNIT], tmp.resolve("dep"))
         //language=Scala
         val consumer = """
             package kettle.consumer
@@ -68,7 +68,7 @@ class InnerClassShapeAcceptanceTest {
         val bad = ScalaOracle.compile(
             mapOf("D.scala" to consumer),
             tmp.resolve("out2"),
-            extraClasspath = listOf(dep),
+            extraClasspath = [dep],
         )
         // The single most important assertion in this file: this is the compile-time replacement for the
         // silent wrong-arity NoSuchMethodError INNER-01 exists to close.
@@ -80,7 +80,7 @@ class InnerClassShapeAcceptanceTest {
     fun `the emitted inner class is really read, not silently ignored`(
         @TempDir tmp: Path,
     ) {
-        val dep = EmittedDependency.write(listOf(OUTER_UNIT), tmp.resolve("dep"))
+        val dep = EmittedDependency.write([OUTER_UNIT], tmp.resolve("dep"))
         //language=Scala
         val consumer = """
             package kettle.consumer.bad
@@ -91,7 +91,7 @@ class InnerClassShapeAcceptanceTest {
         val bad = ScalaOracle.compile(
             mapOf("E.scala" to consumer),
             tmp.resolve("out3"),
-            extraClasspath = listOf(dep),
+            extraClasspath = [dep],
         )
         assertFalse(bad.success, "a type the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
@@ -115,7 +115,7 @@ class InnerClassShapeAcceptanceTest {
             packageName = PKG,
             simpleName = "Outer",
             classParent = Scala3TypeRef.OBJECT,
-            ctorParams = listOf(Scala3Param("label", STRING)),
+            ctorParams = [Scala3Param("label", STRING)],
         )
 
         // The leading-outer shape Task 1's extractor now produces: [outer: kettle.emitted.Outer, n: Int].
@@ -123,14 +123,14 @@ class InnerClassShapeAcceptanceTest {
             packageName = PKG,
             simpleName = "Inner",
             classParent = Scala3TypeRef.OBJECT,
-            ctorParams = listOf(Scala3Param("outer", OUTER_REF), Scala3Param("n", INT)),
+            ctorParams = [Scala3Param("outer", OUTER_REF), Scala3Param("n", INT)],
             owner = OUTER_REF,
         )
 
         val OUTER_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Outer",
-            nestedClasses = listOf(INNER_CLASS),
+            nestedClasses = [INNER_CLASS],
         )
 
         val OUTER_UNIT = Scala3SourceUnit(PKG, "Outer", classDef = OUTER_CLASS, objectDef = OUTER_OBJECT)

@@ -38,10 +38,10 @@ class ValueClassRuntimeBackingSpecTest {
                 simpleName = "Meters",
                 shape = KPlainClass(isValueClass = true),
                 primaryConstructorVisibility = visibility,
-                primaryConstructorParams = listOf(KValueParam("v", KTypeRef("kotlin", "Double"))),
+                primaryConstructorParams = [KValueParam("v", KTypeRef("kotlin", "Double"))],
             )
-        val file = KFileDecl(PKG, Name("Meters.kt"), classes = listOf(meters))
-        val mapped = KModule(listOf(file)).mapped()
+        val file = KFileDecl(PKG, Name("Meters.kt"), classes = [meters])
+        val mapped = KModule([file]).mapped()
         return mapped.units.single().unit
     }
 
@@ -120,7 +120,7 @@ class ValueClassRuntimeBackingSpecTest {
 
         // The base companion module -- MODULE_FACADE would already have written this before this kind's
         // own sidecar runs; built fresh here with zero members to isolate what THIS augmentation adds.
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName, emptyList()) {}
+        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName, []) {}
 
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -143,9 +143,9 @@ class ValueClassRuntimeBackingSpecTest {
                 packageName = PKG,
                 simpleName = "Outer",
                 shape = KPlainClass(isValueClass = true),
-                primaryConstructorParams = listOf(KValueParam("i", inner)),
+                primaryConstructorParams = [KValueParam("i", inner)],
             )
-        return KModule(listOf(KFileDecl(PKG, Name("Outer.kt"), classes = listOf(outer))))
+        return KModule([KFileDecl(PKG, Name("Outer.kt"), classes = [outer])])
             .mapped()
             .units
             .single()
@@ -160,7 +160,7 @@ class ValueClassRuntimeBackingSpecTest {
             ).filterIsInstance<RuntimeBackingSpec.ValueClass>()
             .single()
         assertEquals(listOf(RuntimeBackingSpec.Accessor("i", "I")), spec.accessors)
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName, emptyList()) {}
+        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName, []) {}
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
@@ -177,8 +177,8 @@ class ValueClassRuntimeBackingSpecTest {
     fun `ValueClassRuntimeBacking is skipped, never crashes, when the spec carries the wrong accessor count`() {
         val unit = mapMeters()
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
-        val bogus = spec.copy(accessors = emptyList())
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName, emptyList()) {}
+        val bogus = spec.copy(accessors = [])
+        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName, []) {}
 
         val result = ValueClassRuntimeBacking.apply(bogus, baseModuleBytes)
         assertTrue(result is BackingResult.Skipped, "expected Skipped, got $result")

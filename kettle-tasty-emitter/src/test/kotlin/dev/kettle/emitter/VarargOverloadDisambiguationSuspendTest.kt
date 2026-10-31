@@ -27,7 +27,7 @@ class VarargOverloadDisambiguationSuspendTest {
             Scala3DefDef(
                 name = "answer",
                 returnType = Scala3TypeRef.INT,
-                params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
+                params = [Scala3Param("x", Scala3TypeRef.INT)],
                 suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
             ),
         )
@@ -43,7 +43,7 @@ class VarargOverloadDisambiguationSuspendTest {
             Scala3DefDef(
                 name = "greet",
                 returnType = Scala3TypeRef.STRING,
-                params = emptyList(),
+                params = [],
                 suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.STRING))),
             ),
         )
@@ -60,9 +60,9 @@ class VarargOverloadDisambiguationSuspendTest {
             Scala3DefDef(
                 name = "described",
                 returnType = Scala3TypeRef.INT,
-                contextParams = listOf(Scala3Param("logger", loggerType)),
+                contextParams = [Scala3Param("logger", loggerType)],
                 receiverParam = Scala3Param("b", boxType),
-                params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
+                params = [Scala3Param("x", Scala3TypeRef.INT)],
                 suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
             ),
         )

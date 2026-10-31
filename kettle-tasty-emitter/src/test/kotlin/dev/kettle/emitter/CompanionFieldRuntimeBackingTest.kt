@@ -172,9 +172,9 @@ class CompanionFieldRuntimeBackingTest {
             moduleInternalName = $$"kettle/companion/Signal$Companion$",
             simpleName = "Signal",
             facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = emptyList(),
-                defaultForwarders = emptyList(),
-                fieldForwarders = listOf(forwarder),
+                forwarders = [],
+                defaultForwarders = [],
+                fieldForwarders = [forwarder],
             ),
         )
         val hostBytes = signalHostBytes()

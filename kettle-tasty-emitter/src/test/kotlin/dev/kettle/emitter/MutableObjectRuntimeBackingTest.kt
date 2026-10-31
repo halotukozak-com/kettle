@@ -29,7 +29,7 @@ class MutableObjectRuntimeBackingTest {
             ),
     )
 
-    private val siblings: List<Path> = listOf(ConsumerJarOracle.kotlinStdlibJar)
+    private val siblings: List<Path> = [ConsumerJarOracle.kotlinStdlibJar]
 
     /** Drives the real fixture jar through the REAL production assembler, printing a full report BEFORE
      *  any assertion runs -- a red run must never destroy its own evidence. */

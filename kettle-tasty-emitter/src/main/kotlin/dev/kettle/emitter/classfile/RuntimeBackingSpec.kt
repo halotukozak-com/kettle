@@ -181,9 +181,9 @@ sealed interface RuntimeBackingSpec {
         override val rootInternalName: String,
         override val moduleInternalName: String,
         override val simpleName: String,
-        val accessors: List<Accessor> = emptyList(),
+        val accessors: List<Accessor> = [],
         val facade: FacadeForwarders? = null,
-        val copyOverloads: List<CopyOverload> = emptyList(),
+        val copyOverloads: List<CopyOverload> = [],
     ) : RuntimeBackingSpec
 
     /**
@@ -194,7 +194,7 @@ sealed interface RuntimeBackingSpec {
         override val rootInternalName: String,
         override val moduleInternalName: String,
         override val simpleName: String,
-        val entryNames: List<String> = emptyList(),
+        val entryNames: List<String> = [],
     ) : RuntimeBackingSpec
 
     /**
@@ -207,7 +207,7 @@ sealed interface RuntimeBackingSpec {
         override val simpleName: String,
         val facade: FacadeForwarders,
         val parentInternalName: String? = null,
-        val interfaceInternalNames: List<String> = emptyList(),
+        val interfaceInternalNames: List<String> = [],
     ) : RuntimeBackingSpec
 
     /** A plain (non-case, non-enum) class's own constructor `val`/`var` property accessors. */
@@ -215,7 +215,7 @@ sealed interface RuntimeBackingSpec {
         override val rootInternalName: String,
         override val moduleInternalName: String,
         override val simpleName: String,
-        val accessors: List<Accessor> = emptyList(),
+        val accessors: List<Accessor> = [],
     ) : RuntimeBackingSpec
 
     /** A Kotlin class member method's own trailing-default-suffix overload (root-direct: an ordinary
@@ -224,7 +224,7 @@ sealed interface RuntimeBackingSpec {
         override val rootInternalName: String,
         override val moduleInternalName: String,
         override val simpleName: String,
-        val defaultForwarders: List<DefaultForwarder> = emptyList(),
+        val defaultForwarders: List<DefaultForwarder> = [],
     ) : RuntimeBackingSpec
 
     /** A Kotlin class member operator function's own alias forwarder (root-direct). Named *Root* to avoid
@@ -233,7 +233,7 @@ sealed interface RuntimeBackingSpec {
         override val rootInternalName: String,
         override val moduleInternalName: String,
         override val simpleName: String,
-        val operatorAliases: List<OperatorAlias> = emptyList(),
+        val operatorAliases: List<OperatorAlias> = [],
     ) : RuntimeBackingSpec
 
     /** A Kotlin class's own defaulted-primary-constructor reduced-arity overloads. */
@@ -241,7 +241,7 @@ sealed interface RuntimeBackingSpec {
         override val rootInternalName: String,
         override val moduleInternalName: String,
         override val simpleName: String,
-        val ctorDefaultForwarders: List<CtorDefaultForwarder> = emptyList(),
+        val ctorDefaultForwarders: List<CtorDefaultForwarder> = [],
     ) : RuntimeBackingSpec
 
     /** A class/interface's OWN suspend members (verify-only, never written). */
@@ -249,7 +249,7 @@ sealed interface RuntimeBackingSpec {
         override val rootInternalName: String,
         override val moduleInternalName: String,
         override val simpleName: String,
-        val suspendForwarders: List<Forwarder> = emptyList(),
+        val suspendForwarders: List<Forwarder> = [],
     ) : RuntimeBackingSpec
 
     /** A derived `@JvmInline value class`'s companion `apply`, patched to box-impl. */
@@ -257,7 +257,7 @@ sealed interface RuntimeBackingSpec {
         override val rootInternalName: String,
         override val moduleInternalName: String,
         override val simpleName: String,
-        val accessors: List<Accessor> = emptyList(),
+        val accessors: List<Accessor> = [],
     ) : RuntimeBackingSpec
 
     /** A class member method's own direct-position `kotlin.Result<T>` box/unbox bridge (root-direct).
@@ -266,7 +266,7 @@ sealed interface RuntimeBackingSpec {
         override val rootInternalName: String,
         override val moduleInternalName: String,
         override val simpleName: String,
-        val directBoxBridges: List<DirectBoxBridge> = emptyList(),
+        val directBoxBridges: List<DirectBoxBridge> = [],
     ) : RuntimeBackingSpec
 
     /** A `@JvmInline value class`'s own member whose real compiled form kotlinc gave a different name.
@@ -275,7 +275,7 @@ sealed interface RuntimeBackingSpec {
         override val rootInternalName: String,
         override val moduleInternalName: String,
         override val simpleName: String,
-        val valueClassMemberBridges: List<ValueClassMemberBridge> = emptyList(),
+        val valueClassMemberBridges: List<ValueClassMemberBridge> = [],
     ) : RuntimeBackingSpec
 
     /** An ordinary class's own member(s) whose parameter/return/receiver erases through a value class, plus
@@ -286,7 +286,7 @@ sealed interface RuntimeBackingSpec {
         override val rootInternalName: String,
         override val moduleInternalName: String,
         override val simpleName: String,
-        val valueClassErasureForwarders: List<ValueClassErasureForwarder> = emptyList(),
+        val valueClassErasureForwarders: List<ValueClassErasureForwarder> = [],
         val erasedCtorDescriptor: String? = null,
     ) : RuntimeBackingSpec
 
@@ -296,11 +296,11 @@ sealed interface RuntimeBackingSpec {
     data class FacadeForwarders(
         val forwarders: List<Forwarder>,
         val defaultForwarders: List<DefaultForwarder>,
-        val operatorAliases: List<OperatorAlias> = emptyList(),
-        val fieldForwarders: List<FieldForwarder> = emptyList(),
-        val varargCollisionDiagnostics: List<String> = emptyList(),
-        val suspendForwarders: List<Forwarder> = emptyList(),
-        val directBoxBridges: List<DirectBoxBridge> = emptyList(),
+        val operatorAliases: List<OperatorAlias> = [],
+        val fieldForwarders: List<FieldForwarder> = [],
+        val varargCollisionDiagnostics: List<String> = [],
+        val suspendForwarders: List<Forwarder> = [],
+        val directBoxBridges: List<DirectBoxBridge> = [],
     ) {
         /** True when every forwarder-group list is empty -- the sidecar text prints zero lines for such a
          *  value either way, so [CaseClass.facade] collapses it to null rather than an empty instance. */
@@ -460,7 +460,7 @@ sealed interface RuntimeBackingSpec {
          *  need `unbox-impl` before the real call. A marked receiver's own index lands here too, never in a
          *  separate field; [emitBody]'s parameter-loading loop has no notion of "receiver" at all, it just
          *  walks every descriptor position in order. */
-        val paramBridgedIndices: Set<Int> = emptySet(),
+        val paramBridgedIndices: Set<Int> = [],
         /** How to obtain the receiver this new method calls the real host method on. */
         val receiverSource: DefaultReceiverSource,
         /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [OperatorAlias.companionOuterInternalName]. */
@@ -586,7 +586,7 @@ sealed interface RuntimeBackingSpec {
          * context-parameter/receiver clause, since [descriptor]'s own parameter list includes those. Always
          * empty for every non-suspend [Forwarder].
          */
-        val directBridgeParamIndices: Set<Int> = emptySet(),
+        val directBridgeParamIndices: Set<Int> = [],
     ) {
         init {
             val directBridged = directBridgeReturn || directBridgeParamIndices.isNotEmpty()
@@ -652,7 +652,7 @@ sealed interface RuntimeBackingSpec {
         fun allFor(unit: Scala3SourceUnit): List<RuntimeBackingSpec> {
             val objectDef = unit.objectDef
             val classDef = unit.classDef
-            if (classDef == null && objectDef == null) return emptyList()
+            if (classDef == null && objectDef == null) return []
 
             val rootInternalName = KettleClassFileWriter.internalName(unit.packageName, unit.rootName)
             val moduleInternalName =
@@ -829,7 +829,7 @@ sealed interface RuntimeBackingSpec {
                     val bridgeable = classDef.isTrait || value.targetName == null
                     ifOrNull(value.isAbstract && bridgeable && realGetterName != null && realGetterName != value.name) {
                         val descriptor = catchToNull {
-                            JvmDescriptors.methodDescriptor(emptyList(), value.type)
+                            JvmDescriptors.methodDescriptor([], value.type)
                         }
                         descriptor?.let {
                             DirectBoxBridge(
@@ -1046,9 +1046,9 @@ sealed interface RuntimeBackingSpec {
                     rootInternalName = rootInternalName,
                     moduleInternalName = moduleInternalName,
                     simpleName = unit.rootName,
-                    accessors = listOf(
+                    accessors = [
                         Accessor(underlying.name, JvmDescriptors.descriptorOf(underlying.type)),
-                    ),
+                    ],
                 )
             }
 
@@ -1169,7 +1169,7 @@ sealed interface RuntimeBackingSpec {
                 val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
                 val ownSpecs = when {
                     cls.isCase -> {
-                        listOf(
+                        [
                             CaseClass(
                                 rootInternalName = nestedRootInternalName,
                                 moduleInternalName = "$nestedRootInternalName$",
@@ -1185,15 +1185,15 @@ sealed interface RuntimeBackingSpec {
                                     (m.synthesis as? Scala3CopyOverload)?.let { CopyOverload(it.suppliedIndices) }
                                 },
                             ),
-                        )
+                        ]
                     }
 
                     !cls.isEnum && !cls.isTrait && cls.values.any { !it.isAbstract && !it.valueClassMemberBridge } -> {
-                        listOf(plainAccessorsSpec(nestedRootInternalName, cls.simpleName, cls.values))
+                        [plainAccessorsSpec(nestedRootInternalName, cls.simpleName, cls.values)]
                     }
 
                     else -> {
-                        emptyList()
+                        []
                     }
                 }
                 val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
@@ -1377,7 +1377,7 @@ sealed interface RuntimeBackingSpec {
                 val host = value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
                 assumeNotNull(host)
                 val descriptor = runCatchingOrAbort {
-                    JvmDescriptors.methodDescriptor(emptyList(), value.type)
+                    JvmDescriptors.methodDescriptor([], value.type)
                 }
 
                 Forwarder(
@@ -1406,7 +1406,7 @@ sealed interface RuntimeBackingSpec {
                 val host = value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
                 assume(host != null)
                 val descriptor = runCatchingOrAbort {
-                    JvmDescriptors.methodDescriptor(listOf(value.type), Scala3TypeRef.UNIT)
+                    JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT)
                 }
                 Forwarder(
                     // The facade's own exposed name must be the REAL JVM-legal, NameTransformer-encoded
@@ -1434,7 +1434,7 @@ sealed interface RuntimeBackingSpec {
                 assumeNotNull(value.jvmFieldName)
                 val host = value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
                 assume(host != null)
-                val descriptor = runCatchingOrAbort { JvmDescriptors.methodDescriptor(emptyList(), value.type) }
+                val descriptor = runCatchingOrAbort { JvmDescriptors.methodDescriptor([], value.type) }
                 FieldForwarder(
                     name = value.name,
                     descriptor = descriptor,
@@ -1600,7 +1600,7 @@ sealed interface RuntimeBackingSpec {
                     "distinct JVM names -- all reverted to their array descriptors; Scala T* call syntax will " +
                     "not link for them"
             }
-            return FacadeForwarders(resolved, emptyList(), varargCollisionDiagnostics = diagnostics)
+            return FacadeForwarders(resolved, [], varargCollisionDiagnostics = diagnostics)
         }
 
         /**
@@ -1776,7 +1776,7 @@ sealed interface RuntimeBackingSpec {
             catchToNull {
                 ValueClassMemberBridge(
                     name = value.name,
-                    descriptor = JvmDescriptors.methodDescriptor(emptyList(), value.type),
+                    descriptor = JvmDescriptors.methodDescriptor([], value.type),
                     hostInternalName = host,
                     hostName = kotlinGetterName(value.name),
                     underlyingFieldName = underlyingFieldName,
@@ -1991,7 +1991,7 @@ sealed interface RuntimeBackingSpec {
                 is CaseClass -> spec.accessors
                 is PlainAccessors -> spec.accessors
                 is ValueClass -> spec.accessors
-                else -> emptyList()
+                else -> []
             }
             for ((name, descriptor, isMutable) in accessors) {
                 lines += "accessor $name $descriptor${if (isMutable) " mutable" else ""}"
@@ -2083,7 +2083,7 @@ sealed interface RuntimeBackingSpec {
             // supplied ctor-parameter indices comma-joined. The literal `-` is the empty-list sentinel: an
             // empty token would collapse under space-splitting, and the zero-argument `p.copy()` overload
             // legitimately supplies no indices.
-            val copyOverloads = if (spec is CaseClass) spec.copyOverloads else emptyList()
+            val copyOverloads = if (spec is CaseClass) spec.copyOverloads else []
             for ((suppliedIndices) in copyOverloads) {
                 lines += "copyoverload " + (if (suppliedIndices.isEmpty()) "-" else suppliedIndices.joinToString(","))
             }
@@ -2150,7 +2150,7 @@ sealed interface RuntimeBackingSpec {
             // contain a space; droppedParamDescriptors is comma-joined (a JVM descriptor never contains a
             // comma either) with `-` as the empty-list sentinel, same convention as `copyoverload`/
             // `defaultforward`.
-            val ctorDefaultForwarders = if (spec is CtorDefaultForward) spec.ctorDefaultForwarders else emptyList()
+            val ctorDefaultForwarders = if (spec is CtorDefaultForward) spec.ctorDefaultForwarders else []
             for ((descriptor, defaultCtorDescriptor, mask, droppedParamDescriptors) in ctorDefaultForwarders) {
                 lines += "ctordefaultforward $descriptor $defaultCtorDescriptor $mask " +
                     (
@@ -2163,7 +2163,7 @@ sealed interface RuntimeBackingSpec {
             }
             // One line per value-class member bridge. Descriptors never contain a space.
             val valueClassMemberBridges =
-                if (spec is ValueClassMemberBridgeRoot) spec.valueClassMemberBridges else emptyList()
+                if (spec is ValueClassMemberBridgeRoot) spec.valueClassMemberBridges else []
             for ((name, descriptor, hostInternalName, hostName, underlyingFieldName) in valueClassMemberBridges) {
                 lines += "valueclassmemberbridge $name $descriptor $hostInternalName " +
                     "$hostName $underlyingFieldName"
@@ -2171,7 +2171,7 @@ sealed interface RuntimeBackingSpec {
             // One line per value-class erasure forwarder (an ORDINARY class's own member, never a value
             // class's own -- see valueclassmemberbridge above). Descriptors never contain a space.
             val valueClassErasureForwarders =
-                if (spec is ValueClassErasureBridge) spec.valueClassErasureForwarders else emptyList()
+                if (spec is ValueClassErasureBridge) spec.valueClassErasureForwarders else []
             for ((name, descriptor, hostInternalName, hostName) in valueClassErasureForwarders) {
                 lines += "valueclasserasureforwarder $name $descriptor " +
                     "$hostInternalName $hostName"
@@ -2289,7 +2289,7 @@ sealed interface RuntimeBackingSpec {
 
                             else -> throw IllegalArgumentException("malformed defaultforward line '$line'")
                         }
-                        val droppedParamDescriptors = if (parts[6].isEmpty()) emptyList() else parts[6].split(",")
+                        val droppedParamDescriptors = if (parts[6].isEmpty()) [] else parts[6].split(",")
                         val (companionOuter, companionField) = suffixes[SidecarSuffixTag.COMPANION]
                             ?.let { it[0] to it[1] } ?: (null to null)
                         val name = parts[0]
@@ -2311,7 +2311,7 @@ sealed interface RuntimeBackingSpec {
                         // `-` is the empty-list sentinel (the zero-argument `p.copy()` overload).
                         val value = line.removePrefix("copyoverload ")
                         copyOverloads +=
-                            CopyOverload(if (value == "-") emptyList() else value.split(",").map { it.toInt() })
+                            CopyOverload(if (value == "-") [] else value.split(",").map { it.toInt() })
                     }
 
                     line.startsWith("operatoralias ") -> {
@@ -2366,7 +2366,7 @@ sealed interface RuntimeBackingSpec {
                             null to null
                         }
                         val paramBridgedIndices = if (parts[6] == "-") {
-                            emptySet()
+                            []
                         } else {
                             parts[6].split(",").map { it.toInt() }.toSet()
                         }
@@ -2425,7 +2425,7 @@ sealed interface RuntimeBackingSpec {
                     line.startsWith("ctordefaultforward ") -> {
                         val parts = line.removePrefix("ctordefaultforward ").split(" ")
                         require(parts.size == 4) { "malformed ctordefaultforward line '$line'" }
-                        val droppedParamDescriptors = if (parts[3] == "-") emptyList() else parts[3].split(",")
+                        val droppedParamDescriptors = if (parts[3] == "-") [] else parts[3].split(",")
                         ctorDefaultForwarders += CtorDefaultForwarder(
                             descriptor = parts[0],
                             defaultCtorDescriptor = parts[1],

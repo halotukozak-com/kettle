@@ -51,8 +51,8 @@ class IntersectionBoundShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("Use.scala" to consumer),
             tmp.resolve("out1"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected a method-level `T <: A & B` bound:\n" + ok.output)
     }
@@ -75,8 +75,8 @@ class IntersectionBoundShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("UseHolder.scala" to consumer),
             tmp.resolve("out2"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected a class-level `T <: A & B` bound:\n" + ok.output)
     }
@@ -99,7 +99,7 @@ class IntersectionBoundShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("UseBad.scala" to consumer),
             tmp.resolve("out3"),
-            extraClasspath = listOf(dep),
+            extraClasspath = [dep],
         )
         assertFalse(
             ok.success,
@@ -129,7 +129,7 @@ class IntersectionBoundShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("UseBadHolder.scala" to consumer),
             tmp.resolve("out4"),
-            extraClasspath = listOf(dep),
+            extraClasspath = [dep],
         )
         assertFalse(
             ok.success,
@@ -139,7 +139,7 @@ class IntersectionBoundShapeAcceptanceTest {
 
     private fun writeUnits(tmp: Path): Path {
         val outDir = tmp.resolve("dep")
-        listOf(A_UNIT, B_UNIT, OPS_UNIT, HOLDER_UNIT).forEach {
+        [A_UNIT, B_UNIT, OPS_UNIT, HOLDER_UNIT].forEach {
             Scala3TastyEmitter().writeTo(it, outDir, createRootClassFile = true)
         }
         return outDir
@@ -151,7 +151,7 @@ class IntersectionBoundShapeAcceptanceTest {
         private fun trait(name: String) = Scala3SourceUnit(
             PKG,
             name,
-            classDef = Scala3ClassDef(PKG, name, kind = Scala3Trait, traitParents = listOf(Scala3TypeRef.OBJECT)),
+            classDef = Scala3ClassDef(PKG, name, kind = Scala3Trait, traitParents = [Scala3TypeRef.OBJECT]),
         )
 
         val A_UNIT = trait("A")
@@ -160,7 +160,7 @@ class IntersectionBoundShapeAcceptanceTest {
         private val T_INTERSECTION = Scala3TypeParam(
             "T",
             upperBound = Scala3TypeRef(PKG, "A"),
-            additionalUpperBounds = listOf(Scala3TypeRef(PKG, "B")),
+            additionalUpperBounds = [Scala3TypeRef(PKG, "B")],
         )
 
         // object Ops { def pick[T <: A & B](x: T): T }
@@ -170,14 +170,14 @@ class IntersectionBoundShapeAcceptanceTest {
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = "Ops",
-                methods = listOf(
+                methods = [
                     Scala3DefDef(
                         "pick",
                         Scala3TypeRef.typeParam("T"),
-                        typeParams = listOf(T_INTERSECTION),
-                        params = listOf(Scala3Param("x", Scala3TypeRef.typeParam("T"))),
+                        typeParams = [T_INTERSECTION],
+                        params = [Scala3Param("x", Scala3TypeRef.typeParam("T"))],
                     ),
-                ),
+                ],
             ),
         )
 
@@ -188,9 +188,9 @@ class IntersectionBoundShapeAcceptanceTest {
             classDef = Scala3ClassDef(
                 packageName = PKG,
                 simpleName = "Holder",
-                typeParams = listOf(T_INTERSECTION),
+                typeParams = [T_INTERSECTION],
                 classParent = Scala3TypeRef.OBJECT,
-                ctorParams = listOf(Scala3Param("value", Scala3TypeRef.typeParam("T"))),
+                ctorParams = [Scala3Param("value", Scala3TypeRef.typeParam("T"))],
             ),
         )
     }

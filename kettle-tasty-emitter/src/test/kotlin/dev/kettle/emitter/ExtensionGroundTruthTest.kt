@@ -118,12 +118,12 @@ class ExtensionGroundTruthTest {
 
         /** `extension (b: Box) def double: Int` -- zero own parameters, explicit parens: `[PARAM, EMPTYCLAUSE]`.
          *  Used externally by `Scala3TreePicklerTest`. */
-        val EXTENSION_ZERO_OWN_PARAMS_CLAUSE_TAGS: List<Int> = listOf(TastyFormat.PARAM(), TastyFormat.EMPTYCLAUSE())
+        val EXTENSION_ZERO_OWN_PARAMS_CLAUSE_TAGS: List<Int> = [TastyFormat.PARAM(), TastyFormat.EMPTYCLAUSE()]
 
         /** `extension (b: Box) def plus(n: Int): Int` -- SPLITCLAUSE separates receiver from a NON-EMPTY own
          *  clause. Used externally by `Scala3TreePicklerTest`. */
         val EXTENSION_WITH_OWN_PARAMS_CLAUSE_TAGS: List<Int> =
-            listOf(TastyFormat.PARAM(), TastyFormat.SPLITCLAUSE(), TastyFormat.PARAM())
+            [TastyFormat.PARAM(), TastyFormat.SPLITCLAUSE(), TastyFormat.PARAM()]
 
         /** True when [ScalaOracle.scalaVersion] is at or above [MEASURED_SIP54_MINIMUM_SCALA_MINOR]. */
         private fun currentScalaHasSip54(): Boolean {
@@ -177,12 +177,12 @@ class ExtensionGroundTruthTest {
         val result = ScalaOracle.compile(
             mapOf("Multi.scala" to MULTI_SOURCE),
             out,
-            options = listOf("-Werror"),
+            options = ["-Werror"],
         )
         if (currentScalaHasSip54()) {
             assertTrue(result.success, "multi-source extension resolution failed to compile:\n" + result.output)
             val value = ScalaOracle.invokeObjectMethod(
-                listOf(out),
+                [out],
                 "kettle.extref.Usage",
                 "run",
             )

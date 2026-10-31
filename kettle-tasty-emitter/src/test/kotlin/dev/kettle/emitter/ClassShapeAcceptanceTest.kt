@@ -49,8 +49,8 @@ class ClassShapeAcceptanceTest {
                     """.trimIndent(),
             ),
             tmp.resolve("out"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected the emitted hierarchy:\n" + ok.output)
 
@@ -80,7 +80,7 @@ class ClassShapeAcceptanceTest {
                     """.trimIndent(),
             ),
             tmp.resolve("out"),
-            extraClasspath = listOf(dep),
+            extraClasspath = [dep],
         )
         assertFalse(bad.success, "a Shape must not be assignable to a Circle:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
@@ -110,8 +110,8 @@ class ClassShapeAcceptanceTest {
                 """.trimIndent(),
         ),
         tmp.resolve("widen-out"),
-        extraClasspath = listOf(dep),
-        options = listOf("-Werror"),
+        extraClasspath = [dep],
+        options = ["-Werror"],
     )
 
     private fun narrow(
@@ -131,8 +131,8 @@ class ClassShapeAcceptanceTest {
                 """.trimIndent(),
         ),
         tmp.resolve("narrow-out"),
-        extraClasspath = listOf(dep),
-        options = listOf("-Werror"),
+        extraClasspath = [dep],
+        options = ["-Werror"],
     )
 
     @Test
@@ -181,7 +181,7 @@ class ClassShapeAcceptanceTest {
         private val SHAPE = Scala3SourceUnit(
             packageName = PKG,
             rootName = "Shape",
-            classDef = Scala3ClassDef(PKG, "Shape", kind = Scala3Trait, traitParents = listOf(Scala3TypeRef.OBJECT)),
+            classDef = Scala3ClassDef(PKG, "Shape", kind = Scala3Trait, traitParents = [Scala3TypeRef.OBJECT]),
         )
 
         private val CIRCLE = Scala3SourceUnit(
@@ -191,7 +191,7 @@ class ClassShapeAcceptanceTest {
                 PKG,
                 "Circle",
                 classParent = Scala3TypeRef.OBJECT,
-                traitParents = listOf(Scala3TypeRef(PKG, "Shape")),
+                traitParents = [Scala3TypeRef(PKG, "Shape")],
             ),
         )
 
@@ -201,9 +201,9 @@ class ClassShapeAcceptanceTest {
             classDef = Scala3ClassDef(
                 PKG,
                 name,
-                typeParams = listOf(Scala3TypeParam("A", variance)),
+                typeParams = [Scala3TypeParam("A", variance)],
                 classParent = Scala3TypeRef.OBJECT,
-                methods = listOf(Scala3DefDef("get", Scala3TypeRef.typeParam("A"))),
+                methods = [Scala3DefDef("get", Scala3TypeRef.typeParam("A"))],
             ),
         )
     }

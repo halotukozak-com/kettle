@@ -33,7 +33,7 @@ class TargetNameAcceptanceTest {
     fun `two colliding vararg overloads compile under real dotc -Werror and resolve to two distinct real names`(
         @TempDir tmp: Path,
     ) {
-        val dep = EmittedDependency.write(listOf(MERGE), tmp.resolve("dep"))
+        val dep = EmittedDependency.write([MERGE], tmp.resolve("dep"))
 
         val ok = ScalaOracle.compile(
             mapOf(
@@ -51,8 +51,8 @@ class TargetNameAcceptanceTest {
                     """.trimIndent(),
             ),
             tmp.resolve("out"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "real dotc rejected two @targetName-disambiguated vararg overloads:\n" + ok.output)
 
@@ -84,22 +84,22 @@ class TargetNameAcceptanceTest {
                 packageName = PKG,
                 simpleName = $$"Merge$package",
                 isSynthetic = true,
-                methods = listOf(
+                methods = [
                     Scala3DefDef(
                         name = "merge",
                         returnType = Scala3TypeRef.INT,
-                        params = listOf(
+                        params = [
                             Scala3Param("parts", Scala3TypeRef.array(STRING_ELEMENT), isVararg = true),
-                        ),
+                        ],
                     ),
                     Scala3DefDef(
                         name = "merge",
                         returnType = Scala3TypeRef.INT,
-                        params = listOf(
+                        params = [
                             Scala3Param("parts", Scala3TypeRef.array(INTEGER_ELEMENT), isVararg = true),
-                        ),
+                        ],
                     ),
-                ),
+                ],
             ),
         )
     }

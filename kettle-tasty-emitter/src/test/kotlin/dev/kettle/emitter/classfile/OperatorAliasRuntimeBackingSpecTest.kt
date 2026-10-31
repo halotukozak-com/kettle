@@ -77,7 +77,7 @@ class OperatorAliasRuntimeBackingSpecTest {
     }
 
     private fun mapPointPackageUnit(): dev.kettle.model.scala3.Scala3SourceUnit {
-        val extracted = MetadataModuleExtractor.extractFrom(extContextFixtureJar, listOf(kotlinStdlibJar))
+        val extracted = MetadataModuleExtractor.extractFrom(extContextFixtureJar, [kotlinStdlibJar])
         val mapped = extracted.module.mapped()
         return mapped.units.map { it.unit }.single { it.objectDef?.simpleName == "Point\$package" }
     }
@@ -224,7 +224,7 @@ class OperatorAliasRuntimeBackingSpecTest {
             descriptor = "(Lkettle/extctx/Point;)Lkettle/extctx/Point;",
             hostDescriptor = "(Lkettle/extctx/Point;)Lkettle/extctx/Point;",
         )
-        val bogusSpec = realSpec.copy(facade = realSpec.facade.copy(forwarders = listOf(bogus)))
+        val bogusSpec = realSpec.copy(facade = realSpec.facade.copy(forwarders = [bogus]))
 
         val result = ModuleFacadeRuntimeBacking.apply(bogusSpec) { host ->
             ifOrNull(host == "kettle/extctx/PointKt") {
@@ -249,16 +249,16 @@ class OperatorAliasRuntimeBackingSpecTest {
         // re-deriving it from a git-stash byte diff.
         val plusInt = KTypeRef("kotlin", "Int")
         val plus =
-            KFunctionDecl("plus", plusInt, valueParameters = listOf(KValueParam("other", plusInt)), isOperator = true)
+            KFunctionDecl("plus", plusInt, valueParameters = [KValueParam("other", plusInt)], isOperator = true)
         val origin =
             KClassDecl(
                 packageName = "kettle.sample",
                 simpleName = "Origin",
                 shape = KObject(),
-                functions = listOf(plus),
+                functions = [plus],
             )
-        val file = KFileDecl("kettle.sample", Name("Origin.kt"), classes = listOf(origin))
-        val mapped = KModule(listOf(file)).mapped()
+        val file = KFileDecl("kettle.sample", Name("Origin.kt"), classes = [origin])
+        val mapped = KModule([file]).mapped()
         val unit = mapped.units.single().unit
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()

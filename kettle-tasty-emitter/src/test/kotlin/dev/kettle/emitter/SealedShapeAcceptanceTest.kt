@@ -57,8 +57,8 @@ class SealedShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to source),
             tmp.resolve("out1"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(ok.success, "scalac rejected the emitted sealed trait hierarchy:\n" + ok.output)
     }
@@ -83,8 +83,8 @@ class SealedShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out2"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         // This is the assertion that proves the @Child metadata is live: under -Werror a non-exhaustivity
         // warning becomes a hard error, so a clean, zero-output pass IS the proof it was both written and
@@ -112,8 +112,8 @@ class SealedShapeAcceptanceTest {
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out3"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         // If this ever measures success == true, that is a REAL FINDING about the emitted @Child metadata
         // (it would mean the exhaustivity check silently didn't fire) — not something to weaken the
@@ -148,8 +148,8 @@ class SealedShapeAcceptanceTest {
         val okExhaustive = ScalaOracle.compile(
             mapOf("C.scala" to exhaustive),
             tmp.resolve("out4a"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(
             okExhaustive.success,
@@ -172,8 +172,8 @@ class SealedShapeAcceptanceTest {
         val okNonExhaustive = ScalaOracle.compile(
             mapOf("D.scala" to nonExhaustive),
             tmp.resolve("out4b"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertFalse(
             okNonExhaustive.success,
@@ -206,8 +206,8 @@ class SealedShapeAcceptanceTest {
         val okExhaustive = ScalaOracle.compile(
             mapOf("C.scala" to exhaustive),
             tmp.resolve("out5a"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertTrue(
             okExhaustive.success,
@@ -233,8 +233,8 @@ class SealedShapeAcceptanceTest {
         val okNonExhaustive = ScalaOracle.compile(
             mapOf("D.scala" to nonExhaustive),
             tmp.resolve("out5b"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
         )
         assertFalse(
             okNonExhaustive.success,
@@ -266,7 +266,7 @@ class SealedShapeAcceptanceTest {
         val bad = ScalaOracle.compile(
             mapOf("D.scala" to source),
             tmp.resolve("out6"),
-            extraClasspath = listOf(dep),
+            extraClasspath = [dep],
         )
         assertFalse(bad.success, "a case the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
@@ -274,7 +274,7 @@ class SealedShapeAcceptanceTest {
 
     private fun writeUnits(tmp: Path): Path {
         val outDir = tmp.resolve("dep")
-        listOf(
+        [
             SHAPE_UNIT,
             CIRCLE_UNIT,
             SQUARE_UNIT,
@@ -284,7 +284,7 @@ class SealedShapeAcceptanceTest {
             EXPR_UNIT,
             NUM_UNIT,
             NEG_UNIT,
-        ).forEach { Scala3TastyEmitter().writeTo(it, outDir, createRootClassFile = true) }
+        ].forEach { Scala3TastyEmitter().writeTo(it, outDir, createRootClassFile = true) }
         return outDir
     }
 
@@ -306,12 +306,12 @@ class SealedShapeAcceptanceTest {
             kind = Scala3Trait,
             // Mandatory: 03-08 measured that a trait needs java.lang.Object explicit in its own
             // parents or real scalac's Erasure phase rejects it with "bad parents".
-            traitParents = listOf(Scala3TypeRef.OBJECT),
+            traitParents = [Scala3TypeRef.OBJECT],
             isSealed = true,
-            annotations = listOf(
+            annotations = [
                 Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(CIRCLE)),
                 Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(SQUARE)),
-            ),
+            ],
         )
         val SHAPE_UNIT = Scala3SourceUnit(PKG, "Shape", classDef = SHAPE_CLASS)
 
@@ -319,17 +319,17 @@ class SealedShapeAcceptanceTest {
             packageName = PKG,
             simpleName = "Circle",
             classParent = Scala3TypeRef.OBJECT,
-            traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, SHAPE),
-            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("radius", DOUBLE))),
-            ctorParams = listOf(Scala3Param("radius", DOUBLE)),
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, SHAPE],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("radius", DOUBLE)]),
+            ctorParams = [Scala3Param("radius", DOUBLE)],
         )
         val CIRCLE_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Circle",
-            methods = listOf(
-                Scala3DefDef("apply", CIRCLE, params = listOf(Scala3Param("radius", DOUBLE))),
-                Scala3DefDef("unapply", CIRCLE, params = listOf(Scala3Param($$"x$1", CIRCLE))),
-            ),
+            methods = [
+                Scala3DefDef("apply", CIRCLE, params = [Scala3Param("radius", DOUBLE)]),
+                Scala3DefDef("unapply", CIRCLE, params = [Scala3Param($$"x$1", CIRCLE)]),
+            ],
         )
         val CIRCLE_UNIT = Scala3SourceUnit(PKG, "Circle", CIRCLE_CLASS, CIRCLE_OBJECT)
 
@@ -337,17 +337,17 @@ class SealedShapeAcceptanceTest {
             packageName = PKG,
             simpleName = "Square",
             classParent = Scala3TypeRef.OBJECT,
-            traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, SHAPE),
-            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("side", DOUBLE))),
-            ctorParams = listOf(Scala3Param("side", DOUBLE)),
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, SHAPE],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("side", DOUBLE)]),
+            ctorParams = [Scala3Param("side", DOUBLE)],
         )
         val SQUARE_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Square",
-            methods = listOf(
-                Scala3DefDef("apply", SQUARE, params = listOf(Scala3Param("side", DOUBLE))),
-                Scala3DefDef("unapply", SQUARE, params = listOf(Scala3Param($$"x$1", SQUARE))),
-            ),
+            methods = [
+                Scala3DefDef("apply", SQUARE, params = [Scala3Param("side", DOUBLE)]),
+                Scala3DefDef("unapply", SQUARE, params = [Scala3Param($$"x$1", SQUARE)]),
+            ],
         )
         val SQUARE_UNIT = Scala3SourceUnit(PKG, "Square", SQUARE_CLASS, SQUARE_OBJECT)
 
@@ -360,15 +360,15 @@ class SealedShapeAcceptanceTest {
             packageName = PKG,
             simpleName = "Result",
             kind = Scala3Trait,
-            traitParents = listOf(Scala3TypeRef.OBJECT),
+            traitParents = [Scala3TypeRef.OBJECT],
             isSealed = true,
-            annotations = listOf(
+            annotations = [
                 Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(LOADED)),
                 Scala3Annotation(
                     Scala3TypeRef.CHILD_ANNOTATION,
                     TermPackageArg("kettle.emitted", "Loading"),
                 ),
-            ),
+            ],
         )
         val RESULT_UNIT = Scala3SourceUnit(PKG, "Result", classDef = RESULT_CLASS)
 
@@ -376,24 +376,24 @@ class SealedShapeAcceptanceTest {
             packageName = PKG,
             simpleName = "Loaded",
             classParent = Scala3TypeRef.OBJECT,
-            traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, RESULT),
-            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("value", INT))),
-            ctorParams = listOf(Scala3Param("value", INT)),
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, RESULT],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("value", INT)]),
+            ctorParams = [Scala3Param("value", INT)],
         )
         val LOADED_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Loaded",
-            methods = listOf(
-                Scala3DefDef("apply", LOADED, params = listOf(Scala3Param("value", INT))),
-                Scala3DefDef("unapply", LOADED, params = listOf(Scala3Param($$"x$1", LOADED))),
-            ),
+            methods = [
+                Scala3DefDef("apply", LOADED, params = [Scala3Param("value", INT)]),
+                Scala3DefDef("unapply", LOADED, params = [Scala3Param($$"x$1", LOADED)]),
+            ],
         )
         val LOADED_UNIT = Scala3SourceUnit(PKG, "Loaded", LOADED_CLASS, LOADED_OBJECT)
 
         val LOADING_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Loading",
-            traitParents = listOf(RESULT),
+            traitParents = [RESULT],
         )
         val LOADING_UNIT = Scala3SourceUnit(PKG, "Loading", objectDef = LOADING_OBJECT)
 
@@ -413,10 +413,10 @@ class SealedShapeAcceptanceTest {
             classParent = Scala3TypeRef.OBJECT,
             isSealed = true,
             isAbstract = true,
-            annotations = listOf(
+            annotations = [
                 Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(NUM)),
                 Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, TypeArg(NEG)),
-            ),
+            ],
         )
         val EXPR_UNIT = Scala3SourceUnit(PKG, "Expr", classDef = EXPR_CLASS)
 
@@ -426,17 +426,17 @@ class SealedShapeAcceptanceTest {
             // Parents through the CLASS slot, not a trait mixin — Num's real superclass is Expr
             // itself, not java.lang.Object (05-03's own load-bearing distinction from Circle/Square).
             classParent = EXPR,
-            traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE),
-            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("value", INT))),
-            ctorParams = listOf(Scala3Param("value", INT)),
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("value", INT)]),
+            ctorParams = [Scala3Param("value", INT)],
         )
         val NUM_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Num",
-            methods = listOf(
-                Scala3DefDef("apply", NUM, params = listOf(Scala3Param("value", INT))),
-                Scala3DefDef("unapply", NUM, params = listOf(Scala3Param($$"x$1", NUM))),
-            ),
+            methods = [
+                Scala3DefDef("apply", NUM, params = [Scala3Param("value", INT)]),
+                Scala3DefDef("unapply", NUM, params = [Scala3Param($$"x$1", NUM)]),
+            ],
         )
         val NUM_UNIT = Scala3SourceUnit(PKG, "Num", NUM_CLASS, NUM_OBJECT)
 
@@ -444,17 +444,17 @@ class SealedShapeAcceptanceTest {
             packageName = PKG,
             simpleName = "Neg",
             classParent = EXPR,
-            traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE),
-            kind = Scala3CaseClass(caseAccessors = listOf(Scala3ValDef("value", INT))),
-            ctorParams = listOf(Scala3Param("value", INT)),
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("value", INT)]),
+            ctorParams = [Scala3Param("value", INT)],
         )
         val NEG_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Neg",
-            methods = listOf(
-                Scala3DefDef("apply", NEG, params = listOf(Scala3Param("value", INT))),
-                Scala3DefDef("unapply", NEG, params = listOf(Scala3Param($$"x$1", NEG))),
-            ),
+            methods = [
+                Scala3DefDef("apply", NEG, params = [Scala3Param("value", INT)]),
+                Scala3DefDef("unapply", NEG, params = [Scala3Param($$"x$1", NEG)]),
+            ],
         )
         val NEG_UNIT = Scala3SourceUnit(PKG, "Neg", NEG_CLASS, NEG_OBJECT)
     }
