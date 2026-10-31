@@ -39,12 +39,12 @@ class JsonCompletionConsumerProofTest {
         ?: error("expected exactly one $prefix*.jar in the resolved file list: $files")
 
     /** The four real http4k jars under test, keyed by their own prefix without a trailing `-`. */
-    private val http4kJars: Map<String, Path> = listOf(
+    private val http4kJars: Map<String, Path> = [
         "http4k-core",
         "http4k-realtime-core",
         "http4k-format-core",
         "http4k-format-jackson",
-    ).associateWith(::single)
+    ].associateWith(::single)
 
     /** jackson-databind, jackson-module-kotlin, kotlin-stdlib, ... -- resolve-only, never derived. */
     private val siblingJars: List<Path> = files - http4kJars.values.toSet()

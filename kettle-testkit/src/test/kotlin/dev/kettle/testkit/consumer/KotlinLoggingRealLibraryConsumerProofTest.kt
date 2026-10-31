@@ -100,11 +100,11 @@ class KotlinLoggingRealLibraryConsumerProofTest {
         // Every member Task 2's smoke probes call: both KotlinLogging.logger overloads, the KLogger
         // accessor Task 2 ends up using to read a logger's resolved name, and the Marker-taking enabled-
         // state accessor Task 2 uses for its second value check.
-        val forbidden = listOf(
+        val forbidden = [
             "logger",
             "getName",
             "isInfoEnabled",
-        )
+        ]
         forbidden.forEach { term ->
             assertTrue(
                 d.skipped.none { declarationNameOf(it).equals(term, ignoreCase = false) },

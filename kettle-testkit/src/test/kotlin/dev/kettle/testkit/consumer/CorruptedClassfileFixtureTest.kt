@@ -32,7 +32,7 @@ class CorruptedClassfileFixtureTest {
     /** Derives the fixture jar through the REAL production assembler. */
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = corruptFixtureJar,
-        classpath = emptyList(),
+        classpath = [],
         workRoot = tmp.resolve("work"),
         outJar = tmp.resolve("corrupt-fixture-derived.jar"),
     )
@@ -97,7 +97,7 @@ class CorruptedClassfileFixtureTest {
             "the trailing KettlePadding section must be zero-length (section list: $sectionNames)",
         )
         assertTrue(
-            sectionNames.drop(1).none { it in setOf("ASTs", "Positions", "Comments", "Attributes") },
+            sectionNames.drop(1).none { it in ["ASTs", "Positions", "Comments", "Attributes"] },
             "the trailing section must NOT reuse one of dotc's four standard section names " +
                 "(TastyFormat.scala:394-397) -- naming it \"Positions\" would hand dotc's real " +
                 "PositionsSectionUnpickler a zero-length reader and crash it (section list: $sectionNames)",

@@ -58,7 +58,7 @@ class A1FixtureProofTest {
         val outcome = runCatching {
             DerivedJarAssembler.assemble(
                 plainJar = a1FixtureJar,
-                classpath = listOf(kotlinStdlibJar),
+                classpath = [kotlinStdlibJar],
                 workRoot = tmp.resolve("work"),
                 outJar = tmp.resolve("a1-fixture-derived.jar"),
             )
@@ -145,7 +145,7 @@ class A1FixtureProofTest {
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("ConcreteConsumer.scala" to src),
             tmp.resolve("out-concrete"),
-            listOf(d.jar),
+            [d.jar],
         )
         val hasMatchError162 = result.output.contains("scala.MatchError: 162")
 
@@ -211,7 +211,7 @@ class A1FixtureProofTest {
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("MarkerConsumer.scala" to src),
             tmp.resolve("out-marker"),
-            listOf(d.jar),
+            [d.jar],
         )
         val hasMatchError162 = result.output.contains("scala.MatchError: 162")
 

@@ -34,7 +34,7 @@ class ActualTypeAliasConsumerProofTest {
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar {
         val d = DerivedJarAssembler.assemble(
             plainJar = fixtureJar,
-            classpath = emptyList(),
+            classpath = [],
             workRoot = tmp.resolve("work"),
             outJar = tmp.resolve("actual-typealias-derived.jar"),
         )
@@ -62,7 +62,7 @@ class ActualTypeAliasConsumerProofTest {
     ) {
         val d = derive(tmp)
 
-        val forbidden = listOf("AtomicRef", "Lock", "newRef", "readRef", "jvmRef", "newLock")
+        val forbidden = ["AtomicRef", "Lock", "newRef", "readRef", "jvmRef", "newLock"]
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         forbidden.forEach { term ->
             assertTrue(
@@ -105,7 +105,7 @@ class ActualTypeAliasConsumerProofTest {
                 kettle.aliasfix.readRef(r) + "|" + j.get() + "|" + l.isLocked() + "|" + kettle.aliasfix.labelOf(7) + "|" + kettle.aliasfix.names().size()
         """.trimIndent()
         val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(mapOf("AliasProbe.scala" to src), outDir, listOf(d.jar))
+        val result = ConsumerJarOracle.compileAgainst(mapOf("AliasProbe.scala" to src), outDir, [d.jar])
         println("[ActualTypeAliasConsumerProofTest] compile result.success=${result.success}")
         println("[ActualTypeAliasConsumerProofTest] compiler output:\n${result.output}")
         assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")

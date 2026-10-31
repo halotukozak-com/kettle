@@ -35,17 +35,17 @@ object ToyKModule {
             packageName = "kettle.sample",
             simpleName = "Point",
             shape = KPlainClass(),
-            primaryConstructorParams = listOf(
+            primaryConstructorParams = [
                 KValueParam("x", INT),
                 KValueParam("y", INT),
-            ),
-            properties = listOf(
+            ],
+            properties = [
                 KPropertyDecl("x", INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
                 KPropertyDecl("y", INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
-            ),
-            functions = listOf(
+            ],
+            functions = [
                 KFunctionDecl("sum", returnType = INT),
-            ),
+            ],
         )
 
     /** `class Box<T>(val value: T)`. */
@@ -54,22 +54,22 @@ object ToyKModule {
             packageName = "kettle.sample",
             simpleName = "Box",
             shape = KPlainClass(),
-            typeParameters = listOf(KTypeParam("T")),
-            primaryConstructorParams = listOf(
+            typeParameters = [KTypeParam("T")],
+            primaryConstructorParams = [
                 KValueParam("value", KTypeRef.typeParameter("T")),
-            ),
-            properties = listOf(
+            ],
+            properties = [
                 KPropertyDecl("value", KTypeRef.typeParameter("T"), jvmOwnerInternalName = BOX_INTERNAL_NAME),
-            ),
+            ],
         )
 
     val TOY_MODULE: KModule = KModule(
-        files = listOf(
+        files = [
             KFileDecl(
                 packageName = "kettle.sample",
                 fileName = Name("Point.kt"),
-                classes = listOf(POINT, BOX),
+                classes = [POINT, BOX],
             ),
-        ),
+        ],
     )
 }

@@ -11,7 +11,7 @@ import java.nio.file.Path
  */
 data class DerivedJarResult(
     val derivedJar: Path,
-    val skipped: List<String> = emptyList(),
+    val skipped: List<String> = [],
     /**
      * Extra jars the derived jar's own un-attributed `.class` files reference at runtime/compile time but
      * that are themselves left un-derived -- resolve-only classpath, never fed through
@@ -21,7 +21,7 @@ data class DerivedJarResult(
      * executes against `kotlin.jvm.internal.Intrinsics` from `kotlin-stdlib` -- none of which this project
      * derives. Defaults to empty so every pre-existing caller is unaffected.
      */
-    val extraRuntimeJars: List<Path> = emptyList(),
+    val extraRuntimeJars: List<Path> = [],
 )
 
 object ConsumerJarOracle {
@@ -43,15 +43,15 @@ object ConsumerJarOracle {
         sources: Map<String, String>,
         outDir: Path,
         derived: DerivedJarResult,
-        options: List<String> = listOf("-Werror"),
-    ): ScalaCompileResult = ScalaOracle.compile(sources, outDir, listOf(derived.derivedJar), options)
+        options: List<String> = ["-Werror"],
+    ): ScalaCompileResult = ScalaOracle.compile(sources, outDir, [derived.derivedJar], options)
 
     /** Escape hatch for negative controls that need a deliberately WRONG classpath order. */
     fun compileAgainst(
         sources: Map<String, String>,
         outDir: Path,
         classpath: List<Path>,
-        options: List<String> = listOf("-Werror"),
+        options: List<String> = ["-Werror"],
     ): ScalaCompileResult = ScalaOracle.compile(sources, outDir, classpath, options)
 
     private val REAL_KOTLIN_STDLIB_JAR = Regex("^kotlin-stdlib-[0-9]+\\.[0-9]+\\.[0-9]+\\.jar$")
@@ -95,7 +95,7 @@ object ConsumerJarOracle {
         objectFqn: String,
         methodName: String,
         expected: Any?,
-        options: List<String> = listOf("-Werror"),
+        options: List<String> = ["-Werror"],
     ): Any? {
         check(derived.skipped.isEmpty()) { "runtime-backing skipped non-empty: ${derived.skipped}" }
         val result = compile(sources, outDir, derived, options)
@@ -121,7 +121,7 @@ object ConsumerJarOracle {
         objectFqn: String,
         methodName: String,
         expected: Any?,
-        options: List<String> = listOf("-Werror"),
+        options: List<String> = ["-Werror"],
     ): Any? {
         check(derived.skipped.isEmpty()) { "runtime-backing skipped non-empty: ${derived.skipped}" }
         val classpath = listOf(derived.derivedJar) + derived.extraRuntimeJars

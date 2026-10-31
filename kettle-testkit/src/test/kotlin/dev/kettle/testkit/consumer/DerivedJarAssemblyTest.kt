@@ -47,7 +47,7 @@ class DerivedJarAssemblyTest {
 
         // Untouched classes (never referenced by ToyKModule) stay plain Java-interop — part of the
         // Blocker A answer too: only what Kettle was told about gets a TASTY attribute.
-        for (untouched in listOf("kettle/sample/Pair2.class", "kettle/sample/Color.class", "kettle/sample/Out.class")) {
+        for (untouched in ["kettle/sample/Pair2.class", "kettle/sample/Color.class", "kettle/sample/Out.class"]) {
             val bytes = entryBytes(result.derivedJar, untouched)
             assertTrue(bytes != null, "expected $untouched to survive the explode/re-jar unchanged")
             assertFalse(

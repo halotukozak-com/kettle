@@ -60,7 +60,7 @@ class RequestBodyFixtureTest {
     /** Drives the fixture jar through the REAL production assembler. */
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = requestBodyFixtureJar,
-        classpath = emptyList(),
+        classpath = [],
         workRoot = tmp.resolve("work"),
         outJar = tmp.resolve("request-body-fixture-derived.jar"),
     )
@@ -161,7 +161,7 @@ class RequestBodyFixtureTest {
             },
         )
 
-        listOf("([B)", "([I)", "([J)", "([S)", "([F)", "([D)", "([Z)", "([C)").forEach { desc ->
+        ["([B)", "([I)", "([J)", "([S)", "([F)", "([D)", "([Z)", "([C)"].forEach { desc ->
             assertTrue(
                 allArrays.methods.any { it.desc.startsWith(desc) },
                 "AllArrays must declare a method whose single parameter descriptor is $desc; " +
@@ -179,13 +179,13 @@ class RequestBodyFixtureTest {
                 (it.access and Opcodes.ACC_ABSTRACT) != 0
             }.map { it.name }
             .toSet()
-        listOf("contentTypeLike", "writeToLike", "getKindLike").forEach { m ->
+        ["contentTypeLike", "writeToLike", "getKindLike"].forEach { m ->
             assertTrue(
                 m in abstractMethodNames,
                 "AbstractBody.$m must be ACC_ABSTRACT in the real compiled bytecode; abstract methods=$abstractMethodNames",
             )
         }
-        listOf("contentLengthLike", "isDuplexLike", "isOneShotLike", "sha256Like").forEach { m ->
+        ["contentLengthLike", "isDuplexLike", "isOneShotLike", "sha256Like"].forEach { m ->
             assertFalse(
                 m in abstractMethodNames,
                 "AbstractBody.$m must NOT be ACC_ABSTRACT in the real compiled bytecode (it has a real body); " +
@@ -222,7 +222,7 @@ class RequestBodyFixtureTest {
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("ByteBodyConsumer.scala" to src),
             tmp.resolve("out-bytebody"),
-            listOf(d.jar),
+            [d.jar],
         )
         val signature = missingTypeSignature(result.output)
         RequestBodyEvidence.record(
@@ -286,7 +286,7 @@ class RequestBodyFixtureTest {
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("ByteBodyCleanConsumer.scala" to src),
             tmp.resolve("out-bytebody-clean"),
-            listOf(d.jar),
+            [d.jar],
         )
         val signature = missingTypeSignature(result.output)
         RequestBodyEvidence.record(
@@ -363,13 +363,13 @@ class RequestBodyFixtureTest {
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("AllArraysConsumer.scala" to src),
             tmp.resolve("out-allarrays"),
-            listOf(d.jar),
+            [d.jar],
         )
         val signature = missingTypeSignature(result.output)
 
         val allArraysTasty = DerivedTastyInspector.tastyEntries(d.jar)["kettle/requestbody/AllArrays.tasty"]
         val nameRuns = allArraysTasty?.let { printableRuns(it) }.orEmpty()
-        val arraySimpleNames = listOf(
+        val arraySimpleNames = [
             "ByteArray",
             "IntArray",
             "LongArray",
@@ -378,7 +378,7 @@ class RequestBodyFixtureTest {
             "DoubleArray",
             "BooleanArray",
             "CharArray",
-        )
+        ]
         val leakedArrayNames = arraySimpleNames.filter { name -> nameRuns.any { it.contains(name) } }
 
         RequestBodyEvidence.record(
@@ -462,7 +462,7 @@ class RequestBodyFixtureTest {
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("AbstractBodyConsumer.scala" to src),
             tmp.resolve("out-abstractbody"),
-            listOf(d.jar),
+            [d.jar],
         )
 
         val needsToBeAbstractBlock = Regex(
@@ -477,7 +477,7 @@ class RequestBodyFixtureTest {
             ).containsMatchIn(it)
         }
         val concreteMembers =
-            listOf("contentLengthLike", "isDuplexLike", "isOneShotLike", "sha256Like", "tag", "derivedLabel")
+            ["contentLengthLike", "isDuplexLike", "isOneShotLike", "sha256Like", "tag", "derivedLabel"]
         val concreteWronglyUnimplemented = concreteMembers.filter { m ->
             result.output.lines().any {
                 Regex("""\b(def|val)\s+""" + Regex.escape(m) + """\b.*=\s*\?\?\?""").containsMatchIn(it)
@@ -558,7 +558,7 @@ class RequestBodyFixtureTest {
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("MyBodyMissingKind.scala" to src),
             tmp.resolve("out-abstractbody-missing"),
-            listOf(d.jar),
+            [d.jar],
         )
         RequestBodyEvidence.record(
             "32-01-fixture-abstract-subclass-anti-vacuity",

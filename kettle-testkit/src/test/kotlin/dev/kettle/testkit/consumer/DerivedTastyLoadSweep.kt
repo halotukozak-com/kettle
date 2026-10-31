@@ -39,13 +39,13 @@ internal data class TastyLoadFailure(
  * any one class reads leak into what the next class observes.
  */
 internal class DerivedTastyLoadSweep : AutoCloseable {
-    private val brokenMarkers = listOf(
+    private val brokenMarkers = [
         "is broken",
         "Exception",
         "MatchError",
         "UnpicklingError",
         "TASTy signature has wrong version",
-    )
+    ]
 
     private val readerLoader: URLClassLoader by lazy {
         URLClassLoader(

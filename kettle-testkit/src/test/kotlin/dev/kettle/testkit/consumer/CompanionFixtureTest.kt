@@ -33,7 +33,7 @@ class CompanionFixtureTest {
     /** Drives the fixture jar through the REAL production assembler. */
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = companionFixtureJar,
-        classpath = emptyList(),
+        classpath = [],
         workRoot = tmp.resolve("work"),
         outJar = tmp.resolve("companion-fixture-derived.jar"),
     )
@@ -117,7 +117,7 @@ class CompanionFixtureTest {
         )
 
         // 1. Signal.class must declare READY/DONE as real static fields typed Lkettle/companion/Signal;.
-        listOf("READY", "DONE").forEach { name ->
+        ["READY", "DONE"].forEach { name ->
             val field = signal.fields.singleOrNull { it.name == name }
                 ?: throw AssertionError(
                     "kettle/companion/Signal.class must declare field $name; fields=$signalFields",
@@ -133,7 +133,7 @@ class CompanionFixtureTest {
         }
 
         // 2. Signal$Companion.class must declare no getter for either @JvmField-hoisted constant.
-        listOf("getREADY", "getDONE").forEach { getter ->
+        ["getREADY", "getDONE"].forEach { getter ->
             assertTrue(
                 signalCompanion.methods.none { it.name == getter },
                 "kettle/companion/Signal\$Companion.class must NOT declare $getter; " +
@@ -390,7 +390,7 @@ class CompanionFixtureTest {
             }
         """.trimIndent()
         val outDir = tmp.resolve("out-witness")
-        val result = ConsumerJarOracle.compileAgainst(mapOf("WitnessProbe.scala" to src), outDir, listOf(d.jar))
+        val result = ConsumerJarOracle.compileAgainst(mapOf("WitnessProbe.scala" to src), outDir, [d.jar])
 
         val outcome = ifOrNull(result.success) {
             runCatching {
@@ -453,10 +453,10 @@ class CompanionFixtureTest {
             }
         """.trimIndent()
         val outDir = tmp.resolve("out-companion02-rung3")
-        val result = ConsumerJarOracle.compileAgainst(mapOf("Companion02Probe.scala" to src), outDir, listOf(d.jar))
+        val result = ConsumerJarOracle.compileAgainst(mapOf("Companion02Probe.scala" to src), outDir, [d.jar])
 
         val executionOutcomes = if (result.success) {
-            listOf("viaInvokeSugar", "viaRealJvmName", "viaPlainFactory").associateWith { method ->
+            ["viaInvokeSugar", "viaRealJvmName", "viaPlainFactory"].associateWith { method ->
                 runCatching {
                     ConsumerJarOracle.run(
                         DerivedJarResult(d.jar, d.skipped),

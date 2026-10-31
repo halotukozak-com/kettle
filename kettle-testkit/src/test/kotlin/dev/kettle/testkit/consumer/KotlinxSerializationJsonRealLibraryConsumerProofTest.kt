@@ -99,7 +99,7 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
         // owner.member declaration -- scoped per call site, not a bare substring match across the whole
         // skip/unsupported message (a skip about an unrelated member could legitimately mention one of
         // these names as part of ITS OWN unrelated text).
-        val forbiddenDeclarations = listOf(
+        val forbiddenDeclarations = [
             "kotlinx/serialization/json/Json.encodeToString",
             "kotlinx/serialization/json/Json.decodeFromString",
             "kotlinx/serialization/json/Json.parseToJsonElement",
@@ -119,7 +119,7 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
             "kotlinx/serialization/json/JsonObject.getKeys",
             "kotlinx/serialization/json/JsonArray.get",
             "kotlinx/serialization/json/JsonArray.getSize",
-        )
+        ]
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         println("KOTLINX-SERIALIZATION-JSON-SKIPPED: ${d.skipped.size}")
         d.skipped.forEach { println("  $it") }

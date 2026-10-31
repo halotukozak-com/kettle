@@ -93,7 +93,7 @@ class KoinCoreRealLibraryConsumerProofTest {
         // (GlobalContext, a real Kotlin object with a genuine instance-dispatchable form, confirmed working
         // by real -Werror compile + JVM execution below) plus KoinApplication.modules. Neither name appears
         // anywhere in the skip/diagnostic/mapperUnsupported channels.
-        val requiredWorkingOwners = listOf("GlobalContext", "KoinApplication")
+        val requiredWorkingOwners = ["GlobalContext", "KoinApplication"]
         assertTrue(
             d.skipped.none { s -> requiredWorkingOwners.any { s.contains(it) } },
             "a skip entry mentions GlobalContext/KoinApplication: ${d.skipped}",
@@ -125,7 +125,7 @@ class KoinCoreRealLibraryConsumerProofTest {
 
         // The seven already-known, expected reified refusals this plan's own objective names precisely --
         // measured once via an exploratory run against this exact report, cited verbatim here.
-        val expectedReifiedRefusals = listOf(
+        val expectedReifiedRefusals = [
             "KoinComponent.get",
             "KoinComponent.inject",
             "org.koin.core.scope.Scope.get",
@@ -133,7 +133,7 @@ class KoinCoreRealLibraryConsumerProofTest {
             "org.koin.core.scope.Scope.inject",
             "org.koin.core.module.Module.single",
             "org.koin.core.module.Module.factory",
-        )
+        ]
         val confirmedRefusals = expectedReifiedRefusals.filter { name ->
             d.mapperUnsupported.any { it.declarationName == name && it.construct == UnsupportedConstruct.REIFIED_TYPE_PARAMETER }
         }

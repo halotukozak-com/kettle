@@ -38,7 +38,7 @@ class InnerClassConsumerProofTest {
 
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = reachFixtureJar,
-        classpath = listOf(kotlinStdlibJar),
+        classpath = [kotlinStdlibJar],
         workRoot = tmp,
         outJar = tmp.resolve("reach-derived.jar"),
     )

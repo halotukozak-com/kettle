@@ -61,7 +61,7 @@ class SignedFixtureHygieneTest {
         assertNotNull(System.getProperty("kettle.signedFixture.signedJar.jar"))
         assertTrue(Files.exists(unsignedJar), "unsigned signed-fixture jar does not exist: $unsignedJar")
         assertTrue(Files.exists(signedJar), "signed signed-fixture jar does not exist: $signedJar")
-        for (jar in listOf(unsignedJar, signedJar)) {
+        for (jar in [unsignedJar, signedJar]) {
             ZipFile(jar.toFile()).use { zip ->
                 zip.entries().asSequence().filter { it.name.endsWith(".class") }.forEach { entry ->
                     val text = zip.getInputStream(entry).use { String(it.readBytes(), StandardCharsets.ISO_8859_1) }

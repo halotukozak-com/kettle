@@ -40,7 +40,7 @@ class SignedJarAssemblerProofTest {
     private fun derived(tmp: Path): DerivedJarResult {
         val d = DerivedJarAssembler.assemble(
             plainJar = signedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("signed-derived.jar"),
         )
@@ -54,7 +54,7 @@ class SignedJarAssemblerProofTest {
     ) {
         val d = DerivedJarAssembler.assemble(
             plainJar = signedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )

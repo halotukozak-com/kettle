@@ -27,7 +27,7 @@ class CoreSurfaceProofTest {
     fun `the derived jar assembles from the real front-ends KModule with zero skips`(
         @TempDir tmp: Path,
     ) {
-        val extracted = MetadataModuleExtractor.extractFrom(coreFixtureJar, listOf(kotlinStdlibJar))
+        val extracted = MetadataModuleExtractor.extractFrom(coreFixtureJar, [kotlinStdlibJar])
         assertTrue(
             extracted.diagnostics.isEmpty(),
             "expected zero front-end diagnostics on the clean core fixture, got: ${extracted.diagnostics}",
@@ -55,7 +55,7 @@ class CoreSurfaceProofTest {
     fun `assembleReporting -- the measured Report for the whole core fixture, the merged multifile facade backed without conflict`(
         @TempDir tmp: Path,
     ) {
-        val extracted = MetadataModuleExtractor.extractFrom(coreFixtureJar, listOf(kotlinStdlibJar))
+        val extracted = MetadataModuleExtractor.extractFrom(coreFixtureJar, [kotlinStdlibJar])
         check(extracted.diagnostics.isEmpty()) { "front-end diagnostics: ${extracted.diagnostics}" }
         val (_, report) = DerivedJarAssembler.assembleReporting(
             plainJar = coreFixtureJar,
@@ -77,7 +77,7 @@ class CoreSurfaceProofTest {
         )
 
         val patchedNames = report.patched.map { it.fileName.toString() }.toSet()
-        listOf(
+        [
             "Point.class",
             "Greeter.class",
             "EnglishGreeter.class",
@@ -85,7 +85,7 @@ class CoreSurfaceProofTest {
             "Sink.class",
             "Registry.class",
             "Widget.class",
-        ).forEach { name ->
+        ].forEach { name ->
             assertTrue(patchedNames.contains(name), "expected $name to be patched, patched was: $patchedNames")
         }
 

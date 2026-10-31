@@ -87,12 +87,12 @@ class KtorClientCoreRealLibraryConsumerProofTest {
         val d = derive(tmp)
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
-        listOf(
+        [
             "io/ktor/client/engine/ProxyConfigJvm\$package.tasty",
             "io/ktor/client/engine/ProxyBuilder.tasty",
             "io/ktor/client/network/sockets/ConnectTimeoutException.tasty",
             "io/ktor/client/network/sockets/TimeoutExceptions\$package.tasty",
-        ).forEach { key ->
+        ].forEach { key ->
             assertTrue(key in tastyKeys, "expected $key among the derived .tasty entries; actual: $tastyKeys")
         }
         // The two dotted units each have exactly one public top-level member (measured via javap): record
@@ -118,7 +118,7 @@ class KtorClientCoreRealLibraryConsumerProofTest {
                 "apply to ProxyConfig.type; frontEndDiagnostics=${d.frontEndDiagnostics}",
         )
 
-        val forbidden = listOf(
+        val forbidden = [
             "ProxyBuilder",
             "ProxyConfig",
             "ProxyType",
@@ -127,7 +127,7 @@ class KtorClientCoreRealLibraryConsumerProofTest {
             "SocketTimeoutException",
             "ConnectTimeoutException",
             $$"jvm$package",
-        )
+        ]
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         println("KMP-06-KTOR-SKIPPED: ${d.skipped.size}")
         d.skipped.forEach { println("  $it") }

@@ -117,7 +117,7 @@ class CoroutinesDatetimeCollisionTest {
             outJar = tmp.resolve("kotlinx-coroutines-core-jvm-derived.jar"),
         )
 
-        val derivedJars = listOf(datetimeDerived.jar, coroutinesDerived.jar)
+        val derivedJars = [datetimeDerived.jar, coroutinesDerived.jar]
         println("WAVE3-DERIVED-JARS: $derivedJars")
 
         val entriesByJar = derivedJars.associateWith(::classAndTastyEntries)

@@ -69,8 +69,8 @@ object ScalaOracle {
     fun compile(
         sources: Map<String, String>,
         outDir: Path,
-        extraClasspath: List<Path> = emptyList(),
-        options: List<String> = emptyList(),
+        extraClasspath: List<Path> = [],
+        options: List<String> = [],
     ): ScalaCompileResult {
         Files.createDirectories(outDir)
         val srcDir = Files.createTempDirectory("kettle-scala-src")

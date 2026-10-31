@@ -35,7 +35,7 @@ class MonomorphicActualTypeAliasConsumerProofTest {
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar {
         val d = DerivedJarAssembler.assemble(
             plainJar = fixtureJar,
-            classpath = emptyList(),
+            classpath = [],
             workRoot = tmp.resolve("work"),
             outJar = tmp.resolve("actual-mono-alias-derived.jar"),
         )
@@ -63,7 +63,7 @@ class MonomorphicActualTypeAliasConsumerProofTest {
     ) {
         val d = derive(tmp)
 
-        val forbidden = listOf("Clock", "Lock", "FixedClock", "newClock", "newLock", "stamp")
+        val forbidden = ["Clock", "Lock", "FixedClock", "newClock", "newLock", "stamp"]
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         forbidden.forEach { term ->
             assertTrue(
@@ -107,7 +107,7 @@ class MonomorphicActualTypeAliasConsumerProofTest {
                 kettle.monoalias.stamp(c) + "|" + c.now() + "|" + held + "|" + l.isLocked()
         """.trimIndent()
         val outDir = tmp.resolve("out")
-        val result = ConsumerJarOracle.compileAgainst(mapOf("MonoAliasProbe.scala" to src), outDir, listOf(d.jar))
+        val result = ConsumerJarOracle.compileAgainst(mapOf("MonoAliasProbe.scala" to src), outDir, [d.jar])
         println("[MonomorphicActualTypeAliasConsumerProofTest] compile result.success=${result.success}")
         println("[MonomorphicActualTypeAliasConsumerProofTest] compiler output:\n${result.output}")
         assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")

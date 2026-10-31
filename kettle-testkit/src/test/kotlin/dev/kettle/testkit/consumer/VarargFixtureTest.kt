@@ -35,7 +35,7 @@ class VarargFixtureTest {
     /** Drives the fixture jar through the REAL production assembler. */
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = varargFixtureJar,
-        classpath = emptyList(),
+        classpath = [],
         workRoot = tmp.resolve("work"),
         outJar = tmp.resolve("vararg-fixture-derived.jar"),
     )
@@ -102,7 +102,7 @@ class VarargFixtureTest {
         val d = deriveRecording(tmp, "40-05-green-rung3")
 
         // (b) derivation health for THIS fixture's own members.
-        val concerning = listOf("echo", "echoPairs", "countArray", "plain")
+        val concerning = ["echo", "echoPairs", "countArray", "plain"]
         val unexpectedSkips = d.skipped.filter { skip -> concerning.any { skip.contains(it) } }
         val unexpectedMapperUnsupported =
             d.mapperUnsupported.filter { u -> concerning.any { u.declarationName.contains(it) } }
@@ -119,7 +119,7 @@ class VarargFixtureTest {
 
         // (d) the four consumer probes, each its own compilation unit / out-dir / classpath entry --
         // the kotlin-stdlib jar is needed at COMPILE time too, for echoPairs' own kotlin.Pair reference.
-        val classpath = listOf(d.jar, ConsumerJarOracle.kotlinStdlibJar)
+        val classpath = [d.jar, ConsumerJarOracle.kotlinStdlibJar]
 
         val directSrc = """
             package kettle.consumer.vararg
@@ -169,7 +169,7 @@ class VarargFixtureTest {
         val directRefs = if (directResult.success) {
             ClassFileFacts.referencesFrom(directOutDir, "kettle/vararg/")
         } else {
-            emptySet()
+            []
         }
         val directRefsToEchoKt = directRefs.filter { it.ownerInternalName == "kettle/vararg/EchoKt" }
         val directRefsToSeqEcho = directRefs.filter {
@@ -290,7 +290,7 @@ class VarargFixtureTest {
         val bareMergeMembers = facts.methods.filter { it.name == "merge" }
 
         // (d) three consumer probes, each its own compilation unit / out-dir.
-        val classpath = listOf(d.jar, ConsumerJarOracle.kotlinStdlibJar)
+        val classpath = [d.jar, ConsumerJarOracle.kotlinStdlibJar]
 
         val mergeStringSrc = """
             package kettle.consumer.vararg
@@ -336,9 +336,9 @@ class VarargFixtureTest {
 
         // (e) the call-site shape: each probe reaches its OWN disambiguated facade name, never EchoKt.
         val mergeStringRefs =
-            if (mergeStringResult.success) ClassFileFacts.referencesFrom(mergeStringOutDir, "kettle/vararg/") else emptySet()
+            if (mergeStringResult.success) ClassFileFacts.referencesFrom(mergeStringOutDir, "kettle/vararg/") else []
         val mergePairRefs =
-            if (mergePairResult.success) ClassFileFacts.referencesFrom(mergePairOutDir, "kettle/vararg/") else emptySet()
+            if (mergePairResult.success) ClassFileFacts.referencesFrom(mergePairOutDir, "kettle/vararg/") else []
         val mergeStringRefsToEchoKt = mergeStringRefs.filter { it.ownerInternalName == "kettle/vararg/EchoKt" }
         val mergePairRefsToEchoKt = mergePairRefs.filter { it.ownerInternalName == "kettle/vararg/EchoKt" }
         val mergeStringRefsToFacade = mergeStringRefs.filter {
@@ -476,7 +476,7 @@ class VarargFixtureTest {
 
         // Derivation health: a skip here is exactly the pre-fix symptom -- the forwarder's computed host
         // descriptor (Object-erased) found no real member, since the real member is Comparable/CharSequence-erased.
-        val concerning = listOf("sortedOf", "maxOfAll", "totalLength")
+        val concerning = ["sortedOf", "maxOfAll", "totalLength"]
         val unexpectedSkips = d.skipped.filter { skip -> concerning.any { skip.contains(it) } }
         val unexpectedMapperUnsupported =
             d.mapperUnsupported.filter { u -> concerning.any { u.declarationName.contains(it) } }
@@ -492,7 +492,7 @@ class VarargFixtureTest {
             it.name in concerning && it.access and Opcodes.ACC_VARARGS != 0
         }
 
-        val classpath = listOf(d.jar, ConsumerJarOracle.kotlinStdlibJar)
+        val classpath = [d.jar, ConsumerJarOracle.kotlinStdlibJar]
 
         val sortedSrc = """
             package kettle.consumer.vararg
@@ -543,7 +543,7 @@ class VarargFixtureTest {
         val sortedRefs = if (sortedResult.success) {
             ClassFileFacts.referencesFrom(sortedOutDir, "kettle/vararg/")
         } else {
-            emptySet()
+            []
         }
         val sortedRefsToEchoKt = sortedRefs.filter { it.ownerInternalName == "kettle/vararg/EchoKt" }
         val sortedRefsToSeqSortedOf = sortedRefs.filter {

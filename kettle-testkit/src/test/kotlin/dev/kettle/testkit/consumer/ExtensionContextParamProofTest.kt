@@ -44,7 +44,7 @@ class ExtensionContextParamProofTest {
     ) {
         val d = DerivedJarAssembler.assemble(
             plainJar = extContextFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )

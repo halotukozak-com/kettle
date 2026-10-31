@@ -131,7 +131,7 @@ class VersionSkewConsumerProofTest {
         val mv = pair2MetadataVersion(plainJar)
         val d = DerivedJarAssembler.assemble(
             plainJar = plainJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp.resolve("$label-work"),
             outJar = tmp.resolve("$label-derived.jar"),
         )
@@ -148,7 +148,7 @@ class VersionSkewConsumerProofTest {
         // Holds on BOTH outcomes (a) and (b): the new constructs this plan adds must never be the reason a
         // jar lands in outcome (b) -- any genuine per-line gap is a located, named finding, not a silent
         // narrowing of this check.
-        val newConstructNames = listOf("answerLater", "Meters", "meters", "metersRaw", "Tally", "platformTag")
+        val newConstructNames = ["answerLater", "Meters", "meters", "metersRaw", "Tally", "platformTag"]
         val skippedText = d.skipped
         val otherDiagnosticsText = otherDiagnostics.map { it.toString() }
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
@@ -223,7 +223,7 @@ class VersionSkewConsumerProofTest {
         label: String,
         @TempDir tmp: Path,
     ) {
-        proveConsumedOrCleanlySkipped(jarFor(label), label, tmp, listOf("-Werror"))
+        proveConsumedOrCleanlySkipped(jarFor(label), label, tmp, ["-Werror"])
     }
 
     /**

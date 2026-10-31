@@ -39,7 +39,7 @@ class PermittedSubclassesRealLibraryTest {
     }
 
     private fun resolveFiles(property: String): List<Path> = (
-        System.getProperty(property) ?: return emptyList()
+        System.getProperty(property) ?: return []
     ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     /** One measured library: its main jar (extraction target) plus every other resolved jar (classpath). */

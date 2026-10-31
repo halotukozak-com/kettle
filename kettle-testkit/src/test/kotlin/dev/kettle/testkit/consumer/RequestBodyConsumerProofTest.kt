@@ -313,7 +313,7 @@ class RequestBodyConsumerProofTest {
             (rbMethods.single { it.name == "writeTo" }.access and Opcodes.ACC_ABSTRACT) != 0,
             "writeTo(BufferedSink) must be genuinely ABSTRACT in the real bytecode -- ${flagsOf("writeTo")}",
         )
-        listOf("contentLength", "isDuplex", "isOneShot").forEach { name ->
+        ["contentLength", "isDuplex", "isOneShot"].forEach { name ->
             val m = rbMethods.single { it.name == name }
             assertFalse(
                 (m.access and Opcodes.ACC_ABSTRACT) != 0,

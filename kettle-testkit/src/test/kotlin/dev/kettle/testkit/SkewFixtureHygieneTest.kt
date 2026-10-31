@@ -39,21 +39,21 @@ class SkewFixtureHygieneTest {
             ?: error("kettle.skewFixture.kt19.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test"),
     )
 
-    private val allJars: List<Pair<String, Path>> = listOf(
+    private val allJars: List<Pair<String, Path>> = [
         "kt24" to kt24JarPath,
         "kt20" to kt20JarPath,
         "kt19" to kt19JarPath,
-    )
+    ]
 
     /** Category -> the class entries that prove it. Every category must be present in every jar. */
     private val constructCategories: Map<String, List<String>> = linkedMapOf(
-        "data class" to listOf("kettle/skew/Pair2.class"),
-        "enum" to listOf("kettle/skew/Season.class"),
-        "generics" to listOf("kettle/skew/Box.class"),
-        "sealed hierarchy" to listOf("kettle/skew/Node.class", "kettle/skew/Node\$A.class", "kettle/skew/Node\$B.class"),
-        "suspend fn" to listOf("kettle/skew/SkewSuspendKt.class"),
-        "value class" to listOf("kettle/skew/Meters.class", "kettle/skew/SkewValueKt.class"),
-        "KMP expect/actual" to listOf("kettle/skew/Tally.class", "kettle/skew/SkewActualKt.class"),
+        "data class" to ["kettle/skew/Pair2.class"],
+        "enum" to ["kettle/skew/Season.class"],
+        "generics" to ["kettle/skew/Box.class"],
+        "sealed hierarchy" to ["kettle/skew/Node.class", "kettle/skew/Node\$A.class", "kettle/skew/Node\$B.class"],
+        "suspend fn" to ["kettle/skew/SkewSuspendKt.class"],
+        "value class" to ["kettle/skew/Meters.class", "kettle/skew/SkewValueKt.class"],
+        "KMP expect/actual" to ["kettle/skew/Tally.class", "kettle/skew/SkewActualKt.class"],
     )
 
     private fun entryNames(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip ->

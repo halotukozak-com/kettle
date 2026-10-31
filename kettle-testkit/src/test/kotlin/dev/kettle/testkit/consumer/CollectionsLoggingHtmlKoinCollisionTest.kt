@@ -129,7 +129,7 @@ class CollectionsLoggingHtmlKoinCollisionTest {
             outJar = tmp.resolve("koin-core-derived.jar"),
         )
 
-        val derivedJars = listOf(collectionsDerived.jar, loggingDerived.jar, htmlDerived.jar, koinDerived.jar)
+        val derivedJars = [collectionsDerived.jar, loggingDerived.jar, htmlDerived.jar, koinDerived.jar]
         println("WAVE2-DERIVED-JARS: $derivedJars")
 
         val entriesByJar = derivedJars.associateWith(::classAndTastyEntries)

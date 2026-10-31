@@ -84,15 +84,15 @@ class AtomicfuRealLibraryConsumerProofTest {
         val d = derive(tmp)
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
-        listOf(
+        [
             $$"kotlinx/atomicfu/AtomicFU$package.tasty",
             $$"kotlinx/atomicfu/AtomicFU_common$package.tasty",
             $$"kotlinx/atomicfu/locks/Synchronized$package.tasty",
-        ).forEach { key ->
+        ].forEach { key ->
             assertTrue(key in tastyKeys, "expected $key among the derived .tasty entries; actual: $tastyKeys")
         }
 
-        val forbidden = listOf(
+        val forbidden = [
             "AtomicInt",
             "AtomicLong",
             "AtomicBoolean",
@@ -101,7 +101,7 @@ class AtomicfuRealLibraryConsumerProofTest {
             "atomicArrayOfNulls",
             "ReentrantLock",
             "SynchronizedObject",
-        )
+        ]
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         println("KMP-06-ATOMICFU-SKIPPED: ${d.skipped.size}")
         d.skipped.forEach { println("  $it") }
