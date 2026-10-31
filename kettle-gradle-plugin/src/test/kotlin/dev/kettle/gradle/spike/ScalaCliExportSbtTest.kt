@@ -60,7 +60,7 @@ class ScalaCliExportSbtTest {
                 // per-run SCALA_CLI_HOME set by runScalaCli does not inherit any global `power` config, so
                 // the flag must be passed explicitly on every invocation (measured directly here -- an
                 // earlier manual run used a warmed, non-isolated SCALA_CLI_HOME and so never surfaced this).
-                args = listOf("export", "--power", "--sbt", "-o", exportDir.toString(), scalaCliSrc.toString()),
+                args = ["export", "--power", "--sbt", "-o", exportDir.toString(), scalaCliSrc.toString()],
                 timeoutMinutes = 15,
             ).requireSuccess("scala-cli export --sbt")
 
@@ -130,7 +130,7 @@ class ScalaCliExportSbtTest {
         val negativeControl = ExternalLauncher.runSbt(
             exportDir,
             isolation,
-            listOf("compile"),
+            ["compile"],
             timeoutMinutes = 25,
             extraEnv = extraEnv,
         )
@@ -140,7 +140,7 @@ class ScalaCliExportSbtTest {
                 "test would be a no-op; full output: ${negativeControl.output}",
         )
         assertTrue(
-            listOf("unapply", "copy").any { negativeControl.output.contains(it) },
+            ["unapply", "copy"].any { negativeControl.output.contains(it) },
             "expected 'unapply' or 'copy' in the negative control's failure output -- got:\n${negativeControl.output}",
         )
 
@@ -163,7 +163,7 @@ class ScalaCliExportSbtTest {
             .runSbt(
                 exportDir,
                 isolation,
-                listOf("compile"),
+                ["compile"],
                 timeoutMinutes = 25,
                 extraEnv = extraEnv,
             ).requireSuccess("sbt compile (exported + retrofitted project)")
@@ -171,7 +171,7 @@ class ScalaCliExportSbtTest {
             .runSbt(
                 exportDir,
                 isolation,
-                listOf("export Runtime / fullClasspath"),
+                ["export Runtime / fullClasspath"],
                 timeoutMinutes = 25,
                 extraEnv = extraEnv,
             ).requireSuccess("sbt export Runtime / fullClasspath (exported + retrofitted project)")
@@ -179,7 +179,7 @@ class ScalaCliExportSbtTest {
             .runSbt(
                 exportDir,
                 isolation,
-                listOf("run"),
+                ["run"],
                 timeoutMinutes = 25,
                 extraEnv = extraEnv,
             ).requireSuccess("sbt run (exported + retrofitted project)")
@@ -233,7 +233,7 @@ class ScalaCliExportSbtTest {
             runResult.output.contains("KETTLE-SCALACLI-RUN=8"),
             "expected 'KETTLE-SCALACLI-RUN=8' in the forked run output -- full output:\n${runResult.output}",
         )
-        val allOutputs = listOf(compileResult.output, runtimeCpResult.output, runResult.output)
+        val allOutputs = [compileResult.output, runtimeCpResult.output, runResult.output]
         assertTrue(
             allOutputs.any { it.contains("Kettle: derived ") },
             "ConsumerMain's own banner 'Kettle: derived ' never appeared across the compile/classpath/run outputs",

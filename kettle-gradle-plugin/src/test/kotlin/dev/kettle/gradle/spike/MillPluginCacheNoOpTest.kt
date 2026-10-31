@@ -61,8 +61,8 @@ class MillPluginCacheNoOpTest {
             .runMill(
                 projectDir = projectDir,
                 isolation = isolation,
-                args = listOf("show", "probe.runClasspath"),
-                extraFlags = listOf("--no-daemon"),
+                args = ["show", "probe.runClasspath"],
+                extraFlags = ["--no-daemon"],
                 timeoutMinutes = 25,
                 launcher = launcher,
                 extraEnv = env,
@@ -184,8 +184,8 @@ class MillPluginCacheNoOpTest {
             .runMill(
                 projectDir = projectDir,
                 isolation = isolation,
-                args = listOf("clean", "probe.runClasspath"),
-                extraFlags = listOf("--no-daemon"),
+                args = ["clean", "probe.runClasspath"],
+                extraFlags = ["--no-daemon"],
                 timeoutMinutes = 10,
                 launcher = launcher,
                 extraEnv = env,
@@ -251,7 +251,7 @@ class MillPluginCacheNoOpTest {
 }
 
 private fun listCacheJars(cacheDir: Path): List<Path> {
-    if (!Files.isDirectory(cacheDir)) return emptyList()
+    if (!Files.isDirectory(cacheDir)) return []
     return Files.list(cacheDir).use { it.toList() }.filter { it.fileName.toString().endsWith(".jar") }
 }
 

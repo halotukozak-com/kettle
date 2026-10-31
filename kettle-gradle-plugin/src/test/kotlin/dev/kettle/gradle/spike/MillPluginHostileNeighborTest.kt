@@ -78,7 +78,7 @@ class MillPluginHostileNeighborTest {
 
         // Invocation 1 -- the daemon starts here.
         val hostileCpResult = run(
-            listOf("show", "hostile.compileClasspath"),
+            ["show", "hostile.compileClasspath"],
         ).requireSuccess("mill show hostile.compileClasspath")
         val hostileCp = MillPluginFixture.resolveClasspathPaths(hostileCpResult.output)
         val asm70Regex = Regex("asm-7\\.0")
@@ -90,9 +90,9 @@ class MillPluginHostileNeighborTest {
 
         // Invocation 2 -- SAME isolation object, so the SAME MILL_HOME, so the SAME daemon that just
         // resolved hostile's ASM 7.0 handles this invocation too. Still deliberately no --no-daemon.
-        val probeCompileCpResult = run(listOf("show", "probe.compileClasspath"))
+        val probeCompileCpResult = run(["show", "probe.compileClasspath"])
             .requireSuccess("mill show probe.compileClasspath (Test A, same daemon as hostile invocation)")
-        val probeRunCpResult = run(listOf("show", "probe.runClasspath"))
+        val probeRunCpResult = run(["show", "probe.runClasspath"])
             .requireSuccess("mill show probe.runClasspath (Test A, same daemon as hostile invocation)")
         val probeCompileCp = MillPluginFixture.resolveClasspathPaths(probeCompileCpResult.output)
         val probeRunCp = MillPluginFixture.resolveClasspathPaths(probeRunCpResult.output)
@@ -105,10 +105,10 @@ class MillPluginHostileNeighborTest {
             failures.appendLine(message)
         }
 
-        for ((targetName, cp) in listOf(
+        for ((targetName, cp) in [
             "probe.compileClasspath" to probeCompileCp,
             "probe.runClasspath" to probeRunCp,
-        )) {
+        ]) {
             for (denied in TOOL_LEAK_DENYLIST) {
                 val hits = if (denied == "kettle-consumer") {
                     cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
@@ -186,7 +186,7 @@ class MillPluginHostileNeighborTest {
 
         // Environmental hygiene: shut down the daemon THIS test deliberately started BEFORE asserting, so
         // a failing assertion still leaves no lingering Mill daemon process.
-        run(listOf("shutdown"), timeoutMinutes = 5).requireSuccess("mill shutdown after Test A")
+        run(["shutdown"], timeoutMinutes = 5).requireSuccess("mill shutdown after Test A")
 
         ExternalLauncher.recordMillEvidence("28-03-mill01-hostile-neighbor.txt", evidence.toString())
 
@@ -236,7 +236,7 @@ class MillPluginHostileNeighborTest {
         // Invocation 1 -- the daemon starts here; a REAL derivation runs as part of resolving
         // probe.compileClasspath to compile against.
         val compileResult = run(
-            listOf("probe.compile"),
+            ["probe.compile"],
         ).requireSuccess("mill probe.compile (Test B, triggers a real derivation)")
         assertTrue(
             compileResult.output.contains("Kettle: derived "),
@@ -246,7 +246,7 @@ class MillPluginHostileNeighborTest {
 
         // Invocation 2 -- SAME isolation object, so the SAME MILL_HOME, so the SAME daemon that JUST
         // performed the derivation above handles this invocation too. Still deliberately no --no-daemon.
-        val forkProofResult = run(listOf("show", "probe.kettleForkProof"), timeoutMinutes = 15)
+        val forkProofResult = run(["show", "probe.kettleForkProof"], timeoutMinutes = 15)
             .requireSuccess("mill show probe.kettleForkProof (Test B, same daemon that just derived)")
 
         val forkProofLine =
@@ -294,7 +294,7 @@ class MillPluginHostileNeighborTest {
         val pluginSrcRoot = MillPluginFixture.pluginDir().resolve("src")
         val scalaFiles = Files.walk(pluginSrcRoot).use { s -> s.filter { it.toString().endsWith(".scala") }.toList() }
         val scalaFileTexts = scalaFiles.associateWith { Files.readString(it) }
-        val forbiddenPatterns = listOf("withClassLoader", "createClassLoader", "ProcessBuilder", "Runtime.getRuntime")
+        val forbiddenPatterns = ["withClassLoader", "createClassLoader", "ProcessBuilder", "Runtime.getRuntime"]
         val forbiddenHits = scalaFileTexts.flatMap { (path, text) ->
             forbiddenPatterns.filter { text.contains(it) }.map { pattern -> "'$pattern' found in $path" }
         }
@@ -303,7 +303,7 @@ class MillPluginHostileNeighborTest {
         }
 
         // Environmental hygiene: shut down the daemon THIS test deliberately started.
-        run(listOf("shutdown"), timeoutMinutes = 5).requireSuccess("mill shutdown after Test B")
+        run(["shutdown"], timeoutMinutes = 5).requireSuccess("mill shutdown after Test B")
 
         val evidenceFile = millEvidenceFile("28-03-mill01-hostile-neighbor.txt")
         val existing = if (Files.exists(evidenceFile)) {

@@ -54,7 +54,7 @@ class SbtPluginArrowValidationTest {
         var exportCompileResult = ExternalLauncher.runSbt(
             projectDir,
             isolation,
-            listOf("export Compile / fullClasspath"),
+            ["export Compile / fullClasspath"],
             timeoutMinutes = 35,
             extraEnv = extraEnv,
         )
@@ -75,7 +75,7 @@ class SbtPluginArrowValidationTest {
                 .runSbt(
                     projectDir,
                     isolation,
-                    listOf("export Compile / fullClasspath"),
+                    ["export Compile / fullClasspath"],
                     timeoutMinutes = 35,
                     extraEnv = extraEnv,
                 ).requireSuccess("sbt export Compile / fullClasspath (fallback coordinate $arrowCoordinateUsed)")
@@ -85,7 +85,7 @@ class SbtPluginArrowValidationTest {
             .runSbt(
                 projectDir,
                 isolation,
-                listOf("export Runtime / fullClasspath"),
+                ["export Runtime / fullClasspath"],
                 timeoutMinutes = 35,
                 extraEnv = extraEnv,
             ).requireSuccess("sbt export Runtime / fullClasspath")
@@ -93,7 +93,7 @@ class SbtPluginArrowValidationTest {
             .runSbt(
                 projectDir,
                 isolation,
-                listOf("compile"),
+                ["compile"],
                 timeoutMinutes = 35,
                 extraEnv = extraEnv,
             ).requireSuccess("sbt compile")
@@ -101,7 +101,7 @@ class SbtPluginArrowValidationTest {
             .runSbt(
                 projectDir,
                 isolation,
-                listOf("run"),
+                ["run"],
                 timeoutMinutes = 35,
                 extraEnv = extraEnv,
             ).requireSuccess("sbt run")
@@ -128,12 +128,12 @@ class SbtPluginArrowValidationTest {
         // A "Kettle: skipped " line for an Arrow class would mean ConsumerMain's roots were missing an
         // Arrow sibling or kotlin-stdlib -- record, never silently ignore, every such line across all
         // four invocations.
-        val allOutputs = listOf(
+        val allOutputs = [
             exportCompileResult.output,
             exportRuntimeResult.output,
             compileResult.output,
             runResult.output,
-        )
+        ]
         val skipLines = allOutputs.flatMap { it.lines() }.filter { it.contains("Kettle: skipped ") }.distinct()
 
         val sbt04MainVerdict = compileFindings.tastyCarrying && runtimeFindings.tastyCarrying &&

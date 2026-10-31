@@ -26,7 +26,7 @@ class SbtMajorVersionSplitProbeTest {
         val isolation1x = ExternalLauncher.isolationRoot(temp.resolve("isolation-1x"))
         SbtScratchProject.writePluginShell(shell1x, SbtScratchProject.DEFAULT_SBT_1X)
         val result1x = ExternalLauncher
-            .runSbt(shell1x, isolation1x, listOf("show scalaVersion", "compile"))
+            .runSbt(shell1x, isolation1x, ["show scalaVersion", "compile"])
             .requireSuccess("sbt 1.x plugin shell (pin=${SbtScratchProject.DEFAULT_SBT_1X})")
 
         val scala1x = extractLastVersionLine(result1x.output)
@@ -59,7 +59,7 @@ class SbtMajorVersionSplitProbeTest {
         try {
             val isolation2x = ExternalLauncher.isolationRoot(isolation2xRoot)
             SbtScratchProject.writePluginShell(shell2x, SbtScratchProject.DEFAULT_SBT_2X)
-            val result2x = ExternalLauncher.runSbt(shell2x, isolation2x, listOf("show scalaVersion", "compile"))
+            val result2x = ExternalLauncher.runSbt(shell2x, isolation2x, ["show scalaVersion", "compile"])
 
             if (result2x.succeeded) {
                 val scala2x = extractLastVersionLine(result2x.output)
@@ -71,7 +71,7 @@ class SbtMajorVersionSplitProbeTest {
                 evidence.appendLine("sbt-2.x launcher: ${extractWelcomeLine(result2x.output) ?: "NOT FOUND in output"}")
             } else {
                 val blockedMarkers =
-                    listOf("download", "could not", "unknownhost", "connection", "unresolved", "timed out")
+                    ["download", "could not", "unknownhost", "connection", "unresolved", "timed out"]
                 val lowerOutput = result2x.output.lowercase()
                 val isGenuineBootstrapFailure = blockedMarkers.any { lowerOutput.contains(it) }
                 assertTrue(
@@ -112,7 +112,7 @@ class SbtMajorVersionSplitProbeTest {
         val isolation1xPublish = ExternalLauncher.isolationRoot(temp.resolve("isolation-1x-publish"))
         SbtScratchProject.writePluginShell(shell1xPublish, SbtScratchProject.DEFAULT_SBT_1X, publishRepo = pluginRepo)
         ExternalLauncher
-            .runSbt(shell1xPublish, isolation1xPublish, listOf("publish"))
+            .runSbt(shell1xPublish, isolation1xPublish, ["publish"])
             .requireSuccess("publish sbt 1.x probe plugin")
 
         // --- measure the cross-suffix from the real artifact path (first-hand, not cited from docs) -------
@@ -160,7 +160,7 @@ class SbtMajorVersionSplitProbeTest {
                 pluginRepo = pluginRepo,
                 scalaVersion = scalaVersion,
             )
-            val consumerResult = ExternalLauncher.runSbt(consumer2x, isolation2x, listOf("show name"))
+            val consumerResult = ExternalLauncher.runSbt(consumer2x, isolation2x, ["show name"])
 
             evidence.appendLine(
                 "--- sbt 2.x consumer 'show name' output (addSbtPlugin of the 1.x-published artifact) ---",
@@ -184,7 +184,7 @@ class SbtMajorVersionSplitProbeTest {
                 }
 
                 else -> {
-                    val resolutionMarkers = listOf("not found", "unresolved", "error downloading", "could not find")
+                    val resolutionMarkers = ["not found", "unresolved", "error downloading", "could not find"]
                     val matched = resolutionMarkers.any { consumerResult.output.contains(it, ignoreCase = true) }
                     assertTrue(
                         matched,

@@ -57,7 +57,7 @@ class ShadowMavenRepoProbeTest {
         val result = ExternalLauncher.runSbt(
             projectDir,
             isolation,
-            listOf("export Compile / externalDependencyClasspath"),
+            ["export Compile / externalDependencyClasspath"],
         )
 
         val csrEntriesAfterRun = Files.list(coursierCache).use { it.toList() }
@@ -156,7 +156,7 @@ class ShadowMavenRepoProbeTest {
         val result = ExternalLauncher.runSbt(
             projectDir,
             isolation,
-            listOf("export Compile / externalDependencyClasspath"),
+            ["export Compile / externalDependencyClasspath"],
         )
         // Deliberately NOT requireSuccess -- both a hard checksum failure and a silent resolve are valid
         // measured outcomes here; only an UNEXPLAINED failure is not.
@@ -241,7 +241,7 @@ class ShadowMavenRepoProbeTest {
         val phase1Result = ExternalLauncher.runSbt(
             projectDir,
             isolation,
-            listOf("export Compile / externalDependencyClasspath"),
+            ["export Compile / externalDependencyClasspath"],
         )
         phase1Result.requireSuccess("warm-cache phase 1")
 
@@ -269,7 +269,7 @@ class ShadowMavenRepoProbeTest {
         val phase2Result = ExternalLauncher.runSbt(
             projectDir,
             isolation,
-            listOf("export Compile / externalDependencyClasspath"),
+            ["export Compile / externalDependencyClasspath"],
         )
         phase2Result.requireSuccess("warm-cache phase 2")
 

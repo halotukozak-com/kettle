@@ -82,7 +82,7 @@ object ExternalLauncher {
 
     /** Per-run isolation dirs: gb/ boot/ ivy/ csr/ millhome/ xdg/ scalacli/ -- created under [temp]. */
     fun isolationRoot(temp: Path): Path {
-        listOf("gb", "boot", "ivy", "csr", "millhome", "xdg", "scalacli").forEach { sub ->
+        ["gb", "boot", "ivy", "csr", "millhome", "xdg", "scalacli"].forEach { sub ->
             Files.createDirectories(temp.resolve(sub))
         }
         return temp
@@ -123,7 +123,7 @@ object ExternalLauncher {
         projectDir: Path,
         isolation: Path,
         args: List<String>,
-        extraFlags: List<String> = emptyList(),
+        extraFlags: List<String> = [],
         timeoutMinutes: Long = DEFAULT_TIMEOUT_MINUTES,
         // When non-null, used INSTEAD of assumeLauncherPresent(MILL_LAUNCHER_PROPERTY) -- lets
         // MillPluginFixture point at a real self-bootstrapped Mill 1.0.6 launcher rather than the installed

@@ -57,7 +57,7 @@ object SbtPluginFixture {
             .runSbt(
                 projectDir = pluginDir(),
                 isolation = isolation,
-                commands = listOf("publish"),
+                commands = ["publish"],
                 timeoutMinutes = 20,
             ).requireSuccess("sbt publish of the real kettle-sbt-plugin module")
         published = repo

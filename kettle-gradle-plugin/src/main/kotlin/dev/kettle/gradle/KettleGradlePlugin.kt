@@ -65,7 +65,7 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
         // Kotlin Gradle Plugin) — so the fallback alone is sufficient and carries no self-reference problem,
         // since the compiler plugin reads it from inside kotlinc's own process, after compileKotlin's inputs
         // are already resolved.
-        return kotlinCompilation.project.provider { emptyList() }
+        return kotlinCompilation.project.provider { [] }
     }
 
     /**
@@ -107,7 +107,7 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
             task.classpath = toolClasspath
             task.mainClass.set(TASTY_ATTRIBUTION_MAIN_CLASS)
             task.argumentProviders.add(
-                CommandLineArgumentProvider { listOf(destinationDir.get().asFile.absolutePath) },
+                CommandLineArgumentProvider { [destinationDir.get().asFile.absolutePath] },
             )
             // The pass is idempotent by construction (it skips already-attributed class files), so always
             // running it is cheap and it must run even when the compile task was UP-TO-DATE or restored

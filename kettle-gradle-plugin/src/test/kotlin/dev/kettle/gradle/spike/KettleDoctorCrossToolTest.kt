@@ -44,7 +44,7 @@ class KettleDoctorCrossToolTest {
 
         // --- Gradle -----------------------------------------------------------------------------
         val gradleDir = Files.createDirectories(temp.resolve("gradle"))
-        KettleConsumerSampleProject.write(gradleDir, extraImplementationCoordinates = listOf(stdlibCoordinate))
+        KettleConsumerSampleProject.write(gradleDir, extraImplementationCoordinates = [stdlibCoordinate])
         val gradleResult = GradleRunner
             .create()
             .withProjectDir(gradleDir.toFile())
@@ -74,14 +74,14 @@ class KettleDoctorCrossToolTest {
 
         // Three SEPARATE, SEQUENTIAL sbt invocations sharing ONE isolation root -- never two at once.
         val sbtDoctor1 = ExternalLauncher
-            .runSbt(sbtDir, sbtIsolation, listOf("kettleDoctor"), timeoutMinutes = 30, extraEnv = sbtEnv)
+            .runSbt(sbtDir, sbtIsolation, ["kettleDoctor"], timeoutMinutes = 30, extraEnv = sbtEnv)
             .requireSuccess("sbt kettleDoctor (before compile)")
         val sbtCacheJarsAfterDoctor1 = jarsUnder(sbtCacheDir)
         val sbtCompile = ExternalLauncher
-            .runSbt(sbtDir, sbtIsolation, listOf("compile"), timeoutMinutes = 30, extraEnv = sbtEnv)
+            .runSbt(sbtDir, sbtIsolation, ["compile"], timeoutMinutes = 30, extraEnv = sbtEnv)
             .requireSuccess("sbt compile")
         val sbtDoctor2 = ExternalLauncher
-            .runSbt(sbtDir, sbtIsolation, listOf("kettleDoctor"), timeoutMinutes = 30, extraEnv = sbtEnv)
+            .runSbt(sbtDir, sbtIsolation, ["kettleDoctor"], timeoutMinutes = 30, extraEnv = sbtEnv)
             .requireSuccess("sbt kettleDoctor (after compile)")
 
         val sbtRun1 = DoctorRun("sbt", "sbt (before compile)", sbtDoctor1.output)
@@ -106,22 +106,22 @@ class KettleDoctorCrossToolTest {
             projectDir = millDir,
             isolation = millIsolation,
             args = args,
-            extraFlags = listOf("--no-daemon"),
+            extraFlags = ["--no-daemon"],
             timeoutMinutes = 30,
             launcher = millLauncher,
             extraEnv = millEnv,
         )
 
         // Three SEPARATE, SEQUENTIAL Mill invocations sharing ONE isolation root -- never two at once.
-        val millDoctor1 = runMill(listOf("probe.kettleDoctor")).requireSuccess("mill probe.kettleDoctor (before compile)")
+        val millDoctor1 = runMill(["probe.kettleDoctor"]).requireSuccess("mill probe.kettleDoctor (before compile)")
         val millCacheJarsAfterDoctor1 = jarsUnder(millCacheDir)
-        val millCompile = runMill(listOf("probe.compile")).requireSuccess("mill probe.compile")
-        val millDoctor2 = runMill(listOf("probe.kettleDoctor")).requireSuccess("mill probe.kettleDoctor (after compile)")
+        val millCompile = runMill(["probe.compile"]).requireSuccess("mill probe.compile")
+        val millDoctor2 = runMill(["probe.kettleDoctor"]).requireSuccess("mill probe.kettleDoctor (after compile)")
 
         val millRun1 = DoctorRun("mill", "mill (before compile)", millDoctor1.output)
         val millRun2 = DoctorRun("mill", "mill (after compile)", millDoctor2.output)
 
-        val allRuns = listOf(gradleRun, sbtRun1, sbtRun2, millRun1, millRun2)
+        val allRuns = [gradleRun, sbtRun1, sbtRun2, millRun1, millRun2]
 
         // (a) exactly one header per scope, correct tool name, on every doctor run.
         allRuns.forEach(::assertHeaders)
@@ -132,7 +132,7 @@ class KettleDoctorCrossToolTest {
         // (c) same DECISION for the fixture jar and kotlin-stdlib, on all three tools, both scopes;
         // (d) cache status: Gradle always TOOL_MANAGED, sbt/Mill MISS before compile, HIT after,
         //     kotlin-stdlib always NOT_APPLICABLE.
-        for (scope in listOf("compile", "runtime")) {
+        for (scope in ["compile", "runtime"]) {
             val fixtureRows = mapOf(
                 "gradle" to gradleRun.rowFor(scope, "kettle-dataenum-fixture"),
                 "sbt (before compile)" to sbtRun1.rowFor(scope, "kettle-dataenum-fixture"),
@@ -254,7 +254,7 @@ class KettleDoctorCrossToolTest {
             run.headers.size,
             "[${run.label}] expected exactly one header per scope, got:\n${run.output}",
         )
-        for (scope in listOf("compile", "runtime")) {
+        for (scope in ["compile", "runtime"]) {
             val header = run.headers.singleOrNull { it.contains("scope=$scope") }
             assertTrue(header != null, "[${run.label}] missing header for scope=$scope, got: ${run.headers}")
             assertTrue(
@@ -282,7 +282,7 @@ class KettleDoctorCrossToolTest {
         millRun1: DoctorRun,
         millRun2: DoctorRun,
     ): String = buildString {
-        for (scope in listOf("compile", "runtime")) {
+        for (scope in ["compile", "runtime"]) {
             appendLine(comparisonRow("gradle", scope, "fixture", gradleRun.rowFor(scope, "kettle-dataenum-fixture")))
             appendLine(comparisonRow("gradle", scope, "stdlib", gradleRun.rowFor(scope, "kotlin-stdlib-")))
             appendLine(comparisonRow("sbt", scope, "fixture(pre-compile)", sbtRun1.rowFor(scope, "kettle-dataenum-fixture")))
@@ -304,7 +304,7 @@ class KettleDoctorCrossToolTest {
     private fun jarsUnder(dir: Path): List<Path> = if (Files.isDirectory(dir)) {
         Files.walk(dir).use { stream -> stream.filter { it.toString().endsWith(".jar") }.toList() }
     } else {
-        emptyList()
+        []
     }
 }
 

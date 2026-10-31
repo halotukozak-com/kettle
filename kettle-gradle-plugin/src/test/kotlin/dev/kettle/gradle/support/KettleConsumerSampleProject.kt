@@ -48,7 +48,7 @@ object KettleConsumerSampleProject {
          *  declared below) added as ordinary `implementation(...)` dependencies alongside the flatDir
          *  fixture -- e.g. a real `org.jetbrains.kotlin:kotlin-stdlib:<version>` to prove the transform's
          *  Kotlin-runtime-jar denylist passes it through byte-unchanged inside a real nested build. */
-        extraImplementationCoordinates: List<String> = emptyList(),
+        extraImplementationCoordinates: List<String> = [],
     ): Path {
         val repoUri = Path.of(testRepo).toUri().toString()
         val libsDir = Files.createDirectories(projectDir.resolve("libs"))

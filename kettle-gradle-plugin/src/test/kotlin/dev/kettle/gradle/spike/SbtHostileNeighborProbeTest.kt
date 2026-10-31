@@ -62,7 +62,7 @@ class SbtHostileNeighborProbeTest {
         Files.writeString(hostileSbt, hostileSbtContent)
         assertTrue(Files.exists(hostileSbt), "hostile.sbt was not written to $hostileSbt")
 
-        val nameResult = ExternalLauncher.runSbt(projectDir, isolation, listOf("show name"))
+        val nameResult = ExternalLauncher.runSbt(projectDir, isolation, ["show name"])
         nameResult.requireSuccess("sbt show name (with the hostile global plugin present)")
 
         val hostileArtifact = findArtifactUnder(isolation.resolve("csr"), "asm-7.0")
@@ -89,8 +89,8 @@ class SbtHostileNeighborProbeTest {
             kotlinVersion,
         )
 
-        val compileCpResult = ExternalLauncher.runSbt(projectDir, isolation, listOf("export Compile / fullClasspath"))
-        val runtimeCpResult = ExternalLauncher.runSbt(projectDir, isolation, listOf("export Runtime / fullClasspath"))
+        val compileCpResult = ExternalLauncher.runSbt(projectDir, isolation, ["export Compile / fullClasspath"])
+        val runtimeCpResult = ExternalLauncher.runSbt(projectDir, isolation, ["export Runtime / fullClasspath"])
 
         var verdictYes = true
         val failureDetail = StringBuilder()
@@ -102,8 +102,8 @@ class SbtHostileNeighborProbeTest {
         evidence.appendLine(loadProof)
         evidence.appendLine()
 
-        var compileCp: List<String> = emptyList()
-        var runtimeCp: List<String> = emptyList()
+        var compileCp: List<String> = []
+        var runtimeCp: List<String> = []
 
         if (!compileCpResult.succeeded) {
             verdictYes = false
@@ -147,7 +147,7 @@ class SbtHostileNeighborProbeTest {
             failureDetail.appendLine("fixture jar missing from Compile/fullClasspath with hostile neighbor present")
         }
 
-        val deriveResult = ExternalLauncher.runSbt(projectDir, isolation, listOf("kettleDerive"))
+        val deriveResult = ExternalLauncher.runSbt(projectDir, isolation, ["kettleDerive"])
         evidence.appendLine("--- sbt kettleDerive output (hostile neighbor present) ---")
         evidence.appendLine(deriveResult.output)
         evidence.appendLine()

@@ -73,25 +73,25 @@ class MillClasspathOverrideProbeTest {
             // --- Discover the no-daemon flag AGAINST THE CHOSEN LAUNCHER: 0.12.5 exposes --no-server while
             // 1.x exposes --no-daemon, so the flag can only be discovered self-consistently after the
             // launcher is fixed. ---
-            val helpResult = ExternalLauncher.runMill(projectDir, isolation, listOf("--help"))
+            val helpResult = ExternalLauncher.runMill(projectDir, isolation, ["--help"])
             val noDaemonFlag = when {
                 Regex("""(^|\s)--no-daemon(\s|$)""").containsMatchIn(helpResult.output) -> "--no-daemon"
                 Regex("""(^|\s)--no-server(\s|$)""").containsMatchIn(helpResult.output) -> "--no-server"
                 else -> "NONE"
             }
-            val extraFlags = if (noDaemonFlag == "NONE") emptyList() else listOf(noDaemonFlag)
+            val extraFlags = if (noDaemonFlag == "NONE") [] else [noDaemonFlag]
 
             MillScratchProject.writeRunClasspathOverride(
                 projectDir = projectDir,
                 millVersion = chosenLine,
                 scalaVersion = SCALA_LTS,
-                repos = listOf(fooRepo),
+                repos = [fooRepo],
             )
 
             var showResult = ExternalLauncher.runMill(
                 projectDir,
                 isolation,
-                listOf("show", "probe.runClasspath"),
+                ["show", "probe.runClasspath"],
                 extraFlags,
             )
 
@@ -111,10 +111,10 @@ class MillClasspathOverrideProbeTest {
                     projectDir = projectDir,
                     millVersion = chosenLine,
                     scalaVersion = SCALA_LTS,
-                    repos = listOf(fooRepo),
+                    repos = [fooRepo],
                 )
                 showResult =
-                    ExternalLauncher.runMill(projectDir, isolation, listOf("show", "probe.runClasspath"), extraFlags)
+                    ExternalLauncher.runMill(projectDir, isolation, ["show", "probe.runClasspath"], extraFlags)
             }
 
             showResult.requireSuccess("mill show probe.runClasspath")
@@ -137,11 +137,11 @@ class MillClasspathOverrideProbeTest {
                     "(PITFALLS #7) -- observed segment: $destSegment",
             )
 
-            val compileResult = ExternalLauncher.runMill(projectDir, isolation, listOf("probe.compile"), extraFlags)
+            val compileResult = ExternalLauncher.runMill(projectDir, isolation, ["probe.compile"], extraFlags)
             compileResult.requireSuccess("mill probe.compile")
 
             // --- best-effort daemon shutdown so the next probe never contends. ---
-            val shutdownResult = ExternalLauncher.runMill(projectDir, isolation, listOf("shutdown"), extraFlags)
+            val shutdownResult = ExternalLauncher.runMill(projectDir, isolation, ["shutdown"], extraFlags)
 
             val deferredQuestion =
                 "DEFERRED TO PHASE 28: Does a forked os.proc/Jvm.callProcess invocation of ConsumerMain from a Mill\n" +

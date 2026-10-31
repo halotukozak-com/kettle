@@ -19,7 +19,7 @@ class MillPluginPurityTest {
     private val kettleConsumerNotSupport = Regex("kettle-consumer(?!-support)")
 
     /** Descriptor/classpath tokens that must NEVER appear on the published plugin's own POM/classpath. */
-    private val descriptorDenylist = listOf(
+    private val descriptorDenylist = [
         "org.ow2.asm",
         "asm-",
         "kotlin-metadata",
@@ -28,7 +28,7 @@ class MillPluginPurityTest {
         "kettle-mapper",
         "kettle-model",
         "tasty-core",
-    )
+    ]
 
     @Test
     fun `the published kettle-mill-plugin carries kettle-consumer-support but never kettle-consumer or its tool transitives`(
@@ -47,7 +47,7 @@ class MillPluginPurityTest {
         val jars = if (Files.isDirectory(artifactDir)) {
             Files.list(artifactDir).use { s -> s.filter { it.name.endsWith(".jar") }.toList() }
         } else {
-            emptyList()
+            []
         }
         assertTrue(
             jars.isNotEmpty(),
@@ -73,8 +73,8 @@ class MillPluginPurityTest {
             .runMill(
                 MillPluginFixture.pluginDir(),
                 isolation,
-                listOf("show", "compileClasspath"),
-                extraFlags = listOf("--no-daemon"),
+                ["show", "compileClasspath"],
+                extraFlags = ["--no-daemon"],
                 timeoutMinutes = 25,
                 launcher = launcher,
             ).requireSuccess("mill show compileClasspath of the real kettle-mill-plugin module")
@@ -186,7 +186,7 @@ class MillPluginPurityTest {
 
     /** Kettle-*plugin*-specific tokens barred from a consumer's own build.mill beyond the mixin itself. */
     private val kettlePluginSettingTokens =
-        listOf("kettletoolrepo", "kettlecacheroot", "kettle-tool-repo", "kettle-consumer\"", "kettle-mill-plugin\"")
+        ["kettletoolrepo", "kettlecacheroot", "kettle-tool-repo", "kettle-consumer\"", "kettle-mill-plugin\""]
 
     @Test
     fun `a bare KettleModule consumer resolves the isolated kettle tool classpath with no other Kettle setting in its build mill`(
@@ -236,8 +236,8 @@ class MillPluginPurityTest {
         val showResult = ExternalLauncher.runMill(
             projectDir,
             isolation,
-            listOf("show", "probe.kettleToolClasspath"),
-            extraFlags = listOf("--no-daemon"),
+            ["show", "probe.kettleToolClasspath"],
+            extraFlags = ["--no-daemon"],
             timeoutMinutes = 25,
             launcher = launcher,
             extraEnv = mapOf("KETTLE_CACHE_DIR" to cacheDir.toString()),

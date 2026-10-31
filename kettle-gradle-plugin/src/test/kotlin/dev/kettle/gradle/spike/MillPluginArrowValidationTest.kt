@@ -60,7 +60,7 @@ class MillPluginArrowValidationTest {
             projectDir = projectDir,
             isolation = isolation,
             args = args,
-            extraFlags = listOf("--no-daemon"),
+            extraFlags = ["--no-daemon"],
             timeoutMinutes = 35,
             launcher = launcher,
             extraEnv = extraEnv,
@@ -70,7 +70,7 @@ class MillPluginArrowValidationTest {
         // If the primary io.arrow-kt:arrow-core-jvm:2.2.3 coordinate does not resolve, fall back to the
         // plain io.arrow-kt:arrow-core:2.2.3 coordinate and retry from scratch -- either way, "real
         // published, resolved from Central" is the whole point of the bar, never a vendored local copy.
-        var compileCpResult = run(listOf("show", "probe.compileClasspath"))
+        var compileCpResult = run(["show", "probe.compileClasspath"])
         if (!compileCpResult.succeeded) {
             ExternalLauncher.recordMillEvidence(
                 "28-05-mill03-arrow-core-jvm-resolve-failure.txt",
@@ -85,12 +85,12 @@ class MillPluginArrowValidationTest {
                 scalaVersion,
                 arrowCoreCoordinate = arrowCoordinateUsed,
             )
-            compileCpResult = run(listOf("show", "probe.compileClasspath"))
+            compileCpResult = run(["show", "probe.compileClasspath"])
                 .requireSuccess("mill show probe.compileClasspath (fallback coordinate $arrowCoordinateUsed)")
         }
-        val runCpResult = run(listOf("show", "probe.runClasspath")).requireSuccess("mill show probe.runClasspath")
-        val compileResult = run(listOf("probe.compile")).requireSuccess("mill probe.compile")
-        val runResult = run(listOf("probe.run")).requireSuccess("mill probe.run")
+        val runCpResult = run(["show", "probe.runClasspath"]).requireSuccess("mill show probe.runClasspath")
+        val compileResult = run(["probe.compile"]).requireSuccess("mill probe.compile")
+        val runResult = run(["probe.run"]).requireSuccess("mill probe.run")
 
         val compileCp = MillPluginFixture.resolveClasspathPaths(compileCpResult.output)
         val runCp = MillPluginFixture.resolveClasspathPaths(runCpResult.output)
@@ -115,7 +115,7 @@ class MillPluginArrowValidationTest {
         // A "Kettle: skipped " line for an Arrow class would mean ConsumerMain's roots were missing an
         // Arrow sibling or kotlin-stdlib -- record, never silently ignore, every such line across all four
         // invocations.
-        val allOutputs = listOf(compileCpResult.output, runCpResult.output, compileResult.output, runResult.output)
+        val allOutputs = [compileCpResult.output, runCpResult.output, compileResult.output, runResult.output]
         val skipLines = allOutputs.flatMap { it.lines() }.filter { it.contains("Kettle: skipped ") }.distinct()
 
         val mill03MainVerdict = compileFindings.tastyCarrying && runFindings.tastyCarrying &&
