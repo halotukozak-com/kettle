@@ -588,8 +588,7 @@ class Scala3TypeMappingTest {
 
     @Test
     fun `kotlin Result is representable as a direct reference`() {
-        val result =
-            KTypeRef("kotlin", "Result", typeArguments = [KTypeRef("kotlin", "Int")], isValueClass = true)
+        val result = KTypeRef("kotlin", "Result", typeArguments = [KTypeRef("kotlin", "Int")], isValueClass = true)
         assertNull(Scala3TypeMapping.unrepresentableReason(result), "kotlin.Result must be representable now")
         assertNull(Scala3TypeMapping.unrepresentableConstruct(result))
         // Still never erases at a table-stakes position -- it must stay a real, identifiable class, not
@@ -615,8 +614,7 @@ class Scala3TypeMappingTest {
 
     @Test
     fun `kotlin Result is representable as a generic-argument reference`() {
-        val result =
-            KTypeRef("kotlin", "Result", typeArguments = [KTypeRef("kotlin", "Int")], isValueClass = true)
+        val result = KTypeRef("kotlin", "Result", typeArguments = [KTypeRef("kotlin", "Int")], isValueClass = true)
         val listOfResult = KTypeRef("kotlin.collections", "List", typeArguments = [result])
         assertNull(Scala3TypeMapping.unrepresentableReason(listOfResult))
         assertNull(Scala3TypeMapping.unrepresentableConstruct(listOfResult))

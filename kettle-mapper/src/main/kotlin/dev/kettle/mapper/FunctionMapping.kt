@@ -473,9 +473,8 @@ internal fun KFunctionDecl.toScala3(
             // silently, with no new diagnostic.
             val trailingRunStart = params.size - trailingDefaultRun
             val nonTrailingDefaulted = (0 until trailingRunStart).filter { valueParameters[it].hasDefault }
-            val suffixes =
-                listOf(emptySet<Int>()) +
-                    (1..trailingDefaultRun).map { k -> (params.size - k until params.size).toSet() }
+            val suffixes = listOf(emptySet<Int>()) +
+                (1..trailingDefaultRun).map { k -> (params.size - k until params.size).toSet() }
 
             fun forwarderDropping(dropped: Set<Int>): Scala3DefDef = primary.copy(
                 params = params.filterIndexed { i, _ -> i !in dropped },

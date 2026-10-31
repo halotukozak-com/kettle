@@ -118,8 +118,7 @@ class EnumMappingTest {
 
     @Test
     fun `enum entry with a body override still becomes one enum case and reports a diagnostic`() {
-        val decl =
-            colorDecl(entries = [KEnumEntry(Name("RED")), KEnumEntry(Name("GREEN"), hasBodyOverride = true)])
+        val decl = colorDecl(entries = [KEnumEntry(Name("RED")), KEnumEntry(Name("GREEN"), hasBodyOverride = true)])
         val result = mapModule(fileWith(decl))
         val unit = result.units.single().unit
         assertEquals(2, unit.objectDef!!.enumCases.size)

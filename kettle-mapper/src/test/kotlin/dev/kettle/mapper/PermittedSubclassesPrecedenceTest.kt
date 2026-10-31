@@ -57,19 +57,18 @@ class PermittedSubclassesPrecedenceTest {
 
     @Test
     fun `agreeing sets with a nested child translated dot-to-dollar -- null`() {
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Tree",
-                shape = KPlainClass(
-                    isSealed = true,
-                    sealedSubclasses = [
-                        KSealedSubclass(KTypeRef(PKG, "Tree.Leaf"), isTopLevel = false),
-                    ],
-                    permittedSubclasses = ["kettle/sample/Tree\$Leaf"],
-                ),
-                isAbstract = true,
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = "Tree",
+            shape = KPlainClass(
+                isSealed = true,
+                sealedSubclasses = [
+                    KSealedSubclass(KTypeRef(PKG, "Tree.Leaf"), isTopLevel = false),
+                ],
+                permittedSubclasses = ["kettle/sample/Tree\$Leaf"],
+            ),
+            isAbstract = true,
+        )
         assertNull(SealedHierarchySynthesis.unrepresentableReason(decl, childIsEmittable = { true }))
     }
 
@@ -116,13 +115,12 @@ class PermittedSubclassesPrecedenceTest {
 
     @Test
     fun `end to end -- a disagreeing sealed Shape maps to exactly one SEALED_HIERARCHY_NOT_EMITTABLE refusal and is emitted unsealed`() {
-        val circle =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Circle",
-                shape = KPlainClass(),
-                superClass = KTypeRef(PKG, "Shape"),
-            )
+        val circle = KClassDecl(
+            packageName = PKG,
+            simpleName = "Circle",
+            shape = KPlainClass(),
+            superClass = KTypeRef(PKG, "Shape"),
+        )
         val shape = shapeWith(
             sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Circle"))],
             permittedSubclasses = ["kettle/sample/Circle", "kettle/sample/Phantom"],

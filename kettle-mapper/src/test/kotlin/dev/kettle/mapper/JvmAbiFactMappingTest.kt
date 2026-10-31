@@ -29,8 +29,7 @@ class JvmAbiFactMappingTest {
     @Test
     fun `a JvmField-hoisted property keeps its null getter and its real field name through mapProperty`() {
         val ready = KPropertyDecl(name = "READY", type = SIGNAL_REF, jvmGetterName = null, jvmFieldName = "READY")
-        val holder =
-            KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = [ready])
+        val holder = KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = [ready])
         val file = KFileDecl(PKG, Name("Signal.kt"), classes = [holder])
         val result = mapModule(KModule([file]))
 
@@ -47,8 +46,7 @@ class JvmAbiFactMappingTest {
     @Test
     fun `an ordinary property carries both its real getter and its real field name through mapProperty`() {
         val plain = KPropertyDecl(name = "plain", type = SIGNAL_REF, jvmGetterName = "getPlain", jvmFieldName = "plain")
-        val holder =
-            KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = [plain])
+        val holder = KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = [plain])
         val file = KFileDecl(PKG, Name("Signal.kt"), classes = [holder])
         val result = mapModule(KModule([file]))
 
@@ -70,8 +68,7 @@ class JvmAbiFactMappingTest {
             isOperator = true,
             jvmMethodName = "create",
         )
-        val holder =
-            KClassDecl(packageName = PKG, simpleName = "Envelope", shape = KPlainClass(), functions = [invoke])
+        val holder = KClassDecl(packageName = PKG, simpleName = "Envelope", shape = KPlainClass(), functions = [invoke])
         val file = KFileDecl(PKG, Name("Envelope.kt"), classes = [holder])
         val result = mapModule(KModule([file]))
 
@@ -90,13 +87,12 @@ class JvmAbiFactMappingTest {
     @Test
     fun `a plain function with no real-name divergence keeps jvmMethodName null`() {
         val plainFactory = KFunctionDecl("plainFactory", SIGNAL_REF, jvmMethodName = null)
-        val holder =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Envelope",
-                shape = KPlainClass(),
-                functions = [plainFactory],
-            )
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = "Envelope",
+            shape = KPlainClass(),
+            functions = [plainFactory],
+        )
         val file = KFileDecl(PKG, Name("Envelope.kt"), classes = [holder])
         val result = mapModule(KModule([file]))
 

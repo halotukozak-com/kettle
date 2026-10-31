@@ -58,8 +58,7 @@ class OperatorAliasMappingTest {
         // `unary_-` rejects bare prefix syntax (`-v`), forcing an explicit `v.unary_-()` call instead --
         // Scala 3's prefix-unary convention requires NO parameter clause at all, unlike every other alias.
         val unaryMinus = KFunctionDecl("unaryMinus", INT_REF, isOperator = true)
-        val holder =
-            KClassDecl(packageName = PKG, simpleName = "Vec", shape = KPlainClass(), functions = [unaryMinus])
+        val holder = KClassDecl(packageName = PKG, simpleName = "Vec", shape = KPlainClass(), functions = [unaryMinus])
         val file = KFileDecl(PKG, Name("Vec.kt"), classes = [holder])
         val result = mapModule(KModule([file]))
 
@@ -81,12 +80,9 @@ class OperatorAliasMappingTest {
     @Test
     fun `get and invoke each alias to apply on their own owner`() {
         val get = KFunctionDecl("get", INT_REF, valueParameters = [KValueParam("i", INT_REF)], isOperator = true)
-        val boxHolder =
-            KClassDecl(packageName = PKG, simpleName = "Box", shape = KPlainClass(), functions = [get])
-        val invoke =
-            KFunctionDecl("invoke", INT_REF, valueParameters = [KValueParam("x", INT_REF)], isOperator = true)
-        val fnHolder =
-            KClassDecl(packageName = PKG, simpleName = "Fn", shape = KPlainClass(), functions = [invoke])
+        val boxHolder = KClassDecl(packageName = PKG, simpleName = "Box", shape = KPlainClass(), functions = [get])
+        val invoke = KFunctionDecl("invoke", INT_REF, valueParameters = [KValueParam("x", INT_REF)], isOperator = true)
+        val fnHolder = KClassDecl(packageName = PKG, simpleName = "Fn", shape = KPlainClass(), functions = [invoke])
         val file = KFileDecl(PKG, Name("Ops.kt"), classes = [boxHolder, fnHolder])
         val result = mapModule(KModule([file]))
 
@@ -128,16 +124,14 @@ class OperatorAliasMappingTest {
     @Test
     fun `get and invoke on the SAME owner with the same param type collide -- the later alias is dropped as MEMBER_NAME_COLLISION, the earlier kept, module still maps every other declaration`() {
         val get = KFunctionDecl("get", INT_REF, valueParameters = [KValueParam("i", INT_REF)], isOperator = true)
-        val invoke =
-            KFunctionDecl("invoke", INT_REF, valueParameters = [KValueParam("i", INT_REF)], isOperator = true)
+        val invoke = KFunctionDecl("invoke", INT_REF, valueParameters = [KValueParam("i", INT_REF)], isOperator = true)
         val plain = KFunctionDecl("plain", INT_REF)
-        val holder =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Box",
-                shape = KPlainClass(),
-                functions = [get, invoke, plain],
-            )
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = "Box",
+            shape = KPlainClass(),
+            functions = [get, invoke, plain],
+        )
         val file = KFileDecl(PKG, Name("Box.kt"), classes = [holder])
         val result = mapModule(KModule([file]))
 

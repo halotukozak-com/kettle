@@ -133,8 +133,7 @@ internal object CaseClassSynthesis {
      */
     fun mirrorParent(): Scala3TypeRef = Scala3TypeRef.MIRROR_PRODUCT
 
-    fun mirrorTypeAlias(selfType: Scala3TypeRef): Scala3TypeAlias =
-        Scala3TypeAlias(Name("MirroredMonoType"), selfType)
+    fun mirrorTypeAlias(selfType: Scala3TypeRef): Scala3TypeAlias = Scala3TypeAlias(Name("MirroredMonoType"), selfType)
 
     fun mirrorMembers(selfType: Scala3TypeRef): List<Scala3DefDef> = [
         Scala3DefDef("fromProduct", selfType, params = [Scala3Param($$"x$0", Scala3TypeRef.PRODUCT)]),

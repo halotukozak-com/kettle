@@ -265,13 +265,12 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
                     }
                 }
             }
-            val nestedClasses =
-                emittableNested
-                    .asSequence()
-                    .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
-                    .mapNotNull { it.mapClassDef(pkg, nested = true) }
-                    .map { it.copy(owner = Scala3TypeRef(pkg, simpleName)) }
-                    .toList()
+            val nestedClasses = emittableNested
+                .asSequence()
+                .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
+                .mapNotNull { it.mapClassDef(pkg, nested = true) }
+                .map { it.copy(owner = Scala3TypeRef(pkg, simpleName)) }
+                .toList()
             val nestedObjects = nestedClasses.filter { it.isCase }.map { it.nestedCaseCompanion(pkg) }
             // Each nested sealed-child object is mapped through the EXISTING mapObjectDef -- never
             // mapDataClassCompanion/CaseClassSynthesis, so no apply/unapply/copy/componentN is ever synthesised for

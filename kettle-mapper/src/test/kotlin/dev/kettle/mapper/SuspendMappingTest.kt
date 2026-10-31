@@ -275,13 +275,12 @@ class SuspendMappingTest {
             isSuspend = true,
         )
         val ok = KFunctionDecl("ok", INT_REF, isSuspend = true)
-        val track =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Track",
-                shape = KPlainClass(),
-                functions = [lengthSuspend, ok],
-            )
+        val track = KClassDecl(
+            packageName = PKG,
+            simpleName = "Track",
+            shape = KPlainClass(),
+            functions = [lengthSuspend, ok],
+        )
         val file = KFileDecl(PKG, Name("Suspend.kt"), classes = [track])
         val result = mapModule(KModule([file]))
 
@@ -299,13 +298,12 @@ class SuspendMappingTest {
     fun `a suspend interface member returning a value class is refused the same way`() {
         val lengthSuspend = KFunctionDecl("lengthSuspend", METERS_REF, isSuspend = true)
         val ok = KFunctionDecl("ok", INT_REF, isSuspend = true)
-        val track =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Track",
-                shape = KInterface(),
-                functions = [lengthSuspend, ok],
-            )
+        val track = KClassDecl(
+            packageName = PKG,
+            simpleName = "Track",
+            shape = KInterface(),
+            functions = [lengthSuspend, ok],
+        )
         val file = KFileDecl(PKG, Name("Suspend.kt"), classes = [track])
         val result = mapModule(KModule([file]))
 
@@ -414,8 +412,7 @@ class SuspendMappingTest {
             valueParameters = [KValueParam("x", INT_REF)],
             isSuspend = true,
         )
-        val svc =
-            KClassDecl(packageName = PKG, simpleName = "Svc", shape = KPlainClass(), functions = [plain, suspend])
+        val svc = KClassDecl(packageName = PKG, simpleName = "Svc", shape = KPlainClass(), functions = [plain, suspend])
         val file = KFileDecl(PKG, Name("Suspend.kt"), classes = [svc])
         val result = mapModule(KModule([file]))
 
@@ -438,8 +435,7 @@ class SuspendMappingTest {
             isSuspend = true,
             isAbstract = true,
         )
-        val svc =
-            KClassDecl(packageName = PKG, simpleName = "Svc", shape = KInterface(), functions = [plain, suspend])
+        val svc = KClassDecl(packageName = PKG, simpleName = "Svc", shape = KInterface(), functions = [plain, suspend])
         val file = KFileDecl(PKG, Name("Suspend.kt"), classes = [svc])
         val result = mapModule(KModule([file]))
 

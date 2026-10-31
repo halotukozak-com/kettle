@@ -37,21 +37,19 @@ class CompanionHandleMappingTest {
     @Test
     fun `a plain class with a companion gets a nested handle class and a field-backed val`() {
         val make = KFunctionDecl("make", STRING_REF)
-        val companion =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Companion",
-                shape = KObject(isCompanion = true),
-                functions = [make],
-            )
-        val widget =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Widget",
-                shape = KPlainClass(),
-                superClass = ANY_REF,
-                nested = [companion],
-            )
+        val companion = KClassDecl(
+            packageName = PKG,
+            simpleName = "Companion",
+            shape = KObject(isCompanion = true),
+            functions = [make],
+        )
+        val widget = KClassDecl(
+            packageName = PKG,
+            simpleName = "Widget",
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            nested = [companion],
+        )
 
         val result = mapModule(fileWith(widget))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -94,14 +92,13 @@ class CompanionHandleMappingTest {
     @Test
     fun `a data class with a companion keeps apply and unapply alongside the handle`() {
         val companion = KClassDecl(packageName = PKG, simpleName = "Companion", shape = KObject(isCompanion = true))
-        val point =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Point",
-                shape = KPlainClass(isData = true),
-                primaryConstructorParams = [KValueParam("x", KTypeRef("kotlin", "Int"))],
-                nested = [companion],
-            )
+        val point = KClassDecl(
+            packageName = PKG,
+            simpleName = "Point",
+            shape = KPlainClass(isData = true),
+            primaryConstructorParams = [KValueParam("x", KTypeRef("kotlin", "Int"))],
+            nested = [companion],
+        )
 
         val result = mapModule(fileWith(point))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -119,14 +116,13 @@ class CompanionHandleMappingTest {
     fun `a nested class plus a companion both land in nestedClasses without dropping either`() {
         val inner = KClassDecl(packageName = PKG, simpleName = "Inner", shape = KPlainClass(), superClass = ANY_REF)
         val companion = KClassDecl(packageName = PKG, simpleName = "Companion", shape = KObject(isCompanion = true))
-        val widget =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Widget",
-                shape = KPlainClass(),
-                superClass = ANY_REF,
-                nested = [inner, companion],
-            )
+        val widget = KClassDecl(
+            packageName = PKG,
+            simpleName = "Widget",
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            nested = [inner, companion],
+        )
 
         val result = mapModule(fileWith(widget))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -140,14 +136,13 @@ class CompanionHandleMappingTest {
     @Test
     fun `a custom-named companion gets a handle named after itself`() {
         val companion = KClassDecl(packageName = PKG, simpleName = "Factory", shape = KObject(isCompanion = true))
-        val widget =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Widget",
-                shape = KPlainClass(),
-                superClass = ANY_REF,
-                nested = [companion],
-            )
+        val widget = KClassDecl(
+            packageName = PKG,
+            simpleName = "Widget",
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            nested = [companion],
+        )
 
         val result = mapModule(fileWith(widget))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -169,21 +164,19 @@ class CompanionHandleMappingTest {
         // kotlinx-serialization's real shape: `companion object Default : Json(...)`, so
         // `Json.Default.configuration` resolves via ordinary inheritance from `Json` with no cast needed.
         val widgetRef = KTypeRef(PKG, "Widget")
-        val companion =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Default",
-                shape = KObject(isCompanion = true),
-                superClass = widgetRef,
-            )
-        val widget =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Widget",
-                shape = KPlainClass(),
-                superClass = ANY_REF,
-                nested = [companion],
-            )
+        val companion = KClassDecl(
+            packageName = PKG,
+            simpleName = "Default",
+            shape = KObject(isCompanion = true),
+            superClass = widgetRef,
+        )
+        val widget = KClassDecl(
+            packageName = PKG,
+            simpleName = "Widget",
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            nested = [companion],
+        )
 
         val result = mapModule(fileWith(widget))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -211,14 +204,13 @@ class CompanionHandleMappingTest {
     @Test
     fun `a class with nested classes but no companion leaves nestedClasses unaffected`() {
         val inner = KClassDecl(packageName = PKG, simpleName = "Inner", shape = KPlainClass(), superClass = ANY_REF)
-        val widget =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Widget",
-                shape = KPlainClass(),
-                superClass = ANY_REF,
-                nested = [inner],
-            )
+        val widget = KClassDecl(
+            packageName = PKG,
+            simpleName = "Widget",
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            nested = [inner],
+        )
 
         val result = mapModule(fileWith(widget))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
