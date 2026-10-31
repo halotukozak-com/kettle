@@ -2,6 +2,10 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.DefaultReceiverSource
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.emitter.classfile.allFor
+import dev.kettle.emitter.classfile.of
+import dev.kettle.emitter.classfile.parse
+import dev.kettle.emitter.classfile.render
 import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef

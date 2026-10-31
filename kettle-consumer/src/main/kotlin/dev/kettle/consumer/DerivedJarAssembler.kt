@@ -3,6 +3,7 @@ package dev.kettle.consumer
 import dev.kettle.emitter.Scala3TastyEmitter
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.classfile.TastyAttributionPass
+import dev.kettle.emitter.classfile.allFor
 import dev.kettle.mapper.KotlinToScala3Mapper
 import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataDiagnostic

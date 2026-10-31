@@ -1,6 +1,7 @@
 package dev.kettle.emitter.fixture
 
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.emitter.classfile.allFor
 import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
