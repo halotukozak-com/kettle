@@ -54,8 +54,11 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     @Test
     fun `allFor builds one VALUE_CLASS_ERASURE_BRIDGE spec for a valueClassMangledHost member`() {
         val unit = rulerUnit(mangled = true)
-        val spec =
-            RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>().single()
+        val spec = RuntimeBackingSpec
+            .allFor(
+                unit,
+            ).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
+            .single()
         assertEquals("kettle/sample/Ruler", spec.rootInternalName)
         assertEquals("", spec.moduleInternalName)
         assertEquals(
@@ -486,8 +489,11 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     @Test
     fun `allFor builds a VALUE_CLASS_ERASURE_BRIDGE spec carrying erasedCtorDescriptor when the ctor param erased`() {
         val unit = boxUnit(valueClassErasedCtor = true)
-        val spec =
-            RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>().single()
+        val spec = RuntimeBackingSpec
+            .allFor(
+                unit,
+            ).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
+            .single()
         assertEquals("(D)V", spec.erasedCtorDescriptor)
         assertTrue(spec.valueClassErasureForwarders.isEmpty())
     }

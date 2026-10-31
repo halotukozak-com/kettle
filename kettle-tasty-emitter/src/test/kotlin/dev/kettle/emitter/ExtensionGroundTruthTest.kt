@@ -122,8 +122,10 @@ class ExtensionGroundTruthTest {
 
         /** `extension (b: Box) def plus(n: Int): Int` -- SPLITCLAUSE separates receiver from a NON-EMPTY own
          *  clause. Used externally by `Scala3TreePicklerTest`. */
-        val EXTENSION_WITH_OWN_PARAMS_CLAUSE_TAGS: List<Int> =
-            [TastyFormat.PARAM(), TastyFormat.SPLITCLAUSE(), TastyFormat.PARAM()]
+        val EXTENSION_WITH_OWN_PARAMS_CLAUSE_TAGS: List<Int> = [
+            TastyFormat.PARAM(), TastyFormat.SPLITCLAUSE(), TastyFormat
+                .PARAM(),
+        ]
 
         /** True when [ScalaOracle.scalaVersion] is at or above [MEASURED_SIP54_MINIMUM_SCALA_MINOR]. */
         private fun currentScalaHasSip54(): Boolean {

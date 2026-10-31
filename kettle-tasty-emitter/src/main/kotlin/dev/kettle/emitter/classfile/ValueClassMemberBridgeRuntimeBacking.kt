@@ -137,7 +137,10 @@ internal object ValueClassMemberBridgeRuntimeBacking {
      * other entry is [resolve]d against the SAME real class bytes, read once; a failing one is skipped with
      * a reason, never emitted as bytecode that lies, and never aborts the others.
      */
-    fun apply(spec: RuntimeBackingSpec.ValueClassMemberBridgeRoot, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
+    fun apply(
+        spec: RuntimeBackingSpec.ValueClassMemberBridgeRoot,
+        rootClassBytes: ByteArray
+    ): BackingResult<RootBytesWithSkips> {
         val table = ClassMemberTable.read(rootClassBytes)
         val skipped = mutableListOf<String>()
         val ready = spec.valueClassMemberBridges

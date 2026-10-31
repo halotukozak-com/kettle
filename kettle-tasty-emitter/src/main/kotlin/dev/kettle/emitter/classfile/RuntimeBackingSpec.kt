@@ -1349,8 +1349,10 @@ sealed interface RuntimeBackingSpec {
                 // never a descriptor one.
                 val leadingCount = def.contextParams.size + (if (def.receiverParam != null) 1 else 0)
                 val bridgedParamIndices = def.directBridgeParamIndices.map { it + leadingCount }.toSet()
-                val hostDescriptor =
-                    DirectBoxBridgeRuntimeBacking.substituteObjectAt(descriptors.host, bridgedParamIndices)
+                val hostDescriptor = DirectBoxBridgeRuntimeBacking.substituteObjectAt(
+                    descriptors.host,
+                    bridgedParamIndices,
+                )
                 Forwarder(
                     name = varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name,
                     descriptor = descriptors.facade,
@@ -1936,8 +1938,11 @@ sealed interface RuntimeBackingSpec {
 
         /** Encodes [name] (a TASTY-visible Scala method name, e.g. `+` or `unary_-`) into the real JVM-legal
          *  method name real scalac itself would emit/expect for it -- see [OPERATOR_CHAR_ENCODINGS]'s own KDoc. */
-        private fun scalaJvmOperatorName(name: String): String =
-            name.map { ch -> OPERATOR_CHAR_ENCODINGS[ch] ?: ch.toString() }.joinToString("")
+        private fun scalaJvmOperatorName(name: String): String = name
+            .map { ch ->
+                OPERATOR_CHAR_ENCODINGS[ch]
+                    ?: ch.toString()
+            }.joinToString("")
 
         /**
          * The per-variant tag [Scala3TastyEmitter.writeTo] uses to disambiguate a sidecar's own FILENAME --
@@ -2059,22 +2064,20 @@ sealed interface RuntimeBackingSpec {
                     DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
                     DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
                 }
-                val companionSuffix =
-                    if (companionOuterInternalName != null && companionFieldName != null) {
-                        " ${SidecarSuffixTag.COMPANION.token} $companionOuterInternalName $companionFieldName"
-                    } else {
-                        ""
-                    }
+                val companionSuffix = if (companionOuterInternalName != null &&
+                    companionFieldName != null
+                ) {
+                    " ${SidecarSuffixTag.COMPANION.token} $companionOuterInternalName $companionFieldName"
+                } else {
+                    ""
+                }
                 // Omitted whenever hostName == name (every pre-existing forwarder, and still every forwarder
                 // with no real-host divergence): keeps the line 7/10-part shape byte-identical to before.
-                val hostSuffix =
-                    if (hostName !=
-                        name
-                    ) {
-                        " ${SidecarSuffixTag.HOST.token} $hostName"
-                    } else {
-                        ""
-                    }
+                val hostSuffix = if (hostName != name) {
+                    " ${SidecarSuffixTag.HOST.token} $hostName"
+                } else {
+                    ""
+                }
                 lines += "defaultforward $name $descriptor $hostInternalName " +
                     "$defaultMethodDescriptor $mask $receiverText " +
                     droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix
@@ -2131,12 +2134,13 @@ sealed interface RuntimeBackingSpec {
                     DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
                     DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
                 }
-                val companionSuffix =
-                    if (companionOuterInternalName != null && companionFieldName != null) {
-                        " companion $companionOuterInternalName $companionFieldName"
-                    } else {
-                        ""
-                    }
+                val companionSuffix = if (companionOuterInternalName != null &&
+                    companionFieldName != null
+                ) {
+                    " companion $companionOuterInternalName $companionFieldName"
+                } else {
+                    ""
+                }
                 val paramIndicesText = if (paramBridgedIndices.isEmpty()) {
                     "-"
                 } else {
@@ -2162,16 +2166,14 @@ sealed interface RuntimeBackingSpec {
                     )
             }
             // One line per value-class member bridge. Descriptors never contain a space.
-            val valueClassMemberBridges =
-                if (spec is ValueClassMemberBridgeRoot) spec.valueClassMemberBridges else []
+            val valueClassMemberBridges = if (spec is ValueClassMemberBridgeRoot) spec.valueClassMemberBridges else []
             for ((name, descriptor, hostInternalName, hostName, underlyingFieldName) in valueClassMemberBridges) {
                 lines += "valueclassmemberbridge $name $descriptor $hostInternalName " +
                     "$hostName $underlyingFieldName"
             }
             // One line per value-class erasure forwarder (an ORDINARY class's own member, never a value
             // class's own -- see valueclassmemberbridge above). Descriptors never contain a space.
-            val valueClassErasureForwarders =
-                if (spec is ValueClassErasureBridge) spec.valueClassErasureForwarders else []
+            val valueClassErasureForwarders = if (spec is ValueClassErasureBridge) spec.valueClassErasureForwarders else []
             for ((name, descriptor, hostInternalName, hostName) in valueClassErasureForwarders) {
                 lines += "valueclasserasureforwarder $name $descriptor " +
                     "$hostInternalName $hostName"

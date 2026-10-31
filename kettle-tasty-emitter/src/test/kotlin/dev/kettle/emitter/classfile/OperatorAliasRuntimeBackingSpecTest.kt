@@ -248,15 +248,13 @@ class OperatorAliasRuntimeBackingSpecTest {
         // was before this fix -- confirmed by asserting the resulting OperatorAlias's own shape, not by
         // re-deriving it from a git-stash byte diff.
         val plusInt = KTypeRef("kotlin", "Int")
-        val plus =
-            KFunctionDecl("plus", plusInt, valueParameters = [KValueParam("other", plusInt)], isOperator = true)
-        val origin =
-            KClassDecl(
-                packageName = "kettle.sample",
-                simpleName = "Origin",
-                shape = KObject(),
-                functions = [plus],
-            )
+        val plus = KFunctionDecl("plus", plusInt, valueParameters = [KValueParam("other", plusInt)], isOperator = true)
+        val origin = KClassDecl(
+            packageName = "kettle.sample",
+            simpleName = "Origin",
+            shape = KObject(),
+            functions = [plus],
+        )
         val file = KFileDecl("kettle.sample", Name("Origin.kt"), classes = [origin])
         val mapped = KModule([file]).mapped()
         val unit = mapped.units.single().unit

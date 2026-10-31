@@ -33,9 +33,9 @@ data class ScalaExecFixtureSpec(
         fun parse(setupFile: Path): ScalaExecFixtureSpec {
             val props = Properties()
             Files.newBufferedReader(setupFile).use(props::load)
-            fun require(key: String): String =
-                props.getProperty(key)?.trim()?.ifBlank { null }
-                    ?: error("$setupFile is missing required key '$key'")
+
+            fun require(key: String): String = props.getProperty(key)?.trim()?.ifBlank { null }
+                ?: error("$setupFile is missing required key '$key'")
 
             val entryPoint = require("entryPoint")
             val lastDot = entryPoint.lastIndexOf('.')
@@ -44,7 +44,10 @@ data class ScalaExecFixtureSpec(
             return ScalaExecFixtureSpec(
                 entryPointFqn = entryPoint.substring(0, lastDot),
                 entryPointMethod = entryPoint.substring(lastDot + 1),
-                scalaOptions = props.getProperty("scalaOptions")?.trim()?.split(Regex("\\s+"))
+                scalaOptions = props
+                    .getProperty("scalaOptions")
+                    ?.trim()
+                    ?.split(Regex("\\s+"))
                     ?.filter { it.isNotBlank() } ?: ["-Werror"],
                 description = props.getProperty("description")?.trim()?.ifBlank { null },
             )
@@ -72,10 +75,13 @@ object ScalaExecFixtureRunner {
         }
 
         val diagnostics = StringBuilder()
+
         fun log(line: String) {
             diagnostics.appendLine(line)
         }
+
         fun fail(message: String) = ScalaExecFixtureResult(false, message, diagnostics.toString())
+
         fun pass() = ScalaExecFixtureResult(true, "", diagnostics.toString())
         spec.description?.let { log("[${dir.name}] description: $it") }
 
@@ -102,7 +108,8 @@ object ScalaExecFixtureRunner {
     fun discover(root: Path): List<Path> {
         if (!Files.isDirectory(root)) return []
         return Files.list(root).use { stream ->
-            stream.filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }
+            stream
+                .filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }
                 .sorted(compareBy { it.name })
                 .toList()
         }

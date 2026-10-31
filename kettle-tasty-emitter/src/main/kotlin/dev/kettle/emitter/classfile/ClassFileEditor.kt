@@ -103,8 +103,13 @@ object ClassFileEditor {
         constructor(reader: ClassReader, flags: Int) : super(reader, flags)
         constructor(flags: Int) : super(flags)
 
-        override fun getCommonSuperClass(type1: String, type2: String): String =
-            if (type1 == type2) type1 else OBJECT_INTERNAL_NAME
+        override fun getCommonSuperClass(type1: String, type2: String): String = if (type1 ==
+            type2
+        ) {
+            type1
+        } else {
+            OBJECT_INTERNAL_NAME
+        }
     }
 
     /** name+descriptor pairs already declared on [reader]'s class, via the shared [readDeclaredMembers] walker. */

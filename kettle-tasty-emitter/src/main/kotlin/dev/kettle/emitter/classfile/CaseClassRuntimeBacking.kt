@@ -250,7 +250,9 @@ internal object CaseClassRuntimeBacking {
                 visitInsn(Opcodes.ARETURN)
             }
 
-            for ((name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, _, _, varargElementInternalName) in spec.facade?.forwarders.orEmpty()) {
+            for ((name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, _, _, varargElementInternalName) in spec.facade
+                ?.forwarders
+                .orEmpty()) {
                 if (varargElementInternalName != null) {
                     // Seq-to-array forwarding is implemented for module facades only -- without this, the
                     // Seq-shaped facade descriptor would simply fail the shape.methods lookup below and

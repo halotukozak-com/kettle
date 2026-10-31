@@ -456,34 +456,33 @@ class SuspendRuntimeBackingTest {
         methodName: String,
         methodDescriptor: String,
         returned: MethodVisitor.() -> Unit,
-    ): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-            visit(
-                Opcodes.V1_8,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-                internalName,
+    ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            internalName,
+            null,
+            "java/lang/Object",
+            null,
+        )
+        with(
+            visitMethod(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+                methodName,
+                methodDescriptor,
                 null,
-                "java/lang/Object",
                 null,
-            )
-            with(
-                visitMethod(
-                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-                    methodName,
-                    methodDescriptor,
-                    null,
-                    null,
-                ),
-            ) {
-                visitCode()
-                returned()
-                visitInsn(Opcodes.ARETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
+            ),
+        ) {
+            visitCode()
+            returned()
+            visitInsn(Opcodes.ARETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+        visitEnd()
+        toByteArray()
+    }
 
     @Test
     fun `ModuleFacadeRuntimeBacking emits the exact COROUTINE_SUSPENDED-check-then-box-impl sequence for a suspend forwarder's own directBridgeReturn`() {

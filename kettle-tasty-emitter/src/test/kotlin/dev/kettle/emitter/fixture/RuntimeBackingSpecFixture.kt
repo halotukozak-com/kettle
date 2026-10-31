@@ -79,8 +79,11 @@ sealed interface RuntimeBackingSpecFixtureSpec {
 
             return when (val pipeline = require("pipeline").lowercase()) {
                 "kotlin-value-class" -> {
-                    val (paramName, paramType) =
-                        splitPair(setupFile, require("primaryConstructorParam"), "primaryConstructorParam")
+                    val (paramName, paramType) = splitPair(
+                        setupFile,
+                        require("primaryConstructorParam"),
+                        "primaryConstructorParam",
+                    )
                     KotlinValueClass(
                         packageName = require("packageName"),
                         simpleName = require("simpleName"),
@@ -206,13 +209,12 @@ object RuntimeBackingSpecFixtureRunner {
 
         val actual = when (spec) {
             is RuntimeBackingSpecFixtureSpec.KotlinValueClass -> {
-                val classDecl =
-                    KClassDecl(
-                        packageName = spec.packageName,
-                        simpleName = spec.simpleName,
-                        shape = KPlainClass(isValueClass = true),
-                        primaryConstructorParams = [KValueParam(spec.paramName, spec.paramType)],
-                    )
+                val classDecl = KClassDecl(
+                    packageName = spec.packageName,
+                    simpleName = spec.simpleName,
+                    shape = KPlainClass(isValueClass = true),
+                    primaryConstructorParams = [KValueParam(spec.paramName, spec.paramType)],
+                )
                 val unit = KModule(
                     [KFileDecl(spec.packageName, Name("${spec.simpleName}.kt"), classes = [classDecl])],
                 ).mapped()

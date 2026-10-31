@@ -32,14 +32,13 @@ class ValueClassRuntimeBackingSpecTest {
     private val PKG = "kettle.sample"
 
     private fun mapMeters(visibility: KVisibility = KVisibility.PUBLIC): Scala3SourceUnit {
-        val meters =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Meters",
-                shape = KPlainClass(isValueClass = true),
-                primaryConstructorVisibility = visibility,
-                primaryConstructorParams = [KValueParam("v", KTypeRef("kotlin", "Double"))],
-            )
+        val meters = KClassDecl(
+            packageName = PKG,
+            simpleName = "Meters",
+            shape = KPlainClass(isValueClass = true),
+            primaryConstructorVisibility = visibility,
+            primaryConstructorParams = [KValueParam("v", KTypeRef("kotlin", "Double"))],
+        )
         val file = KFileDecl(PKG, Name("Meters.kt"), classes = [meters])
         val mapped = KModule([file]).mapped()
         return mapped.units.single().unit
@@ -138,13 +137,12 @@ class ValueClassRuntimeBackingSpecTest {
 
     private fun mapNestedOuter(): Scala3SourceUnit {
         val inner = KTypeRef(PKG, "Inner", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Int"))
-        val outer =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Outer",
-                shape = KPlainClass(isValueClass = true),
-                primaryConstructorParams = [KValueParam("i", inner)],
-            )
+        val outer = KClassDecl(
+            packageName = PKG,
+            simpleName = "Outer",
+            shape = KPlainClass(isValueClass = true),
+            primaryConstructorParams = [KValueParam("i", inner)],
+        )
         return KModule([KFileDecl(PKG, Name("Outer.kt"), classes = [outer])])
             .mapped()
             .units

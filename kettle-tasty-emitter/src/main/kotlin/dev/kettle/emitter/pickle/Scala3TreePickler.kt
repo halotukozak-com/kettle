@@ -226,7 +226,9 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     private fun childArgument(ann: Scala3Annotation, owner: Scala3ClassDef?): ByteArray {
         val argument = requireNotNull(ann.argument) { "annotation ${ann.type.dottedName} has no argument" }
         return when (argument) {
-            is TypeArg -> typeRef(argument.type, owner)
+            is TypeArg -> {
+                typeRef(argument.type, owner)
+            }
 
             is TermOwnerArg -> {
                 buffer {

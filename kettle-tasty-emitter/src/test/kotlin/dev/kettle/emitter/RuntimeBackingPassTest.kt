@@ -445,20 +445,19 @@ class RuntimeBackingPassTest {
     }
 
     /** kotlinc-shaped JVM 17 `sealed interface`: an interface carrying [permitted] as its `PermittedSubclasses`. */
-    private fun sealedInterfaceBytes(internalName: String, permitted: List<String>): ByteArray =
-        with(ClassWriter(0)) {
-            visit(
-                Opcodes.V17,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_INTERFACE or Opcodes.ACC_ABSTRACT,
-                internalName,
-                null,
-                "java/lang/Object",
-                null,
-            )
-            permitted.forEach { visitPermittedSubclass(it) }
-            visitEnd()
-            toByteArray()
-        }
+    private fun sealedInterfaceBytes(internalName: String, permitted: List<String>): ByteArray = with(ClassWriter(0)) {
+        visit(
+            Opcodes.V17,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_INTERFACE or Opcodes.ACC_ABSTRACT,
+            internalName,
+            null,
+            "java/lang/Object",
+            null,
+        )
+        permitted.forEach { visitPermittedSubclass(it) }
+        visitEnd()
+        toByteArray()
+    }
 
     private fun permittedSubclassesOf(classFile: Path): List<String> {
         val found = mutableListOf<String>()
@@ -514,7 +513,11 @@ class RuntimeBackingPassTest {
     // ---- superclass chain already declares ACC_FINAL, or the JVM refuses to link it at all. ----
 
     /** One field declaration for [buildClass]. */
-    private data class FieldSpec(val access: Int, val name: String, val descriptor: String)
+    private data class FieldSpec(
+        val access: Int,
+        val name: String,
+        val descriptor: String
+    )
 
     /** One method declaration for [buildClass]: a null [body] declares the method ABSTRACT (no Code
      *  attribute at all); otherwise [body] emits instructions onto the bound [org.objectweb.asm.MethodVisitor]
@@ -534,32 +537,32 @@ class RuntimeBackingPassTest {
         access: Int = Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
         fields: List<FieldSpec> = [],
         methods: List<MethodSpec> = [],
-    ): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, access, internalName, null, superName, null)
-            for (field in fields) visitField(field.access, field.name, field.descriptor, null, null)
-            for (methodSpec in methods) {
-                with(visitMethod(methodSpec.access, methodSpec.name, methodSpec.descriptor, null, null)) {
-                    if (methodSpec.body == null) {
-                        visitEnd()
-                    } else {
-                        visitCode()
-                        methodSpec.body.invoke(this)
-                        visitMaxs(0, 0)
-                        visitEnd()
-                    }
+    ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        visit(Opcodes.V1_8, access, internalName, null, superName, null)
+        for (field in fields) visitField(field.access, field.name, field.descriptor, null, null)
+        for (methodSpec in methods) {
+            with(visitMethod(methodSpec.access, methodSpec.name, methodSpec.descriptor, null, null)) {
+                if (methodSpec.body == null) {
+                    visitEnd()
+                } else {
+                    visitCode()
+                    methodSpec.body.invoke(this)
+                    visitMaxs(0, 0)
+                    visitEnd()
                 }
             }
-            visitEnd()
-            toByteArray()
         }
+        visitEnd()
+        toByteArray()
+    }
 
     /** `<init>()V` calling [superInternalName]'s own no-arg `<init>()V`. */
-    private fun noArgCtorCalling(superInternalName: String): MethodSpec = MethodSpec(Opcodes.ACC_PUBLIC, "<init>", "()V") {
-        visitVarInsn(Opcodes.ALOAD, 0)
-        visitMethodInsn(Opcodes.INVOKESPECIAL, superInternalName, "<init>", "()V", false)
-        visitInsn(Opcodes.RETURN)
-    }
+    private fun noArgCtorCalling(superInternalName: String): MethodSpec =
+        MethodSpec(Opcodes.ACC_PUBLIC, "<init>", "()V") {
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, superInternalName, "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+        }
 
     /** `<init>(I)V` calling [superInternalName]'s own no-arg `<init>()V`, then storing the single `int`
      *  argument into [internalName]'s own `size:I` field — the shape kotlinc compiles for a constructor
@@ -578,11 +581,12 @@ class RuntimeBackingPassTest {
      *  kotlinc-compiled `val size: Int` property gets, which [PlainAccessorRuntimeBacking] then wraps with
      *  a bare `size()I` Scala-callable accessor, UNLESS an ancestor already bridges that exact name and
      *  descriptor as `final` -- the collision this whole test group pins. */
-    private fun getSizeReturningField(internalName: String): MethodSpec = MethodSpec(Opcodes.ACC_PUBLIC, "getSize", "()I") {
-        visitVarInsn(Opcodes.ALOAD, 0)
-        visitFieldInsn(Opcodes.GETFIELD, internalName, "size", "I")
-        visitInsn(Opcodes.IRETURN)
-    }
+    private fun getSizeReturningField(internalName: String): MethodSpec =
+        MethodSpec(Opcodes.ACC_PUBLIC, "getSize", "()I") {
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitFieldInsn(Opcodes.GETFIELD, internalName, "size", "I")
+            visitInsn(Opcodes.IRETURN)
+        }
 
     /** A Java-interop bridge method `size()I` that dispatches virtually to `getSize()I` -- kotlinc's own
      *  real compiled shape for a class exposing a `getSize`-backed property as the plain JavaBean `size()`
@@ -590,7 +594,11 @@ class RuntimeBackingPassTest {
      *  own abstract `getSize()I`). [final] controls whether the JVM forbids a subclass from re-declaring
      *  this exact name+descriptor; [private] controls whether a subclass re-declaring it is even a
      *  collision in the first place (a private method is never inherited, so never blocks a subclass). */
-    private fun sizeBridge(declaringInternalName: String, final: Boolean, private: Boolean = false): MethodSpec {
+    private fun sizeBridge(
+        declaringInternalName: String,
+        final: Boolean,
+        private: Boolean = false
+    ): MethodSpec {
         var access = Opcodes.ACC_PUBLIC
         if (final) access = access or Opcodes.ACC_FINAL
         if (private) access = (access and Opcodes.ACC_PUBLIC.inv()) or Opcodes.ACC_PRIVATE
@@ -601,10 +609,17 @@ class RuntimeBackingPassTest {
         }
     }
 
-    private fun declaresMethod(classFile: Path, name: String, descriptor: String): Boolean =
-        ClassFileFacts.read(classFile).hasMethod(name, descriptor)
+    private fun declaresMethod(
+        classFile: Path,
+        name: String,
+        descriptor: String
+    ): Boolean = ClassFileFacts.read(classFile).hasMethod(name, descriptor)
 
-    private fun writeClass(tmp: Path, internalName: String, bytes: ByteArray) {
+    private fun writeClass(
+        tmp: Path,
+        internalName: String,
+        bytes: ByteArray
+    ) {
         val path = tmp.resolve("$internalName.class")
         Files.createDirectories(path.parent)
         Files.write(path, bytes)
@@ -879,8 +894,14 @@ class RuntimeBackingPassTest {
 
         assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
         val leafClassFile = tmp.resolve("kettle/sample/Leaf.class")
-        assertTrue(declaresMethod(leafClassFile, "label", "()Ljava/lang/String;"), "label()Ljava/lang/String; must still be backed")
-        assertFalse(declaresMethod(leafClassFile, "size", "()I"), "size()I must be dropped, the other accessor must not be")
+        assertTrue(
+            declaresMethod(leafClassFile, "label", "()Ljava/lang/String;"),
+            "label()Ljava/lang/String; must still be backed",
+        )
+        assertFalse(
+            declaresMethod(leafClassFile, "size", "()I"),
+            "size()I must be dropped, the other accessor must not be",
+        )
     }
 
     @Test
@@ -920,7 +941,10 @@ class RuntimeBackingPassTest {
 
         assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
         val leafClassFile = tmp.resolve("kettle/sample/Leaf.class")
-        assertTrue(declaresMethod(leafClassFile, "size_\$eq", "(I)V"), $$"the mutable setter size_$eq(I)V must still be backed")
+        assertTrue(
+            declaresMethod(leafClassFile, "size_\$eq", "(I)V"),
+            $$"the mutable setter size_$eq(I)V must still be backed",
+        )
         assertFalse(declaresMethod(leafClassFile, "size", "()I"), "size()I must still be dropped")
 
         java.net.URLClassLoader(arrayOf(tmp.toUri().toURL()), ClassLoader.getPlatformClassLoader()).use { loader ->
