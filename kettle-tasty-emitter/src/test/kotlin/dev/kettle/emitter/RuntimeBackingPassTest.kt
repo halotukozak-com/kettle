@@ -3,6 +3,7 @@ package dev.kettle.emitter
 import dev.kettle.emitter.classfile.RuntimeBackingPass
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.classfile.TastyAttributionPass
+import dev.kettle.emitter.classfile.render
 import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3ObjectDef

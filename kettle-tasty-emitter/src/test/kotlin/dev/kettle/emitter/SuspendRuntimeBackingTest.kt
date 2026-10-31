@@ -3,6 +3,9 @@ package dev.kettle.emitter
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.emitter.classfile.allFor
+import dev.kettle.emitter.classfile.parse
+import dev.kettle.emitter.classfile.render
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param

@@ -3,7 +3,9 @@ package dev.kettle.emitter
 import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.sidecarKindTag
+import dev.kettle.emitter.classfile.allFor
+import dev.kettle.emitter.classfile.render
+import dev.kettle.emitter.classfile.sidecarKindTag
 import dev.kettle.emitter.pickle.NameTableWriter
 import dev.kettle.emitter.pickle.Scala3TreePickler
 import dev.kettle.emitter.pickle.TastyFileWriter
@@ -112,7 +114,7 @@ class Scala3TastyEmitter {
             // sidecar with another's.
             for (spec in RuntimeBackingSpec.allFor(unit)) {
                 val path = outDir.resolve(
-                    "${spec.rootInternalName}.${sidecarKindTag(spec)}.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
+                    "${spec.rootInternalName}.${RuntimeBackingSpec.sidecarKindTag(spec)}.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
                 )
                 Files.createDirectories(path.parent)
                 Files.writeString(path, RuntimeBackingSpec.render(spec))
