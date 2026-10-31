@@ -1130,113 +1130,110 @@ class ModuleFacadeRuntimeBackingTest {
     private enum class ExtraCtor { NONE, MARKER, PLAIN, KOTLIN_DEFAULT_DISPATCH, KOTLIN_DEFAULT_DISPATCH_PLUS_KETTLE_REDUCED_ARITY }
 
     /** `kettle/sample/Meta` -- trivial public class, public no-arg ctor. */
-    private fun specMetaBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/Meta", null, "java/lang/Object", null)
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
+    private fun specMetaBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/Meta", null, "java/lang/Object", null)
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+        visitEnd()
+        toByteArray()
+    }
 
     /** `kettle/sample/Fn` -- public class, public no-arg ctor, `public tag()Ljava/lang/String;`. */
-    private fun specFnBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/Fn", null, "java/lang/Object", null)
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-            with(visitMethod(Opcodes.ACC_PUBLIC, "tag", "()Ljava/lang/String;", null, null)) {
-                visitCode()
-                visitLdcInsn("fn-tag")
-                visitInsn(Opcodes.ARETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
+    private fun specFnBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/Fn", null, "java/lang/Object", null)
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+        with(visitMethod(Opcodes.ACC_PUBLIC, "tag", "()Ljava/lang/String;", null, null)) {
+            visitCode()
+            visitLdcInsn("fn-tag")
+            visitInsn(Opcodes.ARETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+        visitEnd()
+        toByteArray()
+    }
 
     /** `kettle/sample/SpecRoot` -- real `java/lang/Object` grandparent: `<init>(String, Meta)V`, a public
      *  `getLocation()` and a PROTECTED `getParamMeta()` -- mirrors real `LensSpec`'s own mix of access
      *  levels, both reachable via INHERITED resolution off a subclass's own singleton. */
-    private fun specRootBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/SpecRoot", null, "java/lang/Object", null)
-            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "location", "Ljava/lang/String;", null, null)
-            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "meta", "Lkettle/sample/Meta;", null, null)
+    private fun specRootBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/SpecRoot", null, "java/lang/Object", null)
+        visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "location", "Ljava/lang/String;", null, null)
+        visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "meta", "Lkettle/sample/Meta;", null, null)
 
-            with(
-                visitMethod(
-                    Opcodes.ACC_PUBLIC,
-                    "<init>",
-                    "(Ljava/lang/String;Lkettle/sample/Meta;)V",
-                    null,
-                    null,
-                ),
-            ) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitVarInsn(Opcodes.ALOAD, 1)
-                visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/SpecRoot", "location", "Ljava/lang/String;")
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitVarInsn(Opcodes.ALOAD, 2)
-                visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/SpecRoot", "meta", "Lkettle/sample/Meta;")
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-
-            with(
-                visitMethod(
-                    Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
-                    "getLocation",
-                    "()Ljava/lang/String;",
-                    null,
-                    null,
-                ),
-            ) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/SpecRoot", "location", "Ljava/lang/String;")
-                visitInsn(Opcodes.ARETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-
-            with(
-                visitMethod(
-                    Opcodes.ACC_PROTECTED or Opcodes.ACC_FINAL,
-                    "getParamMeta",
-                    "()Lkettle/sample/Meta;",
-                    null,
-                    null,
-                ),
-            ) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/SpecRoot", "meta", "Lkettle/sample/Meta;")
-                visitInsn(Opcodes.ARETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-
+        with(
+            visitMethod(
+                Opcodes.ACC_PUBLIC,
+                "<init>",
+                "(Ljava/lang/String;Lkettle/sample/Meta;)V",
+                null,
+                null,
+            ),
+        ) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitVarInsn(Opcodes.ALOAD, 1)
+            visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/SpecRoot", "location", "Ljava/lang/String;")
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitVarInsn(Opcodes.ALOAD, 2)
+            visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/SpecRoot", "meta", "Lkettle/sample/Meta;")
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+
+        with(
+            visitMethod(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+                "getLocation",
+                "()Ljava/lang/String;",
+                null,
+                null,
+            ),
+        ) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/SpecRoot", "location", "Ljava/lang/String;")
+            visitInsn(Opcodes.ARETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+
+        with(
+            visitMethod(
+                Opcodes.ACC_PROTECTED or Opcodes.ACC_FINAL,
+                "getParamMeta",
+                "()Lkettle/sample/Meta;",
+                null,
+                null,
+            ),
+        ) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/SpecRoot", "meta", "Lkettle/sample/Meta;")
+            visitInsn(Opcodes.ARETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+
+        visitEnd()
+        toByteArray()
+    }
 
     /** `kettle/sample/SpecBase` extends `SpecRoot` -- the ONE accessible arguments-taking parent ctor the
      *  getter-sourced tier must resolve for the emitted facade's own `superName` to become this class:
@@ -1455,60 +1452,59 @@ class ModuleFacadeRuntimeBackingTest {
 
     /** `kettle/sample/Q` -- the real singleton fronting [specBaseBytes]'s parent, mirroring `Query.INSTANCE`:
      *  a private no-arg `<init>` calling the real 3-arg `super(...)`, a `<clinit>` assigning `INSTANCE`. */
-    private fun specQBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(
-                Opcodes.V1_8,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
-                "kettle/sample/Q",
-                null,
+    private fun specQBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kettle/sample/Q",
+            null,
+            "kettle/sample/SpecBase",
+            null,
+        )
+        visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "INSTANCE",
+            "Lkettle/sample/Q;",
+            null,
+            null,
+        )
+
+        with(visitMethod(Opcodes.ACC_PRIVATE, "<init>", "()V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitLdcInsn("query")
+            visitTypeInsn(Opcodes.NEW, "kettle/sample/Meta")
+            visitInsn(Opcodes.DUP)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "kettle/sample/Meta", "<init>", "()V", false)
+            visitTypeInsn(Opcodes.NEW, "kettle/sample/Fn")
+            visitInsn(Opcodes.DUP)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "kettle/sample/Fn", "<init>", "()V", false)
+            visitMethodInsn(
+                Opcodes.INVOKESPECIAL,
                 "kettle/sample/SpecBase",
-                null,
+                "<init>",
+                "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V",
+                false,
             )
-            visitField(
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-                "INSTANCE",
-                "Lkettle/sample/Q;",
-                null,
-                null,
-            )
-
-            with(visitMethod(Opcodes.ACC_PRIVATE, "<init>", "()V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitLdcInsn("query")
-                visitTypeInsn(Opcodes.NEW, "kettle/sample/Meta")
-                visitInsn(Opcodes.DUP)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "kettle/sample/Meta", "<init>", "()V", false)
-                visitTypeInsn(Opcodes.NEW, "kettle/sample/Fn")
-                visitInsn(Opcodes.DUP)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "kettle/sample/Fn", "<init>", "()V", false)
-                visitMethodInsn(
-                    Opcodes.INVOKESPECIAL,
-                    "kettle/sample/SpecBase",
-                    "<init>",
-                    "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V",
-                    false,
-                )
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-
-            with(visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)) {
-                visitCode()
-                visitTypeInsn(Opcodes.NEW, "kettle/sample/Q")
-                visitInsn(Opcodes.DUP)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "kettle/sample/Q", "<init>", "()V", false)
-                visitFieldInsn(Opcodes.PUTSTATIC, "kettle/sample/Q", "INSTANCE", "Lkettle/sample/Q;")
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+
+        with(visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)) {
+            visitCode()
+            visitTypeInsn(Opcodes.NEW, "kettle/sample/Q")
+            visitInsn(Opcodes.DUP)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "kettle/sample/Q", "<init>", "()V", false)
+            visitFieldInsn(Opcodes.PUTSTATIC, "kettle/sample/Q", "INSTANCE", "Lkettle/sample/Q;")
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+
+        visitEnd()
+        toByteArray()
+    }
 
     /** Every real class the getter-sourced tier's happy path needs, keyed by internal name -- once resolved,
      *  the emitted facade's own `superName` becomes `kettle/sample/SpecBase`. [withAccessor] forwards to
@@ -1730,61 +1726,59 @@ class ModuleFacadeRuntimeBackingTest {
     }
 
     /** `kettle/sample/AmbigParent` -- ONE accessible arguments-taking ctor, `(Ljava/lang/String;)V`. */
-    private fun ambigParentBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/AmbigParent", null, "java/lang/Object", null)
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
+    private fun ambigParentBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/AmbigParent", null, "java/lang/Object", null)
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+        visitEnd()
+        toByteArray()
+    }
 
     /** `kettle/sample/AmbigHost` -- INSTANCE-bearing singleton declaring TWO accessible
      *  `get*()Ljava/lang/String;` methods -- makes the `(String)V` parameter ambiguous, so the emitted
      *  facade's own `superName` must fall back to `java/lang/Object`. */
-    private fun ambigHostBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(
-                Opcodes.V1_8,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
-                "kettle/sample/AmbigHost",
-                null,
-                "kettle/sample/AmbigParent",
-                null,
-            )
-            visitField(
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-                "INSTANCE",
-                "Lkettle/sample/AmbigHost;",
-                null,
-                null,
-            )
-            for (name in ["getA", "getB"]) {
-                with(
-                    visitMethod(
-                        Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
-                        name,
-                        "()Ljava/lang/String;",
-                        null,
-                        null,
-                    ),
-                ) {
-                    visitCode()
-                    visitLdcInsn(name)
-                    visitInsn(Opcodes.ARETURN)
-                    visitMaxs(0, 0)
-                    visitEnd()
-                }
+    private fun ambigHostBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kettle/sample/AmbigHost",
+            null,
+            "kettle/sample/AmbigParent",
+            null,
+        )
+        visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "INSTANCE",
+            "Lkettle/sample/AmbigHost;",
+            null,
+            null,
+        )
+        for (name in ["getA", "getB"]) {
+            with(
+                visitMethod(
+                    Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+                    name,
+                    "()Ljava/lang/String;",
+                    null,
+                    null,
+                ),
+            ) {
+                visitCode()
+                visitLdcInsn(name)
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
             }
-            visitEnd()
-            toByteArray()
         }
+        visitEnd()
+        toByteArray()
+    }
 
     @Test
     fun `DECLINE -- ambiguous getter candidates fall back to java lang Object`(
@@ -1815,59 +1809,57 @@ class ModuleFacadeRuntimeBackingTest {
 
     /** `kettle/sample/LonelyParent` -- ONE accessible arguments-taking ctor whose param type has no
      *  matching getter or `access$get` bridge anywhere on the host's chain. */
-    private fun lonelyParentBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/LonelyParent", null, "java/lang/Object", null)
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Lkettle/sample/Unmatched;)V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
+    private fun lonelyParentBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/LonelyParent", null, "java/lang/Object", null)
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Lkettle/sample/Unmatched;)V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+        visitEnd()
+        toByteArray()
+    }
 
     /** `kettle/sample/LonelyHost` -- INSTANCE-bearing singleton whose only getter (`getLocation`) returns
      *  an UNRELATED type, never matching [lonelyParentBytes]'s own ctor parameter -- the emitted facade's
      *  own `superName` must fall back to `java/lang/Object`. */
-    private fun lonelyHostBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(
-                Opcodes.V1_8,
+    private fun lonelyHostBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kettle/sample/LonelyHost",
+            null,
+            "kettle/sample/LonelyParent",
+            null,
+        )
+        visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "INSTANCE",
+            "Lkettle/sample/LonelyHost;",
+            null,
+            null,
+        )
+        with(
+            visitMethod(
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
-                "kettle/sample/LonelyHost",
-                null,
-                "kettle/sample/LonelyParent",
-                null,
-            )
-            visitField(
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-                "INSTANCE",
-                "Lkettle/sample/LonelyHost;",
+                "getLocation",
+                "()Ljava/lang/String;",
                 null,
                 null,
-            )
-            with(
-                visitMethod(
-                    Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
-                    "getLocation",
-                    "()Ljava/lang/String;",
-                    null,
-                    null,
-                ),
-            ) {
-                visitCode()
-                visitLdcInsn("lonely")
-                visitInsn(Opcodes.ARETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
+            ),
+        ) {
+            visitCode()
+            visitLdcInsn("lonely")
+            visitInsn(Opcodes.ARETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+        visitEnd()
+        toByteArray()
+    }
 
     @Test
     fun `DECLINE -- zero matching getter candidates fall back to java lang Object`(
@@ -1899,64 +1891,62 @@ class ModuleFacadeRuntimeBackingTest {
     /** `kettle/sample/AbstractParent` -- `ACC_ABSTRACT`, with an otherwise fully satisfiable ctor shape --
      *  the abstract check must decline the emitted facade's own `superName` BEFORE any getter matching is
      *  even attempted. */
-    private fun abstractParentBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(
-                Opcodes.V1_8,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT,
-                "kettle/sample/AbstractParent",
-                null,
-                "java/lang/Object",
-                null,
-            )
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
+    private fun abstractParentBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT,
+            "kettle/sample/AbstractParent",
+            null,
+            "java/lang/Object",
+            null,
+        )
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+        visitEnd()
+        toByteArray()
+    }
 
     /** `kettle/sample/AbstractHost` -- would otherwise satisfy [abstractParentBytes]'s ctor exactly. */
-    private fun abstractHostBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(
-                Opcodes.V1_8,
+    private fun abstractHostBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kettle/sample/AbstractHost",
+            null,
+            "kettle/sample/AbstractParent",
+            null,
+        )
+        visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "INSTANCE",
+            "Lkettle/sample/AbstractHost;",
+            null,
+            null,
+        )
+        with(
+            visitMethod(
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
-                "kettle/sample/AbstractHost",
-                null,
-                "kettle/sample/AbstractParent",
-                null,
-            )
-            visitField(
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-                "INSTANCE",
-                "Lkettle/sample/AbstractHost;",
+                "getLocation",
+                "()Ljava/lang/String;",
                 null,
                 null,
-            )
-            with(
-                visitMethod(
-                    Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
-                    "getLocation",
-                    "()Ljava/lang/String;",
-                    null,
-                    null,
-                ),
-            ) {
-                visitCode()
-                visitLdcInsn("abstract-host")
-                visitInsn(Opcodes.ARETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
+            ),
+        ) {
+            visitCode()
+            visitLdcInsn("abstract-host")
+            visitInsn(Opcodes.ARETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+        visitEnd()
+        toByteArray()
+    }
 
     @Test
     fun `DECLINE -- an abstract parent falls back to java lang Object`(
@@ -1988,20 +1978,19 @@ class ModuleFacadeRuntimeBackingTest {
     /** `kettle/sample/SoloParent` -- a real, otherwise fully satisfiable single-ctor parent, used to isolate
      *  ONE fact: a `$package` facade's own synthetic `rootInternalName` is never compiled by kotlinc, so
      *  `hostClassBytes(rootInternalName)` is null -- no real singleton to source real values from. */
-    private fun soloParentBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/SoloParent", null, "java/lang/Object", null)
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
+    private fun soloParentBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/SoloParent", null, "java/lang/Object", null)
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+        visitEnd()
+        toByteArray()
+    }
 
     @Test
     fun `DECLINE -- a host with no real class file falls back to java lang Object`(
@@ -2029,69 +2018,67 @@ class ModuleFacadeRuntimeBackingTest {
 
     /** `kettle/sample/MultiCtorParent` -- TWO accessible arguments-taking ctors -- the 0-or->1-candidates
      *  rule must decline regardless of whether either shape is individually getter-satisfiable. */
-    private fun multiCtorParentBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/MultiCtorParent", null, "java/lang/Object", null)
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-
+    private fun multiCtorParentBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/MultiCtorParent", null, "java/lang/Object", null)
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+
+        visitEnd()
+        toByteArray()
+    }
 
     /** `kettle/sample/MultiCtorHost` -- has a real `getLocation()` that would satisfy the `(String)V` shape
      *  if it were ever reached; it never is, since [multiCtorParentBytes] fails the 0-or->1 ctor-count rule
      *  first, and the emitted facade's own `superName` must fall back to `java/lang/Object`. */
-    private fun multiCtorHostBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(
-                Opcodes.V1_8,
+    private fun multiCtorHostBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kettle/sample/MultiCtorHost",
+            null,
+            "kettle/sample/MultiCtorParent",
+            null,
+        )
+        visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "INSTANCE",
+            "Lkettle/sample/MultiCtorHost;",
+            null,
+            null,
+        )
+        with(
+            visitMethod(
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
-                "kettle/sample/MultiCtorHost",
-                null,
-                "kettle/sample/MultiCtorParent",
-                null,
-            )
-            visitField(
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-                "INSTANCE",
-                "Lkettle/sample/MultiCtorHost;",
+                "getLocation",
+                "()Ljava/lang/String;",
                 null,
                 null,
-            )
-            with(
-                visitMethod(
-                    Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
-                    "getLocation",
-                    "()Ljava/lang/String;",
-                    null,
-                    null,
-                ),
-            ) {
-                visitCode()
-                visitLdcInsn("multi")
-                visitInsn(Opcodes.ARETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
+            ),
+        ) {
+            visitCode()
+            visitLdcInsn("multi")
+            visitInsn(Opcodes.ARETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+        visitEnd()
+        toByteArray()
+    }
 
     @Test
     fun `DECLINE -- more than one accessible arguments-taking parent ctor falls back to java lang Object`(
@@ -2182,44 +2169,42 @@ class ModuleFacadeRuntimeBackingTest {
     /** `kettle/sample/TwinParent` -- ONE ctor `(Ljava/util/List;)V`, TWO private fields of the same
      *  `Ljava/util/List;` type, no getters/bridges -- makes the private-field tier's own candidate
      *  ambiguous, so the emitted facade's own `superName` must fall back to `java/lang/Object`. */
-    private fun twinParentBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/TwinParent", null, "java/lang/Object", null)
-            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "a", "Ljava/util/List;", null, null)
-            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "b", "Ljava/util/List;", null, null)
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/util/List;)V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
+    private fun twinParentBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/TwinParent", null, "java/lang/Object", null)
+        visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "a", "Ljava/util/List;", null, null)
+        visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "b", "Ljava/util/List;", null, null)
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/util/List;)V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+        visitEnd()
+        toByteArray()
+    }
 
     /** `kettle/sample/TwinHost` -- INSTANCE-bearing singleton, no getters at all. */
-    private fun twinHostBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(
-                Opcodes.V1_8,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
-                "kettle/sample/TwinHost",
-                null,
-                "kettle/sample/TwinParent",
-                null,
-            )
-            visitField(
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-                "INSTANCE",
-                "Lkettle/sample/TwinHost;",
-                null,
-                null,
-            )
-            visitEnd()
-            toByteArray()
-        }
+    private fun twinHostBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kettle/sample/TwinHost",
+            null,
+            "kettle/sample/TwinParent",
+            null,
+        )
+        visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "INSTANCE",
+            "Lkettle/sample/TwinHost;",
+            null,
+            null,
+        )
+        visitEnd()
+        toByteArray()
+    }
 
     @Test
     fun `DECLINE -- two private fields matching one parameter type fall back to java lang Object`(
@@ -2251,43 +2236,41 @@ class ModuleFacadeRuntimeBackingTest {
     /** `kettle/sample/PrimParent` -- ONE ctor `(I)V`, one private `int` field, no getter/bridge -- the
      *  private-field tier must never take a primitive parameter, so the emitted facade's own `superName`
      *  must fall back to `java/lang/Object`. */
-    private fun primParentBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/PrimParent", null, "java/lang/Object", null)
-            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "n", "I", null, null)
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
+    private fun primParentBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/PrimParent", null, "java/lang/Object", null)
+        visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "n", "I", null, null)
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+        visitEnd()
+        toByteArray()
+    }
 
     /** `kettle/sample/PrimHost` -- INSTANCE-bearing singleton, no getters at all. */
-    private fun primHostBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(
-                Opcodes.V1_8,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
-                "kettle/sample/PrimHost",
-                null,
-                "kettle/sample/PrimParent",
-                null,
-            )
-            visitField(
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-                "INSTANCE",
-                "Lkettle/sample/PrimHost;",
-                null,
-                null,
-            )
-            visitEnd()
-            toByteArray()
-        }
+    private fun primHostBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kettle/sample/PrimHost",
+            null,
+            "kettle/sample/PrimParent",
+            null,
+        )
+        visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "INSTANCE",
+            "Lkettle/sample/PrimHost;",
+            null,
+            null,
+        )
+        visitEnd()
+        toByteArray()
+    }
 
     @Test
     fun `DECLINE -- a primitive parameter with no getter or bridge never takes the private-field path`(

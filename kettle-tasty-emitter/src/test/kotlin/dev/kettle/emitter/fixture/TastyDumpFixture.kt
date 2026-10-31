@@ -69,9 +69,9 @@ data class TastyDumpFixtureSpec(
         fun parse(setupFile: Path): TastyDumpFixtureSpec {
             val props = Properties()
             Files.newBufferedReader(setupFile).use(props::load)
-            fun require(key: String): String =
-                props.getProperty(key)?.trim()?.ifBlank { null }
-                    ?: error("$setupFile is missing required key '$key'")
+
+            fun require(key: String): String = props.getProperty(key)?.trim()?.ifBlank { null }
+                ?: error("$setupFile is missing required key '$key'")
 
             val kind = when (require("sourceKind").lowercase()) {
                 "scala" -> SourceKind.SCALA
@@ -83,8 +83,13 @@ data class TastyDumpFixtureSpec(
             return TastyDumpFixtureSpec(
                 sourceKind = kind,
                 tastyEntry = require("tastyEntry"),
-                sources = props.getProperty("sources")?.trim()?.ifBlank { null }
-                    ?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() },
+                sources = props
+                    .getProperty("sources")
+                    ?.trim()
+                    ?.ifBlank { null }
+                    ?.split(",")
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotBlank() },
                 library = props.getProperty("library")?.trim()?.ifBlank { null },
                 mainJar = props.getProperty("mainJar")?.trim()?.ifBlank { null },
                 description = props.getProperty("description")?.trim()?.ifBlank { null },
@@ -109,7 +114,9 @@ object TastyDumpFixtureRunner {
         Regex("""name="[^"]*/([\w.$-]+\.(?:scala|kt))"""").replace(dump) { """name="${it.groupValues[1]}"""" }
 
     private fun tastyEntries(jar: Path): Map<String, ByteArray> = ZipFile(jar.toFile()).use { zip ->
-        zip.entries().asSequence()
+        zip
+            .entries()
+            .asSequence()
             .filter { !it.isDirectory && it.name.endsWith(".tasty") }
             .associate { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
     }
@@ -121,10 +128,13 @@ object TastyDumpFixtureRunner {
         val expectedCheck = dir.resolve("expected.check").readText().trim()
 
         val diagnostics = StringBuilder()
+
         fun log(line: String) {
             diagnostics.appendLine(line)
         }
+
         fun fail(message: String) = TastyDumpFixtureResult(false, message, diagnostics.toString())
+
         fun pass() = TastyDumpFixtureResult(true, "", diagnostics.toString())
         spec.description?.let { log("[${dir.name}] description: $it") }
 
@@ -148,7 +158,11 @@ object TastyDumpFixtureRunner {
                 for ((stage, name) in order.withIndex()) {
                     val file = scalaSources.getValue(name)
                     val outDir = tmp.resolve("out$stage")
-                    val result = ScalaOracle.compile(mapOf(name to file.readText()), outDir, extraClasspath = stageOutDirs.toList())
+                    val result = ScalaOracle.compile(
+                        mapOf(name to file.readText()),
+                        outDir,
+                        extraClasspath = stageOutDirs.toList(),
+                    )
                     log("[${dir.name}] compile stage $stage ($name) success=${result.success}")
                     log("[${dir.name}] compile stage $stage ($name) output:\n${result.output}")
                     if (!result.success) {
@@ -156,7 +170,9 @@ object TastyDumpFixtureRunner {
                     }
                     stageOutDirs.add(outDir)
                 }
-                val tastyPath = stageOutDirs.asReversed().firstOrNull { Files.exists(it.resolve(spec.tastyEntry)) }
+                val tastyPath = stageOutDirs
+                    .asReversed()
+                    .firstOrNull { Files.exists(it.resolve(spec.tastyEntry)) }
                     ?.resolve(spec.tastyEntry)
                     ?: return fail(
                         "expected one of the ${stageOutDirs.size} compiled stage(s) to contain ${spec.tastyEntry}; " +
@@ -177,14 +193,17 @@ object TastyDumpFixtureRunner {
                                     "neither $singleJarProperty nor $filesProperty is set -- run via Gradle: " +
                                         "./gradlew :kettle-tasty-emitter:test",
                                 )
-                            ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
+                        ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
                         val mainJar = spec.mainJar
                             ?: error("$filesProperty resolves to a file list; setup.properties needs 'mainJar' too")
                         files.singleOrNull { it.name == mainJar }
                             ?: error("expected exactly one '$mainJar' among $filesProperty's resolved files: $files")
                     }
                 val siblings = (System.getProperty(filesProperty) ?: "")
-                    .split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of).filterNot { it == plainJar }
+                    .split(File.pathSeparator)
+                    .filter { it.isNotBlank() }
+                    .map(Path::of)
+                    .filterNot { it == plainJar }
 
                 val derived = DerivedJarAssembler.assemble(
                     plainJar = plainJar,
@@ -225,7 +244,8 @@ object TastyDumpFixtureRunner {
     fun discover(root: Path): List<Path> {
         if (!Files.isDirectory(root)) return []
         return Files.list(root).use { stream ->
-            stream.filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }
+            stream
+                .filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }
                 .sorted(compareBy { it.name })
                 .toList()
         }

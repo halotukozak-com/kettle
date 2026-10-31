@@ -252,8 +252,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
         // native's SHAREDtype(61) dedup -- see the test's own comment for why.
         val KETTLE_CRTP_CLASS_FBOUND_TYPEPARAM_TAGS: List<Int> =
             listOf(133, 163, 117, 64, 161, 116, 64, 116, 90, 116, 64, 6, 22)
-        val KETTLE_CRTP_SYMBOL_REF_TARGETS: List<String> =
-            listOf("TYPEDEF Builder", "TYPEPARAM T", "TYPEDEF Builder")
+        val KETTLE_CRTP_SYMBOL_REF_TARGETS: List<String> = listOf("TYPEDEF Builder", "TYPEPARAM T", "TYPEDEF Builder")
 
         // class Builder<T : Builder<T>>(count: Int) { def total(other: T): Int } -- CRTP: the bound's own
         // HEAD, not just its argument, self-references the enclosing class.

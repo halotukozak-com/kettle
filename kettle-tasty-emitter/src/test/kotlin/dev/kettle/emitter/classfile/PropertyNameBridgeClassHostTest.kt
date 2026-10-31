@@ -28,7 +28,14 @@ class PropertyNameBridgeClassHostTest {
 
     private fun abstractHostBytes(): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER or Opcodes.ACC_ABSTRACT, host, null, "java/lang/Object", null)
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER or Opcodes.ACC_ABSTRACT,
+                host,
+                null,
+                "java/lang/Object",
+                null,
+            )
             visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null).apply {
                 visitCode()
                 visitVarInsn(Opcodes.ALOAD, 0)
@@ -37,32 +44,41 @@ class PropertyNameBridgeClassHostTest {
                 visitMaxs(0, 0)
                 visitEnd()
             }
-            visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getKindLike", stringDescriptor, null, null).visitEnd()
+            visitMethod(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT,
+                "getKindLike",
+                stringDescriptor,
+                null,
+                null,
+            ).visitEnd()
             visitEnd()
             toByteArray()
         }
 
-    private fun subclassOverriding(name: String, method: String, value: String): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, name, null, host, null)
-            visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null).apply {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, host, "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-            visitMethod(Opcodes.ACC_PUBLIC, method, stringDescriptor, null, null).apply {
-                visitCode()
-                visitLdcInsn(value)
-                visitInsn(Opcodes.ARETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
+    private fun subclassOverriding(
+        name: String,
+        method: String,
+        value: String
+    ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, name, null, host, null)
+        visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null).apply {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, host, "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+        visitMethod(Opcodes.ACC_PUBLIC, method, stringDescriptor, null, null).apply {
+            visitCode()
+            visitLdcInsn(value)
+            visitInsn(Opcodes.ARETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+        visitEnd()
+        toByteArray()
+    }
 
     private fun patchedHost(): ByteArray {
         val classDef = Scala3ClassDef(
@@ -74,7 +90,9 @@ class PropertyNameBridgeClassHostTest {
         )
         val spec = assertInstanceOf(
             RuntimeBackingSpec.DirectBoxBridgeRoot::class.java,
-            requireNotNull(RuntimeBackingSpec.of(Scala3SourceUnit("kettle.sample", "AbstractBody", classDef, objectDef = null))),
+            requireNotNull(
+                RuntimeBackingSpec.of(Scala3SourceUnit("kettle.sample", "AbstractBody", classDef, objectDef = null)),
+            ),
         )
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, abstractHostBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -82,7 +100,8 @@ class PropertyNameBridgeClassHostTest {
         return result.value.rootBytes
     }
 
-    private class BytesLoader(private val classes: Map<String, ByteArray>) : ClassLoader(BytesLoader::class.java.classLoader) {
+    private class BytesLoader(private val classes: Map<String, ByteArray>) :
+        ClassLoader(BytesLoader::class.java.classLoader) {
         override fun findClass(name: String): Class<*> {
             val bytes = classes[name.replace('.', '/')] ?: throw ClassNotFoundException(name)
             return defineClass(name, bytes, 0, bytes.size)
@@ -96,7 +115,12 @@ class PropertyNameBridgeClassHostTest {
         val node = ClassNode().also { ClassReader(patchedHost()).accept(it, 0) }
         val calls = node.methods
             .filter { it.desc == stringDescriptor }
-            .associate { m -> m.name to m.instructions.filterIsInstance<MethodInsnNode>().map { "${it.opcode} ${it.owner}.${it.name} itf=${it.itf}" } }
+            .associate { m ->
+                m.name to
+                    m.instructions.filterIsInstance<MethodInsnNode>().map {
+                        "${it.opcode} ${it.owner}.${it.name} itf=${it.itf}"
+                    }
+            }
         assertEquals(
             mapOf(
                 "kindLike" to ["${Opcodes.INVOKEVIRTUAL} $host.getKindLike itf=false"],

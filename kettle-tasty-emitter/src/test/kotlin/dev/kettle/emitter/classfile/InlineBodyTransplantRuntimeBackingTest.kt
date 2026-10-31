@@ -23,7 +23,11 @@ import java.nio.file.Path
  * stripping the transplanted body's own trailing return and requiring exactly one).
  */
 class InlineBodyTransplantRuntimeBackingTest {
-    private fun write(tmp: Path, internalName: String, bytes: ByteArray) {
+    private fun write(
+        tmp: Path,
+        internalName: String,
+        bytes: ByteArray
+    ) {
         val file = tmp.resolve("$internalName.class")
         Files.createDirectories(file.parent)
         Files.write(file, bytes)
@@ -35,7 +39,14 @@ class InlineBodyTransplantRuntimeBackingTest {
     /** `kettle/sample/MathHelper`: `public static final int doubleIt(int)` returning `arg * 2`. */
     private fun stubMathHelperBytes(): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/MathHelper", null, "java/lang/Object", null)
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+                "kettle/sample/MathHelper",
+                null,
+                "java/lang/Object",
+                null,
+            )
             with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
                 visitCode()
                 visitVarInsn(Opcodes.ALOAD, 0)
@@ -44,7 +55,15 @@ class InlineBodyTransplantRuntimeBackingTest {
                 visitMaxs(0, 0)
                 visitEnd()
             }
-            with(visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL, "doubleIt", "(I)I", null, null)) {
+            with(
+                visitMethod(
+                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+                    "doubleIt",
+                    "(I)I",
+                    null,
+                    null,
+                ),
+            ) {
                 visitCode()
                 visitVarInsn(Opcodes.ILOAD, 0)
                 visitInsn(Opcodes.ICONST_2)
@@ -61,37 +80,45 @@ class InlineBodyTransplantRuntimeBackingTest {
      *  `private final int wrap(int)`: `iload_1; invokestatic MathHelper.doubleIt; ireturn` -- slot 0
      *  (`this`) is never read, exactly like the real `aload_1; invokestatic Result.constructor-impl;
      *  areturn` body `javap` showed on the real, unmodified jar. */
-    private fun stubCompanionBytes(body: MethodVisitor.() -> Unit = {
-        visitVarInsn(Opcodes.ILOAD, 1)
-        visitMethodInsn(Opcodes.INVOKESTATIC, "kettle/sample/MathHelper", "doubleIt", "(I)I", false)
-        visitInsn(Opcodes.IRETURN)
-    }): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/Companion", null, "java/lang/Object", null)
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-            with(visitMethod(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "wrap", "(I)I", null, null)) {
-                visitCode()
-                val endLabel = org.objectweb.asm.Label()
-                body()
-                // A trailing end-of-scope label, visited AFTER the body's own last instruction -- the exact real
-                // shape every method compiled WITHOUT SKIP_DEBUG carries for its local-variable-table entries,
-                // and the real cause of this mechanism's own earlier bug (a trailing label was wrongly treated as
-                // "more code after the return", rejecting every single-return transplant target outright).
-                visitLabel(endLabel)
-                visitLocalVariable("this", "Lkettle/sample/Companion;", null, endLabel, endLabel, 0)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-            visitEnd()
-            toByteArray()
+    private fun stubCompanionBytes(
+        body: MethodVisitor.() -> Unit = {
+            visitVarInsn(Opcodes.ILOAD, 1)
+            visitMethodInsn(Opcodes.INVOKESTATIC, "kettle/sample/MathHelper", "doubleIt", "(I)I", false)
+            visitInsn(Opcodes.IRETURN)
         }
+    ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            "kettle/sample/Companion",
+            null,
+            "java/lang/Object",
+            null,
+        )
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+        with(visitMethod(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "wrap", "(I)I", null, null)) {
+            visitCode()
+            val endLabel = org.objectweb.asm.Label()
+            body()
+            // A trailing end-of-scope label, visited AFTER the body's own last instruction -- the exact real
+            // shape every method compiled WITHOUT SKIP_DEBUG carries for its local-variable-table entries,
+            // and the real cause of this mechanism's own earlier bug (a trailing label was wrongly treated as
+            // "more code after the return", rejecting every single-return transplant target outright).
+            visitLabel(endLabel)
+            visitLocalVariable("this", "Lkettle/sample/Companion;", null, endLabel, endLabel, 0)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+        visitEnd()
+        toByteArray()
+    }
 
     private fun hostBytesOf(vararg entries: Pair<String, ByteArray>): (String) -> ByteArray? {
         val map = entries.toMap()
@@ -120,7 +147,14 @@ class InlineBodyTransplantRuntimeBackingTest {
         // integration shape.
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
         with(cw) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/Transplanted", null, "java/lang/Object", null)
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+                "kettle/sample/Transplanted",
+                null,
+                "java/lang/Object",
+                null,
+            )
             with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
                 visitCode()
                 visitVarInsn(Opcodes.ALOAD, 0)
@@ -171,7 +205,14 @@ class InlineBodyTransplantRuntimeBackingTest {
         val privateHelper = run {
             val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
             with(cw) {
-                visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/PrivateHelper", null, "java/lang/Object", null)
+                visit(
+                    Opcodes.V1_8,
+                    Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+                    "kettle/sample/PrivateHelper",
+                    null,
+                    "java/lang/Object",
+                    null,
+                )
                 with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
                     visitCode()
                     visitVarInsn(Opcodes.ALOAD, 0)
@@ -207,7 +248,12 @@ class InlineBodyTransplantRuntimeBackingTest {
     @Test
     fun `no matching private instance method on the host is a located skip`() {
         val hostBytes = hostBytesOf("kettle/sample/MathHelper" to stubMathHelperBytes())
-        val result = InlineBodyTransplantRuntimeBacking.capture("kettle/sample/MathHelper", "doubleIt", "(I)I", hostBytes)
+        val result = InlineBodyTransplantRuntimeBacking.capture(
+            "kettle/sample/MathHelper",
+            "doubleIt",
+            "(I)I",
+            hostBytes,
+        )
         check(result is Skip) { "expected a skip, got $result" }
         assertTrue(result.reason.contains("declares no private instance method"), result.reason)
     }

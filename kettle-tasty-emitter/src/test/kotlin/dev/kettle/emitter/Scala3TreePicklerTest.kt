@@ -12,9 +12,6 @@ import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.model.scala3.Scala3Annotation
-import dev.kettle.model.scala3.TermOwnerArg
-import dev.kettle.model.scala3.TermPackageArg
-import dev.kettle.model.scala3.TypeArg
 import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
@@ -30,6 +27,9 @@ import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3Variance
+import dev.kettle.model.scala3.TermOwnerArg
+import dev.kettle.model.scala3.TermPackageArg
+import dev.kettle.model.scala3.TypeArg
 import dev.kettle.util.Name
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -608,8 +608,7 @@ class Scala3TreePicklerTest {
 
     private fun namedTemplateOf(asts: ByteArray, names: List<String>): AstNode =
         namedTypedefOf(asts, names).children.first {
-            it.tag ==
-                TastyFormat.TEMPLATE()
+            it.tag == TastyFormat.TEMPLATE()
         }
 
     @Test
@@ -992,8 +991,7 @@ class Scala3TreePicklerTest {
 
     /** The decoded result-type node of a synthetic zero-arg `get` method on a throwaway object. */
     private fun pickleObjectMethodResultType(returnType: Scala3TypeRef): AstNode {
-        val obj =
-            Scala3ObjectDef(PKG, "TypeRefs", methods = [Scala3DefDef("get", returnType, hasParamClause = false)])
+        val obj = Scala3ObjectDef(PKG, "TypeRefs", methods = [Scala3DefDef("get", returnType, hasParamClause = false)])
         val unit = Scala3SourceUnit(PKG, "TypeRefs", objectDef = obj)
         val (asts, names) = pickled(unit)
         val root = AstDecoder.decode(asts, names).single()

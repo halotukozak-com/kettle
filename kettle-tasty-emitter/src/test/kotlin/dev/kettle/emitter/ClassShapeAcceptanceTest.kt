@@ -2,9 +2,9 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.support.EmittedDependency
 import dev.kettle.model.scala3.Scala3ClassDef
-import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3Variance

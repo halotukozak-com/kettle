@@ -53,8 +53,10 @@ class SuspendOverloadShapeAcceptanceTest {
 
     private fun AstNode.paramFlagTags(): List<Int> = children.map { it.tag }.filter { it == TastyFormat.GIVEN() }
 
-    private fun AstNode.hasGivenParam(): Boolean =
-        children.filter { it.tag == TastyFormat.PARAM() }.any { it.paramFlagTags().contains(TastyFormat.GIVEN()) }
+    private fun AstNode.hasGivenParam(): Boolean = children
+        .filter {
+            it.tag == TastyFormat.PARAM()
+        }.any { it.paramFlagTags().contains(TastyFormat.GIVEN()) }
 
     private fun AstNode.containsTag(tag: Int): Boolean = this.tag == tag || children.any { it.containsTag(tag) }
 
@@ -90,6 +92,7 @@ class SuspendOverloadShapeAcceptanceTest {
     @Test
     fun `descriptorsOf yields distinct host descriptors per pair and targetNames renames nothing`() {
         val methods = PAIR_FACADE_UNIT.objectDef!!.methods
+
         fun hostOf(name: String, suspend: Boolean): String {
             val def = methods.single { it.name == name && (it.suspendClause != null) == suspend }
             return requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def)).host
@@ -217,7 +220,9 @@ class SuspendOverloadShapeAcceptanceTest {
                                 Scala3Param("id", Scala3TypeRef.INT),
                                 Scala3Param("tag", Scala3TypeRef.STRING),
                             ),
-                            suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.STRING))),
+                            suspendClause = SuspendClause(
+                                Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
+                            ),
                         ),
                     ),
                     forwarder(
@@ -233,7 +238,9 @@ class SuspendOverloadShapeAcceptanceTest {
                             returnType = Scala3TypeRef.INT,
                             params = emptyList(),
                             hasParamClause = true,
-                            suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
+                            suspendClause = SuspendClause(
+                                Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT)),
+                            ),
                         ),
                     ),
                     forwarder(
@@ -248,7 +255,9 @@ class SuspendOverloadShapeAcceptanceTest {
                             name = "tally",
                             returnType = Scala3TypeRef.INT,
                             params = listOf(Scala3Param("xs", JAVA_UTIL_LIST_OF_INTEGER)),
-                            suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
+                            suspendClause = SuspendClause(
+                                Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT)),
+                            ),
                         ),
                     ),
                 ),

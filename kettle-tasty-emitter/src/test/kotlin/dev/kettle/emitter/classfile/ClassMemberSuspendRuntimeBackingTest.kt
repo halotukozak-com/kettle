@@ -25,7 +25,11 @@ import java.nio.file.Path
 class ClassMemberSuspendRuntimeBackingTest {
     private val pkg = "kettle.sample"
 
-    private fun writeClass(tmp: Path, internalName: String, bytes: ByteArray): Path {
+    private fun writeClass(
+        tmp: Path,
+        internalName: String,
+        bytes: ByteArray
+    ): Path {
         val file = tmp.resolve("$internalName.class")
         Files.createDirectories(file.parent)
         Files.write(file, bytes)
@@ -33,34 +37,44 @@ class ClassMemberSuspendRuntimeBackingTest {
     }
 
     private fun writeSidecar(tmp: Path, spec: RuntimeBackingSpec): Path {
-        val file = tmp.resolve("${spec.rootInternalName}.${RuntimeBackingSpec.sidecarKindTag(spec)}.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
+        val file = tmp.resolve(
+            "${spec.rootInternalName}.${RuntimeBackingSpec.sidecarKindTag(
+                spec,
+            )}.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
+        )
         Files.createDirectories(file.parent)
         Files.write(file, RuntimeBackingSpec.render(spec).toByteArray())
         return file
     }
 
     /** `kettle/sample/Counter`, an instance method `answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;`. */
-    private fun counterBytes(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Counter", null, "java/lang/Object", null)
-            with(
-                visitMethod(
-                    Opcodes.ACC_PUBLIC,
-                    "answer",
-                    "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-                    null,
-                    null,
-                ),
-            ) {
-                visitCode()
-                visitLdcInsn("x")
-                visitInsn(Opcodes.ARETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
+    private fun counterBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+            "kettle/sample/Counter",
+            null,
+            "java/lang/Object",
+            null,
+        )
+        with(
+            visitMethod(
+                Opcodes.ACC_PUBLIC,
+                "answer",
+                "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+                null,
+                null,
+            ),
+        ) {
+            visitCode()
+            visitLdcInsn("x")
+            visitInsn(Opcodes.ARETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+        visitEnd()
+        toByteArray()
+    }
 
     private fun answerDef(): Scala3DefDef = Scala3DefDef(
         name = "answer",
@@ -72,7 +86,13 @@ class ClassMemberSuspendRuntimeBackingTest {
     @Test
     fun `allFor gives a plain class with a concrete suspend member one SUSPEND_FORWARD spec on its own root`() {
         val plainDef = Scala3DefDef(name = "size", returnType = Scala3TypeRef.INT, jvmOwnerIsStatic = false)
-        val classDef = Scala3ClassDef(packageName = pkg, simpleName = "Counter", classParent = Scala3TypeRef.OBJECT, methods = [answerDef(), plainDef])
+        val classDef =
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = "Counter",
+                classParent = Scala3TypeRef.OBJECT,
+                methods = [answerDef(), plainDef],
+            )
         val unit = Scala3SourceUnit(pkg, "Counter", classDef)
 
         val specs = RuntimeBackingSpec.allFor(unit)
@@ -103,7 +123,9 @@ class ClassMemberSuspendRuntimeBackingTest {
             name = "greet",
             returnType = Scala3TypeRef.STRING,
             params = listOf(Scala3Param("name", Scala3TypeRef.STRING)),
-            suspendClause = SuspendClause(Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.STRING))),
+            suspendClause = SuspendClause(
+                Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
+            ),
             jvmOwnerIsStatic = false,
         )
         val classDef = Scala3ClassDef(
@@ -144,7 +166,13 @@ class ClassMemberSuspendRuntimeBackingTest {
     fun `the pass verifies a matching real root class, reports it verified, and leaves the bytes untouched`(
         @TempDir tmp: Path,
     ) {
-        val classDef = Scala3ClassDef(packageName = pkg, simpleName = "Counter", classParent = Scala3TypeRef.OBJECT, methods = listOf(answerDef()))
+        val classDef =
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = "Counter",
+                classParent = Scala3TypeRef.OBJECT,
+                methods = listOf(answerDef()),
+            )
         val unit = Scala3SourceUnit(pkg, "Counter", classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
@@ -165,14 +193,29 @@ class ClassMemberSuspendRuntimeBackingTest {
     }
 
     @Test
-    fun `a descriptor mismatch is a located skip, never a crash, never a write`(@TempDir tmp: Path) {
-        val classDef = Scala3ClassDef(packageName = pkg, simpleName = "Counter", classParent = Scala3TypeRef.OBJECT, methods = listOf(answerDef()))
+    fun `a descriptor mismatch is a located skip, never a crash, never a write`(
+        @TempDir tmp: Path
+    ) {
+        val classDef =
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = "Counter",
+                classParent = Scala3TypeRef.OBJECT,
+                methods = listOf(answerDef()),
+            )
         val unit = Scala3SourceUnit(pkg, "Counter", classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
         with(cw) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Counter", null, "java/lang/Object", null)
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+                "kettle/sample/Counter",
+                null,
+                "java/lang/Object",
+                null,
+            )
             with(visitMethod(Opcodes.ACC_PUBLIC, "answer", "()Ljava/lang/Object;", null, null)) {
                 visitCode()
                 visitLdcInsn("x")
@@ -201,14 +244,29 @@ class ClassMemberSuspendRuntimeBackingTest {
     }
 
     @Test
-    fun `a static host method where an instance member is expected is a located skip`(@TempDir tmp: Path) {
-        val classDef = Scala3ClassDef(packageName = pkg, simpleName = "Counter", classParent = Scala3TypeRef.OBJECT, methods = listOf(answerDef()))
+    fun `a static host method where an instance member is expected is a located skip`(
+        @TempDir tmp: Path
+    ) {
+        val classDef =
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = "Counter",
+                classParent = Scala3TypeRef.OBJECT,
+                methods = listOf(answerDef()),
+            )
         val unit = Scala3SourceUnit(pkg, "Counter", classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
         with(cw) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Counter", null, "java/lang/Object", null)
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+                "kettle/sample/Counter",
+                null,
+                "java/lang/Object",
+                null,
+            )
             with(
                 visitMethod(
                     Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
@@ -238,7 +296,9 @@ class ClassMemberSuspendRuntimeBackingTest {
     }
 
     @Test
-    fun `an abstract interface member is verified from its declaration alone`(@TempDir tmp: Path) {
+    fun `an abstract interface member is verified from its declaration alone`(
+        @TempDir tmp: Path
+    ) {
         val countDef = Scala3DefDef(
             name = "count",
             returnType = Scala3TypeRef.INT,
@@ -246,7 +306,8 @@ class ClassMemberSuspendRuntimeBackingTest {
             isAbstract = true,
             jvmOwnerIsStatic = false,
         )
-        val classDef = Scala3ClassDef(packageName = pkg, simpleName = "UserDao", kind = Scala3Trait, methods = listOf(countDef))
+        val classDef =
+            Scala3ClassDef(packageName = pkg, simpleName = "UserDao", kind = Scala3Trait, methods = listOf(countDef))
         val unit = Scala3SourceUnit(pkg, "UserDao", classDef)
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.SuspendForward>().single()
 
@@ -285,7 +346,13 @@ class ClassMemberSuspendRuntimeBackingTest {
 
     @Test
     fun `a SUSPEND_FORWARD spec with suspendForwarders round-trips through the sidecar`() {
-        val classDef = Scala3ClassDef(packageName = pkg, simpleName = "Counter", classParent = Scala3TypeRef.OBJECT, methods = listOf(answerDef()))
+        val classDef =
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = "Counter",
+                classParent = Scala3TypeRef.OBJECT,
+                methods = listOf(answerDef()),
+            )
         val unit = Scala3SourceUnit(pkg, "Counter", classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
