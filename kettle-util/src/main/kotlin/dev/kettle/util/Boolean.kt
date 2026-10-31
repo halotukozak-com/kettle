@@ -66,6 +66,7 @@ inline fun Boolean.onFalse(action: () -> Unit): Boolean {
  * }
  * ```
  */
+@IgnorableReturnValue
 inline fun <T> T?.onNull(action: () -> Unit): T? {
     contract {
         callsInPlace(action, InvocationKind.AT_MOST_ONCE)

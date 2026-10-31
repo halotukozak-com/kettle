@@ -28,6 +28,7 @@ fun <T> T?.nn(): T {
 }
 
 /** Prefix form of [nn], for a receiver expression too long or multi-line to dot into comfortably. */
+@IgnorableReturnValue
 @OptIn(ExperimentalContracts::class)
 context(_: BreakContext)
 fun <T> assumeNotNull(e: T?): T {
