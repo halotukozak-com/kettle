@@ -80,7 +80,7 @@ class PermittedSubclassesDisagreementTest {
     @Test
     fun `real fixture -- Shape and Polygon keep sealing with PermittedSubclasses consumed`() {
         val originalHashBefore = sha256(dataEnumSealedFixtureJar)
-        val result = MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, listOf(kotlinStdlibJar))
+        val result = MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, [kotlinStdlibJar])
         val shapeDecl = result.module.files
             .flatMap { it.classes }
             .single { it.simpleName == "Shape" }
@@ -119,7 +119,7 @@ class PermittedSubclassesDisagreementTest {
         val patched = patchedJar(tmp.resolve("missing-child.jar")) { permitted ->
             removed = permitted.removeAt(0)
         }
-        val module = MetadataModuleExtractor.extractFrom(patched, listOf(kotlinStdlibJar)).module
+        val module = MetadataModuleExtractor.extractFrom(patched, [kotlinStdlibJar]).module
         val mapped = module.mapped()
 
         val refusals = mapped.unsupported.filter {
@@ -151,7 +151,7 @@ class PermittedSubclassesDisagreementTest {
         val patched = patchedJar(tmp.resolve("extra-child.jar")) { permitted ->
             permitted.add("kettle/dataenum/Phantom")
         }
-        val module = MetadataModuleExtractor.extractFrom(patched, listOf(kotlinStdlibJar)).module
+        val module = MetadataModuleExtractor.extractFrom(patched, [kotlinStdlibJar]).module
         val mapped = module.mapped()
 
         val refusals = mapped.unsupported.filter {

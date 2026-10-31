@@ -55,7 +55,7 @@ class DerivedJarAssemblerTest {
         // Compiles only if DerivedJarAssembler.assemble has no KModule parameter in its primary signature.
         val result = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
@@ -68,7 +68,7 @@ class DerivedJarAssemblerTest {
     ) {
         val result = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
@@ -81,7 +81,7 @@ class DerivedJarAssemblerTest {
     ) {
         val result = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
@@ -107,7 +107,7 @@ class DerivedJarAssemblerTest {
     ) {
         val result = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
@@ -127,7 +127,7 @@ class DerivedJarAssemblerTest {
     ) {
         val result = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
@@ -151,11 +151,11 @@ class DerivedJarAssemblerTest {
     ) {
         // Deliberately omit the stdlib classpath so a possibly-different diagnostic set is produced --
         // whatever the front-end itself reports for THIS exact call must reach the caller unaltered.
-        val expected = MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, emptyList()).diagnostics
+        val expected = MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, []).diagnostics
 
         val result = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = emptyList(),
+            classpath = [],
             workRoot = tmp,
             outJar = tmp.resolve("derived-no-classpath.jar"),
         )
@@ -173,7 +173,7 @@ class DerivedJarAssemblerTest {
     ) {
         val result = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
@@ -189,7 +189,7 @@ class DerivedJarAssemblerTest {
     ) {
         val result = DerivedJarAssembler.assemble(
             plainJar = plainOnlyFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
@@ -202,7 +202,7 @@ class DerivedJarAssemblerTest {
     ) {
         val result = DerivedJarAssembler.assemble(
             plainJar = plainOnlyFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )

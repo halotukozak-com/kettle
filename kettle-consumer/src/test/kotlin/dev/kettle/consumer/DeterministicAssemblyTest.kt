@@ -53,13 +53,13 @@ class DeterministicAssemblyTest {
 
         val resultA = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = workA,
             outJar = workA.resolve("derived-a.jar"),
         )
         val resultB = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = workB,
             outJar = workB.resolve("derived-b.jar"),
         )
@@ -88,7 +88,7 @@ class DeterministicAssemblyTest {
 
         DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
@@ -110,7 +110,7 @@ class DeterministicAssemblyTest {
     ) {
         val result = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
@@ -148,7 +148,7 @@ class DeterministicAssemblyTest {
     ) {
         val result = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )

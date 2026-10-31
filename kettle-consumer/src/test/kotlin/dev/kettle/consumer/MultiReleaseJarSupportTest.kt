@@ -174,7 +174,7 @@ class MultiReleaseJarSupportTest {
     ) {
         val d = DerivedJarAssembler.assemble(
             plainJar = mrjarFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("mrjar-derived.jar"),
         )
@@ -191,10 +191,10 @@ class MultiReleaseJarSupportTest {
         assertTrue(hasTasty(Files.readAllBytes(versionedClass)), "versioned Coupon.class must carry a TASTY attribute")
 
         val wantUuid = TastyAttributionPass.uuidOf(Files.readAllBytes(baseTasty)).toList()
-        for ((label, bytes) in listOf(
+        for ((label, bytes) in [
             "base" to Files.readAllBytes(baseClass),
             "versioned" to Files.readAllBytes(versionedClass),
-        )) {
+        ]) {
             val found = (0..bytes.size - 16).any { s -> bytes.toList().subList(s, s + 16) == wantUuid }
             assertTrue(found, "expected the base .tasty's 16 UUID bytes verbatim in the $label Coupon.class")
         }
@@ -213,7 +213,7 @@ class MultiReleaseJarSupportTest {
     ) {
         val d = DerivedJarAssembler.assemble(
             plainJar = mrjarFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
+            classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("mrjar-derived.jar"),
         )
