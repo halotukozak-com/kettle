@@ -185,8 +185,7 @@ class MillPluginPurityTest {
     }
 
     /** Kettle-*plugin*-specific tokens barred from a consumer's own build.mill beyond the mixin itself. */
-    private val kettlePluginSettingTokens =
-        ["kettletoolrepo", "kettlecacheroot", "kettle-tool-repo", "kettle-consumer\"", "kettle-mill-plugin\""]
+    private val kettlePluginSettingTokens = ["kettletoolrepo", "kettlecacheroot", "kettle-tool-repo", "kettle-consumer\"", "kettle-mill-plugin\""]
 
     @Test
     fun `a bare KettleModule consumer resolves the isolated kettle tool classpath with no other Kettle setting in its build mill`(

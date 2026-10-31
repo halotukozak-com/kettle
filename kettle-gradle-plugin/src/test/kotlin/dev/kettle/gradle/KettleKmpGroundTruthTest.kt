@@ -55,10 +55,10 @@ class KettleKmpGroundTruthTest {
     // Deliberately no plugin-classpath injection (isolates Kettle's classloader from the Kotlin Gradle
     // Plugin's own SPI types) and no output forwarding (would flood the JUnit XML system-out the evidence
     // file is extracted from).
-    private fun runner(dir: Path): GradleRunner =
-        GradleRunner.create()
-            .withProjectDir(dir.toFile())
-            .withArguments("build", "--stacktrace", "-Pkotlin.internal.compiler.arguments.log.level=warning")
+    private fun runner(dir: Path): GradleRunner = GradleRunner
+        .create()
+        .withProjectDir(dir.toFile())
+        .withArguments("build", "--stacktrace", "-Pkotlin.internal.compiler.arguments.log.level=warning")
 
     // The real logged line carries no task-path prefix of its own (just "w: Kotlin compiler args: ..."),
     // so the task is identified by its surrounding "> Task :taskPath" console section instead.
@@ -76,6 +76,7 @@ class KettleKmpGroundTruthTest {
     }
 
     private fun kmpClassesDir(): Path = kmpDir.resolve(KettleKmpSampleProject.KMP_JVM_CLASSES_DIR)
+
     private fun controlClassesDir(): Path = controlDir.resolve(KettleKmpSampleProject.PLAIN_CLASSES_DIR)
 
     private fun attributionTaskPath(result: BuildResult): String =
@@ -116,8 +117,10 @@ class KettleKmpGroundTruthTest {
     @Test
     fun `kmp and plain jvm builds derive the same tasty and class file sets`() {
         val kmpFiles = KettleKmpSampleProject.classesListing(kmpClassesDir()).filter { it.startsWith("com/example/") }
-        val controlFiles =
-            KettleKmpSampleProject.classesListing(controlClassesDir()).filter { it.startsWith("com/example/") }
+        val controlFiles = KettleKmpSampleProject
+            .classesListing(
+                controlClassesDir(),
+            ).filter { it.startsWith("com/example/") }
         assertEquals(
             controlFiles.filter { it.endsWith(".tasty") },
             kmpFiles.filter { it.endsWith(".tasty") },
@@ -133,8 +136,9 @@ class KettleKmpGroundTruthTest {
     @Test
     fun `every actual declaration derives the same tasty structure as its plain jvm twin`() {
         val kmpInspector = TastyInspector.open(listOf(kmpClassesDir(), kotlinStdlibJar) + ScalaOracle.classpathEntries)
-        val controlInspector =
-            TastyInspector.open(listOf(controlClassesDir(), kotlinStdlibJar) + ScalaOracle.classpathEntries)
+        val controlInspector = TastyInspector.open(
+            listOf(controlClassesDir(), kotlinStdlibJar) + ScalaOracle.classpathEntries,
+        )
 
         for ((fqn, isModule) in STRUCTURAL_COMPARISONS) {
             val (equal, detail) = compareStructure(kmpInspector, controlInspector, fqn, isModule)
@@ -157,8 +161,10 @@ class KettleKmpGroundTruthTest {
     @Test
     fun `record measurements`() {
         val kmpFiles = KettleKmpSampleProject.classesListing(kmpClassesDir()).filter { it.startsWith("com/example/") }
-        val controlFiles =
-            KettleKmpSampleProject.classesListing(controlClassesDir()).filter { it.startsWith("com/example/") }
+        val controlFiles = KettleKmpSampleProject
+            .classesListing(
+                controlClassesDir(),
+            ).filter { it.startsWith("com/example/") }
         val kmpTasty = kmpFiles.filter { it.endsWith(".tasty") }.sorted()
         val controlTasty = controlFiles.filter { it.endsWith(".tasty") }.sorted()
         val kmpClassFiles = kmpFiles.filter { it.endsWith(".class") }.sorted()
@@ -169,21 +175,22 @@ class KettleKmpGroundTruthTest {
         // kotlinc logs the symlink-resolved path (/private/var/... on macOS), not Files.createTempDirectory's
         // own /var/... return value -- redact the real path, not the pre-resolution one.
         val projectDirString = kmpDir.toRealPath().toString()
-        val multiplatformFlags = args.split(" ")
+        val multiplatformFlags = args
+            .split(" ")
             .filter {
                 it.startsWith("-Xmulti-platform") || it.startsWith("-Xfragments") ||
                     it.startsWith("-Xfragment-refines") || it.startsWith("-Xfragment-sources") ||
                     it.startsWith("-Xcommon-sources")
-            }
-            .map { it.replace(projectDirString, "<projectDir>") }
+            }.map { it.replace(projectDirString, "<projectDir>") }
         val allCompileTasks = kmpResult.tasks
             .map { it.path }
             .filter { path -> path.substringAfterLast(':').let { it.startsWith("compile") && "Kotlin" in it } }
             .sorted()
 
         val kmpInspector = TastyInspector.open(listOf(kmpClassesDir(), kotlinStdlibJar) + ScalaOracle.classpathEntries)
-        val controlInspector =
-            TastyInspector.open(listOf(controlClassesDir(), kotlinStdlibJar) + ScalaOracle.classpathEntries)
+        val controlInspector = TastyInspector.open(
+            listOf(controlClassesDir(), kotlinStdlibJar) + ScalaOracle.classpathEntries,
+        )
         val structuralResults = STRUCTURAL_COMPARISONS.map { (fqn, isModule) ->
             compareStructure(kmpInspector, controlInspector, fqn, isModule).first
         }
@@ -224,14 +231,26 @@ class KettleKmpGroundTruthTest {
         println("KMP-TASTY-BYTE-IDENTICAL-COUNT: $byteIdenticalCount/${commonTastyPaths.size}")
         println("KMP-STRUCTURAL-DECLS-COMPARED: ${structuralResults.size}")
         println("KMP-STRUCTURAL-DECLS-EQUAL: ${structuralResults.count { it }}")
-        println("KMP-EXPECT-ONLY-ARTIFACTS: ${if (expectOnlyArtifacts.isEmpty()) "none" else expectOnlyArtifacts.joinToString(",")}")
+        println(
+            "KMP-EXPECT-ONLY-ARTIFACTS: ${if (expectOnlyArtifacts.isEmpty()) {
+                "none"
+            } else {
+                expectOnlyArtifacts
+                    .joinToString(
+                        ",",
+                    )
+            }}",
+        )
         println("KMP-POSITIVE-CONTROL-COMMON-PACKAGE-TASTY: ${"com/example/Common\$package.tasty" in kmpFiles}")
         println("KMP-KETTLE-DIAGNOSTICS-KMP: ${kettleDiagnostics(kmpResult).size}")
         println("KMP-KETTLE-DIAGNOSTICS-CONTROL: ${kettleDiagnostics(controlResult).size}")
     }
 
-    private fun kettleDiagnostics(result: BuildResult): List<String> =
-        result.output.lines().filter { "Kettle:" in it && "Kettle: attributed" !in it }
+    private fun kettleDiagnostics(result: BuildResult): List<String> = result.output.lines().filter {
+        "Kettle:" in
+            it &&
+            "Kettle: attributed" !in it
+    }
 
     private fun compareStructure(
         kmp: TastyInspector,
@@ -256,7 +275,8 @@ class KettleKmpGroundTruthTest {
             val kmpSigned = kmp.signedNamesOf(kmpCls, name)
             val controlSigned = control.signedNamesOf(controlCls, name)
             if (kmpSigned != controlSigned) {
-                return false to "$fqn.$name (module=$isModule) signed names differ: kmp=$kmpSigned control=$controlSigned"
+                return false to
+                    "$fqn.$name (module=$isModule) signed names differ: kmp=$kmpSigned control=$controlSigned"
             }
         }
         return true to "$fqn (module=$isModule) structurally equal"

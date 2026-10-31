@@ -49,7 +49,11 @@ private fun isDerivedJar(path: String): Boolean {
  */
 fun jarUris(text: String): List<String> {
     val pattern = Regex("""(?:file:)?/[^\s",)\]]+\.jar""")
-    return pattern.findAll(text).map { it.value }.toList().distinct()
+    return pattern
+        .findAll(text)
+        .map { it.value }
+        .toList()
+        .distinct()
 }
 
 /**
@@ -75,8 +79,14 @@ internal class BspStdioSession(builder: ProcessBuilder) : AutoCloseable {
     val stderr: String @Synchronized get() = stderrBuffer.toString()
 
     init {
-        Thread(::pumpStdout, "bsp-stdio-stdout").apply { isDaemon = true; start() }
-        Thread(::pumpStderr, "bsp-stdio-stderr").apply { isDaemon = true; start() }
+        Thread(::pumpStdout, "bsp-stdio-stdout").apply {
+            isDaemon = true
+            start()
+        }
+        Thread(::pumpStderr, "bsp-stdio-stderr").apply {
+            isDaemon = true
+            start()
+        }
     }
 
     private fun pumpStdout() {
@@ -147,7 +157,12 @@ internal class BspStdioSession(builder: ProcessBuilder) : AutoCloseable {
     /** Sends a request and blocks until a body whose `"id"` matches [id] and carries `"result"` or
      *  `"error"` arrives; unrelated notifications (`build/logMessage`, `build/taskStart`, ...) are drained
      *  and skipped. Throws (with the full [transcript]) if nothing matches within [timeoutMinutes]. */
-    fun request(id: Int, method: String, paramsJson: String, timeoutMinutes: Long = 10): String {
+    fun request(
+        id: Int,
+        method: String,
+        paramsJson: String,
+        timeoutMinutes: Long = 10
+    ): String {
         send("""{"jsonrpc":"2.0","id":$id,"method":"$method","params":$paramsJson}""")
         val idPattern = Regex(""""id"\s*:\s*$id\s*[,}]""")
         val deadline = System.nanoTime() + TimeUnit.MINUTES.toNanos(timeoutMinutes)
@@ -158,7 +173,9 @@ internal class BspStdioSession(builder: ProcessBuilder) : AutoCloseable {
                 return body
             }
         }
-        error("no response to $method (id=$id) within ${timeoutMinutes}m -- transcript:\n$transcript\n--- stderr ---\n$stderr")
+        error(
+            "no response to $method (id=$id) within ${timeoutMinutes}m -- transcript:\n$transcript\n--- stderr ---\n$stderr",
+        )
     }
 
     fun notify(method: String, paramsJson: String) {

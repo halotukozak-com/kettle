@@ -249,15 +249,14 @@ class MillPluginHostileNeighborTest {
         val forkProofResult = run(["show", "probe.kettleForkProof"], timeoutMinutes = 15)
             .requireSuccess("mill show probe.kettleForkProof (Test B, same daemon that just derived)")
 
-        val forkProofLine =
-            forkProofResult.output
-                .lines()
-                .map { it.trim() }
-                .firstOrNull { it.contains("KETTLE-MILL-FORK-PROOF:") }
-                ?: error(
-                    "no 'KETTLE-MILL-FORK-PROOF:' line found in probe.kettleForkProof output -- the probe " +
-                        "task itself may not have run:\n${forkProofResult.output}",
-                )
+        val forkProofLine = forkProofResult.output
+            .lines()
+            .map { it.trim() }
+            .firstOrNull { it.contains("KETTLE-MILL-FORK-PROOF:") }
+            ?: error(
+                "no 'KETTLE-MILL-FORK-PROOF:' line found in probe.kettleForkProof output -- the probe " +
+                    "task itself may not have run:\n${forkProofResult.output}",
+            )
 
         var verdictYes = true
         val failures = StringBuilder()

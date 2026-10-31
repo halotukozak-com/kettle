@@ -50,11 +50,7 @@ internal object ConsumerToolClasspathResolver {
 
     private const val OUTPUT_FILE = "tool-classpath.txt"
 
-    private fun buildScript(
-        kettleTestRepo: Path,
-        kettleVersion: String,
-    ): String =
-        """
+    private fun buildScript(kettleTestRepo: Path, kettleVersion: String,): String = """
         repositories {
             mavenCentral()
             maven { url = uri("${kettleTestRepo.toUri()}") }
