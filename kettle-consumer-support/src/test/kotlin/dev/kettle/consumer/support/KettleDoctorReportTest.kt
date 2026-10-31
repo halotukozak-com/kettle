@@ -31,7 +31,7 @@ class KettleDoctorReportTest {
         val cache = DerivedJarCache(cacheRoot)
         val hash = DerivedJarCache.contentHash(jar)
 
-        val entries = KettleDoctorReport.of(listOf(jar), kettleVersion, scalaVersion, cache)
+        val entries = KettleDoctorReport.of([jar], kettleVersion, scalaVersion, cache)
 
         assertEquals(1, entries.size)
         val entry = entries[0]
@@ -55,7 +55,7 @@ class KettleDoctorReportTest {
         val hash = DerivedJarCache.contentHash(jar)
         val stored = cache.store(hash, kettleVersion, scalaVersion, "derived payload".toByteArray())
 
-        val entries = KettleDoctorReport.of(listOf(jar), kettleVersion, scalaVersion, cache)
+        val entries = KettleDoctorReport.of([jar], kettleVersion, scalaVersion, cache)
 
         val entry = entries[0]
         assertEquals(DoctorDecision.WOULD_SUBSTITUTE, entry.decision)
@@ -74,7 +74,7 @@ class KettleDoctorReportTest {
     ) {
         val jar = writeJar(dir, "widget-lib-1.0.jar", mapOf("pkg/Widget.class" to metadataCarryingClassBytes()))
 
-        val entries = KettleDoctorReport.of(listOf(jar), kettleVersion, scalaVersion, cache = null)
+        val entries = KettleDoctorReport.of([jar], kettleVersion, scalaVersion, cache = null)
 
         val entry = entries[0]
         assertEquals(DoctorDecision.WOULD_SUBSTITUTE, entry.decision)
@@ -89,7 +89,7 @@ class KettleDoctorReportTest {
     ) {
         val jar = writeJar(dir, "kotlin-stdlib-2.4.0.jar", emptyMap())
 
-        val entries = KettleDoctorReport.of(listOf(jar), kettleVersion, scalaVersion, cache = null)
+        val entries = KettleDoctorReport.of([jar], kettleVersion, scalaVersion, cache = null)
 
         val entry = entries[0]
         assertEquals(DoctorDecision.WOULD_SKIP_KOTLIN_RUNTIME, entry.decision)
@@ -108,7 +108,7 @@ class KettleDoctorReportTest {
             mapOf("pkg/Plain.class" to "no marker here, just plain bytes".toByteArray(Charsets.UTF_8)),
         )
 
-        val entries = KettleDoctorReport.of(listOf(jar), kettleVersion, scalaVersion, cache = null)
+        val entries = KettleDoctorReport.of([jar], kettleVersion, scalaVersion, cache = null)
 
         val entry = entries[0]
         assertEquals(DoctorDecision.WOULD_SKIP_NO_KOTLIN_METADATA, entry.decision)
@@ -124,7 +124,7 @@ class KettleDoctorReportTest {
         val directory = dir.resolve("some-dir").also { Files.createDirectory(it) }.toFile()
         val textFile = dir.resolve("notes.txt").also { Files.write(it, "not a jar".toByteArray()) }.toFile()
 
-        val entries = KettleDoctorReport.of(listOf(directory, textFile), kettleVersion, scalaVersion, cache = null)
+        val entries = KettleDoctorReport.of([directory, textFile], kettleVersion, scalaVersion, cache = null)
 
         for (entry in entries) {
             assertEquals(DoctorDecision.WOULD_SKIP_NOT_A_JAR, entry.decision)
@@ -147,7 +147,7 @@ class KettleDoctorReportTest {
         val metadataJar = writeJar(dir, "widget-lib-1.0.jar", mapOf("pkg/Widget.class" to metadataCarryingClassBytes()))
         val plainJar = writeJar(dir, "plain-java-1.0.jar", mapOf("pkg/Plain.class" to "plain bytes".toByteArray()))
 
-        val entries = KettleDoctorReport.of(listOf(stdlibJar, metadataJar, plainJar), kettleVersion, scalaVersion, cache)
+        val entries = KettleDoctorReport.of([stdlibJar, metadataJar, plainJar], kettleVersion, scalaVersion, cache)
 
         assertEquals(listOf("kotlin-stdlib-2.4.0.jar", "widget-lib-1.0.jar", "plain-java-1.0.jar"), entries.map { it.fileName })
         assertFalse(cacheRoot.exists(), "of() must never create or write under the cache root")
@@ -162,7 +162,7 @@ class KettleDoctorReportTest {
         val stdlibJar = writeJar(dir, "kotlin-stdlib-2.4.0.jar", emptyMap())
         val metadataJar = writeJar(dir, "widget-lib-1.0.jar", mapOf("pkg/Widget.class" to metadataCarryingClassBytes()))
 
-        val entries = KettleDoctorReport.of(listOf(stdlibJar, metadataJar), kettleVersion, scalaVersion, cache = null)
+        val entries = KettleDoctorReport.of([stdlibJar, metadataJar], kettleVersion, scalaVersion, cache = null)
         val rendered = KettleDoctorReport.render("sbt", "compile", entries)
         val lines = rendered.lines()
 
