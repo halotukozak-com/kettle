@@ -30,7 +30,7 @@ private val STRING_REF = KTypeRef("kotlin", "String")
  */
 class CompanionHandleMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())))
+        KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
 
     private fun mapModule(module: KModule) = module.mapped()
 
@@ -42,7 +42,7 @@ class CompanionHandleMappingTest {
                 packageName = PKG,
                 simpleName = "Companion",
                 shape = KObject(isCompanion = true),
-                functions = listOf(make),
+                functions = [make],
             )
         val widget =
             KClassDecl(
@@ -50,7 +50,7 @@ class CompanionHandleMappingTest {
                 simpleName = "Widget",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(companion),
+                nested = [companion],
             )
 
         val result = mapModule(fileWith(widget))
@@ -79,7 +79,7 @@ class CompanionHandleMappingTest {
     @Test
     fun `an interface with a companion gets the same handle on its objectDef`() {
         val companion = KClassDecl(packageName = PKG, simpleName = "Companion", shape = KObject(isCompanion = true))
-        val body = KClassDecl(packageName = PKG, simpleName = "Body", shape = KInterface(), nested = listOf(companion))
+        val body = KClassDecl(packageName = PKG, simpleName = "Body", shape = KInterface(), nested = [companion])
 
         val result = mapModule(fileWith(body))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -99,8 +99,8 @@ class CompanionHandleMappingTest {
                 packageName = PKG,
                 simpleName = "Point",
                 shape = KPlainClass(isData = true),
-                primaryConstructorParams = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))),
-                nested = listOf(companion),
+                primaryConstructorParams = [KValueParam("x", KTypeRef("kotlin", "Int"))],
+                nested = [companion],
             )
 
         val result = mapModule(fileWith(point))
@@ -125,7 +125,7 @@ class CompanionHandleMappingTest {
                 simpleName = "Widget",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(inner, companion),
+                nested = [inner, companion],
             )
 
         val result = mapModule(fileWith(widget))
@@ -146,7 +146,7 @@ class CompanionHandleMappingTest {
                 simpleName = "Widget",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(companion),
+                nested = [companion],
             )
 
         val result = mapModule(fileWith(widget))
@@ -182,7 +182,7 @@ class CompanionHandleMappingTest {
                 simpleName = "Widget",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(companion),
+                nested = [companion],
             )
 
         val result = mapModule(fileWith(widget))
@@ -217,7 +217,7 @@ class CompanionHandleMappingTest {
                 simpleName = "Widget",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(inner),
+                nested = [inner],
             )
 
         val result = mapModule(fileWith(widget))

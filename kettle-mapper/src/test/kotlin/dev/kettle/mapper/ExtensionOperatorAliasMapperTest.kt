@@ -64,12 +64,12 @@ class ExtensionOperatorAliasMapperTest {
         val plus = KFunctionDecl(
             "plus",
             POINT_REF,
-            valueParameters = listOf(KValueParam("other", POINT_REF)),
+            valueParameters = [KValueParam("other", POINT_REF)],
             extensionReceiver = KValueParam("self", POINT_REF),
             isOperator = true,
         )
-        val file = KFileDecl(PKG, Name("Point.kt"), topLevelFunctions = listOf(plus))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Point.kt"), topLevelFunctions = [plus])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val methods = result.units
@@ -148,13 +148,13 @@ class ExtensionOperatorAliasMapperTest {
         val abstractOperator = KFunctionDecl(
             "plus",
             POINT_REF,
-            valueParameters = listOf(KValueParam("other", POINT_REF)),
+            valueParameters = [KValueParam("other", POINT_REF)],
             extensionReceiver = KValueParam("self", POINT_REF),
             isOperator = true,
             isAbstract = true,
         )
-        val file = KFileDecl(PKG, Name("Point.kt"), topLevelFunctions = listOf(abstractOperator))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Point.kt"), topLevelFunctions = [abstractOperator])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val methods = result.units

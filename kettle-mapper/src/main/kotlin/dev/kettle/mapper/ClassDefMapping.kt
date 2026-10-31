@@ -183,7 +183,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
         KDeclKind.OBJECT -> {
             val objectDef = mapObjectDef(pkg, simpleName, this, isSynthetic = false).nn()
             val unit = Scala3SourceUnit(packageName = pkg, rootName = simpleName, objectDef = objectDef)
-            listOf(MappedUnit(unit, kettleMustCreateRootClassFile = false))
+            [MappedUnit(unit, kettleMustCreateRootClassFile = false)]
         }
 
         KDeclKind.CLASS, KDeclKind.INTERFACE -> {
@@ -237,7 +237,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
             val sealedChildSimpleNames: Set<String> = if (isSealed) {
                 sealedSubclasses.asSequence().map { it.type.simpleName.substringAfterLast('.') }.toSet()
             } else {
-                emptySet()
+                []
             }
             val nestedSealedChildObjects = emittableNested.filter {
                 it.kind == KDeclKind.OBJECT && !it.isCompanion && it.simpleName in sealedChildSimpleNames
@@ -333,7 +333,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
                 classDef = classDef,
                 objectDef = objectDef,
             )
-            listOf(MappedUnit(unit, kettleMustCreateRootClassFile = false))
+            [MappedUnit(unit, kettleMustCreateRootClassFile = false)]
         }
 
         // A Kotlin enum class maps to a Scala 3 enum root (ENUM/SEALED/ABSTRACT, one @Child
@@ -434,10 +434,10 @@ internal fun KClassDecl.mapEnumClass(pkg: String): MappedUnit? = nullable {
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
             simpleName = simpleName,
-            traitParents = listOf(Scala3TypeRef.MIRROR_SUM),
+            traitParents = [Scala3TypeRef.MIRROR_SUM],
             methods = companionMethods,
             enumCases = EnumSynthesis.enumCases(selfType, entryNames),
-            typeAliases = listOf(Scala3TypeAlias(Name("MirroredMonoType"), selfType)),
+            typeAliases = [Scala3TypeAlias(Name("MirroredMonoType"), selfType)],
         )
 
         val unit = Scala3SourceUnit(
@@ -494,9 +494,9 @@ internal fun mapDataClassCompanion(
             selfType,
             classDef.ctorParams,
             companionTypeParams,
-        ) + if (isGeneric) emptyList() else CaseClassSynthesis.mirrorMembers(selfType)
-        val mirrorTraitParents = if (isGeneric) emptyList() else listOf(CaseClassSynthesis.mirrorParent())
-        val mirrorTypeAliases = if (isGeneric) emptyList() else listOf(CaseClassSynthesis.mirrorTypeAlias(selfType))
+        ) + if (isGeneric) [] else CaseClassSynthesis.mirrorMembers(selfType)
+        val mirrorTraitParents = if (isGeneric) [] else [CaseClassSynthesis.mirrorParent()]
+        val mirrorTypeAliases = if (isGeneric) [] else [CaseClassSynthesis.mirrorTypeAlias(selfType)]
         if (companion == null) {
             return Scala3ObjectDef(
                 pkg,
@@ -565,16 +565,16 @@ internal fun mapValueClassCompanion(
                 ?: param
         }
         val synthesized = if (underlying == null) {
-            emptyList()
+            []
         } else if (decl.primaryConstructorVisibility == KVisibility.PUBLIC) {
-            listOf(
+            [
                 Scala3DefDef(
                     name = "apply",
                     returnType = selfType,
-                    params = listOf(Scala3Param(underlying.name, underlying.type)),
+                    params = [Scala3Param(underlying.name, underlying.type)],
                     synthesis = Scala3ValueClassConstructor,
                 ),
-            )
+            ]
         } else {
             mapper.refuse(
                 UnsupportedConstruct.VALUE_CLASS,
@@ -584,7 +584,7 @@ internal fun mapValueClassCompanion(
                     "itself is represented -- only a public-constructor @JvmInline value class can be " +
                     "constructed from Scala",
             )
-            emptyList()
+            []
         }
         if (companion == null) {
             return ifOrNull(synthesized.isNotEmpty()) {
@@ -636,9 +636,9 @@ internal fun Scala3ClassDef.nestedCaseCompanion(pkg: String): Scala3ObjectDef {
         selfType,
         ctorParams,
         companionTypeParams,
-    ) + if (isGeneric) emptyList() else CaseClassSynthesis.mirrorMembers(selfType)
-    val mirrorTraitParents = if (isGeneric) emptyList() else listOf(CaseClassSynthesis.mirrorParent())
-    val mirrorTypeAliases = if (isGeneric) emptyList() else listOf(CaseClassSynthesis.mirrorTypeAlias(selfType))
+    ) + if (isGeneric) [] else CaseClassSynthesis.mirrorMembers(selfType)
+    val mirrorTraitParents = if (isGeneric) [] else [CaseClassSynthesis.mirrorParent()]
+    val mirrorTypeAliases = if (isGeneric) [] else [CaseClassSynthesis.mirrorTypeAlias(selfType)]
     return Scala3ObjectDef(
         pkg,
         simpleName,
@@ -770,7 +770,7 @@ internal fun KClassDecl.mapClassDef(
             val ctorTemplate = Scala3DefDef(
                 name = CONSTRUCTOR_NAME,
                 returnType = Scala3TypeRef.UNIT,
-                typeParams = emptyList(),
+                typeParams = [],
                 params = mappedCtorParams,
                 hasParamClause = true,
                 jvmOwnerIsStatic = false,
@@ -845,7 +845,7 @@ internal fun KClassDecl.mapClassDef(
                 synthesizePartialCopy = !nested,
             )
         }
-        val caseAccessors = if (isData) mappedCtorParams.map { Scala3ValDef(it.name, it.type) } else emptyList()
+        val caseAccessors = if (isData) mappedCtorParams.map { Scala3ValDef(it.name, it.type) } else []
 
         // The child list comes from Kotlin's own whole-module frontend analysis
         // (IrClass.sealedSubclasses, read by IrModuleExtractor) — Kettle runs no discovery pass
@@ -901,7 +901,7 @@ internal fun KClassDecl.mapClassDef(
             // <init> is JVM-private); the same, already-proven pattern EnumSynthesis uses to keep an
             // enum root un-instantiable while still declaring real constructor parameters.
             isAbstract = (isAbstract || isValueClass) && !isTrait,
-            annotations = if (emitSealed) SealedHierarchySynthesis.childAnnotations(sealedSubclasses) else emptyList(),
+            annotations = if (emitSealed) SealedHierarchySynthesis.childAnnotations(sealedSubclasses) else [],
         )
     }
 }

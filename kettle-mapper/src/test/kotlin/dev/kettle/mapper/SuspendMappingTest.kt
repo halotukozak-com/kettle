@@ -30,9 +30,9 @@ private val LOGGER_REF = KTypeRef(PKG, "Logger")
 private val T_REF = KTypeRef.typeParameter("T")
 private val METERS_REF =
     KTypeRef(PKG, "Meters", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Double"))
-private val LIST_OF_STRING_REF = KTypeRef("kotlin.collections", "List", typeArguments = listOf(STRING_REF))
-private val LIST_OF_INT_REF = KTypeRef("kotlin.collections", "List", typeArguments = listOf(INT_REF))
-private val CONTINUATION_OF_INT_REF = KTypeRef("kotlin.coroutines", "Continuation", typeArguments = listOf(INT_REF))
+private val LIST_OF_STRING_REF = KTypeRef("kotlin.collections", "List", typeArguments = [STRING_REF])
+private val LIST_OF_INT_REF = KTypeRef("kotlin.collections", "List", typeArguments = [INT_REF])
+private val CONTINUATION_OF_INT_REF = KTypeRef("kotlin.coroutines", "Continuation", typeArguments = [INT_REF])
 
 /** Asserts exactly one suspend/one non-suspend member named [name] survived mapping, returns (suspend, plain). */
 private fun pairNamed(methods: List<Scala3DefDef>, name: String): Pair<Scala3DefDef, Scala3DefDef> {
@@ -56,8 +56,8 @@ class SuspendMappingTest {
     @Test
     fun `a suspend function with zero params and a primitive return maps isSuspend and a Continuation completion param`() {
         val fn = KFunctionDecl("answer", INT_REF, isSuspend = true)
-        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = listOf(fn))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val method = result.units
@@ -76,12 +76,12 @@ class SuspendMappingTest {
         val fn = KFunctionDecl(
             "identity",
             T_REF,
-            typeParameters = listOf(KTypeParam("T")),
-            valueParameters = listOf(KValueParam("x", T_REF)),
+            typeParameters = [KTypeParam("T")],
+            valueParameters = [KValueParam("x", T_REF)],
             isSuspend = true,
         )
-        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = listOf(fn))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val method = result.units
@@ -97,8 +97,8 @@ class SuspendMappingTest {
     @Test
     fun `a suspend function returning Unit maps a Continuation of Unit`() {
         val fn = KFunctionDecl("fireAndForget", UNIT_REF, isSuspend = true)
-        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = listOf(fn))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val method = result.units
@@ -112,8 +112,8 @@ class SuspendMappingTest {
     @Test
     fun `a non-suspend function maps byte-for-byte as before -- regression`() {
         val fn = KFunctionDecl("plain", INT_REF)
-        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = listOf(fn))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val method = result.units
@@ -130,11 +130,11 @@ class SuspendMappingTest {
         val fn = KFunctionDecl(
             "described",
             STRING_REF,
-            contextParameters = listOf(KValueParam("logger", LOGGER_REF)),
+            contextParameters = [KValueParam("logger", LOGGER_REF)],
             isSuspend = true,
         )
-        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = listOf(fn))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val method = result.units
@@ -150,9 +150,9 @@ class SuspendMappingTest {
     @Test
     fun `a suspend object-member function maps identically to the top-level case`() {
         val fn = KFunctionDecl("answer", INT_REF, isSuspend = true)
-        val helpers = KClassDecl(packageName = PKG, simpleName = "Helpers", shape = KObject(), functions = listOf(fn))
-        val file = KFileDecl(PKG, Name("Suspend.kt"), classes = listOf(helpers))
-        val result = mapModule(KModule(listOf(file)))
+        val helpers = KClassDecl(packageName = PKG, simpleName = "Helpers", shape = KObject(), functions = [fn])
+        val file = KFileDecl(PKG, Name("Suspend.kt"), classes = [helpers])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val method = result.units
@@ -169,12 +169,12 @@ class SuspendMappingTest {
         val broken = KFunctionDecl(
             "greet",
             STRING_REF,
-            valueParameters = listOf(KValueParam("name", STRING_REF, hasDefault = true)),
+            valueParameters = [KValueParam("name", STRING_REF, hasDefault = true)],
             isSuspend = true,
         )
         val fine = KFunctionDecl("plain", INT_REF)
-        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = listOf(broken, fine))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [broken, fine])
+        val result = mapModule(KModule([file]))
 
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING, unsupported.construct)
@@ -191,10 +191,10 @@ class SuspendMappingTest {
         val fn = KFunctionDecl(
             "greet",
             STRING_REF,
-            valueParameters = listOf(KValueParam("name", STRING_REF, hasDefault = true)),
+            valueParameters = [KValueParam("name", STRING_REF, hasDefault = true)],
         )
-        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = listOf(fn))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val methods = result.units
@@ -214,8 +214,8 @@ class SuspendMappingTest {
             extensionReceiver = KValueParam("self", INT_REF),
             isSuspend = true,
         )
-        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = listOf(fn))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val method = result.units
@@ -239,13 +239,13 @@ class SuspendMappingTest {
         val fn = KFunctionDecl(
             "described",
             STRING_REF,
-            valueParameters = listOf(KValueParam("x", INT_REF)),
+            valueParameters = [KValueParam("x", INT_REF)],
             extensionReceiver = KValueParam("self", STRING_REF),
-            contextParameters = listOf(KValueParam("logger", LOGGER_REF)),
+            contextParameters = [KValueParam("logger", LOGGER_REF)],
             isSuspend = true,
         )
-        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = listOf(fn))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val method = result.units
@@ -271,7 +271,7 @@ class SuspendMappingTest {
         val lengthSuspend = KFunctionDecl(
             "lengthSuspend",
             DOUBLE_REF,
-            valueParameters = listOf(KValueParam("m", METERS_REF)),
+            valueParameters = [KValueParam("m", METERS_REF)],
             isSuspend = true,
         )
         val ok = KFunctionDecl("ok", INT_REF, isSuspend = true)
@@ -280,10 +280,10 @@ class SuspendMappingTest {
                 packageName = PKG,
                 simpleName = "Track",
                 shape = KPlainClass(),
-                functions = listOf(lengthSuspend, ok),
+                functions = [lengthSuspend, ok],
             )
-        val file = KFileDecl(PKG, Name("Suspend.kt"), classes = listOf(track))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Suspend.kt"), classes = [track])
+        val result = mapModule(KModule([file]))
 
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING, unsupported.construct)
@@ -304,10 +304,10 @@ class SuspendMappingTest {
                 packageName = PKG,
                 simpleName = "Track",
                 shape = KInterface(),
-                functions = listOf(lengthSuspend, ok),
+                functions = [lengthSuspend, ok],
             )
-        val file = KFileDecl(PKG, Name("Suspend.kt"), classes = listOf(track))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Suspend.kt"), classes = [track])
+        val result = mapModule(KModule([file]))
 
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING, unsupported.construct)
@@ -321,15 +321,15 @@ class SuspendMappingTest {
 
     @Test
     fun `a same-named suspend and non-suspend top-level pair with differing own params both survive mapping`() {
-        val plain = KFunctionDecl("load", STRING_REF, valueParameters = listOf(KValueParam("id", INT_REF)))
+        val plain = KFunctionDecl("load", STRING_REF, valueParameters = [KValueParam("id", INT_REF)])
         val suspend = KFunctionDecl(
             "load",
             STRING_REF,
-            valueParameters = listOf(KValueParam("id", INT_REF), KValueParam("tag", STRING_REF)),
+            valueParameters = [KValueParam("id", INT_REF), KValueParam("tag", STRING_REF)],
             isSuspend = true,
         )
-        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = listOf(plain, suspend))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [plain, suspend])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
@@ -349,15 +349,15 @@ class SuspendMappingTest {
 
     @Test
     fun `a suspend and non-suspend pair whose own params erase identically get distinct overloadKeys and both are kept`() {
-        val plain = KFunctionDecl("tally", INT_REF, valueParameters = listOf(KValueParam("xs", LIST_OF_STRING_REF)))
+        val plain = KFunctionDecl("tally", INT_REF, valueParameters = [KValueParam("xs", LIST_OF_STRING_REF)])
         val suspend = KFunctionDecl(
             "tally",
             INT_REF,
-            valueParameters = listOf(KValueParam("xs", LIST_OF_INT_REF)),
+            valueParameters = [KValueParam("xs", LIST_OF_INT_REF)],
             isSuspend = true,
         )
-        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = listOf(plain, suspend))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [plain, suspend])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
@@ -381,11 +381,11 @@ class SuspendMappingTest {
         val plain = KFunctionDecl(
             "edge",
             STRING_REF,
-            valueParameters = listOf(KValueParam("c", CONTINUATION_OF_INT_REF)),
+            valueParameters = [KValueParam("c", CONTINUATION_OF_INT_REF)],
         )
         val suspend = KFunctionDecl("edge", INT_REF, isSuspend = true)
-        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = listOf(plain, suspend))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [plain, suspend])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
@@ -411,13 +411,13 @@ class SuspendMappingTest {
         val suspend = KFunctionDecl(
             "get",
             INT_REF,
-            valueParameters = listOf(KValueParam("x", INT_REF)),
+            valueParameters = [KValueParam("x", INT_REF)],
             isSuspend = true,
         )
         val svc =
-            KClassDecl(packageName = PKG, simpleName = "Svc", shape = KPlainClass(), functions = listOf(plain, suspend))
-        val file = KFileDecl(PKG, Name("Suspend.kt"), classes = listOf(svc))
-        val result = mapModule(KModule(listOf(file)))
+            KClassDecl(packageName = PKG, simpleName = "Svc", shape = KPlainClass(), functions = [plain, suspend])
+        val file = KFileDecl(PKG, Name("Suspend.kt"), classes = [svc])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
@@ -434,14 +434,14 @@ class SuspendMappingTest {
         val suspend = KFunctionDecl(
             "get",
             INT_REF,
-            valueParameters = listOf(KValueParam("x", INT_REF)),
+            valueParameters = [KValueParam("x", INT_REF)],
             isSuspend = true,
             isAbstract = true,
         )
         val svc =
-            KClassDecl(packageName = PKG, simpleName = "Svc", shape = KInterface(), functions = listOf(plain, suspend))
-        val file = KFileDecl(PKG, Name("Suspend.kt"), classes = listOf(svc))
-        val result = mapModule(KModule(listOf(file)))
+            KClassDecl(packageName = PKG, simpleName = "Svc", shape = KInterface(), functions = [plain, suspend])
+        val file = KFileDecl(PKG, Name("Suspend.kt"), classes = [svc])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)

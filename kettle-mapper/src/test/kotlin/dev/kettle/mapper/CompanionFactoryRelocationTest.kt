@@ -57,29 +57,29 @@ class CompanionFactoryRelocationTest {
             ownerName,
             shape,
             superClass = ifOrNull(shape is KPlainClass) { ANY_REF },
-            nested = listOf(companion),
+            nested = [companion],
         )
     }
 
     @Test
     fun `a factory named like a class with a companion becomes apply overloads on that companion`() {
-        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = listOf(companionClass("Cfg", "Default")))
+        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
         val factory = KFunctionDecl(
             "Cfg",
             CFG_REF,
-            valueParameters = listOf(
+            valueParameters = [
                 KValueParam("from", CFG_REF, hasDefault = true),
                 KValueParam("width", INT_REF),
-            ),
+            ],
         )
         val factoryFile = KFileDecl(
             PKG,
             Name("CfgFactory.kt"),
-            topLevelFunctions = listOf(factory),
+            topLevelFunctions = [factory],
             jvmFacadeInternalName = "kettle/sample/CfgFactoryKt",
         )
 
-        val result = mapModule(KModule(listOf(cfgFile, factoryFile)))
+        val result = mapModule(KModule([cfgFile, factoryFile]))
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
         assertTrue(result.units.none { it.unit.rootName == "CfgFactory\$package" })
 
@@ -105,17 +105,17 @@ class CompanionFactoryRelocationTest {
 
     @Test
     fun `the facade keeps its other members when only the colliding factory moves`() {
-        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = listOf(companionClass("Cfg", "Default")))
-        val factory = KFunctionDecl("Cfg", CFG_REF, valueParameters = listOf(KValueParam("width", INT_REF)))
+        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
+        val factory = KFunctionDecl("Cfg", CFG_REF, valueParameters = [KValueParam("width", INT_REF)])
         val other = KFunctionDecl("other", INT_REF)
         val factoryFile = KFileDecl(
             PKG,
             Name("CfgFactory.kt"),
-            topLevelFunctions = listOf(factory, other),
+            topLevelFunctions = [factory, other],
             jvmFacadeInternalName = "kettle/sample/CfgFactoryKt",
         )
 
-        val result = mapModule(KModule(listOf(cfgFile, factoryFile)))
+        val result = mapModule(KModule([cfgFile, factoryFile]))
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val facadeUnit = result.units.single { it.unit.rootName == "CfgFactory\$package" }
@@ -135,21 +135,21 @@ class CompanionFactoryRelocationTest {
 
     @Test
     fun `an @JvmName-renamed factory keeps its real JVM name`() {
-        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = listOf(companionClass("Cfg", "Default")))
+        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
         val factory = KFunctionDecl(
             "Cfg",
             CFG_REF,
-            valueParameters = listOf(KValueParam("width", INT_REF)),
+            valueParameters = [KValueParam("width", INT_REF)],
             jvmMethodName = "makeCfg",
         )
         val factoryFile = KFileDecl(
             PKG,
             Name("CfgFactory.kt"),
-            topLevelFunctions = listOf(factory),
+            topLevelFunctions = [factory],
             jvmFacadeInternalName = "kettle/sample/CfgFactoryKt",
         )
 
-        val result = mapModule(KModule(listOf(cfgFile, factoryFile)))
+        val result = mapModule(KModule([cfgFile, factoryFile]))
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val objectDef = result.units
@@ -164,17 +164,17 @@ class CompanionFactoryRelocationTest {
         val jobFile = KFileDecl(
             PKG,
             Name("Job.kt"),
-            classes = listOf(companionClass("Job", "Key", shape = KInterface())),
+            classes = [companionClass("Job", "Key", shape = KInterface())],
         )
         val factory = KFunctionDecl("Job", JOB_REF)
         val factoryFile = KFileDecl(
             PKG,
             Name("JobFactory.kt"),
-            topLevelFunctions = listOf(factory),
+            topLevelFunctions = [factory],
             jvmFacadeInternalName = "kettle/sample/JobFactoryKt",
         )
 
-        val result = mapModule(KModule(listOf(jobFile, factoryFile)))
+        val result = mapModule(KModule([jobFile, factoryFile]))
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val objectDef = result.units
@@ -188,23 +188,23 @@ class CompanionFactoryRelocationTest {
         val modeFile = KFileDecl(
             PKG,
             Name("Mode.kt"),
-            classes = listOf(
+            classes = [
                 KClassDecl(
                     packageName = PKG,
                     simpleName = "Mode",
-                    shape = KEnumClass(entries = listOf(KEnumEntry(Name("A")), KEnumEntry(Name("B")))),
+                    shape = KEnumClass(entries = [KEnumEntry(Name("A")), KEnumEntry(Name("B"))]),
                 ),
-            ),
+            ],
         )
-        val factory = KFunctionDecl("Mode", MODE_REF, valueParameters = listOf(KValueParam("i", INT_REF)))
+        val factory = KFunctionDecl("Mode", MODE_REF, valueParameters = [KValueParam("i", INT_REF)])
         val factoryFile = KFileDecl(
             PKG,
             Name("ModeFactory.kt"),
-            topLevelFunctions = listOf(factory),
+            topLevelFunctions = [factory],
             jvmFacadeInternalName = "kettle/sample/ModeFactoryKt",
         )
 
-        val result = mapModule(KModule(listOf(modeFile, factoryFile)))
+        val result = mapModule(KModule([modeFile, factoryFile]))
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val facadeUnit = result.units.single { it.unit.rootName == "ModeFactory\$package" }
@@ -227,19 +227,19 @@ class CompanionFactoryRelocationTest {
         val plainFile = KFileDecl(
             PKG,
             Name("Plain.kt"),
-            classes = listOf(
+            classes = [
                 KClassDecl(packageName = PKG, simpleName = "Plain", shape = KPlainClass(), superClass = ANY_REF),
-            ),
+            ],
         )
-        val factory = KFunctionDecl("Plain", PLAIN_REF, valueParameters = listOf(KValueParam("s", STRING_REF)))
+        val factory = KFunctionDecl("Plain", PLAIN_REF, valueParameters = [KValueParam("s", STRING_REF)])
         val factoryFile = KFileDecl(
             PKG,
             Name("PlainFactory.kt"),
-            topLevelFunctions = listOf(factory),
+            topLevelFunctions = [factory],
             jvmFacadeInternalName = "kettle/sample/PlainFactoryKt",
         )
 
-        val result = mapModule(KModule(listOf(plainFile, factoryFile)))
+        val result = mapModule(KModule([plainFile, factoryFile]))
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val plainUnit = result.units.single { it.unit.rootName == "Plain" }
@@ -255,16 +255,16 @@ class CompanionFactoryRelocationTest {
 
     @Test
     fun `an extension function named like the class stays and is reported`() {
-        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = listOf(companionClass("Cfg", "Default")))
+        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
         val extensionFactory = KFunctionDecl("Cfg", CFG_REF, extensionReceiver = KValueParam("self", STRING_REF))
         val factoryFile = KFileDecl(
             PKG,
             Name("CfgFactory.kt"),
-            topLevelFunctions = listOf(extensionFactory),
+            topLevelFunctions = [extensionFactory],
             jvmFacadeInternalName = "kettle/sample/CfgFactoryKt",
         )
 
-        val result = mapModule(KModule(listOf(cfgFile, factoryFile)))
+        val result = mapModule(KModule([cfgFile, factoryFile]))
 
         val facadeUnit = result.units.single { it.unit.rootName == "CfgFactory\$package" }
         assertTrue(
@@ -282,23 +282,23 @@ class CompanionFactoryRelocationTest {
 
     @Test
     fun `two facades contributing the same erased factory keep the first and refuse the second`() {
-        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = listOf(companionClass("Cfg", "Default")))
+        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
         val factoryA = KFunctionDecl("Cfg", CFG_REF)
         val aFile = KFileDecl(
             PKG,
             Name("A.kt"),
-            topLevelFunctions = listOf(factoryA),
+            topLevelFunctions = [factoryA],
             jvmFacadeInternalName = "kettle/sample/AKt",
         )
         val factoryB = KFunctionDecl("Cfg", CFG_REF)
         val bFile = KFileDecl(
             PKG,
             Name("B.kt"),
-            topLevelFunctions = listOf(factoryB),
+            topLevelFunctions = [factoryB],
             jvmFacadeInternalName = "kettle/sample/BKt",
         )
 
-        val result = mapModule(KModule(listOf(cfgFile, aFile, bFile)))
+        val result = mapModule(KModule([cfgFile, aFile, bFile]))
 
         val objectDef = result.units
             .single { it.unit.fullName == "$PKG.Cfg" }

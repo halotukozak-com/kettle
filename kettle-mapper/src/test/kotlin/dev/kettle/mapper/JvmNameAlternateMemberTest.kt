@@ -29,9 +29,9 @@ class JvmNameAlternateMemberTest {
 
     private fun mapSingle(fn: KFunctionDecl): List<dev.kettle.model.scala3.Scala3DefDef> {
         val holder =
-            KClassDecl(packageName = PKG, simpleName = "Envelope", shape = KPlainClass(), functions = listOf(fn))
-        val file = KFileDecl(PKG, Name("Envelope.kt"), classes = listOf(holder))
-        val result = mapModule(KModule(listOf(file)))
+            KClassDecl(packageName = PKG, simpleName = "Envelope", shape = KPlainClass(), functions = [fn])
+        val file = KFileDecl(PKG, Name("Envelope.kt"), classes = [holder])
+        val result = mapModule(KModule([file]))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         return result.units
             .single()
@@ -44,7 +44,7 @@ class JvmNameAlternateMemberTest {
         val invoke = KFunctionDecl(
             "invoke",
             ENVELOPE_REF,
-            valueParameters = listOf(KValueParam("label", STRING_REF), KValueParam("size", INT_REF)),
+            valueParameters = [KValueParam("label", STRING_REF), KValueParam("size", INT_REF)],
             isOperator = true,
             jvmMethodName = "create",
         )
@@ -78,7 +78,7 @@ class JvmNameAlternateMemberTest {
         val invoke = KFunctionDecl(
             "invoke",
             ENVELOPE_REF,
-            valueParameters = listOf(KValueParam("label", STRING_REF), KValueParam("size", INT_REF)),
+            valueParameters = [KValueParam("label", STRING_REF), KValueParam("size", INT_REF)],
             isOperator = true,
             jvmMethodName = null,
         )

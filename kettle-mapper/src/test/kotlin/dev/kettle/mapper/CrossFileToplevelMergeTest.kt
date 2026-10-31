@@ -38,14 +38,14 @@ class CrossFileToplevelMergeTest {
         name: String,
         receiver: KTypeRef,
         returnType: KTypeRef = INT_REF,
-        params: List<KValueParam> = emptyList(),
+        params: List<KValueParam> = [],
     ): KFunctionDecl =
         KFunctionDecl(name, returnType, extensionReceiver = KValueParam("self", receiver), valueParameters = params)
 
     private fun plainFn(
         name: String,
         returnType: KTypeRef = INT_REF,
-        params: List<KValueParam> = emptyList(),
+        params: List<KValueParam> = [],
     ): KFunctionDecl = KFunctionDecl(name, returnType, valueParameters = params)
 
     private fun file(
@@ -62,7 +62,7 @@ class CrossFileToplevelMergeTest {
     private fun propertyFile(
         base: String,
         properties: List<KPropertyDecl>,
-        functions: List<KFunctionDecl> = emptyList()
+        functions: List<KFunctionDecl> = []
     ): KFileDecl = KFileDecl(
         PKG,
         Name("$base.kt"),
@@ -78,7 +78,7 @@ class CrossFileToplevelMergeTest {
             simpleName = ownerName,
             shape = KPlainClass(),
             superClass = ANY_REF,
-            nested = listOf(companion),
+            nested = [companion],
         )
     }
 
@@ -86,17 +86,17 @@ class CrossFileToplevelMergeTest {
     fun `two files declaring one extension name on different receivers produce one facade with both overloads`() {
         val genericFile = file(
             "Generic",
-            listOf(extFn("body", CONSUMER_REF, params = listOf(KValueParam("x", INT_REF))), plainFn("genericOnly")),
+            [extFn("body", CONSUMER_REF, params = [KValueParam("x", INT_REF)]), plainFn("genericOnly")],
         )
         val specificFile = file(
             "Specific",
-            listOf(
-                extFn("body", HTML_REF, returnType = INT_REF, params = listOf(KValueParam("x", STRING_REF))),
+            [
+                extFn("body", HTML_REF, returnType = INT_REF, params = [KValueParam("x", STRING_REF)]),
                 plainFn("specificOnly"),
-            ),
+            ],
         )
 
-        val result = KModule(listOf(genericFile, specificFile)).mapped()
+        val result = KModule([genericFile, specificFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val bodyUnits = result.units.filter {
@@ -123,14 +123,14 @@ class CrossFileToplevelMergeTest {
     fun `each relocated overload keeps the JVM owner of the file it came from`() {
         val genericFile = file(
             "Generic",
-            listOf(extFn("body", CONSUMER_REF, params = listOf(KValueParam("x", INT_REF))), plainFn("genericOnly")),
+            [extFn("body", CONSUMER_REF, params = [KValueParam("x", INT_REF)]), plainFn("genericOnly")],
         )
         val specificFile = file(
             "Specific",
-            listOf(extFn("body", HTML_REF, params = listOf(KValueParam("x", STRING_REF))), plainFn("specificOnly")),
+            [extFn("body", HTML_REF, params = [KValueParam("x", STRING_REF)]), plainFn("specificOnly")],
         )
 
-        val result = KModule(listOf(genericFile, specificFile)).mapped()
+        val result = KModule([genericFile, specificFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val hostUnit = result.units.single { it.unit.rootName == "Generic\$package" }
@@ -150,14 +150,14 @@ class CrossFileToplevelMergeTest {
     fun `non-colliding members stay in their own facade`() {
         val genericFile = file(
             "Generic",
-            listOf(extFn("body", CONSUMER_REF, params = listOf(KValueParam("x", INT_REF))), plainFn("genericOnly")),
+            [extFn("body", CONSUMER_REF, params = [KValueParam("x", INT_REF)]), plainFn("genericOnly")],
         )
         val specificFile = file(
             "Specific",
-            listOf(extFn("body", HTML_REF, params = listOf(KValueParam("x", STRING_REF))), plainFn("specificOnly")),
+            [extFn("body", HTML_REF, params = [KValueParam("x", STRING_REF)]), plainFn("specificOnly")],
         )
 
-        val result = KModule(listOf(genericFile, specificFile)).mapped()
+        val result = KModule([genericFile, specificFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val specificUnit = result.units.single { it.unit.rootName == "Specific\$package" }
@@ -180,12 +180,12 @@ class CrossFileToplevelMergeTest {
     fun `a facade whose only member moved is dropped`() {
         val genericFile = file(
             "Generic",
-            listOf(extFn("body", CONSUMER_REF, params = listOf(KValueParam("x", INT_REF))), plainFn("genericOnly")),
+            [extFn("body", CONSUMER_REF, params = [KValueParam("x", INT_REF)]), plainFn("genericOnly")],
         )
         val specificFile =
-            file("Specific", listOf(extFn("body", HTML_REF, params = listOf(KValueParam("x", STRING_REF)))))
+            file("Specific", [extFn("body", HTML_REF, params = [KValueParam("x", STRING_REF)])])
 
-        val result = KModule(listOf(genericFile, specificFile)).mapped()
+        val result = KModule([genericFile, specificFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         assertTrue(result.units.none { it.unit.rootName == "Specific\$package" })
@@ -201,15 +201,15 @@ class CrossFileToplevelMergeTest {
     @Test
     fun `same name in different packages is never merged`() {
         val genericFile =
-            file("Generic", listOf(extFn("body", CONSUMER_REF, params = listOf(KValueParam("x", INT_REF)))))
+            file("Generic", [extFn("body", CONSUMER_REF, params = [KValueParam("x", INT_REF)])])
         val otherFile =
             file(
                 "Specific",
-                listOf(extFn("body", HTML_REF, params = listOf(KValueParam("x", STRING_REF)))),
+                [extFn("body", HTML_REF, params = [KValueParam("x", STRING_REF)])],
                 pkg = OTHER_PKG,
             )
 
-        val result = KModule(listOf(genericFile, otherFile)).mapped()
+        val result = KModule([genericFile, otherFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val genericUnit = result.units.single { it.unit.rootName == "Generic\$package" }
@@ -230,11 +230,11 @@ class CrossFileToplevelMergeTest {
 
     @Test
     fun `default-argument overloads of a relocated function move with it and keep their own owner`() {
-        val divParams = listOf(KValueParam("classes", STRING_REF, hasDefault = true), KValueParam("x", INT_REF))
-        val genericFile = file("Generic", listOf(extFn("div", CONSUMER_REF, params = divParams)))
-        val specificFile = file("Specific", listOf(extFn("div", HTML_REF, params = divParams)))
+        val divParams = [KValueParam("classes", STRING_REF, hasDefault = true), KValueParam("x", INT_REF)]
+        val genericFile = file("Generic", [extFn("div", CONSUMER_REF, params = divParams)])
+        val specificFile = file("Specific", [extFn("div", HTML_REF, params = divParams)])
 
-        val result = KModule(listOf(genericFile, specificFile)).mapped()
+        val result = KModule([genericFile, specificFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val hostUnit = result.units.single { it.unit.rootName == "Generic\$package" }
@@ -243,7 +243,7 @@ class CrossFileToplevelMergeTest {
             .filter { it.name == "div" }
         assertEquals(4, overloads.size)
 
-        for (receiver in listOf(Scala3TypeRef(PKG, "Consumer"), Scala3TypeRef(PKG, "Html"))) {
+        for (receiver in [Scala3TypeRef(PKG, "Consumer"), Scala3TypeRef(PKG, "Html")]) {
             val receiverOverloads = overloads.filter { it.receiverParam?.type == receiver }
             assertEquals(2, receiverOverloads.size)
             assertTrue(receiverOverloads.any { it.synthesis !is Scala3DefaultForward })
@@ -256,10 +256,10 @@ class CrossFileToplevelMergeTest {
 
     @Test
     fun `a cross-file pair with the same erased signature keeps one member and reports the other`() {
-        val genericFile = file("Generic", listOf(plainFn("dup", params = listOf(KValueParam("x", INT_REF)))))
-        val specificFile = file("Specific", listOf(plainFn("dup", params = listOf(KValueParam("x", INT_REF)))))
+        val genericFile = file("Generic", [plainFn("dup", params = [KValueParam("x", INT_REF)])])
+        val specificFile = file("Specific", [plainFn("dup", params = [KValueParam("x", INT_REF)])])
 
-        val result = KModule(listOf(genericFile, specificFile)).mapped()
+        val result = KModule([genericFile, specificFile]).mapped()
 
         val hostUnit = result.units.single { it.unit.rootName == "Generic\$package" }
         assertEquals(
@@ -277,10 +277,10 @@ class CrossFileToplevelMergeTest {
 
     @Test
     fun `a property and a differently-aritied function sharing a name across files merge into one facade`() {
-        val genericFile = propertyFile("Generic", listOf(KPropertyDecl("tag", INT_REF)))
-        val specificFile = file("Specific", listOf(plainFn("tag", params = listOf(KValueParam("x", INT_REF)))))
+        val genericFile = propertyFile("Generic", [KPropertyDecl("tag", INT_REF)])
+        val specificFile = file("Specific", [plainFn("tag", params = [KValueParam("x", INT_REF)])])
 
-        val result = KModule(listOf(genericFile, specificFile)).mapped()
+        val result = KModule([genericFile, specificFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
         assertTrue(result.units.none { it.unit.rootName == "Specific\$package" })
 
@@ -326,12 +326,12 @@ class CrossFileToplevelMergeTest {
 
     @Test
     fun `a zero-argument function sharing a property's name is skipped with a located diagnostic and the property is kept`() {
-        for ((propertyBase, functionBase) in listOf("Generic" to "Specific", "Beta" to "Alpha")) {
+        for ((propertyBase, functionBase) in ["Generic" to "Specific", "Beta" to "Alpha"]) {
             val result = KModule(
-                listOf(
-                    propertyFile(propertyBase, listOf(KPropertyDecl("tag", INT_REF))),
-                    file(functionBase, listOf(plainFn("tag"), plainFn("other"))),
-                ),
+                [
+                    propertyFile(propertyBase, [KPropertyDecl("tag", INT_REF)]),
+                    file(functionBase, [plainFn("tag"), plainFn("other")]),
+                ],
             ).mapped()
             assertTrue(
                 result.units.none {
@@ -360,11 +360,11 @@ class CrossFileToplevelMergeTest {
 
     @Test
     fun `a defaulted function keeps its full-arity overload and skips only its zero-argument default overload`() {
-        val genericFile = propertyFile("Generic", listOf(KPropertyDecl("tag", INT_REF)))
+        val genericFile = propertyFile("Generic", [KPropertyDecl("tag", INT_REF)])
         val specificFile =
-            file("Specific", listOf(plainFn("tag", params = listOf(KValueParam("x", INT_REF, hasDefault = true)))))
+            file("Specific", [plainFn("tag", params = [KValueParam("x", INT_REF, hasDefault = true)])])
 
-        val result = KModule(listOf(genericFile, specificFile)).mapped()
+        val result = KModule([genericFile, specificFile]).mapped()
 
         val host = result.units
             .single { it.unit.rootName == "Generic\$package" }
@@ -379,9 +379,9 @@ class CrossFileToplevelMergeTest {
 
     @Test
     fun `a single-file module is unchanged`() {
-        val soloFile = file("Solo", listOf(plainFn("alpha"), plainFn("beta")))
+        val soloFile = file("Solo", [plainFn("alpha"), plainFn("beta")])
 
-        val result = KModule(listOf(soloFile)).mapped()
+        val result = KModule([soloFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val unit = result.units.single { it.unit.rootName == "Solo\$package" }
@@ -396,13 +396,13 @@ class CrossFileToplevelMergeTest {
 
     @Test
     fun `a cross-file factory group that also names a companion still becomes companion apply`() {
-        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = listOf(companionClass("Cfg", "Default")))
+        val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
         val cfgAFile =
-            file("CfgA", listOf(plainFn("Cfg", returnType = CFG_REF, params = listOf(KValueParam("width", INT_REF)))))
+            file("CfgA", [plainFn("Cfg", returnType = CFG_REF, params = [KValueParam("width", INT_REF)])])
         val cfgBFile =
-            file("CfgB", listOf(plainFn("Cfg", returnType = CFG_REF, params = listOf(KValueParam("name", STRING_REF)))))
+            file("CfgB", [plainFn("Cfg", returnType = CFG_REF, params = [KValueParam("name", STRING_REF)])])
 
-        val result = KModule(listOf(cfgFile, cfgAFile, cfgBFile)).mapped()
+        val result = KModule([cfgFile, cfgAFile, cfgBFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val cfgObjectDef = result.units

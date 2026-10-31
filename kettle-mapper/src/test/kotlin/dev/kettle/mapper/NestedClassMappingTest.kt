@@ -39,7 +39,7 @@ private val STRING_REF = KTypeRef("kotlin", "String")
  */
 class NestedClassMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())))
+        KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
 
     private fun mapModule(module: KModule) = module.mapped()
 
@@ -52,7 +52,7 @@ class NestedClassMappingTest {
                 simpleName = "Outer",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(inner),
+                nested = [inner],
             )
 
         val result = mapModule(fileWith(outer))
@@ -76,7 +76,7 @@ class NestedClassMappingTest {
                 packageName = PKG,
                 simpleName = "Left",
                 shape = KPlainClass(isData = true),
-                primaryConstructorParams = listOf(KValueParam("value", STRING_REF)),
+                primaryConstructorParams = [KValueParam("value", STRING_REF)],
             )
         val either =
             KClassDecl(
@@ -84,7 +84,7 @@ class NestedClassMappingTest {
                 simpleName = "Either",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(left),
+                nested = [left],
             )
 
         val result = mapModule(fileWith(either))
@@ -111,7 +111,7 @@ class NestedClassMappingTest {
                 simpleName = "Widget",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(companion),
+                nested = [companion],
             )
 
         val result = mapModule(fileWith(widget))
@@ -137,7 +137,7 @@ class NestedClassMappingTest {
                 simpleName = "Widget",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                functions = listOf(fn),
+                functions = [fn],
             )
 
         val result = mapModule(fileWith(decl))
@@ -163,14 +163,14 @@ class NestedClassMappingTest {
                 packageName = PKG,
                 simpleName = "Left",
                 shape = KPlainClass(isData = true),
-                primaryConstructorParams = listOf(KValueParam("value", STRING_REF)),
+                primaryConstructorParams = [KValueParam("value", STRING_REF)],
             )
         val right =
             KClassDecl(
                 packageName = PKG,
                 simpleName = "Right",
                 shape = KPlainClass(isData = true),
-                primaryConstructorParams = listOf(KValueParam("value", STRING_REF)),
+                primaryConstructorParams = [KValueParam("value", STRING_REF)],
             )
         val either =
             KClassDecl(
@@ -178,13 +178,13 @@ class NestedClassMappingTest {
                 simpleName = "Either",
                 shape = KPlainClass(
                     isSealed = true,
-                    sealedSubclasses = listOf(
+                    sealedSubclasses = [
                         KSealedSubclass(KTypeRef(PKG, "Either.Left"), isTopLevel = false),
                         KSealedSubclass(KTypeRef(PKG, "Either.Right"), isTopLevel = false),
-                    ),
+                    ],
                 ),
                 isAbstract = true,
-                nested = listOf(left, right),
+                nested = [left, right],
             )
 
         val result = mapModule(fileWith(either))
@@ -209,7 +209,7 @@ class NestedClassMappingTest {
                 packageName = PKG,
                 simpleName = "Left",
                 shape = KPlainClass(isData = true),
-                primaryConstructorParams = listOf(KValueParam("value", STRING_REF)),
+                primaryConstructorParams = [KValueParam("value", STRING_REF)],
             )
         val outcome =
             KClassDecl(
@@ -217,10 +217,10 @@ class NestedClassMappingTest {
                 simpleName = "Outcome",
                 shape = KPlainClass(
                     isSealed = true,
-                    sealedSubclasses = listOf(KSealedSubclass(KTypeRef(PKG, "Outcome.Left"), isTopLevel = false)),
+                    sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Outcome.Left"), isTopLevel = false)],
                 ),
                 isAbstract = true,
-                nested = listOf(left),
+                nested = [left],
             )
 
         val result = mapModule(fileWith(outcome))
@@ -237,14 +237,14 @@ class NestedClassMappingTest {
         // A type parameter with an applied (higher-kinded) upper bound is genuinely unrepresentable --
         // KTypeRef.typeParameter("A", ...) with typeArguments is refused by Scala3TypeMapping.
         val higherKindedBound =
-            KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(ANY_REF), isTypeParameterRef = true)
+            KTypeRef(packageName = "", simpleName = "F", typeArguments = [ANY_REF], isTypeParameterRef = true)
         val badLeft =
             KClassDecl(
                 packageName = PKG,
                 simpleName = "Left",
                 shape = KPlainClass(isData = true),
-                primaryConstructorParams = listOf(KValueParam("value", ANY_REF)),
-                typeParameters = listOf(KTypeParam("A", upperBounds = listOf(higherKindedBound))),
+                primaryConstructorParams = [KValueParam("value", ANY_REF)],
+                typeParameters = [KTypeParam("A", upperBounds = [higherKindedBound])],
             )
         val either =
             KClassDecl(
@@ -252,10 +252,10 @@ class NestedClassMappingTest {
                 simpleName = "Either",
                 shape = KPlainClass(
                     isSealed = true,
-                    sealedSubclasses = listOf(KSealedSubclass(KTypeRef(PKG, "Either.Left"), isTopLevel = false)),
+                    sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Either.Left"), isTopLevel = false)],
                 ),
                 isAbstract = true,
-                nested = listOf(badLeft),
+                nested = [badLeft],
             )
 
         val result = mapModule(fileWith(either))
@@ -276,7 +276,7 @@ class NestedClassMappingTest {
             KClassDecl(
                 packageName = PKG,
                 simpleName = "Suit",
-                shape = KEnumClass(entries = listOf(KEnumEntry(Name("HEARTS")))),
+                shape = KEnumClass(entries = [KEnumEntry(Name("HEARTS"))]),
             )
         val card =
             KClassDecl(
@@ -284,7 +284,7 @@ class NestedClassMappingTest {
                 simpleName = "Card",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(suit),
+                nested = [suit],
             )
 
         val result = mapModule(fileWith(card))

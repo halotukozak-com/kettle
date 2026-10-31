@@ -283,7 +283,7 @@ internal fun KFunctionDecl.toScala3(
         // Scoped to concrete members only -- an abstract member has no forwarder to bridge.
         val directBridgeReturn = !isAbstract && returnType.dottedName == "kotlin.Result" && !returnType.isNullable
         val directBridgeParamIndices = if (isAbstract) {
-            emptySet()
+            []
         } else {
             valueParameters
                 .asSequence()
@@ -427,7 +427,7 @@ internal fun KFunctionDecl.toScala3(
         // deferred. `params`/`fn.valueParameters` are the same length and order (the loop above
         // builds `params` by iterating `fn.valueParameters` 1:1), so index-aligning them is safe.
         if (contextParams.isNotEmpty()) {
-            return listOf(primary)
+            return [primary]
         }
         val forwarders = mutableListOf<Scala3DefDef>()
 

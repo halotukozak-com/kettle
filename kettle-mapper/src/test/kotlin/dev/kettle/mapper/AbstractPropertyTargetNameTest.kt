@@ -34,7 +34,7 @@ class AbstractPropertyTargetNameTest {
     )
 
     private fun mapOne(decl: KClassDecl): Scala3SourceUnit {
-        val result = KModule(listOf(KFileDecl(pkg, Name("Fixture.kt"), classes = listOf(decl)))).mapped()
+        val result = KModule([KFileDecl(pkg, Name("Fixture.kt"), classes = [decl])]).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         return result.units.single().unit
     }
@@ -42,7 +42,7 @@ class AbstractPropertyTargetNameTest {
     private fun abstractClass(
         name: String,
         vararg props: KPropertyDecl,
-        nested: List<KClassDecl> = emptyList()
+        nested: List<KClassDecl> = []
     ) = KClassDecl(
         packageName = pkg,
         simpleName = name,
@@ -107,7 +107,7 @@ class AbstractPropertyTargetNameTest {
                     simpleName = "Outer",
                     shape = KPlainClass(),
                     superClass = anyRef,
-                    nested = listOf(inner),
+                    nested = [inner],
                 ),
             )
         val nestedValues = unit.objectDef!!

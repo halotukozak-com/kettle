@@ -28,13 +28,13 @@ class PlatformTypeAliasMappingTest {
     private val typeParamT = KTypeRef.typeParameter("T")
 
     private fun mapAlias(vararg aliases: KTypeAliasDecl) = KModule(
-        files = listOf(
+        files = [
             KFileDecl(
                 packageName = "kettle.sample",
                 fileName = Name("Tops.kt"),
                 topLevelTypeAliases = aliases.toList(),
             ),
-        ),
+        ],
     ).mapped()
 
     @Test
@@ -42,18 +42,18 @@ class PlatformTypeAliasMappingTest {
         val ref = KTypeRef(
             "java.util.concurrent.atomic",
             "AtomicReference",
-            typeArguments = listOf(typeParamT),
-            abbreviation = KTypeAbbreviation("kettle.aliasfix", "AtomicRef", listOf(typeParamT), "AtomicsJvm"),
+            typeArguments = [typeParamT],
+            abbreviation = KTypeAbbreviation("kettle.aliasfix", "AtomicRef", [typeParamT], "AtomicsJvm"),
         )
         val mapped = ref.toScala3()
         val expected = Scala3TypeRef(
             "kettle.aliasfix",
             "AtomicRef",
-            typeArguments = listOf(Scala3TypeRef.typeParam("T")),
+            typeArguments = [Scala3TypeRef.typeParam("T")],
             aliasExpansion = Scala3TypeRef(
                 "java.util.concurrent.atomic",
                 "AtomicReference",
-                typeArguments = listOf(Scala3TypeRef.typeParam("T")),
+                typeArguments = [Scala3TypeRef.typeParam("T")],
             ),
             aliasModule = "AtomicsJvm\$package",
         )
@@ -65,13 +65,13 @@ class PlatformTypeAliasMappingTest {
         val ref = KTypeRef(
             "java.util.concurrent.atomic",
             "AtomicReference",
-            typeArguments = listOf(typeParamT),
+            typeArguments = [typeParamT],
         )
         val mapped = ref.toScala3()
         val expected = Scala3TypeRef(
             "java.util.concurrent.atomic",
             "AtomicReference",
-            typeArguments = listOf(Scala3TypeRef.typeParam("T")),
+            typeArguments = [Scala3TypeRef.typeParam("T")],
         )
         assertEquals(expected, mapped)
         assertNull(mapped.aliasExpansion)
@@ -83,13 +83,13 @@ class PlatformTypeAliasMappingTest {
         val target = KTypeRef(
             "java.util.concurrent.atomic",
             "AtomicReference",
-            typeArguments = listOf(typeParamT),
+            typeArguments = [typeParamT],
         )
         val result = mapAlias(
             KTypeAliasDecl(
                 Name("AtomicRef"),
                 target,
-                typeParameterNames = listOf("T"),
+                typeParameterNames = ["T"],
                 location = loc,
                 expandsToPlatformClass = true,
             ),
@@ -110,8 +110,8 @@ class PlatformTypeAliasMappingTest {
         val result = mapAlias(
             KTypeAliasDecl(
                 Name("Pair2"),
-                KTypeRef("kotlin.collections", "List", typeArguments = listOf(typeParamT)),
-                typeParameterNames = listOf("T"),
+                KTypeRef("kotlin.collections", "List", typeArguments = [typeParamT]),
+                typeParameterNames = ["T"],
                 location = loc,
                 expandsToPlatformClass = false,
             ),
@@ -128,17 +128,17 @@ class PlatformTypeAliasMappingTest {
             "kettle.sample",
             "Box",
             isValueClass = true,
-            typeArguments = listOf(typeParamT),
+            typeArguments = [typeParamT],
             valueClassUnderlying = typeParamT,
         )
         val ref = KTypeRef(
             "java.util.concurrent.atomic",
             "AtomicReference",
-            typeArguments = listOf(typeParamT),
+            typeArguments = [typeParamT],
             abbreviation = KTypeAbbreviation(
                 "kettle.aliasfix",
                 "AtomicRef",
-                listOf(unrepresentableValueClassArg),
+                [unrepresentableValueClassArg],
                 "AtomicsJvm",
             ),
         )

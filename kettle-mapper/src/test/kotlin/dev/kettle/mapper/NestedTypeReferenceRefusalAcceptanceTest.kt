@@ -33,22 +33,22 @@ private val STRING_REF = KTypeRef("kotlin", "String")
  */
 class NestedTypeReferenceRefusalAcceptanceTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule(listOf(KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())))
+        KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
 
     @Test
     fun `a sibling function referencing a refused nested enum is refused whole, while an unrelated sibling function stays mapped`() {
         val e =
-            KClassDecl(packageName = PKG, simpleName = "E", shape = KEnumClass(entries = listOf(KEnumEntry(Name("A")))))
-        val f = KFunctionDecl("f", INT_REF, valueParameters = listOf(KValueParam("e", KTypeRef(PKG, "Outer.E"))))
-        val g = KFunctionDecl("g", INT_REF, valueParameters = listOf(KValueParam("x", STRING_REF)))
+            KClassDecl(packageName = PKG, simpleName = "E", shape = KEnumClass(entries = [KEnumEntry(Name("A"))]))
+        val f = KFunctionDecl("f", INT_REF, valueParameters = [KValueParam("e", KTypeRef(PKG, "Outer.E"))])
+        val g = KFunctionDecl("g", INT_REF, valueParameters = [KValueParam("x", STRING_REF)])
         val outer =
             KClassDecl(
                 packageName = PKG,
                 simpleName = "Outer",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(e),
-                functions = listOf(f, g),
+                nested = [e],
+                functions = [f, g],
             )
 
         val result = fileWith(outer).mapped()
@@ -82,15 +82,15 @@ class NestedTypeReferenceRefusalAcceptanceTest {
     @Test
     fun `a representable ordinary nested-class reference still maps cleanly`() {
         val inner = KClassDecl(packageName = PKG, simpleName = "Inner", shape = KPlainClass(), superClass = ANY_REF)
-        val h = KFunctionDecl("h", INT_REF, valueParameters = listOf(KValueParam("v", KTypeRef(PKG, "Outer2.Inner"))))
+        val h = KFunctionDecl("h", INT_REF, valueParameters = [KValueParam("v", KTypeRef(PKG, "Outer2.Inner"))])
         val outer2 =
             KClassDecl(
                 packageName = PKG,
                 simpleName = "Outer2",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(inner),
-                functions = listOf(h),
+                nested = [inner],
+                functions = [h],
             )
 
         val result = fileWith(outer2).mapped()
@@ -117,7 +117,7 @@ class NestedTypeReferenceRefusalAcceptanceTest {
             KClassDecl(
                 packageName = PKG,
                 simpleName = "E2",
-                shape = KEnumClass(entries = listOf(KEnumEntry(Name("A")))),
+                shape = KEnumClass(entries = [KEnumEntry(Name("A"))]),
             )
         val a =
             KClassDecl(
@@ -125,16 +125,16 @@ class NestedTypeReferenceRefusalAcceptanceTest {
                 simpleName = "A",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                nested = listOf(e2),
+                nested = [e2],
             )
-        val crossFn = KFunctionDecl("uses", INT_REF, valueParameters = listOf(KValueParam("x", KTypeRef(PKG, "A.E2"))))
+        val crossFn = KFunctionDecl("uses", INT_REF, valueParameters = [KValueParam("x", KTypeRef(PKG, "A.E2"))])
         val b =
             KClassDecl(
                 packageName = PKG,
                 simpleName = "B",
                 shape = KPlainClass(),
                 superClass = ANY_REF,
-                functions = listOf(crossFn),
+                functions = [crossFn],
             )
 
         val result = fileWith(a, b).mapped()

@@ -58,9 +58,9 @@ class JvmStaticObjectMemberMappingTest {
             jvmGetterName = "getPlain",
         )
         val registry =
-            KClassDecl(packageName = PKG, simpleName = "Registry", shape = KObject(), properties = listOf(plain))
-        val file = KFileDecl(PKG, Name("Registry.kt"), classes = listOf(registry))
-        val result = mapModule(KModule(listOf(file)))
+            KClassDecl(packageName = PKG, simpleName = "Registry", shape = KObject(), properties = [plain])
+        val file = KFileDecl(PKG, Name("Registry.kt"), classes = [registry])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val value = result.units
@@ -111,17 +111,17 @@ class JvmStaticObjectMemberMappingTest {
         val get = KFunctionDecl(
             name = "get",
             returnType = ANY_REF,
-            valueParameters = listOf(
+            valueParameters = [
                 KValueParam("clazz", ANY_REF),
                 KValueParam("qualifier", ANY_REF.copy(isNullable = true), hasDefault = true),
-            ),
+            ],
             jvmOwnerInternalName = "kettle/jvmstatic/Registry",
             hasDispatchableTwin = false,
         )
         val registry =
-            KClassDecl(packageName = PKG, simpleName = "Registry", shape = KObject(), functions = listOf(get))
-        val file = KFileDecl(PKG, Name("Registry.kt"), classes = listOf(registry))
-        val result = mapModule(KModule(listOf(file)))
+            KClassDecl(packageName = PKG, simpleName = "Registry", shape = KObject(), functions = [get])
+        val file = KFileDecl(PKG, Name("Registry.kt"), classes = [registry])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val methods = result.units

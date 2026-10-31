@@ -99,7 +99,7 @@ class KotlinToScala3Mapper {
          * REFERENCE-element case this handles.
          */
         val SCALA_PRIMITIVE_NAMES: Set<String> =
-            setOf("Int", "Long", "Short", "Byte", "Boolean", "Char", "Float", "Double", "Unit")
+            ["Int", "Long", "Short", "Byte", "Boolean", "Char", "Float", "Double", "Unit"]
 
         /**
          * Caps the omittable-subset overloads synthesized per function or constructor at either

@@ -43,24 +43,24 @@ class ValueClassMappingTest {
     private val sanity = KFunctionDecl(
         "sanity",
         KTypeRef("kotlin", "Int"),
-        valueParameters = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))),
+        valueParameters = [KValueParam("x", KTypeRef("kotlin", "Int"))],
     )
 
     private fun mapTopLevel(vararg fns: KFunctionDecl) = KModule(
-        listOf(
+        [
             KFileDecl(
                 PKG,
                 Name("VC.kt"),
                 topLevelFunctions =
                     fns.toList() + sanity,
             ),
-        ),
+        ],
     ).mapped()
 
     @Test
     fun `stretch(Meters) Meters erases both param and return to Double and flags the mangled host`() {
         val result =
-            mapTopLevel(KFunctionDecl("stretch", metersRef, valueParameters = listOf(KValueParam("m", metersRef))))
+            mapTopLevel(KFunctionDecl("stretch", metersRef, valueParameters = [KValueParam("m", metersRef)]))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val method = result.units
             .single()
@@ -78,7 +78,7 @@ class ValueClassMappingTest {
             KFunctionDecl(
                 "raw",
                 KTypeRef("kotlin", "Double"),
-                valueParameters = listOf(KValueParam("m", metersRef)),
+                valueParameters = [KValueParam("m", metersRef)],
             ),
         )
         val method = result.units
@@ -93,7 +93,7 @@ class ValueClassMappingTest {
 
     @Test
     fun `a String-underlying value class round-trips through the mapper`() {
-        val result = mapTopLevel(KFunctionDecl("greet", nameRef, valueParameters = listOf(KValueParam("n", nameRef))))
+        val result = mapTopLevel(KFunctionDecl("greet", nameRef, valueParameters = [KValueParam("n", nameRef)]))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val method = result.units
             .single()
@@ -112,10 +112,10 @@ class ValueClassMappingTest {
             KFunctionDecl(
                 "plainAdd",
                 KTypeRef("kotlin", "Int"),
-                valueParameters = listOf(
+                valueParameters = [
                     KValueParam("a", KTypeRef("kotlin", "Int")),
                     KValueParam("b", KTypeRef("kotlin", "Int")),
-                ),
+                ],
             ),
         )
         val method = result.units
@@ -132,9 +132,9 @@ class ValueClassMappingTest {
             KFunctionDecl(
                 "inList",
                 KTypeRef("kotlin", "Int"),
-                valueParameters = listOf(
-                    KValueParam("xs", KTypeRef("kotlin.collections", "List", typeArguments = listOf(metersRef))),
-                ),
+                valueParameters = [
+                    KValueParam("xs", KTypeRef("kotlin.collections", "List", typeArguments = [metersRef])),
+                ],
             ),
         )
         assertTrue(
@@ -156,7 +156,7 @@ class ValueClassMappingTest {
             KFunctionDecl(
                 "boxNullable",
                 metersRef.copy(isNullable = true),
-                valueParameters = listOf(KValueParam("m", metersRef.copy(isNullable = true))),
+                valueParameters = [KValueParam("m", metersRef.copy(isNullable = true))],
             ),
         )
         assertTrue(
@@ -175,7 +175,7 @@ class ValueClassMappingTest {
     @Test
     fun `a two-level nested value class at a direct position round-trips through the underlying Int`() {
         val result = mapTopLevel(
-            KFunctionDecl("wrap", outerRef, valueParameters = listOf(KValueParam("x", outerRef))),
+            KFunctionDecl("wrap", outerRef, valueParameters = [KValueParam("x", outerRef)]),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val method = result.units
@@ -192,7 +192,7 @@ class ValueClassMappingTest {
     @Test
     fun `a three-level nested value class at a direct position round-trips through the underlying Int`() {
         val result = mapTopLevel(
-            KFunctionDecl("wrap2", outer2Ref, valueParameters = listOf(KValueParam("x", outer2Ref))),
+            KFunctionDecl("wrap2", outer2Ref, valueParameters = [KValueParam("x", outer2Ref)]),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val method = result.units
@@ -219,7 +219,7 @@ class ValueClassMappingTest {
             KFunctionDecl(
                 "wrapIface",
                 outerOverComparableInner,
-                valueParameters = listOf(KValueParam("x", outerOverComparableInner)),
+                valueParameters = [KValueParam("x", outerOverComparableInner)],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -237,13 +237,13 @@ class ValueClassMappingTest {
     @Test
     fun `a nested value class's companion apply takes the chain's flattened root type`() {
         val intRef = KTypeRef("kotlin", "Int").toScala3()
-        for (inner in listOf(innerRef, innerRef.copy(valueClassHasExtraSupertype = true))) {
+        for (inner in [innerRef, innerRef.copy(valueClassHasExtraSupertype = true)]) {
             val outer =
                 KClassDecl(
                     packageName = PKG,
                     simpleName = "Outer",
                     shape = KPlainClass(isValueClass = true),
-                    primaryConstructorParams = listOf(KValueParam("i", inner)),
+                    primaryConstructorParams = [KValueParam("i", inner)],
                 )
             val result = mapModuleWithClass(outer)
             assertTrue(result.diagnostics.isEmpty(), "Outer must derive with zero diagnostics: ${result.diagnostics}")
@@ -266,10 +266,10 @@ class ValueClassMappingTest {
             KFunctionDecl(
                 "scaled",
                 metersRef,
-                valueParameters = listOf(
+                valueParameters = [
                     KValueParam("m", metersRef),
                     KValueParam("by", KTypeRef("kotlin", "Double"), hasDefault = true),
-                ),
+                ],
             ),
         )
         assertTrue(
@@ -281,7 +281,7 @@ class ValueClassMappingTest {
     @Test
     fun `a value-class param with a kotlin Any return maps -- the param erases, the return stays Any`() {
         val anyRef = KTypeRef("kotlin", "Any")
-        val result = mapTopLevel(KFunctionDecl("asAny", anyRef, valueParameters = listOf(KValueParam("m", metersRef))))
+        val result = mapTopLevel(KFunctionDecl("asAny", anyRef, valueParameters = [KValueParam("m", metersRef)]))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val method = result.units
             .single()
@@ -300,8 +300,8 @@ class ValueClassMappingTest {
             KFunctionDecl(
                 "asT",
                 tRef,
-                typeParameters = listOf(KTypeParam("T")),
-                valueParameters = listOf(KValueParam("m", metersRef)),
+                typeParameters = [KTypeParam("T")],
+                valueParameters = [KValueParam("m", metersRef)],
             ),
         )
         assertTrue(
@@ -322,11 +322,11 @@ class ValueClassMappingTest {
                 packageName = PKG,
                 simpleName = "Box",
                 shape = KPlainClass(),
-                primaryConstructorParams = listOf(KValueParam("m", metersRef)),
-                properties = listOf(
+                primaryConstructorParams = [KValueParam("m", metersRef)],
+                properties = [
                     KPropertyDecl("m", metersRef),
                     KPropertyDecl("mutM", metersRef, isMutable = true),
-                ),
+                ],
             )
         val result = mapModuleWithClass(box)
         assertTrue(result.diagnostics.isEmpty(), "Box must derive with zero diagnostics: ${result.diagnostics}")
@@ -344,9 +344,9 @@ class ValueClassMappingTest {
             KClassDecl(
                 packageName = PKG,
                 simpleName = "Lane",
-                shape = KEnumClass(entries = listOf(KEnumEntry(Name("A")))),
-                primaryConstructorParams = listOf(KValueParam("w", metersRef)),
-                properties = listOf(KPropertyDecl("w", metersRef)),
+                shape = KEnumClass(entries = [KEnumEntry(Name("A"))]),
+                primaryConstructorParams = [KValueParam("w", metersRef)],
+                properties = [KPropertyDecl("w", metersRef)],
             )
         val result = mapModuleWithClass(lane)
         assertTrue(result.diagnostics.isEmpty(), "Lane must derive with zero diagnostics: ${result.diagnostics}")
@@ -388,8 +388,8 @@ class ValueClassMappingTest {
                 packageName = PKG,
                 simpleName = "Box",
                 shape = KPlainClass(),
-                primaryConstructorParams = listOf(KValueParam("m", metersRef)),
-                properties = listOf(KPropertyDecl("m", metersRef)),
+                primaryConstructorParams = [KValueParam("m", metersRef)],
+                properties = [KPropertyDecl("m", metersRef)],
             )
         val result = mapModuleWithClass(box)
         assertTrue(result.diagnostics.isEmpty(), "Box must derive with zero diagnostics: ${result.diagnostics}")
@@ -406,7 +406,7 @@ class ValueClassMappingTest {
                 packageName = PKG,
                 simpleName = "Plain",
                 shape = KPlainClass(),
-                primaryConstructorParams = listOf(KValueParam("n", KTypeRef("kotlin", "Int"))),
+                primaryConstructorParams = [KValueParam("n", KTypeRef("kotlin", "Int"))],
             )
         val result = mapModuleWithClass(plain)
         assertTrue(result.diagnostics.isEmpty(), "Plain must derive with zero diagnostics: ${result.diagnostics}")
@@ -948,8 +948,8 @@ class ValueClassMappingTest {
                 packageName = PKG,
                 simpleName = "Box",
                 shape = KPlainClass(isValueClass = true),
-                typeParameters = listOf(KTypeParam("T")),
-                primaryConstructorParams = listOf(KValueParam("v", KTypeRef.typeParameter("T"))),
+                typeParameters = [KTypeParam("T")],
+                primaryConstructorParams = [KValueParam("v", KTypeRef.typeParameter("T"))],
             )
         val result = mapModuleWithClass(box)
         assertTrue(
@@ -969,7 +969,7 @@ class ValueClassMappingTest {
                 packageName = PKG,
                 simpleName = "UserId",
                 shape = KPlainClass(isValueClass = true),
-                primaryConstructorParams = listOf(KValueParam("value", KTypeRef("kotlin", "String"))),
+                primaryConstructorParams = [KValueParam("value", KTypeRef("kotlin", "String"))],
             )
         val result = mapModuleWithClass(userId)
         assertTrue(result.diagnostics.isEmpty(), "UserId must derive with zero diagnostics: ${result.diagnostics}")
@@ -995,7 +995,7 @@ class ValueClassMappingTest {
                 simpleName = "UserId",
                 shape = KPlainClass(isValueClass = true),
                 primaryConstructorVisibility = KVisibility.INTERNAL,
-                primaryConstructorParams = listOf(KValueParam("value", KTypeRef("kotlin", "String"))),
+                primaryConstructorParams = [KValueParam("value", KTypeRef("kotlin", "String"))],
             )
         val result = mapModuleWithClass(userId)
         assertTrue(
@@ -1023,17 +1023,17 @@ class ValueClassMappingTest {
                 simpleName = "UserId",
                 shape = KPlainClass(isValueClass = true),
                 primaryConstructorVisibility = KVisibility.PRIVATE,
-                primaryConstructorParams = listOf(KValueParam("value", KTypeRef("kotlin", "String"))),
-                nested = listOf(
+                primaryConstructorParams = [KValueParam("value", KTypeRef("kotlin", "String"))],
+                nested = [
                     KClassDecl(
                         packageName = PKG,
                         simpleName = "Companion",
                         shape = KObject(isCompanion = true),
-                        functions = listOf(
+                        functions = [
                             KFunctionDecl("describe", KTypeRef("kotlin", "String")),
-                        ),
+                        ],
                     ),
-                ),
+                ],
             )
         val result = mapModuleWithClass(userId)
         assertTrue(
@@ -1055,7 +1055,7 @@ class ValueClassMappingTest {
     // positions must stay unmarked (kotlinc already boxes those itself).
 
     private fun resultRef(typeArg: KTypeRef, nullable: Boolean = false) =
-        KTypeRef("kotlin", "Result", typeArguments = listOf(typeArg), isNullable = nullable, isValueClass = true)
+        KTypeRef("kotlin", "Result", typeArguments = [typeArg], isNullable = nullable, isValueClass = true)
 
     @Test
     fun `a direct-position Result return flags directBridgeReturn`() {
@@ -1063,7 +1063,7 @@ class ValueClassMappingTest {
             KFunctionDecl(
                 "f",
                 resultRef(KTypeRef("kotlin", "Int")),
-                valueParameters = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))),
+                valueParameters = [KValueParam("x", KTypeRef("kotlin", "Int"))],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -1082,7 +1082,7 @@ class ValueClassMappingTest {
             KFunctionDecl(
                 "g",
                 KTypeRef("kotlin", "Boolean"),
-                valueParameters = listOf(KValueParam("r", resultRef(KTypeRef("kotlin", "Int")))),
+                valueParameters = [KValueParam("r", resultRef(KTypeRef("kotlin", "Int")))],
             ),
         )
         val method = result.units
@@ -1100,7 +1100,7 @@ class ValueClassMappingTest {
             KFunctionDecl(
                 "h",
                 resultRef(KTypeRef("kotlin", "Int"), nullable = true),
-                valueParameters = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))),
+                valueParameters = [KValueParam("x", KTypeRef("kotlin", "Int"))],
             ),
         )
         val method = result.units
@@ -1118,16 +1118,16 @@ class ValueClassMappingTest {
             KFunctionDecl(
                 "k",
                 KTypeRef("kotlin", "Int"),
-                valueParameters = listOf(
+                valueParameters = [
                     KValueParam(
                         "xs",
                         KTypeRef(
                             "kotlin.collections",
                             "List",
-                            typeArguments = listOf(resultRef(KTypeRef("kotlin", "Int"))),
+                            typeArguments = [resultRef(KTypeRef("kotlin", "Int"))],
                         ),
                     ),
-                ),
+                ],
             ),
         )
         val method = result.units
@@ -1148,7 +1148,7 @@ class ValueClassMappingTest {
             KFunctionDecl(
                 "plainOrdinary",
                 KTypeRef("kotlin", "Int"),
-                valueParameters = listOf(KValueParam("a", KTypeRef("kotlin", "Int"))),
+                valueParameters = [KValueParam("a", KTypeRef("kotlin", "Int"))],
             ),
         )
         val method = result.units
@@ -1171,16 +1171,16 @@ class ValueClassMappingTest {
                 "flatMapR",
                 resultRef(KTypeRef("kotlin", "Int")),
                 extensionReceiver = KValueParam("receiver", resultRef(KTypeRef("kotlin", "Int"))),
-                valueParameters = listOf(
+                valueParameters = [
                     KValueParam(
                         "transform",
                         KTypeRef(
                             "kotlin",
                             "Function1",
-                            typeArguments = listOf(KTypeRef("kotlin", "Int"), resultRef(KTypeRef("kotlin", "Int"))),
+                            typeArguments = [KTypeRef("kotlin", "Int"), resultRef(KTypeRef("kotlin", "Int"))],
                         ),
                     ),
-                ),
+                ],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -1203,7 +1203,7 @@ class ValueClassMappingTest {
             KFunctionDecl(
                 "tagged",
                 KTypeRef("kotlin", "Int"),
-                contextParameters = listOf(KValueParam("tag", KTypeRef(PKG, "Tag"))),
+                contextParameters = [KValueParam("tag", KTypeRef(PKG, "Tag"))],
                 extensionReceiver = KValueParam("receiver", resultRef(KTypeRef("kotlin", "Int"))),
             ),
         )
@@ -1245,14 +1245,14 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Peeker",
             shape = KInterface(),
-            functions = listOf(
+            functions = [
                 KFunctionDecl(
                     "peek",
                     KTypeRef("kotlin", "String"),
                     extensionReceiver = KValueParam("receiver", resultRef(KTypeRef("kotlin", "Int"))),
                     isAbstract = true,
                 ),
-            ),
+            ],
         )
         val result = mapModuleWithClass(peeker)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")

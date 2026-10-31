@@ -148,10 +148,10 @@ class JvmErasureBoundsTest {
         val comparableOfT = KTypeRef(
             "kotlin",
             "Comparable",
-            typeArguments = listOf(KTypeRef.typeParameter("T")),
+            typeArguments = [KTypeRef.typeParameter("T")],
             isInterface = true,
         )
-        val result = mapPickShape("MethodFBoundPlusInterface", listOf(comparableOfT, A))
+        val result = mapPickShape("MethodFBoundPlusInterface", [comparableOfT, A])
 
         val refusals = result.unsupported.filter { it.construct == UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER }
         assertEquals(1, refusals.size, "expected exactly one refusal: ${result.unsupported}")
@@ -174,41 +174,41 @@ class JvmErasureBoundsTest {
             val fn = KFunctionDecl(
                 name = "pick",
                 returnType = KTypeRef.typeParameter("T"),
-                typeParameters = listOf(KTypeParam("T", upperBounds = bounds)),
-                valueParameters = listOf(KValueParam("t", KTypeRef.typeParameter("T"))),
+                typeParameters = [KTypeParam("T", upperBounds = bounds)],
+                valueParameters = [KValueParam("t", KTypeRef.typeParameter("T"))],
             )
             val decl =
                 KClassDecl(
                     packageName = "bounds",
                     simpleName = shapeName,
                     shape = KPlainClass(),
-                    functions = listOf(fn),
+                    functions = [fn],
                 )
-            val module = KModule(listOf(KFileDecl("bounds", Name("$shapeName.kt"), classes = listOf(decl))))
+            val module = KModule([KFileDecl("bounds", Name("$shapeName.kt"), classes = [decl])])
             return module.mapped()
         }
 
         @JvmStatic
-        fun boundTable(): List<Array<Any?>> = listOf(
+        fun boundTable(): List<Array<Any?>> = [
             arrayOf("MethodAB", Scala3TypeRef("bounds", "A"), "(Lbounds/A;)Lbounds/A;"),
             arrayOf("MethodBA", Scala3TypeRef("bounds", "B"), "(Lbounds/B;)Lbounds/B;"),
             arrayOf("MethodMixedInterfaceFirst", Scala3TypeRef("bounds", "Base"), "(Lbounds/Base;)Lbounds/Base;"),
             arrayOf("MethodMixedClassFirst", Scala3TypeRef("bounds", "Base"), "(Lbounds/Base;)Lbounds/Base;"),
             arrayOf(
                 "MethodFBoundPlusInterface",
-                Scala3TypeRef("java.lang", "Comparable", typeArguments = listOf(Scala3TypeRef.typeParam("T"))),
+                Scala3TypeRef("java.lang", "Comparable", typeArguments = [Scala3TypeRef.typeParam("T")]),
                 "(Ljava/lang/Comparable;)Ljava/lang/Comparable;",
             ),
             arrayOf("ControlUnbounded", null, "(Ljava/lang/Object;)Ljava/lang/Object;"),
             arrayOf("ControlSingleBound", Scala3TypeRef("bounds", "A"), "(Lbounds/A;)Lbounds/A;"),
-        )
+        ]
 
         @JvmStatic
-        fun pipelineTable(): List<Array<Any?>> = listOf(
-            arrayOf("MethodAB", listOf(A, B), "(Lbounds/A;)Lbounds/A;"),
-            arrayOf("MethodBA", listOf(B, A), "(Lbounds/B;)Lbounds/B;"),
-            arrayOf("MethodMixedInterfaceFirst", listOf(A, BASE), "(Lbounds/Base;)Lbounds/Base;"),
-            arrayOf("MethodMixedClassFirst", listOf(BASE, A), "(Lbounds/Base;)Lbounds/Base;"),
-        )
+        fun pipelineTable(): List<Array<Any?>> = [
+            arrayOf("MethodAB", [A, B], "(Lbounds/A;)Lbounds/A;"),
+            arrayOf("MethodBA", [B, A], "(Lbounds/B;)Lbounds/B;"),
+            arrayOf("MethodMixedInterfaceFirst", [A, BASE], "(Lbounds/Base;)Lbounds/Base;"),
+            arrayOf("MethodMixedClassFirst", [BASE, A], "(Lbounds/Base;)Lbounds/Base;"),
+        ]
     }
 }

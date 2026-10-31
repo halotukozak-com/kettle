@@ -30,9 +30,9 @@ class JvmAbiFactMappingTest {
     fun `a JvmField-hoisted property keeps its null getter and its real field name through mapProperty`() {
         val ready = KPropertyDecl(name = "READY", type = SIGNAL_REF, jvmGetterName = null, jvmFieldName = "READY")
         val holder =
-            KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = listOf(ready))
-        val file = KFileDecl(PKG, Name("Signal.kt"), classes = listOf(holder))
-        val result = mapModule(KModule(listOf(file)))
+            KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = [ready])
+        val file = KFileDecl(PKG, Name("Signal.kt"), classes = [holder])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val valDef = result.units
@@ -48,9 +48,9 @@ class JvmAbiFactMappingTest {
     fun `an ordinary property carries both its real getter and its real field name through mapProperty`() {
         val plain = KPropertyDecl(name = "plain", type = SIGNAL_REF, jvmGetterName = "getPlain", jvmFieldName = "plain")
         val holder =
-            KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = listOf(plain))
-        val file = KFileDecl(PKG, Name("Signal.kt"), classes = listOf(holder))
-        val result = mapModule(KModule(listOf(file)))
+            KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = [plain])
+        val file = KFileDecl(PKG, Name("Signal.kt"), classes = [holder])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val valDef = result.units
@@ -71,9 +71,9 @@ class JvmAbiFactMappingTest {
             jvmMethodName = "create",
         )
         val holder =
-            KClassDecl(packageName = PKG, simpleName = "Envelope", shape = KPlainClass(), functions = listOf(invoke))
-        val file = KFileDecl(PKG, Name("Envelope.kt"), classes = listOf(holder))
-        val result = mapModule(KModule(listOf(file)))
+            KClassDecl(packageName = PKG, simpleName = "Envelope", shape = KPlainClass(), functions = [invoke])
+        val file = KFileDecl(PKG, Name("Envelope.kt"), classes = [holder])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val methods = result.units
@@ -95,10 +95,10 @@ class JvmAbiFactMappingTest {
                 packageName = PKG,
                 simpleName = "Envelope",
                 shape = KPlainClass(),
-                functions = listOf(plainFactory),
+                functions = [plainFactory],
             )
-        val file = KFileDecl(PKG, Name("Envelope.kt"), classes = listOf(holder))
-        val result = mapModule(KModule(listOf(file)))
+        val file = KFileDecl(PKG, Name("Envelope.kt"), classes = [holder])
+        val result = mapModule(KModule([file]))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val methods = result.units

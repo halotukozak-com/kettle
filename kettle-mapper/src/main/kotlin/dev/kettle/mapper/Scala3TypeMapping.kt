@@ -253,7 +253,7 @@ object Scala3TypeMapping {
     internal fun ownerQualified(
         packageName: String,
         dottedSimpleName: String,
-        typeArguments: List<Scala3TypeRef> = emptyList(),
+        typeArguments: List<Scala3TypeRef> = [],
     ): Scala3TypeRef {
         val segments = dottedSimpleName.split('.')
         return if (segments.size == 1) {
@@ -489,7 +489,7 @@ object Scala3TypeMapping {
             isKotlinReflectFunctionType() -> Scala3TypeRef(
                 packageName = "kotlin.reflect",
                 simpleName = "KFunction",
-                typeArguments = listOf(mappedArguments.last()),
+                typeArguments = [mappedArguments.last()],
             )
 
             primitiveArrayElement != null -> Scala3TypeRef.array(primitiveArrayElement)
