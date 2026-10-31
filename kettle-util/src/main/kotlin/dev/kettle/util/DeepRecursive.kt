@@ -11,9 +11,8 @@ suspend fun <A, B, C, R> DeepRecursiveScope<Triple<A, B, C>, R>.callRecursive(
 @Suppress("UnusedReceiverParameter", "unused")
 @Deprecated(
     level = DeprecationLevel.ERROR,
-    message =
-        "'invoke' should not be called from DeepRecursiveScope. " +
-            "Use 'callRecursive' to do recursion in the heap instead of the call stack.",
+    message = "'invoke' should not be called from DeepRecursiveScope. " +
+        "Use 'callRecursive' to do recursion in the heap instead of the call stack.",
     replaceWith = ReplaceWith("this.callRecursive(value)"),
 )
 fun <A, B, R> DeepRecursiveScope<Pair<A, B>, R>.invoke(a: A, b: B): R =
@@ -22,9 +21,8 @@ fun <A, B, R> DeepRecursiveScope<Pair<A, B>, R>.invoke(a: A, b: B): R =
 @Suppress("UnusedReceiverParameter", "unused")
 @Deprecated(
     level = DeprecationLevel.ERROR,
-    message =
-        "'invoke' should not be called from DeepRecursiveScope. " +
-            "Use 'callRecursive' to do recursion in the heap instead of the call stack.",
+    message = "'invoke' should not be called from DeepRecursiveScope. " +
+        "Use 'callRecursive' to do recursion in the heap instead of the call stack.",
     replaceWith = ReplaceWith("this.callRecursive(value)"),
 )
 fun <A, B, C, R> DeepRecursiveScope<Triple<A, B, C>, R>.invoke(
