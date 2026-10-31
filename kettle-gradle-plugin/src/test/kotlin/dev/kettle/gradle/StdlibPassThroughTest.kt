@@ -65,7 +65,7 @@ class StdlibPassThroughTest {
 
         /** Builds a minimal, syntactically-valid empty jar (no manifest, no entries) at [name] inside
          *  [dir] -- used to isolate the filename-prefix signal from the other two. */
-        private fun emptyJar(dir: Path, name: String,): Path {
+        private fun emptyJar(dir: Path, name: String): Path {
             val jar = dir.resolve(name)
             ZipOutputStream(Files.newOutputStream(jar)).use { /* zero entries -- an empty, valid zip */ }
             return jar
@@ -74,7 +74,7 @@ class StdlibPassThroughTest {
         /** Builds a jar at [name] whose ONLY META-INF/MANIFEST.MF carries a
          *  `Kotlin-Runtime-Component: Main` line -- isolates the manifest signal from the filename and
          *  `.kotlin_module` signals (no matching filename prefix, no `.kotlin_module` entry). */
-        private fun jarWithRuntimeComponentManifest(dir: Path, name: String,): Path {
+        private fun jarWithRuntimeComponentManifest(dir: Path, name: String): Path {
             val jar = dir.resolve(name)
             ZipOutputStream(Files.newOutputStream(jar)).use { zip ->
                 zip.putNextEntry(ZipEntry("META-INF/MANIFEST.MF"))
@@ -93,7 +93,7 @@ class StdlibPassThroughTest {
 
         /** Builds a jar at [name] with ONLY a `META-INF/kotlin-stdlib.kotlin_module` entry (no manifest at
          *  all, no matching filename prefix) -- isolates the third signal. */
-        private fun jarWithKotlinModuleEntry(dir: Path, name: String,): Path {
+        private fun jarWithKotlinModuleEntry(dir: Path, name: String): Path {
             val jar = dir.resolve(name)
             ZipOutputStream(Files.newOutputStream(jar)).use { zip ->
                 zip.putNextEntry(ZipEntry("META-INF/kotlin-stdlib.kotlin_module"))

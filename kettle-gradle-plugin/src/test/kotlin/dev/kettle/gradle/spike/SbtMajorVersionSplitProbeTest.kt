@@ -70,8 +70,7 @@ class SbtMajorVersionSplitProbeTest {
                 evidence.appendLine("sbt-2.x pin=${SbtScratchProject.DEFAULT_SBT_2X} scalaVersion=$scala2x")
                 evidence.appendLine("sbt-2.x launcher: ${extractWelcomeLine(result2x.output) ?: "NOT FOUND in output"}")
             } else {
-                val blockedMarkers =
-                    ["download", "could not", "unknownhost", "connection", "unresolved", "timed out"]
+                val blockedMarkers = ["download", "could not", "unknownhost", "connection", "unresolved", "timed out"]
                 val lowerOutput = result2x.output.lowercase()
                 val isGenuineBootstrapFailure = blockedMarkers.any { lowerOutput.contains(it) }
                 assertTrue(

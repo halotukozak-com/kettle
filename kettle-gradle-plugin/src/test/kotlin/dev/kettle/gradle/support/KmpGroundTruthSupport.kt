@@ -28,27 +28,29 @@ object KmpGroundTruthSupport {
     }
 
     /** Every task from the real [result] whose own simple name starts with "compile" and contains "Kotlin". */
-    fun compileKotlinTaskPaths(result: BuildResult): List<String> =
-        result.tasks
-            .map { it.path }
-            .filter { path -> path.substringAfterLast(':').let { it.startsWith("compile") && "Kotlin" in it } }
-            .sorted()
+    fun compileKotlinTaskPaths(result: BuildResult): List<String> = result.tasks
+        .map { it.path }
+        .filter { path -> path.substringAfterLast(':').let { it.startsWith("compile") && "Kotlin" in it } }
+        .sorted()
 
     /** Every `kettleAttachTasty*` task path that actually RAN, from the real [result]. */
-    fun attributionTaskPaths(result: BuildResult): List<String> =
-        result.tasks.map { it.path }.filter { "kettleAttachTasty" in it }.sorted()
+    fun attributionTaskPaths(result: BuildResult): List<String> = result.tasks
+        .map { it.path }
+        .filter {
+            "kettleAttachTasty" in
+                it
+        }.sorted()
 
     /**
      * Every `kettleAttachTasty*` task name REGISTERED (not necessarily executed), parsed from a real
      * `tasks --all` console listing.
      */
-    fun registeredAttributionTasks(tasksAllOutput: String): List<String> =
-        Regex("""kettleAttachTasty\S*""")
-            .findAll(tasksAllOutput)
-            .map { it.value }
-            .distinct()
-            .sorted()
-            .toList()
+    fun registeredAttributionTasks(tasksAllOutput: String): List<String> = Regex("""kettleAttachTasty\S*""")
+        .findAll(tasksAllOutput)
+        .map { it.value }
+        .distinct()
+        .sorted()
+        .toList()
 
     fun compareStructure(
         kmp: TastyInspector,
@@ -73,7 +75,8 @@ object KmpGroundTruthSupport {
             val kmpSigned = kmp.signedNamesOf(kmpCls, name)
             val controlSigned = control.signedNamesOf(controlCls, name)
             if (kmpSigned != controlSigned) {
-                return false to "$fqn.$name (module=$isModule) signed names differ: kmp=$kmpSigned control=$controlSigned"
+                return false to
+                    "$fqn.$name (module=$isModule) signed names differ: kmp=$kmpSigned control=$controlSigned"
             }
         }
         return true to "$fqn (module=$isModule) structurally equal"
@@ -93,12 +96,11 @@ object KmpGroundTruthSupport {
 
     /** Redacts the real (symlink-resolved) absolute project dir out of a raw compiler-args line, and keeps
      *  only the flags that reveal the multiplatform fragment/actualization scheme. */
-    fun multiplatformFlags(args: String, projectDirString: String): List<String> =
-        args.split(" ")
-            .filter {
-                it.startsWith("-Xmulti-platform") || it.startsWith("-Xfragments") ||
-                    it.startsWith("-Xfragment-refines") || it.startsWith("-Xfragment-sources") ||
-                    it.startsWith("-Xcommon-sources")
-            }
-            .map { it.replace(projectDirString, "<projectDir>") }
+    fun multiplatformFlags(args: String, projectDirString: String): List<String> = args
+        .split(" ")
+        .filter {
+            it.startsWith("-Xmulti-platform") || it.startsWith("-Xfragments") ||
+                it.startsWith("-Xfragment-refines") || it.startsWith("-Xfragment-sources") ||
+                it.startsWith("-Xcommon-sources")
+        }.map { it.replace(projectDirString, "<projectDir>") }
 }

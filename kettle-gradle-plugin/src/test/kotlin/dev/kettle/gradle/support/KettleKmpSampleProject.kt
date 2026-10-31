@@ -14,7 +14,11 @@ import java.nio.file.Path
  * workaround for resolving SNAPSHOT dev.kettle artifacts across repeated builds.
  */
 object KettleKmpSampleProject {
-    enum class NonJvmTarget(val dsl: String, val sourceSet: String, val platformName: String) {
+    enum class NonJvmTarget(
+        val dsl: String,
+        val sourceSet: String,
+        val platformName: String
+    ) {
         JS("js { nodejs() }", "jsMain", "js"),
         LINUX_X64("linuxX64()", "linuxX64Main", "linuxX64"),
     }
@@ -123,16 +127,19 @@ object KettleKmpSampleProject {
     }
 
     /** Sorted, `/`-separated relative paths of every regular file under [classesDir]. */
-    fun classesListing(classesDir: Path): List<String> =
-        Files.walk(classesDir).use { stream ->
-            stream
-                .filter { Files.isRegularFile(it) }
-                .map { classesDir.relativize(it).toString().replace('\\', '/') }
-                .sorted()
-                .toList()
-        }
+    fun classesListing(classesDir: Path): List<String> = Files.walk(classesDir).use { stream ->
+        stream
+            .filter { Files.isRegularFile(it) }
+            .map { classesDir.relativize(it).toString().replace('\\', '/') }
+            .sorted()
+            .toList()
+    }
 
-    private fun writeSettings(projectDir: Path, testRepo: String, rootProjectName: String) {
+    private fun writeSettings(
+        projectDir: Path,
+        testRepo: String,
+        rootProjectName: String
+    ) {
         val repoUri = Path.of(testRepo).toUri().toString()
         write(
             projectDir.resolve("settings.gradle.kts"),
@@ -162,8 +169,7 @@ object KettleKmpSampleProject {
         )
     }
 
-    private fun actualApiFor(target: NonJvmTarget): String =
-        """
+    private fun actualApiFor(target: NonJvmTarget): String = """
         package com.example
 
         actual class Greeter actual constructor(actual val name: String) {

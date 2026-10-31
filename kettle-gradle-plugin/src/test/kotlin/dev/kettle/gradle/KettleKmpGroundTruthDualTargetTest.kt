@@ -39,10 +39,9 @@ private const val JVM_ATTRIBUTION_TASK = ":kettleAttachTastyjvmMain"
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class KettleKmpGroundTruthDualTargetTest {
-    private val kotlinVersion: String =
-        requireNotNull(System.getProperty("kettle.kotlinVersion")) {
-            "kettle.kotlinVersion is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-        }
+    private val kotlinVersion: String = requireNotNull(System.getProperty("kettle.kotlinVersion")) {
+        "kettle.kotlinVersion is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+    }
     private val nativeProbeMode: String = System.getProperty("kettle.kmpNativeProbe") ?: "auto"
 
     private val kotlinStdlibJar: Path by lazy {
@@ -108,8 +107,14 @@ class KettleKmpGroundTruthDualTargetTest {
 
     private fun assumeNativeToolchain() {
         when (nativeProbeMode) {
-            "false" -> Assumptions.assumeTrue(false) { "SKIPPED-KOTLIN-NATIVE-PROBE-DISABLED" }
-            "true" -> Unit
+            "false" -> {
+                Assumptions.assumeTrue(false) { "SKIPPED-KOTLIN-NATIVE-PROBE-DISABLED" }
+            }
+
+            "true" -> {
+                Unit
+            }
+
             else -> {
                 val dir = nativeToolchainDir()
                 Assumptions.assumeTrue(Files.isDirectory(dir)) {
@@ -133,8 +138,11 @@ class KettleKmpGroundTruthDualTargetTest {
             val output = failure.buildResult.output
             val looksLikeNodeDownload = "kotlinNpmInstall" in output || "yarn" in output || "NodeJs" in output
             if (!looksLikeNodeDownload) throw failure
-            val fallbackArgs =
-                ["compileKotlinJvm", "compileKotlinJs", "jvmJar", JVM_ATTRIBUTION_TASK.removePrefix(":"), "--stacktrace", LOG_ARG]
+            val fallbackArgs = [
+                "compileKotlinJvm", "compileKotlinJs", "jvmJar", JVM_ATTRIBUTION_TASK.removePrefix(
+                    ":",
+                ), "--stacktrace", LOG_ARG,
+            ]
             jsInvocation = fallbackArgs.joinToString(" ")
             return runner(dir, *fallbackArgs.toTypedArray()).build().also { jsResult = it }
         }
@@ -179,7 +187,6 @@ class KettleKmpGroundTruthDualTargetTest {
             ?: error("no compile task ending with $suffix found among: ${compileKotlinTaskPaths(result)}")
 
     // == js() -- always run ==================================================================================
-
     @Test
     fun `kettle attaches only to the jvm compilation of a jvm plus js module`() {
         val result = ensureJsBuilt()
@@ -230,11 +237,17 @@ class KettleKmpGroundTruthDualTargetTest {
 
     @Test
     fun `record js measurements`() {
-        recordMeasurements("JS", requireNotNull(jsDir), ensureJsBuilt(), requireNotNull(jsInvocation), ensureJsTasksAll(), "Js")
+        recordMeasurements(
+            "JS",
+            requireNotNull(jsDir),
+            ensureJsBuilt(),
+            requireNotNull(jsInvocation),
+            ensureJsTasksAll(),
+            "Js",
+        )
     }
 
     // == linuxX64() -- toolchain-gated ========================================================================
-
     @Test
     fun `kettle attaches only to the jvm compilation of a jvm plus linuxX64 module`() {
         val result = ensureLinuxX64Built()
@@ -306,22 +319,33 @@ class KettleKmpGroundTruthDualTargetTest {
         val variantClassesDir = variantDir.resolve(KettleKmpSampleProject.KMP_JVM_CLASSES_DIR)
         val singleClassesDir = singleDir.resolve(KettleKmpSampleProject.KMP_JVM_CLASSES_DIR)
 
-        val variantFiles =
-            KettleKmpSampleProject.classesListing(variantClassesDir).filter { it.startsWith("com/example/") }
-        val singleFiles =
-            KettleKmpSampleProject.classesListing(singleClassesDir).filter { it.startsWith("com/example/") }
+        val variantFiles = KettleKmpSampleProject
+            .classesListing(
+                variantClassesDir,
+            ).filter { it.startsWith("com/example/") }
+        val singleFiles = KettleKmpSampleProject
+            .classesListing(
+                singleClassesDir,
+            ).filter { it.startsWith("com/example/") }
         assertEquals(
             singleFiles.filter { it.endsWith(".tasty") },
             variantFiles.filter { it.endsWith(".tasty") },
             "tasty file sets differ.\nvariant: $variantFiles\nsingle: $singleFiles",
         )
 
-        val variantInspector =
-            TastyInspector.open(listOf(variantClassesDir, kotlinStdlibJar) + ScalaOracle.classpathEntries)
-        val singleInspector =
-            TastyInspector.open(listOf(singleClassesDir, kotlinStdlibJar) + ScalaOracle.classpathEntries)
+        val variantInspector = TastyInspector.open(
+            listOf(variantClassesDir, kotlinStdlibJar) + ScalaOracle.classpathEntries,
+        )
+        val singleInspector = TastyInspector.open(
+            listOf(singleClassesDir, kotlinStdlibJar) + ScalaOracle.classpathEntries,
+        )
         for ((fqn, isModule) in KmpGroundTruthSupport.STRUCTURAL_COMPARISONS) {
-            val (equal, detail) = KmpGroundTruthSupport.compareStructure(variantInspector, singleInspector, fqn, isModule)
+            val (equal, detail) = KmpGroundTruthSupport.compareStructure(
+                variantInspector,
+                singleInspector,
+                fqn,
+                isModule,
+            )
             assertTrue(equal, detail)
         }
     }
@@ -330,12 +354,14 @@ class KettleKmpGroundTruthDualTargetTest {
         val buildDir = dir.resolve("build")
         if (!Files.exists(buildDir)) return 0
         val jvmDir = dir.resolve(KettleKmpSampleProject.KMP_JVM_CLASSES_DIR).toAbsolutePath().normalize()
-        return Files.walk(buildDir).use { stream ->
-            stream
-                .filter { Files.isRegularFile(it) && it.toString().endsWith(".tasty") }
-                .filter { !it.toAbsolutePath().normalize().startsWith(jvmDir) }
-                .count()
-        }.toInt()
+        return Files
+            .walk(buildDir)
+            .use { stream ->
+                stream
+                    .filter { Files.isRegularFile(it) && it.toString().endsWith(".tasty") }
+                    .filter { !it.toAbsolutePath().normalize().startsWith(jvmDir) }
+                    .count()
+            }.toInt()
     }
 
     private fun recordMeasurements(
@@ -366,18 +392,20 @@ class KettleKmpGroundTruthDualTargetTest {
 
         val variantClassesDir = variantDir.resolve(KettleKmpSampleProject.KMP_JVM_CLASSES_DIR)
         val singleClassesDir = singleDir.resolve(KettleKmpSampleProject.KMP_JVM_CLASSES_DIR)
-        val variantTasty =
-            KettleKmpSampleProject.classesListing(variantClassesDir)
-                .filter { it.startsWith("com/example/") && it.endsWith(".tasty") }
-        val singleTasty =
-            KettleKmpSampleProject.classesListing(singleClassesDir)
-                .filter { it.startsWith("com/example/") && it.endsWith(".tasty") }
+        val variantTasty = KettleKmpSampleProject
+            .classesListing(variantClassesDir)
+            .filter { it.startsWith("com/example/") && it.endsWith(".tasty") }
+        val singleTasty = KettleKmpSampleProject
+            .classesListing(singleClassesDir)
+            .filter { it.startsWith("com/example/") && it.endsWith(".tasty") }
         val tastySetEquals = variantTasty == singleTasty
 
-        val variantInspector =
-            TastyInspector.open(listOf(variantClassesDir, kotlinStdlibJar) + ScalaOracle.classpathEntries)
-        val singleInspector =
-            TastyInspector.open(listOf(singleClassesDir, kotlinStdlibJar) + ScalaOracle.classpathEntries)
+        val variantInspector = TastyInspector.open(
+            listOf(variantClassesDir, kotlinStdlibJar) + ScalaOracle.classpathEntries,
+        )
+        val singleInspector = TastyInspector.open(
+            listOf(singleClassesDir, kotlinStdlibJar) + ScalaOracle.classpathEntries,
+        )
         val structuralResults = KmpGroundTruthSupport.STRUCTURAL_COMPARISONS.map { (fqn, isModule) ->
             KmpGroundTruthSupport.compareStructure(variantInspector, singleInspector, fqn, isModule).first
         }
@@ -394,15 +422,49 @@ class KettleKmpGroundTruthDualTargetTest {
         println("DUAL-$label-MEASURED: yes")
         println("DUAL-$label-INVOCATION: $invocation")
         println("DUAL-$label-COMPILE-TASKS: ${compileTasksWithOutcome.sorted().joinToString(",")}")
-        println("DUAL-$label-KETTLE-ATTACHED-COMPILES: ${if (kettleAttached.isEmpty()) "none" else kettleAttached.sorted().joinToString(",")}")
-        println("DUAL-$label-COMMONMAIN-COMPILES: ${if (commonMainCompiles.isEmpty()) "none" else commonMainCompiles.sorted().joinToString(",")}")
+        println(
+            "DUAL-$label-KETTLE-ATTACHED-COMPILES: ${if (kettleAttached.isEmpty()) {
+                "none"
+            } else {
+                kettleAttached
+                    .sorted()
+                    .joinToString(
+                        ",",
+                    )
+            }}",
+        )
+        println(
+            "DUAL-$label-COMMONMAIN-COMPILES: ${if (commonMainCompiles.isEmpty()) {
+                "none"
+            } else {
+                commonMainCompiles
+                    .sorted()
+                    .joinToString(
+                        ",",
+                    )
+            }}",
+        )
         println("DUAL-$label-COMMONMAIN-COMPILE-COUNT: ${commonMainCompiles.size}")
-        println("DUAL-$label-ARGS-NOT-LOGGED: ${if (argsNotLogged.isEmpty()) "none" else argsNotLogged.sorted().joinToString(",")}")
+        println(
+            "DUAL-$label-ARGS-NOT-LOGGED: ${if (argsNotLogged.isEmpty()) {
+                "none"
+            } else {
+                argsNotLogged
+                    .sorted()
+                    .joinToString(
+                        ",",
+                    )
+            }}",
+        )
         println("DUAL-$label-ATTRIBUTION-TASKS-REGISTERED: ${registered.joinToString(",")}")
         println("DUAL-$label-NONJVM-COMPILE-OUTCOME: $nonJvmOutcome")
         println("DUAL-$label-TASTY-OUTSIDE-JVM-DIR: $outsideCount")
         println("DUAL-$label-JVM-TASTY-SET-EQUALS-SINGLE-TARGET: $tastySetEquals")
-        println("DUAL-$label-JVM-STRUCTURE-EQUALS-SINGLE-TARGET: ${structuralResults.count { it }}/${structuralResults.size}")
+        println(
+            "DUAL-$label-JVM-STRUCTURE-EQUALS-SINGLE-TARGET: ${structuralResults.count {
+                it
+            }}/${structuralResults.size}",
+        )
         println(
             "DUAL-$label-JVM-ARGS-MULTIPLATFORM-FLAGS: " +
                 if (variantFlags.isEmpty()) "none" else variantFlags.joinToString(" | "),
