@@ -22,7 +22,7 @@ class DataObjectRequireTest {
      */
     private fun decl(
         shape: KClassShape,
-        params: List<KValueParam> = emptyList(),
+        params: List<KValueParam> = [],
     ): KClassDecl = KClassDecl(
         packageName = "kettle.dataobj",
         simpleName = "Fixture",
@@ -58,7 +58,7 @@ class DataObjectRequireTest {
         // require a specific outcome: both throwing and succeeding are accepted below; only a different
         // exception type would be a genuine failure.
         val outcome = runCatching {
-            decl(KObject(isData = true), params = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))))
+            decl(KObject(isData = true), params = [KValueParam("x", KTypeRef("kotlin", "Int"))])
         }
         outcome.fold(
             onSuccess = { d -> assertEquals(listOf("x"), d.primaryConstructorParams.map { it.name }) },

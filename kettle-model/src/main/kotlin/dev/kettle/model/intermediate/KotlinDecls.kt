@@ -34,7 +34,7 @@ enum class KVisibility { PUBLIC, PROTECTED, INTERNAL, PRIVATE }
 data class KTypeRef(
     val packageName: String,
     val simpleName: String,
-    val typeArguments: List<KTypeRef> = emptyList(),
+    val typeArguments: List<KTypeRef> = [],
     val isTypeParameterRef: Boolean = false,
     val isNullable: Boolean = false,
     /**
@@ -130,7 +130,7 @@ data class KTypeRef(
 data class KTypeAbbreviation(
     val packageName: String,
     val simpleName: String,
-    val typeArguments: List<KTypeRef> = emptyList(),
+    val typeArguments: List<KTypeRef> = [],
     val facadeBaseName: String,
 )
 
@@ -138,7 +138,7 @@ data class KTypeAbbreviation(
 data class KTypeParam(
     val name: String,
     val variance: KVariance = KVariance.INVARIANT,
-    val upperBounds: List<KTypeRef> = emptyList(),
+    val upperBounds: List<KTypeRef> = [],
     /**
      * True for a Kotlin `reified` type parameter (`inline fun <reified T> ...`). Reification is achieved
      * entirely by kotlinc inlining the function's source at every call site; the function's separately
@@ -190,8 +190,8 @@ data class KValueParam(
 data class KFunctionDecl(
     val name: String,
     val returnType: KTypeRef,
-    val typeParameters: List<KTypeParam> = emptyList(),
-    val valueParameters: List<KValueParam> = emptyList(),
+    val typeParameters: List<KTypeParam> = [],
+    val valueParameters: List<KValueParam> = [],
     val extensionReceiver: KValueParam? = null,
     /**
      * Kotlin CONTEXT PARAMETERS (`context(logger: Logger) fun greet(...)`), in source declaration order.
@@ -202,11 +202,11 @@ data class KFunctionDecl(
      * is used directly. They precede [extensionReceiver] and [valueParameters] in both IR order and the
      * compiled JVM method descriptor.
      */
-    val contextParameters: List<KValueParam> = emptyList(),
+    val contextParameters: List<KValueParam> = [],
     val hasParameterClause: Boolean = true,
     val isAbstract: Boolean = false,
     val visibility: KVisibility = KVisibility.PUBLIC,
-    val skippedParameterKinds: List<String> = emptyList(),
+    val skippedParameterKinds: List<String> = [],
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
     /**
      * The JVM internal name of the class that really declares this member's implementation — a file
@@ -406,10 +406,10 @@ data class KPlainClass(
      *  refuses the WHOLE class declaration rather than attempting to represent it. */
     val isValueClass: Boolean = false,
     val isSealed: Boolean = false,
-    val sealedSubclasses: List<KSealedSubclass> = emptyList(),
+    val sealedSubclasses: List<KSealedSubclass> = [],
     /** JVM internal names from the class file's `PermittedSubclasses` attribute (JEP 409, Java 17+). Empty
      *  when the attribute is absent (pre-17 bytecode) or on the IR path. */
-    val permittedSubclasses: List<String> = emptyList(),
+    val permittedSubclasses: List<String> = [],
 ) : KClassShape {
     init {
         require(!isOuterGeneric || isInner) { "isOuterGeneric is marked but this is not an inner class" }
@@ -428,8 +428,8 @@ data class KPlainClass(
  *  which is why those stay CLASS-only above rather than living on [KClassDecl] itself. */
 data class KInterface(
     val isSealed: Boolean = false,
-    val sealedSubclasses: List<KSealedSubclass> = emptyList(),
-    val permittedSubclasses: List<String> = emptyList(),
+    val sealedSubclasses: List<KSealedSubclass> = [],
+    val permittedSubclasses: List<String> = [],
 ) : KClassShape {
     init {
         require(sealedSubclasses.isEmpty() || isSealed) {
@@ -449,7 +449,7 @@ data class KObject(val isCompanion: Boolean = false, val isData: Boolean = false
 /** A Kotlin `enum class`. [entries] carries what used to be `KClassDecl.enumEntries` — mirrors
  *  [dev.kettle.model.scala3.Scala3CaseClass.caseAccessors]'s identical "payload only this variant
  *  carries" shape. */
-data class KEnumClass(val entries: List<KEnumEntry> = emptyList(),) : KClassShape
+data class KEnumClass(val entries: List<KEnumEntry> = [],) : KClassShape
 
 /**
  * A class, interface, object or enum class.
@@ -466,13 +466,13 @@ data class KClassDecl(
     val packageName: String,
     val simpleName: String,
     val shape: KClassShape,
-    val typeParameters: List<KTypeParam> = emptyList(),
+    val typeParameters: List<KTypeParam> = [],
     val superClass: KTypeRef? = null,
-    val superInterfaces: List<KTypeRef> = emptyList(),
-    val functions: List<KFunctionDecl> = emptyList(),
-    val properties: List<KPropertyDecl> = emptyList(),
-    val primaryConstructorParams: List<KValueParam> = emptyList(),
-    val nested: List<KClassDecl> = emptyList(),
+    val superInterfaces: List<KTypeRef> = [],
+    val functions: List<KFunctionDecl> = [],
+    val properties: List<KPropertyDecl> = [],
+    val primaryConstructorParams: List<KValueParam> = [],
+    val nested: List<KClassDecl> = [],
     val isAbstract: Boolean = false,
     val visibility: KVisibility = KVisibility.PUBLIC,
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
@@ -484,7 +484,7 @@ data class KClassDecl(
     val primaryConstructorVisibility: KVisibility = KVisibility.PUBLIC,
     /** This class's SECONDARY constructors — see [KSecondaryConstructor]'s own KDoc for why this exists
      *  purely for diagnosis. */
-    val secondaryConstructors: List<KSecondaryConstructor> = emptyList(),
+    val secondaryConstructors: List<KSecondaryConstructor> = [],
 ) {
     init {
         require(simpleName.isNotBlank()) { "KClassDecl needs a simple name" }
@@ -530,7 +530,7 @@ data class KClassDecl(
     val sealedSubclasses: List<KSealedSubclass> get() = when (val s = shape) {
         is KPlainClass -> s.sealedSubclasses
         is KInterface -> s.sealedSubclasses
-        else -> emptyList()
+        else -> []
     }
 
     /** JVM internal names from the class file's `PermittedSubclasses` attribute (JEP 409, Java 17+). Empty
@@ -538,7 +538,7 @@ data class KClassDecl(
     val permittedSubclasses: List<String> get() = when (val s = shape) {
         is KPlainClass -> s.permittedSubclasses
         is KInterface -> s.permittedSubclasses
-        else -> emptyList()
+        else -> []
     }
     val enumEntries: List<KEnumEntry> get() = shape.asInstanceOf<KEnumClass>()?.entries.orEmpty()
 
@@ -561,7 +561,7 @@ data class KClassDecl(
 data class KTypeAliasDecl(
     val name: Name,
     val target: KTypeRef,
-    val typeParameterNames: List<String> = emptyList(),
+    val typeParameterNames: List<String> = [],
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
     /** True when [target] expands to a Java/metadataless platform class -- the jar-locality precondition
      * for preserving this alias's name at its own use sites (see [KTypeAbbreviation]). */
@@ -572,9 +572,9 @@ data class KTypeAliasDecl(
 data class KFileDecl(
     val packageName: String,
     val fileName: Name,
-    val classes: List<KClassDecl> = emptyList(),
-    val topLevelFunctions: List<KFunctionDecl> = emptyList(),
-    val topLevelProperties: List<KPropertyDecl> = emptyList(),
+    val classes: List<KClassDecl> = [],
+    val topLevelFunctions: List<KFunctionDecl> = [],
+    val topLevelProperties: List<KPropertyDecl> = [],
     /**
      * The JVM internal name of the class kotlinc really emits for this file's top-level declarations, e.g.
      * `arrow/core/EitherKt`. Read from Kotlin's own frontend rather than derived from the file name,
@@ -583,7 +583,7 @@ data class KFileDecl(
      */
     val jvmFacadeInternalName: String? = null,
     /** Public top-level `typealias` declarations. */
-    val topLevelTypeAliases: List<KTypeAliasDecl> = emptyList(),
+    val topLevelTypeAliases: List<KTypeAliasDecl> = [],
 ) {
     /**
      * Base name of the Scala 3 `$package` module that will hold this file's top-level declarations.
@@ -610,4 +610,4 @@ data class KFileDecl(
 }
 
 /** Everything Kettle read out of one Kotlin compilation module. */
-data class KModule(val files: List<KFileDecl> = emptyList())
+data class KModule(val files: List<KFileDecl> = [])
