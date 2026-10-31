@@ -29,8 +29,11 @@ class PermittedSubclassesRealLibraryTest {
         return listOf(WalkedClass(decl, internalName)) + decl.nested.flatMap { walk(it, internalName) }
     }
 
-    private fun walkClasses(module: KModule): List<WalkedClass> =
-        module.files.flatMap { file -> file.classes.flatMap { walk(it, null) } }
+    private fun walkClasses(module: KModule): List<WalkedClass> = module.files.flatMap { file ->
+        file.classes.flatMap {
+            walk(it, null)
+        }
+    }
 
     private fun majorVersionOf(jar: Path, internalName: String): Int? = ZipFile(jar.toFile()).use { zip ->
         val entry = zip.getEntry("$internalName.class") ?: return@use null

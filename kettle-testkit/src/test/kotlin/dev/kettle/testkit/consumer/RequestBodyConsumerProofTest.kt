@@ -221,8 +221,7 @@ class RequestBodyConsumerProofTest {
         val createDefaults = companion.methods.filter { it.name == "create\$default" }
         val bytesTakingCreates = creates.filter { m ->
             Type.getArgumentTypes(m.desc).any {
-                it.descriptor ==
-                    "[B"
+                it.descriptor == "[B"
             }
         }
 

@@ -20,11 +20,12 @@ class ConsumerJarOracleKotlinStdlibJarTest {
         return digest.joinToString("") { "%02x".format(it) }
     }
 
-    private fun classpathEntries(): List<Path> =
-        System.getProperty("java.class.path").orEmpty()
-            .split(File.pathSeparator)
-            .filter { it.isNotBlank() }
-            .map { Path.of(it) }
+    private fun classpathEntries(): List<Path> = System
+        .getProperty("java.class.path")
+        .orEmpty()
+        .split(File.pathSeparator)
+        .filter { it.isNotBlank() }
+        .map { Path.of(it) }
 
     private val realStdlibShape = Regex("^kotlin-stdlib-[0-9]+\\.[0-9]+\\.[0-9]+\\.jar$")
 
@@ -43,7 +44,7 @@ class ConsumerJarOracleKotlinStdlibJarTest {
         val koinFiles = (
             System.getProperty("kettle.koinCoreJvm.files")
                 ?: error("kettle.koinCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-            ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
         val reference = koinFiles.single { realStdlibShape.matches(it.fileName.toString()) }
 
         val resolved = ConsumerJarOracle.kotlinStdlibJar

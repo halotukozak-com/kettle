@@ -308,11 +308,15 @@ class MultiFileFacadeFixtureTest {
                 ?.type
                 ?.simpleName == "String"
         }
-        assertEquals(Name("MergeA.kt"), renderInt.location.fileName,
+        assertEquals(
+            Name("MergeA.kt"),
+            renderInt.location.fileName,
             "render(Int)'s per-member source location must stay MergeA.kt -- the fix changes the GROUPING key " +
                 "only, never the diagnostic location. $failureContext",
         )
-        assertEquals(Name("MergeB.kt"), renderString.location.fileName,
+        assertEquals(
+            Name("MergeB.kt"),
+            renderString.location.fileName,
             "render(String)'s per-member source location must stay MergeB.kt -- the fix changes the GROUPING " +
                 "key only, never the diagnostic location. $failureContext",
         )

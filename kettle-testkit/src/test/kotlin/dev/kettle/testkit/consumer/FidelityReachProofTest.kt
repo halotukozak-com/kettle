@@ -46,8 +46,7 @@ class FidelityReachProofTest {
     )
 
     private fun plainJarHasClass(internalName: String): Boolean = ZipFile(reachFixtureJar.toFile()).use {
-        it.getEntry("$internalName.class") !=
-            null
+        it.getEntry("$internalName.class") != null
     }
 
     /**
@@ -93,9 +92,8 @@ class FidelityReachProofTest {
             assertEquals(expected, value, "$label expected $expected on Scala ${ScalaOracle.scalaVersion}")
             println("[FidelityReachProofTest] $label SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
         } else {
-            val allLocated =
-                diag.all { it.location.fileName != Name("<unknown>") } &&
-                    unsupported.all { it.location.fileName != Name("<unknown>") }
+            val allLocated = diag.all { it.location.fileName != Name("<unknown>") } &&
+                unsupported.all { it.location.fileName != Name("<unknown>") }
             assertTrue(
                 allLocated,
                 "$label LOCATED SKIP: every diagnostic must name a real source file: diag=$diag unsupported=${

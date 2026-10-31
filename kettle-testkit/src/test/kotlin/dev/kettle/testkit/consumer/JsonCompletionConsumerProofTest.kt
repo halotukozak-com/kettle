@@ -65,7 +65,11 @@ class JsonCompletionConsumerProofTest {
      * on success, executes `kettle.consumer.json.$name.go()` on a real JVM inside `runCatching`. Prints a
      * `JSONCOMPLETION-MEASUREMENT` block before returning, so a red run never loses its own evidence.
      */
-    private fun probe(tmp: Path, name: String, src: String): Pair<ScalaCompileResult, Result<Any?>?> {
+    private fun probe(
+        tmp: Path,
+        name: String,
+        src: String
+    ): Pair<ScalaCompileResult, Result<Any?>?> {
         val derived = deriveAll(tmp)
         val consumerClasspath = derived.values.map { it.jar } + siblingJars
         val outDir = tmp.resolve("out-$name")
