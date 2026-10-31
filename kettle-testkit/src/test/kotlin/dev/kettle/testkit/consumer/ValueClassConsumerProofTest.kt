@@ -46,8 +46,7 @@ class ValueClassConsumerProofTest {
     )
 
     private fun plainJarHasClass(internalName: String): Boolean = ZipFile(reachFixtureJar.toFile()).use {
-        it.getEntry("$internalName.class") !=
-            null
+        it.getEntry("$internalName.class") != null
     }
 
     @Test

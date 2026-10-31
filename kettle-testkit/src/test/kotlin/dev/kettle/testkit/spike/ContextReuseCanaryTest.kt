@@ -31,7 +31,6 @@ import java.nio.file.Path
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ContextReuseCanaryTest {
-
     private val classMode: ContextStrategy = when (
         val raw = System.getProperty("kettle.spike.contextReuse.mode", "isolated")
     ) {
@@ -48,7 +47,9 @@ class ContextReuseCanaryTest {
     }
 
     @Test
-    fun `both context strategies compile real Scala 3 and report real diagnostics`(@TempDir tmp: Path) {
+    fun `both context strategies compile real Scala 3 and report real diagnostics`(
+        @TempDir tmp: Path
+    ) {
         ContextReuseOracle(ContextStrategy.ISOLATED).use { isolated ->
             val outDir = tmp.resolve("smoke-isolated")
             val ok = isolated.compile(mapOf("Smoke.scala" to smokeSource("c0smoke")), outDir)
@@ -94,7 +95,9 @@ class ContextReuseCanaryTest {
     }
 
     @Test
-    fun `canary 1 - a later unrelated compile must not resolve a symbol from an earlier compile`(@TempDir tmp: Path) {
+    fun `canary 1 - a later unrelated compile must not resolve a symbol from an earlier compile`(
+        @TempDir tmp: Path
+    ) {
         ContextReuseOracle(ContextStrategy.ISOLATED).use { control ->
             assertNoCrossCompileLeak(
                 target = control,
@@ -163,7 +166,9 @@ class ContextReuseCanaryTest {
     }
 
     @Test
-    fun `canary 2 - a stale source symbol must not shadow the artifact on extraClasspath`(@TempDir tmp: Path) {
+    fun `canary 2 - a stale source symbol must not shadow the artifact on extraClasspath`(
+        @TempDir tmp: Path
+    ) {
         // The artifact under test is built by its own always-isolated oracle, so the arm being measured can
         // never contaminate the thing it is measured against.
         val artifactDir = tmp.resolve("artifact")
@@ -232,7 +237,9 @@ class ContextReuseCanaryTest {
      */
     @Test
     @EnabledIfSystemProperty(named = "kettle.spike.contextReuse.bench", matches = "true")
-    fun `wall clock - per-compile ContextBase versus shared ContextBase`(@TempDir tmp: Path) {
+    fun `wall clock - per-compile ContextBase versus shared ContextBase`(
+        @TempDir tmp: Path
+    ) {
         val reportPath = Path.of(
             System.getProperty(BENCH_OUT_PROPERTY)
                 ?: error("System property $BENCH_OUT_PROPERTY is not set"),
@@ -301,7 +308,11 @@ class ContextReuseCanaryTest {
     )
 
     /** Compiles one unique-package unit and returns its elapsed milliseconds. */
-    private fun benchCompile(target: ContextReuseOracle, tmp: Path, pkg: String): Long {
+    private fun benchCompile(
+        target: ContextReuseOracle,
+        tmp: Path,
+        pkg: String
+    ): Long {
         val started = System.nanoTime()
         val result = target.compile(mapOf("Bench.scala" to benchSource(pkg)), tmp.resolve(pkg))
         val elapsed = (System.nanoTime() - started) / 1_000_000
@@ -317,19 +328,20 @@ class ContextReuseCanaryTest {
           def o: Option[String] = Some(b)
         }
         object BenchUse { val x: Int = Bench(1, "y").v + Bench(2, "zz").l.sum }
-    """.trimIndent()
+        """.trimIndent()
 
     private fun smokeSource(pkg: String): String = """
         package $pkg
         final case class Smoke(a: Int)
-    """.trimIndent()
+        """.trimIndent()
 
-    private fun listing(dir: Path): List<String> =
-        if (!Files.exists(dir)) {
-            []
-        } else {
-            Files.walk(dir).use { paths -> paths.filter(Files::isRegularFile).map { dir.relativize(it).toString() }.toList() }
+    private fun listing(dir: Path): List<String> = if (!Files.exists(dir)) {
+        []
+    } else {
+        Files.walk(dir).use { paths ->
+            paths.filter(Files::isRegularFile).map { dir.relativize(it).toString() }.toList()
         }
+    }
 
     private companion object {
         /** Where the benchmark report goes; supplied by `kettle-testkit/build.gradle.kts`. */

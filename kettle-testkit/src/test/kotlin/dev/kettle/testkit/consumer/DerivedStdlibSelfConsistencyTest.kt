@@ -20,7 +20,9 @@ import java.util.jar.JarFile
  */
 class DerivedStdlibSelfConsistencyTest {
     private val derivedStdlibJar: Path = run {
-        val candidates = System.getProperty("java.class.path").orEmpty()
+        val candidates = System
+            .getProperty("java.class.path")
+            .orEmpty()
             .split(File.pathSeparator)
             .filter { it.isNotBlank() }
             .map { Path.of(it) }
@@ -34,17 +36,22 @@ class DerivedStdlibSelfConsistencyTest {
 
     /** Every `*.class` entry name in [jar], in `Class.forName`-ready dotted form, skipping `META-INF/` and
      *  `module-info.class`. */
-    private fun classNamesOf(jar: Path): List<String> =
-        JarFile(jar.toFile()).use { jarFile ->
-            jarFile.entries().asSequence()
-                .map { it.name }
-                .filter { it.endsWith(".class") && !it.startsWith("META-INF/") && it != "module-info.class" }
-                .map { it.removeSuffix(".class").replace('/', '.') }
-                .toList()
-        }
+    private fun classNamesOf(jar: Path): List<String> = JarFile(jar.toFile()).use { jarFile ->
+        jarFile
+            .entries()
+            .asSequence()
+            .map { it.name }
+            .filter { it.endsWith(".class") && !it.startsWith("META-INF/") && it != "module-info.class" }
+            .map { it.removeSuffix(".class").replace('/', '.') }
+            .toList()
+    }
 
     /** One failed [Class.forName] load: the class name, the exception's own simple name, and its message. */
-    private data class LoadFailure(val className: String, val exceptionType: String, val message: String?)
+    private data class LoadFailure(
+        val className: String,
+        val exceptionType: String,
+        val message: String?
+    )
 
     /** Loads (verify-only, `initialize = false`) every class of [jar] in an isolated
      *  `URLClassLoader([jar] + [ScalaOracle.classpathEntries], platform)` -- the Scala library jars must be

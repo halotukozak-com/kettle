@@ -44,8 +44,7 @@ class InnerClassConsumerProofTest {
     )
 
     private fun plainJarHasClass(internalName: String): Boolean = ZipFile(reachFixtureJar.toFile()).use {
-        it.getEntry("$internalName.class") !=
-            null
+        it.getEntry("$internalName.class") != null
     }
 
     @Test
@@ -223,7 +222,12 @@ class InnerClassConsumerProofTest {
             "expected NO unchecked-cast warning in the consumer compile output on Scala " +
                 "${ScalaOracle.scalaVersion}:\n${res.output}",
         )
-        val value = ConsumerJarOracle.run(DerivedJarResult(d.jar), out, "kettle.consumer.reach.GenericViewConsumer", "run")
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar),
+            out,
+            "kettle.consumer.reach.GenericViewConsumer",
+            "run",
+        )
         assertEquals(
             "view:seed|seed",
             value,

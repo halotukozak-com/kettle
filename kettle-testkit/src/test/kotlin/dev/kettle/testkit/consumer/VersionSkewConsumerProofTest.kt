@@ -201,8 +201,7 @@ class VersionSkewConsumerProofTest {
                     "silent gap): $otherDiagnostics",
             )
             val plainStillHasClass = ZipFile(plainJar.toFile()).use {
-                it.getEntry("kettle/skew/Pair2.class") !=
-                    null
+                it.getEntry("kettle/skew/Pair2.class") != null
             }
             assertTrue(
                 plainStillHasClass,

@@ -20,8 +20,7 @@ class DerivedJarAssemblyTest {
     }
 
     private fun entryExists(jar: Path, name: String): Boolean = ZipFile(jar.toFile()).use { zip ->
-        zip.getEntry(name) !=
-            null
+        zip.getEntry(name) != null
     }
 
     @Test

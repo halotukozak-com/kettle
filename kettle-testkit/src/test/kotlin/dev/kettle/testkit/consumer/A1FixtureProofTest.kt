@@ -283,12 +283,10 @@ class A1FixtureProofTest {
             }
         """.trimIndent()
         val plainJarHasMarker = ZipFile(a1FixtureJar.toFile()).use {
-            it.getEntry("kettle/a1/Marker.class") !=
-                null
+            it.getEntry("kettle/a1/Marker.class") != null
         }
         val plainJarHasConcrete = ZipFile(a1FixtureJar.toFile()).use {
-            it.getEntry("kettle/a1/Concrete.class") !=
-                null
+            it.getEntry("kettle/a1/Concrete.class") != null
         }
 
         // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.

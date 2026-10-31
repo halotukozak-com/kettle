@@ -815,12 +815,22 @@ class KotlinxDatetimeConsumerProofTest {
         val rootCause = runtimeException?.cause
 
         val verdict = when {
-            !result.success -> "UNREACHABLE AT COMPILE TIME"
-            outcome != null && outcome.isSuccess -> "REACHABLE -- real value returned: ${outcome.getOrNull()}"
-            runtimeException != null ->
+            !result.success -> {
+                "UNREACHABLE AT COMPILE TIME"
+            }
+
+            outcome != null && outcome.isSuccess -> {
+                "REACHABLE -- real value returned: ${outcome.getOrNull()}"
+            }
+
+            runtimeException != null -> {
                 "UNREACHABLE AT RUNTIME -- ${runtimeException::class.qualifiedName} wrapping " +
                     "${rootCause?.javaClass?.name}: ${rootCause?.message}"
-            else -> "UNEXPECTED STATE"
+            }
+
+            else -> {
+                "UNEXPECTED STATE"
+            }
         }
 
         // Record EVERYTHING before any assertion -- a red run must never destroy its own evidence.
@@ -852,6 +862,7 @@ class KotlinxDatetimeConsumerProofTest {
             !result.success -> {
                 assertFalse(result.success, "expected compile to fail\n\n$content")
             }
+
             runtimeException != null -> {
                 assertEquals(
                     "java.lang.reflect.InvocationTargetException",
@@ -873,6 +884,7 @@ class KotlinxDatetimeConsumerProofTest {
                         "got: ${rootCause?.message}\n\n$content",
                 )
             }
+
             else -> {
                 assertEquals(
                     "2024-01-01T12:00:05Z|2024-01-01T11:59:55Z",

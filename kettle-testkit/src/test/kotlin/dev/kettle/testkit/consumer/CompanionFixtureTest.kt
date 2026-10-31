@@ -347,7 +347,9 @@ class CompanionFixtureTest {
         val takeMethods = witnessUser.methods.filter { it.name == "take" }.map { "${it.name}${it.desc}" }
 
         val companionField = witness.fields.singleOrNull { it.name == "Companion" }
-            ?: throw AssertionError("kettle/companion/Witness.class must declare field Companion; fields=$witnessFields")
+            ?: throw AssertionError(
+                "kettle/companion/Witness.class must declare field Companion; fields=$witnessFields",
+            )
         assertTrue(
             companionField.desc == "Lkettle/companion/Witness\$Companion;",
             "expected Companion : Lkettle/companion/Witness\$Companion; but got ${companionField.desc}",

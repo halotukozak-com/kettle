@@ -118,7 +118,11 @@ class SkewFixtureHygieneTest {
                 ClassReader(classBytes(jar, "kettle/skew/SkewSuspendKt.class")).accept(it, ClassReader.SKIP_CODE)
             }
             val method: MethodNode = node.methods.orEmpty().firstOrNull { it.name == "answerLater" }
-                ?: error("$label jar's SkewSuspendKt.class has no method 'answerLater': ${node.methods.orEmpty().map { it.name }}")
+                ?: error(
+                    "$label jar's SkewSuspendKt.class has no method 'answerLater': ${node.methods.orEmpty().map {
+                        it.name
+                    }}",
+                )
             assertTrue(
                 method.desc.endsWith("Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
                 "$label jar's answerLater descriptor must end with the Continuation-param suspend shape, got ${method.desc}",

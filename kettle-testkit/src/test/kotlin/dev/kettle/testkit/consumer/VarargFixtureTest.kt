@@ -104,8 +104,9 @@ class VarargFixtureTest {
         // (b) derivation health for THIS fixture's own members.
         val concerning = ["echo", "echoPairs", "countArray", "plain"]
         val unexpectedSkips = d.skipped.filter { skip -> concerning.any { skip.contains(it) } }
-        val unexpectedMapperUnsupported =
-            d.mapperUnsupported.filter { u -> concerning.any { u.declarationName.contains(it) } }
+        val unexpectedMapperUnsupported = d.mapperUnsupported.filter { u ->
+            concerning.any { u.declarationName.contains(it) }
+        }
         val leadingVarargRefused = d.mapperUnsupported.any { it.declarationName.contains("leadingVararg") }
         val collisionDiagnostics = d.skipped.filter { it.contains("repeated parameters") }
 
@@ -126,7 +127,11 @@ class VarargFixtureTest {
             object DirectProbe { def go(): Int = kettle.vararg.echo("a", "b", "c") }
         """.trimIndent()
         val directOutDir = tmp.resolve("out-direct")
-        val directResult = ConsumerJarOracle.compileAgainst(mapOf("DirectProbe.scala" to directSrc), directOutDir, classpath)
+        val directResult = ConsumerJarOracle.compileAgainst(
+            mapOf("DirectProbe.scala" to directSrc),
+            directOutDir,
+            classpath,
+        )
 
         val spreadCall = if (ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 4)) {
             "kettle.vararg.echo(xs*)"
@@ -138,7 +143,11 @@ class VarargFixtureTest {
             object SpreadProbe { def go(): Int = { val xs = Array("a", "b"); $spreadCall } }
         """.trimIndent()
         val spreadOutDir = tmp.resolve("out-spread")
-        val spreadResult = ConsumerJarOracle.compileAgainst(mapOf("SpreadProbe.scala" to spreadSrc), spreadOutDir, classpath)
+        val spreadResult = ConsumerJarOracle.compileAgainst(
+            mapOf("SpreadProbe.scala" to spreadSrc),
+            spreadOutDir,
+            classpath,
+        )
 
         val pairSrc = """
             package kettle.consumer.vararg
@@ -154,16 +163,23 @@ class VarargFixtureTest {
             object ControlProbe { def go(): Int = kettle.vararg.plain("abcd") }
         """.trimIndent()
         val controlOutDir = tmp.resolve("out-control")
-        val controlResult = ConsumerJarOracle.compileAgainst(mapOf("ControlProbe.scala" to controlSrc), controlOutDir, classpath)
+        val controlResult = ConsumerJarOracle.compileAgainst(
+            mapOf("ControlProbe.scala" to controlSrc),
+            controlOutDir,
+            classpath,
+        )
 
         fun runProbe(outDir: Path, objectFqn: String) = runCatching {
             ConsumerJarOracle.run(DerivedJarResult(d.jar, d.skipped), outDir, objectFqn, "go")
         }
 
-        val directOutcome = ifOrNull(directResult.success) { runProbe(directOutDir, "kettle.consumer.vararg.DirectProbe") }
-        val spreadOutcome = ifOrNull(spreadResult.success) { runProbe(spreadOutDir, "kettle.consumer.vararg.SpreadProbe") }
+        val directOutcome =
+            ifOrNull(directResult.success) { runProbe(directOutDir, "kettle.consumer.vararg.DirectProbe") }
+        val spreadOutcome =
+            ifOrNull(spreadResult.success) { runProbe(spreadOutDir, "kettle.consumer.vararg.SpreadProbe") }
         val pairOutcome = ifOrNull(pairResult.success) { runProbe(pairOutDir, "kettle.consumer.vararg.PairProbe") }
-        val controlOutcome = ifOrNull(controlResult.success) { runProbe(controlOutDir, "kettle.consumer.vararg.ControlProbe") }
+        val controlOutcome =
+            ifOrNull(controlResult.success) { runProbe(controlOutDir, "kettle.consumer.vararg.ControlProbe") }
 
         // (e) the call-site shape the whole phase turns on.
         val directRefs = if (directResult.success) {
@@ -240,12 +256,19 @@ class VarargFixtureTest {
         assertTrue(collisionDiagnostics.isEmpty(), "unexpected vararg collision diagnostics: $collisionDiagnostics")
 
         requireNotNull(echoMember) { "expected the facade to declare echo; methods were: ${facts.methodSignatures}" }
-        requireNotNull(echoPairsMember) { "expected the facade to declare echoPairs; methods were: ${facts.methodSignatures}" }
-        requireNotNull(countArrayMember) { "expected the facade to declare countArray; methods were: ${facts.methodSignatures}" }
+        requireNotNull(
+            echoPairsMember,
+        ) { "expected the facade to declare echoPairs; methods were: ${facts.methodSignatures}" }
+        requireNotNull(countArrayMember) {
+            "expected the facade to declare countArray; methods were: ${facts.methodSignatures}"
+        }
         assertEquals("(Lscala/collection/immutable/Seq;)I", echoMember.descriptor)
         assertEquals("(Lscala/collection/immutable/Seq;)I", echoPairsMember.descriptor)
         assertEquals("([Ljava/lang/String;)I", countArrayMember.descriptor, "countArray is not a vararg -- unchanged")
-        assertTrue(varargsFlaggedMembers.isEmpty(), "no facade method may carry the varargs access flag: $varargsFlaggedMembers")
+        assertTrue(
+            varargsFlaggedMembers.isEmpty(),
+            "no facade method may carry the varargs access flag: $varargsFlaggedMembers",
+        )
 
         assertTrue(directResult.success, "expected the direct T* call to compile\n\n${directResult.output}")
         assertEquals(3, directOutcome?.getOrThrow(), "echo(\"a\", \"b\", \"c\")")
@@ -256,7 +279,10 @@ class VarargFixtureTest {
         assertTrue(pairResult.success, "expected the parametrized-element T* call to compile\n\n${pairResult.output}")
         assertEquals(2, pairOutcome?.getOrThrow(), "echoPairs(Pair(\"a\", 1), Pair(\"b\", 2))")
 
-        assertTrue(controlResult.success, "expected the array-free negative control to compile\n\n${controlResult.output}")
+        assertTrue(
+            controlResult.success,
+            "expected the array-free negative control to compile\n\n${controlResult.output}",
+        )
         assertEquals(4, controlOutcome?.getOrThrow(), "plain(\"abcd\") -- the array-free negative control")
 
         assertTrue(
@@ -297,8 +323,11 @@ class VarargFixtureTest {
             object MergeStringProbe { def go(): Int = kettle.vararg.merge("a", "b", "c") }
         """.trimIndent()
         val mergeStringOutDir = tmp.resolve("out-merge-string")
-        val mergeStringResult =
-            ConsumerJarOracle.compileAgainst(mapOf("MergeStringProbe.scala" to mergeStringSrc), mergeStringOutDir, classpath)
+        val mergeStringResult = ConsumerJarOracle.compileAgainst(
+            mapOf("MergeStringProbe.scala" to mergeStringSrc),
+            mergeStringOutDir,
+            classpath,
+        )
 
         val mergePairSrc = """
             package kettle.consumer.vararg
@@ -307,8 +336,11 @@ class VarargFixtureTest {
             }
         """.trimIndent()
         val mergePairOutDir = tmp.resolve("out-merge-pair")
-        val mergePairResult =
-            ConsumerJarOracle.compileAgainst(mapOf("MergePairProbe.scala" to mergePairSrc), mergePairOutDir, classpath)
+        val mergePairResult = ConsumerJarOracle.compileAgainst(
+            mapOf("MergePairProbe.scala" to mergePairSrc),
+            mergePairOutDir,
+            classpath,
+        )
 
         val mergeSpreadCall = if (ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 4)) {
             "kettle.vararg.merge(xs*)"
@@ -320,25 +352,44 @@ class VarargFixtureTest {
             object MergeSpreadProbe { def go(): Int = { val xs = Array("a", "b", "c"); $mergeSpreadCall } }
         """.trimIndent()
         val mergeSpreadOutDir = tmp.resolve("out-merge-spread")
-        val mergeSpreadResult =
-            ConsumerJarOracle.compileAgainst(mapOf("MergeSpreadProbe.scala" to mergeSpreadSrc), mergeSpreadOutDir, classpath)
+        val mergeSpreadResult = ConsumerJarOracle.compileAgainst(
+            mapOf("MergeSpreadProbe.scala" to mergeSpreadSrc),
+            mergeSpreadOutDir,
+            classpath,
+        )
 
         fun runProbe(outDir: Path, objectFqn: String) = runCatching {
             ConsumerJarOracle.run(DerivedJarResult(d.jar, d.skipped), outDir, objectFqn, "go")
         }
 
         val mergeStringOutcome =
-            ifOrNull(mergeStringResult.success) { runProbe(mergeStringOutDir, "kettle.consumer.vararg.MergeStringProbe") }
+            ifOrNull(
+                mergeStringResult.success,
+            ) { runProbe(mergeStringOutDir, "kettle.consumer.vararg.MergeStringProbe") }
         val mergePairOutcome =
             ifOrNull(mergePairResult.success) { runProbe(mergePairOutDir, "kettle.consumer.vararg.MergePairProbe") }
         val mergeSpreadOutcome =
-            ifOrNull(mergeSpreadResult.success) { runProbe(mergeSpreadOutDir, "kettle.consumer.vararg.MergeSpreadProbe") }
+            ifOrNull(
+                mergeSpreadResult.success,
+            ) { runProbe(mergeSpreadOutDir, "kettle.consumer.vararg.MergeSpreadProbe") }
 
         // (e) the call-site shape: each probe reaches its OWN disambiguated facade name, never EchoKt.
-        val mergeStringRefs =
-            if (mergeStringResult.success) ClassFileFacts.referencesFrom(mergeStringOutDir, "kettle/vararg/") else []
-        val mergePairRefs =
-            if (mergePairResult.success) ClassFileFacts.referencesFrom(mergePairOutDir, "kettle/vararg/") else []
+        val mergeStringRefs = if (mergeStringResult.success) {
+            ClassFileFacts.referencesFrom(
+                mergeStringOutDir,
+                "kettle/vararg/",
+            )
+        } else {
+            []
+        }
+        val mergePairRefs = if (mergePairResult.success) {
+            ClassFileFacts.referencesFrom(
+                mergePairOutDir,
+                "kettle/vararg/",
+            )
+        } else {
+            []
+        }
         val mergeStringRefsToEchoKt = mergeStringRefs.filter { it.ownerInternalName == "kettle/vararg/EchoKt" }
         val mergePairRefsToEchoKt = mergePairRefs.filter { it.ownerInternalName == "kettle/vararg/EchoKt" }
         val mergeStringRefsToFacade = mergeStringRefs.filter {
@@ -414,7 +465,10 @@ class VarargFixtureTest {
             "the facade must never declare a bare, ambiguous 'merge' -- members were: $bareMergeMembers",
         )
 
-        assertTrue(mergeStringResult.success, "expected merge(String*) T* call to compile\n\n${mergeStringResult.output}")
+        assertTrue(
+            mergeStringResult.success,
+            "expected merge(String*) T* call to compile\n\n${mergeStringResult.output}",
+        )
         assertEquals(3, mergeStringOutcome?.getOrThrow(), "merge(\"a\", \"b\", \"c\")")
 
         assertTrue(mergePairResult.success, "expected merge(Pair*) T* call to compile\n\n${mergePairResult.output}")
@@ -478,8 +532,9 @@ class VarargFixtureTest {
         // descriptor (Object-erased) found no real member, since the real member is Comparable/CharSequence-erased.
         val concerning = ["sortedOf", "maxOfAll", "totalLength"]
         val unexpectedSkips = d.skipped.filter { skip -> concerning.any { skip.contains(it) } }
-        val unexpectedMapperUnsupported =
-            d.mapperUnsupported.filter { u -> concerning.any { u.declarationName.contains(it) } }
+        val unexpectedMapperUnsupported = d.mapperUnsupported.filter { u ->
+            concerning.any { u.declarationName.contains(it) }
+        }
 
         // Facade shape: the derived module facade declares each with a Seq-shaped parameter and no
         // ACC_VARARGS flag.
@@ -499,7 +554,11 @@ class VarargFixtureTest {
             object SortedProbe { def go(): String = kettle.vararg.sortedOf("c", "a", "b").toString }
         """.trimIndent()
         val sortedOutDir = tmp.resolve("out-sorted")
-        val sortedResult = ConsumerJarOracle.compileAgainst(mapOf("SortedProbe.scala" to sortedSrc), sortedOutDir, classpath)
+        val sortedResult = ConsumerJarOracle.compileAgainst(
+            mapOf("SortedProbe.scala" to sortedSrc),
+            sortedOutDir,
+            classpath,
+        )
 
         val maxSrc = """
             package kettle.consumer.vararg
@@ -518,25 +577,34 @@ class VarargFixtureTest {
             object MaxSpreadProbe { def go(): String = { val xs = Array("x", "z", "y"); $maxSpreadCall } }
         """.trimIndent()
         val maxSpreadOutDir = tmp.resolve("out-max-spread")
-        val maxSpreadResult =
-            ConsumerJarOracle.compileAgainst(mapOf("MaxSpreadProbe.scala" to maxSpreadSrc), maxSpreadOutDir, classpath)
+        val maxSpreadResult = ConsumerJarOracle.compileAgainst(
+            mapOf("MaxSpreadProbe.scala" to maxSpreadSrc),
+            maxSpreadOutDir,
+            classpath,
+        )
 
         val lengthSrc = """
             package kettle.consumer.vararg
             object LengthProbe { def go(): Int = kettle.vararg.totalLength("ab", "cde") }
         """.trimIndent()
         val lengthOutDir = tmp.resolve("out-length")
-        val lengthResult = ConsumerJarOracle.compileAgainst(mapOf("LengthProbe.scala" to lengthSrc), lengthOutDir, classpath)
+        val lengthResult = ConsumerJarOracle.compileAgainst(
+            mapOf("LengthProbe.scala" to lengthSrc),
+            lengthOutDir,
+            classpath,
+        )
 
         fun runProbe(outDir: Path, objectFqn: String) = runCatching {
             ConsumerJarOracle.run(DerivedJarResult(d.jar, d.skipped), outDir, objectFqn, "go")
         }
 
-        val sortedOutcome = ifOrNull(sortedResult.success) { runProbe(sortedOutDir, "kettle.consumer.vararg.SortedProbe") }
+        val sortedOutcome =
+            ifOrNull(sortedResult.success) { runProbe(sortedOutDir, "kettle.consumer.vararg.SortedProbe") }
         val maxOutcome = ifOrNull(maxResult.success) { runProbe(maxOutDir, "kettle.consumer.vararg.MaxProbe") }
         val maxSpreadOutcome =
             ifOrNull(maxSpreadResult.success) { runProbe(maxSpreadOutDir, "kettle.consumer.vararg.MaxSpreadProbe") }
-        val lengthOutcome = ifOrNull(lengthResult.success) { runProbe(lengthOutDir, "kettle.consumer.vararg.LengthProbe") }
+        val lengthOutcome =
+            ifOrNull(lengthResult.success) { runProbe(lengthOutDir, "kettle.consumer.vararg.LengthProbe") }
 
         // Call-site shape: the SortedProbe's own call site reaches the facade's Seq-shaped sortedOf, never
         // EchoKt directly.
@@ -610,8 +678,12 @@ class VarargFixtureTest {
             "unexpected mapperUnsupported: $unexpectedMapperUnsupported (full: ${d.mapperUnsupported})",
         )
 
-        requireNotNull(sortedOfMember) { "expected the facade to declare sortedOf; methods were: ${facts.methodSignatures}" }
-        requireNotNull(maxOfAllMember) { "expected the facade to declare maxOfAll; methods were: ${facts.methodSignatures}" }
+        requireNotNull(
+            sortedOfMember,
+        ) { "expected the facade to declare sortedOf; methods were: ${facts.methodSignatures}" }
+        requireNotNull(
+            maxOfAllMember,
+        ) { "expected the facade to declare maxOfAll; methods were: ${facts.methodSignatures}" }
         requireNotNull(totalLengthMember) {
             "expected the facade to declare totalLength; methods were: ${facts.methodSignatures}"
         }
@@ -627,7 +699,10 @@ class VarargFixtureTest {
             totalLengthMember.descriptor.contains("Lscala/collection/immutable/Seq;"),
             "totalLength facade descriptor was ${totalLengthMember.descriptor}",
         )
-        assertTrue(varargsFlaggedMembers.isEmpty(), "no facade method may carry the varargs access flag: $varargsFlaggedMembers")
+        assertTrue(
+            varargsFlaggedMembers.isEmpty(),
+            "no facade method may carry the varargs access flag: $varargsFlaggedMembers",
+        )
 
         assertTrue(sortedResult.success, "expected the sortedOf T* call to compile\n\n${sortedResult.output}")
         assertEquals("[a, b, c]", sortedOutcome?.getOrThrow(), "sortedOf(\"c\", \"a\", \"b\").toString")
@@ -639,7 +714,11 @@ class VarargFixtureTest {
             maxSpreadResult.success,
             "expected the spread call ($maxSpreadCall) to compile\n\n${maxSpreadResult.output}",
         )
-        assertEquals("z", maxSpreadOutcome?.getOrThrow(), "$maxSpreadCall over a 3-element array plus a leading bounded param")
+        assertEquals(
+            "z",
+            maxSpreadOutcome?.getOrThrow(),
+            "$maxSpreadCall over a 3-element array plus a leading bounded param",
+        )
 
         assertTrue(lengthResult.success, "expected the totalLength T* call to compile\n\n${lengthResult.output}")
         assertEquals(5, lengthOutcome?.getOrThrow(), "totalLength(\"ab\", \"cde\")")

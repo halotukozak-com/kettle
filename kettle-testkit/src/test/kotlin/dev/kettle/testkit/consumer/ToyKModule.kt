@@ -30,38 +30,36 @@ object ToyKModule {
     private const val BOX_INTERNAL_NAME = "kettle/sample/Box"
 
     /** `class Point(val x: Int, val y: Int) { fun sum(): Int = x + y }`. */
-    private val POINT: KClassDecl =
-        KClassDecl(
-            packageName = "kettle.sample",
-            simpleName = "Point",
-            shape = KPlainClass(),
-            primaryConstructorParams = [
-                KValueParam("x", INT),
-                KValueParam("y", INT),
-            ],
-            properties = [
-                KPropertyDecl("x", INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
-                KPropertyDecl("y", INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
-            ],
-            functions = [
-                KFunctionDecl("sum", returnType = INT),
-            ],
-        )
+    private val POINT: KClassDecl = KClassDecl(
+        packageName = "kettle.sample",
+        simpleName = "Point",
+        shape = KPlainClass(),
+        primaryConstructorParams = [
+            KValueParam("x", INT),
+            KValueParam("y", INT),
+        ],
+        properties = [
+            KPropertyDecl("x", INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
+            KPropertyDecl("y", INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
+        ],
+        functions = [
+            KFunctionDecl("sum", returnType = INT),
+        ],
+    )
 
     /** `class Box<T>(val value: T)`. */
-    private val BOX: KClassDecl =
-        KClassDecl(
-            packageName = "kettle.sample",
-            simpleName = "Box",
-            shape = KPlainClass(),
-            typeParameters = [KTypeParam("T")],
-            primaryConstructorParams = [
-                KValueParam("value", KTypeRef.typeParameter("T")),
-            ],
-            properties = [
-                KPropertyDecl("value", KTypeRef.typeParameter("T"), jvmOwnerInternalName = BOX_INTERNAL_NAME),
-            ],
-        )
+    private val BOX: KClassDecl = KClassDecl(
+        packageName = "kettle.sample",
+        simpleName = "Box",
+        shape = KPlainClass(),
+        typeParameters = [KTypeParam("T")],
+        primaryConstructorParams = [
+            KValueParam("value", KTypeRef.typeParameter("T")),
+        ],
+        properties = [
+            KPropertyDecl("value", KTypeRef.typeParameter("T"), jvmOwnerInternalName = BOX_INTERNAL_NAME),
+        ],
+    )
 
     val TOY_MODULE: KModule = KModule(
         files = [

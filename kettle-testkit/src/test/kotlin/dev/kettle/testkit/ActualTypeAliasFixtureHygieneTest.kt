@@ -49,7 +49,11 @@ private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
 
 /** Every classfile entry name in [jar]. */
 private fun entryNames(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip ->
-    zip.entries().asSequence().map { it.name }.toList()
+    zip
+        .entries()
+        .asSequence()
+        .map { it.name }
+        .toList()
 }
 
 private fun classBytes(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
@@ -110,7 +114,9 @@ class ActualTypeAliasFixtureHygieneTest {
         val jvmFacade = readMetadata(jar, "kettle/aliasfix/AtomicsJvmKt.class")
         val commonFacade = readMetadata(jar, "kettle/aliasfix/AtomicsKt.class")
         check(jvmFacade is KotlinClassMetadata.FileFacade) { "AtomicsJvmKt did not read as a FileFacade: $jvmFacade" }
-        check(commonFacade is KotlinClassMetadata.FileFacade) { "AtomicsKt did not read as a FileFacade: $commonFacade" }
+        check(
+            commonFacade is KotlinClassMetadata.FileFacade,
+        ) { "AtomicsKt did not read as a FileFacade: $commonFacade" }
 
         val jvmAliasNames = jvmFacade.kmPackage.typeAliases.map { it.name }
         val commonAliasNames = commonFacade.kmPackage.typeAliases.map { it.name }
@@ -124,8 +130,14 @@ class ActualTypeAliasFixtureHygieneTest {
         val label = commonFacade.kmPackage.typeAliases.firstOrNull { it.name == "Label" }
             ?: error("AtomicsKt.kmPackage.typeAliases has no 'Label' entry: $commonAliasNames")
 
-        println("[ActualTypeAliasFixtureHygieneTest] MEASURED AtomicRef.expandedType=${atomicRef.expandedType.render()}")
-        println("[ActualTypeAliasFixtureHygieneTest] MEASURED AtomicRef.typeParameters=${atomicRef.typeParameters.map { it.name }}")
+        println(
+            "[ActualTypeAliasFixtureHygieneTest] MEASURED AtomicRef.expandedType=${atomicRef.expandedType.render()}",
+        )
+        println(
+            "[ActualTypeAliasFixtureHygieneTest] MEASURED AtomicRef.typeParameters=${atomicRef.typeParameters.map {
+                it.name
+            }}",
+        )
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED Lock.expandedType=${lock.expandedType.render()}")
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED Label.expandedType=${label.expandedType.render()}")
 
@@ -143,7 +155,10 @@ class ActualTypeAliasFixtureHygieneTest {
         val commonFacade = readMetadata(jar, "kettle/aliasfix/AtomicsKt.class") as KotlinClassMetadata.FileFacade
 
         val newRef = commonFacade.kmPackage.functions.first { it.name == "newRef" }
-        val readRefParam = commonFacade.kmPackage.functions.first { it.name == "readRef" }.valueParameters.first()
+        val readRefParam = commonFacade.kmPackage.functions
+            .first { it.name == "readRef" }
+            .valueParameters
+            .first()
         val jvmRef = jvmFacade.kmPackage.functions.first { it.name == "jvmRef" }
 
         val newRefReturn: KmType = newRef.returnType
@@ -157,7 +172,9 @@ class ActualTypeAliasFixtureHygieneTest {
         val commonUseSiteAbbreviated =
             newRefReturn.abbreviatedType?.classifier == KmClassifier.TypeAlias("kettle/aliasfix/AtomicRef") &&
                 readRefParamType.abbreviatedType?.classifier == KmClassifier.TypeAlias("kettle/aliasfix/AtomicRef")
-        println("[ActualTypeAliasFixtureHygieneTest] FIX-COMMON-USE-SITE-ABBREVIATED candidate=$commonUseSiteAbbreviated")
+        println(
+            "[ActualTypeAliasFixtureHygieneTest] FIX-COMMON-USE-SITE-ABBREVIATED candidate=$commonUseSiteAbbreviated",
+        )
 
         assertEquals(
             KmClassifier.TypeAlias("kettle/aliasfix/AtomicRef"),
@@ -171,9 +188,15 @@ class ActualTypeAliasFixtureHygieneTest {
         val jvmFacade = readMetadata(jar, "kettle/aliasfix/AtomicsJvmKt.class") as KotlinClassMetadata.FileFacade
         val commonFacade = readMetadata(jar, "kettle/aliasfix/AtomicsKt.class") as KotlinClassMetadata.FileFacade
 
-        val newLockReturn = jvmFacade.kmPackage.functions.first { it.name == "newLock" }.returnType
-        val labelOfReturn = commonFacade.kmPackage.functions.first { it.name == "labelOf" }.returnType
-        val namesReturn = commonFacade.kmPackage.functions.first { it.name == "names" }.returnType
+        val newLockReturn = jvmFacade.kmPackage.functions
+            .first { it.name == "newLock" }
+            .returnType
+        val labelOfReturn = commonFacade.kmPackage.functions
+            .first { it.name == "labelOf" }
+            .returnType
+        val namesReturn = commonFacade.kmPackage.functions
+            .first { it.name == "names" }
+            .returnType
 
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED newLock.returnType=${newLockReturn.render()}")
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED labelOf.returnType=${labelOfReturn.render()}")
