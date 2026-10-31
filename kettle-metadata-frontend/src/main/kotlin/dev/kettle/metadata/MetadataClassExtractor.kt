@@ -249,15 +249,13 @@ class MetadataClassExtractor(
 
             val isSealed = kmClass.modality == Modality.SEALED
             val sealedSubclasses = if (isSealed) {
-                kmClass.sealedSubclasses.map { className -> className.toKSealedSubclass() }
+                kmClass.sealedSubclasses.map { className ->
+                    className.toKSealedSubclass()
+                }
             } else {
                 []
             }
-            val permittedSubclasses = if (isSealed) {
-                AsmClassFacts.permittedSubclassesOf(classFile.node)
-            } else {
-                []
-            }
+            val permittedSubclasses = if (isSealed) AsmClassFacts.permittedSubclassesOf(classFile.node) else []
 
             val enumEntries = if (kind == KDeclKind.ENUM_CLASS) {
                 // `@Metadata` alone cannot distinguish a bodied entry: kotlinc compiles a bodied entry to
@@ -471,7 +469,10 @@ class MetadataClassExtractor(
     }
 
     private fun outerParamName(takenNames: List<String>): String =
-        generateSequence(OUTER_BASE_NAME) { it + "_" }.first { it !in takenNames }
+        generateSequence(OUTER_BASE_NAME) { it + "_" }.first {
+            it !in
+                takenNames
+        }
 
     /** Builds a [KTypeRef] purely from an ASM/JVM internal name (never a metadata `KmType`), converting the
      * owning-chain `$` to `.` to match [KTypeRef]'s own dot-nested simpleName convention. The only caller is

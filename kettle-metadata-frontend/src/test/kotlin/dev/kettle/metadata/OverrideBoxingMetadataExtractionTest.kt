@@ -56,8 +56,10 @@ class OverrideBoxingMetadataExtractionTest {
         return interfaceKm
     }
 
-    private fun appliedTypeArgument(classifierName: String): KmType =
-        KmType().apply { classifier = KmClassifier.Class(classifierName) }
+    private fun appliedTypeArgument(classifierName: String): KmType = KmType().apply {
+        classifier =
+            KmClassifier.Class(classifierName)
+    }
 
     @Test
     fun `a bare type-parameter override bound to a REFERENCE type argument is NOT flagged`() {

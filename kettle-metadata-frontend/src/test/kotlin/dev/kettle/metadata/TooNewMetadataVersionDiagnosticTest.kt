@@ -56,8 +56,11 @@ class TooNewMetadataVersionDiagnosticTest {
         return out
     }
 
-    private fun patchEveryClass(out: Path): Path =
-        rebuiltCoreJar(out) { _, bytes -> ifOrNull(hasMetadata(bytes)) { patchMetadataVersion(bytes, tooNewMv) } }
+    private fun patchEveryClass(out: Path): Path = rebuiltCoreJar(out) { _, bytes ->
+        ifOrNull(hasMetadata(bytes)) {
+            patchMetadataVersion(bytes, tooNewMv)
+        }
+    }
 
     private fun extract(jar: Path): MetadataExtractionResult =
         MetadataModuleExtractor.extractFrom(jar, [kotlinStdlibJar])
