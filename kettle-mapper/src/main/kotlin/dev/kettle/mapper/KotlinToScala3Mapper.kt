@@ -98,8 +98,7 @@ class KotlinToScala3Mapper {
          * `NEWARRAY` plus unmeasured primitive-aware `copyToArray` behaviour, out of scope for the concrete
          * REFERENCE-element case this handles.
          */
-        val SCALA_PRIMITIVE_NAMES: Set<String> =
-            ["Int", "Long", "Short", "Byte", "Boolean", "Char", "Float", "Double", "Unit"]
+        val SCALA_PRIMITIVE_NAMES: Set<String> = ["Int", "Long", "Short", "Byte", "Boolean", "Char", "Float", "Double", "Unit"]
 
         /**
          * Caps the omittable-subset overloads synthesized per function or constructor at either

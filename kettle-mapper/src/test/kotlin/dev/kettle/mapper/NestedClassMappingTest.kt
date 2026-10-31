@@ -46,14 +46,13 @@ class NestedClassMappingTest {
     @Test
     fun `a nested public class becomes a companion nestedClasses entry`() {
         val inner = KClassDecl(packageName = PKG, simpleName = "Inner", shape = KPlainClass(), superClass = ANY_REF)
-        val outer =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Outer",
-                shape = KPlainClass(),
-                superClass = ANY_REF,
-                nested = [inner],
-            )
+        val outer = KClassDecl(
+            packageName = PKG,
+            simpleName = "Outer",
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            nested = [inner],
+        )
 
         val result = mapModule(fileWith(outer))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -71,21 +70,19 @@ class NestedClassMappingTest {
 
     @Test
     fun `a nested data class keeps its case-class synthesis and gets its own companion`() {
-        val left =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Left",
-                shape = KPlainClass(isData = true),
-                primaryConstructorParams = [KValueParam("value", STRING_REF)],
-            )
-        val either =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Either",
-                shape = KPlainClass(),
-                superClass = ANY_REF,
-                nested = [left],
-            )
+        val left = KClassDecl(
+            packageName = PKG,
+            simpleName = "Left",
+            shape = KPlainClass(isData = true),
+            primaryConstructorParams = [KValueParam("value", STRING_REF)],
+        )
+        val either = KClassDecl(
+            packageName = PKG,
+            simpleName = "Either",
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            nested = [left],
+        )
 
         val result = mapModule(fileWith(either))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -105,14 +102,13 @@ class NestedClassMappingTest {
     @Test
     fun `a companion is still routed to objectDef itself, not nestedClasses`() {
         val companion = KClassDecl(packageName = PKG, simpleName = "Companion", shape = KObject(isCompanion = true))
-        val widget =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Widget",
-                shape = KPlainClass(),
-                superClass = ANY_REF,
-                nested = [companion],
-            )
+        val widget = KClassDecl(
+            packageName = PKG,
+            simpleName = "Widget",
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            nested = [companion],
+        )
 
         val result = mapModule(fileWith(widget))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -131,14 +127,13 @@ class NestedClassMappingTest {
     fun `a nested class reference maps to an owner-qualified ref`() {
         val eitherLeft = KTypeRef(PKG, "Either.Left")
         val fn = KFunctionDecl("thing", eitherLeft)
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Widget",
-                shape = KPlainClass(),
-                superClass = ANY_REF,
-                functions = [fn],
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = "Widget",
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            functions = [fn],
+        )
 
         val result = mapModule(fileWith(decl))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -158,34 +153,31 @@ class NestedClassMappingTest {
 
     @Test
     fun `a sealed class with nested subclasses is now emitted SEALED with owner-qualified Child arguments`() {
-        val left =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Left",
-                shape = KPlainClass(isData = true),
-                primaryConstructorParams = [KValueParam("value", STRING_REF)],
-            )
-        val right =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Right",
-                shape = KPlainClass(isData = true),
-                primaryConstructorParams = [KValueParam("value", STRING_REF)],
-            )
-        val either =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Either",
-                shape = KPlainClass(
-                    isSealed = true,
-                    sealedSubclasses = [
-                        KSealedSubclass(KTypeRef(PKG, "Either.Left"), isTopLevel = false),
-                        KSealedSubclass(KTypeRef(PKG, "Either.Right"), isTopLevel = false),
-                    ],
-                ),
-                isAbstract = true,
-                nested = [left, right],
-            )
+        val left = KClassDecl(
+            packageName = PKG,
+            simpleName = "Left",
+            shape = KPlainClass(isData = true),
+            primaryConstructorParams = [KValueParam("value", STRING_REF)],
+        )
+        val right = KClassDecl(
+            packageName = PKG,
+            simpleName = "Right",
+            shape = KPlainClass(isData = true),
+            primaryConstructorParams = [KValueParam("value", STRING_REF)],
+        )
+        val either = KClassDecl(
+            packageName = PKG,
+            simpleName = "Either",
+            shape = KPlainClass(
+                isSealed = true,
+                sealedSubclasses = [
+                    KSealedSubclass(KTypeRef(PKG, "Either.Left"), isTopLevel = false),
+                    KSealedSubclass(KTypeRef(PKG, "Either.Right"), isTopLevel = false),
+                ],
+            ),
+            isAbstract = true,
+            nested = [left, right],
+        )
 
         val result = mapModule(fileWith(either))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -204,24 +196,22 @@ class NestedClassMappingTest {
 
     @Test
     fun `a sealed class with no Kotlin companion still gets one synthesized to host its nested subclasses`() {
-        val left =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Left",
-                shape = KPlainClass(isData = true),
-                primaryConstructorParams = [KValueParam("value", STRING_REF)],
-            )
-        val outcome =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Outcome",
-                shape = KPlainClass(
-                    isSealed = true,
-                    sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Outcome.Left"), isTopLevel = false)],
-                ),
-                isAbstract = true,
-                nested = [left],
-            )
+        val left = KClassDecl(
+            packageName = PKG,
+            simpleName = "Left",
+            shape = KPlainClass(isData = true),
+            primaryConstructorParams = [KValueParam("value", STRING_REF)],
+        )
+        val outcome = KClassDecl(
+            packageName = PKG,
+            simpleName = "Outcome",
+            shape = KPlainClass(
+                isSealed = true,
+                sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Outcome.Left"), isTopLevel = false)],
+            ),
+            isAbstract = true,
+            nested = [left],
+        )
 
         val result = mapModule(fileWith(outcome))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -238,25 +228,23 @@ class NestedClassMappingTest {
         // KTypeRef.typeParameter("A", ...) with typeArguments is refused by Scala3TypeMapping.
         val higherKindedBound =
             KTypeRef(packageName = "", simpleName = "F", typeArguments = [ANY_REF], isTypeParameterRef = true)
-        val badLeft =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Left",
-                shape = KPlainClass(isData = true),
-                primaryConstructorParams = [KValueParam("value", ANY_REF)],
-                typeParameters = [KTypeParam("A", upperBounds = [higherKindedBound])],
-            )
-        val either =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Either",
-                shape = KPlainClass(
-                    isSealed = true,
-                    sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Either.Left"), isTopLevel = false)],
-                ),
-                isAbstract = true,
-                nested = [badLeft],
-            )
+        val badLeft = KClassDecl(
+            packageName = PKG,
+            simpleName = "Left",
+            shape = KPlainClass(isData = true),
+            primaryConstructorParams = [KValueParam("value", ANY_REF)],
+            typeParameters = [KTypeParam("A", upperBounds = [higherKindedBound])],
+        )
+        val either = KClassDecl(
+            packageName = PKG,
+            simpleName = "Either",
+            shape = KPlainClass(
+                isSealed = true,
+                sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Either.Left"), isTopLevel = false)],
+            ),
+            isAbstract = true,
+            nested = [badLeft],
+        )
 
         val result = mapModule(fileWith(either))
         val classDef = result.units
@@ -272,20 +260,18 @@ class NestedClassMappingTest {
 
     @Test
     fun `a nested ENUM class is still refused with a registry diagnostic`() {
-        val suit =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Suit",
-                shape = KEnumClass(entries = [KEnumEntry(Name("HEARTS"))]),
-            )
-        val card =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Card",
-                shape = KPlainClass(),
-                superClass = ANY_REF,
-                nested = [suit],
-            )
+        val suit = KClassDecl(
+            packageName = PKG,
+            simpleName = "Suit",
+            shape = KEnumClass(entries = [KEnumEntry(Name("HEARTS"))]),
+        )
+        val card = KClassDecl(
+            packageName = PKG,
+            simpleName = "Card",
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            nested = [suit],
+        )
 
         val result = mapModule(fileWith(card))
 

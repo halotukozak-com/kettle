@@ -79,14 +79,13 @@ class AbstractPropertyTargetNameTest {
 
     @Test
     fun `an interface's abstract property keeps its targetName`() {
-        val decl =
-            KClassDecl(
-                packageName = pkg,
-                simpleName = "Continuation",
-                shape = KInterface(),
-                isAbstract = true,
-                properties = listOf(abstractProp("context")),
-            )
+        val decl = KClassDecl(
+            packageName = pkg,
+            simpleName = "Continuation",
+            shape = KInterface(),
+            isAbstract = true,
+            properties = listOf(abstractProp("context")),
+        )
         assertEquals(
             "getContext",
             mapOne(decl)
@@ -100,16 +99,15 @@ class AbstractPropertyTargetNameTest {
     @Test
     fun `a nested class's fresh abstract property keeps its targetName -- no bridge reaches it`() {
         val inner = abstractClass("Inner", abstractProp("label"))
-        val unit =
-            mapOne(
-                KClassDecl(
-                    packageName = pkg,
-                    simpleName = "Outer",
-                    shape = KPlainClass(),
-                    superClass = anyRef,
-                    nested = [inner],
-                ),
-            )
+        val unit = mapOne(
+            KClassDecl(
+                packageName = pkg,
+                simpleName = "Outer",
+                shape = KPlainClass(),
+                superClass = anyRef,
+                nested = [inner],
+            ),
+        )
         val nestedValues = unit.objectDef!!
             .nestedClasses
             .single { it.simpleName == "Inner" }

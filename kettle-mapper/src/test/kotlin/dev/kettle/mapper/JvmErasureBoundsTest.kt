@@ -65,8 +65,9 @@ class JvmErasureBoundsTest {
             .methods
             .single { it.name == "pick" }
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
-        val actual = "(" + def.params.joinToString("") { JvmErasure.descriptorOf(it.type, typeParamBounds, emptyMap()) } +
-            ")" + JvmErasure.descriptorOf(def.returnType, typeParamBounds, emptyMap())
+        val actual =
+            "(" + def.params.joinToString("") { JvmErasure.descriptorOf(it.type, typeParamBounds, emptyMap()) } +
+                ")" + JvmErasure.descriptorOf(def.returnType, typeParamBounds, emptyMap())
         assertEquals(expected, actual, shapeName)
     }
 
@@ -124,8 +125,9 @@ class JvmErasureBoundsTest {
             .methods
             .single { it.name == "pick" }
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
-        val actual = "(" + def.params.joinToString("") { JvmErasure.descriptorOf(it.type, typeParamBounds, emptyMap()) } +
-            ")" + JvmErasure.descriptorOf(def.returnType, typeParamBounds, emptyMap())
+        val actual =
+            "(" + def.params.joinToString("") { JvmErasure.descriptorOf(it.type, typeParamBounds, emptyMap()) } +
+                ")" + JvmErasure.descriptorOf(def.returnType, typeParamBounds, emptyMap())
         assertEquals("(Lbounds/A;)Lbounds/A;", actual)
     }
 
@@ -177,13 +179,12 @@ class JvmErasureBoundsTest {
                 typeParameters = [KTypeParam("T", upperBounds = bounds)],
                 valueParameters = [KValueParam("t", KTypeRef.typeParameter("T"))],
             )
-            val decl =
-                KClassDecl(
-                    packageName = "bounds",
-                    simpleName = shapeName,
-                    shape = KPlainClass(),
-                    functions = [fn],
-                )
+            val decl = KClassDecl(
+                packageName = "bounds",
+                simpleName = shapeName,
+                shape = KPlainClass(),
+                functions = [fn],
+            )
             val module = KModule([KFileDecl("bounds", Name("$shapeName.kt"), classes = [decl])])
             return module.mapped()
         }

@@ -39,20 +39,18 @@ class NestedObjectSealedChildTest {
     private fun mapModule(module: KModule) = module.mapped()
 
     private fun sealedBody2(memIsData: Boolean = false): KClassDecl {
-        val mem =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Mem",
-                shape = KObject(isData = memIsData),
-                superClass = KTypeRef(PKG, "Body2"),
-            )
-        val str =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Str",
-                shape = KObject(isData = memIsData),
-                superClass = KTypeRef(PKG, "Body2"),
-            )
+        val mem = KClassDecl(
+            packageName = PKG,
+            simpleName = "Mem",
+            shape = KObject(isData = memIsData),
+            superClass = KTypeRef(PKG, "Body2"),
+        )
+        val str = KClassDecl(
+            packageName = PKG,
+            simpleName = "Str",
+            shape = KObject(isData = memIsData),
+            superClass = KTypeRef(PKG, "Body2"),
+        )
         return KClassDecl(
             packageName = PKG,
             simpleName = "Body2",
@@ -136,14 +134,13 @@ class NestedObjectSealedChildTest {
     @Test
     fun `a nested object inside a NON-sealed class is still refused NESTED_CLASS with the existing message`() {
         val inner = KClassDecl(packageName = PKG, simpleName = "Inner", shape = KObject())
-        val outer =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Outer",
-                shape = KPlainClass(),
-                superClass = ANY_REF,
-                nested = [inner],
-            )
+        val outer = KClassDecl(
+            packageName = PKG,
+            simpleName = "Outer",
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            nested = [inner],
+        )
 
         val result = mapModule(fileWith(outer))
 
@@ -163,19 +160,18 @@ class NestedObjectSealedChildTest {
         val mem =
             KClassDecl(packageName = PKG, simpleName = "Mem", shape = KObject(), superClass = KTypeRef(PKG, "Body2"))
         val notAChild = KClassDecl(packageName = PKG, simpleName = "Extra", shape = KObject())
-        val body2 =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Body2",
-                shape = KPlainClass(
-                    isSealed = true,
-                    sealedSubclasses = [
-                        KSealedSubclass(KTypeRef(PKG, "Body2.Mem"), isObject = true, isTopLevel = false),
-                    ],
-                ),
-                isAbstract = true,
-                nested = [mem, notAChild],
-            )
+        val body2 = KClassDecl(
+            packageName = PKG,
+            simpleName = "Body2",
+            shape = KPlainClass(
+                isSealed = true,
+                sealedSubclasses = [
+                    KSealedSubclass(KTypeRef(PKG, "Body2.Mem"), isObject = true, isTopLevel = false),
+                ],
+            ),
+            isAbstract = true,
+            nested = [mem, notAChild],
+        )
 
         val result = mapModule(fileWith(body2))
 
@@ -202,20 +198,18 @@ class NestedObjectSealedChildTest {
 
     @Test
     fun `a nested enum class is still refused NESTED_CLASS`() {
-        val suit =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Suit",
-                shape = KEnumClass(entries = [KEnumEntry(Name("HEARTS"))]),
-            )
-        val card =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Card",
-                shape = KPlainClass(),
-                superClass = ANY_REF,
-                nested = [suit],
-            )
+        val suit = KClassDecl(
+            packageName = PKG,
+            simpleName = "Suit",
+            shape = KEnumClass(entries = [KEnumEntry(Name("HEARTS"))]),
+        )
+        val card = KClassDecl(
+            packageName = PKG,
+            simpleName = "Card",
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            nested = [suit],
+        )
 
         val result = mapModule(fileWith(card))
 

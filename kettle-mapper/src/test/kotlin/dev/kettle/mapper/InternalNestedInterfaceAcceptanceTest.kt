@@ -29,36 +29,32 @@ private fun fileWith(vararg classes: KClassDecl): KModule =
  */
 class InternalNestedInterfaceAcceptanceTest {
     private fun deriveOpModule(): dev.kettle.mapper.MappedModule {
-        val opBoolean =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "OpBoolean",
-                shape = KInterface(),
-                visibility = KVisibility.INTERNAL,
-            )
-        val nullMarker =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "NullMarker",
-                shape = KObject(),
-                visibility = KVisibility.INTERNAL,
-            )
-        val op =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Op",
-                shape = KPlainClass(),
-                superClass = ANY_REF,
-                nested = [opBoolean, nullMarker],
-            )
-        val comparisonOp =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "ComparisonOp",
-                shape = KPlainClass(),
-                superClass = ANY_REF,
-                superInterfaces = [KTypeRef(PKG, "Op.OpBoolean")],
-            )
+        val opBoolean = KClassDecl(
+            packageName = PKG,
+            simpleName = "OpBoolean",
+            shape = KInterface(),
+            visibility = KVisibility.INTERNAL,
+        )
+        val nullMarker = KClassDecl(
+            packageName = PKG,
+            simpleName = "NullMarker",
+            shape = KObject(),
+            visibility = KVisibility.INTERNAL,
+        )
+        val op = KClassDecl(
+            packageName = PKG,
+            simpleName = "Op",
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            nested = [opBoolean, nullMarker],
+        )
+        val comparisonOp = KClassDecl(
+            packageName = PKG,
+            simpleName = "ComparisonOp",
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            superInterfaces = [KTypeRef(PKG, "Op.OpBoolean")],
+        )
         return fileWith(op, comparisonOp).mapped()
     }
 
@@ -98,29 +94,26 @@ class InternalNestedInterfaceAcceptanceTest {
 
     @Test
     fun `a public nested interface is unaffected`() {
-        val publicIface =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "PublicMarker",
-                shape = KInterface(),
-                visibility = KVisibility.PUBLIC,
-            )
-        val owner =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Owner",
-                shape = KPlainClass(),
-                superClass = ANY_REF,
-                nested = listOf(publicIface),
-            )
-        val sibling =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Sibling",
-                shape = KPlainClass(),
-                superClass = ANY_REF,
-                superInterfaces = listOf(KTypeRef(PKG, "Owner.PublicMarker")),
-            )
+        val publicIface = KClassDecl(
+            packageName = PKG,
+            simpleName = "PublicMarker",
+            shape = KInterface(),
+            visibility = KVisibility.PUBLIC,
+        )
+        val owner = KClassDecl(
+            packageName = PKG,
+            simpleName = "Owner",
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            nested = listOf(publicIface),
+        )
+        val sibling = KClassDecl(
+            packageName = PKG,
+            simpleName = "Sibling",
+            shape = KPlainClass(),
+            superClass = ANY_REF,
+            superInterfaces = listOf(KTypeRef(PKG, "Owner.PublicMarker")),
+        )
 
         val result = fileWith(owner, sibling).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")

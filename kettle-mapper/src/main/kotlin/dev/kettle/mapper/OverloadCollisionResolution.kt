@@ -62,8 +62,7 @@ internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: St
  */
 context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
 internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: String): List<Scala3DefDef> {
-    val declaredKeys =
-        filter { it.synthesis !is Scala3DefaultForward }.mapTo(mutableSetOf()) { jvmOverloadKey(it) }
+    val declaredKeys = filter { it.synthesis !is Scala3DefaultForward }.mapTo(mutableSetOf()) { jvmOverloadKey(it) }
 
     val seen = mutableSetOf<String>()
     val kept = mutableListOf<Scala3DefDef>()
@@ -126,8 +125,10 @@ internal fun defaultOverloadDroppedIndexSets(
         else -> {
             val followers = (1 until (1 shl d))
                 .flatMap { bits ->
-                    val subset =
-                        (0 until d).filter { bits and (1 shl it) != 0 }.map { nonTrailingDefaulted[it] }.toSet()
+                    val subset = (0 until d)
+                        .filter { bits and (1 shl it) != 0 }
+                        .map { nonTrailingDefaulted[it] }
+                        .toSet()
                     suffixes
                         .filterNot { suffix -> subset.size == 1 && suffix.isEmpty() }
                         .map { suffix -> subset + suffix }

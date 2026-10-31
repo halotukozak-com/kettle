@@ -42,8 +42,7 @@ class FBoundedMethodTypeParamNarrowingTest {
     private fun mapModule(module: KModule) = module.mapped()
 
     private fun fboundRefusals(result: dev.kettle.mapper.MappedModule) = result.unsupported.filter {
-        it.construct ==
-            UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER
+        it.construct == UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER
     }
 
     @Test

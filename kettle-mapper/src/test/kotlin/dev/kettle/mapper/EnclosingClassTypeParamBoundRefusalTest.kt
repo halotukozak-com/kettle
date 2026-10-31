@@ -68,8 +68,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
     private fun mapModule(module: KModule) = module.mapped()
 
     private fun encRefusals(result: MappedModule) = result.unsupported.filter {
-        it.construct ==
-            UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND
+        it.construct == UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND
     }
 
     // ---------------------------------------------------------------------------------------------------
@@ -85,14 +84,13 @@ class EnclosingClassTypeParamBoundRefusalTest {
             typeParameters = listOf(KTypeParam("R", upperBounds = listOf(tp("OUT")))),
             valueParameters = listOf(KValueParam("x", tp("R"))),
         )
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "C",
-                shape = KPlainClass(),
-                typeParameters = listOf(KTypeParam("IN"), KTypeParam("OUT")),
-                functions = listOf(fn),
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = "C",
+            shape = KPlainClass(),
+            typeParameters = listOf(KTypeParam("IN"), KTypeParam("OUT")),
+            functions = listOf(fn),
+        )
 
         val result = mapModule(fileWith(decl))
 
@@ -122,14 +120,13 @@ class EnclosingClassTypeParamBoundRefusalTest {
             typeParameters = listOf(KTypeParam("R", upperBounds = listOf(tp("OUT")))),
             valueParameters = listOf(KValueParam("v", tp("R")), KValueParam("t", tp("IN"))),
         )
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "L",
-                shape = KInterface(),
-                typeParameters = listOf(KTypeParam("IN"), KTypeParam("OUT")),
-                functions = listOf(invokeFn),
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = "L",
+            shape = KInterface(),
+            typeParameters = listOf(KTypeParam("IN"), KTypeParam("OUT")),
+            functions = listOf(invokeFn),
+        )
 
         val result = mapModule(fileWith(decl))
 
@@ -161,14 +158,13 @@ class EnclosingClassTypeParamBoundRefusalTest {
             typeParameters = listOf(KTypeParam("R", upperBounds = listOf(listOfOut))),
             valueParameters = listOf(KValueParam("x", tp("R"))),
         )
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "C",
-                shape = KPlainClass(),
-                typeParameters = listOf(KTypeParam("OUT")),
-                functions = listOf(fn),
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = "C",
+            shape = KPlainClass(),
+            typeParameters = listOf(KTypeParam("OUT")),
+            functions = listOf(fn),
+        )
 
         val result = mapModule(fileWith(decl))
 
@@ -202,14 +198,13 @@ class EnclosingClassTypeParamBoundRefusalTest {
             typeParameters = listOf(KTypeParam("R", upperBounds = listOf(charSequence))),
             valueParameters = listOf(KValueParam("x", tp("R"))),
         )
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "C",
-                shape = KPlainClass(),
-                typeParameters = listOf(KTypeParam("T")),
-                functions = listOf(fn),
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = "C",
+            shape = KPlainClass(),
+            typeParameters = listOf(KTypeParam("T")),
+            functions = listOf(fn),
+        )
 
         val result = mapModule(fileWith(decl))
 
@@ -235,14 +230,13 @@ class EnclosingClassTypeParamBoundRefusalTest {
             ),
             valueParameters = listOf(KValueParam("x", tp("U"))),
         )
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "Atomic",
-                shape = KPlainClass(),
-                typeParameters = listOf(KTypeParam("T")),
-                functions = listOf(fn),
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = "Atomic",
+            shape = KPlainClass(),
+            typeParameters = listOf(KTypeParam("T")),
+            functions = listOf(fn),
+        )
 
         val result = mapModule(fileWith(decl))
 
@@ -270,14 +264,13 @@ class EnclosingClassTypeParamBoundRefusalTest {
             typeParameters = listOf(KTypeParam("R")),
             valueParameters = listOf(KValueParam("x", tp("R"))),
         )
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "C",
-                shape = KPlainClass(),
-                typeParameters = listOf(KTypeParam("T")),
-                functions = listOf(fn),
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = "C",
+            shape = KPlainClass(),
+            typeParameters = listOf(KTypeParam("T")),
+            functions = listOf(fn),
+        )
 
         val result = mapModule(fileWith(decl))
 
@@ -294,13 +287,12 @@ class EnclosingClassTypeParamBoundRefusalTest {
         // class C<T : CharSequence> -- no method at all; this is CLASS_LEVEL_APPLIED_FBOUND's territory,
         // untouched by ENCLOSING_CLASS_TYPE_PARAM_BOUND, which only ever fires for ownerIsMethod = true.
         val charSequence = KTypeRef("kotlin", "CharSequence")
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "C",
-                shape = KPlainClass(),
-                typeParameters = [KTypeParam("T", upperBounds = [charSequence])],
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = "C",
+            shape = KPlainClass(),
+            typeParameters = [KTypeParam("T", upperBounds = [charSequence])],
+        )
 
         val result = mapModule(fileWith(decl))
 
@@ -348,14 +340,13 @@ class EnclosingClassTypeParamBoundRefusalTest {
             typeParameters = [KTypeParam("T", upperBounds = [charSequence])],
             valueParameters = [KValueParam("x", tp("T"))],
         )
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "C",
-                shape = KPlainClass(),
-                typeParameters = [KTypeParam("T")],
-                functions = [fn],
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = "C",
+            shape = KPlainClass(),
+            typeParameters = [KTypeParam("T")],
+            functions = [fn],
+        )
 
         val result = mapModule(fileWith(decl))
 
@@ -381,14 +372,13 @@ class EnclosingClassTypeParamBoundRefusalTest {
             typeParameters = [KTypeParam("OUT", upperBounds = [tp("IN")])],
             valueParameters = [KValueParam("x", tp("OUT"))],
         )
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = "C",
-                shape = KPlainClass(),
-                typeParameters = [KTypeParam("IN"), KTypeParam("OUT")],
-                functions = [fn],
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = "C",
+            shape = KPlainClass(),
+            typeParameters = [KTypeParam("IN"), KTypeParam("OUT")],
+            functions = [fn],
+        )
 
         val result = mapModule(fileWith(decl))
 

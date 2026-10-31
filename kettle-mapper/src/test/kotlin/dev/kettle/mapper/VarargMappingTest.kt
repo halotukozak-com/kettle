@@ -33,8 +33,7 @@ class VarargMappingTest {
     private fun mapModule(module: KModule) = module.mapped()
 
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
-        val holder =
-            KClassDecl(packageName = PKG, simpleName = holderName, shape = KPlainClass(), functions = [fn])
+        val holder = KClassDecl(packageName = PKG, simpleName = holderName, shape = KPlainClass(), functions = [fn])
         val file = KFileDecl(PKG, Name("$holderName.kt"), classes = [holder])
         return mapModule(KModule([file]))
     }
