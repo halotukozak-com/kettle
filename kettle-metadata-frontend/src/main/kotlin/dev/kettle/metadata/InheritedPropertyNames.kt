@@ -84,7 +84,7 @@ internal class InheritedPropertyNames private constructor(
             put("kotlin/collections/MutableMap.MutableEntry", $$"java/util/Map$Entry")
         }
 
-        private val INVISIBLE: Set<Visibility> = setOf(Visibility.PRIVATE, Visibility.PRIVATE_TO_THIS, Visibility.LOCAL)
+        private val INVISIBLE: Set<Visibility> = [Visibility.PRIVATE, Visibility.PRIVATE_TO_THIS, Visibility.LOCAL]
 
         @OptIn(ExperimentalContextParameters::class)
         fun of(kmClass: KmClass, index: ClasspathIndex): InheritedPropertyNames {

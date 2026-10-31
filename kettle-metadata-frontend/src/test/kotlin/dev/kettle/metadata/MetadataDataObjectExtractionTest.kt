@@ -63,7 +63,7 @@ class MetadataDataObjectExtractionTest {
 
     @Test
     fun `the real extraction front end produces a data object KClassDecl`() {
-        val result = MetadataModuleExtractor.extractFrom(dataObjectFixtureJar, listOf(kotlinStdlibJar))
+        val result = MetadataModuleExtractor.extractFrom(dataObjectFixtureJar, [kotlinStdlibJar])
 
         val topLevel = result.module.files.flatMap { it.classes }
         val bareSingleton = topLevel.single { it.simpleName == "BareSingleton" }
@@ -72,7 +72,7 @@ class MetadataDataObjectExtractionTest {
         val mem = body2.nested.single { it.simpleName == "Mem" }
         val str = body2.nested.single { it.simpleName == "Str" }
 
-        for (decl in listOf(bareSingleton, dot, mem, str)) {
+        for (decl in [bareSingleton, dot, mem, str]) {
             assertTrue(decl.isData, "expected ${decl.simpleName}.isData == true")
             assertEquals(KDeclKind.OBJECT, decl.kind, "expected ${decl.simpleName}.kind == KDeclKind.OBJECT")
         }

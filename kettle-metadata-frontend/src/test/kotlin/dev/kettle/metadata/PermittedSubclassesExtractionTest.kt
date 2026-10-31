@@ -31,7 +31,7 @@ class PermittedSubclassesExtractionTest {
 
     @Test
     fun `extracted Shape and Polygon permittedSubclasses match both the raw attribute and translated @Metadata children`() {
-        val result = MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, listOf(kotlinStdlibJar))
+        val result = MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, [kotlinStdlibJar])
         val shape = classNamed(result, "Shape")
         val polygon = classNamed(result, "Polygon")
 
@@ -52,7 +52,7 @@ class PermittedSubclassesExtractionTest {
 
     @Test
     fun `Money (not sealed) extracts with an empty permittedSubclasses`() {
-        val result = MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, listOf(kotlinStdlibJar))
+        val result = MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, [kotlinStdlibJar])
         val money = classNamed(result, "Money")
 
         assertTrue(
@@ -63,7 +63,7 @@ class PermittedSubclassesExtractionTest {
 
     @Test
     fun `nested sealed Tree extracts permittedSubclasses as the dollar-joined internal names of its nested children`() {
-        val result = MetadataModuleExtractor.extractFrom(nestedClassifierFixtureJar, listOf(kotlinStdlibJar))
+        val result = MetadataModuleExtractor.extractFrom(nestedClassifierFixtureJar, [kotlinStdlibJar])
         val tree = classNamed(result, "Tree")
 
         assertEquals(
@@ -78,7 +78,7 @@ class PermittedSubclassesExtractionTest {
             KClassDecl(
                 packageName = "kettle.sample",
                 simpleName = "NotSealed",
-                shape = KPlainClass(isSealed = false, permittedSubclasses = listOf("a/B")),
+                shape = KPlainClass(isSealed = false, permittedSubclasses = ["a/B"]),
             )
         }
     }

@@ -23,7 +23,7 @@ class CollectionSupertypeClassifierExtractionTest {
     )
 
     private fun extract(internalName: String): Pair<KClassDecl, MetadataDiagnostics> {
-        val index = ClasspathIndex.of(listOf(fixtureJar, kotlinStdlibJar))
+        val index = ClasspathIndex.of([fixtureJar, kotlinStdlibJar])
         val diagnostics = MetadataDiagnostics()
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataClassExtractor(index, types, MetadataMemberExtractor(types, diagnostics), diagnostics)
@@ -63,7 +63,7 @@ class CollectionSupertypeClassifierExtractionTest {
                     packageName = "kotlin.collections",
                     simpleName = "Set",
                     isInterface = true,
-                    typeArguments = listOf(KTypeRef.typeParameter("E")),
+                    typeArguments = [KTypeRef.typeParameter("E")],
                 ),
             ),
             decl.superInterfaces,

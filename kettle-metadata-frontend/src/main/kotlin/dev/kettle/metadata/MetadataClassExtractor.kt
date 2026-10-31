@@ -251,12 +251,12 @@ class MetadataClassExtractor(
             val sealedSubclasses = if (isSealed) {
                 kmClass.sealedSubclasses.map { className -> className.toKSealedSubclass() }
             } else {
-                emptyList()
+                []
             }
             val permittedSubclasses = if (isSealed) {
                 AsmClassFacts.permittedSubclassesOf(classFile.node)
             } else {
-                emptyList()
+                []
             }
 
             val enumEntries = if (kind == KDeclKind.ENUM_CLASS) {
@@ -271,7 +271,7 @@ class MetadataClassExtractor(
                     )
                 }
             } else {
-                emptyList()
+                []
             }
 
             val nested = kmClass.nestedClasses.mapNotNull { nestedSimpleName ->

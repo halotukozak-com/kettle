@@ -318,7 +318,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
 
     companion object {
         /** Convenience: index [target] plus [classpath] (transitive resolve-only roots), then extract. */
-        fun extractFrom(target: Path, classpath: List<Path> = emptyList()): MetadataExtractionResult {
+        fun extractFrom(target: Path, classpath: List<Path> = []): MetadataExtractionResult {
             val index = ClasspathIndex.of(listOf(target) + classpath)
             return MetadataModuleExtractor(index).extract(target)
         }

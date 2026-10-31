@@ -31,7 +31,7 @@ class AbbreviatedTypeAliasTest {
         assertEquals("java.util.concurrent.atomic", jvmRef.returnType.packageName)
         assertEquals("AtomicReference", jvmRef.returnType.simpleName)
         assertEquals(
-            KTypeAbbreviation("kettle.aliasfix", "AtomicRef", listOf(KTypeRef.typeParameter("T")), "AtomicsJvm"),
+            KTypeAbbreviation("kettle.aliasfix", "AtomicRef", [KTypeRef.typeParameter("T")], "AtomicsJvm"),
             jvmRef.returnType.abbreviation,
         )
     }
@@ -48,7 +48,7 @@ class AbbreviatedTypeAliasTest {
             KTypeAbbreviation(
                 packageName = "kettle.aliasfix",
                 simpleName = "AtomicRef",
-                typeArguments = listOf(KTypeRef.typeParameter("T")),
+                typeArguments = [KTypeRef.typeParameter("T")],
                 facadeBaseName = "AtomicsJvm",
             ),
             newRef.returnType.abbreviation,
@@ -68,7 +68,7 @@ class AbbreviatedTypeAliasTest {
             KTypeAbbreviation(
                 packageName = "kettle.aliasfix",
                 simpleName = "AtomicRef",
-                typeArguments = listOf(KTypeRef.typeParameter("T")),
+                typeArguments = [KTypeRef.typeParameter("T")],
                 facadeBaseName = "AtomicsJvm",
             ),
             paramType.abbreviation,
@@ -87,7 +87,7 @@ class AbbreviatedTypeAliasTest {
             KTypeAbbreviation(
                 packageName = "kettle.aliasfix",
                 simpleName = "Lock",
-                typeArguments = emptyList(),
+                typeArguments = [],
                 facadeBaseName = "AtomicsJvm",
             ),
             newLock.returnType.abbreviation,

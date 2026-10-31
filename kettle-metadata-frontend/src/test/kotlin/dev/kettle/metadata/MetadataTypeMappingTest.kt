@@ -21,7 +21,7 @@ import kotlin.metadata.isSecondary
  * parameters and visibility all map onto `kettle-model` the same way `IrModuleExtractor` would.
  */
 class MetadataTypeMappingTest {
-    private val index = ClasspathIndex.of(listOf(coreFixtureJar, kotlinStdlibJar))
+    private val index = ClasspathIndex.of([coreFixtureJar, kotlinStdlibJar])
     private val diagnostics = MetadataDiagnostics()
     private val mapper = MetadataTypeMapperImpl(index, diagnostics)
 
@@ -71,8 +71,8 @@ class MetadataTypeMappingTest {
 
     @Test
     fun `nested-scope probe - class-level and method-level ids resolve independently, popping loses the inner one`() {
-        val classScope = TypeParameterScope.EMPTY.push(listOf(KmTypeParameter("T", 0, KmVariance.INVARIANT)))
-        val methodScope = classScope.push(listOf(KmTypeParameter("R", 1, KmVariance.INVARIANT)))
+        val classScope = TypeParameterScope.EMPTY.push([KmTypeParameter("T", 0, KmVariance.INVARIANT)])
+        val methodScope = classScope.push([KmTypeParameter("R", 1, KmVariance.INVARIANT)])
 
         assertEquals("T", methodScope.nameOf(0))
         assertEquals("R", methodScope.nameOf(1))

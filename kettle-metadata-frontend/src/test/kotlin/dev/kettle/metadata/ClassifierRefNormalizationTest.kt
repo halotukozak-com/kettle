@@ -20,7 +20,7 @@ import kotlin.metadata.KmType
  */
 class ClassifierRefNormalizationTest {
     private fun extract(): MetadataExtractionResult =
-        MetadataModuleExtractor.extractFrom(nestedClassifierFixtureJar, listOf(kotlinStdlibJar))
+        MetadataModuleExtractor.extractFrom(nestedClassifierFixtureJar, [kotlinStdlibJar])
 
     private fun classNamed(result: MetadataExtractionResult, simpleName: String) = result.module.files
         .flatMap {
@@ -95,7 +95,7 @@ class ClassifierRefNormalizationTest {
         // that is genuinely missing from its own classpath, so this builds that classifier reference by
         // hand against an index that indexes ONLY the nested-classifier fixture jar itself (no stdlib) --
         // "kettle/nested/DoesNotExist" is not, and can never be, present there.
-        val index = ClasspathIndex.of(listOf(nestedClassifierFixtureJar))
+        val index = ClasspathIndex.of([nestedClassifierFixtureJar])
         val diagnostics = MetadataDiagnostics()
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val missingType = KmType().apply { classifier = KmClassifier.Class("kettle/nested/DoesNotExist") }
@@ -119,7 +119,7 @@ class ClassifierRefNormalizationTest {
         // arity to the arity-less kotlin.reflect.KFunction); index.resolve would legitimately fail for it,
         // so classifierRef must recognize it by name alone, exactly like KOTLIN_FUNCTION_TYPE_CLASSIFIER
         // already does for kotlin/Function0..22.
-        val index = ClasspathIndex.of(listOf(nestedClassifierFixtureJar))
+        val index = ClasspathIndex.of([nestedClassifierFixtureJar])
         val diagnostics = MetadataDiagnostics()
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val kFunction1Type = KmType().apply { classifier = KmClassifier.Class("kotlin/reflect/KFunction1") }

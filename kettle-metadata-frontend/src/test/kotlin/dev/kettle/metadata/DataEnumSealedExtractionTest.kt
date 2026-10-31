@@ -25,7 +25,7 @@ import kotlin.metadata.kind
  */
 class DataEnumSealedExtractionTest {
     private fun extract(): MetadataExtractionResult =
-        MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, listOf(kotlinStdlibJar))
+        MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, [kotlinStdlibJar])
 
     private fun classNamed(result: MetadataExtractionResult, simpleName: String) = result.module.files
         .flatMap { it.classes }
@@ -79,7 +79,7 @@ class DataEnumSealedExtractionTest {
         // class/enum -- this isolates owner-conditioning directly: MemberKind.SYNTHESIZED (the filter's OWN
         // trigger value) on a non-data owner must still survive, proving the filter checks owner.isData, not
         // merely the member's kind or name.
-        val index = ClasspathIndex.of(listOf(dataEnumSealedFixtureJar, kotlinStdlibJar))
+        val index = ClasspathIndex.of([dataEnumSealedFixtureJar, kotlinStdlibJar])
         val diagnostics = MetadataDiagnostics()
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataMemberExtractor(types, diagnostics)
