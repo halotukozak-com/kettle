@@ -149,7 +149,10 @@ class KettleDoctorReportTest {
 
         val entries = KettleDoctorReport.of([stdlibJar, metadataJar, plainJar], kettleVersion, scalaVersion, cache)
 
-        assertEquals(listOf("kotlin-stdlib-2.4.0.jar", "widget-lib-1.0.jar", "plain-java-1.0.jar"), entries.map { it.fileName })
+        assertEquals(
+            listOf("kotlin-stdlib-2.4.0.jar", "widget-lib-1.0.jar", "plain-java-1.0.jar"),
+            entries.map { it.fileName },
+        )
         assertFalse(cacheRoot.exists(), "of() must never create or write under the cache root")
     }
 
@@ -168,7 +171,11 @@ class KettleDoctorReportTest {
 
         assertEquals(3, lines.size, "one header + one row per entry, was:\n$rendered")
         assertTrue(
-            lines[0].matches(Regex("^kettle-doctor: tool=(gradle|sbt|mill) scope=(compile|runtime) entries=\\d+ substitute=\\d+ skip=\\d+\$")),
+            lines[0].matches(
+                Regex(
+                    "^kettle-doctor: tool=(gradle|sbt|mill) scope=(compile|runtime) entries=\\d+ substitute=\\d+ skip=\\d+\$",
+                ),
+            ),
             "header did not match, was: ${lines[0]}",
         )
         val rowPattern = Regex(KettleDoctorReport.ROW_PATTERN)
