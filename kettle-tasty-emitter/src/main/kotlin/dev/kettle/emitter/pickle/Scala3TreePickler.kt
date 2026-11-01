@@ -6,6 +6,7 @@ import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3EnumCase
 import dev.kettle.model.scala3.Scala3ObjectDef
+import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeParam
@@ -387,17 +388,109 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val scopeId = patchScopeCounter++
         val methodTypeParamLabels = def.typeParams.associate { it.name to "defdef$scopeId:${it.name}" }
 
-        // The leading `using` clause. Declared BEFORE receiverClause on purpose -- these vals
-        // are evaluated top to bottom and that order fixes name-table intern order, which must match real
-        // scalac's own clause order (context names, then the receiver name, then own parameter names).
-        // Measured shape (real scalac): one ordinary PARAM per context parameter, each carrying a single
-        // trailing GIVEN flag byte, exactly like the receiver PARAM plus one byte.
-        val contextClause = concatPicked(
-            def.contextParams.map { cp ->
+        // Each clause below is a separate `val`, evaluated top to bottom in this exact order, because that
+        // order fixes name-table intern order -- it must match real scalac's own clause order (context
+        // names, then the receiver name, then own parameter names, then the trailing suspend parameter).
+        // A past intern-order defect came from reordering these `val`s; moving the clause-building logic
+        // into helper functions below keeps every call site here, in the same sequence, for that reason.
+        val contextClause = pickleUsingParams(def.contextParams, owner, methodTypeParamLabels)
+
+        // SPLITCLAUSE separates the using clause from a following NON-EMPTY clause only -- EMPTYCLAUSE is
+        // self-delimiting and needs no separator, the same rule the receiver clause already follows.
+        val contextSplitClause = pickleSplitClauseIfBothNonEmpty(
+            leftNonEmpty = def.contextParams.isNotEmpty(),
+            rightNonEmpty = def.receiverParam != null || def.params.isNotEmpty(),
+        )
+
+        val receiverClause = pickleReceiverClause(def.receiverParam, owner, methodTypeParamLabels)
+
+        val splitClause = pickleSplitClauseIfBothNonEmpty(
+            leftNonEmpty = def.receiverParam != null,
+            rightNonEmpty = def.params.isNotEmpty(),
+        )
+
+        val clause = pickleOwnParamClause(def, owner, methodTypeParamLabels)
+
+        // The trailing `using Continuation[T]` clause -- a suspend-derived DEFDEF only, built by the same
+        // [pickleUsingParams] helper as contextClause above (identical PARAM(name, type, GIVEN) inner
+        // shape), just fed def.suspendClause?.param instead of def.contextParams, and positioned AFTER
+        // `clause` (the ordinary own params) rather than before it. The SPLITCLAUSE rule mirrors
+        // contextSplitClause's own "only between two non-empty clauses" rule -- measured directly for this
+        // TRAILING position by TrailingUsingClauseGroundTruthTest, not assumed by
+        // analogy: TRAILING_USING_NONEMPTY_OWN_CLAUSE_TAGS there is [..own PARAMs.., SPLITCLAUSE, PARAM],
+        // the identical shape this contextSplitClause-style rule already produces.
+        val trailingUsingClause = pickleUsingParams(
+            listOfNotNull(def.suspendClause?.param),
+            owner,
+            methodTypeParamLabels,
+        )
+
+        val trailingSplitClause = pickleSplitClauseIfBothNonEmpty(
+            leftNonEmpty = def.suspendClause != null,
+            rightNonEmpty = def.params.isNotEmpty(),
+        )
+
+        val rhs = pickleDefDefRhsPlaceholder(def.isAbstract)
+
+        val flags = pickleDefDefFlags(def)
+
+        // A TYPEPARAM's own tag byte is the target every self-reference patch resolves against — labelled
+        // at LOCAL offset 0 of its own Picked, so concatPicked's uniform shifting lands it at the right
+        // final offset with no separate offset bookkeeping here.
+        val typeParams = pickleMethodTypeParams(def.typeParams, owner, methodTypeParamLabels)
+
+        // Built LAST, immediately before content is assembled -- this DEFDEF's own name/params/tpt must
+        // intern first, matching real scalac's own flags-then-annotations order (mirroring pickleClass).
+        val annotations = plain(targetName?.let { targetNameAnnotation(it) } ?: ByteArray(0))
+
+        val content = concatPicked(
+            listOf(plain(buffer { writeNat(names.utf8(def.name)) })) +
+                typeParams +
+                listOf(
+                    contextClause,
+                    contextSplitClause,
+                    receiverClause,
+                    splitClause,
+                    clause,
+                    trailingSplitClause,
+                    trailingUsingClause,
+                    // A suspend-derived DEFDEF's return type pickles as ORtype(<returnType>,
+                    // CoroutineSuspended) instead of the bare type -- every other DEFDEF keeps selfAwareTpt's
+                    // existing, unchanged path. Evaluated INLINE here, not as an earlier `val` -- this
+                    // DEFDEF's own name must intern BEFORE its return type (the golden name-table order
+                    // every other slot in this list already preserves; hoisting this into a val declared
+                    // before `content` would intern the return type FIRST instead, shifting every later
+                    // name-table index for every DEFDEF, suspend or not).
+                    pickleDefDefReturnType(def, owner, methodTypeParamLabels),
+                    rhs,
+                    flags,
+                    annotations,
+                ),
+        )
+        // Deliberately NOT resolved here: this DEFDEF's own byte-0 is not yet "the start of the ASTs
+        // section" (it still needs to be embedded in a TEMPLATE, a TYPEDEF, and a PACKAGE) — resolving now
+        // would patch in the wrong (too-small) address. Every patch/label bubbles up, unresolved, to
+        // pickle()'s own top level, the only place "offset 0" is truly the ASTs section's own start.
+        return lengthFramedPicked(TastyFormat.DEFDEF(), content)
+    }
+
+    /**
+     * The PARAM list for a `using` clause -- each parameter carries a trailing GIVEN flag byte. Shared by
+     * [defDef]'s leading context-parameter clause and its trailing suspend-continuation clause, which pickle
+     * to the identical PARAM(name, type, GIVEN) shape and differ only in which params they're given and
+     * where the caller places the result.
+     */
+    private fun pickleUsingParams(
+        params: List<Scala3Param>,
+        owner: Scala3ClassDef?,
+        methodTypeParamLabels: Map<String, String>,
+    ): Picked =
+        concatPicked(
+            params.map { param ->
                 val inner = concatPicked(
                     [
-                        plain(buffer { writeNat(names.utf8(cp.name)) }),
-                        selfAwareTpt(cp.type, owner, methodTypeParamLabels),
+                        plain(buffer { writeNat(names.utf8(param.name)) }),
+                        selfAwareTpt(param.type, owner, methodTypeParamLabels),
                         plain(buffer { writeByte(TastyFormat.GIVEN()) }),
                     ],
                 )
@@ -405,21 +498,28 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             },
         )
 
-        // SPLITCLAUSE separates the using clause from a following NON-EMPTY clause only -- EMPTYCLAUSE is
-        // self-delimiting and needs no separator, the same rule the receiver clause already follows.
-        val contextSplitClause = plain(
-            if (def.contextParams.isNotEmpty() && (def.receiverParam != null || def.params.isNotEmpty())) {
+    /** A SPLITCLAUSE byte, written only when both neighbouring clauses are non-empty; otherwise nothing. */
+    private fun pickleSplitClauseIfBothNonEmpty(leftNonEmpty: Boolean, rightNonEmpty: Boolean): Picked =
+        plain(
+            if (leftNonEmpty && rightNonEmpty) {
                 buffer { writeByte(TastyFormat.SPLITCLAUSE()) }
             } else {
                 ByteArray(0)
             },
         )
 
-        // Evaluated top to bottom on purpose: the receiver's name (if any) must intern BEFORE the own
-        // parameters' names, exactly matching real scalac's own clause order (a past intern-order defect
-        // came from exactly this mistake — reordering these `val`s silently shifts every
-        // later name-table index with no compile-time signal).
-        val receiverClause = def.receiverParam?.let { rp ->
+    /**
+     * The receiver's own PARAM, evaluated as its own `val` at [defDef]'s call site (not folded into
+     * [pickleUsingParams]) because the receiver's name must intern BEFORE the own parameters' names,
+     * exactly matching real scalac's own clause order -- a past intern-order defect came from exactly
+     * this mistake, so this stays a distinct step rather than a shared loop over an assembled param list.
+     */
+    private fun pickleReceiverClause(
+        receiverParam: Scala3Param?,
+        owner: Scala3ClassDef?,
+        methodTypeParamLabels: Map<String, String>,
+    ): Picked =
+        receiverParam?.let { rp ->
             val inner = concatPicked(
                 [
                     plain(
@@ -433,15 +533,18 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             lengthFramedPicked(TastyFormat.PARAM(), inner)
         } ?: plain(ByteArray(0))
 
-        val splitClause = plain(
-            if (def.receiverParam != null && def.params.isNotEmpty()) {
-                buffer { writeByte(TastyFormat.SPLITCLAUSE()) }
-            } else {
-                ByteArray(0)
-            },
-        )
-
-        val clause = when {
+    /**
+     * The method's own, non-contextual parameter clause. [Scala3Param.isVararg] maps its single element to
+     * `scala.Array[T]`'s repeated-parameter encoding instead of a bare PARAM -- validated here rather than
+     * at construction time because it is this pickling step, not [Scala3DefDef] itself, that depends on
+     * the `scala.Array[T]` shape and the trailing position.
+     */
+    private fun pickleOwnParamClause(
+        def: Scala3DefDef,
+        owner: Scala3ClassDef?,
+        methodTypeParamLabels: Map<String, String>,
+    ): Picked =
+        when {
             def.params.isNotEmpty() -> {
                 concatPicked(
                     def.params.map { param ->
@@ -484,133 +587,87 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             }
         }
 
-        // The trailing `using Continuation[T]` clause -- a suspend-derived DEFDEF only. Built the SAME way
-        // contextClause/contextSplitClause are (identical PARAM(name, type, GIVEN) inner shape), just
-        // parameterized by def.suspendClause?.param instead of def.contextParams, and positioned AFTER
-        // `clause` (the ordinary own params) rather than before it. The SPLITCLAUSE rule mirrors
-        // contextSplitClause's own "only between two non-empty clauses" rule -- measured directly for this
-        // TRAILING position by TrailingUsingClauseGroundTruthTest, not assumed by
-        // analogy: TRAILING_USING_NONEMPTY_OWN_CLAUSE_TAGS there is [..own PARAMs.., SPLITCLAUSE, PARAM],
-        // the identical shape this contextSplitClause-style rule already produces.
-        val trailingUsingClause = def.suspendClause?.param?.let { tp ->
-            val inner = concatPicked(
-                [
-                    plain(buffer { writeNat(names.utf8(tp.name)) }),
-                    selfAwareTpt(tp.type, owner, methodTypeParamLabels),
-                    plain(buffer { writeByte(TastyFormat.GIVEN()) }),
-                ],
-            )
-            lengthFramedPicked(TastyFormat.PARAM(), inner)
-        } ?: plain(ByteArray(0))
-
-        val trailingSplitClause = plain(
-            if (def.suspendClause != null && def.params.isNotEmpty()) {
-                buffer { writeByte(TastyFormat.SPLITCLAUSE()) }
-            } else {
-                ByteArray(0)
-            },
-        )
-
-        // A minimal placeholder rhs, written strictly between the
-        // return-type `tpt` and the flags block -- the byte-order contract `TreeUnpickler.createMemberSymbol`
-        // reads (name -> params -> tpt -> rhs (MAY be empty) -> modifiers). It is a single `UNITconst` byte
-        // (TASTY tag 2, a "simple tree tag" needing no length framing), the absolute minimal legal non-empty
-        // rhs term (verified: real scalac 3.3.8/3.8.4 accepts it and real JVM execution still dispatches
-        // correctly to kotlinc's real compiled bytecode via runtime backing -- the placeholder is
-        // compile-time-only scaffolding, NEVER executed).
-        //
-        // WHY a placeholder is needed at all: real dotc's `TreeUnpickler.normalizeFlags` computes the
-        // `Deferred` (abstract) flag PURELY from rhs ABSENCE (`rhsIsEmpty`, i.e. `nothingButMods(end)` --
-        // true iff the NEXT byte after `tpt` is already a modifier tag), never from any explicit flags byte,
-        // for any non-constructor, non-`PARAM`-tagged term member:
-        //   `if (lacksDefinition && tag != PARAM) flags |= Deferred`
-        // Kettle has never written a body for any member (dispatch happens via
-        // runtime-backing bytecode patches, never via a pickled tree), so EVERY derived method looked
-        // abstract to dotc regardless of the real Kotlin source, until this placeholder existed.
-        //
-        // Written ONLY when `!def.isAbstract` -- a genuinely-abstract member's rhs stays empty, exactly as
-        // today, and dotc's own `Deferred` inference then correctly still applies.
-        val rhs = plain(
-            if (!def.isAbstract) {
+    /**
+     * A minimal placeholder rhs, written strictly between the return-type `tpt` and the flags block -- the
+     * byte-order contract `TreeUnpickler.createMemberSymbol` reads (name -> params -> tpt -> rhs (MAY be
+     * empty) -> modifiers). It is a single `UNITconst` byte (TASTY tag 2, a "simple tree tag" needing no
+     * length framing), the absolute minimal legal non-empty rhs term (verified: real scalac 3.3.8/3.8.4
+     * accepts it and real JVM execution still dispatches correctly to kotlinc's real compiled bytecode via
+     * runtime backing -- the placeholder is compile-time-only scaffolding, NEVER executed).
+     *
+     * WHY a placeholder is needed at all: real dotc's `TreeUnpickler.normalizeFlags` computes the
+     * `Deferred` (abstract) flag PURELY from rhs ABSENCE (`rhsIsEmpty`, i.e. `nothingButMods(end)` -- true
+     * iff the NEXT byte after `tpt` is already a modifier tag), never from any explicit flags byte, for any
+     * non-constructor, non-`PARAM`-tagged term member: `if (lacksDefinition && tag != PARAM) flags |=
+     * Deferred`. Kettle has never written a body for any member (dispatch happens via runtime-backing
+     * bytecode patches, never via a pickled tree), so EVERY derived method looked abstract to dotc
+     * regardless of the real Kotlin source, until this placeholder existed.
+     *
+     * Written ONLY when `!isAbstract` -- a genuinely-abstract member's rhs stays empty, exactly as today,
+     * and dotc's own `Deferred` inference then correctly still applies.
+     */
+    private fun pickleDefDefRhsPlaceholder(isAbstract: Boolean): Picked =
+        plain(
+            if (!isAbstract) {
                 buffer { writeByte(TastyFormat.UNITconst()) }
             } else {
                 ByteArray(0)
             },
         )
 
-        // The explicit `ABSTRACT` TASTY flag: written for a genuinely
-        // abstract member, BEFORE the existing `EXTENSION` byte -- symmetry with `pickleClass`'s own
-        // already-correct class-level `ABSTRACT` write. This is belt-and-braces, NOT the fix: dotc's own
-        // `rhsIsEmpty`-driven inference above already handles the semantic on its own (an explicit flag
-        // write ALONE, with no rhs change, would be a complete no-op for the false-abstract direction).
-        // It removes any future doubt about which mechanism is load-bearing.
-        //
-        // Deliberately untouched siblings, each for its own measured reason:
-        // [primaryConstructor]/[moduleConstructor] are constructor-named, structurally
-        // exempt from `normalizeFlags`' `Deferred` inference (`!name.isConstructorName`); [moduleValue]
-        // already writes a real initializer ([constructorApply]), so its rhs was never empty; [caseAccessor]
-        // uses the TASTY `PARAM` tag, which `normalizeFlags`' own `tag != PARAM` guard structurally exempts
-        // regardless of flags (this is WHY case classes have always worked, and is NOT part of
-        // this bug); [enumCaseValDef] is an enum case's companion `val`, deliberately body-less
-        // with its own measured `CASE, STATIC, ENUM` flag set -- it has no `isAbstract` fact at all (its
-        // input is a [Scala3EnumCase], not a [Scala3ValDef]), no named requirement, and no measured symptom
-        // (objects are never subclassed); routed forward as a v1.5 candidate, not fixed here.
-        val flags = plain(
+    /**
+     * The explicit `ABSTRACT` TASTY flag: written for a genuinely abstract member, BEFORE the existing
+     * `EXTENSION` byte -- symmetry with `pickleClass`'s own already-correct class-level `ABSTRACT` write.
+     * This is belt-and-braces, NOT the fix: dotc's own `rhsIsEmpty`-driven inference in
+     * [pickleDefDefRhsPlaceholder] already handles the semantic on its own (an explicit flag write ALONE,
+     * with no rhs change, would be a complete no-op for the false-abstract direction). It removes any
+     * future doubt about which mechanism is load-bearing.
+     *
+     * Deliberately untouched siblings, each for its own measured reason: [primaryConstructor]/
+     * [moduleConstructor] are constructor-named, structurally exempt from `normalizeFlags`' `Deferred`
+     * inference (`!name.isConstructorName`); [moduleValue] already writes a real initializer
+     * ([constructorApply]), so its rhs was never empty; [caseAccessor] uses the TASTY `PARAM` tag, which
+     * `normalizeFlags`' own `tag != PARAM` guard structurally exempts regardless of flags (this is WHY case
+     * classes have always worked, and is NOT part of this bug); [enumCaseValDef] is an enum case's
+     * companion `val`, deliberately body-less with its own measured `CASE, STATIC, ENUM` flag set -- it has
+     * no `isAbstract` fact at all (its input is a [Scala3EnumCase], not a [Scala3ValDef]), no named
+     * requirement, and no measured symptom (objects are never subclassed); routed forward as a v1.5
+     * candidate, not fixed here.
+     */
+    private fun pickleDefDefFlags(def: Scala3DefDef): Picked =
+        plain(
             buffer {
                 if (def.isAbstract) writeByte(TastyFormat.ABSTRACT())
                 if (def.isExtension) writeByte(TastyFormat.EXTENSION())
             },
         )
 
-        // A TYPEPARAM's own tag byte is the target every self-reference patch resolves against — labelled
-        // at LOCAL offset 0 of its own Picked, so concatPicked's uniform shifting lands it at the right
-        // final offset with no separate offset bookkeeping here.
-        val typeParams = def.typeParams.map { param ->
+    private fun pickleMethodTypeParams(
+        typeParams: List<Scala3TypeParam>,
+        owner: Scala3ClassDef?,
+        methodTypeParamLabels: Map<String, String>,
+    ): List<Picked> =
+        typeParams.map { param ->
             val picked = selfAwareConstructorLevelTypeParam(param, owner, methodTypeParamLabels)
             picked.copy(labels = picked.labels + (methodTypeParamLabels.getValue(param.name) to 0))
         }
 
-        // Built LAST, immediately before content is assembled -- this DEFDEF's own name/params/tpt must
-        // intern first, matching real scalac's own flags-then-annotations order (mirroring pickleClass).
-        val annotations = plain(targetName?.let { targetNameAnnotation(it) } ?: ByteArray(0))
-
-        val content = concatPicked(
-            listOf(plain(buffer { writeNat(names.utf8(def.name)) })) +
-                typeParams +
-                listOf(
-                    contextClause,
-                    contextSplitClause,
-                    receiverClause,
-                    splitClause,
-                    clause,
-                    trailingSplitClause,
-                    trailingUsingClause,
-                    // A suspend-derived DEFDEF's return type pickles as ORtype(<returnType>,
-                    // CoroutineSuspended) instead of the bare type -- every other DEFDEF keeps selfAwareTpt's
-                    // existing, unchanged path. orTypePicked is modeled 1:1 on the already-shipped
-                    // andTypePicked (both operands through selfAwareTypeRef with semantic = true, mirroring
-                    // upperBoundTree's own semantic=true convention for a semantic, non-tree-position type).
-                    // Evaluated INLINE here, not as an earlier `val` -- this DEFDEF's own name must intern
-                    // BEFORE its return type (the golden name-table order every other slot in this list
-                    // already preserves; hoisting this into a val declared before `content` would intern the
-                    // return type FIRST instead, shifting every later name-table index for every DEFDEF,
-                    // suspend or not).
-                    if (def.suspendClause != null) {
-                        orTypePicked(def.returnType, Scala3TypeRef.COROUTINE_SUSPENDED, owner, methodTypeParamLabels)
-                    } else {
-                        selfAwareTpt(def.returnType, owner, methodTypeParamLabels)
-                    },
-                    rhs,
-                    flags,
-                    annotations,
-                ),
-        )
-        // Deliberately NOT resolved here: this DEFDEF's own byte-0 is not yet "the start of the ASTs
-        // section" (it still needs to be embedded in a TEMPLATE, a TYPEDEF, and a PACKAGE) — resolving now
-        // would patch in the wrong (too-small) address. Every patch/label bubbles up, unresolved, to
-        // pickle()'s own top level, the only place "offset 0" is truly the ASTs section's own start.
-        return lengthFramedPicked(TastyFormat.DEFDEF(), content)
-    }
+    /**
+     * orTypePicked is modeled 1:1 on the already-shipped andTypePicked (both operands through
+     * selfAwareTypeRef with semantic = true, mirroring upperBoundTree's own semantic=true convention for a
+     * semantic, non-tree-position type) -- see [defDef]'s own call site for why this must stay evaluated
+     * inline there rather than hoisted into an earlier `val`.
+     */
+    private fun pickleDefDefReturnType(
+        def: Scala3DefDef,
+        owner: Scala3ClassDef?,
+        methodTypeParamLabels: Map<String, String>,
+    ): Picked =
+        if (def.suspendClause != null) {
+            orTypePicked(def.returnType, Scala3TypeRef.COROUTINE_SUSPENDED, owner, methodTypeParamLabels)
+        } else {
+            selfAwareTpt(def.returnType, owner, methodTypeParamLabels)
+        }
 
     /**
      * The identical placeholder-rhs mechanism [defDef] carries, applied to a
