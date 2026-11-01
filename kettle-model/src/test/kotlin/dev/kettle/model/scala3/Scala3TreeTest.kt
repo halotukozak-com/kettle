@@ -224,7 +224,7 @@ class Scala3TreeTest {
 
     @Test
     fun `repeated builds scala repeated of the given element`() {
-        val element = Scala3TypeRef("java.lang", "String")
+        val element = Scala3TypeRef.STRING
         assertEquals(Scala3TypeRef("scala", "<repeated>", [element]), Scala3TypeRef.repeated(element))
     }
 

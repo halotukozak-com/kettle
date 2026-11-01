@@ -18,7 +18,7 @@ class KTypeRefTest {
             packageName = "kettle.sample",
             simpleName = "Meters",
             isValueClass = true,
-            valueClassUnderlying = KTypeRef("kotlin", "Double"),
+            valueClassUnderlying = KTypeRef.DOUBLE,
         )
         assertEquals("kotlin.Double", meters.valueClassUnderlying?.dottedName)
     }
@@ -29,14 +29,14 @@ class KTypeRefTest {
             packageName = "kettle.sample",
             simpleName = "Name",
             isValueClass = true,
-            valueClassUnderlying = KTypeRef("kotlin", "String"),
+            valueClassUnderlying = KTypeRef.STRING,
         )
         assertEquals("kotlin.String", name.valueClassUnderlying?.dottedName)
     }
 
     @Test
     fun `an ordinary ref has a null valueClassUnderlying by default`() {
-        assertNull(KTypeRef("kotlin", "String").valueClassUnderlying)
+        assertNull(KTypeRef.STRING.valueClassUnderlying)
         assertNull(KTypeRef.typeParameter("T").valueClassUnderlying)
     }
 
@@ -46,19 +46,19 @@ class KTypeRefTest {
             "kettle.sample",
             "Meters",
             isValueClass = true,
-            valueClassUnderlying = KTypeRef("kotlin", "Double"),
+            valueClassUnderlying = KTypeRef.DOUBLE,
         )
         val b = KTypeRef(
             "kettle.sample",
             "Meters",
             isValueClass = true,
-            valueClassUnderlying = KTypeRef("kotlin", "Double"),
+            valueClassUnderlying = KTypeRef.DOUBLE,
         )
         val c = KTypeRef(
             "kettle.sample",
             "Meters",
             isValueClass = true,
-            valueClassUnderlying = KTypeRef("kotlin", "String"),
+            valueClassUnderlying = KTypeRef.STRING,
         )
         assertEquals(a, b)
         assert(a != c) { "a different underlying makes two otherwise-equal refs unequal" }
