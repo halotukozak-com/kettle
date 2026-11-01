@@ -52,7 +52,7 @@ class FBoundedMethodTypeParamNarrowingTest {
         val fn = KFunctionDecl(
             name = "maxOf",
             returnType = tp("T"),
-            typeParameters = [KTypeParam("T", upperBounds = [comparableOfT])],
+            typeParameters = [KTypeParam(Name("T"), upperBounds = [comparableOfT])],
             valueParameters = [KValueParam("a", tp("T")), KValueParam("b", tp("T"))],
         )
         val decl = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = [fn])
@@ -80,7 +80,7 @@ class FBoundedMethodTypeParamNarrowingTest {
         val fn = KFunctionDecl(
             name = "pick",
             returnType = tp("T"),
-            typeParameters = [KTypeParam("T", upperBounds = [comparableOfT, serializable])],
+            typeParameters = [KTypeParam(Name("T"), upperBounds = [comparableOfT, serializable])],
             valueParameters = [KValueParam("a", tp("T"))],
         )
         val decl = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = [fn])
@@ -113,7 +113,7 @@ class FBoundedMethodTypeParamNarrowingTest {
         val fn = KFunctionDecl(
             name = "greet",
             returnType = KTypeRef.STRING,
-            typeParameters = [KTypeParam("T", upperBounds = [named])],
+            typeParameters = [KTypeParam(Name("T"), upperBounds = [named])],
             valueParameters = [KValueParam("t", tp("T"))],
         )
         val decl = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = [fn])
@@ -138,9 +138,9 @@ class FBoundedMethodTypeParamNarrowingTest {
             name = "update",
             returnType = tp("R").copy(isNullable = true),
             typeParameters = listOf(
-                KTypeParam("V"),
-                KTypeParam("U", upperBounds = listOf(tp("V"))),
-                KTypeParam("R"),
+                KTypeParam(Name("V")),
+                KTypeParam(Name("U"), upperBounds = listOf(tp("V"))),
+                KTypeParam(Name("R")),
             ),
             valueParameters = listOf(KValueParam("v", tp("V")), KValueParam("u", tp("U"))),
         )

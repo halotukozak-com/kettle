@@ -109,9 +109,9 @@ class KotlinToScala3MapperTest {
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             typeParameters = [
-                KTypeParam("A", KVariance.OUT),
-                KTypeParam("B", KVariance.IN),
-                KTypeParam("C", KVariance.INVARIANT),
+                KTypeParam(Name("A"), KVariance.OUT),
+                KTypeParam(Name("B"), KVariance.IN),
+                KTypeParam(Name("C"), KVariance.INVARIANT),
             ],
         )
         val unit = mapOne(decl)
@@ -128,7 +128,7 @@ class KotlinToScala3MapperTest {
             simpleName = "Box",
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
-            typeParameters = [KTypeParam("A", KVariance.INVARIANT, upperBounds = [KTypeRef.ANY])],
+            typeParameters = [KTypeParam(Name("A"), KVariance.INVARIANT, upperBounds = [KTypeRef.ANY])],
         )
         val unit = mapOne(decl)
         assertEquals(
@@ -148,7 +148,7 @@ class KotlinToScala3MapperTest {
             simpleName = "Box",
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
-            typeParameters = [KTypeParam("A", KVariance.INVARIANT, upperBounds = [bound])],
+            typeParameters = [KTypeParam(Name("A"), KVariance.INVARIANT, upperBounds = [bound])],
         )
         val unit = mapOne(decl)
         assertEquals(
@@ -172,7 +172,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             typeParameters = [
                 KTypeParam(
-                    "A",
+                    Name("A"),
                     KVariance.INVARIANT,
                     upperBounds = [KTypeRef(PKG, "Bar"), KTypeRef(PKG, "Baz")],
                 ),
@@ -200,7 +200,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             typeParameters = [
                 KTypeParam(
-                    "A",
+                    Name("A"),
                     KVariance.INVARIANT,
                     upperBounds = [interfaceBound, classBound],
                 ),
@@ -224,7 +224,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             typeParameters = [
                 KTypeParam(
-                    "A",
+                    Name("A"),
                     KVariance.INVARIANT,
                     upperBounds = [KTypeRef(PKG, "Bar"), KTypeRef(PKG, "Outer.9Inner")],
                 ),
@@ -322,7 +322,7 @@ class KotlinToScala3MapperTest {
             packageName = PKG,
             simpleName = "Box",
             shape = KPlainClass(isData = true),
-            typeParameters = [KTypeParam("T")],
+            typeParameters = [KTypeParam(Name("T"))],
             primaryConstructorParams = [KValueParam("value", KTypeRef.typeParameter("T"))],
         )
         val container = KClassDecl(
@@ -426,7 +426,7 @@ class KotlinToScala3MapperTest {
     // DEFDEF-level TYPEPARAM shape. See AppliedGenericMappingTest for the dedicated unit-level proof.
     @Test
     fun `function with its own type parameters now maps, with the type parameter carried through`() {
-        val fn = KFunctionDecl("render", KTypeRef.typeParameter("T"), typeParameters = [KTypeParam("T")])
+        val fn = KFunctionDecl("render", KTypeRef.typeParameter("T"), typeParameters = [KTypeParam(Name("T"))])
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",

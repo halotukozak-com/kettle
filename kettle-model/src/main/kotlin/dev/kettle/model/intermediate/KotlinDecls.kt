@@ -149,7 +149,7 @@ data class KTypeAbbreviation(
 
 /** A declaration-site type parameter with its Kotlin variance and upper bounds. */
 data class KTypeParam(
-    val name: String,
+    val name: Name,
     val variance: KVariance = KVariance.INVARIANT,
     val upperBounds: List<KTypeRef> = [],
     /**
@@ -161,11 +161,7 @@ data class KTypeParam(
      * the whole function when any type parameter here is reified.
      */
     val isReified: Boolean = false,
-) {
-    init {
-        require(name.isNotBlank()) { "KTypeParam needs a name" }
-    }
-}
+)
 
 /**
  * One regular value parameter. Receiver and context parameters are NOT represented — see KFunctionDecl.

@@ -88,7 +88,7 @@ class AppliedGenericMappingTest {
 
     @Test
     fun `a function with its own type parameter now maps`() {
-        val fn = KFunctionDecl("identity", KTypeRef.typeParameter("A"), typeParameters = [KTypeParam("A")])
+        val fn = KFunctionDecl("identity", KTypeRef.typeParameter("A"), typeParameters = [KTypeParam(Name("A"))])
         val module = KModule([KFileDecl(PKG, Name("Tops.kt"), topLevelFunctions = [fn])])
         val result = mapModule(module)
 

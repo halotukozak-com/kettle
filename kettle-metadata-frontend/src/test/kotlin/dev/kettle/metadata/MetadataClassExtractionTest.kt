@@ -121,11 +121,11 @@ class MetadataClassExtractionTest {
         // (`IrTypeParameter.superTypes` always carries this bound explicitly).
         val implicitAny = [KTypeRef(packageName = "kotlin", simpleName = "Any", isNullable = true)]
         assertEquals(
-            listOf(KTypeParam("T", variance = KVariance.OUT, upperBounds = implicitAny)),
+            listOf(KTypeParam(Name("T"), variance = KVariance.OUT, upperBounds = implicitAny)),
             crateDecl.typeParameters,
         )
         assertEquals(
-            listOf(KTypeParam("T", variance = KVariance.IN, upperBounds = implicitAny)),
+            listOf(KTypeParam(Name("T"), variance = KVariance.IN, upperBounds = implicitAny)),
             sinkDecl.typeParameters,
         )
     }

@@ -87,10 +87,11 @@ internal fun innerRefusalReason(owner: KClassDecl, inner: KClassDecl): String? =
 internal fun promoteOuterTypeParams(owner: KClassDecl, inner: KClassDecl): KClassDecl {
     if (owner.typeParameters.isEmpty()) return inner
 
-    val innerOwnNames = inner.typeParameters.map { it.name }.toSet()
-    val usedNames = (innerOwnNames + owner.typeParameters.map { it.name }).toMutableSet()
+    val innerOwnNames = inner.typeParameters.map { it.name.value }.toSet()
+    val usedNames = (innerOwnNames + owner.typeParameters.map { it.name.value }).toMutableSet()
     val renames = mutableMapOf<String, String>()
-    for ((name) in owner.typeParameters) {
+    for (param in owner.typeParameters) {
+        val name = param.name.value
         if (name in innerOwnNames) {
             var candidate = "${name}Outer"
             while (candidate in usedNames) {
@@ -112,14 +113,14 @@ internal fun promoteOuterTypeParams(owner: KClassDecl, inner: KClassDecl): KClas
 
     val promoted = owner.typeParameters.map { param ->
         param.copy(
-            name = renames[param.name] ?: param.name,
+            name = renames[param.name.value]?.let(::Name) ?: param.name,
             upperBounds = param.upperBounds.map { it.renamed() },
         )
     }
 
     val outerParam = inner.primaryConstructorParams.first()
     val rewrittenOuterParam = outerParam.copy(
-        type = outerParam.type.copy(typeArguments = promoted.map { KTypeRef.typeParameter(it.name) }),
+        type = outerParam.type.copy(typeArguments = promoted.map { KTypeRef.typeParameter(it.name.value) }),
     )
 
     return inner.copy(

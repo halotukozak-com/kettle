@@ -72,7 +72,7 @@ class SuspendMappingTest {
         val fn = KFunctionDecl(
             "identity",
             T_REF,
-            typeParameters = [KTypeParam("T")],
+            typeParameters = [KTypeParam(Name("T"))],
             valueParameters = [KValueParam("x", T_REF)],
             isSuspend = true,
         )

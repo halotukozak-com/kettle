@@ -348,7 +348,7 @@ class JvmDescriptorsTest {
                                     ),
                                     typeParameters = [
                                         KTypeParam(
-                                            "T",
+                                            Name("T"),
                                             upperBounds = [
                                                 KTypeRef(
                                                     "kotlin",
@@ -507,7 +507,7 @@ class JvmDescriptorsTest {
                                 KFunctionDecl(
                                     name = "pick",
                                     returnType = KTypeRef.typeParameter("T"),
-                                    typeParameters = listOf(KTypeParam("T", upperBounds = bounds)),
+                                    typeParameters = listOf(KTypeParam(Name("T"), upperBounds = bounds)),
                                     valueParameters = listOf(KValueParam("t", KTypeRef.typeParameter("T"))),
                                 ),
                             ),

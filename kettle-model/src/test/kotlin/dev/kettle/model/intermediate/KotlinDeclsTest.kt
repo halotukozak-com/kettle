@@ -158,7 +158,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `KTypeParam carries variance and upper bounds`() {
-        val param = KTypeParam("T", KVariance.OUT, [KTypeRef.ANY])
+        val param = KTypeParam(Name("T"), KVariance.OUT, [KTypeRef.ANY])
         assertEquals(KVariance.OUT, param.variance)
         assertEquals(listOf(KTypeRef.ANY), param.upperBounds)
     }
@@ -166,7 +166,7 @@ class KotlinDeclsTest {
     @Test
     fun `KTypeParam requires a non-blank name`() {
         assertThrows(IllegalArgumentException::class.java) {
-            KTypeParam(" ")
+            KTypeParam(Name(" "))
         }
     }
 
