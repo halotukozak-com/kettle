@@ -3,21 +3,18 @@ package dev.kettle.emitter
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.EnumRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.emitter.support.InMemoryClassLoader
+import dev.kettle.emitter.support.scalaRuntimeClasspath
 import dev.kettle.testkit.ClassFileFacts
-import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import java.lang.reflect.InvocationTargetException
-import java.net.URLClassLoader
-import java.nio.file.Files
-import java.nio.file.Path
 
 /**
  * Proves [EnumRuntimeBacking] produces real, loadable, EXECUTABLE bytecode for the Scala 3 enum runtime
@@ -159,23 +156,8 @@ class EnumRuntimeBackingTest {
             toByteArray()
         }
 
-    private fun classpathLoader(tmp: Path): URLClassLoader {
-        val urls = (listOf(tmp) + listOf(ScalaOracle.scala3LibraryJar) + ScalaOracle.classpathEntries)
-            .distinct()
-            .map { it.toUri().toURL() }
-            .toTypedArray()
-        return URLClassLoader(urls, ClassLoader.getPlatformClassLoader())
-    }
-
-    private fun write(
-        tmp: Path,
-        internalName: String,
-        bytes: ByteArray,
-    ) {
-        val file = tmp.resolve("$internalName.class")
-        Files.createDirectories(file.parent)
-        Files.write(file, bytes)
-    }
+    private fun classLoader(vararg classes: Pair<String, ByteArray>): ClassLoader =
+        InMemoryClassLoader(*classes, parent = scalaRuntimeClasspath())
 
     // ---- Task 1: the Color$ module class ----
 
@@ -199,12 +181,11 @@ class EnumRuntimeBackingTest {
     }
 
     @Test
-    fun `Color dollar case fields are reference-equal to kotlinc's own real enum constants`(
-        @TempDir tmp: Path,
-    ) {
-        write(tmp, "kettle/sample/Color", stubColorBytes())
-        write(tmp, "kettle/sample/Color$", EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor))
-        val loader = classpathLoader(tmp)
+    fun `Color dollar case fields are reference-equal to kotlinc's own real enum constants`() {
+        val loader = classLoader(
+            "kettle/sample/Color" to stubColorBytes(),
+            "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor),
+        )
 
         val colorClass = loader.loadClass("kettle.sample.Color")
         val moduleClass = loader.loadClass("kettle.sample.Color$")
@@ -216,12 +197,11 @@ class EnumRuntimeBackingTest {
     }
 
     @Test
-    fun `values returns the three instances in ordinal order`(
-        @TempDir tmp: Path,
-    ) {
-        write(tmp, "kettle/sample/Color", stubColorBytes())
-        write(tmp, "kettle/sample/Color$", EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor))
-        val loader = classpathLoader(tmp)
+    fun `values returns the three instances in ordinal order`() {
+        val loader = classLoader(
+            "kettle/sample/Color" to stubColorBytes(),
+            "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor),
+        )
 
         val colorClass = loader.loadClass("kettle.sample.Color")
         val moduleClass = loader.loadClass("kettle.sample.Color$")
@@ -235,12 +215,11 @@ class EnumRuntimeBackingTest {
     }
 
     @Test
-    fun `valueOf resolves a known name and throws for an unknown one`(
-        @TempDir tmp: Path,
-    ) {
-        write(tmp, "kettle/sample/Color", stubColorBytes())
-        write(tmp, "kettle/sample/Color$", EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor))
-        val loader = classpathLoader(tmp)
+    fun `valueOf resolves a known name and throws for an unknown one`() {
+        val loader = classLoader(
+            "kettle/sample/Color" to stubColorBytes(),
+            "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor),
+        )
 
         val moduleClass = loader.loadClass("kettle.sample.Color$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -255,12 +234,11 @@ class EnumRuntimeBackingTest {
     }
 
     @Test
-    fun `fromOrdinal resolves a known index and throws IndexOutOfBoundsException for an unknown one`(
-        @TempDir tmp: Path,
-    ) {
-        write(tmp, "kettle/sample/Color", stubColorBytes())
-        write(tmp, "kettle/sample/Color$", EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor))
-        val loader = classpathLoader(tmp)
+    fun `fromOrdinal resolves a known index and throws IndexOutOfBoundsException for an unknown one`() {
+        val loader = classLoader(
+            "kettle/sample/Color" to stubColorBytes(),
+            "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor),
+        )
 
         val moduleClass = loader.loadClass("kettle.sample.Color$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -275,12 +253,11 @@ class EnumRuntimeBackingTest {
     }
 
     @Test
-    fun `ordinal returns the JVM-native ordinal and the bridge delegates to it`(
-        @TempDir tmp: Path,
-    ) {
-        write(tmp, "kettle/sample/Color", stubColorBytes())
-        write(tmp, "kettle/sample/Color$", EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor))
-        val loader = classpathLoader(tmp)
+    fun `ordinal returns the JVM-native ordinal and the bridge delegates to it`() {
+        val loader = classLoader(
+            "kettle/sample/Color" to stubColorBytes(),
+            "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, colorRootDescriptor),
+        )
 
         val colorClass = loader.loadClass("kettle.sample.Color")
         val moduleClass = loader.loadClass("kettle.sample.Color$")
@@ -293,22 +270,21 @@ class EnumRuntimeBackingTest {
 
     // ---- Task 2: augmenting kotlinc's root class ----
 
-    private fun backedFixture(tmp: Path): Triple<URLClassLoader, Class<*>, Class<*>> {
+    private fun backedFixture(): Triple<ClassLoader, Class<*>, Class<*>> {
         val result = EnumRuntimeBacking.apply(colorSpec, stubColorBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        write(tmp, "kettle/sample/Color", result.value.rootBytes)
-        write(tmp, "kettle/sample/Color$", result.value.moduleBytes)
-        val loader = classpathLoader(tmp)
+        val loader = classLoader(
+            "kettle/sample/Color" to result.value.rootBytes,
+            "kettle/sample/Color$" to result.value.moduleBytes,
+        )
         val colorClass = loader.loadClass("kettle.sample.Color")
         val moduleClass = loader.loadClass("kettle.sample.Color$")
         return Triple(loader, colorClass, moduleClass)
     }
 
     @Test
-    fun `apply augments the root class with the enum protocol and the module class`(
-        @TempDir tmp: Path,
-    ) {
-        val (_, colorClass, _) = backedFixture(tmp)
+    fun `apply augments the root class with the enum protocol and the module class`() {
+        val (_, colorClass, _) = backedFixture()
         val interfaceNames = colorClass.interfaces.map { it.name }
         assertTrue(interfaceNames.contains("scala.Product"))
         assertTrue(interfaceNames.contains("scala.reflect.Enum"))
@@ -323,10 +299,8 @@ class EnumRuntimeBackingTest {
     }
 
     @Test
-    fun `augmented Color executes canEqual, productArity, productElement, productPrefix, ordinal`(
-        @TempDir tmp: Path,
-    ) {
-        val (_, colorClass, _) = backedFixture(tmp)
+    fun `augmented Color executes canEqual, productArity, productElement, productPrefix, ordinal`() {
+        val (_, colorClass, _) = backedFixture()
         val red = colorClass.getField("RED").get(null)
 
         assertEquals(true, colorClass.getMethod("canEqual", Any::class.java).invoke(red, red))
@@ -342,9 +316,7 @@ class EnumRuntimeBackingTest {
     }
 
     @Test
-    fun `apply is idempotent when run against its own output`(
-        @TempDir tmp: Path,
-    ) {
+    fun `apply is idempotent when run against its own output`() {
         val first = EnumRuntimeBacking.apply(colorSpec, stubColorBytes())
         check(first is BackingResult.Backed)
 
