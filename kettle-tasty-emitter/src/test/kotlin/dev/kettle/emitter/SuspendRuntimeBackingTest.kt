@@ -6,6 +6,7 @@ import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.classfile.allFor
 import dev.kettle.emitter.classfile.parse
 import dev.kettle.emitter.classfile.render
+import dev.kettle.emitter.support.InMemoryClassLoader
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
@@ -20,7 +21,6 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
@@ -30,9 +30,6 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.util.CheckClassAdapter
 import java.io.PrintWriter
 import java.io.StringWriter
-import java.net.URLClassLoader
-import java.nio.file.Files
-import java.nio.file.Path
 
 /**
  * MEASUREMENT (51-03 Task 1): does the pre-existing, ordinary `Forwarder`/[ModuleFacadeRuntimeBacking]
@@ -58,18 +55,8 @@ import java.nio.file.Path
 class SuspendRuntimeBackingTest {
     // Parented on THIS test's own classloader (not the platform loader) so `kotlin.coroutines.Continuation`
     // -- a real kotlin-stdlib class this test's own descriptor references -- resolves.
-    private fun classpathLoader(tmp: Path): URLClassLoader =
-        URLClassLoader(arrayOf(tmp.toUri().toURL()), javaClass.classLoader)
-
-    private fun write(
-        tmp: Path,
-        internalName: String,
-        bytes: ByteArray
-    ) {
-        val file = tmp.resolve("$internalName.class")
-        Files.createDirectories(file.parent)
-        Files.write(file, bytes)
-    }
+    private fun classLoader(vararg classes: Pair<String, ByteArray>): ClassLoader =
+        InMemoryClassLoader(*classes, parent = javaClass.classLoader)
 
     /**
      * `kettle/sample/SuspKt`: a real, hand-built (ASM `ClassWriter`, no kotlinc involved) STATIC method
@@ -107,9 +94,7 @@ class SuspendRuntimeBackingTest {
         }
 
     @Test
-    fun `measurement -- the ordinary Forwarder mechanism, unmodified, already emits a correct suspend forwarder body`(
-        @TempDir tmp: Path,
-    ) {
+    fun `measurement -- the ordinary Forwarder mechanism, unmodified, already emits a correct suspend forwarder body`() {
         val def = Scala3DefDef(
             name = "answer",
             returnType = Scala3TypeRef.INT,
@@ -156,9 +141,10 @@ class SuspendRuntimeBackingTest {
         // Assertion 3: the emitted facade bytecode is real, loadable, and genuinely calls through to the
         // host's own sentinel value -- proven by actual invocation, never byte inspection alone -- and passes
         // ASM's own bytecode verifier with no output.
-        write(tmp, "kettle/sample/SuspKt", hostBytes)
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
-        val loader = classpathLoader(tmp)
+        val loader = classLoader(
+            "kettle/sample/SuspKt" to hostBytes,
+            spec.moduleInternalName!! to result.value.moduleBytes,
+        )
         val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
         val module = moduleClass.getField("MODULE\$").get(null)
         val continuationClass = loader.loadClass("kotlin.coroutines.Continuation")
@@ -182,9 +168,7 @@ class SuspendRuntimeBackingTest {
     )
 
     @Test
-    fun `a suspend forwarder is emitted via the SUSPEND_FORWARD classification, identical body shape to an ordinary forwarder`(
-        @TempDir tmp: Path,
-    ) {
+    fun `a suspend forwarder is emitted via the SUSPEND_FORWARD classification, identical body shape to an ordinary forwarder`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
             rootInternalName = $$"kettle/sample/Susp$package",
             moduleInternalName = $$"kettle/sample/Susp$package$",
@@ -202,9 +186,10 @@ class SuspendRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
 
-        write(tmp, "kettle/sample/SuspKt", hostBytes)
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
-        val loader = classpathLoader(tmp)
+        val loader = classLoader(
+            "kettle/sample/SuspKt" to hostBytes,
+            spec.moduleInternalName!! to result.value.moduleBytes,
+        )
         val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
         val module = moduleClass.getField("MODULE\$").get(null)
         val continuationClass = loader.loadClass("kotlin.coroutines.Continuation")
@@ -256,9 +241,7 @@ class SuspendRuntimeBackingTest {
     }
 
     @Test
-    fun `an ordinary (non-suspend) forwarder on the same spec is unaffected by suspendForwarders processing`(
-        @TempDir tmp: Path,
-    ) {
+    fun `an ordinary (non-suspend) forwarder on the same spec is unaffected by suspendForwarders processing`() {
         val ordinaryForwarder = RuntimeBackingSpec.Forwarder(
             name = "greet",
             descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
@@ -325,9 +308,10 @@ class SuspendRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
 
-        write(tmp, "kettle/sample/SuspKt", hostBytes)
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
-        val loader = classpathLoader(tmp)
+        val loader = classLoader(
+            "kettle/sample/SuspKt" to hostBytes,
+            spec.moduleInternalName!! to result.value.moduleBytes,
+        )
         val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
         val module = moduleClass.getField("MODULE\$").get(null)
 
@@ -675,9 +659,7 @@ class SuspendRuntimeBackingTest {
     }
 
     @Test
-    fun `a real reflective round trip -- the synchronous fast path genuinely boxes a raw success value into a real kotlin Result, and genuinely passes a real suspension sentinel through unchanged`(
-        @TempDir tmp: Path,
-    ) {
+    fun `a real reflective round trip -- the synchronous fast path genuinely boxes a raw success value into a real kotlin Result, and genuinely passes a real suspension sentinel through unchanged`() {
         val f = Scala3DefDef(
             name = "resultOkSync",
             returnType = resultOfInt,
@@ -712,9 +694,10 @@ class SuspendRuntimeBackingTest {
         }
         check(syncResult is BackingResult.Backed) { "expected Backed, got $syncResult" }
 
-        write(tmp, forwarder.hostInternalName, syncHostBytes)
-        write(tmp, spec.moduleInternalName!!, syncResult.value.moduleBytes)
-        val syncLoader = classpathLoader(tmp)
+        val syncLoader = classLoader(
+            forwarder.hostInternalName to syncHostBytes,
+            spec.moduleInternalName!! to syncResult.value.moduleBytes,
+        )
         val syncModuleClass = syncLoader.loadClass("kettle.sample.SuspResult\$package\$")
         val syncModule = syncModuleClass.getField("MODULE\$").get(null)
         val continuationClass = syncLoader.loadClass("kotlin.coroutines.Continuation")
@@ -748,9 +731,10 @@ class SuspendRuntimeBackingTest {
         }
         check(suspendedResult is BackingResult.Backed) { "expected Backed, got $suspendedResult" }
 
-        write(tmp, forwarder.hostInternalName, suspendedHostBytes)
-        write(tmp, spec.moduleInternalName, suspendedResult.value.moduleBytes)
-        val suspendedLoader = classpathLoader(tmp)
+        val suspendedLoader = classLoader(
+            forwarder.hostInternalName to suspendedHostBytes,
+            spec.moduleInternalName!! to suspendedResult.value.moduleBytes,
+        )
         val suspendedModuleClass = suspendedLoader.loadClass("kettle.sample.SuspResult\$package\$")
         val suspendedModule = suspendedModuleClass.getField("MODULE\$").get(null)
         val suspendedContinuationClass = suspendedLoader.loadClass("kotlin.coroutines.Continuation")

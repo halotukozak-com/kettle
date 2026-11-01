@@ -3,8 +3,9 @@ package dev.kettle.emitter
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.CaseClassRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.emitter.support.InMemoryClassLoader
+import dev.kettle.emitter.support.scalaRuntimeClasspath
 import dev.kettle.testkit.ClassFileFacts
-import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -12,16 +13,12 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
-import java.net.URLClassLoader
-import java.nio.file.Files
-import java.nio.file.Path
 
 /**
  * Proves [CaseClassRuntimeBacking] produces real, loadable, EXECUTABLE bytecode for the Scala 3 case-class
@@ -162,26 +159,11 @@ class CaseClassRuntimeBackingTest {
             toByteArray()
         }
 
-    private fun classpathLoader(tmp: Path): URLClassLoader {
-        val urls = (listOf(tmp) + listOf(ScalaOracle.scala3LibraryJar) + ScalaOracle.classpathEntries)
-            .distinct()
-            .map { it.toUri().toURL() }
-            .toTypedArray()
-        return URLClassLoader(urls, ClassLoader.getPlatformClassLoader())
-    }
-
-    private fun write(
-        tmp: Path,
-        internalName: String,
-        bytes: ByteArray,
-    ) {
-        val file = tmp.resolve("$internalName.class")
-        Files.createDirectories(file.parent)
-        Files.write(file, bytes)
-    }
+    private fun classLoader(vararg classes: Pair<String, ByteArray>): ClassLoader =
+        InMemoryClassLoader(*classes, parent = scalaRuntimeClasspath())
 
     /** A `java.lang.reflect.Proxy` implementing the REAL loaded `scala.Product` interface. */
-    private fun productProxy(loader: URLClassLoader, elements: List<Any>): Any {
+    private fun productProxy(loader: ClassLoader, elements: List<Any>): Any {
         val productInterface = loader.loadClass("scala.Product")
         val handler = InvocationHandler { _, method: Method, args: Array<out Any?>? ->
             when (method.name) {
@@ -253,12 +235,11 @@ class CaseClassRuntimeBackingTest {
     }
 
     @Test
-    fun `apply constructs a Point with the given fields`(
-        @TempDir tmp: Path,
-    ) {
-        write(tmp, "kettle/sample/Point", stubPointBytes())
-        write(tmp, "kettle/sample/Point$", CaseClassRuntimeBacking.moduleClass(pointSpec, pointCtorDescriptor))
-        val loader = classpathLoader(tmp)
+    fun `apply constructs a Point with the given fields`() {
+        val loader = classLoader(
+            "kettle/sample/Point" to stubPointBytes(),
+            "kettle/sample/Point$" to CaseClassRuntimeBacking.moduleClass(pointSpec, pointCtorDescriptor),
+        )
 
         val moduleClass = loader.loadClass("kettle.sample.Point$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -272,12 +253,11 @@ class CaseClassRuntimeBackingTest {
     }
 
     @Test
-    fun `unapply returns the very same instance`(
-        @TempDir tmp: Path,
-    ) {
-        write(tmp, "kettle/sample/Point", stubPointBytes())
-        write(tmp, "kettle/sample/Point$", CaseClassRuntimeBacking.moduleClass(pointSpec, pointCtorDescriptor))
-        val loader = classpathLoader(tmp)
+    fun `unapply returns the very same instance`() {
+        val loader = classLoader(
+            "kettle/sample/Point" to stubPointBytes(),
+            "kettle/sample/Point$" to CaseClassRuntimeBacking.moduleClass(pointSpec, pointCtorDescriptor),
+        )
 
         val moduleClass = loader.loadClass("kettle.sample.Point$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -294,12 +274,11 @@ class CaseClassRuntimeBackingTest {
     }
 
     @Test
-    fun `toString returns the simple name`(
-        @TempDir tmp: Path,
-    ) {
-        write(tmp, "kettle/sample/Point", stubPointBytes())
-        write(tmp, "kettle/sample/Point$", CaseClassRuntimeBacking.moduleClass(pointSpec, pointCtorDescriptor))
-        val loader = classpathLoader(tmp)
+    fun `toString returns the simple name`() {
+        val loader = classLoader(
+            "kettle/sample/Point" to stubPointBytes(),
+            "kettle/sample/Point$" to CaseClassRuntimeBacking.moduleClass(pointSpec, pointCtorDescriptor),
+        )
 
         val moduleClass = loader.loadClass("kettle.sample.Point$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -308,12 +287,11 @@ class CaseClassRuntimeBackingTest {
     }
 
     @Test
-    fun `fromProduct unboxes primitive elements and constructs a Point`(
-        @TempDir tmp: Path,
-    ) {
-        write(tmp, "kettle/sample/Point", stubPointBytes())
-        write(tmp, "kettle/sample/Point$", CaseClassRuntimeBacking.moduleClass(pointSpec, pointCtorDescriptor))
-        val loader = classpathLoader(tmp)
+    fun `fromProduct unboxes primitive elements and constructs a Point`() {
+        val loader = classLoader(
+            "kettle/sample/Point" to stubPointBytes(),
+            "kettle/sample/Point$" to CaseClassRuntimeBacking.moduleClass(pointSpec, pointCtorDescriptor),
+        )
 
         val moduleClass = loader.loadClass("kettle.sample.Point$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -328,12 +306,11 @@ class CaseClassRuntimeBackingTest {
     }
 
     @Test
-    fun `fromProduct on a reference-typed accessor uses CHECKCAST not BoxesRunTime`(
-        @TempDir tmp: Path,
-    ) {
-        write(tmp, "kettle/sample/Named", stubNamedBytes())
-        write(tmp, "kettle/sample/Named$", CaseClassRuntimeBacking.moduleClass(namedSpec, namedCtorDescriptor))
-        val loader = classpathLoader(tmp)
+    fun `fromProduct on a reference-typed accessor uses CHECKCAST not BoxesRunTime`() {
+        val loader = classLoader(
+            "kettle/sample/Named" to stubNamedBytes(),
+            "kettle/sample/Named$" to CaseClassRuntimeBacking.moduleClass(namedSpec, namedCtorDescriptor),
+        )
 
         val moduleClass = loader.loadClass("kettle.sample.Named$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -348,22 +325,21 @@ class CaseClassRuntimeBackingTest {
 
     // ---- Task 2: augmenting kotlinc's root class ----
 
-    private fun backedFixture(tmp: Path): Triple<URLClassLoader, Class<*>, Class<*>> {
+    private fun backedFixture(): Triple<ClassLoader, Class<*>, Class<*>> {
         val result = CaseClassRuntimeBacking.apply(pointSpec, stubPointBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        write(tmp, "kettle/sample/Point", result.value.rootBytes)
-        write(tmp, "kettle/sample/Point$", result.value.moduleBytes)
-        val loader = classpathLoader(tmp)
+        val loader = classLoader(
+            "kettle/sample/Point" to result.value.rootBytes,
+            "kettle/sample/Point$" to result.value.moduleBytes,
+        )
         val pointClass = loader.loadClass("kettle.sample.Point")
         val moduleClass = loader.loadClass("kettle.sample.Point$")
         return Triple(loader, pointClass, moduleClass)
     }
 
     @Test
-    fun `apply augments the root class with the full case-class protocol`(
-        @TempDir tmp: Path,
-    ) {
-        val (_, pointClass, _) = backedFixture(tmp)
+    fun `apply augments the root class with the full case-class protocol`() {
+        val (_, pointClass, _) = backedFixture()
         val interfaceNames = pointClass.interfaces.map { it.name }
         assertTrue(interfaceNames.contains("scala.Product"))
         assertTrue(interfaceNames.contains("java.io.Serializable"))
@@ -386,10 +362,8 @@ class CaseClassRuntimeBackingTest {
     }
 
     @Test
-    fun `augmented Point executes x, _2, copy, canEqual, productArity, productElement`(
-        @TempDir tmp: Path,
-    ) {
-        val (_, pointClass, _) = backedFixture(tmp)
+    fun `augmented Point executes x, _2, copy, canEqual, productArity, productElement`() {
+        val (_, pointClass, _) = backedFixture()
         val instance = pointClass
             .getConstructor(
                 Int::class.javaPrimitiveType,
@@ -412,9 +386,7 @@ class CaseClassRuntimeBackingTest {
     }
 
     @Test
-    fun `DEFARG-01 -- reduced-arity copy overloads exist and source omitted fields via GETFIELD`(
-        @TempDir tmp: Path,
-    ) {
+    fun `DEFARG-01 -- reduced-arity copy overloads exist and source omitted fields via GETFIELD`() {
         // Point(x, y) with the DEFARG-01 overload set that survives the erasure filter for two Int fields:
         // drop-y (suppliedIndices [0]) and the zero-arg copy (suppliedIndices []).
         val spec = pointSpec.copy(
@@ -425,9 +397,10 @@ class CaseClassRuntimeBackingTest {
         )
         val result = CaseClassRuntimeBacking.apply(spec, stubPointBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        write(tmp, "kettle/sample/Point", result.value.rootBytes)
-        write(tmp, "kettle/sample/Point$", result.value.moduleBytes)
-        val pointClass = classpathLoader(tmp).loadClass("kettle.sample.Point")
+        val pointClass = classLoader(
+            "kettle/sample/Point" to result.value.rootBytes,
+            "kettle/sample/Point$" to result.value.moduleBytes,
+        ).loadClass("kettle.sample.Point")
 
         val instance = pointClass
             .getConstructor(
@@ -454,10 +427,8 @@ class CaseClassRuntimeBackingTest {
     }
 
     @Test
-    fun `productElement out of range throws IndexOutOfBoundsException`(
-        @TempDir tmp: Path,
-    ) {
-        val (_, pointClass, _) = backedFixture(tmp)
+    fun `productElement out of range throws IndexOutOfBoundsException`() {
+        val (_, pointClass, _) = backedFixture()
         val instance = pointClass
             .getConstructor(
                 Int::class.javaPrimitiveType,
@@ -470,10 +441,8 @@ class CaseClassRuntimeBackingTest {
     }
 
     @Test
-    fun `productElementName out of range throws IndexOutOfBoundsException`(
-        @TempDir tmp: Path,
-    ) {
-        val (_, pointClass, _) = backedFixture(tmp)
+    fun `productElementName out of range throws IndexOutOfBoundsException`() {
+        val (_, pointClass, _) = backedFixture()
         val instance = pointClass
             .getConstructor(
                 Int::class.javaPrimitiveType,
@@ -486,10 +455,8 @@ class CaseClassRuntimeBackingTest {
     }
 
     @Test
-    fun `productIterator yields 1 then 2`(
-        @TempDir tmp: Path,
-    ) {
-        val (loader, pointClass, _) = backedFixture(tmp)
+    fun `productIterator yields 1 then 2`() {
+        val (loader, pointClass, _) = backedFixture()
         val instance = pointClass
             .getConstructor(
                 Int::class.javaPrimitiveType,
@@ -509,9 +476,7 @@ class CaseClassRuntimeBackingTest {
     }
 
     @Test
-    fun `apply is idempotent when run against its own output`(
-        @TempDir tmp: Path,
-    ) {
+    fun `apply is idempotent when run against its own output`() {
         val first = CaseClassRuntimeBacking.apply(pointSpec, stubPointBytes())
         check(first is BackingResult.Backed)
 

@@ -1,6 +1,7 @@
 package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.CompanionClassWriter
+import dev.kettle.emitter.support.InMemoryClassLoader
 import dev.kettle.emitter.support.JavaClassStub
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -9,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -42,14 +42,15 @@ class CompanionClassWriterTest {
     fun `patched class still loads and instantiates on a plain JVM`(
         @TempDir tmp: Path,
     ) {
-        val outDir = tmp.resolve("out")
-        val classFile = JavaClassStub.compile("kettle.emitted", "Bar", outDir)
-        Files.write(classFile, CompanionClassWriter.addTastyAttributes(Files.readAllBytes(classFile), uuid))
+        val classFile = JavaClassStub.compile("kettle.emitted", "Bar", tmp.resolve("out"))
+        val patched = CompanionClassWriter.addTastyAttributes(Files.readAllBytes(classFile), uuid)
 
-        URLClassLoader(arrayOf(outDir.toUri().toURL()), ClassLoader.getPlatformClassLoader()).use { loader ->
-            val type = loader.loadClass("kettle.emitted.Bar")
-            assertNotNull(type.getDeclaredConstructor().newInstance())
-        }
+        val loader = InMemoryClassLoader(
+            "kettle/emitted/Bar" to patched,
+            parent = ClassLoader.getPlatformClassLoader(),
+        )
+        val type = loader.loadClass("kettle.emitted.Bar")
+        assertNotNull(type.getDeclaredConstructor().newInstance())
     }
 
     @Test

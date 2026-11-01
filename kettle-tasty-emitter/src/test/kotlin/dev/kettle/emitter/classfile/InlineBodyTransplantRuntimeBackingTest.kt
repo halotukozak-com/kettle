@@ -2,6 +2,7 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Ok
 import dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Skip
+import dev.kettle.emitter.support.InMemoryClassLoader
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -9,9 +10,6 @@ import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import java.lang.reflect.Modifier
-import java.net.URLClassLoader
-import java.nio.file.Files
-import java.nio.file.Path
 
 /**
  * Proves [InlineBodyTransplantRuntimeBacking] on hand-built ASM stubs reproducing the real, measured
@@ -23,18 +21,8 @@ import java.nio.file.Path
  * stripping the transplanted body's own trailing return and requiring exactly one).
  */
 class InlineBodyTransplantRuntimeBackingTest {
-    private fun write(
-        tmp: Path,
-        internalName: String,
-        bytes: ByteArray
-    ) {
-        val file = tmp.resolve("$internalName.class")
-        Files.createDirectories(file.parent)
-        Files.write(file, bytes)
-    }
-
-    private fun classpathLoader(tmp: Path): URLClassLoader =
-        URLClassLoader(arrayOf(tmp.toUri().toURL()), ClassLoader.getPlatformClassLoader())
+    private fun classLoader(vararg classes: Pair<String, ByteArray>): ClassLoader =
+        InMemoryClassLoader(*classes, parent = ClassLoader.getPlatformClassLoader())
 
     /** `kettle/sample/MathHelper`: `public static final int doubleIt(int)` returning `arg * 2`. */
     private fun stubMathHelperBytes(): ByteArray =
@@ -126,9 +114,7 @@ class InlineBodyTransplantRuntimeBackingTest {
     }
 
     @Test
-    fun `a private instance method that never touches slot 0 transplants and really executes on a real JVM`(
-        @org.junit.jupiter.api.io.TempDir tmp: Path,
-    ) {
+    fun `a private instance method that never touches slot 0 transplants and really executes on a real JVM`() {
         val hostBytes = hostBytesOf(
             "kettle/sample/MathHelper" to stubMathHelperBytes(),
             "kettle/sample/Companion" to stubCompanionBytes(),
@@ -173,9 +159,10 @@ class InlineBodyTransplantRuntimeBackingTest {
             visitEnd()
         }
 
-        write(tmp, "kettle/sample/MathHelper", hostBytes("kettle/sample/MathHelper")!!)
-        write(tmp, "kettle/sample/Transplanted", cw.toByteArray())
-        val loader = classpathLoader(tmp)
+        val loader = classLoader(
+            "kettle/sample/MathHelper" to hostBytes("kettle/sample/MathHelper")!!,
+            "kettle/sample/Transplanted" to cw.toByteArray(),
+        )
         val cls = Class.forName("kettle.sample.Transplanted", true, loader)
         val instance = cls.getDeclaredConstructor().newInstance()
         val method = cls.getMethod("wrap", Int::class.javaPrimitiveType)

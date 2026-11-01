@@ -6,6 +6,7 @@ import dev.kettle.emitter.classfile.DefaultReceiverSource
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.OperatorAliasRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.emitter.support.InMemoryClassLoader
 import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -13,12 +14,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
-import java.net.URLClassLoader
-import java.nio.file.Files
-import java.nio.file.Path
 
 /**
  * Proves [OperatorAliasRuntimeBacking] (FIDELITY-02) produces real, loadable, EXECUTABLE bytecode: the
@@ -31,18 +28,8 @@ import java.nio.file.Path
  * [ModuleFacadeRuntimeBackingTest]'s own idiom, with no kotlinc dependency at all.
  */
 class OperatorAliasRuntimeBackingTest {
-    private fun write(
-        tmp: Path,
-        internalName: String,
-        bytes: ByteArray,
-    ) {
-        val file = tmp.resolve("$internalName.class")
-        Files.createDirectories(file.parent)
-        Files.write(file, bytes)
-    }
-
-    private fun classpathLoader(tmp: Path): URLClassLoader =
-        URLClassLoader(arrayOf(tmp.toUri().toURL()), ClassLoader.getPlatformClassLoader())
+    private fun classLoader(vararg classes: Pair<String, ByteArray>): ClassLoader =
+        InMemoryClassLoader(*classes, parent = ClassLoader.getPlatformClassLoader())
 
     /** `kettle/sample/Box`: a real, public, no-arg-constructible class with `public int get(int)` returning `i * 2`. */
     private fun stubBoxBytes(): ByteArray {
@@ -181,9 +168,7 @@ class OperatorAliasRuntimeBackingTest {
     // ---- Primary case: RuntimeBackingKind.OPERATOR_ALIAS, patched straight onto the real root class ----
 
     @Test
-    fun `apply augments the real root class with a real, executable alias method -- ALOAD_THIS`(
-        @TempDir tmp: Path,
-    ) {
+    fun `apply augments the real root class with a real, executable alias method -- ALOAD_THIS`() {
         val alias = RuntimeBackingSpec.OperatorAlias(
             name = "apply",
             descriptor = "(I)I",
@@ -202,8 +187,7 @@ class OperatorAliasRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
 
-        write(tmp, "kettle/sample/Box", result.value.rootBytes)
-        val loader = classpathLoader(tmp)
+        val loader = classLoader("kettle/sample/Box" to result.value.rootBytes)
         val boxClass = loader.loadClass("kettle.sample.Box")
         val instance = boxClass.getDeclaredConstructor().newInstance()
 
@@ -233,9 +217,7 @@ class OperatorAliasRuntimeBackingTest {
     }
 
     @Test
-    fun `apply skips one bad alias but still emits the other -- never aborts`(
-        @TempDir tmp: Path,
-    ) {
+    fun `apply skips one bad alias but still emits the other -- never aborts`() {
         val good = RuntimeBackingSpec.OperatorAlias(
             name = "apply",
             descriptor = "(I)I",
@@ -259,8 +241,7 @@ class OperatorAliasRuntimeBackingTest {
                 .contains("doesNotExist"),
         )
 
-        write(tmp, "kettle/sample/Box", result.value.rootBytes)
-        val loader = classpathLoader(tmp)
+        val loader = classLoader("kettle/sample/Box" to result.value.rootBytes)
         val boxClass = loader.loadClass("kettle.sample.Box")
         val instance = boxClass.getDeclaredConstructor().newInstance()
         assertEquals(10, boxClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(instance, 5))
@@ -314,9 +295,7 @@ class OperatorAliasRuntimeBackingTest {
     // ---- Facade case: a plain Kotlin object's own operator member (GETSTATIC_INSTANCE) ----
 
     @Test
-    fun `ModuleFacadeRuntimeBacking really emits and calls a GETSTATIC_INSTANCE operator alias`(
-        @TempDir tmp: Path,
-    ) {
+    fun `ModuleFacadeRuntimeBacking really emits and calls a GETSTATIC_INSTANCE operator alias`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
             rootInternalName = "kettle/sample/OpsHost",
             moduleInternalName = "kettle/sample/OpsHost$",
@@ -344,9 +323,10 @@ class OperatorAliasRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
 
-        write(tmp, "kettle/sample/OpsHost", hostBytes)
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
-        val loader = classpathLoader(tmp)
+        val loader = classLoader(
+            "kettle/sample/OpsHost" to hostBytes,
+            spec.moduleInternalName!! to result.value.moduleBytes,
+        )
         val moduleClass = loader.loadClass("kettle.sample.OpsHost$")
         val module = moduleClass.getField("MODULE$").get(null)
 
@@ -357,9 +337,7 @@ class OperatorAliasRuntimeBackingTest {
     // ---- Companion case: GETSTATIC_COMPANION_FIELD, exercising emitBody's own companion-field receiver ----
 
     @Test
-    fun `emitBody's GETSTATIC_COMPANION_FIELD receiver really reaches a companion through its outer's named field`(
-        @TempDir tmp: Path,
-    ) {
+    fun `emitBody's GETSTATIC_COMPANION_FIELD receiver really reaches a companion through its outer's named field`() {
         val alias = RuntimeBackingSpec.OperatorAlias(
             name = "apply",
             descriptor = "(I)I",
@@ -380,10 +358,11 @@ class OperatorAliasRuntimeBackingTest {
             }
         }
 
-        write(tmp, "kettle/sample/Point", pointOuterWithCompanionFieldBytes())
-        write(tmp, $$"kettle/sample/Point$Companion", stubCompanionBytes())
-        write(tmp, "kettle/sample/Point$", aliasHolderBytes)
-        val loader = classpathLoader(tmp)
+        val loader = classLoader(
+            "kettle/sample/Point" to pointOuterWithCompanionFieldBytes(),
+            $$"kettle/sample/Point$Companion" to stubCompanionBytes(),
+            "kettle/sample/Point$" to aliasHolderBytes,
+        )
         val holderClass = loader.loadClass("kettle.sample.Point$")
         val holder = holderClass.getField("MODULE$").get(null)
 
