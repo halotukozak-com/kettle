@@ -152,7 +152,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             returnType = resultOfInt,
             params = [Scala3Param("x", Scala3TypeRef("scala", "Int"))],
             jvmOwnerInternalName = hostInternalName,
-            jvmOwnerIsStatic = true,
             directBridgeReturn = true,
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(f)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
@@ -171,7 +170,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             returnType = Scala3TypeRef("scala", "Boolean"),
             params = [Scala3Param("r", resultOfInt)],
             jvmOwnerInternalName = hostInternalName,
-            jvmOwnerIsStatic = true,
             directBridgeParamIndices = [0],
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(g)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
@@ -190,7 +188,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             returnType = Scala3TypeRef("scala", "Int"),
             params = [Scala3Param("x", Scala3TypeRef("scala", "Int"))],
             jvmOwnerInternalName = hostInternalName,
-            jvmOwnerIsStatic = true,
         )
         val spec = RuntimeBackingSpec
             .allFor(
@@ -209,7 +206,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             returnType = resultOfInt,
             params = [Scala3Param("x", Scala3TypeRef("scala", "Int"))],
             jvmOwnerInternalName = hostInternalName,
-            jvmOwnerIsStatic = true,
             directBridgeReturn = true,
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(f)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
@@ -240,7 +236,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             returnType = Scala3TypeRef("scala", "Boolean"),
             params = [Scala3Param("r", resultOfInt)],
             jvmOwnerInternalName = hostInternalName,
-            jvmOwnerIsStatic = true,
             directBridgeParamIndices = [0],
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(g)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
@@ -412,7 +407,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             receiverParam = Scala3Param("receiver", resultOfInt),
             params = [Scala3Param("transform", function1Ref)],
             jvmOwnerInternalName = hostInternalName,
-            jvmOwnerIsStatic = true,
             directBridgeReturn = true,
             directBridgeReceiver = true,
         )
@@ -438,7 +432,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             returnType = resultOfInt,
             receiverParam = Scala3Param("receiver", function1Ref),
             jvmOwnerInternalName = hostInternalName,
-            jvmOwnerIsStatic = true,
             directBridgeReturn = true,
         )
         val spec = RuntimeBackingSpec
@@ -461,7 +454,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             contextParams = [Scala3Param("raise", resultRaiseRef)],
             receiverParam = Scala3Param("receiver", resultOfInt),
             jvmOwnerInternalName = hostInternalName,
-            jvmOwnerIsStatic = true,
             directBridgeReceiver = true,
         )
         val spec = RuntimeBackingSpec
@@ -483,7 +475,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             contextParams = [Scala3Param("raise", resultRaiseRef)],
             params = [Scala3Param("r", resultOfInt)],
             jvmOwnerInternalName = hostInternalName,
-            jvmOwnerIsStatic = true,
             directBridgeParamIndices = [0],
         )
         val spec = RuntimeBackingSpec
@@ -505,7 +496,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             receiverParam = Scala3Param("receiver", resultOfInt),
             params = [Scala3Param("transform", function1Ref)],
             jvmOwnerInternalName = hostInternalName,
-            jvmOwnerIsStatic = true,
             directBridgeReturn = true,
             directBridgeReceiver = true,
         )
@@ -545,7 +535,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             returnType = resultOfInt,
             params = [Scala3Param("x", Scala3TypeRef("scala", "Int"))],
             jvmOwnerInternalName = hostInternalName,
-            jvmOwnerIsStatic = true,
             directBridgeReturn = true,
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(f)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
@@ -563,7 +552,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             returnType = Scala3TypeRef("scala", "Int"),
             params = [Scala3Param("x", Scala3TypeRef("scala", "Int"))],
             jvmOwnerInternalName = hostInternalName,
-            jvmOwnerIsStatic = true,
         )
         val spec = RuntimeBackingSpec
             .allFor(
@@ -583,7 +571,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             returnType = resultOfInt,
             params = [Scala3Param("x", Scala3TypeRef("scala", "Int"))],
             jvmOwnerInternalName = hostInternalName,
-            jvmOwnerIsStatic = true,
             directBridgeReturn = true,
         )
         val plain = Scala3DefDef(
@@ -591,7 +578,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             returnType = Scala3TypeRef("scala", "Int"),
             params = [Scala3Param("x", Scala3TypeRef("scala", "Int"))],
             jvmOwnerInternalName = hostInternalName,
-            jvmOwnerIsStatic = true,
         )
         val spec = RuntimeBackingSpec
             .allFor(
@@ -627,7 +613,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             returnType = malformedArray,
             params = [Scala3Param("r", resultOfInt)],
             jvmOwnerInternalName = hostInternalName,
-            jvmOwnerIsStatic = true,
             directBridgeParamIndices = [0],
         )
         val sibling = Scala3DefDef(
@@ -635,7 +620,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             returnType = Scala3TypeRef("scala", "Int"),
             params = [Scala3Param("x", Scala3TypeRef("scala", "Int"))],
             jvmOwnerInternalName = hostInternalName,
-            jvmOwnerIsStatic = true,
         )
         val spec = RuntimeBackingSpec
             .allFor(facadeUnit(broken, sibling))
