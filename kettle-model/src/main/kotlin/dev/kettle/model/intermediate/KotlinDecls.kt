@@ -98,6 +98,19 @@ data class KTypeRef(
         dottedName + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "<", ">")
 
     companion object {
+        val INT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Int")
+        val LONG: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Long")
+        val SHORT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Short")
+        val BYTE: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Byte")
+        val FLOAT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Float")
+        val DOUBLE: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Double")
+        val BOOLEAN: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Boolean")
+        val CHAR: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Char")
+        val STRING: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "String")
+        val CHAR_SEQUENCE: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "CharSequence")
+        val UNIT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Unit")
+        val ANY: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Any")
+
         /** Reference to the type parameter named [name] of an enclosing declaration. */
         fun typeParameter(name: String): KTypeRef =
             KTypeRef(packageName = "", simpleName = name, isTypeParameterRef = true)
@@ -115,7 +128,7 @@ data class KTypeRef(
         ): KTypeRef? = when {
             targetPackageName == "kotlin" || targetPackageName.startsWith("kotlin.") -> null
             variance == KVariance.IN -> KTypeRef(packageName = "kotlin", simpleName = "Nothing")
-            variance == KVariance.OUT && boundedOnlyByAny -> KTypeRef(packageName = "kotlin", simpleName = "Any")
+            variance == KVariance.OUT && boundedOnlyByAny -> ANY
             else -> null
         }
     }
