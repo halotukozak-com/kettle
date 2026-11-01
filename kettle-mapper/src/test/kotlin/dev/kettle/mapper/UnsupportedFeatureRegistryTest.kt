@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -19,9 +18,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "com.x"
-
-private val ANY_REF = KTypeRef("kotlin", "Any")
-private val INT_REF = KTypeRef("kotlin", "Int")
 
 /**
  * Proves that every mapper refusal path (each `refuse(...)` call site) yields a categorised, located
@@ -48,7 +44,7 @@ class UnsupportedFeatureRegistryTest {
             packageName = PKG,
             simpleName = "Widget",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             functions = [fn],
         )
         val result = mapModule(fileWith(decl))
@@ -64,12 +60,12 @@ class UnsupportedFeatureRegistryTest {
      */
     @Test
     fun `a hand-built function with an unrepresentable skipped parameter kind is refused as CONTEXT_RECEIVER_OR_RAISE`() {
-        val fn = KFunctionDecl("doIt", INT_REF, skippedParameterKinds = ["SomeFutureUnrepresentableKind"])
+        val fn = KFunctionDecl("doIt", KTypeRef.INT, skippedParameterKinds = ["SomeFutureUnrepresentableKind"])
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             functions = [fn],
         )
         val result = mapModule(fileWith(decl))
@@ -82,13 +78,13 @@ class UnsupportedFeatureRegistryTest {
     fun `an ordinary applied generic parameter type now maps, not refused`() {
         // Scala3TreePickler.appliedType() emits APPLIEDtpt for an ordinary applied type; only a
         // higher-kinded reference stays refused (see the next test).
-        val listOfInt = KTypeRef("kotlin.collections", "List", typeArguments = [INT_REF])
+        val listOfInt = KTypeRef("kotlin.collections", "List", typeArguments = [KTypeRef.INT])
         val fn = KFunctionDecl("things", listOfInt)
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             functions = [fn],
         )
         val result = mapModule(fileWith(decl))
@@ -99,13 +95,13 @@ class UnsupportedFeatureRegistryTest {
     fun `a higher-kinded parameter type is refused as HIGHER_KINDED_TYPE`() {
         // An applied TYPE-PARAMETER reference such as `F<Int>` -- no representable TASTY form.
         val higherKinded =
-            KTypeRef(packageName = "", simpleName = "F", typeArguments = [INT_REF], isTypeParameterRef = true)
+            KTypeRef(packageName = "", simpleName = "F", typeArguments = [KTypeRef.INT], isTypeParameterRef = true)
         val fn = KFunctionDecl("things", higherKinded)
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             functions = [fn],
         )
         val result = mapModule(fileWith(decl))
@@ -123,7 +119,7 @@ class UnsupportedFeatureRegistryTest {
             packageName = PKG,
             simpleName = "Widget",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             properties = [prop],
         )
         val result = mapModule(fileWith(decl))
@@ -135,12 +131,12 @@ class UnsupportedFeatureRegistryTest {
     // is still refused as NESTED_CLASS.
     @Test
     fun `a nested non-companion object is refused as NESTED_CLASS`() {
-        val nested = KClassDecl(packageName = PKG, simpleName = "Inner", shape = KObject(), superClass = ANY_REF)
+        val nested = KClassDecl(packageName = PKG, simpleName = "Inner", shape = KObject(), superClass = KTypeRef.ANY)
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Outer",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [nested],
         )
         val result = mapModule(fileWith(decl))
@@ -149,7 +145,7 @@ class UnsupportedFeatureRegistryTest {
 
     @Test
     fun `a declaration in the default package is refused as UNNAMED_PACKAGE`() {
-        val topFun = KFunctionDecl("topFun", INT_REF)
+        val topFun = KFunctionDecl("topFun", KTypeRef.INT)
         val module = KModule([KFileDecl("", Name("Tops.kt"), topLevelFunctions = [topFun])])
         val result = mapModule(module)
         assertEquals(UnsupportedConstruct.UNNAMED_PACKAGE, result.unsupported.single().construct)
@@ -157,7 +153,7 @@ class UnsupportedFeatureRegistryTest {
 
     @Test
     fun `the refused declaration is skipped and its supported sibling still maps`() {
-        val ok = KFunctionDecl("ok", INT_REF)
+        val ok = KFunctionDecl("ok", KTypeRef.INT)
         val bad = KFunctionDecl("bad", KTypeRef(PKG, "Outer.9Inner"))
         val module = KModule([KFileDecl(PKG, Name("Fixture.kt"), topLevelFunctions = [ok, bad])])
         val result = mapModule(module)
@@ -190,7 +186,7 @@ class UnsupportedFeatureRegistryTest {
             packageName = PKG,
             simpleName = "Widget",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             functions = listOf(fn),
         )
         val result = mapModule(fileWith(decl))
@@ -209,7 +205,7 @@ class UnsupportedFeatureRegistryTest {
             packageName = PKG,
             simpleName = "Widget",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             functions = listOf(fn),
         )
         val result = mapModule(fileWith(decl))
@@ -225,7 +221,7 @@ class UnsupportedFeatureRegistryTest {
             packageName = PKG,
             simpleName = "Hidden",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             visibility = KVisibility.INTERNAL,
         )
         val result = mapModule(fileWith(privateClass))

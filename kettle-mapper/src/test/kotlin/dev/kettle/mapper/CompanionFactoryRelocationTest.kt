@@ -2,7 +2,6 @@ package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KClassShape
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KEnumClass
 import dev.kettle.model.intermediate.KEnumEntry
 import dev.kettle.model.intermediate.KFileDecl
@@ -25,9 +24,6 @@ import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
 private const val OTHER_PKG = "kettle.other"
-private val ANY_REF = KTypeRef("kotlin", "Any")
-private val INT_REF = KTypeRef("kotlin", "Int")
-private val STRING_REF = KTypeRef("kotlin", "String")
 private val CFG_REF = KTypeRef(PKG, "Cfg")
 private val JOB_REF = KTypeRef(PKG, "Job")
 private val POINT_REF = KTypeRef(PKG, "Point")
@@ -56,7 +52,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             ownerName,
             shape,
-            superClass = ifOrNull(shape is KPlainClass) { ANY_REF },
+            superClass = ifOrNull(shape is KPlainClass) { KTypeRef.ANY },
             nested = [companion],
         )
     }
@@ -69,7 +65,7 @@ class CompanionFactoryRelocationTest {
             CFG_REF,
             valueParameters = [
                 KValueParam("from", CFG_REF, hasDefault = true),
-                KValueParam("width", INT_REF),
+                KValueParam("width", KTypeRef.INT),
             ],
         )
         val factoryFile = KFileDecl(
@@ -106,8 +102,8 @@ class CompanionFactoryRelocationTest {
     @Test
     fun `the facade keeps its other members when only the colliding factory moves`() {
         val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
-        val factory = KFunctionDecl("Cfg", CFG_REF, valueParameters = [KValueParam("width", INT_REF)])
-        val other = KFunctionDecl("other", INT_REF)
+        val factory = KFunctionDecl("Cfg", CFG_REF, valueParameters = [KValueParam("width", KTypeRef.INT)])
+        val other = KFunctionDecl("other", KTypeRef.INT)
         val factoryFile = KFileDecl(
             PKG,
             Name("CfgFactory.kt"),
@@ -139,7 +135,7 @@ class CompanionFactoryRelocationTest {
         val factory = KFunctionDecl(
             "Cfg",
             CFG_REF,
-            valueParameters = [KValueParam("width", INT_REF)],
+            valueParameters = [KValueParam("width", KTypeRef.INT)],
             jvmMethodName = "makeCfg",
         )
         val factoryFile = KFileDecl(
@@ -196,7 +192,7 @@ class CompanionFactoryRelocationTest {
                 ),
             ],
         )
-        val factory = KFunctionDecl("Mode", MODE_REF, valueParameters = [KValueParam("i", INT_REF)])
+        val factory = KFunctionDecl("Mode", MODE_REF, valueParameters = [KValueParam("i", KTypeRef.INT)])
         val factoryFile = KFileDecl(
             PKG,
             Name("ModeFactory.kt"),
@@ -228,10 +224,10 @@ class CompanionFactoryRelocationTest {
             PKG,
             Name("Plain.kt"),
             classes = [
-                KClassDecl(packageName = PKG, simpleName = "Plain", shape = KPlainClass(), superClass = ANY_REF),
+                KClassDecl(packageName = PKG, simpleName = "Plain", shape = KPlainClass(), superClass = KTypeRef.ANY),
             ],
         )
-        val factory = KFunctionDecl("Plain", PLAIN_REF, valueParameters = [KValueParam("s", STRING_REF)])
+        val factory = KFunctionDecl("Plain", PLAIN_REF, valueParameters = [KValueParam("s", KTypeRef.STRING)])
         val factoryFile = KFileDecl(
             PKG,
             Name("PlainFactory.kt"),
@@ -256,7 +252,7 @@ class CompanionFactoryRelocationTest {
     @Test
     fun `an extension function named like the class stays and is reported`() {
         val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
-        val extensionFactory = KFunctionDecl("Cfg", CFG_REF, extensionReceiver = KValueParam("self", STRING_REF))
+        val extensionFactory = KFunctionDecl("Cfg", CFG_REF, extensionReceiver = KValueParam("self", KTypeRef.STRING))
         val factoryFile = KFileDecl(
             PKG,
             Name("CfgFactory.kt"),
@@ -324,11 +320,11 @@ class CompanionFactoryRelocationTest {
                     packageName = PKG,
                     simpleName = "Point",
                     shape = KPlainClass(isData = true),
-                    primaryConstructorParams = listOf(KValueParam("x", INT_REF)),
+                    primaryConstructorParams = listOf(KValueParam("x", KTypeRef.INT)),
                 ),
             ),
         )
-        val factory = KFunctionDecl("Point", POINT_REF, valueParameters = listOf(KValueParam("x", INT_REF)))
+        val factory = KFunctionDecl("Point", POINT_REF, valueParameters = listOf(KValueParam("x", KTypeRef.INT)))
         val factoryFile = KFileDecl(
             PKG,
             Name("PointFactory.kt"),

@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -16,8 +15,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.jvmstatic"
-private val INT_REF = KTypeRef("kotlin", "Int")
-private val ANY_REF = KTypeRef("kotlin", "Any")
 
 /** Mapper level only: proves `KPropertyDecl.jvmGetterIsStatic` drives `mapObjectDef`'s own `jvmOwnerIsStatic`
  *  for a plain object's value, and that `KFunctionDecl.hasDispatchableTwin = false` drives the same
@@ -30,7 +27,7 @@ class JvmStaticObjectMemberMappingTest {
     fun `a plain object's static getter maps to a static-dispatch value`() {
         val answer = KPropertyDecl(
             name = "answer",
-            type = INT_REF,
+            type = KTypeRef.INT,
             jvmOwnerInternalName = "kettle/jvmstatic/Registry",
             jvmGetterName = "getAnswer",
             jvmGetterIsStatic = true,
@@ -53,7 +50,7 @@ class JvmStaticObjectMemberMappingTest {
     fun `a plain object's non-static getter keeps the instance-dispatch control`() {
         val plain = KPropertyDecl(
             name = "plain",
-            type = INT_REF,
+            type = KTypeRef.INT,
             jvmOwnerInternalName = "kettle/jvmstatic/Registry",
             jvmGetterName = "getPlain",
         )
@@ -74,7 +71,7 @@ class JvmStaticObjectMemberMappingTest {
     fun `a companion's property keeps the instance-dispatch control regardless of jvmGetterIsStatic default`() {
         val shared = KPropertyDecl(
             name = "shared",
-            type = INT_REF,
+            type = KTypeRef.INT,
             jvmOwnerInternalName = "kettle/jvmstatic/Holder\$Companion",
             jvmGetterName = "getShared",
         )
@@ -88,7 +85,7 @@ class JvmStaticObjectMemberMappingTest {
             packageName = PKG,
             simpleName = "Holder",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = listOf(companion),
         )
         val file = KFileDecl(PKG, Name("Holder.kt"), classes = listOf(holder))
@@ -107,10 +104,10 @@ class JvmStaticObjectMemberMappingTest {
     fun `a plain object's static-only function with a default-valued parameter maps to static-dispatch methods, not a value-class-member refusal`() {
         val get = KFunctionDecl(
             name = "get",
-            returnType = ANY_REF,
+            returnType = KTypeRef.ANY,
             valueParameters = [
-                KValueParam("clazz", ANY_REF),
-                KValueParam("qualifier", ANY_REF.copy(isNullable = true), hasDefault = true),
+                KValueParam("clazz", KTypeRef.ANY),
+                KValueParam("qualifier", KTypeRef.ANY.copy(isNullable = true), hasDefault = true),
             ],
             jvmOwnerInternalName = "kettle/jvmstatic/Registry",
             hasDispatchableTwin = false,

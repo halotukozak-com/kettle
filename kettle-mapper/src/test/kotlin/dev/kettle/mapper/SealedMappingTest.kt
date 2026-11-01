@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
-private val INT_REF = KTypeRef("kotlin", "Int")
 
 class SealedMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =

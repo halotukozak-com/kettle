@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KEnumClass
 import dev.kettle.model.intermediate.KEnumEntry
 import dev.kettle.model.intermediate.KFileDecl
@@ -24,9 +23,6 @@ import org.junit.jupiter.api.Test
 
 private const val PKG = "arrow.core"
 
-private val ANY_REF = KTypeRef("kotlin", "Any")
-private val STRING_REF = KTypeRef("kotlin", "String")
-
 /**
  * Unit-level proof of the companion-object-member nested-class model: a public nested (non-`inner`)
  * class/interface becomes a member of the outer's companion object
@@ -45,12 +41,13 @@ class NestedClassMappingTest {
 
     @Test
     fun `a nested public class becomes a companion nestedClasses entry`() {
-        val inner = KClassDecl(packageName = PKG, simpleName = "Inner", shape = KPlainClass(), superClass = ANY_REF)
+        val inner =
+            KClassDecl(packageName = PKG, simpleName = "Inner", shape = KPlainClass(), superClass = KTypeRef.ANY)
         val outer = KClassDecl(
             packageName = PKG,
             simpleName = "Outer",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [inner],
         )
 
@@ -74,13 +71,13 @@ class NestedClassMappingTest {
             packageName = PKG,
             simpleName = "Left",
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam("value", STRING_REF)],
+            primaryConstructorParams = [KValueParam("value", KTypeRef.STRING)],
         )
         val either = KClassDecl(
             packageName = PKG,
             simpleName = "Either",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [left],
         )
 
@@ -106,7 +103,7 @@ class NestedClassMappingTest {
             packageName = PKG,
             simpleName = "Widget",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [companion],
         )
 
@@ -131,7 +128,7 @@ class NestedClassMappingTest {
             packageName = PKG,
             simpleName = "Widget",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             functions = [fn],
         )
 
@@ -157,13 +154,13 @@ class NestedClassMappingTest {
             packageName = PKG,
             simpleName = "Left",
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam("value", STRING_REF)],
+            primaryConstructorParams = [KValueParam("value", KTypeRef.STRING)],
         )
         val right = KClassDecl(
             packageName = PKG,
             simpleName = "Right",
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam("value", STRING_REF)],
+            primaryConstructorParams = [KValueParam("value", KTypeRef.STRING)],
         )
         val either = KClassDecl(
             packageName = PKG,
@@ -200,7 +197,7 @@ class NestedClassMappingTest {
             packageName = PKG,
             simpleName = "Left",
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam("value", STRING_REF)],
+            primaryConstructorParams = [KValueParam("value", KTypeRef.STRING)],
         )
         val outcome = KClassDecl(
             packageName = PKG,
@@ -227,12 +224,12 @@ class NestedClassMappingTest {
         // A type parameter with an applied (higher-kinded) upper bound is genuinely unrepresentable --
         // KTypeRef.typeParameter("A", ...) with typeArguments is refused by Scala3TypeMapping.
         val higherKindedBound =
-            KTypeRef(packageName = "", simpleName = "F", typeArguments = [ANY_REF], isTypeParameterRef = true)
+            KTypeRef(packageName = "", simpleName = "F", typeArguments = [KTypeRef.ANY], isTypeParameterRef = true)
         val badLeft = KClassDecl(
             packageName = PKG,
             simpleName = "Left",
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam("value", ANY_REF)],
+            primaryConstructorParams = [KValueParam("value", KTypeRef.ANY)],
             typeParameters = [KTypeParam("A", upperBounds = [higherKindedBound])],
         )
         val either = KClassDecl(
@@ -269,7 +266,7 @@ class NestedClassMappingTest {
             packageName = PKG,
             simpleName = "Card",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [suit],
         )
 

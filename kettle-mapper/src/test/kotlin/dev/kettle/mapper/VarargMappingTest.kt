@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -17,10 +16,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
-private val STRING_REF = KTypeRef("kotlin", "String")
-private val INT_REF = KTypeRef("kotlin", "Int")
-private val PAIR_OF_STRING_INT = KTypeRef("kotlin", "Pair", typeArguments = [STRING_REF, INT_REF])
-private val ARRAY_OF_STRING = KTypeRef("kotlin", "Array", typeArguments = [STRING_REF])
+private val PAIR_OF_STRING_INT = KTypeRef("kotlin", "Pair", typeArguments = [KTypeRef.STRING, KTypeRef.INT])
+private val ARRAY_OF_STRING = KTypeRef("kotlin", "Array", typeArguments = [KTypeRef.STRING])
 private val ARRAY_OF_PAIR = KTypeRef("kotlin", "Array", typeArguments = [PAIR_OF_STRING_INT])
 private val INT_ARRAY = KTypeRef("kotlin", "IntArray")
 
@@ -47,8 +44,8 @@ class VarargMappingTest {
     fun `a trailing vararg of a concrete reference element type maps with isVararg true`() {
         val fn = KFunctionDecl(
             "echo",
-            INT_REF,
-            valueParameters = [KValueParam("parts", ARRAY_OF_STRING, varargElementType = STRING_REF)],
+            KTypeRef.INT,
+            valueParameters = [KValueParam("parts", ARRAY_OF_STRING, varargElementType = KTypeRef.STRING)],
         )
         val result = mapHolder(fn)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -58,14 +55,14 @@ class VarargMappingTest {
             .params
             .single()
         assertTrue(param.isVararg)
-        assertEquals(Scala3TypeRef.array(Scala3TypeRef("java.lang", "String")), param.type)
+        assertEquals(Scala3TypeRef.array(Scala3TypeRef.STRING), param.type)
     }
 
     @Test
     fun `a trailing vararg of a parametrized element type maps with isVararg true and the applied element preserved`() {
         val fn = KFunctionDecl(
             "echoPairs",
-            INT_REF,
+            KTypeRef.INT,
             valueParameters = [KValueParam("pairs", ARRAY_OF_PAIR, varargElementType = PAIR_OF_STRING_INT)],
         )
         val result = mapHolder(fn)
@@ -88,7 +85,7 @@ class VarargMappingTest {
     fun `an ordinary Array parameter at the same position maps with isVararg false and the same Array type`() {
         val fn = KFunctionDecl(
             "countArray",
-            INT_REF,
+            KTypeRef.INT,
             valueParameters = [KValueParam("parts", ARRAY_OF_STRING)],
         )
         val result = mapHolder(fn)
@@ -99,17 +96,17 @@ class VarargMappingTest {
             .params
             .single()
         assertFalse(param.isVararg)
-        assertEquals(Scala3TypeRef.array(Scala3TypeRef("java.lang", "String")), param.type)
+        assertEquals(Scala3TypeRef.array(Scala3TypeRef.STRING), param.type)
     }
 
     @Test
     fun `a non-last vararg is refused, absent from the mapped output, with a located diagnostic`() {
         val fn = KFunctionDecl(
             "leadingVararg",
-            INT_REF,
+            KTypeRef.INT,
             valueParameters = [
-                KValueParam("parts", ARRAY_OF_STRING, varargElementType = STRING_REF),
-                KValueParam("tail", INT_REF),
+                KValueParam("parts", ARRAY_OF_STRING, varargElementType = KTypeRef.STRING),
+                KValueParam("tail", KTypeRef.INT),
             ],
         )
         val result = mapHolder(fn)
@@ -124,8 +121,8 @@ class VarargMappingTest {
     fun `a primitive-element vararg is refused, absent from the mapped output, with a located diagnostic`() {
         val fn = KFunctionDecl(
             "sum",
-            INT_REF,
-            valueParameters = [KValueParam("xs", INT_ARRAY, varargElementType = INT_REF)],
+            KTypeRef.INT,
+            valueParameters = [KValueParam("xs", INT_ARRAY, varargElementType = KTypeRef.INT)],
         )
         val result = mapHolder(fn)
         assertTrue(result.methods().none { it.name == "sum" }, "sum must not be mapped")

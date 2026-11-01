@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KInterface
@@ -20,9 +19,6 @@ import org.junit.jupiter.api.Test
 
 private const val PKG = "arrow.core"
 
-private val ANY_REF = KTypeRef("kotlin", "Any")
-private val STRING_REF = KTypeRef("kotlin", "String")
-
 /**
  * Pins the companion type-handle contract: a top-level class/interface/data class with a Kotlin companion
  * gets a member-less nested class named after the companion plus a field-backed `val` of that type, so
@@ -36,7 +32,7 @@ class CompanionHandleMappingTest {
 
     @Test
     fun `a plain class with a companion gets a nested handle class and a field-backed val`() {
-        val make = KFunctionDecl("make", STRING_REF)
+        val make = KFunctionDecl("make", KTypeRef.STRING)
         val companion = KClassDecl(
             packageName = PKG,
             simpleName = "Companion",
@@ -47,7 +43,7 @@ class CompanionHandleMappingTest {
             packageName = PKG,
             simpleName = "Widget",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [companion],
         )
 
@@ -96,7 +92,7 @@ class CompanionHandleMappingTest {
             packageName = PKG,
             simpleName = "Point",
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam("x", KTypeRef("kotlin", "Int"))],
+            primaryConstructorParams = [KValueParam("x", KTypeRef.INT)],
             nested = [companion],
         )
 
@@ -114,13 +110,14 @@ class CompanionHandleMappingTest {
 
     @Test
     fun `a nested class plus a companion both land in nestedClasses without dropping either`() {
-        val inner = KClassDecl(packageName = PKG, simpleName = "Inner", shape = KPlainClass(), superClass = ANY_REF)
+        val inner =
+            KClassDecl(packageName = PKG, simpleName = "Inner", shape = KPlainClass(), superClass = KTypeRef.ANY)
         val companion = KClassDecl(packageName = PKG, simpleName = "Companion", shape = KObject(isCompanion = true))
         val widget = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [inner, companion],
         )
 
@@ -140,7 +137,7 @@ class CompanionHandleMappingTest {
             packageName = PKG,
             simpleName = "Widget",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [companion],
         )
 
@@ -174,7 +171,7 @@ class CompanionHandleMappingTest {
             packageName = PKG,
             simpleName = "Widget",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [companion],
         )
 
@@ -190,7 +187,12 @@ class CompanionHandleMappingTest {
 
     @Test
     fun `a class without a companion gets no handle`() {
-        val widget = KClassDecl(packageName = PKG, simpleName = "Widget", shape = KPlainClass(), superClass = ANY_REF)
+        val widget = KClassDecl(
+            packageName = PKG,
+            simpleName = "Widget",
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+        )
 
         val result = mapModule(fileWith(widget))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -203,12 +205,13 @@ class CompanionHandleMappingTest {
 
     @Test
     fun `a class with nested classes but no companion leaves nestedClasses unaffected`() {
-        val inner = KClassDecl(packageName = PKG, simpleName = "Inner", shape = KPlainClass(), superClass = ANY_REF)
+        val inner =
+            KClassDecl(packageName = PKG, simpleName = "Inner", shape = KPlainClass(), superClass = KTypeRef.ANY)
         val widget = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [inner],
         )
 

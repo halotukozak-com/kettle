@@ -114,7 +114,7 @@ class ClassLevelFBoundNarrowingTest {
         val comparableOfString = KTypeRef(
             "kotlin",
             "Comparable",
-            typeArguments = [KTypeRef("kotlin", "String")],
+            typeArguments = [KTypeRef.STRING],
             isInterface = true,
         )
         val decl = KClassDecl(
@@ -141,7 +141,7 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `Named with a plain non-applied bound is unaffected`() {
         // class Named<T : CharSequence>
-        val charSequence = KTypeRef("kotlin", "CharSequence")
+        val charSequence = KTypeRef.CHAR_SEQUENCE
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Named",

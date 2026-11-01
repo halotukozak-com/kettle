@@ -87,7 +87,7 @@ class JvmErasureBoundsTest {
     @Test
     fun `an array element bounded by a non-self-referencing type erases to that bound`() {
         val tRef = Scala3TypeRef.typeParam("T")
-        val bound = Scala3TypeRef("java.lang", "CharSequence")
+        val bound = Scala3TypeRef.CHAR_SEQUENCE
         assertEquals(
             "[Ljava/lang/CharSequence;",
             JvmErasure.descriptorOf(Scala3TypeRef.array(tRef), mapOf("T" to bound), emptyMap()),
@@ -141,7 +141,7 @@ class JvmErasureBoundsTest {
         )
         assertEquals(
             "Lscala/runtime/Null\$;",
-            JvmErasure.descriptorOf(Scala3TypeRef("scala", "Null"), emptyMap(), emptyMap()),
+            JvmErasure.descriptorOf(Scala3TypeRef.NULL, emptyMap(), emptyMap()),
         )
     }
 

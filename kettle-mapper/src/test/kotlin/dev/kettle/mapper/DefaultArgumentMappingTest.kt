@@ -2,7 +2,6 @@ package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KClassShape
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KInterface
@@ -20,19 +19,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
-private val INT_REF = KTypeRef("kotlin", "Int")
-private val STRING_REF = KTypeRef("kotlin", "String")
 private val MARKER_REF = KTypeRef(PKG, "Marker")
-private val BOOLEAN_REF = KTypeRef("kotlin", "Boolean")
-private val DOUBLE_REF = KTypeRef("kotlin", "Double")
-private val LONG_REF = KTypeRef("kotlin", "Long")
-private val FLOAT_REF = KTypeRef("kotlin", "Float")
-private val SHORT_REF = KTypeRef("kotlin", "Short")
-private val BYTE_REF = KTypeRef("kotlin", "Byte")
-private val CHAR_REF = KTypeRef("kotlin", "Char")
-private val UNIT_REF = KTypeRef("kotlin", "Unit")
-private val FUNCTION0_REF = KTypeRef("kotlin", "Function0", typeArguments = [UNIT_REF])
-private val FUNCTION1_REF = KTypeRef("kotlin", "Function1", typeArguments = [MARKER_REF, UNIT_REF])
+
+private val FUNCTION0_REF = KTypeRef("kotlin", "Function0", typeArguments = [KTypeRef.UNIT])
+private val FUNCTION1_REF = KTypeRef("kotlin", "Function1", typeArguments = [MARKER_REF, KTypeRef.UNIT])
 
 /**
  * Mapper-level coverage only: hand-built [KModule] fixtures run straight through [KotlinToScala3Mapper],
@@ -91,11 +81,11 @@ class DefaultArgumentMappingTest {
         val result = mapHolder(
             KFunctionDecl(
                 "sum3",
-                INT_REF,
+                KTypeRef.INT,
                 valueParameters = listOf(
-                    KValueParam("a", INT_REF),
-                    KValueParam("b", INT_REF, hasDefault = true),
-                    KValueParam("c", INT_REF, hasDefault = true),
+                    KValueParam("a", KTypeRef.INT),
+                    KValueParam("b", KTypeRef.INT, hasDefault = true),
+                    KValueParam("c", KTypeRef.INT, hasDefault = true),
                 ),
             ),
         )
@@ -113,11 +103,11 @@ class DefaultArgumentMappingTest {
         val result = mapHolder(
             KFunctionDecl(
                 "middleDefault",
-                INT_REF,
+                KTypeRef.INT,
                 valueParameters = listOf(
-                    KValueParam("a", INT_REF),
-                    KValueParam("b", INT_REF, hasDefault = true),
-                    KValueParam("c", INT_REF),
+                    KValueParam("a", KTypeRef.INT),
+                    KValueParam("b", KTypeRef.INT, hasDefault = true),
+                    KValueParam("c", KTypeRef.INT),
                 ),
             ),
         )
@@ -139,11 +129,11 @@ class DefaultArgumentMappingTest {
         val result = mapHolder(
             KFunctionDecl(
                 "sum3",
-                INT_REF,
+                KTypeRef.INT,
                 valueParameters = listOf(
-                    KValueParam("a", INT_REF),
-                    KValueParam("b", INT_REF, hasDefault = true),
-                    KValueParam("c", INT_REF, hasDefault = true),
+                    KValueParam("a", KTypeRef.INT),
+                    KValueParam("b", KTypeRef.INT, hasDefault = true),
+                    KValueParam("c", KTypeRef.INT, hasDefault = true),
                 ),
             ),
         )
@@ -161,12 +151,12 @@ class DefaultArgumentMappingTest {
         val result = mapHolder(
             KFunctionDecl(
                 "two",
-                INT_REF,
+                KTypeRef.INT,
                 valueParameters = listOf(
-                    KValueParam("a", INT_REF),
-                    KValueParam("b", INT_REF, hasDefault = true),
-                    KValueParam("c", STRING_REF, hasDefault = true),
-                    KValueParam("d", INT_REF),
+                    KValueParam("a", KTypeRef.INT),
+                    KValueParam("b", KTypeRef.INT, hasDefault = true),
+                    KValueParam("c", KTypeRef.STRING, hasDefault = true),
+                    KValueParam("d", KTypeRef.INT),
                 ),
             ),
         )
@@ -193,15 +183,15 @@ class DefaultArgumentMappingTest {
         val result = mapHolder(
             KFunctionDecl(
                 "three",
-                INT_REF,
+                KTypeRef.INT,
                 valueParameters = listOf(
-                    KValueParam("a", INT_REF),
-                    KValueParam("b", BOOLEAN_REF, hasDefault = true),
-                    KValueParam("c", STRING_REF),
-                    KValueParam("d", DOUBLE_REF, hasDefault = true),
-                    KValueParam("e", LONG_REF),
-                    KValueParam("f", FLOAT_REF, hasDefault = true),
-                    KValueParam("g", SHORT_REF),
+                    KValueParam("a", KTypeRef.INT),
+                    KValueParam("b", KTypeRef.BOOLEAN, hasDefault = true),
+                    KValueParam("c", KTypeRef.STRING),
+                    KValueParam("d", KTypeRef.DOUBLE, hasDefault = true),
+                    KValueParam("e", KTypeRef.LONG),
+                    KValueParam("f", KTypeRef.FLOAT, hasDefault = true),
+                    KValueParam("g", KTypeRef.SHORT),
                 ),
             ),
         )
@@ -243,13 +233,13 @@ class DefaultArgumentMappingTest {
         val result = mapHolder(
             KFunctionDecl(
                 "mixed",
-                INT_REF,
+                KTypeRef.INT,
                 valueParameters = listOf(
-                    KValueParam("a", INT_REF),
-                    KValueParam("b", BOOLEAN_REF, hasDefault = true),
-                    KValueParam("c", STRING_REF),
-                    KValueParam("d", DOUBLE_REF, hasDefault = true),
-                    KValueParam("e", LONG_REF, hasDefault = true),
+                    KValueParam("a", KTypeRef.INT),
+                    KValueParam("b", KTypeRef.BOOLEAN, hasDefault = true),
+                    KValueParam("c", KTypeRef.STRING),
+                    KValueParam("d", KTypeRef.DOUBLE, hasDefault = true),
+                    KValueParam("e", KTypeRef.LONG, hasDefault = true),
                 ),
             ),
         )
@@ -273,17 +263,17 @@ class DefaultArgumentMappingTest {
     fun `a multi-drop sibling keeps its kotlin Result bridge index on the same parameter`() {
         // a, b, c, e each a different JVM type from r (and each other), isolating the bridge reindex from
         // any unrelated erasure collision.
-        val resultRef = KTypeRef("kotlin", "Result", typeArguments = listOf(INT_REF), isValueClass = true)
+        val resultRef = KTypeRef("kotlin", "Result", typeArguments = listOf(KTypeRef.INT), isValueClass = true)
         val result = mapFileTopLevel(
             KFunctionDecl(
                 "bridged",
-                INT_REF,
+                KTypeRef.INT,
                 valueParameters = listOf(
-                    KValueParam("a", INT_REF),
-                    KValueParam("b", BOOLEAN_REF, hasDefault = true),
-                    KValueParam("c", STRING_REF, hasDefault = true),
+                    KValueParam("a", KTypeRef.INT),
+                    KValueParam("b", KTypeRef.BOOLEAN, hasDefault = true),
+                    KValueParam("c", KTypeRef.STRING, hasDefault = true),
                     KValueParam("r", resultRef),
-                    KValueParam("e", LONG_REF),
+                    KValueParam("e", KTypeRef.LONG),
                 ),
             ),
         )
@@ -309,20 +299,20 @@ class DefaultArgumentMappingTest {
         // declared overload.
         val declared = KFunctionDecl(
             "pick",
-            STRING_REF,
+            KTypeRef.STRING,
             valueParameters = listOf(
-                KValueParam("x", INT_REF),
-                KValueParam("y", STRING_REF),
+                KValueParam("x", KTypeRef.INT),
+                KValueParam("y", KTypeRef.STRING),
             ),
         )
         val withDefaults = KFunctionDecl(
             "pick",
-            STRING_REF,
+            KTypeRef.STRING,
             valueParameters = listOf(
-                KValueParam("a", INT_REF),
-                KValueParam("b", BOOLEAN_REF, hasDefault = true),
-                KValueParam("c", DOUBLE_REF, hasDefault = true),
-                KValueParam("d", STRING_REF),
+                KValueParam("a", KTypeRef.INT),
+                KValueParam("b", KTypeRef.BOOLEAN, hasDefault = true),
+                KValueParam("c", KTypeRef.DOUBLE, hasDefault = true),
+                KValueParam("d", KTypeRef.STRING),
             ),
             location = KSourceLocation(Name("Holder.kt"), 7),
         )
@@ -353,22 +343,22 @@ class DefaultArgumentMappingTest {
         val result = mapHolder(
             KFunctionDecl(
                 "wide",
-                INT_REF,
+                KTypeRef.INT,
                 valueParameters = listOf(
-                    KValueParam("a", INT_REF),
-                    KValueParam("p1", BOOLEAN_REF, hasDefault = true),
-                    KValueParam("x1", STRING_REF),
-                    KValueParam("p2", BYTE_REF, hasDefault = true),
-                    KValueParam("x2", STRING_REF),
-                    KValueParam("p3", SHORT_REF, hasDefault = true),
-                    KValueParam("x3", STRING_REF),
-                    KValueParam("p4", CHAR_REF, hasDefault = true),
-                    KValueParam("x4", STRING_REF),
-                    KValueParam("p5", FLOAT_REF, hasDefault = true),
-                    KValueParam("x5", STRING_REF),
-                    KValueParam("p6", DOUBLE_REF, hasDefault = true),
-                    KValueParam("x6", STRING_REF),
-                    KValueParam("p7", LONG_REF, hasDefault = true),
+                    KValueParam("a", KTypeRef.INT),
+                    KValueParam("p1", KTypeRef.BOOLEAN, hasDefault = true),
+                    KValueParam("x1", KTypeRef.STRING),
+                    KValueParam("p2", KTypeRef.BYTE, hasDefault = true),
+                    KValueParam("x2", KTypeRef.STRING),
+                    KValueParam("p3", KTypeRef.SHORT, hasDefault = true),
+                    KValueParam("x3", KTypeRef.STRING),
+                    KValueParam("p4", KTypeRef.CHAR, hasDefault = true),
+                    KValueParam("x4", KTypeRef.STRING),
+                    KValueParam("p5", KTypeRef.FLOAT, hasDefault = true),
+                    KValueParam("x5", KTypeRef.STRING),
+                    KValueParam("p6", KTypeRef.DOUBLE, hasDefault = true),
+                    KValueParam("x6", KTypeRef.STRING),
+                    KValueParam("p7", KTypeRef.LONG, hasDefault = true),
                 ),
             ),
         )
@@ -385,21 +375,21 @@ class DefaultArgumentMappingTest {
         val result = mapHolder(
             KFunctionDecl(
                 "atBudget",
-                INT_REF,
+                KTypeRef.INT,
                 valueParameters = listOf(
-                    KValueParam("a", INT_REF),
-                    KValueParam("p1", BOOLEAN_REF, hasDefault = true),
-                    KValueParam("x1", STRING_REF),
-                    KValueParam("p2", BYTE_REF, hasDefault = true),
-                    KValueParam("x2", STRING_REF),
-                    KValueParam("p3", SHORT_REF, hasDefault = true),
-                    KValueParam("x3", STRING_REF),
-                    KValueParam("p4", CHAR_REF, hasDefault = true),
-                    KValueParam("x4", STRING_REF),
-                    KValueParam("p5", FLOAT_REF, hasDefault = true),
-                    KValueParam("x5", STRING_REF),
-                    KValueParam("p6", DOUBLE_REF, hasDefault = true),
-                    KValueParam("x6", STRING_REF),
+                    KValueParam("a", KTypeRef.INT),
+                    KValueParam("p1", KTypeRef.BOOLEAN, hasDefault = true),
+                    KValueParam("x1", KTypeRef.STRING),
+                    KValueParam("p2", KTypeRef.BYTE, hasDefault = true),
+                    KValueParam("x2", KTypeRef.STRING),
+                    KValueParam("p3", KTypeRef.SHORT, hasDefault = true),
+                    KValueParam("x3", KTypeRef.STRING),
+                    KValueParam("p4", KTypeRef.CHAR, hasDefault = true),
+                    KValueParam("x4", KTypeRef.STRING),
+                    KValueParam("p5", KTypeRef.FLOAT, hasDefault = true),
+                    KValueParam("x5", KTypeRef.STRING),
+                    KValueParam("p6", KTypeRef.DOUBLE, hasDefault = true),
+                    KValueParam("x6", KTypeRef.STRING),
                 ),
             ),
         )
@@ -424,12 +414,12 @@ class DefaultArgumentMappingTest {
         val result = mapHolder(
             KFunctionDecl(
                 "clash",
-                INT_REF,
+                KTypeRef.INT,
                 valueParameters = listOf(
-                    KValueParam("a", INT_REF),
-                    KValueParam("b", INT_REF, hasDefault = true),
-                    KValueParam("c", INT_REF),
-                    KValueParam("d", INT_REF, hasDefault = true),
+                    KValueParam("a", KTypeRef.INT),
+                    KValueParam("b", KTypeRef.INT, hasDefault = true),
+                    KValueParam("c", KTypeRef.INT),
+                    KValueParam("d", KTypeRef.INT, hasDefault = true),
                 ),
                 location = KSourceLocation(Name("Clash.kt"), 3),
             ),
@@ -460,12 +450,12 @@ class DefaultArgumentMappingTest {
         val result = mapHolder(
             KFunctionDecl(
                 "ext",
-                INT_REF,
+                KTypeRef.INT,
                 valueParameters = [
-                    KValueParam("b", INT_REF, hasDefault = true),
-                    KValueParam("c", INT_REF),
+                    KValueParam("b", KTypeRef.INT, hasDefault = true),
+                    KValueParam("c", KTypeRef.INT),
                 ],
-                extensionReceiver = KValueParam("self", INT_REF),
+                extensionReceiver = KValueParam("self", KTypeRef.INT),
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -477,8 +467,8 @@ class DefaultArgumentMappingTest {
         val result = mapAbstractHolder(
             KFunctionDecl(
                 "bar",
-                STRING_REF,
-                valueParameters = [KValueParam("x", INT_REF, hasDefault = true)],
+                KTypeRef.STRING,
+                valueParameters = [KValueParam("x", KTypeRef.INT, hasDefault = true)],
                 isAbstract = true,
             ),
             KInterface(),
@@ -504,8 +494,8 @@ class DefaultArgumentMappingTest {
         val result = mapAbstractHolder(
             KFunctionDecl(
                 "baz",
-                INT_REF,
-                valueParameters = [KValueParam("x", INT_REF, hasDefault = true)],
+                KTypeRef.INT,
+                valueParameters = [KValueParam("x", KTypeRef.INT, hasDefault = true)],
                 isAbstract = true,
             ),
             KPlainClass(),
@@ -531,8 +521,8 @@ class DefaultArgumentMappingTest {
         val result = mapAbstractHolder(
             KFunctionDecl(
                 "ctxDefault",
-                INT_REF,
-                valueParameters = [KValueParam("x", INT_REF, hasDefault = true)],
+                KTypeRef.INT,
+                valueParameters = [KValueParam("x", KTypeRef.INT, hasDefault = true)],
                 contextParameters = [KValueParam("ctx", MARKER_REF)],
                 isAbstract = true,
             ),
@@ -551,12 +541,12 @@ class DefaultArgumentMappingTest {
         val result = mapFileTopLevel(
             KFunctionDecl(
                 "describe",
-                STRING_REF,
+                KTypeRef.STRING,
                 valueParameters = [
-                    KValueParam("prefix", STRING_REF),
+                    KValueParam("prefix", KTypeRef.STRING),
                     KValueParam("marker", MARKER_REF, hasDefault = true),
                 ],
-                extensionReceiver = KValueParam("self", INT_REF),
+                extensionReceiver = KValueParam("self", KTypeRef.INT),
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -575,9 +565,9 @@ class DefaultArgumentMappingTest {
         val result = mapHolder(
             KFunctionDecl(
                 "tag",
-                STRING_REF,
+                KTypeRef.STRING,
                 valueParameters = [
-                    KValueParam("classes", STRING_REF, hasDefault = true),
+                    KValueParam("classes", KTypeRef.STRING, hasDefault = true),
                     KValueParam("block", FUNCTION1_REF, hasDefault = true),
                 ],
             ),
@@ -599,10 +589,10 @@ class DefaultArgumentMappingTest {
         val result = mapHolder(
             KFunctionDecl(
                 "build",
-                STRING_REF,
+                KTypeRef.STRING,
                 valueParameters = [
-                    KValueParam("prefix", STRING_REF, hasDefault = true),
-                    KValueParam("count", INT_REF, hasDefault = true),
+                    KValueParam("prefix", KTypeRef.STRING, hasDefault = true),
+                    KValueParam("count", KTypeRef.INT, hasDefault = true),
                     KValueParam("block", FUNCTION1_REF, hasDefault = true),
                 ],
             ),
@@ -636,10 +626,10 @@ class DefaultArgumentMappingTest {
         val result = mapHolder(
             KFunctionDecl(
                 "f",
-                STRING_REF,
+                KTypeRef.STRING,
                 valueParameters = [
-                    KValueParam("x", INT_REF),
-                    KValueParam("classes", STRING_REF, hasDefault = true),
+                    KValueParam("x", KTypeRef.INT),
+                    KValueParam("classes", KTypeRef.STRING, hasDefault = true),
                     KValueParam("block", FUNCTION0_REF, hasDefault = true),
                 ],
             ),
@@ -668,9 +658,9 @@ class DefaultArgumentMappingTest {
         val result = mapFileTopLevel(
             KFunctionDecl(
                 "tag",
-                STRING_REF,
+                KTypeRef.STRING,
                 valueParameters = [
-                    KValueParam("classes", STRING_REF, hasDefault = true),
+                    KValueParam("classes", KTypeRef.STRING, hasDefault = true),
                     KValueParam("block", FUNCTION1_REF, hasDefault = true),
                 ],
                 extensionReceiver = KValueParam("self", MARKER_REF),
@@ -688,7 +678,7 @@ class DefaultArgumentMappingTest {
         val result = mapHolder(
             KFunctionDecl(
                 "g",
-                STRING_REF,
+                KTypeRef.STRING,
                 valueParameters = [
                     KValueParam("onError", FUNCTION1_REF, hasDefault = true),
                     KValueParam("block", FUNCTION1_REF, hasDefault = true),
@@ -713,9 +703,9 @@ class DefaultArgumentMappingTest {
         val result = mapHolder(
             KFunctionDecl(
                 "h",
-                STRING_REF,
+                KTypeRef.STRING,
                 valueParameters = listOf(
-                    KValueParam("x", INT_REF),
+                    KValueParam("x", KTypeRef.INT),
                     KValueParam("block", FUNCTION0_REF, hasDefault = true),
                 ),
             ),
@@ -733,11 +723,11 @@ class DefaultArgumentMappingTest {
         val result = mapHolder(
             KFunctionDecl(
                 "k",
-                STRING_REF,
+                KTypeRef.STRING,
                 valueParameters = listOf(
-                    KValueParam("a", INT_REF),
-                    KValueParam("b", STRING_REF, hasDefault = true),
-                    KValueParam("c", INT_REF, hasDefault = true),
+                    KValueParam("a", KTypeRef.INT),
+                    KValueParam("b", KTypeRef.STRING, hasDefault = true),
+                    KValueParam("c", KTypeRef.INT, hasDefault = true),
                 ),
             ),
         )
@@ -763,16 +753,16 @@ class DefaultArgumentMappingTest {
             listOf(
                 KFunctionDecl(
                     "run",
-                    STRING_REF,
+                    KTypeRef.STRING,
                     valueParameters = listOf(
-                        KValueParam("label", STRING_REF),
-                        KValueParam("count", INT_REF, hasDefault = true),
+                        KValueParam("label", KTypeRef.STRING),
+                        KValueParam("count", KTypeRef.INT, hasDefault = true),
                     ),
                 ),
                 KFunctionDecl(
                     "run",
-                    STRING_REF,
-                    valueParameters = listOf(KValueParam("other", STRING_REF)),
+                    KTypeRef.STRING,
+                    valueParameters = listOf(KValueParam("other", KTypeRef.STRING)),
                 ),
             ),
         )
@@ -800,15 +790,15 @@ class DefaultArgumentMappingTest {
             listOf(
                 KFunctionDecl(
                     "run2",
-                    STRING_REF,
+                    KTypeRef.STRING,
                     valueParameters = listOf(
-                        KValueParam("label", STRING_REF, hasDefault = true),
+                        KValueParam("label", KTypeRef.STRING, hasDefault = true),
                         KValueParam("block", FUNCTION0_REF, hasDefault = true),
                     ),
                 ),
                 KFunctionDecl(
                     "run2",
-                    STRING_REF,
+                    KTypeRef.STRING,
                     valueParameters = listOf(KValueParam("block", FUNCTION0_REF)),
                 ),
             ),

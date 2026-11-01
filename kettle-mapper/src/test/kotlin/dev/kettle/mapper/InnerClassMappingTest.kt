@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPlainClass
@@ -16,9 +15,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
-
-private val ANY_REF = KTypeRef("kotlin", "Any")
-private val INT_REF = KTypeRef("kotlin", "Int")
 
 /**
  * 13-02 Task 2: `KotlinToScala3Mapper.mapTopLevelClass`'s new `inner class` refusal branch, evaluated
@@ -45,14 +41,14 @@ class InnerClassMappingTest {
             shape = KPlainClass(isInner = true),
             primaryConstructorParams = [
                 KValueParam("outer", KTypeRef(PKG, "Outer")),
-                KValueParam("n", INT_REF),
+                KValueParam("n", KTypeRef.INT),
             ],
         )
         val outer = KClassDecl(
             packageName = PKG,
             simpleName = "Outer",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [inner],
         )
 
@@ -78,7 +74,7 @@ class InnerClassMappingTest {
             typeParameters = [KTypeParam("Q")],
             primaryConstructorParams = [
                 KValueParam("outer", KTypeRef(PKG, "GOuter")),
-                KValueParam("extra", INT_REF),
+                KValueParam("extra", KTypeRef.INT),
             ],
             location = loc,
         )
@@ -86,7 +82,7 @@ class InnerClassMappingTest {
             packageName = PKG,
             simpleName = "GOuter",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             typeParameters = [KTypeParam("P")],
             nested = [ginner],
         )
@@ -134,7 +130,7 @@ class InnerClassMappingTest {
             packageName = PKG,
             simpleName = "SOuter",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             typeParameters = [KTypeParam("P")],
             nested = [sinner],
         )
@@ -177,7 +173,7 @@ class InnerClassMappingTest {
             shape = KPlainClass(isInner = true, isData = true),
             primaryConstructorParams = [
                 KValueParam("outer", KTypeRef(PKG, "Outer")),
-                KValueParam("v", INT_REF),
+                KValueParam("v", KTypeRef.INT),
             ],
             location = loc,
         )
@@ -185,7 +181,7 @@ class InnerClassMappingTest {
             packageName = PKG,
             simpleName = "Outer",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [innerData],
         )
 
@@ -220,7 +216,7 @@ class InnerClassMappingTest {
             packageName = PKG,
             simpleName = "Outer",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [middle],
         )
 
@@ -241,13 +237,13 @@ class InnerClassMappingTest {
             packageName = PKG,
             simpleName = "Plain",
             shape = KPlainClass(isInner = false),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
         )
         val holder = KClassDecl(
             packageName = PKG,
             simpleName = "Holder",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [plain],
         )
 
@@ -271,12 +267,12 @@ class InnerClassMappingTest {
             location = loc,
         )
         val siblingPlain =
-            KClassDecl(packageName = PKG, simpleName = "SiblingPlain", shape = KPlainClass(), superClass = ANY_REF)
+            KClassDecl(packageName = PKG, simpleName = "SiblingPlain", shape = KPlainClass(), superClass = KTypeRef.ANY)
         val outer = KClassDecl(
             packageName = PKG,
             simpleName = "Outer",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [badInner, siblingPlain],
         )
 

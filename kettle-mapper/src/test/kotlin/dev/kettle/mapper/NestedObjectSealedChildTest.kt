@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KEnumClass
 import dev.kettle.model.intermediate.KEnumEntry
 import dev.kettle.model.intermediate.KFileDecl
@@ -19,8 +18,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.dataobj"
-
-private val ANY_REF = KTypeRef("kotlin", "Any")
 
 /**
  * Mapper-level proof that the "a nested object is not representable" exclusion is narrowed by exactly one
@@ -138,7 +135,7 @@ class NestedObjectSealedChildTest {
             packageName = PKG,
             simpleName = "Outer",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [inner],
         )
 
@@ -207,7 +204,7 @@ class NestedObjectSealedChildTest {
             packageName = PKG,
             simpleName = "Card",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [suit],
         )
 

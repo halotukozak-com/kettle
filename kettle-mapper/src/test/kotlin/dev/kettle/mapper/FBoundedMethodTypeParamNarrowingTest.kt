@@ -112,7 +112,7 @@ class FBoundedMethodTypeParamNarrowingTest {
         val named = KTypeRef(PKG, "Named")
         val fn = KFunctionDecl(
             name = "greet",
-            returnType = KTypeRef("kotlin", "String"),
+            returnType = KTypeRef.STRING,
             typeParameters = [KTypeParam("T", upperBounds = [named])],
             valueParameters = [KValueParam("t", tp("T"))],
         )

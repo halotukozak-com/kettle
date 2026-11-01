@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -16,8 +15,6 @@ import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.companion"
 private val ENVELOPE_REF = KTypeRef(PKG, "Envelope")
-private val STRING_REF = KTypeRef("kotlin", "String")
-private val INT_REF = KTypeRef("kotlin", "Int")
 
 /**
  * Mapper level only: an `@JvmName`-renamed declaration (http4k's own `@JvmName("create") operator fun
@@ -43,7 +40,7 @@ class JvmNameAlternateMemberTest {
         val invoke = KFunctionDecl(
             "invoke",
             ENVELOPE_REF,
-            valueParameters = [KValueParam("label", STRING_REF), KValueParam("size", INT_REF)],
+            valueParameters = [KValueParam("label", KTypeRef.STRING), KValueParam("size", KTypeRef.INT)],
             isOperator = true,
             jvmMethodName = "create",
         )
@@ -77,7 +74,7 @@ class JvmNameAlternateMemberTest {
         val invoke = KFunctionDecl(
             "invoke",
             ENVELOPE_REF,
-            valueParameters = [KValueParam("label", STRING_REF), KValueParam("size", INT_REF)],
+            valueParameters = [KValueParam("label", KTypeRef.STRING), KValueParam("size", KTypeRef.INT)],
             isOperator = true,
             jvmMethodName = null,
         )

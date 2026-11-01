@@ -22,17 +22,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
-private val INT_REF = KTypeRef("kotlin", "Int")
-private val STRING_REF = KTypeRef("kotlin", "String")
-private val UNIT_REF = KTypeRef("kotlin", "Unit")
-private val DOUBLE_REF = KTypeRef("kotlin", "Double")
 private val LOGGER_REF = KTypeRef(PKG, "Logger")
 private val T_REF = KTypeRef.typeParameter("T")
 private val METERS_REF =
-    KTypeRef(PKG, "Meters", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Double"))
-private val LIST_OF_STRING_REF = KTypeRef("kotlin.collections", "List", typeArguments = [STRING_REF])
-private val LIST_OF_INT_REF = KTypeRef("kotlin.collections", "List", typeArguments = [INT_REF])
-private val CONTINUATION_OF_INT_REF = KTypeRef("kotlin.coroutines", "Continuation", typeArguments = [INT_REF])
+    KTypeRef(PKG, "Meters", isValueClass = true, valueClassUnderlying = KTypeRef.DOUBLE)
+private val LIST_OF_STRING_REF = KTypeRef("kotlin.collections", "List", typeArguments = [KTypeRef.STRING])
+private val LIST_OF_INT_REF = KTypeRef("kotlin.collections", "List", typeArguments = [KTypeRef.INT])
+private val CONTINUATION_OF_INT_REF = KTypeRef("kotlin.coroutines", "Continuation", typeArguments = [KTypeRef.INT])
 
 /** Asserts exactly one suspend/one non-suspend member named [name] survived mapping, returns (suspend, plain). */
 private fun pairNamed(methods: List<Scala3DefDef>, name: String): Pair<Scala3DefDef, Scala3DefDef> {
@@ -55,7 +51,7 @@ class SuspendMappingTest {
 
     @Test
     fun `a suspend function with zero params and a primitive return maps isSuspend and a Continuation completion param`() {
-        val fn = KFunctionDecl("answer", INT_REF, isSuspend = true)
+        val fn = KFunctionDecl("answer", KTypeRef.INT, isSuspend = true)
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
@@ -96,7 +92,7 @@ class SuspendMappingTest {
 
     @Test
     fun `a suspend function returning Unit maps a Continuation of Unit`() {
-        val fn = KFunctionDecl("fireAndForget", UNIT_REF, isSuspend = true)
+        val fn = KFunctionDecl("fireAndForget", KTypeRef.UNIT, isSuspend = true)
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
@@ -111,7 +107,7 @@ class SuspendMappingTest {
 
     @Test
     fun `a non-suspend function maps byte-for-byte as before -- regression`() {
-        val fn = KFunctionDecl("plain", INT_REF)
+        val fn = KFunctionDecl("plain", KTypeRef.INT)
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
@@ -129,7 +125,7 @@ class SuspendMappingTest {
     fun `a suspend function with a leading context parameter maps both contextParams and trailingUsingParam together`() {
         val fn = KFunctionDecl(
             "described",
-            STRING_REF,
+            KTypeRef.STRING,
             contextParameters = [KValueParam("logger", LOGGER_REF)],
             isSuspend = true,
         )
@@ -149,7 +145,7 @@ class SuspendMappingTest {
 
     @Test
     fun `a suspend object-member function maps identically to the top-level case`() {
-        val fn = KFunctionDecl("answer", INT_REF, isSuspend = true)
+        val fn = KFunctionDecl("answer", KTypeRef.INT, isSuspend = true)
         val helpers = KClassDecl(packageName = PKG, simpleName = "Helpers", shape = KObject(), functions = [fn])
         val file = KFileDecl(PKG, Name("Suspend.kt"), classes = [helpers])
         val result = mapModule(KModule([file]))
@@ -168,11 +164,11 @@ class SuspendMappingTest {
     fun `a suspend function with a default-valued parameter is refused, and the module still maps every other declaration`() {
         val broken = KFunctionDecl(
             "greet",
-            STRING_REF,
-            valueParameters = [KValueParam("name", STRING_REF, hasDefault = true)],
+            KTypeRef.STRING,
+            valueParameters = [KValueParam("name", KTypeRef.STRING, hasDefault = true)],
             isSuspend = true,
         )
-        val fine = KFunctionDecl("plain", INT_REF)
+        val fine = KFunctionDecl("plain", KTypeRef.INT)
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [broken, fine])
         val result = mapModule(KModule([file]))
 
@@ -190,8 +186,8 @@ class SuspendMappingTest {
     fun `a non-suspend function with a default-valued parameter is unaffected -- default-forward synthesis still fires`() {
         val fn = KFunctionDecl(
             "greet",
-            STRING_REF,
-            valueParameters = [KValueParam("name", STRING_REF, hasDefault = true)],
+            KTypeRef.STRING,
+            valueParameters = [KValueParam("name", KTypeRef.STRING, hasDefault = true)],
         )
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
@@ -210,8 +206,8 @@ class SuspendMappingTest {
     fun `a suspend extension function maps receiverParam and trailingUsingParam together on one def`() {
         val fn = KFunctionDecl(
             "doubledSuspend",
-            INT_REF,
-            extensionReceiver = KValueParam("self", INT_REF),
+            KTypeRef.INT,
+            extensionReceiver = KValueParam("self", KTypeRef.INT),
             isSuspend = true,
         )
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
@@ -238,9 +234,9 @@ class SuspendMappingTest {
     fun `a suspend extension function with a leading context param and own params keeps all three clauses`() {
         val fn = KFunctionDecl(
             "described",
-            STRING_REF,
-            valueParameters = [KValueParam("x", INT_REF)],
-            extensionReceiver = KValueParam("self", STRING_REF),
+            KTypeRef.STRING,
+            valueParameters = [KValueParam("x", KTypeRef.INT)],
+            extensionReceiver = KValueParam("self", KTypeRef.STRING),
             contextParameters = [KValueParam("logger", LOGGER_REF)],
             isSuspend = true,
         )
@@ -270,11 +266,11 @@ class SuspendMappingTest {
     fun `a suspend class member taking a value class is refused with SUSPEND_VALUE_CLASS_COMPOUNDING, and the class keeps its other members`() {
         val lengthSuspend = KFunctionDecl(
             "lengthSuspend",
-            DOUBLE_REF,
+            KTypeRef.DOUBLE,
             valueParameters = [KValueParam("m", METERS_REF)],
             isSuspend = true,
         )
-        val ok = KFunctionDecl("ok", INT_REF, isSuspend = true)
+        val ok = KFunctionDecl("ok", KTypeRef.INT, isSuspend = true)
         val track = KClassDecl(
             packageName = PKG,
             simpleName = "Track",
@@ -297,7 +293,7 @@ class SuspendMappingTest {
     @Test
     fun `a suspend interface member returning a value class is refused the same way`() {
         val lengthSuspend = KFunctionDecl("lengthSuspend", METERS_REF, isSuspend = true)
-        val ok = KFunctionDecl("ok", INT_REF, isSuspend = true)
+        val ok = KFunctionDecl("ok", KTypeRef.INT, isSuspend = true)
         val track = KClassDecl(
             packageName = PKG,
             simpleName = "Track",
@@ -319,11 +315,11 @@ class SuspendMappingTest {
 
     @Test
     fun `a same-named suspend and non-suspend top-level pair with differing own params both survive mapping`() {
-        val plain = KFunctionDecl("load", STRING_REF, valueParameters = [KValueParam("id", INT_REF)])
+        val plain = KFunctionDecl("load", KTypeRef.STRING, valueParameters = [KValueParam("id", KTypeRef.INT)])
         val suspend = KFunctionDecl(
             "load",
-            STRING_REF,
-            valueParameters = [KValueParam("id", INT_REF), KValueParam("tag", STRING_REF)],
+            KTypeRef.STRING,
+            valueParameters = [KValueParam("id", KTypeRef.INT), KValueParam("tag", KTypeRef.STRING)],
             isSuspend = true,
         )
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [plain, suspend])
@@ -347,10 +343,10 @@ class SuspendMappingTest {
 
     @Test
     fun `a suspend and non-suspend pair whose own params erase identically get distinct overloadKeys and both are kept`() {
-        val plain = KFunctionDecl("tally", INT_REF, valueParameters = [KValueParam("xs", LIST_OF_STRING_REF)])
+        val plain = KFunctionDecl("tally", KTypeRef.INT, valueParameters = [KValueParam("xs", LIST_OF_STRING_REF)])
         val suspend = KFunctionDecl(
             "tally",
-            INT_REF,
+            KTypeRef.INT,
             valueParameters = [KValueParam("xs", LIST_OF_INT_REF)],
             isSuspend = true,
         )
@@ -378,10 +374,10 @@ class SuspendMappingTest {
     fun `a non-suspend twin taking an ordinary Continuation param and a zero-arg suspend fun both survive mapping`() {
         val plain = KFunctionDecl(
             "edge",
-            STRING_REF,
+            KTypeRef.STRING,
             valueParameters = [KValueParam("c", CONTINUATION_OF_INT_REF)],
         )
-        val suspend = KFunctionDecl("edge", INT_REF, isSuspend = true)
+        val suspend = KFunctionDecl("edge", KTypeRef.INT, isSuspend = true)
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [plain, suspend])
         val result = mapModule(KModule([file]))
 
@@ -405,11 +401,11 @@ class SuspendMappingTest {
 
     @Test
     fun `a same-named suspend and non-suspend class member pair both survive mapClassDef`() {
-        val plain = KFunctionDecl("get", INT_REF)
+        val plain = KFunctionDecl("get", KTypeRef.INT)
         val suspend = KFunctionDecl(
             "get",
-            INT_REF,
-            valueParameters = [KValueParam("x", INT_REF)],
+            KTypeRef.INT,
+            valueParameters = [KValueParam("x", KTypeRef.INT)],
             isSuspend = true,
         )
         val svc = KClassDecl(packageName = PKG, simpleName = "Svc", shape = KPlainClass(), functions = [plain, suspend])
@@ -427,11 +423,11 @@ class SuspendMappingTest {
 
     @Test
     fun `a same-named suspend and non-suspend interface member pair both survive mapClassDef`() {
-        val plain = KFunctionDecl("get", INT_REF, isAbstract = true)
+        val plain = KFunctionDecl("get", KTypeRef.INT, isAbstract = true)
         val suspend = KFunctionDecl(
             "get",
-            INT_REF,
-            valueParameters = [KValueParam("x", INT_REF)],
+            KTypeRef.INT,
+            valueParameters = [KValueParam("x", KTypeRef.INT)],
             isSuspend = true,
             isAbstract = true,
         )
