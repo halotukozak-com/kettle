@@ -39,7 +39,7 @@ class JvmErasureTest {
         assertEquals(
             "Lscala/runtime/Null$;",
             JvmErasure.descriptorOf(
-                Scala3TypeRef("scala", "Null"),
+                Scala3TypeRef.NULL,
                 emptyMap(),
                 mapOf("scala.Nothing" to "Ljava/lang/Void;"),
             ),
