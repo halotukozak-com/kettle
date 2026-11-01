@@ -28,55 +28,24 @@ import dev.kettle.util.toNonEmpty
 internal fun KTypeRef.isDirectResult(): Boolean = dottedName == "kotlin.Result" && !isNullable
 
 /**
- * Maps one Kotlin function to one or more [Scala3DefDef]s, the SINGLE shared mapping point for all
- * three routings (top-level facade, class member, object member): the ordinary, unchanged full-arity
- * one, PLUS one extra SYNTHESIZED overload per dropped-defaulted-parameter combination (below).
+ * Maps one Kotlin function to one or more [Scala3DefDef]s -- the single shared mapping point for all three
+ * routings (top-level facade, class member, object member) -- plus one synthesized overload per
+ * dropped-defaulted-parameter combination (trailing-run drops, plus every non-trailing subset, capped at
+ * `KotlinToScala3Mapper.MAX_DEFAULT_SUBSET_CANDIDATES`), each given a real forwarding body by
+ * `kettle-tasty-emitter`'s runtime backing that `INVOKESTATIC`s kotlinc's own `<name>$default` bridge (ABI
+ * measured by `DefaultArgumentGroundTruthTest`). [jvmOwnerIsStatic] is passed IN by the caller since this
+ * function cannot tell the three routings apart from [this@mapFunction] alone.
  *
- * When [this@mapFunction] carries an [KFunctionDecl.extensionReceiver], it becomes parameter clause 1
- * of the resulting [Scala3DefDef] ([Scala3DefDef.receiverParam]) — validated by the exact same
- * [Scala3TypeMapping.unrepresentableReason] machinery as every other type reference, so a generic
- * (applied) receiver type is rejected here for free, not specially handled. There is deliberately NO
- * grouping of same-receiver functions: measurement showed that Scala 3 itself desugars `extension (x:
- * T) { ... }` clauses into independent DEFDEFs before pickling, so one Kotlin extension function maps
- * to one independent [Scala3DefDef], exactly as any other function. This is also why two same-named
- * extension functions declared on different receiver types are intentionally BOTH emitted as sibling
- * members of their owner — that is exactly the Scala 3 overload shape required, and collapsing them
- * here would silently drop one.
+ * An extension receiver becomes parameter clause 1 ([Scala3DefDef.receiverParam]), deliberately with NO
+ * grouping of same-receiver functions -- Scala 3 itself desugars `extension` clauses into independent
+ * DEFDEFs before pickling, so two same-named extension functions on different receivers are intentionally
+ * BOTH emitted as sibling members (collapsing them would silently drop one). An extension receiver or
+ * context parameter also suppresses the synthesized default overloads: that `$default` leading-parameter
+ * shape was never measured, so Kettle degrades to full-arity-only rather than guess. An abstract member
+ * gets the same overloads as a concrete one, each pickled as a concrete method.
  *
- * [jvmOwnerIsStatic] is passed IN by the caller, because this function cannot tell the three routings
- * apart from [this@mapFunction] alone -- true for a file-facade member (a static on the real Kotlin
- * host class), false for a plain object's member (an INSTANCE method reached through `INSTANCE`), and
- * false-but-irrelevant for a class/enum member (no module-class forwarder is ever built for a root
- * class's own methods).
- *
- * Each SYNTHESIZED overload drops a member of a strict TRAILING run of Kotlin default-valued
- * parameters, Scala-callable with that many fewer trailing arguments — `kettle-tasty-emitter`'s
- * runtime backing gives each a real forwarding body that computes kotlinc's own `<name>$default` mask
- * and `INVOKESTATIC`s it (`DefaultArgumentGroundTruthTest` measures that ABI). Returns `emptyList()` on
- * refusal (mirrors the old `mapFunction(...): Scala3DefDef?` returning null — every call site now
- * `flatMap`s instead of `mapNotNull`s).
- *
- * The trailing run gets one overload per dropped suffix length; a second, more general rule
- * additionally gives every non-empty SUBSET of the defaulted parameters that are NOT in the trailing
- * run its own overload dropping exactly that subset — alone, or combined with a trailing-suffix drop
- * (`fun f(a: Int, b: Int = 1, c: Int, d: Int = 2)` becomes callable as `f(a, c)` / `f(a, c, d = ..)` /
- * `f(a = .., c = ..)`, with `b` and/or `d` holding kotlinc's real defaults). One exclusion: a subset
- * drawn only from inside the trailing run gets no sibling of its own (the trailing-run overloads
- * already cover it, and a sibling would collide on erasure with one of them). The candidate count is
- * capped at `KotlinToScala3Mapper.MAX_DEFAULT_SUBSET_CANDIDATES`; over the cap, only the single-parameter subsets are
- * generated, exactly as the trailing-run and single-drop rules alone would have produced, with no new
- * diagnostic.
- *
- * An ABSTRACT member (`fn.isAbstract`) gets the SAME overloads as a concrete one: each reduced-arity
- * overload is pickled as a concrete method backed by kotlinc's own shared `$default` static bridge,
- * while the unchanged full-arity def alone stays deferred. An extension receiver or a context
- * parameter also suppresses the extra overloads (the existing exclusion guard below, inherited
- * unchanged by the subset rule): kotlinc's `$default` leading-parameter shape for those combinations
- * was not part of `DefaultArgumentGroundTruthTest`'s measurement, so rather than guess, Kettle degrades
- * to the pre-existing behaviour (full-arity method only, defaults unrepresented) for exactly those
- * functions. A synthesized overload whose JVM-erased signature collides with an existing overload of
- * the same name is refused per-overload by `resolveDefaultOverloadCollisions` (the module still
- * compiles).
+ * Returns `emptyList()` on refusal; a synthesized overload colliding on erasure with an existing one is
+ * refused per-overload by `resolveDefaultOverloadCollisions`.
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun KFunctionDecl.toScala3(

@@ -19,55 +19,23 @@ import dotty.tools.tasty.TastyBuffer
 import dotty.tools.tasty.TastyFormat
 
 /**
- * Pickles a [Scala3SourceUnit] into the bytes of a TASTY `ASTs` section.
+ * Pickles a [Scala3SourceUnit] into the bytes of a TASTY `ASTs` section, matching real scalac 3.3.8/3.8.4
+ * output. Supersedes [ClassPickler], which is frozen (hard-rejects multiple/trait/generic parents, no
+ * type-parameter or member support).
  *
- * Supersedes [ClassPickler], which is frozen: it hard-rejects multiple parents, trait parents and
- * generic parents, and has no field for type parameters or members.
+ * Where dotc uses an address back-reference (`SHAREDtype`, `SHAREDterm`, `TYPEREFdirect`, `TYPEREFsymbol`),
+ * this pickler writes the referenced node out again by name instead -- accepted by both compilers and by
+ * tasty-query, keeping the pickler free of address bookkeeping (**invariant 1**). Two narrow exceptions: a
+ * METHOD type parameter ([defDef]/[primaryConstructor], each with its own `patchScopeCounter` scope) has
+ * no nameable owner-qualified path, so only a `TYPEREFdirect` byte address works, patched by [pickle] via
+ * [dotty.tools.tasty.TastyBuffer.putNat]; and [classLevelTypeParam] writes a class-level self-referencing
+ * bound as a `TYPEREFsymbol` address, because the by-name form cycles dotc's unpickler mid-completion.
  *
- * Every node shape here matches real scalac 3.3.8/3.8.4 output. Where dotc uses an address
- * back-reference (`SHAREDtype`, `SHAREDterm`, `TYPEREFdirect`, `TYPEREFsymbol`), this pickler writes
- * the referenced node out again by name instead — accepted by both compilers and by tasty-query, which
- * keeps the pickler free of all address bookkeeping (**invariant 1**).
- *
- * Two narrow, DEFDEF-scoped exceptions to invariant 1 exist because a METHOD type parameter (either a
- * method's own `<A>`, or a generic class's primary-constructor parameters, which are pickled exactly
- * like a generic method's) is not a class member and so has no nameable owner-qualified path — only a
- * `TYPEREFdirect` byte address works. [defDef] and [primaryConstructor] are the only functions that
- * produce such an address, each with its own `patchScopeCounter` scope so sibling generics never
- * collide; [pickle] is the only function that resolves the pending patches, using the same fixed-width
- * address-patching primitive ([dotty.tools.tasty.TastyBuffer.putNat]) real dotc's own pickler uses. No
- * other function here, and no external caller, ever sees the intermediate `Picked`/`Patch` types this
- * needs. A non-generic class or method emits byte-for-byte the same output as if this machinery didn't
- * exist.
- *
- * A third, narrower exception: [classLevelTypeParam] writes a class-level bound that references itself
- * (or the owning class) as `TYPEREFsymbol` addresses into its own `TYPEPARAM`/`TYPEDEF`, because the
- * by-name form cycles real dotc's unpickler while it is still completing that very symbol.
- *
- * Objects, companion pairs and the `$package` facade are supported the same way, but the encoding is
- * derived rather than byte-measured — proven by `ObjectShapeAcceptanceTest`'s real-scalac round trip.
- *
- * A [Scala3ClassDef] with `isCase = true` pickles constructor value parameters, case-accessor fields
- * (as `PARAM` nodes directly in `TEMPLATE`, not body `VALDEF`s) and the `CASE` flag, matched against
- * real scalac in `CaseClassGroundTruthTest`. Method bodies and value initialisers are never emitted; a
- * body-less `DEFDEF`/`VALDEF` is accepted by scalac.
- *
- * `isEnum`/`isSealed` roots pickle one `@scala.annotation.internal.Child` [Scala3Annotation] per
- * case/child, matching dotc's own `Annotation.Child.unapply` extractor shape
- * (`APPLY(TYPEAPPLY(SELECTin(NEW(tycon), <init>), <arg>))`); only the argument node in `TYPEAPPLY`
- * type-argument position varies by child kind, branched by [childArgument]. Per invariant 1, the child
- * reference itself is written by name rather than dotc's address-based form.
- *
- * Real dotc's `TreeUnpickler` reads a type child through ONE of two readers depending on the
- * surrounding TASTY grammar position, never on whether the reference happens to be applied:
- * `readTpt()`/`readTree()` (genuine source-level type-tree positions) accepts tag 162 (`APPLIEDtpt`);
- * `readType()` (computed-Type positions like an `IDENTtpt`'s trailing type or a class-level
- * `TYPEBOUNDS` lo/hi) accepts tag 161 (`APPLIEDtype`) and has **no case for 162 at all** — writing 162
- * there crashes real scalac with `scala.MatchError: 162` while unpickling. A defaulted `semantic` flag
- * threaded through [typeRef]/[appliedType] (and their self-aware `Picked` counterparts
- * [selfAwareTypeRef]/[selfAwareApplied]) lets [identTpt], [classLevelTypeParam]'s own `TYPEBOUNDS`, and
- * [selfAwareCtorParamTpt]'s applied branch select tag 161 instead of the default [APPLIED_TYPE_TAG]
- * (162); every other call site keeps the default.
+ * Real dotc's `TreeUnpickler` reads a type child through ONE of two readers depending on TASTY grammar
+ * position, never on whether the reference is applied: genuine source-level type-tree positions accept
+ * tag 162 (`APPLIEDtpt`); computed-Type positions (an `IDENTtpt`'s trailing type, a `TYPEBOUNDS` lo/hi)
+ * accept tag 161 (`APPLIEDtype`) and have **no case for 162** -- writing 162 there crashes scalac with
+ * `MatchError: 162`. A `semantic` flag threaded through [typeRef]/[appliedType] selects 161 at those sites.
  */
 class Scala3TreePickler(private val names: NameTableWriter) {
     /** See [defDef]'s own KDoc: a fresh scope per DEFDEF, so two sibling generic methods sharing a

@@ -58,49 +58,22 @@ import org.jetbrains.kotlin.types.Variance
 /**
  * Reads a finished Kotlin IR module into the language-neutral [KModule] the mapper consumes.
  *
- * Runs from `IrGenerationExtension.generate`, i.e. after Fir2Ir and BEFORE any JVM lowering. Two
- * consequences this class depends on:
- *  - `IrFile.declarations` holds top-level functions and properties DIRECTLY; the `FooKt` facade class
- *    does not exist yet, so there is nothing to detect or unwrap
- *  - no `.class` file has been written, so nothing here may touch compiler output
+ * Runs from `IrGenerationExtension.generate` -- after Fir2Ir, before any JVM lowering: `IrFile.declarations`
+ * holds top-level functions/properties DIRECTLY (no `FooKt` facade class yet), and no `.class` file has
+ * been written, so nothing here may touch compiler output. Nothing in the returned model references
+ * `org.jetbrains.kotlin.*` -- the whole point of the seam, enforced from the other side by
+ * `:kettle-model:checkModelPurity`. Parameter navigation (regular/context/extension-receiver/dispatch-receiver)
+ * goes through the seam in `ir/IrCompat.kt`, one file per supported Kotlin-major line.
  *
- * Nothing in the returned model references `org.jetbrains.kotlin.*` — that is the whole point of the
- * seam, and `:kettle-model:checkModelPurity` enforces it from the other side.
+ * Kotlin's own synthetic data-class members (`equals`/`hashCode`/`toString` when Fir2Ir-generated, `copy`,
+ * `componentN`) and enum statics (`values`/`valueOf`/`entries`) are deliberately excluded -- Kettle
+ * synthesizes the Scala-shaped equivalents fresh instead of copying Kotlin's, which differ in name, arity
+ * convention and protocol surface (verified against real kotlinc by
+ * [DataClassIrOriginTest][dev.kettle.plugin.DataClassIrOriginTest]).
  *
- * Parameter navigation (regular/context/extension-receiver/dispatch-receiver) goes through the
- * `*Parameters`/`extensionReceiver`/`dispatchReceiver` seam in `ir/IrCompat.kt`, one
- * file per supported Kotlin-major line, since the underlying compiler API shape differs per line.
- * Accessor names used by type navigation here:
- *  - `IrType.classifierOrNull` / `IrType.classOrNull`
- *  - `IrType.isNullable()` (also seam-routed)
- *  - `IrClass.classIdOrFail` (used instead of a manual parent-chain walk), whose `ClassId` gives package
- *    and (dot-joined, nesting-aware) simple name
- *  - `IrTypeArgument.typeOrNull`, `null` for a star projection (`*`), which has no [KTypeRef] shape and so
- *    is dropped
- *  - `isFakeOverride` and `modality` are members directly on `IrSimpleFunction`/`IrProperty` (both
- *    implement `IrOverridableDeclaration`), not top-level extensions
- *  - Kotlin's own `IrUtilsKt.isInterface(IrClass)` exists but is named distinctly here ([isInterfaceType])
- *    so an accidental import of Kotlin's own extension cannot shadow it
- *
- * A class's primary-constructor parameters are always extracted into [KClassDecl.primaryConstructorParams]
- * (sealed subtypes need them too, not just data classes); `IrClass.isData` is read straight into
- * [KClassDecl.isData]; `ClassKind.ENUM_CLASS` reads its [IrEnumEntry] declarations into
- * [KClassDecl.enumEntries]. Kotlin's own synthetic data-class members (`equals`/`hashCode`/`toString` when
- * Fir2Ir-generated, `copy`, `componentN`) and enum statics (`values`/`valueOf`/`entries`) are deliberately
- * excluded — Kettle synthesizes the Scala-shaped equivalents fresh instead of copying Kotlin's, which
- * differ in name, arity convention and protocol surface. The synthesized-vs-user-authored discriminator
- * for equals/hashCode/toString was verified against a real kotlinc — see
- * [DataClassIrOriginTest][dev.kettle.plugin.DataClassIrOriginTest].
- *
- * The `ExtensionReceiver`-kind parameter is represented via [KFunctionDecl.extensionReceiver] instead of
- * being routed into `skippedParameterKinds` — see [extractFunction] and [receiverName]. The `Context`-kind
- * parameter is likewise represented, via [KFunctionDecl.contextParameters]. As a result
- * `skippedParameterKinds` is populated for no kind the extractor actually produces — it remains a general
- * escape hatch, reachable in practice only from a hand-built [KFunctionDecl]. `DispatchReceiver` remains
- * deliberately ignored unconditionally, which is already correct for a member extension function (it
- * carries BOTH a DispatchReceiver for the enclosing class's implicit `this` AND an ExtensionReceiver for
- * the extended type — verified by
- * [ExtensionReceiverIrProbeTest][dev.kettle.plugin.ExtensionReceiverIrProbeTest]).
+ * `DispatchReceiver` is ignored unconditionally -- already correct for a member extension function, which
+ * carries BOTH a DispatchReceiver for the enclosing class's `this` AND an ExtensionReceiver for the
+ * extended type (verified by [ExtensionReceiverIrProbeTest][dev.kettle.plugin.ExtensionReceiverIrProbeTest]).
  */
 class IrModuleExtractor {
     companion object {

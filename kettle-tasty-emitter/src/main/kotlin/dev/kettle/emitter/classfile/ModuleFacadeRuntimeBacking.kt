@@ -532,21 +532,15 @@ internal object ModuleFacadeRuntimeBacking {
             superInitDescriptor = superInit.descriptor,
             superInitArgs = superInit.args,
         ) {
-            // hostName: the REAL Kotlin method name on the host -- equal to `name`
-            // for a Kotlin `fun`, but a `get<Name>` getter for a `val` property, since kotlinc never
-            // compiles a property to a bare-named method the way scalac's own VALDEF is called.
-            // For a value-class-erased `fun`, the real host method carries kotlinc's
-            // undocumented `-<hash>` name-mangle -- resolve it by scanning the compiled host `.class`
-            // for the single method whose name is `<name>-<hash>` and whose descriptor is exactly the
-            // (already-erased) forwarder descriptor. 0 or >1 candidates => skip with a located reason.
-            // Every lookup below is keyed on hostDescriptor -- the REAL host method's own descriptor,
-            // which for a vararg forwarder is the array shape, not this facade's own Seq-shaped one.
+            // hostName: the REAL Kotlin method name on the host -- equal to `name` for a Kotlin `fun`,
+            // but a `get<Name>` getter for a `val` property. For a value-class-erased `fun`, the real
+            // host method carries kotlinc's undocumented `-<hash>` name-mangle -- resolved by scanning
+            // the compiled host `.class` for the single method named `<name>-<hash>` whose descriptor
+            // matches the already-erased forwarder descriptor (0 or >1 candidates => skip).
             //
             // Resolved first, for every forwarder, before any bytecode is emitted: several real,
             // measured gaps (a missing host, a name-mangle miscount, a staticness mismatch, a private
-            // inline-body target) can only be told apart by walking this same verify chain, and a
-            // resolve-then-emit split keeps that chain in one place instead of re-deriving
-            // effectiveHostName/transplantOps inside the emission loop below.
+            // inline-body target) can only be told apart by walking this same verify chain.
             val resolvedForwarders = spec.facade.forwarders.mapNotNull { forwarder ->
                 nullable {
                     val (name, _, hostInternalName, hostIsStatic, hostName, _, _, hostNameResolution, hostDescriptor, _) = forwarder
