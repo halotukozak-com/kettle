@@ -1,5 +1,6 @@
 package dev.kettle.emitter.fixture
 
+import dev.kettle.testkit.FixtureDescription
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.TestFactory
@@ -25,7 +26,7 @@ class ScalaExecFixtureFactoryTest {
         check(fixtures.isNotEmpty()) { "no fixture folders found under $root" }
         return fixtures.map { dir ->
             val description = ScalaExecFixtureSpec.parse(dir.resolve("setup.properties")).description
-            val displayName = if (description != null) "${dir.name} -- $description" else dir.name
+            val displayName = FixtureDescription.displayName(dir.name, description)
             DynamicTest.dynamicTest(displayName) {
                 val tmp = Files.createTempDirectory("kettle-scala-exec-fixture-${dir.name}")
                 val result = ScalaExecFixtureRunner.run(dir, tmp)

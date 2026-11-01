@@ -19,8 +19,8 @@ A folder contains:
   - `kotlin-derived` only: `library` (resolves to either a single `kettle.<library>.jar` system property, or
     a `kettle.<library>.files` list -- when it's a list, also set `mainJar` to pick the `plainJar` by exact
     filename; every other resolved file becomes a classpath sibling).
-  - `description` (optional, free text) -- what this fixture proves. Shown in the test's own display name
-    and printed in diagnostics.
+  - `description` (free text) -- what this fixture proves. Shown in the test's own display name and
+    printed in diagnostics.
   - `sources` (optional, `sourceKind=scala` only): a comma-separated compile ORDER, required only when the
     folder has more than one `*.scala` file. Each stage compiles with every earlier stage's own output dir
     added to the classpath, so a later file can reference an earlier one as a genuinely separate compilation

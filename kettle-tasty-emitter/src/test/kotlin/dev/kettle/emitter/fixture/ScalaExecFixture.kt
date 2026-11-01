@@ -1,5 +1,6 @@
 package dev.kettle.emitter.fixture
 
+import dev.kettle.testkit.FixtureDescription
 import dev.kettle.testkit.ScalaOracle
 import java.nio.file.Files
 import java.nio.file.Path
@@ -21,15 +22,15 @@ data class ScalaExecFixtureSpec(
     val entryPointFqn: String,
     val entryPointMethod: String,
     val scalaOptions: List<String>,
-    /** Optional free-text explanation of what this fixture proves -- the folder-fixture replacement for
+    /** Required free-text explanation of what this fixture proves -- the folder-fixture replacement for
      *  the KDoc a hand-written `@Test` method used to carry. Printed in diagnostics and the test's own
      *  display name; never parsed or matched against. */
-    val description: String?,
+    val description: String,
 ) {
     companion object {
         /** Parses a fixture folder's `setup.properties`. Required: `entryPoint`
-         *  (`fully.qualified.Object.method` -- split at the LAST `.`). Optional: `scalaOptions`
-         *  (space-separated, defaults to `-Werror`), `description` (free text). */
+         *  (`fully.qualified.Object.method` -- split at the LAST `.`), `description` (free text). Optional:
+         *  `scalaOptions` (space-separated, defaults to `-Werror`). */
         fun parse(setupFile: Path): ScalaExecFixtureSpec {
             val props = Properties()
             Files.newBufferedReader(setupFile).use(props::load)
@@ -49,7 +50,7 @@ data class ScalaExecFixtureSpec(
                     ?.trim()
                     ?.split(Regex("\\s+"))
                     ?.filter { it.isNotBlank() } ?: ["-Werror"],
-                description = props.getProperty("description")?.trim()?.ifBlank { null },
+                description = FixtureDescription.parse(props, setupFile),
             )
         }
     }
@@ -83,7 +84,7 @@ object ScalaExecFixtureRunner {
         fun fail(message: String) = ScalaExecFixtureResult(false, message, diagnostics.toString())
 
         fun pass() = ScalaExecFixtureResult(true, "", diagnostics.toString())
-        spec.description?.let { log("[${dir.name}] description: $it") }
+        log("[${dir.name}] description: ${spec.description}")
 
         val out = tmp.resolve("out")
         val compileResult = ScalaOracle.compile(scalaSources, out, options = spec.scalaOptions)

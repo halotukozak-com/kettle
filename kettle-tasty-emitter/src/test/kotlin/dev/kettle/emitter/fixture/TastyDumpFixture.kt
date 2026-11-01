@@ -3,6 +3,7 @@ package dev.kettle.emitter.fixture
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.TastyDump
+import dev.kettle.testkit.FixtureDescription
 import dev.kettle.testkit.ScalaOracle
 import java.io.File
 import java.nio.file.Files
@@ -55,17 +56,17 @@ data class TastyDumpFixtureSpec(
     /** [SourceKind.KOTLIN_DERIVED] only, when [library] resolves to a `.files` list rather than a single
      *  `.jar` property. */
     val mainJar: String?,
-    /** Optional free-text explanation of what this fixture proves -- the folder-fixture replacement for
+    /** Required free-text explanation of what this fixture proves -- the folder-fixture replacement for
      *  the KDoc a hand-written `@Test` method used to carry. Printed in diagnostics and the test's own
      *  display name; never parsed or matched against. */
-    val description: String?,
+    val description: String,
 ) {
     companion object {
         /** Parses a fixture folder's `setup.properties`. Required: `sourceKind` (`scala`/`kotlin-derived`,
-         *  case-insensitive), `tastyEntry`. [SourceKind.KOTLIN_DERIVED] additionally requires `library`
-         *  (plus `mainJar` when that library resolves to a `.files` list, not a single `.jar`). [SourceKind.SCALA]
-         *  additionally requires `sources` (comma-separated compile order) when the folder has more than one
-         *  `.scala` file. Optional: `description` (free text). */
+         *  case-insensitive), `tastyEntry`, `description` (free text). [SourceKind.KOTLIN_DERIVED]
+         *  additionally requires `library` (plus `mainJar` when that library resolves to a `.files` list,
+         *  not a single `.jar`). [SourceKind.SCALA] additionally requires `sources` (comma-separated
+         *  compile order) when the folder has more than one `.scala` file. */
         fun parse(setupFile: Path): TastyDumpFixtureSpec {
             val props = Properties()
             Files.newBufferedReader(setupFile).use(props::load)
@@ -92,7 +93,7 @@ data class TastyDumpFixtureSpec(
                     ?.filter { it.isNotBlank() },
                 library = props.getProperty("library")?.trim()?.ifBlank { null },
                 mainJar = props.getProperty("mainJar")?.trim()?.ifBlank { null },
-                description = props.getProperty("description")?.trim()?.ifBlank { null },
+                description = FixtureDescription.parse(props, setupFile),
             )
         }
     }
@@ -136,7 +137,7 @@ object TastyDumpFixtureRunner {
         fun fail(message: String) = TastyDumpFixtureResult(false, message, diagnostics.toString())
 
         fun pass() = TastyDumpFixtureResult(true, "", diagnostics.toString())
-        spec.description?.let { log("[${dir.name}] description: $it") }
+        log("[${dir.name}] description: ${spec.description}")
 
         val tastyBytes = when (spec.sourceKind) {
             SourceKind.SCALA -> {

@@ -11,9 +11,9 @@ A folder contains:
 - `setup.properties` -- required key:
   - `entryPoint`: `fully.qualified.Object.method` (split at the LAST `.`), invoked via
     `ScalaOracle.invokeObjectMethod` after a successful compile.
+  - `description` (free text) -- what this fixture proves. Shown in the test's own display name and
+    printed in diagnostics.
   - optional `scalaOptions` (space-separated, defaults to `-Werror`).
-  - optional `description` (free text) -- what this fixture proves. Shown in the test's own display name
-    and printed in diagnostics.
 - Exactly one `*.scala` file -- the real Scala 3 source, compiled as-is.
 - `expected.check` -- the exact `toString()` of the entry point's returned value (trimmed). Never
   hand-write this -- run the fixture once, copy the REAL printed `actual:` line from the test's own
