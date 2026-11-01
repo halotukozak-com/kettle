@@ -286,8 +286,8 @@ class KModuleNormalizerTest {
             ),
         ],
         properties = [
-            KPropertyDecl(name = "y", type = KTypeRef("kotlin", "Int")),
-            KPropertyDecl(name = "x", type = KTypeRef("kotlin", "Int")),
+            KPropertyDecl(name = "y", type = KTypeRef.INT),
+            KPropertyDecl(name = "x", type = KTypeRef.INT),
         ],
         location = KSourceLocation(Name("Shapes.kt"), line),
     )

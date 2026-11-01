@@ -145,7 +145,7 @@ class VarargIrProbeTest {
             .single { it.fileName == Name("Vararg.kt") }
 
         val echo = file.topLevelFunctions.single { it.name == "echo" }
-        assertEquals(KTypeRef("kotlin", "String"), echo.valueParameters.single().varargElementType)
+        assertEquals(KTypeRef.STRING, echo.valueParameters.single().varargElementType)
 
         val countArray = file.topLevelFunctions.single { it.name == "countArray" }
         assertNull(countArray.valueParameters.single().varargElementType)
