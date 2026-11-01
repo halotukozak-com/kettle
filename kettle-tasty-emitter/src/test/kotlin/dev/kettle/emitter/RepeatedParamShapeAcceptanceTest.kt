@@ -141,12 +141,10 @@ class RepeatedParamShapeAcceptanceTest {
     private companion object {
         const val PKG = "kettle.emitted"
 
-        val STRING_REF = Scala3TypeRef("java.lang", "String")
-
         // A JDK type, not kotlin.Pair -- spike Arm C's kotlin.Pair probe failed with "could not resolve
         // reference kotlin.Pair ... might be missing from the classpath" because kotlin-stdlib was absent
         // from that probe's scalac classpath, a harness confound this test must not reproduce.
-        val JAVA_LIST_OF_STRING = Scala3TypeRef("java.util", "List", typeArguments = [STRING_REF])
+        val JAVA_LIST_OF_STRING = Scala3TypeRef("java.util", "List", typeArguments = [Scala3TypeRef.STRING])
 
         val ECHO_OBJECT = Scala3ObjectDef(
             packageName = PKG,
@@ -155,7 +153,7 @@ class RepeatedParamShapeAcceptanceTest {
                 Scala3DefDef(
                     "echo",
                     Scala3TypeRef.INT,
-                    params = [Scala3Param("parts", Scala3TypeRef.array(STRING_REF), isVararg = true)],
+                    params = [Scala3Param("parts", Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true)],
                 ),
                 Scala3DefDef(
                     "echoLists",
@@ -168,7 +166,7 @@ class RepeatedParamShapeAcceptanceTest {
                 Scala3DefDef(
                     "countArray",
                     Scala3TypeRef.INT,
-                    params = [Scala3Param("parts", Scala3TypeRef.array(STRING_REF), isVararg = false)],
+                    params = [Scala3Param("parts", Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = false)],
                 ),
             ],
         )

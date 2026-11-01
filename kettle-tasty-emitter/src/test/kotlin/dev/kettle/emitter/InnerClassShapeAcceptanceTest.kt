@@ -106,8 +106,6 @@ class InnerClassShapeAcceptanceTest {
 
     private companion object {
         const val PKG = "kettle.emitted"
-        val STRING = Scala3TypeRef("java.lang", "String")
-        val INT = Scala3TypeRef("scala", "Int")
 
         val OUTER_REF = Scala3TypeRef(PKG, "Outer")
 
@@ -115,7 +113,7 @@ class InnerClassShapeAcceptanceTest {
             packageName = PKG,
             simpleName = "Outer",
             classParent = Scala3TypeRef.OBJECT,
-            ctorParams = [Scala3Param("label", STRING)],
+            ctorParams = [Scala3Param("label", Scala3TypeRef.STRING)],
         )
 
         // The leading-outer shape Task 1's extractor now produces: [outer: kettle.emitted.Outer, n: Int].
@@ -123,7 +121,7 @@ class InnerClassShapeAcceptanceTest {
             packageName = PKG,
             simpleName = "Inner",
             classParent = Scala3TypeRef.OBJECT,
-            ctorParams = [Scala3Param("outer", OUTER_REF), Scala3Param("n", INT)],
+            ctorParams = [Scala3Param("outer", OUTER_REF), Scala3Param("n", Scala3TypeRef.INT)],
             owner = OUTER_REF,
         )
 

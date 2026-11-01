@@ -29,20 +29,18 @@ import org.objectweb.asm.Type
  * instance method when exactly one candidate matches.
  */
 class ValueClassErasureBridgeRuntimeBackingTest {
-    private val D = Scala3TypeRef("scala", "Double")
-
     private fun rulerUnit(mangled: Boolean, isValueClass: Boolean = false): Scala3SourceUnit {
         val classDef = Scala3ClassDef(
             packageName = PKG,
             simpleName = "Ruler",
             classParent = Scala3TypeRef.OBJECT,
             kind = if (isValueClass) Scala3ValueClassRoot else Scala3PlainClass,
-            ctorParams = if (isValueClass) [Scala3Param("v", D)] else [],
+            ctorParams = if (isValueClass) [Scala3Param("v", Scala3TypeRef.DOUBLE)] else [],
             methods = [
                 Scala3DefDef(
                     name = "lengthPlusOne",
-                    returnType = D,
-                    params = [Scala3Param("x", D)],
+                    returnType = Scala3TypeRef.DOUBLE,
+                    params = [Scala3Param("x", Scala3TypeRef.DOUBLE)],
                     valueClassMangledHost = mangled,
                 ),
             ],
@@ -473,7 +471,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             packageName = PKG,
             simpleName = "Box",
             classParent = Scala3TypeRef.OBJECT,
-            ctorParams = listOf(Scala3Param("m", D)),
+            ctorParams = listOf(Scala3Param("m", Scala3TypeRef.DOUBLE)),
             valueClassErasedCtor = valueClassErasedCtor,
             isAbstract = isAbstract,
             isSealed = isSealed,

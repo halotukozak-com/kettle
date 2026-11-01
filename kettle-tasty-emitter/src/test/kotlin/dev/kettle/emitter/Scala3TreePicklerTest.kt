@@ -1450,7 +1450,7 @@ class Scala3TreePicklerTest {
                 PKG,
                 "Plain",
                 classParent = Scala3TypeRef.OBJECT,
-                ctorParams = [Scala3Param("n", Scala3TypeRef("scala", "Int"))],
+                ctorParams = [Scala3Param("n", Scala3TypeRef.INT)],
             ),
         )
 
@@ -1468,8 +1468,8 @@ class Scala3TreePicklerTest {
 
         // ---- object / companion / $package fixtures --------------------------------------------
 
-        private val STRING = Scala3TypeRef("java.lang", "String")
-        private val INT = Scala3TypeRef("scala", "Int")
+        private val STRING = Scala3TypeRef.STRING
+        private val INT = Scala3TypeRef.INT
         private val COLOR_REF = Scala3TypeRef(PKG, "Color")
 
         private val SOLO = Scala3SourceUnit(

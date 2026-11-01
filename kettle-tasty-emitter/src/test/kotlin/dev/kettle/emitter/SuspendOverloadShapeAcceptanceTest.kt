@@ -192,7 +192,7 @@ class SuspendOverloadShapeAcceptanceTest {
         val JAVA_UTIL_LIST_OF_INTEGER = Scala3TypeRef(
             "java.util",
             "List",
-            typeArguments = listOf(Scala3TypeRef("java.lang", "Integer")),
+            typeArguments = listOf(Scala3TypeRef.INTEGER),
         )
 
         fun forwarder(def: Scala3DefDef): Scala3DefDef =

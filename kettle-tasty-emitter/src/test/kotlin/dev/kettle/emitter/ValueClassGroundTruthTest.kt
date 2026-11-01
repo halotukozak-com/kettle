@@ -76,7 +76,7 @@ class ValueClassGroundTruthTest {
             packageName = "vc",
             simpleName = "Meters",
             shape = KPlainClass(isValueClass = true),
-            primaryConstructorParams = [KValueParam("v", KTypeRef("kotlin", "Double"))],
+            primaryConstructorParams = [KValueParam("v", KTypeRef.DOUBLE)],
         )
         val unit = KModule([KFileDecl("vc", Name("Meters.kt"), classes = [meters])])
             .mapped()

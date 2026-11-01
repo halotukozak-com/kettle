@@ -36,7 +36,7 @@ import java.nio.file.Path
  */
 class ValueClassMemberBridgeRuntimeBackingTest {
     private val metersRef =
-        KTypeRef(PKG, "Meters", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Double"))
+        KTypeRef(PKG, "Meters", isValueClass = true, valueClassUnderlying = KTypeRef.DOUBLE)
 
     /** Builds a value class named Meters, with a Comparable<Meters> supertype when [withComparable]. */
     private fun mapMeters(
@@ -50,7 +50,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             simpleName = "Meters",
             shape = KPlainClass(isValueClass = true),
             primaryConstructorVisibility = visibility,
-            primaryConstructorParams = [KValueParam("v", KTypeRef("kotlin", "Double"))],
+            primaryConstructorParams = [KValueParam("v", KTypeRef.DOUBLE)],
             superInterfaces = if (withComparable) {
                 [KTypeRef("kotlin", "Comparable", typeArguments = [metersSelfRef])]
             } else {
@@ -74,19 +74,19 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         ),
         KFunctionDecl(
             "scaled",
-            KTypeRef("kotlin", "Double"),
-            valueParameters = [KValueParam("factor", KTypeRef("kotlin", "Int"))],
+            KTypeRef.DOUBLE,
+            valueParameters = [KValueParam("factor", KTypeRef.INT)],
             hasDispatchableTwin = false,
         ),
         KFunctionDecl(
             "compareTo",
-            KTypeRef("kotlin", "Int"),
+            KTypeRef.INT,
             valueParameters = [KValueParam("other", metersSelfRef)],
             hasDispatchableTwin = true,
         ),
         KFunctionDecl(
             "toString",
-            KTypeRef("kotlin", "String"),
+            KTypeRef.STRING,
             hasDispatchableTwin = true,
         ),
     ]
@@ -128,11 +128,11 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             withComparable = false,
             functions = {
                 [
-                    KFunctionDecl("toString", KTypeRef("kotlin", "String"), hasDispatchableTwin = true),
-                    KFunctionDecl("hashCode", KTypeRef("kotlin", "Int"), hasDispatchableTwin = true),
+                    KFunctionDecl("toString", KTypeRef.STRING, hasDispatchableTwin = true),
+                    KFunctionDecl("hashCode", KTypeRef.INT, hasDispatchableTwin = true),
                     KFunctionDecl(
                         "equals",
-                        KTypeRef("kotlin", "Boolean"),
+                        KTypeRef.BOOLEAN,
                         valueParameters = [KValueParam("other", KTypeRef("kotlin", "Any", isNullable = true))],
                         hasDispatchableTwin = true,
                     ),

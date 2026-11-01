@@ -200,31 +200,47 @@ class CaseClassShapeAcceptanceTest {
     }
 
     private companion object {
-        val INT = Scala3TypeRef("scala", "Int")
         val POINT = Scala3TypeRef("kettle.emitted", "Point")
-        val ANY = Scala3TypeRef.ANY
-        val BOOLEAN = Scala3TypeRef("scala", "Boolean")
-        val STRING = Scala3TypeRef("java.lang", "String")
 
         val CLASS_DEF = Scala3ClassDef(
             packageName = "kettle.emitted",
             simpleName = "Point",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("x", INT), Scala3ValDef("y", INT)]),
-            ctorParams = [Scala3Param("x", INT), Scala3Param("y", INT)],
+            kind = Scala3CaseClass(
+                caseAccessors = [
+                    Scala3ValDef("x", Scala3TypeRef.INT), Scala3ValDef(
+                        "y",
+                        Scala3TypeRef.INT,
+                    ),
+                ],
+            ),
+            ctorParams = [Scala3Param("x", Scala3TypeRef.INT), Scala3Param("y", Scala3TypeRef.INT)],
             methods = [
-                Scala3DefDef("copy", POINT, params = [Scala3Param("x", INT), Scala3Param("y", INT)]),
-                Scala3DefDef("equals", BOOLEAN, params = [Scala3Param("that", ANY)]),
-                Scala3DefDef("hashCode", INT, hasParamClause = false),
-                Scala3DefDef("toString", STRING, hasParamClause = false),
-                Scala3DefDef("canEqual", BOOLEAN, params = [Scala3Param("that", ANY)]),
-                Scala3DefDef("productArity", INT, hasParamClause = false),
-                Scala3DefDef("productPrefix", STRING, hasParamClause = false),
-                Scala3DefDef("productElement", ANY, params = [Scala3Param("n", INT)]),
-                Scala3DefDef("productElementName", STRING, params = [Scala3Param("n", INT)]),
-                Scala3DefDef("_1", INT, hasParamClause = false),
-                Scala3DefDef("_2", INT, hasParamClause = false),
+                Scala3DefDef(
+                    "copy",
+                    POINT,
+                    params = [
+                        Scala3Param("x", Scala3TypeRef.INT), Scala3Param(
+                            "y",
+                            Scala3TypeRef.INT,
+                        ),
+                    ],
+                ),
+                Scala3DefDef("equals", Scala3TypeRef.BOOLEAN, params = [Scala3Param("that", Scala3TypeRef.ANY)]),
+                Scala3DefDef("hashCode", Scala3TypeRef.INT, hasParamClause = false),
+                Scala3DefDef("toString", Scala3TypeRef.STRING, hasParamClause = false),
+                Scala3DefDef("canEqual", Scala3TypeRef.BOOLEAN, params = [Scala3Param("that", Scala3TypeRef.ANY)]),
+                Scala3DefDef("productArity", Scala3TypeRef.INT, hasParamClause = false),
+                Scala3DefDef("productPrefix", Scala3TypeRef.STRING, hasParamClause = false),
+                Scala3DefDef("productElement", Scala3TypeRef.ANY, params = [Scala3Param("n", Scala3TypeRef.INT)]),
+                Scala3DefDef(
+                    "productElementName",
+                    Scala3TypeRef.STRING,
+                    params = [Scala3Param("n", Scala3TypeRef.INT)],
+                ),
+                Scala3DefDef("_1", Scala3TypeRef.INT, hasParamClause = false),
+                Scala3DefDef("_2", Scala3TypeRef.INT, hasParamClause = false),
             ],
         )
 
@@ -232,7 +248,16 @@ class CaseClassShapeAcceptanceTest {
             packageName = "kettle.emitted",
             simpleName = "Point",
             methods = [
-                Scala3DefDef("apply", POINT, params = [Scala3Param("x", INT), Scala3Param("y", INT)]),
+                Scala3DefDef(
+                    "apply",
+                    POINT,
+                    params = [
+                        Scala3Param("x", Scala3TypeRef.INT), Scala3Param(
+                            "y",
+                            Scala3TypeRef.INT,
+                        ),
+                    ],
+                ),
                 // Scala 3's default case-class unapply is the identity function (T => T), relying
                 // on the irrefutable product-match protocol — NOT Option[Point]. See the KDoc above
                 // and the negative assertion in "the companion declares apply and unapply".

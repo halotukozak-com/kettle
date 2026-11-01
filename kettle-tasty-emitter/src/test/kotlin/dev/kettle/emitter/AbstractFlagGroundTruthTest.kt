@@ -15,6 +15,8 @@ import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.Scala3TypeRef.Companion.INT
+import dev.kettle.model.scala3.Scala3TypeRef.Companion.OBJECT
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.util.Name
 import dotty.tools.tasty.TastyFormat
@@ -72,12 +74,10 @@ class AbstractFlagGroundTruthTest {
     // ---- fixture: one class carrying every member kind this fix touches -----------------------
 
     private companion object {
-        val INT: Scala3TypeRef = Scala3TypeRef("scala", "Int")
-
         fun memberFixture(): Scala3ClassDef = Scala3ClassDef(
             packageName = PKG,
             simpleName = "AbstractFlagFixture",
-            classParent = Scala3TypeRef.OBJECT,
+            classParent = OBJECT,
             methods = [
                 Scala3DefDef(name = "abstractMethod", returnType = INT, isAbstract = true),
                 Scala3DefDef(name = "concreteMethod", returnType = INT, isAbstract = false),
@@ -207,7 +207,7 @@ class AbstractFlagGroundTruthTest {
         val cls = Scala3ClassDef(
             packageName = PKG,
             simpleName = "Point",
-            classParent = Scala3TypeRef.OBJECT,
+            classParent = OBJECT,
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("x", INT)]),
             ctorParams = [Scala3Param("x", INT)],
         )
@@ -224,7 +224,7 @@ class AbstractFlagGroundTruthTest {
         val cls = Scala3ClassDef(
             packageName = PKG,
             simpleName = "Point2",
-            classParent = Scala3TypeRef.OBJECT,
+            classParent = OBJECT,
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("x", INT)]),
             ctorParams = [Scala3Param("x", INT)],
         )
