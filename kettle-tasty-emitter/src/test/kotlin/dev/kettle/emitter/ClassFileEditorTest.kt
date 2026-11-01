@@ -57,7 +57,7 @@ class ClassFileEditorTest {
         val facts = ClassFileFacts.read(augmented)
         assertEquals("kettle/fixture/Widget", facts.internalName)
         assertEquals("java/lang/Object", facts.superName)
-        assertTrue(facts.interfaces.contains("java/io/Serializable"))
+        assertTrue("java/io/Serializable" in facts.interfaces)
         assertTrue(facts.hasMethod("answer", "()I"))
     }
 

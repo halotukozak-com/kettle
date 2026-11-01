@@ -89,7 +89,7 @@ class MoshiKotlinRealLibraryConsumerProofTest {
         assertTrue(d.skipped.isEmpty(), "expected no runtime-backing skips, got: ${d.skipped}")
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
         assertTrue(
-            tastyKeys.any { it.contains("KotlinJsonAdapterFactory") },
+            tastyKeys.any { "KotlinJsonAdapterFactory" in it },
             "expected at least one KotlinJsonAdapterFactory .tasty entry, got: $tastyKeys",
         )
     }

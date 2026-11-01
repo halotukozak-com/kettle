@@ -187,18 +187,18 @@ class IntersectionBoundDispatchAcceptanceTest {
 
         for (n in namesOfInterest) {
             assertTrue(
-                out.kettleWarnings.none { it.contains(n) },
+                out.kettleWarnings.none { n in it },
                 "expected no Kettle warning naming $n; got:\n$warningsText",
             )
         }
         val skipped = out.attribution.runtimeBacking.skipped
         for (n in namesOfInterest) {
-            assertTrue(skipped.none { it.contains(n) }, "expected no runtime-backing skip naming $n; got: $skipped")
+            assertTrue(skipped.none { n in it }, "expected no runtime-backing skip naming $n; got: $skipped")
         }
 
         val mixedPickBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/MixedPick$.class"))
         assertTrue(
-            methodDescriptors(mixedPickBytes, "pick").contains("(Lkettle/sample/Animal;)Ljava/lang/String;"),
+            "(Lkettle/sample/Animal;)Ljava/lang/String;" in methodDescriptors(mixedPickBytes, "pick"),
             $$"expected MixedPick$.pick's forwarder to erase T to Animal; got: $${
                 methodDescriptors(
                     mixedPickBytes,
@@ -209,7 +209,7 @@ class IntersectionBoundDispatchAcceptanceTest {
 
         val describeBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/Describe$.class"))
         assertTrue(
-            methodDescriptors(describeBytes, "describe").contains("(Lkettle/sample/Aged;)Ljava/lang/String;"),
+            "(Lkettle/sample/Aged;)Ljava/lang/String;" in methodDescriptors(describeBytes, "describe"),
             $$"expected Describe$.describe's forwarder to erase T to Aged; got: $${
                 methodDescriptors(
                     describeBytes,
@@ -220,7 +220,7 @@ class IntersectionBoundDispatchAcceptanceTest {
 
         val describeReversedBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/DescribeReversed$.class"))
         assertTrue(
-            methodDescriptors(describeReversedBytes, "describe").contains("(Lkettle/sample/Named;)Ljava/lang/String;"),
+            "(Lkettle/sample/Named;)Ljava/lang/String;" in methodDescriptors(describeReversedBytes, "describe"),
             "expected DescribeReversed$.describe's forwarder to erase T to Named; got: " +
                 "${methodDescriptors(describeReversedBytes, "describe")}",
         )

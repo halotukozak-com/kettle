@@ -391,12 +391,8 @@ class ModuleFacadeRuntimeBackingTest {
         val result = ModuleFacadeRuntimeBacking.apply(spec) { null }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.value.skippedMembers.size, "skips were: ${result.value.skippedMembers}")
-        assertTrue(
-            result.value.skippedMembers
-                .single()
-                .contains("kettle/sample/TopsKt"),
-            "reason was: ${result.value.skippedMembers.single()}",
-        )
+        val single = result.value.skippedMembers.single()
+        assertTrue("kettle/sample/TopsKt" in single, "reason was: $single")
 
         write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
         val loader = classpathLoader(tmp)

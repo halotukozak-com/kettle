@@ -45,7 +45,7 @@ class KotlinLoggingRealLibraryConsumerProofTest {
     private val files: List<Path> = (
         System.getProperty("kettle.kotlinLoggingJvm.files")
             ?: error("kettle.kotlinLoggingJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val libJar: Path = files.singleOrNull { it.fileName.toString() == "kotlin-logging-jvm-8.0.4.jar" }
         ?: error("expected exactly one kotlin-logging-jvm-8.0.4.jar (exact filename) in the resolved file list: $files")
@@ -121,9 +121,9 @@ class KotlinLoggingRealLibraryConsumerProofTest {
             assertTrue(
                 d.frontEndDiagnostics.none { diag ->
                     diag.subject == term &&
-                        !diag.location.toString().contains("Slf4j") &&
-                        !diag.location.toString().contains("Logback") &&
-                        !diag.location.toString().contains("Jul")
+                        "Slf4j" !in diag.location.toString() &&
+                        "Logback" !in diag.location.toString() &&
+                        "Jul" !in diag.location.toString()
                 },
                 "a frontEndDiagnostics entry's own subject is named '$term' (in-scope location): ${d.frontEndDiagnostics}",
             )

@@ -217,8 +217,11 @@ class Http4kConsumerProofTest {
                 it.reason.contains("enclosing class", ignoreCase = true) &&
                     it.reason.contains("type parameter", ignoreCase = true)
                 // declarationName is "<Class>.<method>.<param>" -- reduce to the declaring class.
-            }.map { it.declarationName.value.substringBeforeLast('.').substringBeforeLast('.') }
-            .toSet()
+            }.map {
+                it.declarationName.value
+                    .substringBeforeLast('.')
+                    .substringBeforeLast('.')
+            }.toSet()
         assertEquals(
             emptySet<String>(),
             actualEnclosingBoundRefusals,
@@ -364,7 +367,7 @@ class Http4kConsumerProofTest {
         // Anti-vacuity: the compiled source must textually reference the real types this rung unblocks, and
         // the compiler output must be free of any enclosing-class diagnostic (the regression signal for the
         // mapper refuse removal above).
-        val referencesLensTypes = ["BiDiLens", "Query", "Path"].all { src.contains(it) }
+        val referencesLensTypes = ["BiDiLens", "Query", "Path"].all { it in src }
         val hasEnclosingClassDiagnostic = result.output.contains("enclosing class", ignoreCase = true)
 
         // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.

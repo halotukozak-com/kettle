@@ -39,7 +39,7 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
             ?: error(
                 "kettle.kotlinxSerializationJsonJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
             )
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val libJar: Path = files.singleOrNull {
         it.fileName.toString() == "kotlinx-serialization-json-jvm-1.11.0.jar"
@@ -127,9 +127,10 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
         mapperUnsupportedText.forEach { println("  $it") }
         // Information only -- the reified encodeToString(T)/decodeFromString(String) overloads are never
         // called by this proof's own smoke tests; this just records whether the report mentions them.
-        (d.skipped + mapperUnsupportedText).filter {
-            it.contains("encodeToString") || it.contains("decodeFromString")
-        }.forEach { println("KOTLINX-SERIALIZATION-JSON-REIFIED: $it") }
+        (d.skipped + mapperUnsupportedText)
+            .filter {
+                "encodeToString" in it || "decodeFromString" in it
+            }.forEach { println("KOTLINX-SERIALIZATION-JSON-REIFIED: $it") }
 
         forbiddenDeclarations.forEach { fqn ->
             assertTrue(
@@ -187,13 +188,12 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
         println("KOTLINX-SERIALIZATION-JSON-OBJECT-MAP-ACCESS: $value")
         assertEquals("3|true|false|2|false|2", value)
         assertTrue(
-            d.frontEndDiagnostics.none { it.reason.contains("MemberKind.DELEGATION") },
+            d.frontEndDiagnostics.none { "MemberKind.DELEGATION" in it.reason },
             "expected zero DELEGATION-member front-end diagnostics: ${d.frontEndDiagnostics}",
         )
         assertTrue(
-            d.frontEndDiagnostics.none { it.subject.contains("ListIterator") || it.reason.contains("ListIterator") },
+            d.frontEndDiagnostics.none { "ListIterator" in it.subject || "ListIterator" in it.reason },
             "expected zero ListIterator-mentioning front-end diagnostics: ${d.frontEndDiagnostics}",
         )
     }
-
 }

@@ -28,7 +28,7 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
             ?: error(
                 "kettle.jacksonModuleKotlinJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
             )
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val libJar: Path = files.singleOrNull {
         it.fileName.toString() == "jackson-module-kotlin-2.22.4.jar"
@@ -48,7 +48,9 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
         println(
             buildString {
-                appendLine("[JacksonModuleKotlinRealLibraryConsumerProofTest] Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine(
+                    "[JacksonModuleKotlinRealLibraryConsumerProofTest] Scala matrix leg: ${ScalaOracle.scalaVersion}",
+                )
                 appendLine("[JacksonModuleKotlinRealLibraryConsumerProofTest] lib jar: $libJar")
                 appendLine("[JacksonModuleKotlinRealLibraryConsumerProofTest] siblings: $siblings")
                 appendLine("[JacksonModuleKotlinRealLibraryConsumerProofTest] derived jar: ${d.jar}")
@@ -82,7 +84,7 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
             ".jacksonTypeRef",
         ]
         val reifiedLines = (d.skipped + d.frontEndDiagnostics.map { it.toString() } + mapperUnsupportedText)
-            .filter { line -> reifiedSuffixes.any { line.contains(it) } || line.contains("REIFIED") }
+            .filter { line -> reifiedSuffixes.any { it in line } || "REIFIED" in line }
         println("JACKSON-MODULE-KOTLIN-REIFIED: ${reifiedLines.size}")
         reifiedLines.forEach { println("  $it") }
 
@@ -101,7 +103,7 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
         // tasty listing above, only `KotlinModule.tasty`), so a Builder-specific skip would still show up
         // as a declaration on `KotlinModule`, not a bare member name match.
         assertTrue(
-            d.skipped.none { it.contains("KotlinModule") || it.contains("KotlinFeature") },
+            d.skipped.none { "KotlinModule" in it || "KotlinFeature" in it },
             "a skip entry mentions KotlinModule/KotlinFeature: ${d.skipped}",
         )
         assertTrue(
@@ -115,7 +117,7 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
             "a mapperUnsupported entry's owner is KotlinModule/KotlinFeature: $mapperUnsupportedText",
         )
         assertTrue(
-            d.frontEndDiagnostics.none { it.subject.contains("KotlinModule") || it.subject.contains("KotlinFeature") },
+            d.frontEndDiagnostics.none { "KotlinModule" in it.subject || "KotlinFeature" in it.subject },
             "a frontEndDiagnostics entry mentions KotlinModule/KotlinFeature: ${d.frontEndDiagnostics}",
         )
 
@@ -128,12 +130,15 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
         // zero-arg `jacksonObjectMapper()` function Task 2 calls (a distinct, always-present JVM method,
         // untouched by this skip) -- Task 2's own real `-Werror` compile + JVM execution of that exact
         // spelling is the authoritative confirmation, not this string match alone.
-        val jacksonObjectMapperEntries = d.mapperUnsupported.filter { it.declarationName == Name("Extensions.jacksonObjectMapper") }
+        val jacksonObjectMapperEntries = d.mapperUnsupported.filter {
+            it.declarationName ==
+                Name("Extensions.jacksonObjectMapper")
+        }
         println("JACKSON-MODULE-KOTLIN-FACADE-FIDELITY: ${jacksonObjectMapperEntries.size}")
         jacksonObjectMapperEntries.forEach { println("  ${it.render()}") }
         assertTrue(
             jacksonObjectMapperEntries.size <= 1 &&
-                jacksonObjectMapperEntries.all { it.reason.contains("omitting its defaulted parameter") },
+                jacksonObjectMapperEntries.all { "omitting its defaulted parameter" in it.reason },
             "unexpected jacksonObjectMapper mapperUnsupported shape: $mapperUnsupportedText",
         )
     }

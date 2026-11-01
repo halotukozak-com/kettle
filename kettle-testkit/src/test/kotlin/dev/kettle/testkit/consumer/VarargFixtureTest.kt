@@ -103,12 +103,12 @@ class VarargFixtureTest {
 
         // (b) derivation health for THIS fixture's own members.
         val concerning = ["echo", "echoPairs", "countArray", "plain"]
-        val unexpectedSkips = d.skipped.filter { skip -> concerning.any { skip.contains(it) } }
+        val unexpectedSkips = d.skipped.filter { skip -> concerning.any { it in skip } }
         val unexpectedMapperUnsupported = d.mapperUnsupported.filter { u ->
-            concerning.any { u.declarationName.value.contains(it) }
+            concerning.any { it in u.declarationName.value }
         }
-        val leadingVarargRefused = d.mapperUnsupported.any { it.declarationName.value.contains("leadingVararg") }
-        val collisionDiagnostics = d.skipped.filter { it.contains("repeated parameters") }
+        val leadingVarargRefused = d.mapperUnsupported.any { "leadingVararg" in it.declarationName.value }
+        val collisionDiagnostics = d.skipped.filter { "repeated parameters" in it }
 
         // (c) the derived facade's own declared shape.
         val (facadeInternalName, facadeBytes) = facadeClassBytes(d.jar)
@@ -305,8 +305,8 @@ class VarargFixtureTest {
         val d = deriveRecording(tmp, "40-10-collision-rung3")
 
         // (b) the disambiguation succeeded -- neither a skip nor a decline for `merge`.
-        val mergeSkips = d.skipped.filter { it.contains("merge") }
-        val declinedDisambiguation = d.skipped.filter { it.contains("could not be given distinct JVM names") }
+        val mergeSkips = d.skipped.filter { "merge" in it }
+        val declinedDisambiguation = d.skipped.filter { "could not be given distinct JVM names" in it }
 
         // (c) the derived facade's own declared shape: two distinct, disambiguated names, no bare `merge`.
         val (facadeInternalName, facadeBytes) = facadeClassBytes(d.jar)
@@ -531,9 +531,9 @@ class VarargFixtureTest {
         // Derivation health: a skip here is exactly the pre-fix symptom -- the forwarder's computed host
         // descriptor (Object-erased) found no real member, since the real member is Comparable/CharSequence-erased.
         val concerning = ["sortedOf", "maxOfAll", "totalLength"]
-        val unexpectedSkips = d.skipped.filter { skip -> concerning.any { skip.contains(it) } }
+        val unexpectedSkips = d.skipped.filter { skip -> concerning.any { it in skip } }
         val unexpectedMapperUnsupported = d.mapperUnsupported.filter { u ->
-            concerning.any { u.declarationName.value.contains(it) }
+            concerning.any { it in u.declarationName.value }
         }
 
         // Facade shape: the derived module facade declares each with a Seq-shaped parameter and no
@@ -616,7 +616,7 @@ class VarargFixtureTest {
         val sortedRefsToEchoKt = sortedRefs.filter { it.ownerInternalName == "kettle/vararg/EchoKt" }
         val sortedRefsToSeqSortedOf = sortedRefs.filter {
             it.ownerInternalName == facadeInternalName && it.name == "sortedOf" &&
-                it.descriptor.contains("Lscala/collection/immutable/Seq;")
+                "Lscala/collection/immutable/Seq;" in it.descriptor
         }
 
         // Record EVERYTHING before any assertion -- a red run must never destroy its own evidence.
@@ -688,15 +688,15 @@ class VarargFixtureTest {
             "expected the facade to declare totalLength; methods were: ${facts.methodSignatures}"
         }
         assertTrue(
-            sortedOfMember.descriptor.contains("Lscala/collection/immutable/Seq;"),
+            "Lscala/collection/immutable/Seq;" in sortedOfMember.descriptor,
             "sortedOf facade descriptor was ${sortedOfMember.descriptor}",
         )
         assertTrue(
-            maxOfAllMember.descriptor.contains("Lscala/collection/immutable/Seq;"),
+            "Lscala/collection/immutable/Seq;" in maxOfAllMember.descriptor,
             "maxOfAll facade descriptor was ${maxOfAllMember.descriptor}",
         )
         assertTrue(
-            totalLengthMember.descriptor.contains("Lscala/collection/immutable/Seq;"),
+            "Lscala/collection/immutable/Seq;" in totalLengthMember.descriptor,
             "totalLength facade descriptor was ${totalLengthMember.descriptor}",
         )
         assertTrue(
