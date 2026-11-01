@@ -234,8 +234,8 @@ class InterfaceDelegationProbeTest {
             store.functions.any { it.name == "find" },
             "extracted Store.functions: " + store.functions.map { it.name },
         )
-        val count = store.properties.firstOrNull { it.name == "count" }
-        val cursor = store.properties.firstOrNull { it.name == "cursor" }
+        val count = store.properties.firstOrNull { it.name.value == "count" }
+        val cursor = store.properties.firstOrNull { it.name.value == "cursor" }
         assertTrue(count != null, "extracted Store.properties: " + store.properties.map { it.name })
         assertTrue(cursor != null, "extracted Store.properties: " + store.properties.map { it.name })
         assertTrue(cursor!!.isMutable, "delegated `var cursor` must extract as mutable")
@@ -245,7 +245,7 @@ class InterfaceDelegationProbeTest {
             "extracted Store.superInterfaces: " + store.superInterfaces.map { it.dottedName },
         )
 
-        val extractedNames = store.functions.map { it.name } + store.properties.map { it.name }
+        val extractedNames = store.functions.map { it.name } + store.properties.map { it.name.value }
         assertFalse(
             extractedNames.any { it.contains("delegate") },
             "the \$\$delegate_0 IrField must be dropped by the extractor; extracted members: $extractedNames",

@@ -105,7 +105,7 @@ class EnumMappingTest {
         val unit = mapOne(
             colorDecl(
                 primaryConstructorParams = [KValueParam("rgb", KTypeRef.INT)],
-                properties = [KPropertyDecl("rgb", KTypeRef.INT)],
+                properties = [KPropertyDecl(Name("rgb"), KTypeRef.INT)],
             ),
         )
         val classDef = unit.classDef!!

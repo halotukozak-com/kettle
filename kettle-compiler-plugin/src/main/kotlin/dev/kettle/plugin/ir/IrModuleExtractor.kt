@@ -491,7 +491,7 @@ class IrModuleExtractor {
             ?: property.backingField?.type
             ?: error("${property.name}: property has neither a getter nor a backing field to read a type from")
         return KPropertyDecl(
-            name = property.name.asString(),
+            name = Name(property.name.asString()),
             type = type.toKotlin(),
             isMutable = property.isVar,
             isAbstract = property.modality == Modality.ABSTRACT,

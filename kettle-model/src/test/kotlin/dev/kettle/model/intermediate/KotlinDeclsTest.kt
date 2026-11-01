@@ -99,7 +99,7 @@ class KotlinDeclsTest {
         val file = KFileDecl(
             "com.x",
             Name("Tops.kt"),
-            topLevelProperties = [KPropertyDecl("name", KTypeRef.STRING)],
+            topLevelProperties = [KPropertyDecl(Name("name"), KTypeRef.STRING)],
         )
         assertTrue(file.hasTopLevelDeclarations)
     }

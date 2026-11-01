@@ -5,6 +5,7 @@ import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.util.Name
 import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assume
 import dev.kettle.util.holds
@@ -178,7 +179,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                 if (boxedReturn) t.copy(overridesPrimitiveGenericSupertypeMember = true) else t
             }
             KPropertyDecl(
-                name = property.name,
+                name = Name(property.name),
                 type = type,
                 isMutable = property.isVar,
                 isAbstract = property.modality == Modality.ABSTRACT,

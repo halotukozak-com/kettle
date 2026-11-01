@@ -270,7 +270,7 @@ class CrossFileToplevelMergeTest {
 
     @Test
     fun `a property and a differently-aritied function sharing a name across files merge into one facade`() {
-        val genericFile = propertyFile("Generic", [KPropertyDecl("tag", KTypeRef.INT)])
+        val genericFile = propertyFile("Generic", [KPropertyDecl(Name("tag"), KTypeRef.INT)])
         val specificFile = file("Specific", [plainFn("tag", params = [KValueParam("x", KTypeRef.INT)])])
 
         val result = KModule([genericFile, specificFile]).mapped()
@@ -287,7 +287,7 @@ class CrossFileToplevelMergeTest {
     @Test
     fun `a property moves into the function's facade when that file sorts first and keeps its own JVM owner`() {
         val alphaFile = file("Alpha", listOf(plainFn("tag", params = listOf(KValueParam("x", KTypeRef.INT)))))
-        val betaFile = propertyFile("Beta", listOf(KPropertyDecl("tag", KTypeRef.INT)))
+        val betaFile = propertyFile("Beta", listOf(KPropertyDecl(Name("tag"), KTypeRef.INT)))
 
         val result = KModule(listOf(alphaFile, betaFile)).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
@@ -303,7 +303,7 @@ class CrossFileToplevelMergeTest {
     @Test
     fun `a mutable property merges the same way and stays mutable`() {
         val alphaFile = file("Alpha", listOf(plainFn("count", params = listOf(KValueParam("step", KTypeRef.INT)))))
-        val betaFile = propertyFile("Beta", listOf(KPropertyDecl("count", KTypeRef.INT, isMutable = true)))
+        val betaFile = propertyFile("Beta", listOf(KPropertyDecl(Name("count"), KTypeRef.INT, isMutable = true)))
 
         val result = KModule(listOf(alphaFile, betaFile)).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
@@ -322,7 +322,7 @@ class CrossFileToplevelMergeTest {
         for ((propertyBase, functionBase) in ["Generic" to "Specific", "Beta" to "Alpha"]) {
             val result = KModule(
                 [
-                    propertyFile(propertyBase, [KPropertyDecl("tag", KTypeRef.INT)]),
+                    propertyFile(propertyBase, [KPropertyDecl(Name("tag"), KTypeRef.INT)]),
                     file(functionBase, [plainFn("tag"), plainFn("other")]),
                 ],
             ).mapped()
@@ -353,7 +353,7 @@ class CrossFileToplevelMergeTest {
 
     @Test
     fun `a defaulted function keeps its full-arity overload and skips only its zero-argument default overload`() {
-        val genericFile = propertyFile("Generic", [KPropertyDecl("tag", KTypeRef.INT)])
+        val genericFile = propertyFile("Generic", [KPropertyDecl(Name("tag"), KTypeRef.INT)])
         val specificFile =
             file("Specific", [plainFn("tag", params = [KValueParam("x", KTypeRef.INT, hasDefault = true)])])
 

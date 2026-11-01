@@ -195,7 +195,7 @@ class ExtensionMappingTest {
      */
     @Test
     fun `an extension PROPERTY is not handled by this phase`() {
-        val prop = KPropertyDecl("size", KTypeRef.INT)
+        val prop = KPropertyDecl(Name("size"), KTypeRef.INT)
         val file = KFileDecl(PKG, Name("Ext.kt"), topLevelProperties = [prop])
         val result = mapModule(KModule([file]))
 

@@ -358,7 +358,7 @@ class KotlinToScala3MapperTest {
     @Test
     fun `top-level functions and properties become one synthetic package facade`() {
         val topFun = KFunctionDecl("topFun", KTypeRef.INT)
-        val topVal = KPropertyDecl("topVal", KTypeRef.INT)
+        val topVal = KPropertyDecl(Name("topVal"), KTypeRef.INT)
         val module = KModule(
             [
                 KFileDecl(
@@ -507,7 +507,7 @@ class KotlinToScala3MapperTest {
     @Test
     fun `property with a non-identifier nested-class dotted type is skipped with a diagnostic`() {
         val nestedType = KTypeRef(PKG, "Outer.9Inner")
-        val prop = KPropertyDecl("thing", nestedType)
+        val prop = KPropertyDecl(Name("thing"), nestedType)
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",
@@ -573,7 +573,7 @@ class KotlinToScala3MapperTest {
 
     @Test
     fun `mutable property maps to a plain Scala3ValDef, no setter, isMutable not represented`() {
-        val prop = KPropertyDecl("count", KTypeRef.INT, isMutable = true)
+        val prop = KPropertyDecl(Name("count"), KTypeRef.INT, isMutable = true)
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",
@@ -622,7 +622,7 @@ class KotlinToScala3MapperTest {
 
     @Test
     fun `mapProperty over an abstract KPropertyDecl produces a Scala3ValDef with isAbstract true`() {
-        val prop = KPropertyDecl("tag", KTypeRef.INT, isAbstract = true)
+        val prop = KPropertyDecl(Name("tag"), KTypeRef.INT, isAbstract = true)
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",
@@ -638,7 +638,7 @@ class KotlinToScala3MapperTest {
 
     @Test
     fun `mapProperty over a concrete KPropertyDecl produces a Scala3ValDef with isAbstract false`() {
-        val prop = KPropertyDecl("tag", KTypeRef.INT, isAbstract = false)
+        val prop = KPropertyDecl(Name("tag"), KTypeRef.INT, isAbstract = false)
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",

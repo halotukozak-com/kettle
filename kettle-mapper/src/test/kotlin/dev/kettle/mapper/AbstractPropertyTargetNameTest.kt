@@ -7,7 +7,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
-import dev.kettle.model.intermediate.KTypeRef.Companion.*
+import dev.kettle.model.intermediate.KTypeRef.Companion.STRING
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -24,7 +24,7 @@ class AbstractPropertyTargetNameTest {
     private val pkg = "com.x"
 
     private fun abstractProp(name: String, isOverride: Boolean = false) = KPropertyDecl(
-        name,
+        Name(name),
         STRING,
         isAbstract = true,
         jvmGetterName = "get" + name.replaceFirstChar { it.uppercase() },

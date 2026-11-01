@@ -62,7 +62,7 @@ object KModuleNormalizer {
                 { it.valueParameters.size },
             ),
         ),
-        topLevelProperties = file.topLevelProperties.map(::normalizeProperty).sortedBy { it.name },
+        topLevelProperties = file.topLevelProperties.map(::normalizeProperty).sortedBy { it.name.value },
         topLevelTypeAliases = file.topLevelTypeAliases.map(::normalizeTypeAlias).sortedBy { it.name.value },
     )
 
@@ -78,7 +78,7 @@ object KModuleNormalizer {
                 { it.valueParameters.size },
             ),
         ),
-        properties = decl.properties.map(::normalizeProperty).sortedBy { it.name },
+        properties = decl.properties.map(::normalizeProperty).sortedBy { it.name.value },
         // `primaryConstructorParams`/`enumEntries` are NOT touched here -- see this object's own KDoc.
         nested = decl.nested.map(::normalizeClass).sortedBy { it.simpleName },
         secondaryConstructors = decl.secondaryConstructors
@@ -286,8 +286,8 @@ class KModuleNormalizerTest {
             ),
         ],
         properties = [
-            KPropertyDecl(name = "y", type = KTypeRef.INT),
-            KPropertyDecl(name = "x", type = KTypeRef.INT),
+            KPropertyDecl(name = Name("y"), type = KTypeRef.INT),
+            KPropertyDecl(name = Name("x"), type = KTypeRef.INT),
         ],
         location = KSourceLocation(Name("Shapes.kt"), line),
     )

@@ -378,7 +378,7 @@ class MetadataClassExtractor(
                         if (kmClass.isValue) {
                             decl.copy(
                                 hasDispatchableTwin = classFile.hasRealDispatchableTwin(
-                                    decl.jvmGetterName ?: decl.name,
+                                    decl.jvmGetterName ?: decl.name.value,
                                 ),
                             )
                         } else {
@@ -404,7 +404,7 @@ class MetadataClassExtractor(
                         // property keeps `false`: aliasing every concrete override would re-shape the TASTY
                         // of each jar-derived one (e.g. IntRange.start, UIntArray.size), unverified here.
                         if (decl.isAbstract) {
-                            decl.copy(isOverride = inheritedProperties.overrides(decl.name, decl.jvmGetterName) ?: true)
+                            decl.copy(isOverride = inheritedProperties.overrides(decl.name.value, decl.jvmGetterName) ?: true)
                         } else {
                             decl
                         }

@@ -315,8 +315,8 @@ class ValueClassMappingTest {
             shape = KPlainClass(),
             primaryConstructorParams = [KValueParam("m", metersRef)],
             properties = [
-                KPropertyDecl("m", metersRef),
-                KPropertyDecl("mutM", metersRef, isMutable = true),
+                KPropertyDecl(Name("m"), metersRef),
+                KPropertyDecl(Name("mutM"), metersRef, isMutable = true),
             ],
         )
         val result = mapModuleWithClass(box)
@@ -336,7 +336,7 @@ class ValueClassMappingTest {
             simpleName = "Lane",
             shape = KEnumClass(entries = [KEnumEntry(Name("A"))]),
             primaryConstructorParams = [KValueParam("w", metersRef)],
-            properties = [KPropertyDecl("w", metersRef)],
+            properties = [KPropertyDecl(Name("w"), metersRef)],
         )
         val result = mapModuleWithClass(lane)
         assertTrue(result.diagnostics.isEmpty(), "Lane must derive with zero diagnostics: ${result.diagnostics}")
@@ -354,7 +354,7 @@ class ValueClassMappingTest {
             simpleName = "Outer",
             shape = KPlainClass(isValueClass = true),
             primaryConstructorParams = listOf(KValueParam("i", innerRef)),
-            properties = listOf(KPropertyDecl("i", innerRef)),
+            properties = listOf(KPropertyDecl(Name("i"), innerRef)),
         )
         val result = mapModuleWithClass(outer)
         assertTrue(result.diagnostics.isEmpty(), "Outer must derive with zero diagnostics: ${result.diagnostics}")
@@ -377,7 +377,7 @@ class ValueClassMappingTest {
             simpleName = "Box",
             shape = KPlainClass(),
             primaryConstructorParams = [KValueParam("m", metersRef)],
-            properties = [KPropertyDecl("m", metersRef)],
+            properties = [KPropertyDecl(Name("m"), metersRef)],
         )
         val result = mapModuleWithClass(box)
         assertTrue(result.diagnostics.isEmpty(), "Box must derive with zero diagnostics: ${result.diagnostics}")
@@ -410,7 +410,7 @@ class ValueClassMappingTest {
             simpleName = "Outer",
             shape = KPlainClass(isValueClass = true),
             primaryConstructorParams = listOf(KValueParam("i", innerRef)),
-            properties = listOf(KPropertyDecl("i", innerRef)),
+            properties = listOf(KPropertyDecl(Name("i"), innerRef)),
         )
         val result = mapModuleWithClass(outer)
         assertTrue(result.diagnostics.isEmpty(), "Outer must derive with zero diagnostics: ${result.diagnostics}")
@@ -430,7 +430,7 @@ class ValueClassMappingTest {
             simpleName = "Lane",
             shape = KEnumClass(entries = listOf(KEnumEntry(Name("A")))),
             primaryConstructorParams = listOf(KValueParam("w", metersRef)),
-            properties = listOf(KPropertyDecl("w", metersRef)),
+            properties = listOf(KPropertyDecl(Name("w"), metersRef)),
         )
         val result = mapModuleWithClass(lane)
         assertTrue(result.diagnostics.isEmpty(), "Lane must derive with zero diagnostics: ${result.diagnostics}")
@@ -446,7 +446,7 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Box",
             shape = KPlainClass(),
-            properties = listOf(KPropertyDecl("om", metersRef.copy(isNullable = true))),
+            properties = listOf(KPropertyDecl(Name("om"), metersRef.copy(isNullable = true))),
         )
         val result = mapModuleWithClass(box)
         assertTrue(result.diagnostics.isEmpty(), "Box must derive with zero diagnostics: ${result.diagnostics}")

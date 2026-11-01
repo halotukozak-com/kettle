@@ -576,7 +576,7 @@ internal fun KPropertyDecl.toScala3(
         // has no params/receiver/suspend shape to gap-check (unlike a method), so this is simply
         // "owned by a value class AND no real instance-dispatchable getter form exists".
         Scala3ValDef(
-            name,
+            name.value,
             erased ?: type.toScala3(),
             jvmOwnerInternalName = jvmOwnerInternalName,
             jvmOwnerIsStatic = jvmOwnerIsStatic,
