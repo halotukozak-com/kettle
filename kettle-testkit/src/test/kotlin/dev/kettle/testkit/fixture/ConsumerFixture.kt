@@ -3,6 +3,7 @@ package dev.kettle.testkit.fixture
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
+import dev.kettle.testkit.FixtureDescription
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
@@ -123,7 +124,7 @@ data class ConsumerFixtureSpec(
                     ?.trim()
                     ?.split(Regex("\\s+"))
                     ?.filter { it.isNotBlank() } ?: ["-Werror"],
-                description = require("description"),
+                description = FixtureDescription.parse(props, setupFile),
             )
         }
     }
@@ -294,7 +295,7 @@ object ConsumerFixtureRunner {
                 if (compileResult.success) {
                     return fail("expected compilation to fail (a plain -Werror diagnostic) but it succeeded")
                 }
-                if (!compileResult.output.contains(expectedCheck)) {
+                if (expectedCheck !in compileResult.output) {
                     fail(
                         "compiler diagnostic output did not contain expected.check's text.\n" +
                             "expected substring: $expectedCheck\nactual output:\n${compileResult.output}",
@@ -320,7 +321,7 @@ object ConsumerFixtureRunner {
                 val actual = "${cause.javaClass.name}: ${cause.message}"
                 log("[${dir.name}] thrown: ${thrown.javaClass.name}: ${thrown.message}")
                 log("[${dir.name}] cause: $actual")
-                if (!actual.contains(expectedCheck)) {
+                if (expectedCheck !in actual) {
                     fail(
                         "crash cause text did not contain expected.check's text.\n" +
                             "expected substring: $expectedCheck\nactual cause: $actual",
@@ -349,7 +350,7 @@ object ConsumerFixtureRunner {
                 val chainText = generateSequence(thrown) { it.cause }
                     .joinToString(" <- ") { "${it.javaClass.name}: ${it.message}" }
                 log("[${dir.name}] cause chain: $chainText")
-                if (!chainText.contains(expectedCheck)) {
+                if (expectedCheck !in chainText) {
                     fail(
                         "thrown exception's cause chain did not contain expected.check's text.\n" +
                             "expected substring: $expectedCheck\nactual chain: $chainText",
