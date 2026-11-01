@@ -86,7 +86,24 @@ data class Scala3TypeRef(
         val OBJECT: Scala3TypeRef = Scala3TypeRef("java.lang", "Object")
         val INT: Scala3TypeRef = Scala3TypeRef("scala", "Int")
         val BOOLEAN: Scala3TypeRef = Scala3TypeRef("scala", "Boolean")
+        val LONG: Scala3TypeRef = Scala3TypeRef("scala", "Long")
+        val SHORT: Scala3TypeRef = Scala3TypeRef("scala", "Short")
+        val BYTE: Scala3TypeRef = Scala3TypeRef("scala", "Byte")
+        val CHAR: Scala3TypeRef = Scala3TypeRef("scala", "Char")
+        val FLOAT: Scala3TypeRef = Scala3TypeRef("scala", "Float")
+        val DOUBLE: Scala3TypeRef = Scala3TypeRef("scala", "Double")
+        val NULL: Scala3TypeRef = Scala3TypeRef("scala", "Null")
         val STRING: Scala3TypeRef = Scala3TypeRef("java.lang", "String")
+        val CHAR_SEQUENCE: Scala3TypeRef = Scala3TypeRef("java.lang", "CharSequence")
+        val INTEGER: Scala3TypeRef = Scala3TypeRef("java.lang", "Integer")
+        val BOOLEAN_BOXED: Scala3TypeRef = Scala3TypeRef("java.lang", "Boolean")
+        val CHARACTER: Scala3TypeRef = Scala3TypeRef("java.lang", "Character")
+        val COLLECTION: Scala3TypeRef = Scala3TypeRef("java.util", "Collection")
+        val ITERATOR: Scala3TypeRef = Scala3TypeRef("java.util", "Iterator")
+        val LIST_ITERATOR: Scala3TypeRef = Scala3TypeRef("java.util", "ListIterator")
+        val LIST: Scala3TypeRef = Scala3TypeRef("java.util", "List")
+        val SET: Scala3TypeRef = Scala3TypeRef("java.util", "Set")
+        val MAP: Scala3TypeRef = Scala3TypeRef("java.util", "Map")
         val PRODUCT: Scala3TypeRef = Scala3TypeRef("scala", "Product")
         val SERIALIZABLE: Scala3TypeRef = Scala3TypeRef("scala", "Serializable")
         val REFLECT_ENUM: Scala3TypeRef = Scala3TypeRef("scala.reflect", "Enum")
@@ -121,6 +138,9 @@ data class Scala3TypeRef(
 
         fun typeParam(name: String): Scala3TypeRef =
             Scala3TypeRef(packageName = "", simpleName = name, isTypeParamRef = true)
+
+        fun comparable(element: Scala3TypeRef): Scala3TypeRef =
+            Scala3TypeRef("java.lang", "Comparable", typeArguments = [element])
     }
 }
 
