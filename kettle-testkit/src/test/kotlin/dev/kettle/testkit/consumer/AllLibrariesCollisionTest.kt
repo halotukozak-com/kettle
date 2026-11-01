@@ -18,12 +18,13 @@ import java.util.zip.ZipFile
  * jars on the same classpath would shadow each other over if either carried the same entry path.
  */
 private fun classAndTastyEntries(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip ->
-    zip.entries().asSequence()
+    zip
+        .entries()
+        .asSequence()
         .filter {
             !it.isDirectory && !it.name.startsWith("META-INF/") &&
                 (it.name.endsWith(".class") || it.name.endsWith(".tasty"))
-        }
-        .map { it.name }
+        }.map { it.name }
         .toList()
 }
 
@@ -34,7 +35,9 @@ private fun classAndTastyEntries(jar: Path): List<String> = ZipFile(jar.toFile()
  * ..." error), independent of whether the two facades' own member names happen to collide.
  */
 private fun packageFacadeDirectories(jar: Path): Set<String> = ZipFile(jar.toFile()).use { zip ->
-    zip.entries().asSequence()
+    zip
+        .entries()
+        .asSequence()
         .filter { !it.isDirectory && it.name.endsWith($$"$package.tasty") }
         .map { it.name.substringBeforeLast('/', missingDelimiterValue = "") }
         .toSet()
@@ -91,7 +94,7 @@ class AllLibrariesCollisionTest {
     private fun filesFor(systemProperty: String): List<Path> = (
         System.getProperty(systemProperty)
             ?: error("$systemProperty is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private fun selectHeadline(files: List<Path>, exactFileName: String): Path =
         files.singleOrNull { it.fileName.toString() == exactFileName }
@@ -145,8 +148,9 @@ class AllLibrariesCollisionTest {
         // real wall-clock time.
 
         val fixtureJar = Path.of(
-            System.getProperty("kettle.reflectiveTargetFixture.jar")
-                ?: error("kettle.reflectiveTargetFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test"),
+            System.getProperty("kettle.reflectiveTargetFixture.jar") ?: error(
+                "kettle.reflectiveTargetFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+            ),
         )
         val koinModuleFixtureJar = Path.of(
             System.getProperty("kettle.koinModuleFixture.jar")
@@ -224,7 +228,8 @@ class AllLibrariesCollisionTest {
         println("ALL-LIBRARIES-DERIVED-JARS: $derivedJars")
 
         val entriesByJar = derivedJars.associateWith(::classAndTastyEntries)
-        val duplicateEntries = entriesByJar.values.flatten()
+        val duplicateEntries = entriesByJar.values
+            .flatten()
             .groupingBy { it }
             .eachCount()
             .filterValues { it > 1 }
@@ -233,7 +238,8 @@ class AllLibrariesCollisionTest {
         println("ALL-LIBRARIES-DUPLICATE-ENTRIES: $duplicateEntries")
 
         val facadeDirsByJar = derivedJars.associateWith(::packageFacadeDirectories)
-        val sharedFacadePackages = facadeDirsByJar.values.flatten()
+        val sharedFacadePackages = facadeDirsByJar.values
+            .flatten()
             .groupingBy { it }
             .eachCount()
             .filterValues { it > 1 }
@@ -271,18 +277,17 @@ class AllLibrariesCollisionTest {
             object ExposedCombinedProbe:
               def run: String =
                 val qb = new org.jetbrains.exposed.v1.core.QueryBuilder(false)
-                qb.invoke(b => { b.append("users.id"); kotlin.Unit.INSTANCE })
+                qb.invoke { b => b.append("users.id"); kotlin.Unit.INSTANCE }
                 qb.toString
 
             object KxJsonCombinedProbe:
               def run: String =
-                val defaultJson = kotlinx.serialization.json.Json(
-                  (jb: kotlinx.serialization.json.JsonBuilder) => kotlin.Unit.INSTANCE,
+                            val defaultJson =
+      kotlinx.serialization.json.Json((jb: kotlinx.serialization.json.JsonBuilder) => kotlin.Unit.INSTANCE)
+    val ints = kotlinx.serialization.builtins.BuiltinSerializersKt.serializer(
+      kotlin.jvm.internal.IntCompanionObject.INSTANCE,
                 )
-                val ints = kotlinx.serialization.builtins.BuiltinSerializersKt.serializer(
-                  kotlin.jvm.internal.IntCompanionObject.INSTANCE,
-                )
-                val listOfInts = kotlinx.serialization.builtins.BuiltinSerializersKt.ListSerializer(ints)
+                                                    val listOfInts = kotlinx.serialization.builtins.BuiltinSerializersKt.ListSerializer(ints)
                 defaultJson.encodeToString(listOfInts, java.util.List.of(1, 2, 3))
 
             object JacksonCombinedProbe:
@@ -311,17 +316,16 @@ class AllLibrariesCollisionTest {
 
             object KoinCombinedProbe:
               def run: String =
-                org.koin.core.context.GlobalContext.startKoin((a: org.koin.core.KoinApplication) => {
+                org.koin.core.context.GlobalContext.startKoin { (a: org.koin.core.KoinApplication) =>
                   a.modules(kettle.koinglue.KoinGlueKt.buildGreeterModule())
                   ()
-                })
+                }
                 try
                   val koin = org.koin.core.context.GlobalContext.get()
                   val kClass = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[kettle.koinglue.Greeter])
                   val g: kettle.koinglue.Greeter = koin.get(kClass, null, null)
                   g.getMessage
-                finally
-                  org.koin.core.context.GlobalContext.stopKoin()
+                finally org.koin.core.context.GlobalContext.stopKoin()
 
             object DatetimeCombinedProbe:
               def run: String =
@@ -339,6 +343,7 @@ class AllLibrariesCollisionTest {
                 ExposedCombinedProbe.run + "|" + KxJsonCombinedProbe.run + "|" + JacksonCombinedProbe.run + "|" +
                   CollectionsCombinedProbe.run + "|" + LoggingCombinedProbe.run + "|" + HtmlCombinedProbe.run + "|" +
                   KoinCombinedProbe.run + "|" + DatetimeCombinedProbe.run + "|" + CoroutinesCombinedProbe.run
+
         """.trimIndent()
 
         val outDir = tmp.resolve("out")
@@ -356,7 +361,7 @@ class AllLibrariesCollisionTest {
         // exists to catch (see kettle-toplevel-name-collisions): its absence from a successful compile is
         // this check's own positive result, not merely an assumption.
         assertTrue(
-            !result.output.contains("Toplevel definition"),
+            "Toplevel definition" !in result.output,
             "expected zero package-merge collisions; compiler output:\n\n${result.output}",
         )
 

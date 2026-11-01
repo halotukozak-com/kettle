@@ -51,7 +51,7 @@ val deriveStdlibJar = tasks.register("deriveStdlibJar", DeriveKettleJar::class) 
 
     sourceJar.from(
         configurations.named("compileClasspath").map { cp ->
-            val matches = cp.filter { it.name.startsWith("kotlin-stdlib-") && !it.name.contains("-jdk") }
+            val matches = cp.filter { it.name.startsWith("kotlin-stdlib-") && "-jdk" !in it.name }
             check(matches.files.size == 1) {
                 "Kettle: expected exactly one kotlin-stdlib jar on compileClasspath, found ${matches.files}"
             }
@@ -61,7 +61,7 @@ val deriveStdlibJar = tasks.register("deriveStdlibJar", DeriveKettleJar::class) 
     toolClasspath.from(kettleConsumerTool)
     classpathRoots.from(
         configurations.named("compileClasspath").map { cp ->
-            cp.filter { it.name.startsWith("kotlin-stdlib-") && !it.name.contains("-jdk") }
+            cp.filter { it.name.startsWith("kotlin-stdlib-") && "-jdk" !in it.name }
         },
     )
     launcher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
@@ -122,7 +122,7 @@ tasks.test {
     val reportFile = deriveStdlibJar.flatMap { it.report }
     val plainJarFiles = files(
         configurations.named("compileClasspath").map { cp ->
-            cp.filter { it.name.startsWith("kotlin-stdlib-") && !it.name.contains("-jdk") }
+            cp.filter { it.name.startsWith("kotlin-stdlib-") && "-jdk" !in it.name }
         },
     )
     inputs.file(derivedJarFile).withPropertyName("kettleRuntimeDerivedJar")

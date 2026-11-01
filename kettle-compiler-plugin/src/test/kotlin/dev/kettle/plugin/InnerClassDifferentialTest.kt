@@ -145,14 +145,14 @@ class InnerClassDifferentialTest {
     private fun mappedNestedClass(
         module: KModule,
         outerSimpleName: String,
-        nestedSimpleName: String
+        nestedSimpleName: String,
     ): Scala3ClassDef {
         val mapped = module.mapped()
         // Mapping the WHOLE reach fixture module also re-maps every OTHER already-refused construct
         // (out-of-slice value-class shapes, etc.) -- only $outerSimpleName.$nestedSimpleName's own
         // diagnostics matter here.
         val relevant = mapped.unsupported.filter {
-            it.declarationName.value.contains(outerSimpleName) || it.declarationName.value.contains(nestedSimpleName)
+            outerSimpleName in it.declarationName.value || nestedSimpleName in it.declarationName.value
         }
         assertTrue(
             relevant.isEmpty(),
@@ -173,8 +173,8 @@ class InnerClassDifferentialTest {
             }
             return null
         }
-        for (file in module.files) {
-            search(file.classes)?.let { return it }
+        for ((_, _, classes) in module.files) {
+            search(classes)?.let { return it }
         }
         error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
     }
@@ -195,11 +195,7 @@ class InnerClassDifferentialTest {
         fun rewrite(c: KClassDecl): KClassDecl = c.copy(
             functions = if (c.simpleName == nestedSimpleName) {
                 c.functions.map {
-                    if (it.name == oldName) {
-                        it.copy(name = newName)
-                    } else {
-                        it
-                    }
+                    if (it.name == oldName) it.copy(name = newName) else it
                 }
             } else {
                 c.functions

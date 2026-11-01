@@ -780,14 +780,14 @@ data class Scala3ObjectDef(
         require(enumCases.map { it.ordinal } == enumCases.indices.toList()) {
             "$simpleName's enum case ordinals must be 0..n-1 in order; got ${enumCases.map { it.ordinal }}"
         }
-        require(nestedClasses.none { it.simpleName.contains('.') }) {
+        require(nestedClasses.none { '.' in it.simpleName }) {
             "$simpleName's nestedClasses must carry bare inner names, never a dotted 'Outer.Inner' name: " +
                 "${nestedClasses.map { it.simpleName }}"
         }
         require(nestedClasses.map { it.simpleName }.toSet().size == nestedClasses.size) {
             "$simpleName has duplicate nestedClasses names: ${nestedClasses.map { it.simpleName }}"
         }
-        require(nestedObjects.none { it.simpleName.contains('.') }) {
+        require(nestedObjects.none { '.' in it.simpleName }) {
             "$simpleName's nestedObjects must carry bare inner names, never a dotted 'Outer.Inner' name: " +
                 "${nestedObjects.map { it.simpleName }}"
         }

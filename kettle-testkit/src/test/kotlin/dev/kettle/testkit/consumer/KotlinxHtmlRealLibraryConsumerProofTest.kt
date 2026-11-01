@@ -190,7 +190,12 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
 
         val packageObjectPattern = Regex($$"""kotlinx/html/[^/]*\$package\$\.class""")
         val packageObjectEntries = JarFile(d.jar.toFile()).use { jar ->
-            jar.entries().asSequence().map { it.name }.filter { packageObjectPattern.matches(it) }.toList()
+            jar
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .filter { packageObjectPattern.matches(it) }
+                .toList()
         }
         assertTrue(
             packageObjectEntries.isNotEmpty(),
@@ -257,11 +262,17 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         // Kotlin's trailing-lambda call omits the leading defaults and passes only the block; Scala needs a
         // real overload of that shape.
         assertTrue(
-            hostFacts.hasMethod("body", "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;"),
+            hostFacts.hasMethod(
+                "body",
+                "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;",
+            ),
             "expected the omitted-classes body overload that keeps only the block, declared: ${hostFacts.methodSignatures}",
         )
         assertTrue(
-            hostFacts.hasMethod("div", "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;"),
+            hostFacts.hasMethod(
+                "div",
+                "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;",
+            ),
             "expected the omitted-classes div overload that keeps only the block, declared: ${hostFacts.methodSignatures}",
         )
         assertTrue(
@@ -269,7 +280,10 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
             "expected the omitted-classes p overload that keeps only the block, declared: ${hostFacts.methodSignatures}",
         )
         assertTrue(
-            hostFacts.hasMethod("html", "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;"),
+            hostFacts.hasMethod(
+                "html",
+                "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;",
+            ),
             "expected the omitted-classes html overload that keeps only the block, declared: ${hostFacts.methodSignatures}",
         )
         assertTrue(
@@ -280,7 +294,7 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         // html's block-only overload sits beside, not instead of, the two still-refused colliding reduced forms.
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         val htmlDefaultCollisions = mapperUnsupportedText.filter {
-            declarationNameOf(it) == "html" && it.contains("tracked as FIDELITY-01")
+            declarationNameOf(it) == "html" && "tracked as FIDELITY-01" in it
         }
         assertEquals(2, htmlDefaultCollisions.size) {
             "expected html's own default-argument-overload collision count unchanged, found: $htmlDefaultCollisions"

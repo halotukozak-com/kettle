@@ -174,7 +174,11 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
 
     /** Derives, compiles [source] alone (one compile unit per shape, so one RED shape cannot hide another)
      *  under `-Werror` against the derived jar, and invokes `run` on `kettle.consumer.deleg.$objectName`. */
-    private fun runShape(tmp: Path, objectName: String, source: String): Any? {
+    private fun runShape(
+        tmp: Path,
+        objectName: String,
+        source: String
+    ): Any? {
         val d = derive(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
         val compiled = ScalaOracle.compile(
@@ -193,7 +197,9 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
     }
 
     @Test
-    fun `a delegated user-interface var setter links and runs`(@TempDir tmp: Path) {
+    fun `a delegated user-interface var setter links and runs`(
+        @TempDir tmp: Path
+    ) {
         assertEquals("Hello, K|Hello|4", runShape(tmp, "UserIface", USER_IFACE_CONSUMER))
     }
 
@@ -219,7 +225,9 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
     }
 
     @Test
-    fun `List of Int delegation returns kotlinc's boxed get on a real JVM`(@TempDir tmp: Path) {
+    fun `List of Int delegation returns kotlinc's boxed get on a real JVM`(
+        @TempDir tmp: Path
+    ) {
         assertEquals("6|3|true|2", runShape(tmp, "IntListDeleg", INT_LIST_CONSUMER))
     }
 
@@ -227,12 +235,16 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
     // because kotlin.CharSequence.get is itself the Kotlin-level declaration -- the JVM method it forwards
     // to (java.lang.CharSequence.charAt) is a kotlinc-internal remapping detail this test does not depend on.
     @Test
-    fun `CharSequence delegation exposes length, get and subSequence`(@TempDir tmp: Path) {
+    fun `CharSequence delegation exposes length, get and subSequence`(
+        @TempDir tmp: Path
+    ) {
         assertEquals("5|e|el", runShape(tmp, "CharSeqDeleg", CHAR_SEQ_CONSUMER))
     }
 
     @Test
-    fun `Function1 delegation invokes through kotlinc's boxed descriptor`(@TempDir tmp: Path) {
+    fun `Function1 delegation invokes through kotlinc's boxed descriptor`(
+        @TempDir tmp: Path
+    ) {
         assertEquals("42", runShape(tmp, "FnDeleg", FN_CONSUMER))
     }
 
@@ -244,7 +256,9 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
     }
 
     @Test
-    fun `control -- a function-only generic user interface delegation already works`(@TempDir tmp: Path) {
+    fun `control -- a function-only generic user interface delegation already works`(
+        @TempDir tmp: Path
+    ) {
         assertEquals("4", runShape(tmp, "ScorerDeleg", SCORER_CONSUMER))
     }
 
@@ -258,7 +272,9 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
      * `assertEquals("7", runShape(tmp, "IntCellDeleg", INT_CELL_CONSUMER))`.
      */
     @Test
-    fun `a delegated primitive-bound generic var getter and setter -- generality probe`(@TempDir tmp: Path) {
+    fun `a delegated primitive-bound generic var getter and setter -- generality probe`(
+        @TempDir tmp: Path
+    ) {
         // The real NoSuchMethodError is raised inside ScalaOracle.invokeObjectMethod's own reflective
         // Method.invoke call, which wraps it in a java.lang.reflect.InvocationTargetException -- measured
         // directly, not predicted.
@@ -274,19 +290,23 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
     }
 
     @Test
-    fun `no delegated member is dropped as MemberKind DELEGATION`(@TempDir tmp: Path) {
+    fun `no delegated member is dropped as MemberKind DELEGATION`(
+        @TempDir tmp: Path
+    ) {
         val d = derive(tmp)
         assertTrue(
-            d.frontEndDiagnostics.none { it.reason.contains("MemberKind.DELEGATION") },
+            d.frontEndDiagnostics.none { "MemberKind.DELEGATION" in it.reason },
             "expected no MemberKind.DELEGATION diagnostics; got: ${d.frontEndDiagnostics}",
         )
     }
 
     @Test
-    fun `List delegation adds no spurious ListIterator unresolved-classifier diagnostic`(@TempDir tmp: Path) {
+    fun `List delegation adds no spurious ListIterator unresolved-classifier diagnostic`(
+        @TempDir tmp: Path
+    ) {
         val d = derive(tmp)
         assertTrue(
-            d.frontEndDiagnostics.none { it.subject.contains("ListIterator") || it.reason.contains("ListIterator") },
+            d.frontEndDiagnostics.none { "ListIterator" in it.subject || "ListIterator" in it.reason },
             "expected no ListIterator diagnostics; got: ${d.frontEndDiagnostics}",
         )
     }

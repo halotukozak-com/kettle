@@ -244,7 +244,7 @@ class JsonReflectiveLibrariesCollisionTest {
         // exists to catch (see kettle-toplevel-name-collisions): its absence from a successful compile is
         // this check's own positive result, not merely an assumption.
         assertTrue(
-            !result.output.contains("Toplevel definition"),
+            "Toplevel definition" !in result.output,
             "expected zero package-merge collisions; compiler output:\n\n${result.output}",
         )
 

@@ -37,7 +37,7 @@ class KoinCoreRealLibraryConsumerProofTest {
     private val files: List<Path> = (
         System.getProperty("kettle.koinCoreJvm.files")
             ?: error("kettle.koinCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val libJar: Path = files.singleOrNull { it.fileName.toString() == "koin-core-jvm-4.2.2.jar" }
         ?: error("expected exactly one koin-core-jvm-4.2.2.jar (exact filename) in the resolved file list: $files")
@@ -96,11 +96,11 @@ class KoinCoreRealLibraryConsumerProofTest {
         // anywhere in the skip/diagnostic/mapperUnsupported channels.
         val requiredWorkingOwners = ["GlobalContext", "KoinApplication"]
         assertTrue(
-            d.skipped.none { s -> requiredWorkingOwners.any { s.contains(it) } },
+            d.skipped.none { s -> requiredWorkingOwners.any { it in s } },
             "a skip entry mentions GlobalContext/KoinApplication: ${d.skipped}",
         )
         assertTrue(
-            d.mapperUnsupported.none { u -> requiredWorkingOwners.any { u.declarationName.value.contains(it) } },
+            d.mapperUnsupported.none { u -> requiredWorkingOwners.any { it in u.declarationName.value } },
             "a mapperUnsupported entry mentions GlobalContext/KoinApplication: $mapperUnsupportedText",
         )
         assertTrue(
@@ -136,7 +136,10 @@ class KoinCoreRealLibraryConsumerProofTest {
             "org.koin.core.module.Module.factory",
         ]
         val confirmedRefusals = expectedReifiedRefusals.filter { name ->
-            d.mapperUnsupported.any { it.declarationName == Name(name) && it.construct == UnsupportedConstruct.REIFIED_TYPE_PARAMETER }
+            d.mapperUnsupported.any {
+                it.declarationName == Name(name) &&
+                    it.construct == UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+            }
         }
         println("KOIN-CORE-REIFIED-REFUSALS-CONFIRMED: ${confirmedRefusals.size} of 7")
         assertEquals(
@@ -149,8 +152,12 @@ class KoinCoreRealLibraryConsumerProofTest {
         // which Kettle's object-member runtime backing now correctly recognizes and backs with an
         // INVOKESTATIC-shaped forwarder -- confirmed here by the ABSENCE of any skip entry naming it; the
         // dedicated test below confirms the real, fixed call is correctly callable at real runtime.
-        val koinJavaComponentSkips = d.skipped.count { it.contains("KoinJavaComponent") }
+        val koinJavaComponentSkips = d.skipped.count { "KoinJavaComponent" in it }
         println("KOIN-CORE-KOINJAVACOMPONENT-SKIPPED (fixed, expected 0): $koinJavaComponentSkips")
-        assertEquals(0, koinJavaComponentSkips, "expected zero KoinJavaComponent skip entries now the fix lands: ${d.skipped}")
+        assertEquals(
+            0,
+            koinJavaComponentSkips,
+            "expected zero KoinJavaComponent skip entries now the fix lands: ${d.skipped}",
+        )
     }
 }

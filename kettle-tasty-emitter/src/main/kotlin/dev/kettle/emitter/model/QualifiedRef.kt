@@ -10,7 +10,7 @@ package dev.kettle.emitter.model
  */
 data class QualifiedRef(val dottedName: String) {
     init {
-        require(dottedName.contains('.')) { "QualifiedRef needs a package-qualified name, got: $dottedName" }
+        require('.' in dottedName) { "QualifiedRef needs a package-qualified name, got: $dottedName" }
         require(!dottedName.startsWith(".") && !dottedName.endsWith(".")) { "malformed dotted name: $dottedName" }
     }
 

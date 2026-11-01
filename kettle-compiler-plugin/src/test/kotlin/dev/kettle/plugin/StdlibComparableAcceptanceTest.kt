@@ -50,12 +50,12 @@ class StdlibComparableAcceptanceTest {
         val warningsText = out.kettleWarnings.joinToString("\n")
 
         assertTrue(
-            out.kettleWarnings.none { it.contains("StdlibSorting") || it.contains("sortedK") },
+            out.kettleWarnings.none { "StdlibSorting" in it || "sortedK" in it },
             "expected zero Kettle warnings naming StdlibSorting/sortedK; got:\n$warningsText",
         )
         assertTrue(
             out.attribution.runtimeBacking.skipped
-                .none { it.contains("StdlibSorting") || it.contains("sortedK") },
+                .none { "StdlibSorting" in it || "sortedK" in it },
             "expected no runtime-backing skip naming StdlibSorting/sortedK; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -179,7 +179,7 @@ class StdlibComparableAcceptanceTest {
             assertEquals("[1, 2, 3]7apple", facadeResult)
         } else {
             assertTrue(
-                facade.output.contains("is not a member of") && facade.output.contains("CollectionsKt"),
+                "is not a member of" in facade.output && "CollectionsKt" in facade.output,
                 "expected FacadeCall's rejection to mention 'is not a member of' and 'CollectionsKt'; got:\n${facade.output}",
             )
         }
@@ -208,8 +208,8 @@ class StdlibComparableAcceptanceTest {
             assertEquals("[1, 2, 3]", partResult)
         } else {
             assertTrue(
-                part.output.contains("CollectionsKt___CollectionsKt") &&
-                    part.output.contains("can only be accessed from"),
+                "CollectionsKt___CollectionsKt" in part.output &&
+                    "can only be accessed from" in part.output,
                 "expected PartCall's rejection to mention 'CollectionsKt___CollectionsKt' and 'can only be accessed from'; got:\n${part.output}",
             )
         }
