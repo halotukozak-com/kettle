@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -24,9 +23,6 @@ import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
 
-private val INT_REF = KTypeRef("kotlin", "Int")
-private val ANY_REF = KTypeRef("kotlin", "Any")
-
 class DataClassMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
         KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
@@ -44,7 +40,7 @@ class DataClassMappingTest {
         simpleName = "Point",
         shape = KPlainClass(isData = true),
         superClass = superClass,
-        primaryConstructorParams = [KValueParam("x", INT_REF), KValueParam("y", INT_REF)],
+        primaryConstructorParams = [KValueParam("x", KTypeRef.INT), KValueParam("y", KTypeRef.INT)],
     )
 
     @Test
@@ -134,8 +130,8 @@ class DataClassMappingTest {
             simpleName = "Person",
             shape = KPlainClass(isData = true),
             primaryConstructorParams = [
-                KValueParam("name", KTypeRef("kotlin", "String")),
-                KValueParam("age", INT_REF),
+                KValueParam("name", KTypeRef.STRING),
+                KValueParam("age", KTypeRef.INT),
             ],
         )
         val unit = mapOne(personDecl)
@@ -200,7 +196,7 @@ class DataClassMappingTest {
 
     @Test
     fun `data class with an existing companion merges apply and unapply alongside user members`() {
-        val create = KFunctionDecl("create", INT_REF)
+        val create = KFunctionDecl("create", KTypeRef.INT)
         val companion = KClassDecl(
             packageName = PKG,
             simpleName = "Companion",
@@ -236,7 +232,8 @@ class DataClassMappingTest {
 
     @Test
     fun `plain non-data class has isCase false and empty caseAccessors, methods unaffected`() {
-        val decl = KClassDecl(packageName = PKG, simpleName = "Widget", shape = KPlainClass(), superClass = ANY_REF)
+        val decl =
+            KClassDecl(packageName = PKG, simpleName = "Widget", shape = KPlainClass(), superClass = KTypeRef.ANY)
         val unit = mapOne(decl)
         val classDef = unit.classDef!!
         assertFalse(classDef.isCase)
@@ -272,7 +269,7 @@ class DataClassMappingTest {
 
     @Test
     fun `plain non-data class companion gains none of the Mirror Product surface`() {
-        val create = KFunctionDecl("create", INT_REF)
+        val create = KFunctionDecl("create", KTypeRef.INT)
         val companion = KClassDecl(
             packageName = PKG,
             simpleName = "Companion",
@@ -283,7 +280,7 @@ class DataClassMappingTest {
             packageName = PKG,
             simpleName = "Widget",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = listOf(companion),
         )
         val unit = mapOne(decl)

@@ -16,9 +16,6 @@ import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
 
-private val STRING_REF = KTypeRef("kotlin", "String")
-private val INT_REF = KTypeRef("kotlin", "Int")
-
 /**
  * Unit-level proof (no compiler) that 08-06 widened [Scala3TypeMapping] and [KotlinToScala3Mapper] to map
  * applied generic types (recursively, including through the BUILTINS table) and method-level type
@@ -34,16 +31,16 @@ class AppliedGenericMappingTest {
 
     @Test
     fun `an applied type maps with its arguments intact`() {
-        val ref = KTypeRef(PKG, "Box", typeArguments = [STRING_REF])
+        val ref = KTypeRef(PKG, "Box", typeArguments = [KTypeRef.STRING])
         val result = ref.toScala3()
         assertEquals(PKG, result.packageName)
         assertEquals("Box", result.simpleName)
-        assertEquals(listOf(Scala3TypeRef("java.lang", "String")), result.typeArguments)
+        assertEquals(listOf(Scala3TypeRef.STRING), result.typeArguments)
     }
 
     @Test
     fun `a nested applied type maps recursively`() {
-        val boxOfInt = KTypeRef(PKG, "Box", typeArguments = [INT_REF])
+        val boxOfInt = KTypeRef(PKG, "Box", typeArguments = [KTypeRef.INT])
         val boxOfBoxOfInt = KTypeRef(PKG, "Box", typeArguments = [boxOfInt])
         val result = boxOfBoxOfInt.toScala3()
         assertEquals(
@@ -58,7 +55,7 @@ class AppliedGenericMappingTest {
 
     @Test
     fun `an applied builtin keeps its arguments`() {
-        val listOfInt = KTypeRef("kotlin.collections", "List", typeArguments = [INT_REF])
+        val listOfInt = KTypeRef("kotlin.collections", "List", typeArguments = [KTypeRef.INT])
         val result = listOfInt.toScala3()
         assertTrue(result.isApplied)
         assertEquals(listOf(Scala3TypeRef.INT), result.typeArguments)
@@ -67,15 +64,15 @@ class AppliedGenericMappingTest {
     @Test
     fun `a higher-kinded reference is refused with a category`() {
         val higherKinded =
-            KTypeRef(packageName = "", simpleName = "F", typeArguments = [INT_REF], isTypeParameterRef = true)
+            KTypeRef(packageName = "", simpleName = "F", typeArguments = [KTypeRef.INT], isTypeParameterRef = true)
         assertNotNull(Scala3TypeMapping.unrepresentableReason(higherKinded))
         assertNotNull(Scala3TypeMapping.unrepresentableConstruct(higherKinded))
     }
 
     @Test
     fun `a function with an applied parameter type now maps`() {
-        val boxOfString = KTypeRef(PKG, "Box", typeArguments = [STRING_REF])
-        val fn = KFunctionDecl("take", STRING_REF, valueParameters = [KValueParam("b", boxOfString)])
+        val boxOfString = KTypeRef(PKG, "Box", typeArguments = [KTypeRef.STRING])
+        val fn = KFunctionDecl("take", KTypeRef.STRING, valueParameters = [KValueParam("b", boxOfString)])
         val module = KModule([KFileDecl(PKG, Name("Tops.kt"), topLevelFunctions = [fn])])
         val result = mapModule(module)
 
@@ -86,7 +83,7 @@ class AppliedGenericMappingTest {
             .methods
             .single { it.name == "take" }
         assertTrue(method.params[0].type.isApplied)
-        assertEquals(listOf(Scala3TypeRef("java.lang", "String")), method.params[0].type.typeArguments)
+        assertEquals(listOf(Scala3TypeRef.STRING), method.params[0].type.typeArguments)
     }
 
     @Test
@@ -107,8 +104,8 @@ class AppliedGenericMappingTest {
     @Test
     fun `a function with a higher-kinded parameter is still refused`() {
         val higherKinded =
-            KTypeRef(packageName = "", simpleName = "F", typeArguments = [STRING_REF], isTypeParameterRef = true)
-        val fn = KFunctionDecl("take", STRING_REF, valueParameters = [KValueParam("f", higherKinded)])
+            KTypeRef(packageName = "", simpleName = "F", typeArguments = [KTypeRef.STRING], isTypeParameterRef = true)
+        val fn = KFunctionDecl("take", KTypeRef.STRING, valueParameters = [KValueParam("f", higherKinded)])
         val module = KModule([KFileDecl(PKG, Name("Tops.kt"), topLevelFunctions = [fn])])
         val result = mapModule(module)
 

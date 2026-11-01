@@ -120,7 +120,7 @@ class TypeAliasMappingTest {
         val target = KTypeRef(
             "kotlin",
             "Function1",
-            typeArguments = [KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "String")],
+            typeArguments = [KTypeRef.INT, KTypeRef.STRING],
         )
         val result = mapAlias(KTypeAliasDecl(Name("Handler"), target, location = loc))
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")

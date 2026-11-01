@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KInterface
@@ -191,11 +190,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
     @Test
     fun `a method type parameter bounded by an ordinary (non-enclosing) type is NOT refused`() {
         // class C<T> { fun <R : CharSequence> f(x: R): R }
-        val charSequence = KTypeRef("kotlin", "CharSequence")
         val fn = KFunctionDecl(
             name = "f",
             returnType = tp("R"),
-            typeParameters = listOf(KTypeParam("R", upperBounds = listOf(charSequence))),
+            typeParameters = listOf(KTypeParam("R", upperBounds = listOf(KTypeRef.CHAR_SEQUENCE))),
             valueParameters = listOf(KValueParam("x", tp("R"))),
         )
         val decl = KClassDecl(
@@ -286,12 +284,11 @@ class EnclosingClassTypeParamBoundRefusalTest {
     fun `a class-level type parameter's own bound is unaffected by this guard`() {
         // class C<T : CharSequence> -- no method at all; this is CLASS_LEVEL_APPLIED_FBOUND's territory,
         // untouched by ENCLOSING_CLASS_TYPE_PARAM_BOUND, which only ever fires for ownerIsMethod = true.
-        val charSequence = KTypeRef("kotlin", "CharSequence")
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "C",
             shape = KPlainClass(),
-            typeParameters = [KTypeParam("T", upperBounds = [charSequence])],
+            typeParameters = [KTypeParam("T", upperBounds = [KTypeRef.CHAR_SEQUENCE])],
         )
 
         val result = mapModule(fileWith(decl))
@@ -333,11 +330,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
         // class's "T"; the method's bound (CharSequence) does not actually reference the enclosing class's
         // T at all, and the guard must subtract the method's own type-param names before checking, or this
         // would misfire as if "T" referenced the enclosing class's "T".
-        val charSequence = KTypeRef("kotlin", "CharSequence")
         val fn = KFunctionDecl(
             name = "f",
             returnType = tp("T"),
-            typeParameters = [KTypeParam("T", upperBounds = [charSequence])],
+            typeParameters = [KTypeParam("T", upperBounds = [KTypeRef.CHAR_SEQUENCE])],
             valueParameters = [KValueParam("x", tp("T"))],
         )
         val decl = KClassDecl(

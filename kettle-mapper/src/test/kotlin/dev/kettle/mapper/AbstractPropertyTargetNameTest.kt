@@ -1,13 +1,13 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KInterface
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.intermediate.KTypeRef.Companion.*
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -22,12 +22,10 @@ import org.junit.jupiter.api.Test
  */
 class AbstractPropertyTargetNameTest {
     private val pkg = "com.x"
-    private val anyRef = KTypeRef("kotlin", "Any")
-    private val stringRef = KTypeRef("kotlin", "String")
 
     private fun abstractProp(name: String, isOverride: Boolean = false) = KPropertyDecl(
         name,
-        stringRef,
+        STRING,
         isAbstract = true,
         jvmGetterName = "get" + name.replaceFirstChar { it.uppercase() },
         isOverride = isOverride,
@@ -48,7 +46,7 @@ class AbstractPropertyTargetNameTest {
         simpleName = name,
         shape = KPlainClass(),
         isAbstract = true,
-        superClass = anyRef,
+        superClass = KTypeRef.ANY,
         properties = props.toList(),
         nested = nested,
     )
@@ -104,7 +102,7 @@ class AbstractPropertyTargetNameTest {
                 packageName = pkg,
                 simpleName = "Outer",
                 shape = KPlainClass(),
-                superClass = anyRef,
+                superClass = KTypeRef.ANY,
                 nested = [inner],
             ),
         )

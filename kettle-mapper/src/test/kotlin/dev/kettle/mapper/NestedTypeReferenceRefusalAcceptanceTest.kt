@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KEnumClass
 import dev.kettle.model.intermediate.KEnumEntry
 import dev.kettle.model.intermediate.KFileDecl
@@ -16,10 +15,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.fx"
-
-private val ANY_REF = KTypeRef("kotlin", "Any")
-private val INT_REF = KTypeRef("kotlin", "Int")
-private val STRING_REF = KTypeRef("kotlin", "String")
 
 /**
  * Unit-level contract for the dangling-reference root cause: a type reference to a structurally-refused
@@ -38,13 +33,13 @@ class NestedTypeReferenceRefusalAcceptanceTest {
     @Test
     fun `a sibling function referencing a refused nested enum is refused whole, while an unrelated sibling function stays mapped`() {
         val e = KClassDecl(packageName = PKG, simpleName = "E", shape = KEnumClass(entries = [KEnumEntry(Name("A"))]))
-        val f = KFunctionDecl("f", INT_REF, valueParameters = [KValueParam("e", KTypeRef(PKG, "Outer.E"))])
-        val g = KFunctionDecl("g", INT_REF, valueParameters = [KValueParam("x", STRING_REF)])
+        val f = KFunctionDecl("f", KTypeRef.INT, valueParameters = [KValueParam("e", KTypeRef(PKG, "Outer.E"))])
+        val g = KFunctionDecl("g", KTypeRef.INT, valueParameters = [KValueParam("x", KTypeRef.STRING)])
         val outer = KClassDecl(
             packageName = PKG,
             simpleName = "Outer",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [e],
             functions = [f, g],
         )
@@ -79,13 +74,14 @@ class NestedTypeReferenceRefusalAcceptanceTest {
 
     @Test
     fun `a representable ordinary nested-class reference still maps cleanly`() {
-        val inner = KClassDecl(packageName = PKG, simpleName = "Inner", shape = KPlainClass(), superClass = ANY_REF)
-        val h = KFunctionDecl("h", INT_REF, valueParameters = [KValueParam("v", KTypeRef(PKG, "Outer2.Inner"))])
+        val inner =
+            KClassDecl(packageName = PKG, simpleName = "Inner", shape = KPlainClass(), superClass = KTypeRef.ANY)
+        val h = KFunctionDecl("h", KTypeRef.INT, valueParameters = [KValueParam("v", KTypeRef(PKG, "Outer2.Inner"))])
         val outer2 = KClassDecl(
             packageName = PKG,
             simpleName = "Outer2",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [inner],
             functions = [h],
         )
@@ -119,15 +115,15 @@ class NestedTypeReferenceRefusalAcceptanceTest {
             packageName = PKG,
             simpleName = "A",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [e2],
         )
-        val crossFn = KFunctionDecl("uses", INT_REF, valueParameters = [KValueParam("x", KTypeRef(PKG, "A.E2"))])
+        val crossFn = KFunctionDecl("uses", KTypeRef.INT, valueParameters = [KValueParam("x", KTypeRef(PKG, "A.E2"))])
         val b = KClassDecl(
             packageName = PKG,
             simpleName = "B",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             functions = [crossFn],
         )
 

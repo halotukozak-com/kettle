@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPlainClass
@@ -19,13 +18,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
-private val INT_REF = KTypeRef("kotlin", "Int")
-private val BOOLEAN_REF = KTypeRef("kotlin", "Boolean")
-private val DOUBLE_REF = KTypeRef("kotlin", "Double")
-private val LONG_REF = KTypeRef("kotlin", "Long")
-private val UNIT_REF = KTypeRef("kotlin", "Unit")
-private val STRING_REF = KTypeRef("kotlin", "String")
-private val FUNCTION1_REF = KTypeRef("kotlin", "Function1", typeArguments = [STRING_REF, UNIT_REF])
+private val FUNCTION1_REF = KTypeRef("kotlin", "Function1", typeArguments = [KTypeRef.STRING, KTypeRef.UNIT])
 
 /**
  * Mapper-level coverage only: hand-built [KModule] fixtures run straight through [KotlinToScala3Mapper],
@@ -52,8 +45,8 @@ class ConstructorDefaultMappingTest {
             simpleName = "Sized",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("w", INT_REF),
-                KValueParam("h", INT_REF, hasDefault = true),
+                KValueParam("w", KTypeRef.INT),
+                KValueParam("h", KTypeRef.INT, hasDefault = true),
             ],
         )
         val result = mapModule(decl)
@@ -80,9 +73,9 @@ class ConstructorDefaultMappingTest {
             simpleName = "Two",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("a", INT_REF),
-                KValueParam("b", INT_REF, hasDefault = true),
-                KValueParam("c", INT_REF, hasDefault = true),
+                KValueParam("a", KTypeRef.INT),
+                KValueParam("b", KTypeRef.INT, hasDefault = true),
+                KValueParam("c", KTypeRef.INT, hasDefault = true),
             ],
         )
         val result = mapModule(decl)
@@ -103,9 +96,9 @@ class ConstructorDefaultMappingTest {
             simpleName = "Middle",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("a", INT_REF),
-                KValueParam("b", INT_REF, hasDefault = true),
-                KValueParam("c", INT_REF),
+                KValueParam("a", KTypeRef.INT),
+                KValueParam("b", KTypeRef.INT, hasDefault = true),
+                KValueParam("c", KTypeRef.INT),
             ],
         )
         val result = mapModule(decl)
@@ -125,11 +118,11 @@ class ConstructorDefaultMappingTest {
             simpleName = "Multi",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("a", INT_REF),
-                KValueParam("b", BOOLEAN_REF, hasDefault = true),
-                KValueParam("c", KTypeRef("kotlin", "String")),
-                KValueParam("d", DOUBLE_REF, hasDefault = true),
-                KValueParam("e", LONG_REF),
+                KValueParam("a", KTypeRef.INT),
+                KValueParam("b", KTypeRef.BOOLEAN, hasDefault = true),
+                KValueParam("c", KTypeRef.STRING),
+                KValueParam("d", KTypeRef.DOUBLE, hasDefault = true),
+                KValueParam("e", KTypeRef.LONG),
             ],
         )
         val result = mapModule(decl)
@@ -153,10 +146,10 @@ class ConstructorDefaultMappingTest {
             simpleName = "Tail",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("a", INT_REF),
-                KValueParam("b", BOOLEAN_REF, hasDefault = true),
-                KValueParam("c", KTypeRef("kotlin", "String")),
-                KValueParam("d", DOUBLE_REF, hasDefault = true),
+                KValueParam("a", KTypeRef.INT),
+                KValueParam("b", KTypeRef.BOOLEAN, hasDefault = true),
+                KValueParam("c", KTypeRef.STRING),
+                KValueParam("d", KTypeRef.DOUBLE, hasDefault = true),
             ],
         )
         val result = mapModule(decl)
@@ -178,8 +171,8 @@ class ConstructorDefaultMappingTest {
             simpleName = "Plain",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("a", INT_REF),
-                KValueParam("b", INT_REF),
+                KValueParam("a", KTypeRef.INT),
+                KValueParam("b", KTypeRef.INT),
             ],
         )
         val result = mapModule(decl)
@@ -199,10 +192,10 @@ class ConstructorDefaultMappingTest {
             simpleName = "Clash",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("a", INT_REF),
-                KValueParam("b", INT_REF, hasDefault = true),
-                KValueParam("c", INT_REF),
-                KValueParam("d", INT_REF, hasDefault = true),
+                KValueParam("a", KTypeRef.INT),
+                KValueParam("b", KTypeRef.INT, hasDefault = true),
+                KValueParam("c", KTypeRef.INT),
+                KValueParam("d", KTypeRef.INT, hasDefault = true),
             ],
             location = KSourceLocation(Name("Clash.kt"), 3),
         )
@@ -229,15 +222,15 @@ class ConstructorDefaultMappingTest {
             simpleName = "Labeled",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("tag", KTypeRef("kotlin", "String")),
-                KValueParam("count", INT_REF),
+                KValueParam("tag", KTypeRef.STRING),
+                KValueParam("count", KTypeRef.INT),
             ],
             secondaryConstructors = [
                 KSecondaryConstructor(
                     params = [
-                        KValueParam("tag", KTypeRef("kotlin", "String")),
-                        KValueParam("count", INT_REF, hasDefault = true),
-                        KValueParam("extra", KTypeRef("kotlin", "Boolean")),
+                        KValueParam("tag", KTypeRef.STRING),
+                        KValueParam("count", KTypeRef.INT, hasDefault = true),
+                        KValueParam("extra", KTypeRef.BOOLEAN),
                     ],
                     location = KSourceLocation(Name("Labeled.kt"), 5),
                 ),
@@ -257,12 +250,12 @@ class ConstructorDefaultMappingTest {
             packageName = PKG,
             simpleName = "Plain2",
             shape = KPlainClass(),
-            primaryConstructorParams = [KValueParam("tag", KTypeRef("kotlin", "String"))],
+            primaryConstructorParams = [KValueParam("tag", KTypeRef.STRING)],
             secondaryConstructors = [
                 KSecondaryConstructor(
                     params = [
-                        KValueParam("tag", KTypeRef("kotlin", "String")),
-                        KValueParam("extra", KTypeRef("kotlin", "Boolean")),
+                        KValueParam("tag", KTypeRef.STRING),
+                        KValueParam("extra", KTypeRef.BOOLEAN),
                     ],
                     location = KSourceLocation(Name("Plain2.kt"), 5),
                 ),
@@ -284,7 +277,7 @@ class ConstructorDefaultMappingTest {
             simpleName = "Blocky",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("label", STRING_REF, hasDefault = true),
+                KValueParam("label", KTypeRef.STRING, hasDefault = true),
                 KValueParam("init", FUNCTION1_REF, hasDefault = true),
             ],
         )

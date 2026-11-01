@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -16,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
-private val INT_REF = KTypeRef("kotlin", "Int")
 
 /**
  * Coverage at the MAPPER level ONLY: hand-built [KModule] fixtures run straight through
@@ -31,8 +29,8 @@ class OperatorAliasMappingTest {
     fun `an operator plus function gets an extra plus alias forwarding to the real method`() {
         val plus = KFunctionDecl(
             "plus",
-            INT_REF,
-            valueParameters = [KValueParam("other", INT_REF)],
+            KTypeRef.INT,
+            valueParameters = [KValueParam("other", KTypeRef.INT)],
             isOperator = true,
         )
         val holder = KClassDecl(packageName = PKG, simpleName = "Vec", shape = KPlainClass(), functions = [plus])
@@ -57,7 +55,7 @@ class OperatorAliasMappingTest {
         // Ground-truth measured (real scalac 3.x, OperatorOverloadAcceptanceTest): a paramful nullary
         // `unary_-` rejects bare prefix syntax (`-v`), forcing an explicit `v.unary_-()` call instead --
         // Scala 3's prefix-unary convention requires NO parameter clause at all, unlike every other alias.
-        val unaryMinus = KFunctionDecl("unaryMinus", INT_REF, isOperator = true)
+        val unaryMinus = KFunctionDecl("unaryMinus", KTypeRef.INT, isOperator = true)
         val holder = KClassDecl(packageName = PKG, simpleName = "Vec", shape = KPlainClass(), functions = [unaryMinus])
         val file = KFileDecl(PKG, Name("Vec.kt"), classes = [holder])
         val result = mapModule(KModule([file]))
@@ -79,9 +77,15 @@ class OperatorAliasMappingTest {
 
     @Test
     fun `get and invoke each alias to apply on their own owner`() {
-        val get = KFunctionDecl("get", INT_REF, valueParameters = [KValueParam("i", INT_REF)], isOperator = true)
+        val get =
+            KFunctionDecl("get", KTypeRef.INT, valueParameters = [KValueParam("i", KTypeRef.INT)], isOperator = true)
         val boxHolder = KClassDecl(packageName = PKG, simpleName = "Box", shape = KPlainClass(), functions = [get])
-        val invoke = KFunctionDecl("invoke", INT_REF, valueParameters = [KValueParam("x", INT_REF)], isOperator = true)
+        val invoke = KFunctionDecl(
+            "invoke",
+            KTypeRef.INT,
+            valueParameters = [KValueParam("x", KTypeRef.INT)],
+            isOperator = true,
+        )
         val fnHolder = KClassDecl(packageName = PKG, simpleName = "Fn", shape = KPlainClass(), functions = [invoke])
         val file = KFileDecl(PKG, Name("Ops.kt"), classes = [boxHolder, fnHolder])
         val result = mapModule(KModule([file]))
@@ -108,7 +112,8 @@ class OperatorAliasMappingTest {
 
     @Test
     fun `a non-operator function coincidentally named get gets no apply alias`() {
-        val get = KFunctionDecl("get", INT_REF, valueParameters = [KValueParam("i", INT_REF)], isOperator = false)
+        val get =
+            KFunctionDecl("get", KTypeRef.INT, valueParameters = [KValueParam("i", KTypeRef.INT)], isOperator = false)
         val holder = KClassDecl(packageName = PKG, simpleName = "Box", shape = KPlainClass(), functions = [get])
         val file = KFileDecl(PKG, Name("Box.kt"), classes = [holder])
         val result = mapModule(KModule([file]))
@@ -123,9 +128,15 @@ class OperatorAliasMappingTest {
 
     @Test
     fun `get and invoke on the SAME owner with the same param type collide -- the later alias is dropped as MEMBER_NAME_COLLISION, the earlier kept, module still maps every other declaration`() {
-        val get = KFunctionDecl("get", INT_REF, valueParameters = [KValueParam("i", INT_REF)], isOperator = true)
-        val invoke = KFunctionDecl("invoke", INT_REF, valueParameters = [KValueParam("i", INT_REF)], isOperator = true)
-        val plain = KFunctionDecl("plain", INT_REF)
+        val get =
+            KFunctionDecl("get", KTypeRef.INT, valueParameters = [KValueParam("i", KTypeRef.INT)], isOperator = true)
+        val invoke = KFunctionDecl(
+            "invoke",
+            KTypeRef.INT,
+            valueParameters = [KValueParam("i", KTypeRef.INT)],
+            isOperator = true,
+        )
+        val plain = KFunctionDecl("plain", KTypeRef.INT)
         val holder = KClassDecl(
             packageName = PKG,
             simpleName = "Box",

@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KInterface
 import dev.kettle.model.intermediate.KModule
@@ -14,8 +13,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.ib"
-
-private val ANY_REF = KTypeRef("kotlin", "Any")
 
 private fun fileWith(vararg classes: KClassDecl): KModule =
     KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
@@ -45,14 +42,14 @@ class InternalNestedInterfaceAcceptanceTest {
             packageName = PKG,
             simpleName = "Op",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = [opBoolean, nullMarker],
         )
         val comparisonOp = KClassDecl(
             packageName = PKG,
             simpleName = "ComparisonOp",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             superInterfaces = [KTypeRef(PKG, "Op.OpBoolean")],
         )
         return fileWith(op, comparisonOp).mapped()
@@ -104,14 +101,14 @@ class InternalNestedInterfaceAcceptanceTest {
             packageName = PKG,
             simpleName = "Owner",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             nested = listOf(publicIface),
         )
         val sibling = KClassDecl(
             packageName = PKG,
             simpleName = "Sibling",
             shape = KPlainClass(),
-            superClass = ANY_REF,
+            superClass = KTypeRef.ANY,
             superInterfaces = listOf(KTypeRef(PKG, "Owner.PublicMarker")),
         )
 

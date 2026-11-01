@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -20,8 +19,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
-private val INT_REF = KTypeRef("kotlin", "Int")
-private val STRING_REF = KTypeRef("kotlin", "String")
 private val BOX_REF = KTypeRef(PKG, "Box")
 private val MONEY_REF = KTypeRef(PKG, "Money")
 
@@ -34,7 +31,7 @@ class ExtensionMappingTest {
 
     @Test
     fun `a top-level extension function maps into the package facade with its receiver as clause 1`() {
-        val fn = KFunctionDecl("double", INT_REF, extensionReceiver = KValueParam("self", BOX_REF))
+        val fn = KFunctionDecl("double", KTypeRef.INT, extensionReceiver = KValueParam("self", BOX_REF))
         val file = KFileDecl(PKG, Name("Ext.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
@@ -52,9 +49,9 @@ class ExtensionMappingTest {
     fun `an extension function with its own parameters keeps both clauses`() {
         val fn = KFunctionDecl(
             "double",
-            INT_REF,
+            KTypeRef.INT,
             extensionReceiver = KValueParam("self", BOX_REF),
-            valueParameters = [KValueParam("n", INT_REF)],
+            valueParameters = [KValueParam("n", KTypeRef.INT)],
         )
         val file = KFileDecl(PKG, Name("Ext.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
@@ -71,7 +68,7 @@ class ExtensionMappingTest {
 
     @Test
     fun `an object-member extension function maps with the same receiver shape`() {
-        val fn = KFunctionDecl("double", INT_REF, extensionReceiver = KValueParam("self", BOX_REF))
+        val fn = KFunctionDecl("double", KTypeRef.INT, extensionReceiver = KValueParam("self", BOX_REF))
         val helpers = KClassDecl(packageName = PKG, simpleName = "Helpers", shape = KObject(), functions = [fn])
         val file = KFileDecl(PKG, Name("Ext.kt"), classes = [helpers])
         val result = mapModule(KModule([file]))
@@ -92,7 +89,7 @@ class ExtensionMappingTest {
 
     @Test
     fun `a class-member extension function maps with the same receiver shape and no marker for the enclosing class`() {
-        val fn = KFunctionDecl("double", INT_REF, extensionReceiver = KValueParam("self", BOX_REF))
+        val fn = KFunctionDecl("double", KTypeRef.INT, extensionReceiver = KValueParam("self", BOX_REF))
         val holder = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = [fn])
         val file = KFileDecl(PKG, Name("Ext.kt"), classes = [holder])
         val result = mapModule(KModule([file]))
@@ -109,8 +106,12 @@ class ExtensionMappingTest {
 
     @Test
     fun `two extension functions with the same name and different receiver types map to two independent DefDefs with distinct receiver types`() {
-        val describeOnBox = KFunctionDecl("describe", STRING_REF, extensionReceiver = KValueParam("self", BOX_REF))
-        val describeOnMoney = KFunctionDecl("describe", STRING_REF, extensionReceiver = KValueParam("self", MONEY_REF))
+        val describeOnBox = KFunctionDecl("describe", KTypeRef.STRING, extensionReceiver = KValueParam("self", BOX_REF))
+        val describeOnMoney = KFunctionDecl(
+            "describe",
+            KTypeRef.STRING,
+            extensionReceiver = KValueParam("self", MONEY_REF),
+        )
         val file = KFileDecl(PKG, Name("Ext.kt"), topLevelFunctions = [describeOnBox, describeOnMoney])
         val result = mapModule(KModule([file]))
 
@@ -133,7 +134,7 @@ class ExtensionMappingTest {
         // are both representable -- use a nested reference with a non-identifier path segment instead,
         // which stays genuinely unrepresentable.
         val nestedReceiverType = KTypeRef(PKG, "Outer.9Inner")
-        val fn = KFunctionDecl("double", INT_REF, extensionReceiver = KValueParam("self", nestedReceiverType))
+        val fn = KFunctionDecl("double", KTypeRef.INT, extensionReceiver = KValueParam("self", nestedReceiverType))
         val file = KFileDecl(PKG, Name("Ext.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
@@ -155,7 +156,7 @@ class ExtensionMappingTest {
     @Test
     fun `an extension function whose receiver name collides with its own parameter is refused at construction, never reaching the mapper in a bad state`() {
         assertDoesNotThrow<MappedModule> {
-            val fn = KFunctionDecl("double", INT_REF, extensionReceiver = KValueParam("self", BOX_REF))
+            val fn = KFunctionDecl("double", KTypeRef.INT, extensionReceiver = KValueParam("self", BOX_REF))
             val file = KFileDecl(PKG, Name("Ext.kt"), topLevelFunctions = [fn])
             mapModule(KModule([file]))
         }
@@ -163,9 +164,9 @@ class ExtensionMappingTest {
         val thrown = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException::class.java) {
             KFunctionDecl(
                 "double",
-                INT_REF,
+                KTypeRef.INT,
                 extensionReceiver = KValueParam("self", BOX_REF),
-                valueParameters = [KValueParam("self", INT_REF)],
+                valueParameters = [KValueParam("self", KTypeRef.INT)],
             )
         }
         assertTrue(thrown.message!!.contains("collides"), "message: ${thrown.message}")
@@ -173,7 +174,7 @@ class ExtensionMappingTest {
 
     @Test
     fun `a non-extension function still maps with a null receiverParam`() {
-        val fn = KFunctionDecl("triple", INT_REF)
+        val fn = KFunctionDecl("triple", KTypeRef.INT)
         val file = KFileDecl(PKG, Name("Ext.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
@@ -194,7 +195,7 @@ class ExtensionMappingTest {
      */
     @Test
     fun `an extension PROPERTY is not handled by this phase`() {
-        val prop = KPropertyDecl("size", INT_REF)
+        val prop = KPropertyDecl("size", KTypeRef.INT)
         val file = KFileDecl(PKG, Name("Ext.kt"), topLevelProperties = [prop])
         val result = mapModule(KModule([file]))
 

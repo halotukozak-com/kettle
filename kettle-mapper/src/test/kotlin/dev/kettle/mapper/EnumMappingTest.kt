@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KEnumClass
 import dev.kettle.model.intermediate.KEnumEntry
 import dev.kettle.model.intermediate.KFileDecl
@@ -21,7 +20,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
-private val INT_REF = KTypeRef("kotlin", "Int")
 private val colorRef = Scala3TypeRef(PKG, "Color")
 
 class EnumMappingTest {
@@ -106,8 +104,8 @@ class EnumMappingTest {
     fun `enum with a constructor parameter maps ctorParams and properties, caseAccessors stay empty`() {
         val unit = mapOne(
             colorDecl(
-                primaryConstructorParams = [KValueParam("rgb", INT_REF)],
-                properties = [KPropertyDecl("rgb", INT_REF)],
+                primaryConstructorParams = [KValueParam("rgb", KTypeRef.INT)],
+                properties = [KPropertyDecl("rgb", KTypeRef.INT)],
             ),
         )
         val classDef = unit.classDef!!
