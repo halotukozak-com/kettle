@@ -75,10 +75,7 @@ val scalaTestVersion: String = findTypedProperty<String>("scalaTestVersion")
     ?: findTypedProperty<String>("kettleScalaLatestVersion")
     ?: error("Neither -PscalaTestVersion nor kettleScalaLatestVersion (gradle.properties) is set")
 
-val scalaOracle = configurations.create("scalaOracle") {
-    isCanBeConsumed = false
-    isCanBeResolved = true
-}
+val scalaOracle = resolvableProbe("scalaOracle")
 
 // A resolvable, non-consumed, non-transitive configuration pointing at kettle-testkit's
 // dataEnumSealedFixtureElements -- the SAME real, plain-kotlinc-built jar (package kettle.dataenum, class

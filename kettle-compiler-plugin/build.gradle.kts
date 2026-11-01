@@ -69,10 +69,7 @@ val scalaTestVersion: String = findTypedProperty<String>("scalaTestVersion")
     ?: findTypedProperty<String>("kettleScalaLatestVersion")
     ?: error("Neither -PscalaTestVersion nor kettleScalaLatestVersion (gradle.properties) is set")
 
-val scalaOracle = configurations.create("scalaOracle") {
-    isCanBeConsumed = false
-    isCanBeResolved = true
-}
+val scalaOracle = resolvableProbe("scalaOracle")
 
 // Version-matched kotlin-stdlib/kotlin-reflect for the OLDER-line kctfork fixture compiles
 // only (never the default `test` task). kctfork's own `HostEnvironment` scan otherwise always finds this
