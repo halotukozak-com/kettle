@@ -63,7 +63,7 @@ class JvmErasureBoundsTest {
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == "pick" }
+            .single { it.name == Name("pick" )}
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
         val actual =
             "(" + def.params.joinToString("") { JvmErasure.descriptorOf(it.type, typeParamBounds, emptyMap()) } +
@@ -123,7 +123,7 @@ class JvmErasureBoundsTest {
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == "pick" }
+            .single { it.name == Name("pick" )}
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
         val actual =
             "(" + def.params.joinToString("") { JvmErasure.descriptorOf(it.type, typeParamBounds, emptyMap()) } +
@@ -162,7 +162,7 @@ class JvmErasureBoundsTest {
                 .single()
                 .unit.classDef!!
                 .methods
-                .none { it.name == "pick" },
+                .none { it.name == Name("pick" )},
             "the refused method must not survive",
         )
     }
@@ -174,10 +174,10 @@ class JvmErasureBoundsTest {
 
         private fun mapPickShape(shapeName: String, bounds: List<KTypeRef>): MappedModule {
             val fn = KFunctionDecl(
-                name = "pick",
+                name = Name("pick"),
                 returnType = KTypeRef.typeParameter("T"),
                 typeParameters = [KTypeParam(Name("T"), upperBounds = bounds)],
-                valueParameters = [KValueParam("t", KTypeRef.typeParameter("T"))],
+                valueParameters = [KValueParam(Name("t"), KTypeRef.typeParameter("T"))],
             )
             val decl = KClassDecl(
                 packageName = "bounds",

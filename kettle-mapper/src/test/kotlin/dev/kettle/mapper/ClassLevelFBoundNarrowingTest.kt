@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPlainClass
@@ -15,9 +14,6 @@ import org.junit.jupiter.api.Test
 
 private const val PKG = "dev.kettle.mapper.classfbound"
 
-/** Reference to the type parameter named [name] of an enclosing declaration. */
-private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(name)
-
 /**
  * Pins the class-level applied-bound guard's boundary: a single bound that references only its own
  * type parameter (or none) is emitted; several bounds, or a bound naming another type parameter, stay
@@ -27,8 +23,6 @@ class ClassLevelFBoundNarrowingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
         KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
 
-    private fun mapModule(module: KModule) = module.mapped()
-
     private fun classRefusals(result: MappedModule) = result.unsupported.filter {
         it.construct == UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND
     }
@@ -36,7 +30,8 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `Sorter with a self-referencing Comparable bound is not refused`() {
         // class Sorter<T : Comparable<T>>
-        val comparableOfT = KTypeRef("kotlin", "Comparable", typeArguments = [tp("T")], isInterface = true)
+        val comparableOfT =
+            KTypeRef("kotlin", "Comparable", typeArguments = [KTypeRef.typeParameter("T")], isInterface = true)
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Sorter",
@@ -44,7 +39,7 @@ class ClassLevelFBoundNarrowingTest {
             typeParameters = [KTypeParam(Name("T"), upperBounds = [comparableOfT])],
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(
             classRefusals(result).isEmpty(),
@@ -61,7 +56,7 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `Builder with a self-referencing owner-class bound is not refused`() {
         // class Builder<T : Builder<T>>
-        val builderOfT = KTypeRef(PKG, "Builder", typeArguments = [tp("T")])
+        val builderOfT = KTypeRef(PKG, "Builder", typeArguments = [KTypeRef.typeParameter("T")])
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Builder",
@@ -69,7 +64,7 @@ class ClassLevelFBoundNarrowingTest {
             typeParameters = [KTypeParam(Name("T"), upperBounds = [builderOfT])],
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(
             classRefusals(result).isEmpty(),
@@ -86,7 +81,7 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `EnumBox with a self-referencing Enum bound is not refused`() {
         // class EnumBox<T : Enum<T>>
-        val enumOfT = KTypeRef("kotlin", "Enum", typeArguments = [tp("T")])
+        val enumOfT = KTypeRef("kotlin", "Enum", typeArguments = [KTypeRef.typeParameter("T")])
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "EnumBox",
@@ -94,7 +89,7 @@ class ClassLevelFBoundNarrowingTest {
             typeParameters = [KTypeParam(Name("T"), upperBounds = [enumOfT])],
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(
             classRefusals(result).isEmpty(),
@@ -124,7 +119,7 @@ class ClassLevelFBoundNarrowingTest {
             typeParameters = [KTypeParam(Name("T"), upperBounds = [comparableOfString])],
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(
             classRefusals(result).isEmpty(),
@@ -149,7 +144,7 @@ class ClassLevelFBoundNarrowingTest {
             typeParameters = [KTypeParam(Name("T"), upperBounds = [charSequence])],
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(
             classRefusals(result).isEmpty(),
@@ -166,7 +161,8 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `Ranked with several bounds including an applied one is refused`() {
         // class Ranked<T> where T : Comparable<T>, T : java.io.Serializable
-        val comparableOfT = KTypeRef("kotlin", "Comparable", typeArguments = [tp("T")], isInterface = true)
+        val comparableOfT =
+            KTypeRef("kotlin", "Comparable", typeArguments = [KTypeRef.typeParameter("T")], isInterface = true)
         val serializable = KTypeRef("java.io", "Serializable", isInterface = true)
         val decl = KClassDecl(
             packageName = PKG,
@@ -175,17 +171,23 @@ class ClassLevelFBoundNarrowingTest {
             typeParameters = [KTypeParam(Name("T"), upperBounds = [comparableOfT, serializable])],
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         val refusals = classRefusals(result)
         assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
-        assertTrue(refusals.single().declarationName.value.endsWith(".T"))
+        assertTrue(
+            refusals
+                .single()
+                .declarationName.value
+                .endsWith(".T"),
+        )
     }
 
     @Test
     fun `Paired with a bound naming a sibling type parameter is refused`() {
         // class Paired<A, B : Comparable<A>>
-        val comparableOfA = KTypeRef("kotlin", "Comparable", typeArguments = [tp("A")], isInterface = true)
+        val comparableOfA =
+            KTypeRef("kotlin", "Comparable", typeArguments = [KTypeRef.typeParameter("A")], isInterface = true)
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Paired",
@@ -193,17 +195,31 @@ class ClassLevelFBoundNarrowingTest {
             typeParameters = [KTypeParam(Name("A")), KTypeParam(Name("B"), upperBounds = [comparableOfA])],
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         val refusals = classRefusals(result)
         assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
-        assertTrue(refusals.single().declarationName.value.endsWith(".B"))
+        assertTrue(
+            refusals
+                .single()
+                .declarationName.value
+                .endsWith(".B"),
+        )
     }
 
     @Test
     fun `Handler with a Self bound naming sibling type parameters is refused (the http4k RoutingHandler shape)`() {
         // class Handler<R, F, Self : Matcher<R, F>>
-        val matcherOfRF = KTypeRef(PKG, "Matcher", typeArguments = [tp("R"), tp("F")])
+        val matcherOfRF = KTypeRef(
+            PKG,
+            "Matcher",
+            typeArguments = [
+                KTypeRef.typeParameter("R"),
+                KTypeRef.typeParameter(
+                    "F",
+                ),
+            ],
+        )
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Handler",
@@ -215,10 +231,15 @@ class ClassLevelFBoundNarrowingTest {
             ],
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         val refusals = classRefusals(result)
         assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
-        assertTrue(refusals.single().declarationName.value.endsWith(".Self"))
+        assertTrue(
+            refusals
+                .single()
+                .declarationName.value
+                .endsWith(".Self"),
+        )
     }
 }

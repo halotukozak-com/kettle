@@ -37,8 +37,6 @@ class NestedClassMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
         KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
 
-    private fun mapModule(module: KModule) = module.mapped()
-
     @Test
     fun `a nested public class becomes a companion nestedClasses entry`() {
         val inner =
@@ -51,14 +49,14 @@ class NestedClassMappingTest {
             nested = [inner],
         )
 
-        val result = mapModule(fileWith(outer))
+        val result = fileWith(outer).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val unit = result.units.single().unit
         // The placement assertion: Inner lives in the COMPANION OBJECT's nestedClasses, never as a
         // class-body-nested member of classDef itself.
         assertTrue(unit.objectDef!!.nestedClasses.any { it.simpleName == "Inner" })
-        assertTrue(unit.classDef!!.methods.none { it.name.contains("Inner") })
+        assertTrue(unit.classDef!!.methods.none { it.name.value.contains("Inner") })
         // No separate unit/tasty for Inner -- exactly one .tasty for the outer plus every nested class
         // and nested companion.
         assertTrue(result.units.none { it.unit.rootName == "Inner" })
@@ -71,7 +69,7 @@ class NestedClassMappingTest {
             packageName = PKG,
             simpleName = "Left",
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam("value", KTypeRef.STRING)],
+            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
         )
         val either = KClassDecl(
             packageName = PKG,
@@ -81,19 +79,19 @@ class NestedClassMappingTest {
             nested = [left],
         )
 
-        val result = mapModule(fileWith(either))
+        val result = fileWith(either).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val unit = result.units.single().unit
         val nestedLeft = unit.objectDef!!.nestedClasses.single { it.simpleName == "Left" }
         assertTrue(nestedLeft.isCase)
         assertTrue(nestedLeft.caseAccessors.isNotEmpty())
-        assertTrue(nestedLeft.methods.any { it.name == "copy" })
-        assertTrue(nestedLeft.methods.any { it.name == "productArity" })
+        assertTrue(nestedLeft.methods.any { it.name == Name("copy" )})
+        assertTrue(nestedLeft.methods.any { it.name == Name("productArity" )})
 
         val nestedLeftCompanion = unit.objectDef!!.nestedObjects.single { it.simpleName == "Left" }
-        assertTrue(nestedLeftCompanion.methods.any { it.name == "apply" })
-        assertTrue(nestedLeftCompanion.methods.any { it.name == "unapply" })
+        assertTrue(nestedLeftCompanion.methods.any { it.name == Name("apply" )})
+        assertTrue(nestedLeftCompanion.methods.any { it.name == Name("unapply" )})
     }
 
     @Test
@@ -107,7 +105,7 @@ class NestedClassMappingTest {
             nested = [companion],
         )
 
-        val result = mapModule(fileWith(widget))
+        val result = fileWith(widget).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val unit = result.units.single().unit
@@ -123,7 +121,7 @@ class NestedClassMappingTest {
     @Test
     fun `a nested class reference maps to an owner-qualified ref`() {
         val eitherLeft = KTypeRef(PKG, "Either.Left")
-        val fn = KFunctionDecl("thing", eitherLeft)
+        val fn = KFunctionDecl(Name("thing"), eitherLeft)
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",
@@ -132,14 +130,14 @@ class NestedClassMappingTest {
             functions = [fn],
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val method = result.units
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == "thing" }
+            .single { it.name == Name("thing" )}
         val ref = method.returnType
         assertEquals("Left", ref.simpleName)
         assertEquals("", ref.packageName)
@@ -154,13 +152,13 @@ class NestedClassMappingTest {
             packageName = PKG,
             simpleName = "Left",
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam("value", KTypeRef.STRING)],
+            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
         )
         val right = KClassDecl(
             packageName = PKG,
             simpleName = "Right",
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam("value", KTypeRef.STRING)],
+            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
         )
         val either = KClassDecl(
             packageName = PKG,
@@ -176,7 +174,7 @@ class NestedClassMappingTest {
             nested = [left, right],
         )
 
-        val result = mapModule(fileWith(either))
+        val result = fileWith(either).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val classDef = result.units
@@ -197,7 +195,7 @@ class NestedClassMappingTest {
             packageName = PKG,
             simpleName = "Left",
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam("value", KTypeRef.STRING)],
+            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
         )
         val outcome = KClassDecl(
             packageName = PKG,
@@ -210,7 +208,7 @@ class NestedClassMappingTest {
             nested = [left],
         )
 
-        val result = mapModule(fileWith(outcome))
+        val result = fileWith(outcome).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val unit = result.units.single().unit
@@ -229,7 +227,7 @@ class NestedClassMappingTest {
             packageName = PKG,
             simpleName = "Left",
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam("value", KTypeRef.ANY)],
+            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.ANY)],
             typeParameters = [KTypeParam(Name("A"), upperBounds = [higherKindedBound])],
         )
         val either = KClassDecl(
@@ -243,7 +241,7 @@ class NestedClassMappingTest {
             nested = [badLeft],
         )
 
-        val result = mapModule(fileWith(either))
+        val result = fileWith(either).mapped()
         val classDef = result.units
             .single()
             .unit.classDef!!
@@ -270,7 +268,7 @@ class NestedClassMappingTest {
             nested = [suit],
         )
 
-        val result = mapModule(fileWith(card))
+        val result = fileWith(card).mapped()
 
         assertEquals(1, result.units.size)
         assertTrue(

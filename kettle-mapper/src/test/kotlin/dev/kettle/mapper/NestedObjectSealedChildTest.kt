@@ -33,8 +33,6 @@ class NestedObjectSealedChildTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
         KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
 
-    private fun mapModule(module: KModule) = module.mapped()
-
     private fun sealedBody2(memIsData: Boolean = false): KClassDecl {
         val mem = KClassDecl(
             packageName = PKG,
@@ -65,7 +63,7 @@ class NestedObjectSealedChildTest {
 
     @Test
     fun `a nested object sealed child is routed into the parent's companion with a bare name and owner-qualified JVM facade`() {
-        val result = mapModule(fileWith(sealedBody2(memIsData = false)))
+        val result = fileWith(sealedBody2(memIsData = false)).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val objectDef = result.units
@@ -82,7 +80,7 @@ class NestedObjectSealedChildTest {
 
     @Test
     fun `a nested data object sealed child is routed identically to a plain nested object sealed child`() {
-        val result = mapModule(fileWith(sealedBody2(memIsData = true)))
+        val result = fileWith(sealedBody2(memIsData = true)).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val objectDef = result.units
@@ -96,7 +94,7 @@ class NestedObjectSealedChildTest {
 
     @Test
     fun `the sealed parent's Child annotations are owner-qualified TERM arguments with bare names`() {
-        val result = mapModule(fileWith(sealedBody2()))
+        val result = fileWith(sealedBody2()).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val classDef = result.units
@@ -107,14 +105,14 @@ class NestedObjectSealedChildTest {
         classDef.annotations.forEach { annotation ->
             val argument = annotation.argument
             require(argument is TermOwnerArg) { "expected an owner-qualified TERM argument, got $annotation" }
-            assertTrue(argument.name == "Mem" || argument.name == "Str")
-            assertFalse(argument.name.contains('.'))
+            assertTrue(argument.name == Name("Mem") || argument.name == Name("Str"))
+            assertFalse(argument.name.value.contains('.'))
         }
     }
 
     @Test
     fun `no NESTED_CLASS or SEALED_HIERARCHY_NOT_EMITTABLE diagnostic is produced for the sealed-child module`() {
-        val result = mapModule(fileWith(sealedBody2()))
+        val result = fileWith(sealedBody2()).mapped()
         assertTrue(
             result.unsupported.none {
                 it.construct == UnsupportedConstruct.NESTED_CLASS ||
@@ -139,7 +137,7 @@ class NestedObjectSealedChildTest {
             nested = [inner],
         )
 
-        val result = mapModule(fileWith(outer))
+        val result = fileWith(outer).mapped()
 
         val entry = result.unsupported.single { it.construct == UnsupportedConstruct.NESTED_CLASS }
         assertTrue(
@@ -170,7 +168,7 @@ class NestedObjectSealedChildTest {
             nested = [mem, notAChild],
         )
 
-        val result = mapModule(fileWith(body2))
+        val result = fileWith(body2).mapped()
 
         val entry = result.unsupported.single { it.construct == UnsupportedConstruct.NESTED_CLASS }
         assertTrue(
@@ -208,7 +206,7 @@ class NestedObjectSealedChildTest {
             nested = [suit],
         )
 
-        val result = mapModule(fileWith(card))
+        val result = fileWith(card).mapped()
 
         assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
         val objectDef = result.units
@@ -219,7 +217,7 @@ class NestedObjectSealedChildTest {
 
     @Test
     fun `a nested sealed-child object never carries apply, unapply, copy, or componentN`() {
-        val result = mapModule(fileWith(sealedBody2(memIsData = true)))
+        val result = fileWith(sealedBody2(memIsData = true)).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val mem = result.units
@@ -230,7 +228,7 @@ class NestedObjectSealedChildTest {
         val names = mem.methods.map { it.name }
         assertTrue(
             names.none {
-                it == "apply" || it == "unapply" || it == "copy" || it.startsWith("_")
+                it == Name("apply") || it == Name("unapply") || it == Name("copy") || it.value.startsWith("_")
             },
             "unexpected synthesized members: $names",
         )

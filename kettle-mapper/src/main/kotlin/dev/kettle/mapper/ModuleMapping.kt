@@ -14,8 +14,12 @@ import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeAlias
+import dev.kettle.util.abort
+import dev.kettle.util.assume
+import dev.kettle.util.breakable
 import dev.kettle.util.discard
 import dev.kettle.util.ifOrNull
+import dev.kettle.util.Name
 import dev.kettle.util.nullable
 
 context(mapper: KotlinToScala3Mapper)
@@ -88,11 +92,11 @@ internal fun mergeCrossFileToplevelCollisions(
         initialByRef: Map<FacadeRef, Scala3ObjectDef>,
         methodNamesByRef: Map<FacadeRef, List<String>>,
         valueNamesByRef: Map<FacadeRef, Set<String>>,
-    ) {
+    ) = breakable {
         val methodContributors = refs.filter { name in methodNamesByRef.getValue(it) }
         val valueContributors = refs.filter { name in valueNamesByRef.getValue(it) }
         val contributors = (methodContributors + valueContributors).distinct()
-        if (contributors.size < 2) return
+        assume(contributors.size >= 2)
 
         val ordered = contributors.sortedBy { initialByRef.getValue(it).simpleName }
 
@@ -110,7 +114,7 @@ internal fun mergeCrossFileToplevelCollisions(
                     )
                 }
             }
-            return
+            abort()
         }
         val valueRef = valueContributors.singleOrNull()
         if (valueRef != null) {
@@ -121,7 +125,7 @@ internal fun mergeCrossFileToplevelCollisions(
             for (ref in methodContributors) {
                 val facade = objectDefAt(ref)
                 val clashing = facade.methods.filter {
-                    it.name == name && jvmOverloadKey(it) == propertyKey
+                    it.name.value == name && jvmOverloadKey(it) == propertyKey
                 }
                 if (clashing.isNotEmpty()) {
                     for ((name1) in clashing) {
@@ -140,7 +144,7 @@ internal fun mergeCrossFileToplevelCollisions(
                         ref,
                         facade.copy(
                             methods = facade.methods.filterNot {
-                                it.name == name && jvmOverloadKey(it) == propertyKey
+                                it.name.value == name && jvmOverloadKey(it) == propertyKey
                             },
                         ),
                     )
@@ -157,9 +161,9 @@ internal fun mergeCrossFileToplevelCollisions(
         for (ref in ordered) {
             val facade = objectDefAt(ref)
             val updatedMethods = facade.methods.map { m ->
-                if (m.name == name) {
+                if (m.name.value == name) {
                     m.copy(
-                        jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName,
+                        jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName?.let(::Name),
                     )
                 } else {
                     m
@@ -169,21 +173,21 @@ internal fun mergeCrossFileToplevelCollisions(
         }
 
         var hostFacade = objectDefAt(hostRef)
-        val seen = hostFacade.methods.filter { it.name == name }.mapTo(
+        val seen = hostFacade.methods.filter { it.name.value == name }.mapTo(
             mutableSetOf(),
         ) { jvmOverloadKey(it) }
 
         for (ref in nonHostRefs) {
             val originFacade = objectDefAt(ref)
-            val moving = originFacade.methods.filter { it.name == name }
+            val moving = originFacade.methods.filter { it.name.value == name }
             if (moving.isNotEmpty()) {
-                updateFacade(ref, originFacade.copy(methods = originFacade.methods.filterNot { it.name == name }))
+                updateFacade(ref, originFacade.copy(methods = originFacade.methods.filterNot { it.name.value == name }))
 
                 val keptMoving = mutableListOf<Scala3DefDef>()
                 for (def in moving) {
                     val key = jvmOverloadKey(def)
                     if (key in seen) {
-                        context(KSourceLocation(ref.file.fileName, 0)) {
+                        with(KSourceLocation(ref.file.fileName, 0)) {
                             mapper.refuse(
                                 UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                 "function",
@@ -205,12 +209,12 @@ internal fun mergeCrossFileToplevelCollisions(
 
         if (valueRef != null && valueRef != hostRef) {
             val origin = objectDefAt(valueRef)
-            val movingValues = origin.values.asSequence().filter { it.name == name }.map {
+            val movingValues = origin.values.asSequence().filter { it.name.value == name }.map {
                 it.copy(
-                    jvmOwnerInternalName = it.jvmOwnerInternalName ?: origin.jvmFacadeInternalName,
+                    jvmOwnerInternalName = it.jvmOwnerInternalName ?: origin.jvmFacadeInternalName?.let(::Name),
                 )
             }
-            updateFacade(valueRef, origin.copy(values = origin.values.filterNot { it.name == name }))
+            updateFacade(valueRef, origin.copy(values = origin.values.filterNot { it.name.value == name }))
             val host = objectDefAt(hostRef)
             updateFacade(hostRef, host.copy(values = host.values + movingValues))
         }
@@ -224,14 +228,14 @@ internal fun mergeCrossFileToplevelCollisions(
             initialByRef
                 .getValue(ref)
                 .methods
-                .map { it.name }
+                .map { it.name.value }
                 .distinct()
         }
         val valueNamesByRef = refs.associateWith { ref ->
             initialByRef
                 .getValue(ref)
                 .values
-                .map { it.name }
+                .map { it.name.value }
                 .toSet()
         }
         val allNames = (methodNamesByRef.values.flatten() + valueNamesByRef.values.flatten()).distinct()
@@ -327,9 +331,9 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                     }
 
                     val moved = m.copy(
-                        name = "apply",
+                        name = Name("apply"),
                         jvmMethodName = m.jvmMethodName ?: m.name,
-                        jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName,
+                        jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName?.let(::Name),
                         jvmOwnerIsStatic = true,
                     )
                     val key = jvmOverloadKey(moved)

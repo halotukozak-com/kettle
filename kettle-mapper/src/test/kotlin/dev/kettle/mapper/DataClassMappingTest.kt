@@ -27,10 +27,8 @@ class DataClassMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
         KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
 
-    private fun mapModule(module: KModule) = module.mapped()
-
     private fun mapOne(vararg classes: KClassDecl): Scala3SourceUnit {
-        val result = mapModule(fileWith(*classes))
+        val result = fileWith(*classes).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         return result.units.single().unit
     }
@@ -40,7 +38,7 @@ class DataClassMappingTest {
         simpleName = "Point",
         shape = KPlainClass(isData = true),
         superClass = superClass,
-        primaryConstructorParams = [KValueParam("x", KTypeRef.INT), KValueParam("y", KTypeRef.INT)],
+        primaryConstructorParams = [KValueParam(Name("x"), KTypeRef.INT), KValueParam(Name("y"), KTypeRef.INT)],
     )
 
     @Test
@@ -49,7 +47,7 @@ class DataClassMappingTest {
         val classDef = unit.classDef!!
         assertTrue(classDef.isCase)
         assertEquals(
-            listOf(Scala3Param("x", Scala3TypeRef.INT), Scala3Param("y", Scala3TypeRef.INT)),
+            listOf(Scala3Param(Name("x"), Scala3TypeRef.INT), Scala3Param(Name("y"), Scala3TypeRef.INT)),
             classDef.ctorParams,
         )
         assertEquals(
@@ -83,7 +81,7 @@ class DataClassMappingTest {
                 "_1",
                 "_2",
             ),
-            unit.classDef!!.methods.map { it.name },
+            unit.classDef!!.methods.map { it.name.value },
         )
     }
 
@@ -93,27 +91,27 @@ class DataClassMappingTest {
         val methods = unit.classDef!!.methods
         // `associateBy { it.name }` would silently keep only the LAST `copy`; assert every `copy` overload
         // explicitly instead.
-        val copies = methods.filter { it.name == "copy" }
+        val copies = methods.filter { it.name == Name("copy" )}
         assertEquals(
             listOf(
                 ["x", "y"],
                 ["x"],
                 [],
             ),
-            copies.map { c -> c.params.map { it.name } },
+            copies.map { c -> c.params.map { it.name.value } },
         )
         assertEquals(
             listOf(null, [0], emptyList<Int>()),
             copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices },
         )
         val byName = methods.associateBy { it.name }
-        assertEquals(Scala3TypeRef.INT, byName.getValue("_1").returnType)
-        assertFalse(byName.getValue("_1").hasParamClause)
-        assertEquals(Scala3TypeRef.ANY, byName.getValue("productElement").returnType)
+        assertEquals(Scala3TypeRef.INT, byName.getValue(Name("_1")).returnType)
+        assertFalse(byName.getValue(Name("_1")).hasParamClause)
+        assertEquals(Scala3TypeRef.ANY, byName.getValue(Name("productElement")).returnType)
         assertEquals(
             Scala3TypeRef.ANY,
             byName
-                .getValue("equals")
+                .getValue(Name("equals"))
                 .params
                 .single()
                 .type,
@@ -130,12 +128,12 @@ class DataClassMappingTest {
             simpleName = "Person",
             shape = KPlainClass(isData = true),
             primaryConstructorParams = [
-                KValueParam("name", KTypeRef.STRING),
-                KValueParam("age", KTypeRef.INT),
+                KValueParam(Name("name"), KTypeRef.STRING),
+                KValueParam(Name("age"), KTypeRef.INT),
             ],
         )
         val unit = mapOne(personDecl)
-        val copies = unit.classDef!!.methods.filter { it.name == "copy" }
+        val copies = unit.classDef!!.methods.filter { it.name == Name("copy" )}
         assertEquals(
             listOf(null, [0], emptyList<Int>(), [1]),
             copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices },
@@ -147,7 +145,7 @@ class DataClassMappingTest {
                 [],
                 ["age"],
             ),
-            copies.map { c -> c.params.map { it.name } },
+            copies.map { c -> c.params.map { it.name.value } },
         )
     }
 
@@ -157,9 +155,9 @@ class DataClassMappingTest {
         val objectDef = unit.objectDef
         assertNotNull(objectDef)
         val names = objectDef!!.methods.map { it.name }
-        assertTrue(names.contains("apply"))
-        assertTrue(names.contains("unapply"))
-        val unapply = objectDef.methods.single { it.name == "unapply" }
+        assertTrue(names.contains(Name("apply")))
+        assertTrue(names.contains(Name("unapply")))
+        val unapply = objectDef.methods.single { it.name == Name("unapply") }
         assertEquals(1, unapply.params.size)
         assertEquals(Scala3TypeRef(PKG, "Point"), unapply.params.single().type)
         assertEquals(Scala3TypeRef(PKG, "Point"), unapply.returnType)
@@ -185,9 +183,9 @@ class DataClassMappingTest {
             packageName = PKG,
             simpleName = "Bad",
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam("things", nestedType)],
+            primaryConstructorParams = [KValueParam(Name("things"), nestedType)],
         )
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
         assertTrue(result.units.isEmpty())
         assertEquals(1, result.diagnostics.size)
         assertTrue(result.diagnostics.single().contains("nested-class reference"))
@@ -196,7 +194,7 @@ class DataClassMappingTest {
 
     @Test
     fun `data class with an existing companion merges apply and unapply alongside user members`() {
-        val create = KFunctionDecl("create", KTypeRef.INT)
+        val create = KFunctionDecl(Name("create"), KTypeRef.INT)
         val companion = KClassDecl(
             packageName = PKG,
             simpleName = "Companion",
@@ -206,14 +204,14 @@ class DataClassMappingTest {
         val decl = pointDecl().copy(nested = [companion])
         val unit = mapOne(decl)
         val names = unit.objectDef!!.methods.map { it.name }
-        assertTrue(names.contains("create"))
-        assertTrue(names.contains("apply"))
-        assertTrue(names.contains("unapply"))
+        assertTrue(names.contains(Name("create")))
+        assertTrue(names.contains(Name("apply")))
+        assertTrue(names.contains(Name("unapply")))
     }
 
     @Test
     fun `data class companion already declaring apply keeps the user's apply and reports a diagnostic`() {
-        val userApply = KFunctionDecl("apply", KTypeRef(PKG, "Point"))
+        val userApply = KFunctionDecl(Name("apply"), KTypeRef(PKG, "Point"))
         val companion = KClassDecl(
             packageName = PKG,
             simpleName = "Companion",
@@ -221,9 +219,9 @@ class DataClassMappingTest {
             functions = listOf(userApply),
         )
         val decl = pointDecl().copy(nested = listOf(companion))
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
         val unit = result.units.single().unit
-        assertEquals(1, unit.objectDef!!.methods.count { it.name == "apply" })
+        assertEquals(1, unit.objectDef!!.methods.count { it.name == Name("apply" )})
         assertTrue(
             result.diagnostics.any { it.contains("apply") },
             "diagnostics: ${result.diagnostics}",
@@ -262,14 +260,14 @@ class DataClassMappingTest {
         val unit = mapOne(pointDecl())
         val objectDef = unit.objectDef!!
         val pointRef = Scala3TypeRef(PKG, "Point")
-        val fromProduct = objectDef.methods.single { it.name == "fromProduct" }
+        val fromProduct = objectDef.methods.single { it.name == Name("fromProduct" )}
         assertEquals(pointRef, fromProduct.returnType)
-        assertEquals(listOf(Scala3Param($$"x$0", Scala3TypeRef.PRODUCT)), fromProduct.params)
+        assertEquals(listOf(Scala3Param(Name($$"x$0"), Scala3TypeRef.PRODUCT)), fromProduct.params)
     }
 
     @Test
     fun `plain non-data class companion gains none of the Mirror Product surface`() {
-        val create = KFunctionDecl("create", KTypeRef.INT)
+        val create = KFunctionDecl(Name("create"), KTypeRef.INT)
         val companion = KClassDecl(
             packageName = PKG,
             simpleName = "Companion",
@@ -287,6 +285,6 @@ class DataClassMappingTest {
         val objectDef = unit.objectDef!!
         assertFalse(objectDef.traitParents.contains(Scala3TypeRef.MIRROR_PRODUCT))
         assertTrue(objectDef.typeAliases.none { it.name == Name("MirroredMonoType") })
-        assertTrue(objectDef.methods.none { it.name == "fromProduct" })
+        assertTrue(objectDef.methods.none { it.name == Name("fromProduct" )})
     }
 }

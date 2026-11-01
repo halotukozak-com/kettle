@@ -33,13 +33,11 @@ class UnsupportedFeatureRegistryTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
         KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
 
-    private fun mapModule(module: KModule) = module.mapped()
-
     // A function's own type parameters are representable -- mapFunction reuses mapTypeParam, matching the
     // DEFDEF-level TYPEPARAM shape.
     @Test
     fun `a function with its own type parameters now maps, not refused`() {
-        val fn = KFunctionDecl("render", KTypeRef.typeParameter("T"), typeParameters = [KTypeParam(Name("T"))])
+        val fn = KFunctionDecl(Name("render"), KTypeRef.typeParameter("T"), typeParameters = [KTypeParam(Name("T"))])
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",
@@ -47,7 +45,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             functions = [fn],
         )
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
     }
 
@@ -60,7 +58,7 @@ class UnsupportedFeatureRegistryTest {
      */
     @Test
     fun `a hand-built function with an unrepresentable skipped parameter kind is refused as CONTEXT_RECEIVER_OR_RAISE`() {
-        val fn = KFunctionDecl("doIt", KTypeRef.INT, skippedParameterKinds = ["SomeFutureUnrepresentableKind"])
+        val fn = KFunctionDecl(Name("doIt"), KTypeRef.INT, skippedParameterKinds = ["SomeFutureUnrepresentableKind"])
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",
@@ -68,7 +66,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             functions = [fn],
         )
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE, unsupported.construct)
         assertTrue(unsupported.render().contains("which Kettle cannot represent"), "reason: ${unsupported.render()}")
@@ -79,7 +77,7 @@ class UnsupportedFeatureRegistryTest {
         // Scala3TreePickler.appliedType() emits APPLIEDtpt for an ordinary applied type; only a
         // higher-kinded reference stays refused (see the next test).
         val listOfInt = KTypeRef("kotlin.collections", "List", typeArguments = [KTypeRef.INT])
-        val fn = KFunctionDecl("things", listOfInt)
+        val fn = KFunctionDecl(Name("things"), listOfInt)
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",
@@ -87,7 +85,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             functions = [fn],
         )
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
     }
 
@@ -96,7 +94,7 @@ class UnsupportedFeatureRegistryTest {
         // An applied TYPE-PARAMETER reference such as `F<Int>` -- no representable TASTY form.
         val higherKinded =
             KTypeRef(packageName = "", simpleName = "F", typeArguments = [KTypeRef.INT], isTypeParameterRef = true)
-        val fn = KFunctionDecl("things", higherKinded)
+        val fn = KFunctionDecl(Name("things"), higherKinded)
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",
@@ -104,7 +102,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             functions = [fn],
         )
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
         assertEquals(UnsupportedConstruct.HIGHER_KINDED_TYPE, result.unsupported.single().construct)
     }
 
@@ -122,7 +120,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             properties = [prop],
         )
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
         assertEquals(UnsupportedConstruct.NESTED_TYPE_REFERENCE, result.unsupported.single().construct)
     }
 
@@ -139,30 +137,30 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             nested = [nested],
         )
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
         assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
     }
 
     @Test
     fun `a declaration in the default package is refused as UNNAMED_PACKAGE`() {
-        val topFun = KFunctionDecl("topFun", KTypeRef.INT)
+        val topFun = KFunctionDecl(Name("topFun"), KTypeRef.INT)
         val module = KModule([KFileDecl("", Name("Tops.kt"), topLevelFunctions = [topFun])])
-        val result = mapModule(module)
+        val result = module.mapped()
         assertEquals(UnsupportedConstruct.UNNAMED_PACKAGE, result.unsupported.single().construct)
     }
 
     @Test
     fun `the refused declaration is skipped and its supported sibling still maps`() {
-        val ok = KFunctionDecl("ok", KTypeRef.INT)
-        val bad = KFunctionDecl("bad", KTypeRef(PKG, "Outer.9Inner"))
+        val ok = KFunctionDecl(Name("ok"), KTypeRef.INT)
+        val bad = KFunctionDecl(Name("bad"), KTypeRef(PKG, "Outer.9Inner"))
         val module = KModule([KFileDecl(PKG, Name("Fixture.kt"), topLevelFunctions = [ok, bad])])
-        val result = mapModule(module)
+        val result = module.mapped()
 
         assertEquals(1, result.units.size)
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertEquals(listOf("ok"), objectDef.methods.map { it.name })
+        assertEquals(listOf("ok"), objectDef.methods.map { it.name.value })
 
         assertEquals(1, result.unsupported.size)
         assertTrue(
@@ -178,7 +176,7 @@ class UnsupportedFeatureRegistryTest {
     fun `a refusal carries the declaration's source location`() {
         val location = KSourceLocation(Name("Sample.kt"), 42)
         val fn = KFunctionDecl(
-            "render",
+            Name("render"),
             KTypeRef(PKG, "Outer.9Inner"),
             location = location,
         )
@@ -189,7 +187,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             functions = listOf(fn),
         )
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertEquals(location, result.unsupported.single().location)
         assertTrue(
@@ -200,7 +198,7 @@ class UnsupportedFeatureRegistryTest {
 
     @Test
     fun `every rendered diagnostic still starts with the pre-08-04 prefix`() {
-        val fn = KFunctionDecl("render", KTypeRef(PKG, "Outer.9Inner"))
+        val fn = KFunctionDecl(Name("render"), KTypeRef(PKG, "Outer.9Inner"))
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",
@@ -208,7 +206,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             functions = listOf(fn),
         )
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
         assertTrue(
             result.diagnostics.single().startsWith("function $PKG.Widget.render: "),
             "diagnostics: ${result.diagnostics}",
@@ -224,7 +222,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             visibility = KVisibility.INTERNAL,
         )
-        val result = mapModule(fileWith(privateClass))
+        val result = fileWith(privateClass).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(result.unsupported.isEmpty())
     }

@@ -27,8 +27,6 @@ private const val PKG = "kettle.sample"
  * [GenericSignatureAcceptanceTest][dev.kettle.plugin.GenericSignatureAcceptanceTest] cover that.
  */
 class AppliedGenericMappingTest {
-    private fun mapModule(module: KModule) = module.mapped()
-
     @Test
     fun `an applied type maps with its arguments intact`() {
         val ref = KTypeRef(PKG, "Box", typeArguments = [KTypeRef.STRING])
@@ -72,32 +70,32 @@ class AppliedGenericMappingTest {
     @Test
     fun `a function with an applied parameter type now maps`() {
         val boxOfString = KTypeRef(PKG, "Box", typeArguments = [KTypeRef.STRING])
-        val fn = KFunctionDecl("take", KTypeRef.STRING, valueParameters = [KValueParam("b", boxOfString)])
+        val fn = KFunctionDecl(Name("take"), KTypeRef.STRING, valueParameters = [KValueParam(Name("b"), boxOfString)])
         val module = KModule([KFileDecl(PKG, Name("Tops.kt"), topLevelFunctions = [fn])])
-        val result = mapModule(module)
+        val result = module.mapped()
 
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "take" }
+            .single { it.name == Name("take" )}
         assertTrue(method.params[0].type.isApplied)
         assertEquals(listOf(Scala3TypeRef.STRING), method.params[0].type.typeArguments)
     }
 
     @Test
     fun `a function with its own type parameter now maps`() {
-        val fn = KFunctionDecl("identity", KTypeRef.typeParameter("A"), typeParameters = [KTypeParam(Name("A"))])
+        val fn = KFunctionDecl(Name("identity"), KTypeRef.typeParameter("A"), typeParameters = [KTypeParam(Name("A"))])
         val module = KModule([KFileDecl(PKG, Name("Tops.kt"), topLevelFunctions = [fn])])
-        val result = mapModule(module)
+        val result = module.mapped()
 
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "identity" }
+            .single { it.name == Name("identity" )}
         assertEquals(listOf("A"), method.typeParams.map { it.name })
     }
 
@@ -105,9 +103,9 @@ class AppliedGenericMappingTest {
     fun `a function with a higher-kinded parameter is still refused`() {
         val higherKinded =
             KTypeRef(packageName = "", simpleName = "F", typeArguments = [KTypeRef.STRING], isTypeParameterRef = true)
-        val fn = KFunctionDecl("take", KTypeRef.STRING, valueParameters = [KValueParam("f", higherKinded)])
+        val fn = KFunctionDecl(Name("take"), KTypeRef.STRING, valueParameters = [KValueParam(Name("f"), higherKinded)])
         val module = KModule([KFileDecl(PKG, Name("Tops.kt"), topLevelFunctions = [fn])])
-        val result = mapModule(module)
+        val result = module.mapped()
 
         assertEquals(1, result.unsupported.size, "unsupported: ${result.unsupported}")
     }

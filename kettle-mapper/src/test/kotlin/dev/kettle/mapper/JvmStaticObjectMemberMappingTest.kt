@@ -21,8 +21,6 @@ private const val PKG = "kettle.jvmstatic"
  *  `jvmOwnerIsStatic` outcome for a plain object's own static-only function, while a companion's value
  *  keeps the existing instance-dispatch shape. */
 class JvmStaticObjectMemberMappingTest {
-    private fun mapModule(module: KModule) = module.mapped()
-
     @Test
     fun `a plain object's static getter maps to a static-dispatch value`() {
         val answer = KPropertyDecl(
@@ -35,14 +33,14 @@ class JvmStaticObjectMemberMappingTest {
         val registry =
             KClassDecl(packageName = PKG, simpleName = "Registry", shape = KObject(), properties = listOf(answer))
         val file = KFileDecl(PKG, Name("Registry.kt"), classes = listOf(registry))
-        val result = mapModule(KModule(listOf(file)))
+        val result = KModule(listOf(file)).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val value = result.units
             .single()
             .unit.objectDef!!
             .values
-            .single { it.name == "answer" }
+            .single { it.name == Name("answer" )}
         assertTrue(value.jvmOwnerIsStatic, "expected a static-getter object property to map jvmOwnerIsStatic = true")
     }
 
@@ -56,14 +54,14 @@ class JvmStaticObjectMemberMappingTest {
         )
         val registry = KClassDecl(packageName = PKG, simpleName = "Registry", shape = KObject(), properties = [plain])
         val file = KFileDecl(PKG, Name("Registry.kt"), classes = [registry])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val value = result.units
             .single()
             .unit.objectDef!!
             .values
-            .single { it.name == "plain" }
+            .single { it.name == Name("plain" )}
         assertFalse(value.jvmOwnerIsStatic, "an ordinary object property must stay instance-dispatched")
     }
 
@@ -89,39 +87,39 @@ class JvmStaticObjectMemberMappingTest {
             nested = listOf(companion),
         )
         val file = KFileDecl(PKG, Name("Holder.kt"), classes = listOf(holder))
-        val result = mapModule(KModule(listOf(file)))
+        val result = KModule(listOf(file)).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val value = result.units
             .single()
             .unit.objectDef!!
             .values
-            .single { it.name == "shared" }
+            .single { it.name == Name("shared" )}
         assertFalse(value.jvmOwnerIsStatic, "a companion property must stay instance-dispatched")
     }
 
     @Test
     fun `a plain object's static-only function with a default-valued parameter maps to static-dispatch methods, not a value-class-member refusal`() {
         val get = KFunctionDecl(
-            name = "get",
+            name = Name("get"),
             returnType = KTypeRef.ANY,
             valueParameters = [
-                KValueParam("clazz", KTypeRef.ANY),
-                KValueParam("qualifier", KTypeRef.ANY.copy(isNullable = true), hasDefault = true),
+                KValueParam(Name("clazz"), KTypeRef.ANY),
+                KValueParam(Name("qualifier"), KTypeRef.ANY.copy(isNullable = true), hasDefault = true),
             ],
             jvmOwnerInternalName = "kettle/jvmstatic/Registry",
             hasDispatchableTwin = false,
         )
         val registry = KClassDecl(packageName = PKG, simpleName = "Registry", shape = KObject(), functions = [get])
         val file = KFileDecl(PKG, Name("Registry.kt"), classes = [registry])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val methods = result.units
             .single()
             .unit.objectDef!!
             .methods
-            .filter { it.name == "get" }
+            .filter { it.name == Name("get" )}
         assertTrue(
             methods.size >= 2,
             "expected the full-arity method plus a synthesized reduced-arity default overload, got: $methods",

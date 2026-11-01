@@ -27,19 +27,17 @@ private val MONEY_REF = KTypeRef(PKG, "Money")
  * straight through [KotlinToScala3Mapper], no TASTY bytes involved and no scalac invoked.
  */
 class ExtensionMappingTest {
-    private fun mapModule(module: KModule) = module.mapped()
-
     @Test
     fun `a top-level extension function maps into the package facade with its receiver as clause 1`() {
-        val fn = KFunctionDecl("double", KTypeRef.INT, extensionReceiver = KValueParam("self", BOX_REF))
+        val fn = KFunctionDecl(Name("double"), KTypeRef.INT, extensionReceiver = KValueParam(Name("self"), BOX_REF))
         val file = KFileDecl(PKG, Name("Ext.kt"), topLevelFunctions = [fn])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val unit = result.units.single().unit
         assertTrue(unit.objectDef!!.simpleName.endsWith("\$package"))
         val method = unit.objectDef!!.methods.single()
-        assertEquals("self", method.receiverParam?.name)
+        assertEquals("self", method.receiverParam?.name?.value)
         assertEquals(Scala3TypeRef(PKG, "Box"), method.receiverParam?.type)
         assertTrue(method.params.isEmpty())
         assertTrue(method.isExtension)
@@ -48,13 +46,13 @@ class ExtensionMappingTest {
     @Test
     fun `an extension function with its own parameters keeps both clauses`() {
         val fn = KFunctionDecl(
-            "double",
+            Name("double"),
             KTypeRef.INT,
-            extensionReceiver = KValueParam("self", BOX_REF),
-            valueParameters = [KValueParam("n", KTypeRef.INT)],
+            extensionReceiver = KValueParam(Name("self"), BOX_REF),
+            valueParameters = [KValueParam(Name("n"), KTypeRef.INT)],
         )
         val file = KFileDecl(PKG, Name("Ext.kt"), topLevelFunctions = [fn])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val method = result.units
@@ -63,15 +61,15 @@ class ExtensionMappingTest {
             .methods
             .single()
         assertTrue(method.receiverParam != null)
-        assertEquals(listOf("n"), method.params.map { it.name })
+        assertEquals(listOf("n"), method.params.map { it.name.value })
     }
 
     @Test
     fun `an object-member extension function maps with the same receiver shape`() {
-        val fn = KFunctionDecl("double", KTypeRef.INT, extensionReceiver = KValueParam("self", BOX_REF))
+        val fn = KFunctionDecl(Name("double"), KTypeRef.INT, extensionReceiver = KValueParam(Name("self"), BOX_REF))
         val helpers = KClassDecl(packageName = PKG, simpleName = "Helpers", shape = KObject(), functions = [fn])
         val file = KFileDecl(PKG, Name("Ext.kt"), classes = [helpers])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val objectDef = result.units
@@ -89,10 +87,10 @@ class ExtensionMappingTest {
 
     @Test
     fun `a class-member extension function maps with the same receiver shape and no marker for the enclosing class`() {
-        val fn = KFunctionDecl("double", KTypeRef.INT, extensionReceiver = KValueParam("self", BOX_REF))
+        val fn = KFunctionDecl(Name("double"), KTypeRef.INT, extensionReceiver = KValueParam(Name("self"), BOX_REF))
         val holder = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = [fn])
         val file = KFileDecl(PKG, Name("Ext.kt"), classes = [holder])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val classDef = result.units
@@ -100,20 +98,20 @@ class ExtensionMappingTest {
             .unit.classDef!!
         val method = classDef.methods.single()
         assertTrue(method.receiverParam != null)
-        assertEquals("self", method.receiverParam?.name)
+        assertEquals("self", method.receiverParam?.name?.value)
         assertTrue(method.params.isEmpty())
     }
 
     @Test
     fun `two extension functions with the same name and different receiver types map to two independent DefDefs with distinct receiver types`() {
-        val describeOnBox = KFunctionDecl("describe", KTypeRef.STRING, extensionReceiver = KValueParam("self", BOX_REF))
+        val describeOnBox = KFunctionDecl(Name("describe"), KTypeRef.STRING, extensionReceiver = KValueParam(Name("self"), BOX_REF))
         val describeOnMoney = KFunctionDecl(
-            "describe",
+            Name("describe"),
             KTypeRef.STRING,
-            extensionReceiver = KValueParam("self", MONEY_REF),
+            extensionReceiver = KValueParam(Name("self"), MONEY_REF),
         )
         val file = KFileDecl(PKG, Name("Ext.kt"), topLevelFunctions = [describeOnBox, describeOnMoney])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val methods = result.units
@@ -121,7 +119,7 @@ class ExtensionMappingTest {
             .unit.objectDef!!
             .methods
         assertEquals(2, methods.size)
-        assertTrue(methods.all { it.name == "describe" })
+        assertTrue(methods.all { it.name == Name("describe" )})
         assertEquals(
             setOf(Scala3TypeRef(PKG, "Box"), Scala3TypeRef(PKG, "Money")),
             methods.map { it.receiverParam?.type }.toSet(),
@@ -134,9 +132,9 @@ class ExtensionMappingTest {
         // are both representable -- use a nested reference with a non-identifier path segment instead,
         // which stays genuinely unrepresentable.
         val nestedReceiverType = KTypeRef(PKG, "Outer.9Inner")
-        val fn = KFunctionDecl("double", KTypeRef.INT, extensionReceiver = KValueParam("self", nestedReceiverType))
+        val fn = KFunctionDecl(Name("double"), KTypeRef.INT, extensionReceiver = KValueParam(Name("self"), nestedReceiverType))
         val file = KFileDecl(PKG, Name("Ext.kt"), topLevelFunctions = [fn])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.units.isEmpty())
         assertEquals(1, result.diagnostics.size)
@@ -156,17 +154,17 @@ class ExtensionMappingTest {
     @Test
     fun `an extension function whose receiver name collides with its own parameter is refused at construction, never reaching the mapper in a bad state`() {
         assertDoesNotThrow<MappedModule> {
-            val fn = KFunctionDecl("double", KTypeRef.INT, extensionReceiver = KValueParam("self", BOX_REF))
+            val fn = KFunctionDecl(Name("double"), KTypeRef.INT, extensionReceiver = KValueParam(Name("self"), BOX_REF))
             val file = KFileDecl(PKG, Name("Ext.kt"), topLevelFunctions = [fn])
-            mapModule(KModule([file]))
+            KModule([file]).mapped()
         }
 
         val thrown = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException::class.java) {
             KFunctionDecl(
-                "double",
+                Name("double"),
                 KTypeRef.INT,
-                extensionReceiver = KValueParam("self", BOX_REF),
-                valueParameters = [KValueParam("self", KTypeRef.INT)],
+                extensionReceiver = KValueParam(Name("self"), BOX_REF),
+                valueParameters = [KValueParam(Name("self"), KTypeRef.INT)],
             )
         }
         assertTrue(thrown.message!!.contains("collides"), "message: ${thrown.message}")
@@ -174,9 +172,9 @@ class ExtensionMappingTest {
 
     @Test
     fun `a non-extension function still maps with a null receiverParam`() {
-        val fn = KFunctionDecl("triple", KTypeRef.INT)
+        val fn = KFunctionDecl(Name("triple"), KTypeRef.INT)
         val file = KFileDecl(PKG, Name("Ext.kt"), topLevelFunctions = [fn])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val method = result.units
@@ -197,7 +195,7 @@ class ExtensionMappingTest {
     fun `an extension PROPERTY is not handled by this phase`() {
         val prop = KPropertyDecl(Name("size"), KTypeRef.INT)
         val file = KFileDecl(PKG, Name("Ext.kt"), topLevelProperties = [prop])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val value = result.units
@@ -205,7 +203,7 @@ class ExtensionMappingTest {
             .unit.objectDef!!
             .values
             .single()
-        assertEquals("size", value.name)
+        assertEquals("size", value.name.value)
         // Scala3ValDef has no receiverParam field at all -- there is nothing to assert null on, which is
         // itself the point: extension properties are simply not a construct this phase's model recognizes.
     }

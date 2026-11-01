@@ -39,9 +39,9 @@ class ValueClassMappingTest {
     // A trivial always-supported sibling so the module still emits a unit even when every value-class
     // function under test is refused.
     private val sanity = KFunctionDecl(
-        "sanity",
+        Name("sanity"),
         KTypeRef.INT,
-        valueParameters = [KValueParam("x", KTypeRef.INT)],
+        valueParameters = [KValueParam(Name("x"), KTypeRef.INT)],
     )
 
     private fun mapTopLevel(vararg fns: KFunctionDecl) = KModule(
@@ -56,13 +56,13 @@ class ValueClassMappingTest {
 
     @Test
     fun `stretch(Meters) Meters erases both param and return to Double and flags the mangled host`() {
-        val result = mapTopLevel(KFunctionDecl("stretch", metersRef, valueParameters = [KValueParam("m", metersRef)]))
+        val result = mapTopLevel(KFunctionDecl(Name("stretch"), metersRef, valueParameters = [KValueParam(Name("m"), metersRef)]))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "stretch" }
+            .single { it.name == Name("stretch" )}
         assertEquals(listOf(Scala3TypeRef.DOUBLE), method.params.map { it.type })
         assertEquals(Scala3TypeRef.DOUBLE, method.returnType)
         assertTrue(method.valueClassMangledHost, "stretch must flag valueClassMangledHost")
@@ -72,16 +72,16 @@ class ValueClassMappingTest {
     fun `raw(Meters) Double erases the param, keeps the ordinary return, still flags the mangled host`() {
         val result = mapTopLevel(
             KFunctionDecl(
-                "raw",
+                Name("raw"),
                 KTypeRef.DOUBLE,
-                valueParameters = [KValueParam("m", metersRef)],
+                valueParameters = [KValueParam(Name("m"), metersRef)],
             ),
         )
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "raw" }
+            .single { it.name == Name("raw" )}
         assertEquals(listOf(Scala3TypeRef.DOUBLE), method.params.map { it.type })
         assertEquals(Scala3TypeRef.DOUBLE, method.returnType)
         assertTrue(method.valueClassMangledHost)
@@ -89,13 +89,13 @@ class ValueClassMappingTest {
 
     @Test
     fun `a String-underlying value class round-trips through the mapper`() {
-        val result = mapTopLevel(KFunctionDecl("greet", nameRef, valueParameters = [KValueParam("n", nameRef)]))
+        val result = mapTopLevel(KFunctionDecl(Name("greet"), nameRef, valueParameters = [KValueParam(Name("n"), nameRef)]))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "greet" }
+            .single { it.name == Name("greet" )}
         val stringRef = KTypeRef.STRING.toScala3()
         assertEquals(listOf(stringRef), method.params.map { it.type })
         assertEquals(stringRef, method.returnType)
@@ -106,11 +106,11 @@ class ValueClassMappingTest {
     fun `an ordinary function is untouched - valueClassMangledHost stays false`() {
         val result = mapTopLevel(
             KFunctionDecl(
-                "plainAdd",
+                Name("plainAdd"),
                 KTypeRef.INT,
                 valueParameters = [
-                    KValueParam("a", KTypeRef.INT),
-                    KValueParam("b", KTypeRef.INT),
+                    KValueParam(Name("a"), KTypeRef.INT),
+                    KValueParam(Name("b"), KTypeRef.INT),
                 ],
             ),
         )
@@ -118,7 +118,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "plainAdd" }
+            .single { it.name == Name("plainAdd" )}
         assertFalse(method.valueClassMangledHost)
     }
 
@@ -126,10 +126,10 @@ class ValueClassMappingTest {
     fun `a value class at a generic position is now representable, once it derives as a real class`() {
         val result = mapTopLevel(
             KFunctionDecl(
-                "inList",
+                Name("inList"),
                 KTypeRef.INT,
                 valueParameters = [
-                    KValueParam("xs", KTypeRef("kotlin.collections", "List", typeArguments = [metersRef])),
+                    KValueParam(Name("xs"), KTypeRef("kotlin.collections", "List", typeArguments = [metersRef])),
                 ],
             ),
         )
@@ -142,7 +142,7 @@ class ValueClassMappingTest {
                 .single()
                 .unit.objectDef!!
                 .methods
-                .any { it.name == "inList" },
+                .any { it.name == Name("inList" )},
         )
     }
 
@@ -150,9 +150,9 @@ class ValueClassMappingTest {
     fun `a nullable value class is now representable, once it derives as a real class`() {
         val result = mapTopLevel(
             KFunctionDecl(
-                "boxNullable",
+                Name("boxNullable"),
                 metersRef.copy(isNullable = true),
-                valueParameters = [KValueParam("m", metersRef.copy(isNullable = true))],
+                valueParameters = [KValueParam(Name("m"), metersRef.copy(isNullable = true))],
             ),
         )
         assertTrue(
@@ -168,14 +168,14 @@ class ValueClassMappingTest {
     @Test
     fun `a two-level nested value class at a direct position round-trips through the underlying Int`() {
         val result = mapTopLevel(
-            KFunctionDecl("wrap", outerRef, valueParameters = [KValueParam("x", outerRef)]),
+            KFunctionDecl(Name("wrap"), outerRef, valueParameters = [KValueParam(Name("x"), outerRef)]),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "wrap" }
+            .single { it.name == Name("wrap" )}
         val intRef = KTypeRef.INT.toScala3()
         assertEquals(listOf(intRef), method.params.map { it.type })
         assertEquals(intRef, method.returnType)
@@ -185,14 +185,14 @@ class ValueClassMappingTest {
     @Test
     fun `a three-level nested value class at a direct position round-trips through the underlying Int`() {
         val result = mapTopLevel(
-            KFunctionDecl("wrap2", outer2Ref, valueParameters = [KValueParam("x", outer2Ref)]),
+            KFunctionDecl(Name("wrap2"), outer2Ref, valueParameters = [KValueParam(Name("x"), outer2Ref)]),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "wrap2" }
+            .single { it.name == Name("wrap2" )}
         val intRef = KTypeRef.INT.toScala3()
         assertEquals(listOf(intRef), method.params.map { it.type })
         assertEquals(intRef, method.returnType)
@@ -210,9 +210,9 @@ class ValueClassMappingTest {
         )
         val result = mapTopLevel(
             KFunctionDecl(
-                "wrapIface",
+                Name("wrapIface"),
                 outerOverComparableInner,
-                valueParameters = [KValueParam("x", outerOverComparableInner)],
+                valueParameters = [KValueParam(Name("x"), outerOverComparableInner)],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -220,7 +220,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "wrapIface" }
+            .single { it.name == Name("wrapIface" )}
         val intRef = KTypeRef.INT.toScala3()
         assertEquals(listOf(intRef), method.params.map { it.type })
         assertEquals(intRef, method.returnType)
@@ -235,7 +235,7 @@ class ValueClassMappingTest {
                 packageName = PKG,
                 simpleName = "Outer",
                 shape = KPlainClass(isValueClass = true),
-                primaryConstructorParams = [KValueParam("i", inner)],
+                primaryConstructorParams = [KValueParam(Name("i"), inner)],
             )
             val result = mapModuleWithClass(outer)
             assertTrue(result.diagnostics.isEmpty(), "Outer must derive with zero diagnostics: ${result.diagnostics}")
@@ -243,7 +243,7 @@ class ValueClassMappingTest {
                 .single()
                 .unit.objectDef!!
                 .methods
-                .single { it.name == "apply" }
+                .single { it.name == Name("apply" )}
             assertEquals(
                 listOf(intRef),
                 applyMember.params.map { it.type },
@@ -256,11 +256,11 @@ class ValueClassMappingTest {
     fun `a value-class function with a default parameter is a documented refused gap`() {
         val result = mapTopLevel(
             KFunctionDecl(
-                "scaled",
+                Name("scaled"),
                 metersRef,
                 valueParameters = [
-                    KValueParam("m", metersRef),
-                    KValueParam("by", KTypeRef.DOUBLE, hasDefault = true),
+                    KValueParam(Name("m"), metersRef),
+                    KValueParam(Name("by"), KTypeRef.DOUBLE, hasDefault = true),
                 ],
             ),
         )
@@ -273,13 +273,13 @@ class ValueClassMappingTest {
     @Test
     fun `a value-class param with a kotlin Any return maps -- the param erases, the return stays Any`() {
         val anyRef = KTypeRef.ANY
-        val result = mapTopLevel(KFunctionDecl("asAny", anyRef, valueParameters = [KValueParam("m", metersRef)]))
+        val result = mapTopLevel(KFunctionDecl(Name("asAny"), anyRef, valueParameters = [KValueParam(Name("m"), metersRef)]))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "asAny" }
+            .single { it.name == Name("asAny" )}
         assertEquals(listOf(KTypeRef.DOUBLE.toScala3()), method.params.map { it.type })
         assertEquals(anyRef.toScala3(), method.returnType)
         assertTrue(method.valueClassMangledHost, "asAny must flag valueClassMangledHost")
@@ -290,10 +290,10 @@ class ValueClassMappingTest {
         val tRef = KTypeRef(packageName = "", simpleName = "T", isTypeParameterRef = true)
         val result = mapTopLevel(
             KFunctionDecl(
-                "asT",
+                Name("asT"),
                 tRef,
                 typeParameters = [KTypeParam(Name("T"))],
-                valueParameters = [KValueParam("m", metersRef)],
+                valueParameters = [KValueParam(Name("m"), metersRef)],
             ),
         )
         assertTrue(
@@ -313,7 +313,7 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Box",
             shape = KPlainClass(),
-            primaryConstructorParams = [KValueParam("m", metersRef)],
+            primaryConstructorParams = [KValueParam(Name("m"), metersRef)],
             properties = [
                 KPropertyDecl(Name("m"), metersRef),
                 KPropertyDecl(Name("mutM"), metersRef, isMutable = true),
@@ -335,7 +335,7 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Lane",
             shape = KEnumClass(entries = [KEnumEntry(Name("A"))]),
-            primaryConstructorParams = [KValueParam("w", metersRef)],
+            primaryConstructorParams = [KValueParam(Name("w"), metersRef)],
             properties = [KPropertyDecl(Name("w"), metersRef)],
         )
         val result = mapModuleWithClass(lane)
@@ -353,7 +353,7 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Outer",
             shape = KPlainClass(isValueClass = true),
-            primaryConstructorParams = listOf(KValueParam("i", innerRef)),
+            primaryConstructorParams = listOf(KValueParam(Name("i"), innerRef)),
             properties = listOf(KPropertyDecl(Name("i"), innerRef)),
         )
         val result = mapModuleWithClass(outer)
@@ -376,7 +376,7 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Box",
             shape = KPlainClass(),
-            primaryConstructorParams = [KValueParam("m", metersRef)],
+            primaryConstructorParams = [KValueParam(Name("m"), metersRef)],
             properties = [KPropertyDecl(Name("m"), metersRef)],
         )
         val result = mapModuleWithClass(box)
@@ -393,7 +393,7 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Plain",
             shape = KPlainClass(),
-            primaryConstructorParams = [KValueParam("n", KTypeRef.INT)],
+            primaryConstructorParams = [KValueParam(Name("n"), KTypeRef.INT)],
         )
         val result = mapModuleWithClass(plain)
         assertTrue(result.diagnostics.isEmpty(), "Plain must derive with zero diagnostics: ${result.diagnostics}")
@@ -409,7 +409,7 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Outer",
             shape = KPlainClass(isValueClass = true),
-            primaryConstructorParams = listOf(KValueParam("i", innerRef)),
+            primaryConstructorParams = listOf(KValueParam(Name("i"), innerRef)),
             properties = listOf(KPropertyDecl(Name("i"), innerRef)),
         )
         val result = mapModuleWithClass(outer)
@@ -429,7 +429,7 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Lane",
             shape = KEnumClass(entries = listOf(KEnumEntry(Name("A")))),
-            primaryConstructorParams = listOf(KValueParam("w", metersRef)),
+            primaryConstructorParams = listOf(KValueParam(Name("w"), metersRef)),
             properties = listOf(KPropertyDecl(Name("w"), metersRef)),
         )
         val result = mapModuleWithClass(lane)
@@ -470,18 +470,18 @@ class ValueClassMappingTest {
             simpleName = "Meters",
             shape = KPlainClass(isValueClass = true),
             superInterfaces = listOf(KTypeRef("kotlin", "Comparable", typeArguments = listOf(metersSelfRef))),
-            primaryConstructorParams = listOf(KValueParam("v", KTypeRef.DOUBLE)),
+            primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
             functions = listOf(
                 KFunctionDecl(
-                    "compareTo",
+                    Name("compareTo"),
                     KTypeRef.INT,
-                    valueParameters = listOf(KValueParam("other", metersSelfRef)),
+                    valueParameters = listOf(KValueParam(Name("other"), metersSelfRef)),
                     hasDispatchableTwin = true,
                 ),
                 KFunctionDecl(
-                    "plus",
+                    Name("plus"),
                     metersSelfRef,
-                    valueParameters = listOf(KValueParam("other", metersSelfRef)),
+                    valueParameters = listOf(KValueParam(Name("other"), metersSelfRef)),
                     hasDispatchableTwin = false,
                 ),
             ),
@@ -503,11 +503,11 @@ class ValueClassMappingTest {
         assertTrue(classDef.isAbstract, "a derived value class must be abstract -- no public constructor")
         val doubleRef = KTypeRef.DOUBLE.toScala3()
         val intRef = KTypeRef.INT.toScala3()
-        val plus = classDef.methods.single { it.name == "plus" }
+        val plus = classDef.methods.single { it.name == Name("plus" )}
         assertTrue(plus.valueClassMemberBridge, "plus (shape 1) must be marked valueClassMemberBridge")
         assertEquals(listOf(doubleRef), plus.params.map { it.type })
         assertEquals(doubleRef, plus.returnType)
-        val compareTo = classDef.methods.single { it.name == "compareTo" }
+        val compareTo = classDef.methods.single { it.name == Name("compareTo" )}
         assertTrue(compareTo.valueClassMemberBridge, "compareTo (shape 2) must be marked valueClassMemberBridge")
         assertEquals(listOf(doubleRef), compareTo.params.map { it.type })
         assertEquals(intRef, compareTo.returnType)
@@ -521,12 +521,12 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Meters",
             shape = KPlainClass(isValueClass = true),
-            primaryConstructorParams = listOf(KValueParam("v", KTypeRef.DOUBLE)),
+            primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
             functions = listOf(
                 KFunctionDecl(
-                    "between",
+                    Name("between"),
                     nameRef,
-                    valueParameters = listOf(KValueParam("low", metersRef), KValueParam("high", metersRef)),
+                    valueParameters = listOf(KValueParam(Name("low"), metersRef), KValueParam(Name("high"), metersRef)),
                     hasDispatchableTwin = false,
                 ),
             ),
@@ -536,7 +536,7 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef!!
-        val between = classDef.methods.single { it.name == "between" }
+        val between = classDef.methods.single { it.name == Name("between" )}
         assertTrue(between.valueClassMemberBridge, "between must be marked valueClassMemberBridge")
         val doubleRef = KTypeRef.DOUBLE.toScala3()
         val stringRef = KTypeRef.STRING.toScala3()
@@ -550,12 +550,12 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Meters",
             shape = KPlainClass(isValueClass = true),
-            primaryConstructorParams = listOf(KValueParam("v", KTypeRef.DOUBLE)),
+            primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
             functions = listOf(
                 KFunctionDecl(
-                    "scaled",
+                    Name("scaled"),
                     KTypeRef.DOUBLE,
-                    valueParameters = listOf(KValueParam("factor", KTypeRef.INT)),
+                    valueParameters = listOf(KValueParam(Name("factor"), KTypeRef.INT)),
                     hasDispatchableTwin = false,
                 ),
             ),
@@ -565,7 +565,7 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef!!
-        val scaled = classDef.methods.single { it.name == "scaled" }
+        val scaled = classDef.methods.single { it.name == Name("scaled" )}
         assertTrue(scaled.valueClassMemberBridge, "scaled must be marked valueClassMemberBridge")
         assertEquals(listOf(KTypeRef.INT.toScala3()), scaled.params.map { it.type })
         assertEquals(KTypeRef.DOUBLE.toScala3(), scaled.returnType)
@@ -577,21 +577,21 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Meters",
             shape = KPlainClass(isValueClass = true),
-            primaryConstructorParams = listOf(KValueParam("v", KTypeRef.DOUBLE)),
+            primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
             functions = listOf(
                 KFunctionDecl(
-                    "equals",
+                    Name("equals"),
                     KTypeRef.BOOLEAN,
-                    valueParameters = listOf(KValueParam("other", KTypeRef("kotlin", "Any", isNullable = true))),
+                    valueParameters = listOf(KValueParam(Name("other"), KTypeRef("kotlin", "Any", isNullable = true))),
                     hasDispatchableTwin = true,
                 ),
                 KFunctionDecl(
-                    "hashCode",
+                    Name("hashCode"),
                     KTypeRef.INT,
                     hasDispatchableTwin = true,
                 ),
                 KFunctionDecl(
-                    "toString",
+                    Name("toString"),
                     KTypeRef.STRING,
                     hasDispatchableTwin = true,
                 ),
@@ -602,13 +602,13 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef!!
-        assertFalse(classDef.methods.single { it.name == "equals" }.valueClassMemberBridge, "equals must stay unmarked")
+        assertFalse(classDef.methods.single { it.name == Name("equals" )}.valueClassMemberBridge, "equals must stay unmarked")
         assertFalse(
-            classDef.methods.single { it.name == "hashCode" }.valueClassMemberBridge,
+            classDef.methods.single { it.name == Name("hashCode" )}.valueClassMemberBridge,
             "hashCode must stay unmarked",
         )
         assertFalse(
-            classDef.methods.single { it.name == "toString" }.valueClassMemberBridge,
+            classDef.methods.single { it.name == Name("toString" )}.valueClassMemberBridge,
             "toString must stay unmarked",
         )
     }
@@ -617,16 +617,16 @@ class ValueClassMappingTest {
     fun `every non-value-class function keeps valueClassMemberBridge false`() {
         val topLevelResult = mapTopLevel(
             KFunctionDecl(
-                "measure",
+                Name("measure"),
                 KTypeRef.DOUBLE,
-                valueParameters = listOf(KValueParam("m", metersRef)),
+                valueParameters = listOf(KValueParam(Name("m"), metersRef)),
             ),
         )
         val topLevelMethod = topLevelResult.units
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "measure" }
+            .single { it.name == Name("measure" )}
         assertFalse(topLevelMethod.valueClassMemberBridge, "a top-level function must stay unmarked")
 
         val ordinary = KClassDecl(
@@ -635,9 +635,9 @@ class ValueClassMappingTest {
             shape = KPlainClass(),
             functions = listOf(
                 KFunctionDecl(
-                    "measure",
+                    Name("measure"),
                     KTypeRef.DOUBLE,
-                    valueParameters = listOf(KValueParam("m", metersRef)),
+                    valueParameters = listOf(KValueParam(Name("m"), metersRef)),
                 ),
             ),
         )
@@ -646,7 +646,7 @@ class ValueClassMappingTest {
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == "measure" }
+            .single { it.name == Name("measure" )}
         assertFalse(classMethod.valueClassMemberBridge, "an ordinary class's member must stay unmarked")
     }
 
@@ -659,26 +659,26 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Meters",
             shape = KPlainClass(isValueClass = true),
-            primaryConstructorParams = listOf(KValueParam("v", KTypeRef.DOUBLE)),
+            primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
             functions = listOf(
                 KFunctionDecl(
-                    "plus",
+                    Name("plus"),
                     metersRef,
-                    valueParameters = listOf(KValueParam("other", metersRef)),
+                    valueParameters = listOf(KValueParam(Name("other"), metersRef)),
                     hasDispatchableTwin = false,
                 ),
                 KFunctionDecl(
-                    "scaled",
+                    Name("scaled"),
                     KTypeRef.DOUBLE,
-                    valueParameters = listOf(KValueParam("factor", KTypeRef.INT, hasDefault = true)),
+                    valueParameters = listOf(KValueParam(Name("factor"), KTypeRef.INT, hasDefault = true)),
                     hasDispatchableTwin = false,
                 ),
                 KFunctionDecl(
-                    "sum",
+                    Name("sum"),
                     KTypeRef.DOUBLE,
                     valueParameters = listOf(
                         KValueParam(
-                            "xs",
+                            Name("xs"),
                             KTypeRef("kotlin", "DoubleArray"),
                             varargElementType = KTypeRef.DOUBLE,
                         ),
@@ -686,25 +686,25 @@ class ValueClassMappingTest {
                     hasDispatchableTwin = false,
                 ),
                 KFunctionDecl(
-                    "ping",
+                    Name("ping"),
                     KTypeRef.INT,
                     isSuspend = true,
                     hasDispatchableTwin = false,
                 ),
                 KFunctionDecl(
-                    "scaleBy",
+                    Name("scaleBy"),
                     KTypeRef.DOUBLE,
-                    extensionReceiver = KValueParam("receiver", KTypeRef.INT),
+                    extensionReceiver = KValueParam(Name("receiver"), KTypeRef.INT),
                     hasDispatchableTwin = false,
                 ),
                 KFunctionDecl(
-                    "withContext",
+                    Name("withContext"),
                     KTypeRef.INT,
-                    contextParameters = listOf(KValueParam("ctx", KTypeRef.STRING)),
+                    contextParameters = listOf(KValueParam(Name("ctx"), KTypeRef.STRING)),
                     hasDispatchableTwin = false,
                 ),
                 KFunctionDecl(
-                    "attempt",
+                    Name("attempt"),
                     resultRef(KTypeRef.INT),
                     hasDispatchableTwin = false,
                 ),
@@ -728,9 +728,9 @@ class ValueClassMappingTest {
             .single()
             .unit.classDef!!
         listOf("scaled", "sum", "ping", "scaleBy", "withContext", "attempt").forEach { refusedName ->
-            assertTrue(classDef.methods.none { it.name == refusedName }, "$refusedName must not be emitted")
+            assertTrue(classDef.methods.none { it.name == Name(refusedName )}, "$refusedName must not be emitted")
         }
-        val plus = classDef.methods.single { it.name == "plus" }
+        val plus = classDef.methods.single { it.name == Name("plus" )}
         assertTrue(plus.valueClassMemberBridge, "plus must still ship marked as a sibling bridgeable member")
     }
 
@@ -740,21 +740,21 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Meters",
             shape = KPlainClass(isValueClass = true),
-            primaryConstructorParams = listOf(KValueParam("v", KTypeRef.DOUBLE)),
+            primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
             functions = listOf(
                 KFunctionDecl(
-                    "compareTo",
+                    Name("compareTo"),
                     KTypeRef.INT,
-                    valueParameters = listOf(KValueParam("other", metersRef)),
+                    valueParameters = listOf(KValueParam(Name("other"), metersRef)),
                     hasDispatchableTwin = true,
                 ),
                 KFunctionDecl(
-                    "combine",
+                    Name("combine"),
                     KTypeRef.INT,
                     valueParameters = listOf(
-                        KValueParam("other", metersRef),
+                        KValueParam(Name("other"), metersRef),
                         KValueParam(
-                            "tags",
+                            Name("tags"),
                             KTypeRef("kotlin", "Array", typeArguments = listOf(KTypeRef.STRING)),
                             varargElementType = KTypeRef.STRING,
                         ),
@@ -762,10 +762,10 @@ class ValueClassMappingTest {
                     hasDispatchableTwin = true,
                 ),
                 KFunctionDecl(
-                    "rank",
+                    Name("rank"),
                     KTypeRef.INT,
-                    valueParameters = listOf(KValueParam("other", metersRef)),
-                    contextParameters = listOf(KValueParam("ctx", KTypeRef.STRING)),
+                    valueParameters = listOf(KValueParam(Name("other"), metersRef)),
+                    contextParameters = listOf(KValueParam(Name("ctx"), KTypeRef.STRING)),
                     hasDispatchableTwin = true,
                 ),
             ),
@@ -783,9 +783,9 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef!!
-        assertTrue(classDef.methods.none { it.name == "combine" })
-        assertTrue(classDef.methods.none { it.name == "rank" })
-        val compareTo = classDef.methods.single { it.name == "compareTo" }
+        assertTrue(classDef.methods.none { it.name == Name("combine" )})
+        assertTrue(classDef.methods.none { it.name == Name("rank" )})
+        val compareTo = classDef.methods.single { it.name == Name("compareTo" )}
         assertTrue(
             compareTo.valueClassMemberBridge,
             "compareTo must still ship marked as a sibling dispatchable member",
@@ -798,12 +798,12 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Meters",
             shape = KPlainClass(isValueClass = true),
-            primaryConstructorParams = listOf(KValueParam("v", KTypeRef.DOUBLE)),
+            primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
             functions = listOf(
                 KFunctionDecl(
-                    "get",
+                    Name("get"),
                     KTypeRef.DOUBLE,
-                    valueParameters = listOf(KValueParam("i", KTypeRef.INT)),
+                    valueParameters = listOf(KValueParam(Name("i"), KTypeRef.INT)),
                     isOperator = true,
                     hasDispatchableTwin = false,
                 ),
@@ -814,9 +814,9 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef!!
-        val get = classDef.methods.single { it.name == "get" }
+        val get = classDef.methods.single { it.name == Name("get" )}
         assertTrue(get.valueClassMemberBridge)
-        assertTrue(classDef.methods.none { it.name == "apply" }, "no operator alias must target a bridge-only method")
+        assertTrue(classDef.methods.none { it.name == Name("apply" )}, "no operator alias must target a bridge-only method")
     }
 
     @Test
@@ -825,12 +825,12 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Meters",
             shape = KPlainClass(isValueClass = true),
-            primaryConstructorParams = listOf(KValueParam("v", KTypeRef.DOUBLE)),
+            primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
             functions = listOf(
                 KFunctionDecl(
-                    "get",
+                    Name("get"),
                     KTypeRef.DOUBLE,
-                    valueParameters = listOf(KValueParam("other", metersRef)),
+                    valueParameters = listOf(KValueParam(Name("other"), metersRef)),
                     isOperator = true,
                     hasDispatchableTwin = true,
                 ),
@@ -841,9 +841,9 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef!!
-        val get = classDef.methods.single { it.name == "get" }
+        val get = classDef.methods.single { it.name == Name("get" )}
         assertTrue(get.valueClassMemberBridge)
-        assertTrue(classDef.methods.none { it.name == "apply" }, "no operator alias must target a bridge-only method")
+        assertTrue(classDef.methods.none { it.name == Name("apply" )}, "no operator alias must target a bridge-only method")
     }
 
     @Test
@@ -852,7 +852,7 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "UserId",
             shape = KPlainClass(isValueClass = true),
-            primaryConstructorParams = listOf(KValueParam("value", KTypeRef.STRING)),
+            primaryConstructorParams = listOf(KValueParam(Name("value"), KTypeRef.STRING)),
         )
         val result = mapModuleWithClass(userId)
         assertTrue(result.diagnostics.isEmpty(), "UserId must derive with zero diagnostics: ${result.diagnostics}")
@@ -870,7 +870,7 @@ class ValueClassMappingTest {
             simpleName = "Box",
             shape = KPlainClass(isValueClass = true),
             typeParameters = listOf(KTypeParam(Name("T"))),
-            primaryConstructorParams = listOf(KValueParam("v", KTypeRef.typeParameter("T"))),
+            primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.typeParameter("T"))),
         )
         val result = mapModuleWithClass(box)
         assertTrue(
@@ -888,7 +888,7 @@ class ValueClassMappingTest {
             shape = KPlainClass(isValueClass = true),
             typeParameters = listOf(KTypeParam(Name("T"))),
             primaryConstructorVisibility = KVisibility.PRIVATE,
-            primaryConstructorParams = listOf(KValueParam("value", KTypeRef("kotlin", "Any", isNullable = true))),
+            primaryConstructorParams = listOf(KValueParam(Name("value"), KTypeRef("kotlin", "Any", isNullable = true))),
         )
         val mapped = mapModuleWithClass(result)
         assertTrue(
@@ -909,7 +909,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef
         assertTrue(
-            objectDef == null || objectDef.methods.none { it.name == "apply" },
+            objectDef == null || objectDef.methods.none { it.name == Name("apply" )},
             "kotlin.Result's companion must NOT get a synthesized apply -- its constructor is private",
         )
     }
@@ -923,7 +923,7 @@ class ValueClassMappingTest {
             simpleName = "Box",
             shape = KPlainClass(isValueClass = true),
             typeParameters = [KTypeParam(Name("T"))],
-            primaryConstructorParams = [KValueParam("v", KTypeRef.typeParameter("T"))],
+            primaryConstructorParams = [KValueParam(Name("v"), KTypeRef.typeParameter("T"))],
         )
         val result = mapModuleWithClass(box)
         assertTrue(
@@ -942,7 +942,7 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "UserId",
             shape = KPlainClass(isValueClass = true),
-            primaryConstructorParams = [KValueParam("value", KTypeRef.STRING)],
+            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
         )
         val result = mapModuleWithClass(userId)
         assertTrue(result.diagnostics.isEmpty(), "UserId must derive with zero diagnostics: ${result.diagnostics}")
@@ -950,7 +950,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef
         assertTrue(objectDef != null, "UserId must get a synthesized companion")
-        val applyMember = objectDef!!.methods.singleOrNull { it.name == "apply" }
+        val applyMember = objectDef!!.methods.singleOrNull { it.name == Name("apply" )}
         assertTrue(applyMember != null, "UserId's companion must declare an apply member")
         assertTrue(
             applyMember!!.synthesis is Scala3ValueClassConstructor,
@@ -967,7 +967,7 @@ class ValueClassMappingTest {
             simpleName = "UserId",
             shape = KPlainClass(isValueClass = true),
             primaryConstructorVisibility = KVisibility.INTERNAL,
-            primaryConstructorParams = [KValueParam("value", KTypeRef.STRING)],
+            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
         )
         val result = mapModuleWithClass(userId)
         assertTrue(
@@ -978,7 +978,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef
         assertTrue(
-            objectDef == null || objectDef.methods.none { it.name == "apply" },
+            objectDef == null || objectDef.methods.none { it.name == Name("apply" )},
             "UserId's companion must NOT declare an apply member when its constructor is not public",
         )
         val classDef = result.units
@@ -994,14 +994,14 @@ class ValueClassMappingTest {
             simpleName = "UserId",
             shape = KPlainClass(isValueClass = true),
             primaryConstructorVisibility = KVisibility.PRIVATE,
-            primaryConstructorParams = [KValueParam("value", KTypeRef.STRING)],
+            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
             nested = [
                 KClassDecl(
                     packageName = PKG,
                     simpleName = "Companion",
                     shape = KObject(isCompanion = true),
                     functions = [
-                        KFunctionDecl("describe", KTypeRef.STRING),
+                        KFunctionDecl(Name("describe"), KTypeRef.STRING),
                     ],
                 ),
             ],
@@ -1016,7 +1016,7 @@ class ValueClassMappingTest {
             .unit.objectDef
         assertTrue(objectDef != null, "the existing companion must still be mapped")
         assertTrue(
-            objectDef!!.methods.none { it.name == "apply" },
+            objectDef!!.methods.none { it.name == Name("apply" )},
             "no apply must be synthesized for a non-public-constructor value class",
         )
     }
@@ -1032,9 +1032,9 @@ class ValueClassMappingTest {
     fun `a direct-position Result return flags directBridgeReturn`() {
         val result = mapTopLevel(
             KFunctionDecl(
-                "f",
+                Name("f"),
                 resultRef(KTypeRef.INT),
-                valueParameters = [KValueParam("x", KTypeRef.INT)],
+                valueParameters = [KValueParam(Name("x"), KTypeRef.INT)],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -1042,7 +1042,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "f" }
+            .single { it.name == Name("f" )}
         assertTrue(method.directBridgeReturn, "f must flag directBridgeReturn")
         assertTrue(method.directBridgeParamIndices.isEmpty())
     }
@@ -1051,16 +1051,16 @@ class ValueClassMappingTest {
     fun `a direct-position Result parameter flags its own index in directBridgeParamIndices`() {
         val result = mapTopLevel(
             KFunctionDecl(
-                "g",
+                Name("g"),
                 KTypeRef.BOOLEAN,
-                valueParameters = [KValueParam("r", resultRef(KTypeRef.INT))],
+                valueParameters = [KValueParam(Name("r"), resultRef(KTypeRef.INT))],
             ),
         )
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "g" }
+            .single { it.name == Name("g" )}
         assertEquals(setOf(0), method.directBridgeParamIndices)
         assertFalse(method.directBridgeReturn)
     }
@@ -1069,16 +1069,16 @@ class ValueClassMappingTest {
     fun `a nullable direct-position Result return stays unmarked -- kotlinc already boxes it`() {
         val result = mapTopLevel(
             KFunctionDecl(
-                "h",
+                Name("h"),
                 resultRef(KTypeRef.INT, nullable = true),
-                valueParameters = [KValueParam("x", KTypeRef.INT)],
+                valueParameters = [KValueParam(Name("x"), KTypeRef.INT)],
             ),
         )
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "h" }
+            .single { it.name == Name("h" )}
         assertFalse(method.directBridgeReturn, "a nullable Result<Int>? return must not be bridged")
         assertTrue(method.directBridgeParamIndices.isEmpty())
     }
@@ -1087,11 +1087,11 @@ class ValueClassMappingTest {
     fun `a generic-argument-nested Result parameter stays unmarked -- kotlinc already boxes it`() {
         val result = mapTopLevel(
             KFunctionDecl(
-                "k",
+                Name("k"),
                 KTypeRef.INT,
                 valueParameters = [
                     KValueParam(
-                        "xs",
+                        Name("xs"),
                         KTypeRef(
                             "kotlin.collections",
                             "List",
@@ -1105,7 +1105,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "k" }
+            .single { it.name == Name("k" )}
         assertFalse(method.directBridgeReturn)
         assertTrue(
             method.directBridgeParamIndices.isEmpty(),
@@ -1117,16 +1117,16 @@ class ValueClassMappingTest {
     fun `an ordinary function untouched by Result carries both new fields at their default`() {
         val result = mapTopLevel(
             KFunctionDecl(
-                "plainOrdinary",
+                Name("plainOrdinary"),
                 KTypeRef.INT,
-                valueParameters = [KValueParam("a", KTypeRef.INT)],
+                valueParameters = [KValueParam(Name("a"), KTypeRef.INT)],
             ),
         )
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "plainOrdinary" }
+            .single { it.name == Name("plainOrdinary" )}
         assertFalse(method.directBridgeReturn)
         assertTrue(method.directBridgeParamIndices.isEmpty())
     }
@@ -1139,12 +1139,12 @@ class ValueClassMappingTest {
     fun `a direct-position Result extension receiver flags directBridgeReceiver`() {
         val result = mapTopLevel(
             KFunctionDecl(
-                "flatMapR",
+                Name("flatMapR"),
                 resultRef(KTypeRef.INT),
-                extensionReceiver = KValueParam("receiver", resultRef(KTypeRef.INT)),
+                extensionReceiver = KValueParam(Name("receiver"), resultRef(KTypeRef.INT)),
                 valueParameters = [
                     KValueParam(
-                        "transform",
+                        Name("transform"),
                         KTypeRef(
                             "kotlin",
                             "Function1",
@@ -1159,7 +1159,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "flatMapR" }
+            .single { it.name == Name("flatMapR" )}
         assertTrue(method.directBridgeReceiver, "flatMapR's receiver is a direct, non-nullable kotlin.Result")
         assertTrue(method.directBridgeReturn)
         assertTrue(
@@ -1172,10 +1172,10 @@ class ValueClassMappingTest {
     fun `a context parameter plus a Result receiver flags only the receiver`() {
         val result = mapTopLevel(
             KFunctionDecl(
-                "tagged",
+                Name("tagged"),
                 KTypeRef.INT,
-                contextParameters = [KValueParam("tag", KTypeRef(PKG, "Tag"))],
-                extensionReceiver = KValueParam("receiver", resultRef(KTypeRef.INT)),
+                contextParameters = [KValueParam(Name("tag"), KTypeRef(PKG, "Tag"))],
+                extensionReceiver = KValueParam(Name("receiver"), resultRef(KTypeRef.INT)),
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -1183,7 +1183,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "tagged" }
+            .single { it.name == Name("tagged" )}
         assertTrue(method.directBridgeReceiver)
         assertFalse(method.directBridgeReturn)
         assertTrue(method.directBridgeParamIndices.isEmpty())
@@ -1193,9 +1193,9 @@ class ValueClassMappingTest {
     fun `a nullable Result receiver stays unmarked`() {
         val result = mapTopLevel(
             KFunctionDecl(
-                "maybeDescribe",
+                Name("maybeDescribe"),
                 KTypeRef.STRING,
-                extensionReceiver = KValueParam("receiver", resultRef(KTypeRef.INT, nullable = true)),
+                extensionReceiver = KValueParam(Name("receiver"), resultRef(KTypeRef.INT, nullable = true)),
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -1203,7 +1203,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "maybeDescribe" }
+            .single { it.name == Name("maybeDescribe" )}
         assertFalse(
             method.directBridgeReceiver,
             "a nullable Result<Int>? receiver must not be bridged -- kotlinc already boxes it",
@@ -1218,9 +1218,9 @@ class ValueClassMappingTest {
             shape = KInterface(),
             functions = [
                 KFunctionDecl(
-                    "peek",
+                    Name("peek"),
                     KTypeRef.STRING,
-                    extensionReceiver = KValueParam("receiver", resultRef(KTypeRef.INT)),
+                    extensionReceiver = KValueParam(Name("receiver"), resultRef(KTypeRef.INT)),
                     isAbstract = true,
                 ),
             ],
@@ -1231,7 +1231,7 @@ class ValueClassMappingTest {
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == "peek" }
+            .single { it.name == Name("peek" )}
         assertFalse(method.directBridgeReceiver, "an abstract member has no forwarder to bridge")
     }
 
@@ -1239,9 +1239,9 @@ class ValueClassMappingTest {
     fun `a non-Result receiver stays unmarked`() {
         val result = mapTopLevel(
             KFunctionDecl(
-                "asResult",
+                Name("asResult"),
                 resultRef(KTypeRef.INT),
-                extensionReceiver = KValueParam("receiver", KTypeRef.STRING),
+                extensionReceiver = KValueParam(Name("receiver"), KTypeRef.STRING),
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -1249,7 +1249,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == "asResult" }
+            .single { it.name == Name("asResult" )}
         assertFalse(method.directBridgeReceiver)
         assertTrue(
             method.directBridgeReturn,

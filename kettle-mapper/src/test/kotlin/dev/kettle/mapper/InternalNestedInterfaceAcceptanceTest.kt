@@ -25,7 +25,7 @@ private fun fileWith(vararg classes: KClassDecl): KModule =
  * superinterface reference dangling.
  */
 class InternalNestedInterfaceAcceptanceTest {
-    private fun deriveOpModule(): dev.kettle.mapper.MappedModule {
+    private fun deriveOpModule(): MappedModule {
         val opBoolean = KClassDecl(
             packageName = PKG,
             simpleName = "OpBoolean",

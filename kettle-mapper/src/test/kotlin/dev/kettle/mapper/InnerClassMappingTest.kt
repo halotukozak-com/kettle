@@ -31,8 +31,6 @@ class InnerClassMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
         KModule([KFileDecl(PKG, Name("Inner.kt"), classes = classes.toList())])
 
-    private fun mapModule(module: KModule) = module.mapped()
-
     @Test
     fun `a single-level non-generic-outer inner class flows through the existing companion routing with no refusal`() {
         val inner = KClassDecl(
@@ -40,8 +38,8 @@ class InnerClassMappingTest {
             simpleName = "Inner",
             shape = KPlainClass(isInner = true),
             primaryConstructorParams = [
-                KValueParam("outer", KTypeRef(PKG, "Outer")),
-                KValueParam("n", KTypeRef.INT),
+                KValueParam(Name("outer"), KTypeRef(PKG, "Outer")),
+                KValueParam(Name("n"), KTypeRef.INT),
             ],
         )
         val outer = KClassDecl(
@@ -52,7 +50,7 @@ class InnerClassMappingTest {
             nested = [inner],
         )
 
-        val result = mapModule(fileWith(outer))
+        val result = fileWith(outer).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
 
         val nestedInner = result.units
@@ -61,7 +59,7 @@ class InnerClassMappingTest {
             .nestedClasses
             .single { it.simpleName == "Inner" }
         val outerParam = nestedInner.ctorParams.first()
-        assertEquals("outer", outerParam.name)
+        assertEquals("outer", outerParam.name.value)
         assertEquals("Outer", outerParam.type.simpleName)
     }
 
@@ -73,8 +71,8 @@ class InnerClassMappingTest {
             shape = KPlainClass(isInner = true, isOuterGeneric = true),
             typeParameters = [KTypeParam(Name("Q"))],
             primaryConstructorParams = [
-                KValueParam("outer", KTypeRef(PKG, "GOuter")),
-                KValueParam("extra", KTypeRef.INT),
+                KValueParam(Name("outer"), KTypeRef(PKG, "GOuter")),
+                KValueParam(Name("extra"), KTypeRef.INT),
             ],
             location = loc,
         )
@@ -87,7 +85,7 @@ class InnerClassMappingTest {
             nested = [ginner],
         )
 
-        val result = mapModule(fileWith(gouter))
+        val result = fileWith(gouter).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
 
         val mappedInner = result.units
@@ -102,7 +100,7 @@ class InnerClassMappingTest {
             "the outer's own type parameter must LEAD, the inner's own declared parameters follow",
         )
         val outerCtorParam = mappedInner.ctorParams.first()
-        assertEquals("outer", outerCtorParam.name)
+        assertEquals("outer", outerCtorParam.name.value)
         assertEquals("GOuter", outerCtorParam.type.simpleName)
         assertEquals(
             listOf("P"),
@@ -121,8 +119,8 @@ class InnerClassMappingTest {
             shape = KPlainClass(isInner = true, isOuterGeneric = true),
             typeParameters = [KTypeParam(Name("P"))],
             primaryConstructorParams = [
-                KValueParam("outer", KTypeRef(PKG, "SOuter")),
-                KValueParam("extra", KTypeRef(packageName = "", simpleName = "P", isTypeParameterRef = true)),
+                KValueParam(Name("outer"), KTypeRef(PKG, "SOuter")),
+                KValueParam(Name("extra"), KTypeRef(packageName = "", simpleName = "P", isTypeParameterRef = true)),
             ],
             location = loc,
         )
@@ -135,7 +133,7 @@ class InnerClassMappingTest {
             nested = [sinner],
         )
 
-        val result = mapModule(fileWith(souter))
+        val result = fileWith(souter).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
 
         val mappedInner = result.units
@@ -172,8 +170,8 @@ class InnerClassMappingTest {
             simpleName = "InnerData",
             shape = KPlainClass(isInner = true, isData = true),
             primaryConstructorParams = [
-                KValueParam("outer", KTypeRef(PKG, "Outer")),
-                KValueParam("v", KTypeRef.INT),
+                KValueParam(Name("outer"), KTypeRef(PKG, "Outer")),
+                KValueParam(Name("v"), KTypeRef.INT),
             ],
             location = loc,
         )
@@ -185,7 +183,7 @@ class InnerClassMappingTest {
             nested = [innerData],
         )
 
-        val result = mapModule(fileWith(outer))
+        val result = fileWith(outer).mapped()
         val refusal = result.unsupported.single()
         assertEquals(UnsupportedConstruct.INNER_CLASS, refusal.construct)
         assertEquals(Name("kettle.sample.InnerData"), refusal.declarationName)
@@ -202,13 +200,13 @@ class InnerClassMappingTest {
             packageName = PKG,
             simpleName = "Leaf",
             shape = KPlainClass(isInner = true),
-            primaryConstructorParams = [KValueParam("outer", KTypeRef(PKG, "Middle"))],
+            primaryConstructorParams = [KValueParam(Name("outer"), KTypeRef(PKG, "Middle"))],
         )
         val middle = KClassDecl(
             packageName = PKG,
             simpleName = "Middle",
             shape = KPlainClass(isInner = true),
-            primaryConstructorParams = [KValueParam("outer", KTypeRef(PKG, "Outer"))],
+            primaryConstructorParams = [KValueParam(Name("outer"), KTypeRef(PKG, "Outer"))],
             nested = [leaf],
             location = loc,
         )
@@ -220,7 +218,7 @@ class InnerClassMappingTest {
             nested = [middle],
         )
 
-        val result = mapModule(fileWith(outer))
+        val result = fileWith(outer).mapped()
         val refusal = result.unsupported.single()
         assertEquals(UnsupportedConstruct.INNER_CLASS, refusal.construct)
         assertEquals(Name("kettle.sample.Middle"), refusal.declarationName)
@@ -247,7 +245,7 @@ class InnerClassMappingTest {
             nested = [plain],
         )
 
-        val result = mapModule(fileWith(holder))
+        val result = fileWith(holder).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
         assertTrue(
             result.units
@@ -276,7 +274,7 @@ class InnerClassMappingTest {
             nested = [badInner, siblingPlain],
         )
 
-        val result = mapModule(fileWith(outer))
+        val result = fileWith(outer).mapped()
         assertEquals(1, result.unsupported.size)
         assertEquals(
             1,

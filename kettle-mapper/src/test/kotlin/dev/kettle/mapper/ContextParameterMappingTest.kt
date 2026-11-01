@@ -26,13 +26,11 @@ private val BOX_REF = KTypeRef(PKG, "Box")
  * assert on the resulting [dev.kettle.model.scala3.Scala3SourceUnit] and on `result.unsupported`.
  */
 class ContextParameterMappingTest {
-    private fun mapModule(module: KModule) = module.mapped()
-
     @Test
     fun `a function with one representable context parameter maps into contextParams`() {
-        val fn = KFunctionDecl("greet", KTypeRef.STRING, contextParameters = [KValueParam("logger", LOGGER_REF)])
+        val fn = KFunctionDecl(Name("greet"), KTypeRef.STRING, contextParameters = [KValueParam(Name("logger"), LOGGER_REF)])
         val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = [fn])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val method = result.units
@@ -40,7 +38,7 @@ class ContextParameterMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf("logger"), method.contextParams.map { it.name })
+        assertEquals(listOf("logger"), method.contextParams.map { it.name.value })
         assertEquals(Scala3TypeRef(PKG, "Logger"), method.contextParams.single().type)
         assertTrue(method.params.isEmpty())
     }
@@ -48,12 +46,12 @@ class ContextParameterMappingTest {
     @Test
     fun `two context parameters map in order, preserved`() {
         val fn = KFunctionDecl(
-            "greetTwo",
+            Name("greetTwo"),
             KTypeRef.STRING,
-            contextParameters = [KValueParam("logger", LOGGER_REF), KValueParam("extra", KTypeRef.STRING)],
+            contextParameters = [KValueParam(Name("logger"), LOGGER_REF), KValueParam(Name("extra"), KTypeRef.STRING)],
         )
         val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = [fn])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val method = result.units
@@ -61,7 +59,7 @@ class ContextParameterMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf("logger", "extra"), method.contextParams.map { it.name })
+        assertEquals(listOf("logger", "extra"), method.contextParams.map { it.name.value })
     }
 
     @Test
@@ -69,10 +67,10 @@ class ContextParameterMappingTest {
         // Same "nested reference with a non-identifier path segment" idiom ExtensionMappingTest's own
         // unrepresentable-receiver test uses -- still genuinely unrepresentable in v1.
         val nestedType = KTypeRef(PKG, "Outer.9Inner")
-        val broken = KFunctionDecl("greet", KTypeRef.STRING, contextParameters = [KValueParam("logger", nestedType)])
-        val fine = KFunctionDecl("plain", KTypeRef.INT)
+        val broken = KFunctionDecl(Name("greet"), KTypeRef.STRING, contextParameters = [KValueParam(Name("logger"), nestedType)])
+        val fine = KFunctionDecl(Name("plain"), KTypeRef.INT)
         val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = [broken, fine])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.NESTED_TYPE_REFERENCE, unsupported.construct)
@@ -81,15 +79,15 @@ class ContextParameterMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("plain"), methods.map { it.name })
+        assertEquals(listOf("plain"), methods.map { it.name.value })
     }
 
     @Test
     fun `a context parameter whose name is not a plain identifier is refused as NON_IDENTIFIER_NAME`() {
-        val broken = KFunctionDecl("greet", KTypeRef.STRING, contextParameters = [KValueParam("9logger", LOGGER_REF)])
-        val fine = KFunctionDecl("plain", KTypeRef.INT)
+        val broken = KFunctionDecl(Name("greet"), KTypeRef.STRING, contextParameters = [KValueParam(Name("9logger"), LOGGER_REF)])
+        val fine = KFunctionDecl(Name("plain"), KTypeRef.INT)
         val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = [broken, fine])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.NON_IDENTIFIER_NAME, unsupported.construct)
@@ -97,7 +95,7 @@ class ContextParameterMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("plain"), methods.map { it.name })
+        assertEquals(listOf("plain"), methods.map { it.name.value })
     }
 
     /**
@@ -110,13 +108,13 @@ class ContextParameterMappingTest {
     @Test
     fun `a context parameter plus an extension receiver both map together, not refused`() {
         val fn = KFunctionDecl(
-            "described",
+            Name("described"),
             KTypeRef.STRING,
-            contextParameters = [KValueParam("logger", LOGGER_REF)],
-            extensionReceiver = KValueParam("self", BOX_REF),
+            contextParameters = [KValueParam(Name("logger"), LOGGER_REF)],
+            extensionReceiver = KValueParam(Name("self"), BOX_REF),
         )
         val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = [fn])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val method = result.units
@@ -124,17 +122,17 @@ class ContextParameterMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf("logger"), method.contextParams.map { it.name })
-        assertEquals("self", method.receiverParam?.name)
+        assertEquals(listOf("logger"), method.contextParams.map { it.name.value })
+        assertEquals("self", method.receiverParam?.name?.value)
         assertEquals(Scala3TypeRef(PKG, "Box"), method.receiverParam?.type)
         assertTrue(method.isExtension)
     }
 
     @Test
     fun `a function with no context parameters maps byte-for-byte as before -- regression`() {
-        val fn = KFunctionDecl("triple", KTypeRef.INT)
+        val fn = KFunctionDecl(Name("triple"), KTypeRef.INT)
         val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = [fn])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val method = result.units
@@ -153,10 +151,10 @@ class ContextParameterMappingTest {
      */
     @Test
     fun `a class-member function with a context parameter maps identically to the top-level case`() {
-        val fn = KFunctionDecl("greet", KTypeRef.STRING, contextParameters = [KValueParam("logger", LOGGER_REF)])
+        val fn = KFunctionDecl(Name("greet"), KTypeRef.STRING, contextParameters = [KValueParam(Name("logger"), LOGGER_REF)])
         val holder = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = [fn])
         val file = KFileDecl(PKG, Name("Ctx.kt"), classes = [holder])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val method = result.units
@@ -164,6 +162,6 @@ class ContextParameterMappingTest {
             .unit.classDef!!
             .methods
             .single()
-        assertEquals(listOf("logger"), method.contextParams.map { it.name })
+        assertEquals(listOf("logger"), method.contextParams.map { it.name.value })
     }
 }
