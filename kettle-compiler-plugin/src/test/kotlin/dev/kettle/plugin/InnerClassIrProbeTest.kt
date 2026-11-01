@@ -372,7 +372,7 @@ class InnerClassIrProbeTest {
         val ginner = allClasses(modules).first { it.fullName == "kettle.sample.GInner" }
         assertEquals(
             GINNER_TYPE_PARAM_NAMES,
-            ginner.typeParameters.map { it.name },
+            ginner.typeParameters.map { it.name.value },
             "GInner's extracted typeParameters drifted; measured: " + ginner.typeParameters.map { it.name } +
                 " -- this single fact decides HOW 13-02 detects the refused generic-outer sub-case",
         )
@@ -487,7 +487,7 @@ class InnerClassIrProbeTest {
         // the outer's captured "P" is invisible at this level, same shape as GInner's existing gap.
         assertEquals(
             listOf("P"),
-            sinner.typeParameters.map { it.name },
+            sinner.typeParameters.map { it.name.value },
             "SInner.typeParameters drifted; measured: " + sinner.typeParameters.map { it.name },
         )
         assertEquals(
@@ -522,7 +522,7 @@ class InnerClassIrProbeTest {
             "outerValue()'s return type simpleName drifted; measured: ${outerValue.returnType}",
         )
         assertFalse(
-            ginner2.typeParameters.any { it.name == "P" },
+            ginner2.typeParameters.any { it.name.value == "P" },
             "GInner2.typeParameters unexpectedly already declares P today; measured: " +
                 ginner2.typeParameters.map { it.name },
         )

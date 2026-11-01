@@ -52,7 +52,7 @@ object ToyKModule {
         packageName = "kettle.sample",
         simpleName = "Box",
         shape = KPlainClass(),
-        typeParameters = [KTypeParam("T")],
+        typeParameters = [KTypeParam(Name("T"))],
         primaryConstructorParams = [
             KValueParam("value", KTypeRef.typeParameter("T")),
         ],

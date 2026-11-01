@@ -39,7 +39,7 @@ class UnsupportedFeatureRegistryTest {
     // DEFDEF-level TYPEPARAM shape.
     @Test
     fun `a function with its own type parameters now maps, not refused`() {
-        val fn = KFunctionDecl("render", KTypeRef.typeParameter("T"), typeParameters = [KTypeParam("T")])
+        val fn = KFunctionDecl("render", KTypeRef.typeParameter("T"), typeParameters = [KTypeParam(Name("T"))])
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",

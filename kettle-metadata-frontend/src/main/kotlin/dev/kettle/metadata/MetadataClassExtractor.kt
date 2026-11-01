@@ -404,7 +404,10 @@ class MetadataClassExtractor(
                         // property keeps `false`: aliasing every concrete override would re-shape the TASTY
                         // of each jar-derived one (e.g. IntRange.start, UIntArray.size), unverified here.
                         if (decl.isAbstract) {
-                            decl.copy(isOverride = inheritedProperties.overrides(decl.name.value, decl.jvmGetterName) ?: true)
+                            decl.copy(
+                                isOverride =
+                                    inheritedProperties.overrides(decl.name.value, decl.jvmGetterName) ?: true,
+                            )
                         } else {
                             decl
                         }
@@ -470,8 +473,7 @@ class MetadataClassExtractor(
 
     private fun outerParamName(takenNames: List<String>): String =
         generateSequence(OUTER_BASE_NAME) { it + "_" }.first {
-            it !in
-                takenNames
+            it !in takenNames
         }
 
     /** Builds a [KTypeRef] purely from an ASM/JVM internal name (never a metadata `KmType`), converting the

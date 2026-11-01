@@ -255,7 +255,7 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         assertEquals(listOf("topFun"), file.topLevelFunctions.map { it.name })
-        assertEquals(listOf("topVal"), file.topLevelProperties.map { it.name })
+        assertEquals(listOf("topVal"), file.topLevelProperties.map { it.name.value })
         assertTrue(file.hasTopLevelDeclarations)
         assertTrue(
             file.classes.none { it.simpleName.endsWith("Kt") },
@@ -344,7 +344,7 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         val wrapper = file.classes.single()
-        assertEquals("T", wrapper.typeParameters.single().name)
+        assertEquals("T", wrapper.typeParameters.single().name.value)
         val valueProp = wrapper.properties.single { it.name.value == "value" }
         assertTrue(valueProp.type.isTypeParameterRef)
         assertEquals("T", valueProp.type.simpleName)

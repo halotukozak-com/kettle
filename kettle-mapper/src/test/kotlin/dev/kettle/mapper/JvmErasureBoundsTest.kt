@@ -176,7 +176,7 @@ class JvmErasureBoundsTest {
             val fn = KFunctionDecl(
                 name = "pick",
                 returnType = KTypeRef.typeParameter("T"),
-                typeParameters = [KTypeParam("T", upperBounds = bounds)],
+                typeParameters = [KTypeParam(Name("T"), upperBounds = bounds)],
                 valueParameters = [KValueParam("t", KTypeRef.typeParameter("T"))],
             )
             val decl = KClassDecl(

@@ -41,7 +41,7 @@ class ClassLevelFBoundNarrowingTest {
             packageName = PKG,
             simpleName = "Sorter",
             shape = KPlainClass(),
-            typeParameters = [KTypeParam("T", upperBounds = [comparableOfT])],
+            typeParameters = [KTypeParam(Name("T"), upperBounds = [comparableOfT])],
         )
 
         val result = mapModule(fileWith(decl))
@@ -66,7 +66,7 @@ class ClassLevelFBoundNarrowingTest {
             packageName = PKG,
             simpleName = "Builder",
             shape = KPlainClass(),
-            typeParameters = [KTypeParam("T", upperBounds = [builderOfT])],
+            typeParameters = [KTypeParam(Name("T"), upperBounds = [builderOfT])],
         )
 
         val result = mapModule(fileWith(decl))
@@ -91,7 +91,7 @@ class ClassLevelFBoundNarrowingTest {
             packageName = PKG,
             simpleName = "EnumBox",
             shape = KPlainClass(),
-            typeParameters = [KTypeParam("T", upperBounds = [enumOfT])],
+            typeParameters = [KTypeParam(Name("T"), upperBounds = [enumOfT])],
         )
 
         val result = mapModule(fileWith(decl))
@@ -121,7 +121,7 @@ class ClassLevelFBoundNarrowingTest {
             packageName = PKG,
             simpleName = "Labeled",
             shape = KPlainClass(),
-            typeParameters = [KTypeParam("T", upperBounds = [comparableOfString])],
+            typeParameters = [KTypeParam(Name("T"), upperBounds = [comparableOfString])],
         )
 
         val result = mapModule(fileWith(decl))
@@ -146,7 +146,7 @@ class ClassLevelFBoundNarrowingTest {
             packageName = PKG,
             simpleName = "Named",
             shape = KPlainClass(),
-            typeParameters = [KTypeParam("T", upperBounds = [charSequence])],
+            typeParameters = [KTypeParam(Name("T"), upperBounds = [charSequence])],
         )
 
         val result = mapModule(fileWith(decl))
@@ -172,7 +172,7 @@ class ClassLevelFBoundNarrowingTest {
             packageName = PKG,
             simpleName = "Ranked",
             shape = KPlainClass(),
-            typeParameters = [KTypeParam("T", upperBounds = [comparableOfT, serializable])],
+            typeParameters = [KTypeParam(Name("T"), upperBounds = [comparableOfT, serializable])],
         )
 
         val result = mapModule(fileWith(decl))
@@ -190,7 +190,7 @@ class ClassLevelFBoundNarrowingTest {
             packageName = PKG,
             simpleName = "Paired",
             shape = KPlainClass(),
-            typeParameters = [KTypeParam("A"), KTypeParam("B", upperBounds = [comparableOfA])],
+            typeParameters = [KTypeParam(Name("A")), KTypeParam(Name("B"), upperBounds = [comparableOfA])],
         )
 
         val result = mapModule(fileWith(decl))
@@ -209,9 +209,9 @@ class ClassLevelFBoundNarrowingTest {
             simpleName = "Handler",
             shape = KPlainClass(),
             typeParameters = [
-                KTypeParam("R"),
-                KTypeParam("F"),
-                KTypeParam("Self", upperBounds = [matcherOfRF]),
+                KTypeParam(Name("R")),
+                KTypeParam(Name("F")),
+                KTypeParam(Name("Self"), upperBounds = [matcherOfRF]),
             ],
         )
 

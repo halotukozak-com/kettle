@@ -633,7 +633,7 @@ internal fun KTypeParam.toScala3(
     // references; several bounds, or a bound naming another type parameter, have no measured TASTY form yet.
     if (ownerIsClass && mapped.any { it.isApplied }) {
         val appliedBound = mapped.first { it.isApplied }
-        if (remainingBounds.size > 1 || remainingBounds.any { boundReferencesOtherTypeParam(it, name) }) {
+        if (remainingBounds.size > 1 || remainingBounds.any { boundReferencesOtherTypeParam(it, name.value) }) {
             mapper.refuseAndAbort(
                 UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND,
                 "type parameter",
@@ -668,7 +668,7 @@ internal fun KTypeParam.toScala3(
     // self-referential and must NOT be refused; `boundReferencesTypeParam` below only matches when
     // `param.name` itself appears, transitively, inside one of `param`'s own upper bounds' type
     // arguments -- untouched by this narrowing.
-    if (ownerIsMethod && remainingBounds.size > 1 && remainingBounds.any { boundReferencesTypeParam(it, name) }) {
+    if (ownerIsMethod && remainingBounds.size > 1 && remainingBounds.any { boundReferencesTypeParam(it, name.value) }) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER,
             "type parameter",
@@ -688,7 +688,7 @@ internal fun KTypeParam.toScala3(
     // RETAINED but unused, per UnsupportedFeature.kt's retained-but-unused convention.
 
     return Scala3TypeParam(
-        name = name,
+        name = name.value,
         variance = this.variance.toScala3(),
         upperBound = mapped.firstOrNull() ?: Scala3TypeRef.ANY,
         additionalUpperBounds = mapped.drop(1),

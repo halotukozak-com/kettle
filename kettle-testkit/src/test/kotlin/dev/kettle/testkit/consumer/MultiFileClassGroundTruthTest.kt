@@ -396,7 +396,7 @@ class MultiFileClassGroundTruthTest {
             var any = false
             for ((facade, files) in splitGroups) {
                 val allNames = files.flatMap { f ->
-                    (f.topLevelFunctions.map { it.name } + f.topLevelProperties.map { it.name }).map {
+                    (f.topLevelFunctions.map { it.name } + f.topLevelProperties.map { it.name.value }).map {
                         it to
                             f.fileName
                     }

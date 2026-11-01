@@ -149,10 +149,8 @@ class IrModuleExtractor {
         // target on this file's facade, and computing it unconditionally would be a wasted IR read. A type
         // alias is a pure TASTY-level declaration with no JVM member behind it, so a typealias-only file
         // still has no facade name -- kotlinc emits no facade class for it to target.
-        val facadeInternalName = if (functions.isNotEmpty() || properties.isNotEmpty()) {
+        val facadeInternalName = ifOrNull(functions.isNotEmpty() || properties.isNotEmpty()) {
             file.jvmFacadeInternalName()
-        } else {
-            null
         }
         return KFileDecl(
             packageName = pkg,
@@ -589,7 +587,7 @@ class IrModuleExtractor {
     }
 
     private fun IrTypeParameter.toKTypeParam(): KTypeParam = KTypeParam(
-        name = name.asString(),
+        name = Name(name.asString()),
         variance = variance.toKotlin(),
         upperBounds = superTypes.map { it.toKotlin() },
         isReified = isReified,

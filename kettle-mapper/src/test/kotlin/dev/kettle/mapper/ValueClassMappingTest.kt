@@ -292,7 +292,7 @@ class ValueClassMappingTest {
             KFunctionDecl(
                 "asT",
                 tRef,
-                typeParameters = [KTypeParam("T")],
+                typeParameters = [KTypeParam(Name("T"))],
                 valueParameters = [KValueParam("m", metersRef)],
             ),
         )
@@ -869,7 +869,7 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Box",
             shape = KPlainClass(isValueClass = true),
-            typeParameters = listOf(KTypeParam("T")),
+            typeParameters = listOf(KTypeParam(Name("T"))),
             primaryConstructorParams = listOf(KValueParam("v", KTypeRef.typeParameter("T"))),
         )
         val result = mapModuleWithClass(box)
@@ -886,7 +886,7 @@ class ValueClassMappingTest {
             packageName = "kotlin",
             simpleName = "Result",
             shape = KPlainClass(isValueClass = true),
-            typeParameters = listOf(KTypeParam("T")),
+            typeParameters = listOf(KTypeParam(Name("T"))),
             primaryConstructorVisibility = KVisibility.PRIVATE,
             primaryConstructorParams = listOf(KValueParam("value", KTypeRef("kotlin", "Any", isNullable = true))),
         )
@@ -922,7 +922,7 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = "Box",
             shape = KPlainClass(isValueClass = true),
-            typeParameters = [KTypeParam("T")],
+            typeParameters = [KTypeParam(Name("T"))],
             primaryConstructorParams = [KValueParam("v", KTypeRef.typeParameter("T"))],
         )
         val result = mapModuleWithClass(box)

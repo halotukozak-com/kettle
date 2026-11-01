@@ -71,7 +71,7 @@ class InnerClassMappingTest {
             packageName = PKG,
             simpleName = "GInner",
             shape = KPlainClass(isInner = true, isOuterGeneric = true),
-            typeParameters = [KTypeParam("Q")],
+            typeParameters = [KTypeParam(Name("Q"))],
             primaryConstructorParams = [
                 KValueParam("outer", KTypeRef(PKG, "GOuter")),
                 KValueParam("extra", KTypeRef.INT),
@@ -83,7 +83,7 @@ class InnerClassMappingTest {
             simpleName = "GOuter",
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
-            typeParameters = [KTypeParam("P")],
+            typeParameters = [KTypeParam(Name("P"))],
             nested = [ginner],
         )
 
@@ -119,7 +119,7 @@ class InnerClassMappingTest {
             packageName = PKG,
             simpleName = "SInner",
             shape = KPlainClass(isInner = true, isOuterGeneric = true),
-            typeParameters = [KTypeParam("P")],
+            typeParameters = [KTypeParam(Name("P"))],
             primaryConstructorParams = [
                 KValueParam("outer", KTypeRef(PKG, "SOuter")),
                 KValueParam("extra", KTypeRef(packageName = "", simpleName = "P", isTypeParameterRef = true)),
@@ -131,7 +131,7 @@ class InnerClassMappingTest {
             simpleName = "SOuter",
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
-            typeParameters = [KTypeParam("P")],
+            typeParameters = [KTypeParam(Name("P"))],
             nested = [sinner],
         )
 

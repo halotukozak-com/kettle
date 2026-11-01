@@ -230,7 +230,7 @@ class NestedClassMappingTest {
             simpleName = "Left",
             shape = KPlainClass(isData = true),
             primaryConstructorParams = [KValueParam("value", KTypeRef.ANY)],
-            typeParameters = [KTypeParam("A", upperBounds = [higherKindedBound])],
+            typeParameters = [KTypeParam(Name("A"), upperBounds = [higherKindedBound])],
         )
         val either = KClassDecl(
             packageName = PKG,

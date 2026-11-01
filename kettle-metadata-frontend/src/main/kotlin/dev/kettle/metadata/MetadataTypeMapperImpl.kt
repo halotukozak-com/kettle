@@ -7,6 +7,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.util.Name
 import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assume
 import dev.kettle.util.ifOrNull
@@ -446,7 +447,7 @@ class MetadataTypeMapperImpl(
      */
     context(location: KSourceLocation, scope: TypeParameterScope)
     override fun KmTypeParameter.toKotlin(): KTypeParam = KTypeParam(
-        name = name,
+        name = Name(name),
         variance = variance.toKotlin(),
         upperBounds = upperBounds.takeIf { it.isNotEmpty() }?.map { it.toKotlin() }
             // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (nullable),
