@@ -35,7 +35,6 @@ import java.nio.file.Path
  * constructor is public. The sidecar round-trips it losslessly.
  */
 class ValueClassMemberBridgeRuntimeBackingTest {
-    private val PKG = "kettle.sample"
     private val metersRef =
         KTypeRef(PKG, "Meters", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Double"))
 
@@ -195,8 +194,6 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     }
 
     // ---- ValueClassMemberBridgeRuntimeBacking: synthetic real class files, real ASM resolution ----
-
-    private val ROOT = "kettle/sample/Meters"
 
     private fun bridge(
         name: String,
@@ -782,5 +779,10 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         val patched = Files.readAllBytes(classFile)
         assertFalse(isStaticMethod(patched, "plus", "(D)D"))
         assertFalse(isStaticMethod(patched, "compareTo", "(D)I"))
+    }
+
+    companion object {
+        private const val PKG = "kettle.sample"
+        private const val ROOT = "kettle/sample/Meters"
     }
 }
