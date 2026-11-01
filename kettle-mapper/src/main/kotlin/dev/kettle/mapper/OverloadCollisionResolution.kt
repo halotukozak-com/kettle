@@ -7,7 +7,7 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.model.scala3.Scala3TypeRef
-import dev.kettle.util.abort
+import dev.kettle.util.Name
 
 /**
  * Drops a synthesized operator-alias [Scala3DefDef] (`synthesis is Scala3OperatorAlias`, never a
@@ -26,7 +26,7 @@ import dev.kettle.util.abort
 context(mapper: KotlinToScala3Mapper)
 internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: String): List<Scala3DefDef> =
     context(KSourceLocation.UNKNOWN) {
-        val seenSignatures = mutableSetOf<Triple<String, Scala3TypeRef?, List<Scala3TypeRef>>>()
+        val seenSignatures = mutableSetOf<Triple<Name, Scala3TypeRef?, List<Scala3TypeRef>>>()
         mapNotNull { method ->
             val signature = Triple(method.name, method.receiverParam?.type, method.params.map { it.type })
             val alias = method.synthesis as? Scala3OperatorAlias
@@ -107,7 +107,6 @@ internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: 
  * new one. Over [KotlinToScala3Mapper.MAX_DEFAULT_SUBSET_CANDIDATES] candidates, returns exactly the size-1 subsets alone
  * (today's set), silently -- no new overload, no new diagnostic, for a pathological signature.
  */
-context(mapper: KotlinToScala3Mapper)
 internal fun defaultOverloadDroppedIndexSets(
     nonTrailingDefaulted: List<Int>,
     suffixes: List<Set<Int>>,
@@ -139,7 +138,6 @@ internal fun defaultOverloadDroppedIndexSets(
     }
 }
 
-context(mapper: KotlinToScala3Mapper)
 internal fun KFunctionDecl.valueClassMemberBridgeGap(prefix: String): String? = when {
     extensionReceiver != null -> {
         "$prefix with an extension receiver; the real form's receiver ordering is not bridged"

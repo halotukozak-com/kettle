@@ -40,8 +40,6 @@ private val PLAIN_REF = KTypeRef(PKG, "Plain")
  * diagnostic instead.
  */
 class CompanionFactoryRelocationTest {
-    private fun mapModule(module: KModule) = module.mapped()
-
     private fun companionClass(
         ownerName: String,
         companionName: String,
@@ -61,11 +59,11 @@ class CompanionFactoryRelocationTest {
     fun `a factory named like a class with a companion becomes apply overloads on that companion`() {
         val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
         val factory = KFunctionDecl(
-            "Cfg",
+            Name("Cfg"),
             CFG_REF,
             valueParameters = [
-                KValueParam("from", CFG_REF, hasDefault = true),
-                KValueParam("width", KTypeRef.INT),
+                KValueParam(Name("from"), CFG_REF, hasDefault = true),
+                KValueParam(Name("width"), KTypeRef.INT),
             ],
         )
         val factoryFile = KFileDecl(
@@ -75,20 +73,20 @@ class CompanionFactoryRelocationTest {
             jvmFacadeInternalName = "kettle/sample/CfgFactoryKt",
         )
 
-        val result = mapModule(KModule([cfgFile, factoryFile]))
+        val result = KModule([cfgFile, factoryFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
         assertTrue(result.units.none { it.unit.rootName == "CfgFactory\$package" })
 
         val objectDef = result.units
             .single { it.unit.fullName == "$PKG.Cfg" }
             .unit.objectDef!!
-        val applies = objectDef.methods.filter { it.name == "apply" }
+        val applies = objectDef.methods.filter { it.name == Name("apply" )}
         assertEquals(2, applies.size)
 
         val fullArity = applies.single { it.synthesis !is Scala3DefaultForward }
-        assertEquals(listOf("from", "width"), fullArity.params.map { it.name })
+        assertEquals(listOf("from", "width"), fullArity.params.map { it.name.value })
         val reduced = applies.single { it.synthesis is Scala3DefaultForward }
-        assertEquals(listOf("width"), reduced.params.map { it.name })
+        assertEquals(listOf("width"), reduced.params.map { it.name.value })
 
         for (apply in applies) {
             assertEquals("Cfg", apply.jvmMethodName)
@@ -96,14 +94,14 @@ class CompanionFactoryRelocationTest {
             assertTrue(apply.jvmOwnerIsStatic)
         }
 
-        assertTrue(objectDef.values.any { it.name == "Default" })
+        assertTrue(objectDef.values.any { it.name == Name("Default" )})
     }
 
     @Test
     fun `the facade keeps its other members when only the colliding factory moves`() {
         val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
-        val factory = KFunctionDecl("Cfg", CFG_REF, valueParameters = [KValueParam("width", KTypeRef.INT)])
-        val other = KFunctionDecl("other", KTypeRef.INT)
+        val factory = KFunctionDecl(Name("Cfg"), CFG_REF, valueParameters = [KValueParam(Name("width"), KTypeRef.INT)])
+        val other = KFunctionDecl(Name("other"), KTypeRef.INT)
         val factoryFile = KFileDecl(
             PKG,
             Name("CfgFactory.kt"),
@@ -111,7 +109,7 @@ class CompanionFactoryRelocationTest {
             jvmFacadeInternalName = "kettle/sample/CfgFactoryKt",
         )
 
-        val result = mapModule(KModule([cfgFile, factoryFile]))
+        val result = KModule([cfgFile, factoryFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val facadeUnit = result.units.single { it.unit.rootName == "CfgFactory\$package" }
@@ -119,23 +117,23 @@ class CompanionFactoryRelocationTest {
             listOf("other"),
             facadeUnit.unit.objectDef!!
                 .methods
-                .map { it.name },
+                .map { it.name.value },
         )
         assertTrue(facadeUnit.kettleMustCreateRootClassFile)
 
         val cfgObjectDef = result.units
             .single { it.unit.fullName == "$PKG.Cfg" }
             .unit.objectDef!!
-        assertTrue(cfgObjectDef.methods.any { it.name == "apply" && it.jvmMethodName == "Cfg" })
+        assertTrue(cfgObjectDef.methods.any { it.name == Name("apply") && it.jvmMethodName == Name("Cfg") })
     }
 
     @Test
     fun `an @JvmName-renamed factory keeps its real JVM name`() {
         val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
         val factory = KFunctionDecl(
-            "Cfg",
+            Name("Cfg"),
             CFG_REF,
-            valueParameters = [KValueParam("width", KTypeRef.INT)],
+            valueParameters = [KValueParam(Name("width"), KTypeRef.INT)],
             jvmMethodName = "makeCfg",
         )
         val factoryFile = KFileDecl(
@@ -145,13 +143,13 @@ class CompanionFactoryRelocationTest {
             jvmFacadeInternalName = "kettle/sample/CfgFactoryKt",
         )
 
-        val result = mapModule(KModule([cfgFile, factoryFile]))
+        val result = KModule([cfgFile, factoryFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val objectDef = result.units
             .single { it.unit.fullName == "$PKG.Cfg" }
             .unit.objectDef!!
-        val apply = objectDef.methods.single { it.name == "apply" }
+        val apply = objectDef.methods.single { it.name == Name("apply" )}
         assertEquals("makeCfg", apply.jvmMethodName)
     }
 
@@ -162,7 +160,7 @@ class CompanionFactoryRelocationTest {
             Name("Job.kt"),
             classes = [companionClass("Job", "Key", shape = KInterface())],
         )
-        val factory = KFunctionDecl("Job", JOB_REF)
+        val factory = KFunctionDecl(Name("Job"), JOB_REF)
         val factoryFile = KFileDecl(
             PKG,
             Name("JobFactory.kt"),
@@ -170,13 +168,13 @@ class CompanionFactoryRelocationTest {
             jvmFacadeInternalName = "kettle/sample/JobFactoryKt",
         )
 
-        val result = mapModule(KModule([jobFile, factoryFile]))
+        val result = KModule([jobFile, factoryFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val objectDef = result.units
             .single { it.unit.fullName == "$PKG.Job" }
             .unit.objectDef!!
-        assertTrue(objectDef.methods.any { it.name == "apply" && it.jvmMethodName == "Job" })
+        assertTrue(objectDef.methods.any { it.name == Name("apply") && it.jvmMethodName == Name("Job") })
     }
 
     @Test
@@ -192,7 +190,7 @@ class CompanionFactoryRelocationTest {
                 ),
             ],
         )
-        val factory = KFunctionDecl("Mode", MODE_REF, valueParameters = [KValueParam("i", KTypeRef.INT)])
+        val factory = KFunctionDecl(Name("Mode"), MODE_REF, valueParameters = [KValueParam(Name("i"), KTypeRef.INT)])
         val factoryFile = KFileDecl(
             PKG,
             Name("ModeFactory.kt"),
@@ -200,21 +198,21 @@ class CompanionFactoryRelocationTest {
             jvmFacadeInternalName = "kettle/sample/ModeFactoryKt",
         )
 
-        val result = mapModule(KModule([modeFile, factoryFile]))
+        val result = KModule([modeFile, factoryFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val facadeUnit = result.units.single { it.unit.rootName == "ModeFactory\$package" }
         assertTrue(
             facadeUnit.unit.objectDef!!
                 .methods
-                .any { it.name == "Mode" },
+                .any { it.name == Name("Mode" )},
         )
 
         val enumUnit = result.units.single { it.unit.rootName == "Mode" }
         assertFalse(
             enumUnit.unit.objectDef!!
                 .methods
-                .any { it.name == "apply" && it.jvmMethodName == "Mode" },
+                .any { it.name == Name("apply") && it.jvmMethodName == Name("Mode") },
         )
     }
 
@@ -227,7 +225,7 @@ class CompanionFactoryRelocationTest {
                 KClassDecl(packageName = PKG, simpleName = "Plain", shape = KPlainClass(), superClass = KTypeRef.ANY),
             ],
         )
-        val factory = KFunctionDecl("Plain", PLAIN_REF, valueParameters = [KValueParam("s", KTypeRef.STRING)])
+        val factory = KFunctionDecl(Name("Plain"), PLAIN_REF, valueParameters = [KValueParam(Name("s"), KTypeRef.STRING)])
         val factoryFile = KFileDecl(
             PKG,
             Name("PlainFactory.kt"),
@@ -235,7 +233,7 @@ class CompanionFactoryRelocationTest {
             jvmFacadeInternalName = "kettle/sample/PlainFactoryKt",
         )
 
-        val result = mapModule(KModule([plainFile, factoryFile]))
+        val result = KModule([plainFile, factoryFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val plainUnit = result.units.single { it.unit.rootName == "Plain" }
@@ -245,14 +243,14 @@ class CompanionFactoryRelocationTest {
         assertTrue(
             facadeUnit.unit.objectDef!!
                 .methods
-                .any { it.name == "Plain" },
+                .any { it.name == Name("Plain" )},
         )
     }
 
     @Test
     fun `an extension function named like the class stays and is reported`() {
         val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
-        val extensionFactory = KFunctionDecl("Cfg", CFG_REF, extensionReceiver = KValueParam("self", KTypeRef.STRING))
+        val extensionFactory = KFunctionDecl(Name("Cfg"), CFG_REF, extensionReceiver = KValueParam(Name("self"), KTypeRef.STRING))
         val factoryFile = KFileDecl(
             PKG,
             Name("CfgFactory.kt"),
@@ -260,13 +258,13 @@ class CompanionFactoryRelocationTest {
             jvmFacadeInternalName = "kettle/sample/CfgFactoryKt",
         )
 
-        val result = mapModule(KModule([cfgFile, factoryFile]))
+        val result = KModule([cfgFile, factoryFile]).mapped()
 
         val facadeUnit = result.units.single { it.unit.rootName == "CfgFactory\$package" }
         assertTrue(
             facadeUnit.unit.objectDef!!
                 .methods
-                .any { it.name == "Cfg" && it.isExtension },
+                .any { it.name == Name("Cfg") && it.isExtension },
         )
 
         assertEquals(1, result.unsupported.size)
@@ -279,14 +277,14 @@ class CompanionFactoryRelocationTest {
     @Test
     fun `two facades contributing the same erased factory keep the first and refuse the second`() {
         val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
-        val factoryA = KFunctionDecl("Cfg", CFG_REF)
+        val factoryA = KFunctionDecl(Name("Cfg"), CFG_REF)
         val aFile = KFileDecl(
             PKG,
             Name("A.kt"),
             topLevelFunctions = [factoryA],
             jvmFacadeInternalName = "kettle/sample/AKt",
         )
-        val factoryB = KFunctionDecl("Cfg", CFG_REF)
+        val factoryB = KFunctionDecl(Name("Cfg"), CFG_REF)
         val bFile = KFileDecl(
             PKG,
             Name("B.kt"),
@@ -294,12 +292,12 @@ class CompanionFactoryRelocationTest {
             jvmFacadeInternalName = "kettle/sample/BKt",
         )
 
-        val result = mapModule(KModule([cfgFile, aFile, bFile]))
+        val result = KModule([cfgFile, aFile, bFile]).mapped()
 
         val objectDef = result.units
             .single { it.unit.fullName == "$PKG.Cfg" }
             .unit.objectDef!!
-        val applies = objectDef.methods.filter { it.name == "apply" }
+        val applies = objectDef.methods.filter { it.name == Name("apply" )}
         assertEquals(1, applies.size)
         assertEquals("kettle/sample/AKt", applies.single().jvmOwnerInternalName)
 
@@ -320,11 +318,11 @@ class CompanionFactoryRelocationTest {
                     packageName = PKG,
                     simpleName = "Point",
                     shape = KPlainClass(isData = true),
-                    primaryConstructorParams = listOf(KValueParam("x", KTypeRef.INT)),
+                    primaryConstructorParams = listOf(KValueParam(Name("x"), KTypeRef.INT)),
                 ),
             ),
         )
-        val factory = KFunctionDecl("Point", POINT_REF, valueParameters = listOf(KValueParam("x", KTypeRef.INT)))
+        val factory = KFunctionDecl(Name("Point"), POINT_REF, valueParameters = listOf(KValueParam(Name("x"), KTypeRef.INT)))
         val factoryFile = KFileDecl(
             PKG,
             Name("PointFactory.kt"),
@@ -332,15 +330,13 @@ class CompanionFactoryRelocationTest {
             jvmFacadeInternalName = "kettle/sample/PointFactoryKt",
         )
 
-        val result = mapModule(KModule(listOf(pointFile, factoryFile)))
+        val result = KModule(listOf(pointFile, factoryFile)).mapped()
 
         val objectDef = result.units
             .single { it.unit.fullName == "$PKG.Point" }
             .unit.objectDef!!
         val collidingApplies = objectDef.methods.filter {
-            it.name == "apply" && jvmOverloadKey(
-                it,
-            ) == "apply(I)"
+            it.name == Name("apply") && jvmOverloadKey(it) == "apply(I)"
         }
         assertEquals(1, collidingApplies.size)
         assertNull(collidingApplies.single().jvmMethodName)
@@ -353,7 +349,7 @@ class CompanionFactoryRelocationTest {
     @Test
     fun `a same-named factory in a different package is left alone`() {
         val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = listOf(companionClass("Cfg", "Default")))
-        val factory = KFunctionDecl("Cfg", KTypeRef(OTHER_PKG, "Cfg"))
+        val factory = KFunctionDecl(Name("Cfg"), KTypeRef(OTHER_PKG, "Cfg"))
         val otherFile = KFileDecl(
             OTHER_PKG,
             Name("OtherCfg.kt"),
@@ -361,19 +357,19 @@ class CompanionFactoryRelocationTest {
             jvmFacadeInternalName = "kettle/other/OtherCfgKt",
         )
 
-        val result = mapModule(KModule(listOf(cfgFile, otherFile)))
+        val result = KModule(listOf(cfgFile, otherFile)).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val cfgObjectDef = result.units
             .single { it.unit.fullName == "$PKG.Cfg" }
             .unit.objectDef!!
-        assertFalse(cfgObjectDef.methods.any { it.name == "apply" })
+        assertFalse(cfgObjectDef.methods.any { it.name == Name("apply" )})
 
         val facadeUnit = result.units.single { it.unit.rootName == "OtherCfg\$package" }
         assertTrue(
             facadeUnit.unit.objectDef!!
                 .methods
-                .any { it.name == "Cfg" },
+                .any { it.name == Name("Cfg" )},
         )
     }
 }

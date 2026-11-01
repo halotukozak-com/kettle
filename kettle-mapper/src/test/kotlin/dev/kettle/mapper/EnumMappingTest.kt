@@ -26,10 +26,8 @@ class EnumMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
         KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
 
-    private fun mapModule(module: KModule) = module.mapped()
-
     private fun mapOne(vararg classes: KClassDecl): Scala3SourceUnit {
-        val result = mapModule(fileWith(*classes))
+        val result = fileWith(*classes).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         return result.units.single().unit
     }
@@ -83,11 +81,11 @@ class EnumMappingTest {
     fun `enum companion carries values valueOf fromOrdinal ordinal scaffolding`() {
         val unit = mapOne(colorDecl())
         val methods = unit.objectDef!!.methods.associateBy { it.name }
-        assertTrue(methods.keys.containsAll(["values", "valueOf", "fromOrdinal", "ordinal"]))
-        val values = methods.getValue("values")
+        assertTrue(methods.keys.containsAll([Name("values"), Name("valueOf"), Name("fromOrdinal"), Name("ordinal")]))
+        val values = methods.getValue(Name("values"))
         assertFalse(values.hasParamClause)
         assertEquals(Scala3TypeRef.array(colorRef), values.returnType)
-        val fromOrdinal = methods.getValue("fromOrdinal")
+        val fromOrdinal = methods.getValue(Name("fromOrdinal"))
         assertEquals(1, fromOrdinal.params.size)
         assertEquals(Scala3TypeRef.INT, fromOrdinal.params.single().type)
     }
@@ -104,20 +102,20 @@ class EnumMappingTest {
     fun `enum with a constructor parameter maps ctorParams and properties, caseAccessors stay empty`() {
         val unit = mapOne(
             colorDecl(
-                primaryConstructorParams = [KValueParam("rgb", KTypeRef.INT)],
+                primaryConstructorParams = [KValueParam(Name("rgb"), KTypeRef.INT)],
                 properties = [KPropertyDecl(Name("rgb"), KTypeRef.INT)],
             ),
         )
         val classDef = unit.classDef!!
-        assertEquals(listOf("rgb"), classDef.ctorParams.map { it.name })
-        assertTrue(classDef.values.any { it.name == "rgb" })
+        assertEquals(listOf("rgb"), classDef.ctorParams.map { it.name.value })
+        assertTrue(classDef.values.any { it.name == Name("rgb" )})
         assertTrue(classDef.caseAccessors.isEmpty())
     }
 
     @Test
     fun `enum entry with a body override still becomes one enum case and reports a diagnostic`() {
         val decl = colorDecl(entries = [KEnumEntry(Name("RED")), KEnumEntry(Name("GREEN"), hasBodyOverride = true)])
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
         val unit = result.units.single().unit
         assertEquals(2, unit.objectDef!!.enumCases.size)
         assertTrue(
@@ -129,7 +127,7 @@ class EnumMappingTest {
     @Test
     fun `enum with zero entries produces no unit and a has-no-entries diagnostic`() {
         val decl = colorDecl(entries = [])
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(
             result.diagnostics.any { it.contains("has no entries") },
@@ -143,8 +141,8 @@ class EnumMappingTest {
         // nested-class reference representable too -- use a nested reference with a non-identifier path
         // segment instead, still genuinely unrepresentable in v1.
         val nestedType = KTypeRef(PKG, "Outer.9Inner")
-        val decl = colorDecl(primaryConstructorParams = [KValueParam("things", nestedType)])
-        val result = mapModule(fileWith(decl))
+        val decl = colorDecl(primaryConstructorParams = [KValueParam(Name("things"), nestedType)])
+        val result = fileWith(decl).mapped()
         assertTrue(result.units.isEmpty())
         assertEquals(1, result.diagnostics.size)
     }

@@ -87,11 +87,10 @@ internal fun innerRefusalReason(owner: KClassDecl, inner: KClassDecl): String? =
 internal fun promoteOuterTypeParams(owner: KClassDecl, inner: KClassDecl): KClassDecl {
     if (owner.typeParameters.isEmpty()) return inner
 
-    val innerOwnNames = inner.typeParameters.map { it.name.value }.toSet()
-    val usedNames = (innerOwnNames + owner.typeParameters.map { it.name.value }).toMutableSet()
-    val renames = mutableMapOf<String, String>()
-    for (param in owner.typeParameters) {
-        val name = param.name.value
+    val innerOwnNames = inner.typeParameters.map { it.name }.toSet()
+    val usedNames = (innerOwnNames + owner.typeParameters.map { it.name }).map { it.value }.toMutableSet()
+    val renames = mutableMapOf<Name, String>()
+    for ((name) in owner.typeParameters) {
         if (name in innerOwnNames) {
             var candidate = "${name}Outer"
             while (candidate in usedNames) {
@@ -103,8 +102,8 @@ internal fun promoteOuterTypeParams(owner: KClassDecl, inner: KClassDecl): KClas
     }
 
     fun KTypeRef.renamed(): KTypeRef {
-        val self = if (isTypeParameterRef && simpleName in renames) {
-            copy(simpleName = renames.getValue(simpleName))
+        val self = if (isTypeParameterRef && Name(simpleName) in renames) {
+            copy(simpleName = renames.getValue(Name(simpleName)))
         } else {
             this
         }
@@ -113,7 +112,7 @@ internal fun promoteOuterTypeParams(owner: KClassDecl, inner: KClassDecl): KClas
 
     val promoted = owner.typeParameters.map { param ->
         param.copy(
-            name = renames[param.name.value]?.let(::Name) ?: param.name,
+            name = renames[param.name]?.let(::Name) ?: param.name,
             upperBounds = param.upperBounds.map { it.renamed() },
         )
     }
@@ -146,7 +145,7 @@ internal fun Scala3ObjectDef.withCompanionHandle(
     val name = companion.simpleName.substringAfterLast('.')
     val owner = Scala3TypeRef(pkg, ownerSimpleName)
     val handle = Scala3TypeRef("", name, owner = owner)
-    return if (nestedClasses.any { it.simpleName == name } || values.any { it.name == name }) {
+    return if (nestedClasses.any { it.simpleName == name } || values.any { it.name.value == name }) {
         this
     } else {
         val ownerPath = if (pkg.isEmpty()) ownerSimpleName else "${pkg.replace('.', '/')}/$ownerSimpleName"
@@ -161,11 +160,11 @@ internal fun Scala3ObjectDef.withCompanionHandle(
                 owner = owner,
             ),
             values = values + Scala3ValDef(
-                name,
+                Name(name),
                 handle,
-                jvmOwnerInternalName = $$"$$ownerPath$$$name",
+                jvmOwnerInternalName = Name($$"$$ownerPath$$$name"),
                 jvmGetterName = null,
-                jvmFieldName = name,
+                jvmFieldName = Name(name),
             ),
         )
     }
@@ -362,7 +361,7 @@ internal fun KClassDecl.mapEnumClass(pkg: String): MappedUnit? = nullable {
             val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(type).onNull {
                 mapper.refuseAndAbortIfUnrepresentable(type, "enum class", fullName)
             }
-            Scala3Param(name, erased ?: type.toScala3())
+            Scala3Param(Name(name.value), erased ?: type.toScala3())
         }
 
         val mappedInterfaces = superInterfaces.map { ref ->
@@ -569,7 +568,7 @@ internal fun mapValueClassCompanion(
         } else if (decl.primaryConstructorVisibility == KVisibility.PUBLIC) {
             [
                 Scala3DefDef(
-                    name = "apply",
+                    name = Name("apply"),
                     returnType = selfType,
                     params = [Scala3Param(underlying.name, underlying.type)],
                     synthesis = Scala3ValueClassConstructor,
@@ -707,7 +706,7 @@ internal fun KClassDecl.mapClassDef(
             val erased = if (isValueClass) null else Scala3TypeMapping.tableStakesValueClassUnderlying(type)
             if (erased == null) mapper.refuseAndAbortIfUnrepresentable(type, "class", fullName)
             if (erased != null) anyCtorParamErased = true
-            Scala3Param(name, erased ?: type.toScala3())
+            Scala3Param(Name(name.value), erased ?: type.toScala3())
         }
 
         // Applied when the class is generic (e.g. Arrow's own `data class Some<out T>(val value: T)`)
@@ -768,7 +767,7 @@ internal fun KClassDecl.mapClassDef(
             // (`!name.isConstructorName` in `TreeUnpickler.normalizeFlags`), and a probe that
             // wrote a placeholder rhs on EVERY DEFDEF unconditionally found real scalac accepted it at rung 3.
             val ctorTemplate = Scala3DefDef(
-                name = CONSTRUCTOR_NAME,
+                name = Name(CONSTRUCTOR_NAME),
                 returnType = Scala3TypeRef.UNIT,
                 typeParams = [],
                 params = mappedCtorParams,

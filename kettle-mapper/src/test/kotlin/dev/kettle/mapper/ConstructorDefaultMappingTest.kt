@@ -35,7 +35,7 @@ class ConstructorDefaultMappingTest {
 
     private fun MappedModule.classDef(): Scala3ClassDef = units.single().unit.classDef!!
 
-    private fun MappedModule.ctorOverloads(): List<Scala3DefDef> = classDef().methods.filter { it.name == "<init>" }
+    private fun MappedModule.ctorOverloads(): List<Scala3DefDef> = classDef().methods.filter { it.name == Name("<init>" )}
 
     @Test
     fun `a trailing defaulted primary-constructor parameter produces one reduced-arity init overload`() {
@@ -45,8 +45,8 @@ class ConstructorDefaultMappingTest {
             simpleName = "Sized",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("w", KTypeRef.INT),
-                KValueParam("h", KTypeRef.INT, hasDefault = true),
+                KValueParam(Name("w"), KTypeRef.INT),
+                KValueParam(Name("h"), KTypeRef.INT, hasDefault = true),
             ],
         )
         val result = mapModule(decl)
@@ -54,14 +54,14 @@ class ConstructorDefaultMappingTest {
         assertEquals(
             listOf("w", "h"),
             result.classDef().ctorParams.map {
-                it.name
+                it.name.value
             },
             "the primary constructor is UNCHANGED",
         )
 
         val overloads = result.ctorOverloads()
         assertEquals(1, overloads.size, "expected exactly one <init> overload, got: $overloads")
-        assertEquals(listOf("w"), overloads.single().params.map { it.name })
+        assertEquals(listOf("w"), overloads.single().params.map { it.name.value })
         assertEquals(2, (overloads.single().synthesis as? Scala3DefaultForward)?.mask)
     }
 
@@ -73,9 +73,9 @@ class ConstructorDefaultMappingTest {
             simpleName = "Two",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("a", KTypeRef.INT),
-                KValueParam("b", KTypeRef.INT, hasDefault = true),
-                KValueParam("c", KTypeRef.INT, hasDefault = true),
+                KValueParam(Name("a"), KTypeRef.INT),
+                KValueParam(Name("b"), KTypeRef.INT, hasDefault = true),
+                KValueParam(Name("c"), KTypeRef.INT, hasDefault = true),
             ],
         )
         val result = mapModule(decl)
@@ -83,7 +83,7 @@ class ConstructorDefaultMappingTest {
         val overloads = result.ctorOverloads()
         assertEquals(
             listOf(["a", "b"], ["a"]),
-            overloads.map { it.params.map { p -> p.name } },
+            overloads.map { it.params.map { p -> p.name.value } },
         )
         assertEquals(listOf(4, 6), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
     }
@@ -96,16 +96,16 @@ class ConstructorDefaultMappingTest {
             simpleName = "Middle",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("a", KTypeRef.INT),
-                KValueParam("b", KTypeRef.INT, hasDefault = true),
-                KValueParam("c", KTypeRef.INT),
+                KValueParam(Name("a"), KTypeRef.INT),
+                KValueParam(Name("b"), KTypeRef.INT, hasDefault = true),
+                KValueParam(Name("c"), KTypeRef.INT),
             ],
         )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val overloads = result.ctorOverloads()
         assertEquals(1, overloads.size, "expected exactly one <init> overload, got: $overloads")
-        assertEquals(listOf("a", "c"), overloads.single().params.map { it.name })
+        assertEquals(listOf("a", "c"), overloads.single().params.map { it.name.value })
         assertEquals(2, (overloads.single().synthesis as? Scala3DefaultForward)?.mask)
     }
 
@@ -118,11 +118,11 @@ class ConstructorDefaultMappingTest {
             simpleName = "Multi",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("a", KTypeRef.INT),
-                KValueParam("b", KTypeRef.BOOLEAN, hasDefault = true),
-                KValueParam("c", KTypeRef.STRING),
-                KValueParam("d", KTypeRef.DOUBLE, hasDefault = true),
-                KValueParam("e", KTypeRef.LONG),
+                KValueParam(Name("a"), KTypeRef.INT),
+                KValueParam(Name("b"), KTypeRef.BOOLEAN, hasDefault = true),
+                KValueParam(Name("c"), KTypeRef.STRING),
+                KValueParam(Name("d"), KTypeRef.DOUBLE, hasDefault = true),
+                KValueParam(Name("e"), KTypeRef.LONG),
             ],
         )
         val result = mapModule(decl)
@@ -130,11 +130,14 @@ class ConstructorDefaultMappingTest {
         val overloads = result.ctorOverloads()
         assertEquals(
             listOf(["a", "c", "d", "e"], ["a", "b", "c", "e"], ["a", "c", "e"]),
-            overloads.map { it.params.map { p -> p.name } },
+            overloads.map { it.params.map { p -> p.name.value } },
         )
         assertEquals(listOf(2, 8, 10), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
-        val dropBoth = overloads.single { it.params.map { p -> p.name } == ["a", "c", "e"] }
-        assertEquals(listOf("b", "d"), (dropBoth.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name })
+        val dropBoth = overloads.single { it.params.map { p -> p.name.value } == ["a", "c", "e"] }
+        assertEquals(
+            listOf("b", "d"),
+            (dropBoth.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.value },
+        )
     }
 
     @Test
@@ -146,10 +149,10 @@ class ConstructorDefaultMappingTest {
             simpleName = "Tail",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("a", KTypeRef.INT),
-                KValueParam("b", KTypeRef.BOOLEAN, hasDefault = true),
-                KValueParam("c", KTypeRef.STRING),
-                KValueParam("d", KTypeRef.DOUBLE, hasDefault = true),
+                KValueParam(Name("a"), KTypeRef.INT),
+                KValueParam(Name("b"), KTypeRef.BOOLEAN, hasDefault = true),
+                KValueParam(Name("c"), KTypeRef.STRING),
+                KValueParam(Name("d"), KTypeRef.DOUBLE, hasDefault = true),
             ],
         )
         val result = mapModule(decl)
@@ -157,7 +160,7 @@ class ConstructorDefaultMappingTest {
         val overloads = result.ctorOverloads()
         assertEquals(
             listOf(["a", "b", "c"], ["a", "c", "d"], ["a", "c"]),
-            overloads.map { it.params.map { p -> p.name } },
+            overloads.map { it.params.map { p -> p.name.value } },
         )
         assertEquals(listOf(8, 2, 10), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
     }
@@ -171,13 +174,13 @@ class ConstructorDefaultMappingTest {
             simpleName = "Plain",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("a", KTypeRef.INT),
-                KValueParam("b", KTypeRef.INT),
+                KValueParam(Name("a"), KTypeRef.INT),
+                KValueParam(Name("b"), KTypeRef.INT),
             ],
         )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        assertTrue(result.classDef().methods.none { it.name == "<init>" }, "no <init> overload may be synthesized")
+        assertTrue(result.classDef().methods.none { it.name == Name("<init>" )}, "no <init> overload may be synthesized")
     }
 
     @Test
@@ -192,10 +195,10 @@ class ConstructorDefaultMappingTest {
             simpleName = "Clash",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("a", KTypeRef.INT),
-                KValueParam("b", KTypeRef.INT, hasDefault = true),
-                KValueParam("c", KTypeRef.INT),
-                KValueParam("d", KTypeRef.INT, hasDefault = true),
+                KValueParam(Name("a"), KTypeRef.INT),
+                KValueParam(Name("b"), KTypeRef.INT, hasDefault = true),
+                KValueParam(Name("c"), KTypeRef.INT),
+                KValueParam(Name("d"), KTypeRef.INT, hasDefault = true),
             ],
             location = KSourceLocation(Name("Clash.kt"), 3),
         )
@@ -209,7 +212,7 @@ class ConstructorDefaultMappingTest {
         val overloads = result.ctorOverloads()
         assertEquals(
             listOf(["a", "b", "c"], ["a", "c"]),
-            overloads.map { it.params.map { p -> p.name } },
+            overloads.map { it.params.map { p -> p.name.value } },
             "exactly the suffix sibling and the new non-colliding combo must survive the collision",
         )
         assertEquals(listOf(8, 10), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
@@ -222,15 +225,15 @@ class ConstructorDefaultMappingTest {
             simpleName = "Labeled",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("tag", KTypeRef.STRING),
-                KValueParam("count", KTypeRef.INT),
+                KValueParam(Name("tag"), KTypeRef.STRING),
+                KValueParam(Name("count"), KTypeRef.INT),
             ],
             secondaryConstructors = [
                 KSecondaryConstructor(
                     params = [
-                        KValueParam("tag", KTypeRef.STRING),
-                        KValueParam("count", KTypeRef.INT, hasDefault = true),
-                        KValueParam("extra", KTypeRef.BOOLEAN),
+                        KValueParam(Name("tag"), KTypeRef.STRING),
+                        KValueParam(Name("count"), KTypeRef.INT, hasDefault = true),
+                        KValueParam(Name("extra"), KTypeRef.BOOLEAN),
                     ],
                     location = KSourceLocation(Name("Labeled.kt"), 5),
                 ),
@@ -250,12 +253,12 @@ class ConstructorDefaultMappingTest {
             packageName = PKG,
             simpleName = "Plain2",
             shape = KPlainClass(),
-            primaryConstructorParams = [KValueParam("tag", KTypeRef.STRING)],
+            primaryConstructorParams = [KValueParam(Name("tag"), KTypeRef.STRING)],
             secondaryConstructors = [
                 KSecondaryConstructor(
                     params = [
-                        KValueParam("tag", KTypeRef.STRING),
-                        KValueParam("extra", KTypeRef.BOOLEAN),
+                        KValueParam(Name("tag"), KTypeRef.STRING),
+                        KValueParam(Name("extra"), KTypeRef.BOOLEAN),
                     ],
                     location = KSourceLocation(Name("Plain2.kt"), 5),
                 ),
@@ -277,20 +280,20 @@ class ConstructorDefaultMappingTest {
             simpleName = "Blocky",
             shape = KPlainClass(),
             primaryConstructorParams = [
-                KValueParam("label", KTypeRef.STRING, hasDefault = true),
-                KValueParam("init", FUNCTION1_REF, hasDefault = true),
+                KValueParam(Name("label"), KTypeRef.STRING, hasDefault = true),
+                KValueParam(Name("init"), FUNCTION1_REF, hasDefault = true),
             ],
         )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val overloads = result.ctorOverloads()
         assertTrue(
-            overloads.none { it.params.map { p -> p.name } == ["init"] },
+            overloads.none { it.params.map { p -> p.name.value } == ["init"] },
             "no block-only init overload may be synthesized",
         )
         assertEquals(
             listOf(["label"], []),
-            overloads.map { it.params.map { p -> p.name } },
+            overloads.map { it.params.map { p -> p.name.value } },
         )
     }
 }

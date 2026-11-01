@@ -33,8 +33,8 @@ class NestedTypeReferenceRefusalAcceptanceTest {
     @Test
     fun `a sibling function referencing a refused nested enum is refused whole, while an unrelated sibling function stays mapped`() {
         val e = KClassDecl(packageName = PKG, simpleName = "E", shape = KEnumClass(entries = [KEnumEntry(Name("A"))]))
-        val f = KFunctionDecl("f", KTypeRef.INT, valueParameters = [KValueParam("e", KTypeRef(PKG, "Outer.E"))])
-        val g = KFunctionDecl("g", KTypeRef.INT, valueParameters = [KValueParam("x", KTypeRef.STRING)])
+        val f = KFunctionDecl(Name("f"), KTypeRef.INT, valueParameters = [KValueParam(Name("e"), KTypeRef(PKG, "Outer.E"))])
+        val g = KFunctionDecl(Name("g"), KTypeRef.INT, valueParameters = [KValueParam(Name("x"), KTypeRef.STRING)])
         val outer = KClassDecl(
             packageName = PKG,
             simpleName = "Outer",
@@ -50,13 +50,13 @@ class NestedTypeReferenceRefusalAcceptanceTest {
             .unit.classDef!!
 
         assertTrue(
-            classDef.methods.none { it.name == "f" },
+            classDef.methods.none { it.name == Name("f" )},
             "f still mapped with a dangling reference to the refused nested enum E: ${classDef.methods.map {
                 it.name
             }}",
         )
         assertTrue(
-            classDef.methods.any { it.name == "g" },
+            classDef.methods.any { it.name == Name("g" )},
             "g (no reference to E) must stay mapped: ${classDef.methods.map { it.name }}",
         )
         assertTrue(
@@ -76,7 +76,7 @@ class NestedTypeReferenceRefusalAcceptanceTest {
     fun `a representable ordinary nested-class reference still maps cleanly`() {
         val inner =
             KClassDecl(packageName = PKG, simpleName = "Inner", shape = KPlainClass(), superClass = KTypeRef.ANY)
-        val h = KFunctionDecl("h", KTypeRef.INT, valueParameters = [KValueParam("v", KTypeRef(PKG, "Outer2.Inner"))])
+        val h = KFunctionDecl(Name("h"), KTypeRef.INT, valueParameters = [KValueParam(Name("v"), KTypeRef(PKG, "Outer2.Inner"))])
         val outer2 = KClassDecl(
             packageName = PKG,
             simpleName = "Outer2",
@@ -94,7 +94,7 @@ class NestedTypeReferenceRefusalAcceptanceTest {
                 .single()
                 .unit.classDef!!
                 .methods
-                .any { it.name == "h" },
+                .any { it.name == Name("h" )},
         )
     }
 
@@ -118,7 +118,7 @@ class NestedTypeReferenceRefusalAcceptanceTest {
             superClass = KTypeRef.ANY,
             nested = [e2],
         )
-        val crossFn = KFunctionDecl("uses", KTypeRef.INT, valueParameters = [KValueParam("x", KTypeRef(PKG, "A.E2"))])
+        val crossFn = KFunctionDecl(Name("uses"), KTypeRef.INT, valueParameters = [KValueParam(Name("x"), KTypeRef(PKG, "A.E2"))])
         val b = KClassDecl(
             packageName = PKG,
             simpleName = "B",
@@ -133,7 +133,7 @@ class NestedTypeReferenceRefusalAcceptanceTest {
             .unit.classDef!!
 
         assertTrue(
-            bClassDef.methods.none { it.name == "uses" },
+            bClassDef.methods.none { it.name == Name("uses" )},
             "B.uses still mapped with a dangling reference to A's refused nested enum E2: " +
                 "${bClassDef.methods.map { it.name }}",
         )

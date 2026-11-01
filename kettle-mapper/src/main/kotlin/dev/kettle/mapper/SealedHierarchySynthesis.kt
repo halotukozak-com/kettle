@@ -8,6 +8,7 @@ import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.model.scala3.TermPackageArg
 import dev.kettle.model.scala3.TypeArg
 import dev.kettle.util.assume
+import dev.kettle.util.Name
 import dev.kettle.util.nullable
 
 /**
@@ -51,11 +52,11 @@ internal object SealedHierarchySynthesis {
                     "$qualified came from a dotted simpleName (\"${sub.type.simpleName}\") so ownerQualified " +
                         "must have built an owner"
                 }
-                Scala3Annotation(argument = TermOwnerArg(owner, qualified.simpleName))
+                Scala3Annotation(argument = TermOwnerArg(owner, Name(qualified.simpleName)))
             }
 
             sub.isObject -> {
-                Scala3Annotation(argument = TermPackageArg(sub.type.packageName, sub.type.simpleName))
+                Scala3Annotation(argument = TermPackageArg(sub.type.packageName, Name(sub.type.simpleName)))
             }
 
             else -> {

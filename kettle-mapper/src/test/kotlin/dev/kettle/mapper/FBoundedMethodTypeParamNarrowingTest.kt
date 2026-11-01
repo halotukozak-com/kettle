@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -39,8 +38,6 @@ class FBoundedMethodTypeParamNarrowingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
         KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
 
-    private fun mapModule(module: KModule) = module.mapped()
-
     private fun fboundRefusals(result: dev.kettle.mapper.MappedModule) = result.unsupported.filter {
         it.construct == UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER
     }
@@ -50,14 +47,14 @@ class FBoundedMethodTypeParamNarrowingTest {
         // class Holder { fun <T : Comparable<T>> maxOf(a: T, b: T): T = a }
         val comparableOfT = KTypeRef("kotlin", "Comparable", typeArguments = [tp("T")])
         val fn = KFunctionDecl(
-            name = "maxOf",
+            name = Name("maxOf"),
             returnType = tp("T"),
             typeParameters = [KTypeParam(Name("T"), upperBounds = [comparableOfT])],
-            valueParameters = [KValueParam("a", tp("T")), KValueParam("b", tp("T"))],
+            valueParameters = [KValueParam(Name("a"), tp("T")), KValueParam(Name("b"), tp("T"))],
         )
         val decl = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = [fn])
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(
             fboundRefusals(result).isEmpty(),
@@ -67,7 +64,7 @@ class FBoundedMethodTypeParamNarrowingTest {
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        val method = classDef.methods.single { it.name == "maxOf" }
+        val method = classDef.methods.single { it.name == Name("maxOf" )}
         val typeParam = method.typeParams.single()
         assertEquals("Comparable", typeParam.upperBound.simpleName)
     }
@@ -78,14 +75,14 @@ class FBoundedMethodTypeParamNarrowingTest {
         val comparableOfT = KTypeRef("kotlin", "Comparable", typeArguments = [tp("T")])
         val serializable = KTypeRef("java.io", "Serializable")
         val fn = KFunctionDecl(
-            name = "pick",
+            name = Name("pick"),
             returnType = tp("T"),
             typeParameters = [KTypeParam(Name("T"), upperBounds = [comparableOfT, serializable])],
-            valueParameters = [KValueParam("a", tp("T"))],
+            valueParameters = [KValueParam(Name("a"), tp("T"))],
         )
         val decl = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = [fn])
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         val refusals = fboundRefusals(result)
         assertEquals(
@@ -100,8 +97,8 @@ class FBoundedMethodTypeParamNarrowingTest {
         requireNotNull(classDef)
         assertTrue(
             classDef.methods.none {
-                it.name == "pick"
-            },
+                it.name == Name("pick"
+            )},
             "the multi-bound self-referencing method must NOT survive",
         )
     }
@@ -111,14 +108,14 @@ class FBoundedMethodTypeParamNarrowingTest {
         // interface Named; class Holder { fun <T : Named> greet(t: T): String = "" }
         val named = KTypeRef(PKG, "Named")
         val fn = KFunctionDecl(
-            name = "greet",
+            name = Name("greet"),
             returnType = KTypeRef.STRING,
             typeParameters = [KTypeParam(Name("T"), upperBounds = [named])],
-            valueParameters = [KValueParam("t", tp("T"))],
+            valueParameters = [KValueParam(Name("t"), tp("T"))],
         )
         val decl = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = [fn])
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(
             fboundRefusals(result).isEmpty(),
@@ -128,25 +125,25 @@ class FBoundedMethodTypeParamNarrowingTest {
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        assertTrue(classDef.methods.any { it.name == "greet" }, "the ordinary-bounded method must survive")
+        assertTrue(classDef.methods.any { it.name == Name("greet" )}, "the ordinary-bounded method must survive")
     }
 
     @Test
     fun `a SIBLING-bounded method type parameter (Arrow's Atomic update shape) is NOT refused`() {
         // class Holder { fun <V, U : V, R> update(v: V, u: U): R? = null }
         val fn = KFunctionDecl(
-            name = "update",
+            name = Name("update"),
             returnType = tp("R").copy(isNullable = true),
             typeParameters = listOf(
                 KTypeParam(Name("V")),
                 KTypeParam(Name("U"), upperBounds = listOf(tp("V"))),
                 KTypeParam(Name("R")),
             ),
-            valueParameters = listOf(KValueParam("v", tp("V")), KValueParam("u", tp("U"))),
+            valueParameters = listOf(KValueParam(Name("v"), tp("V")), KValueParam(Name("u"), tp("U"))),
         )
         val decl = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = listOf(fn))
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(
             fboundRefusals(result).isEmpty(),
@@ -156,6 +153,6 @@ class FBoundedMethodTypeParamNarrowingTest {
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        assertTrue(classDef.methods.any { it.name == "update" }, "Atomic.update must survive")
+        assertTrue(classDef.methods.any { it.name == Name("update" )}, "Atomic.update must survive")
     }
 }

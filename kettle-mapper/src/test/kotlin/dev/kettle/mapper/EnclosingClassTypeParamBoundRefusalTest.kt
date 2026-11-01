@@ -64,8 +64,6 @@ class EnclosingClassTypeParamBoundRefusalTest {
         ],
     )
 
-    private fun mapModule(module: KModule) = module.mapped()
-
     private fun encRefusals(result: MappedModule) = result.unsupported.filter {
         it.construct == UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND
     }
@@ -78,10 +76,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
     fun `a class method type parameter bounded by the enclosing class's own type parameter is SUPPORTED (LENS-01, Phase 37)`() {
         // class C<IN, OUT> { fun <R : OUT> f(x: R): R }
         val fn = KFunctionDecl(
-            name = "f",
+            name = Name("f"),
             returnType = tp("R"),
             typeParameters = listOf(KTypeParam(Name("R"), upperBounds = listOf(tp("OUT")))),
-            valueParameters = listOf(KValueParam("x", tp("R"))),
+            valueParameters = listOf(KValueParam(Name("x"), tp("R"))),
         )
         val decl = KClassDecl(
             packageName = PKG,
@@ -91,7 +89,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             functions = listOf(fn),
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(
             encRefusals(result).isEmpty(),
@@ -101,7 +99,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        val method = classDef.methods.single { it.name == "f" }
+        val method = classDef.methods.single { it.name == Name("f" )}
         val typeParam = method.typeParams.single()
         assertEquals("OUT", typeParam.upperBound.simpleName)
         assertTrue(
@@ -114,10 +112,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
     fun `an interface method type parameter bounded by the enclosing interface's own type parameter is SUPPORTED -- the real LensInjector shape`() {
         // interface L<IN, OUT> { fun <R : OUT> invoke(v: R, t: IN): IN }
         val invokeFn = KFunctionDecl(
-            name = "invoke",
+            name = Name("invoke"),
             returnType = tp("IN"),
             typeParameters = listOf(KTypeParam(Name("R"), upperBounds = listOf(tp("OUT")))),
-            valueParameters = listOf(KValueParam("v", tp("R")), KValueParam("t", tp("IN"))),
+            valueParameters = listOf(KValueParam(Name("v"), tp("R")), KValueParam(Name("t"), tp("IN"))),
         )
         val decl = KClassDecl(
             packageName = PKG,
@@ -127,7 +125,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             functions = listOf(invokeFn),
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(
             encRefusals(result).isEmpty(),
@@ -138,7 +136,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             .unit.classDef
         requireNotNull(classDef)
         assertTrue(classDef.isTrait)
-        val method = classDef.methods.single { it.name == "invoke" }
+        val method = classDef.methods.single { it.name == Name("invoke" )}
         val typeParam = method.typeParams.single()
         assertEquals("OUT", typeParam.upperBound.simpleName)
         assertTrue(
@@ -152,10 +150,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
         // class C<OUT> { fun <R : List<OUT>> f(x: R): R }
         val listOfOut = KTypeRef("kotlin.collections", "List", typeArguments = listOf(tp("OUT")))
         val fn = KFunctionDecl(
-            name = "f",
+            name = Name("f"),
             returnType = tp("R"),
             typeParameters = listOf(KTypeParam(Name("R"), upperBounds = listOf(listOfOut))),
-            valueParameters = listOf(KValueParam("x", tp("R"))),
+            valueParameters = listOf(KValueParam(Name("x"), tp("R"))),
         )
         val decl = KClassDecl(
             packageName = PKG,
@@ -165,7 +163,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             functions = listOf(fn),
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(
             encRefusals(result).isEmpty(),
@@ -175,7 +173,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        val method = classDef.methods.single { it.name == "f" }
+        val method = classDef.methods.single { it.name == Name("f" )}
         val typeParam = method.typeParams.single()
         assertTrue(typeParam.upperBound.isApplied, "the upper bound must be the applied List[OUT] shape")
         val typeArg = typeParam.upperBound.typeArguments.single()
@@ -191,10 +189,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
     fun `a method type parameter bounded by an ordinary (non-enclosing) type is NOT refused`() {
         // class C<T> { fun <R : CharSequence> f(x: R): R }
         val fn = KFunctionDecl(
-            name = "f",
+            name = Name("f"),
             returnType = tp("R"),
             typeParameters = listOf(KTypeParam(Name("R"), upperBounds = listOf(KTypeRef.CHAR_SEQUENCE))),
-            valueParameters = listOf(KValueParam("x", tp("R"))),
+            valueParameters = listOf(KValueParam(Name("x"), tp("R"))),
         )
         val decl = KClassDecl(
             packageName = PKG,
@@ -204,14 +202,14 @@ class EnclosingClassTypeParamBoundRefusalTest {
             functions = listOf(fn),
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(encRefusals(result).isEmpty(), "unexpected refusal: ${result.unsupported}")
         val classDef = result.units
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        assertTrue(classDef.methods.any { it.name == "f" }, "the ordinary-bounded method must survive")
+        assertTrue(classDef.methods.any { it.name == Name("f" )}, "the ordinary-bounded method must survive")
     }
 
     @Test
@@ -219,14 +217,14 @@ class EnclosingClassTypeParamBoundRefusalTest {
         // class C<T> { fun <V, U : V, R> update(...): R } -- Arrow's real Atomic.update<V, U : V, R> shape.
         // U's bound is V, ANOTHER METHOD type parameter of the SAME method -- not the enclosing class's T.
         val fn = KFunctionDecl(
-            name = "update",
+            name = Name("update"),
             returnType = tp("R"),
             typeParameters = listOf(
                 KTypeParam(Name("V")),
                 KTypeParam(Name("U"), upperBounds = listOf(tp("V"))),
                 KTypeParam(Name("R")),
             ),
-            valueParameters = listOf(KValueParam("x", tp("U"))),
+            valueParameters = listOf(KValueParam(Name("x"), tp("U"))),
         )
         val decl = KClassDecl(
             packageName = PKG,
@@ -236,7 +234,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             functions = listOf(fn),
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(
             encRefusals(result).isEmpty(),
@@ -250,17 +248,17 @@ class EnclosingClassTypeParamBoundRefusalTest {
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        assertTrue(classDef.methods.any { it.name == "update" }, "Atomic.update must survive")
+        assertTrue(classDef.methods.any { it.name == Name("update" )}, "Atomic.update must survive")
     }
 
     @Test
     fun `an unbounded method type parameter is NOT refused`() {
         // class C<T> { fun <R> f(x: R): R }
         val fn = KFunctionDecl(
-            name = "f",
+            name = Name("f"),
             returnType = tp("R"),
             typeParameters = listOf(KTypeParam(Name("R"))),
-            valueParameters = listOf(KValueParam("x", tp("R"))),
+            valueParameters = listOf(KValueParam(Name("x"), tp("R"))),
         )
         val decl = KClassDecl(
             packageName = PKG,
@@ -270,14 +268,14 @@ class EnclosingClassTypeParamBoundRefusalTest {
             functions = listOf(fn),
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(encRefusals(result).isEmpty(), "unexpected refusal: ${result.unsupported}")
         val classDef = result.units
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        assertTrue(classDef.methods.any { it.name == "f" })
+        assertTrue(classDef.methods.any { it.name == Name("f" )})
     }
 
     @Test
@@ -291,7 +289,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             typeParameters = [KTypeParam(Name("T"), upperBounds = [KTypeRef.CHAR_SEQUENCE])],
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(encRefusals(result).isEmpty(), "unexpected refusal: ${result.unsupported}")
         assertTrue(
@@ -309,14 +307,14 @@ class EnclosingClassTypeParamBoundRefusalTest {
         // set to match against, not merely that this particular name is absent from some set.
         val someTopLevelType = KTypeRef(PKG, "OUT")
         val fn = KFunctionDecl(
-            name = "topLevel",
+            name = Name("topLevel"),
             returnType = tp("R"),
             typeParameters = [KTypeParam(Name("R"), upperBounds = [someTopLevelType])],
-            valueParameters = [KValueParam("x", tp("R"))],
+            valueParameters = [KValueParam(Name("x"), tp("R"))],
             jvmOwnerInternalName = "kettle/enclosingbound/FixtureKt",
         )
 
-        val result = mapModule(topLevelFileWith(fn))
+        val result = topLevelFileWith(fn).mapped()
 
         assertTrue(
             encRefusals(result).isEmpty(),
@@ -331,10 +329,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
         // T at all, and the guard must subtract the method's own type-param names before checking, or this
         // would misfire as if "T" referenced the enclosing class's "T".
         val fn = KFunctionDecl(
-            name = "f",
+            name = Name("f"),
             returnType = tp("T"),
             typeParameters = [KTypeParam(Name("T"), upperBounds = [KTypeRef.CHAR_SEQUENCE])],
-            valueParameters = [KValueParam("x", tp("T"))],
+            valueParameters = [KValueParam(Name("x"), tp("T"))],
         )
         val decl = KClassDecl(
             packageName = PKG,
@@ -344,7 +342,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             functions = [fn],
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(
             encRefusals(result).isEmpty(),
@@ -354,7 +352,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        assertTrue(classDef.methods.any { it.name == "f" }, "the shadowing method must survive")
+        assertTrue(classDef.methods.any { it.name == Name("f" )}, "the shadowing method must survive")
     }
 
     @Test
@@ -363,10 +361,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
         // enclosing class's "OUT", but its bound references the enclosing class's OTHER type parameter,
         // "IN", which is not shadowed -- this shape is now supported like any other enclosing-class bound.
         val fn = KFunctionDecl(
-            name = "f",
+            name = Name("f"),
             returnType = tp("OUT"),
             typeParameters = [KTypeParam(Name("OUT"), upperBounds = [tp("IN")])],
-            valueParameters = [KValueParam("x", tp("OUT"))],
+            valueParameters = [KValueParam(Name("x"), tp("OUT"))],
         )
         val decl = KClassDecl(
             packageName = PKG,
@@ -376,7 +374,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             functions = [fn],
         )
 
-        val result = mapModule(fileWith(decl))
+        val result = fileWith(decl).mapped()
 
         assertTrue(
             encRefusals(result).isEmpty(),
@@ -386,7 +384,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        val method = classDef.methods.single { it.name == "f" }
+        val method = classDef.methods.single { it.name == Name("f" )}
         val typeParam = method.typeParams.single()
         assertEquals("IN", typeParam.upperBound.simpleName)
         assertTrue(

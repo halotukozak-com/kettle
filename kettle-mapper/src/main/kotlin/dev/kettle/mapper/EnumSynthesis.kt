@@ -21,7 +21,7 @@ internal object EnumSynthesis {
     /** One `@scala.annotation.internal.Child` per case, in ordinal order, pointing at the companion's val. */
     fun childAnnotations(companionType: Scala3TypeRef, entryNames: List<Name>): List<Scala3Annotation> =
         entryNames.map { name ->
-            Scala3Annotation(argument = TermOwnerArg(companionType, name.value))
+            Scala3Annotation(argument = TermOwnerArg(companionType, Name(name.value)))
         }
 
     /**
@@ -31,10 +31,10 @@ internal object EnumSynthesis {
      * instances.
      */
     fun companionMembers(enumType: Scala3TypeRef): List<Scala3DefDef> = [
-        Scala3DefDef("values", Scala3TypeRef.array(enumType), hasParamClause = false),
-        Scala3DefDef("valueOf", enumType, params = [Scala3Param($$"$name", Scala3TypeRef.STRING)]),
-        Scala3DefDef("fromOrdinal", enumType, params = [Scala3Param("ordinal", Scala3TypeRef.INT)]),
-        Scala3DefDef("ordinal", Scala3TypeRef.INT, params = [Scala3Param($$"x$0", enumType)]),
+        Scala3DefDef(Name("values"), Scala3TypeRef.array(enumType), hasParamClause = false),
+        Scala3DefDef(Name("valueOf"), enumType, params = [Scala3Param(Name($$"$name"), Scala3TypeRef.STRING)]),
+        Scala3DefDef(Name("fromOrdinal"), enumType, params = [Scala3Param(Name("ordinal"), Scala3TypeRef.INT)]),
+        Scala3DefDef(Name("ordinal"), Scala3TypeRef.INT, params = [Scala3Param(Name($$"x$0"), enumType)]),
     ]
 
     /** One [Scala3EnumCase] per entry, ordinals 0..n-1 in declaration order. */

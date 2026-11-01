@@ -215,34 +215,36 @@ object Scala3TypeMapping {
      * null when it is representable. Mirrors [unrepresentableReason]'s branches exactly (see its KDoc for
      * why); callers refuse via `unrepresentableReason(ref)?.let { refuse(unrepresentableConstruct(ref)!!, ..., it) }`.
      */
-    fun unrepresentableConstruct(ref: KTypeRef): UnsupportedConstruct? = when {
-        // Value class declaring its own type parameter(s); kotlin.Result is exempt.
-        ref.isValueClass && ref.dottedName != "kotlin.Result" && ref.typeArguments.isNotEmpty() -> {
-            UnsupportedConstruct.VALUE_CLASS
-        }
+    val unrepresentableConstruct = DeepRecursiveFunction<KTypeRef, UnsupportedConstruct?> { ref ->
+        when {
+            // Value class declaring its own type parameter(s); kotlin.Result is exempt.
+            ref.isValueClass && ref.dottedName != "kotlin.Result" && ref.typeArguments.isNotEmpty() -> {
+                UnsupportedConstruct.VALUE_CLASS
+            }
 
-        // Higher-kinded: an applied type-parameter reference such as `F<A>`.
-        ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() -> {
-            UnsupportedConstruct.HIGHER_KINDED_TYPE
-        }
+            // Higher-kinded: an applied type-parameter reference such as `F<A>`.
+            ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() -> {
+                UnsupportedConstruct.HIGHER_KINDED_TYPE
+            }
 
-        // kotlin.Array<T> must carry exactly one type argument to map to scala.Array[T].
-        ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 -> {
-            UnsupportedConstruct.APPLIED_GENERIC_TYPE
-        }
+            // kotlin.Array<T> must carry exactly one type argument to map to scala.Array[T].
+            ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 -> {
+                UnsupportedConstruct.APPLIED_GENERIC_TYPE
+            }
 
-        // Dot chain with a non-identifier segment (an ordinary nested-class reference is representable).
-        '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) -> {
-            UnsupportedConstruct.NESTED_TYPE_REFERENCE
-        }
+            // Dot chain with a non-identifier segment (an ordinary nested-class reference is representable).
+            '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) -> {
+                UnsupportedConstruct.NESTED_TYPE_REFERENCE
+            }
 
-        // Recurse into type arguments, then the abbreviation's own type arguments.
-        else -> {
-            ref.typeArguments.firstNotNullOfOrNull { unrepresentableConstruct(it) }
-                ?: ref.abbreviation
-                    ?.typeArguments
-                    .orEmpty()
-                    .firstNotNullOfOrNull { unrepresentableConstruct(it) }
+            // Recurse into type arguments, then the abbreviation's own type arguments.
+            else -> {
+                ref.typeArguments.firstNotNullOfOrNull { callRecursive(it) }
+                    ?: ref.abbreviation
+                        ?.typeArguments
+                        .orEmpty()
+                        .firstNotNullOfOrNull { callRecursive(it) }
+            }
         }
     }
 
@@ -260,40 +262,42 @@ object Scala3TypeMapping {
      * An ORDINARY dotted nested-class reference (`Either.Left`) is representable too — see
      * [ownerQualified]. Only a dot chain with a non-identifier segment stays refused.
      */
-    fun unrepresentableReason(ref: KTypeRef): String? = when {
-        // Only a value class declaring its own type parameter(s) stays refused; kotlin.Result is exempt.
-        ref.isValueClass && ref.dottedName != "kotlin.Result" && ref.typeArguments.isNotEmpty() -> {
-            "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
-                "box/unbox ABI is not yet representable"
-        }
+    val unrepresentableReason = DeepRecursiveFunction<KTypeRef, String?> { ref ->
+        when {
+            // Only a value class declaring its own type parameter(s) stays refused; kotlin.Result is exempt.
+            ref.isValueClass && ref.dottedName != "kotlin.Result" && ref.typeArguments.isNotEmpty() -> {
+                "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
+                    "box/unbox ABI is not yet representable"
+            }
 
-        // Higher-kinded: an APPLIED TYPE-PARAMETER reference such as `F<A>`. Scala3TreePickler's
-        // requireSupportedReference throws on exactly this shape and no measured TASTY form exists.
-        // Ordinary applied types (`Box<String>`) ARE representable -- the signature-position APPLIEDtpt
-        // shape is measured and the pickler has emitted it since v1.0.
-        ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() -> {
-            "higher-kinded type ${ref.dottedName} is not representable; an applied type-parameter " +
-                "reference has no measured TASTY form"
-        }
+            // Higher-kinded: an APPLIED TYPE-PARAMETER reference such as `F<A>`. Scala3TreePickler's
+            // requireSupportedReference throws on exactly this shape and no measured TASTY form exists.
+            // Ordinary applied types (`Box<String>`) ARE representable -- the signature-position APPLIEDtpt
+            // shape is measured and the pickler has emitted it since v1.0.
+            ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() -> {
+                "higher-kinded type ${ref.dottedName} is not representable; an applied type-parameter " +
+                    "reference has no measured TASTY form"
+            }
 
-        ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 -> {
-            "kotlin.Array must carry exactly one type argument to map to scala.Array; got " +
-                "${ref.typeArguments.size}"
-        }
+            ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 -> {
+                "kotlin.Array must carry exactly one type argument to map to scala.Array; got " +
+                    "${ref.typeArguments.size}"
+            }
 
-        '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) -> {
-            "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable"
-        }
+            '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) -> {
+                "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable"
+            }
 
-        // A type argument is itself a type reference and is subject to every rule above. Checked after
-        // every rule above so an existing reason always wins: an abbreviation's own type arguments (e.g. an
-        // alias to a generic value class) are checked last.
-        else -> {
-            ref.typeArguments.firstNotNullOfOrNull { unrepresentableReason(it) }
-                ?: ref.abbreviation
-                    ?.typeArguments
-                    .orEmpty()
-                    .firstNotNullOfOrNull { unrepresentableReason(it) }
+            // A type argument is itself a type reference and is subject to every rule above. Checked after
+            // every rule above so an existing reason always wins: an abbreviation's own type arguments (e.g. an
+            // alias to a generic value class) are checked last.
+            else -> {
+                ref.typeArguments.firstNotNullOfOrNull { callRecursive(it) }
+                    ?: ref.abbreviation
+                        ?.typeArguments
+                        .orEmpty()
+                        .firstNotNullOfOrNull { callRecursive(it) }
+            }
         }
     }
 
@@ -340,7 +344,7 @@ object Scala3TypeMapping {
 
         // A nullable ref only erases here when its root underlying is a REFERENCE type -- a PRIMITIVE
         // underlying needs real boxing when nullable (falls through to class-derivation instead, see KDoc).
-        if (ref.isNullable) assume(underlying.dottedName !in NULLABLE_PRIMITIVE_BOXES)
+        assume(!ref.isNullable || underlying.dottedName !in NULLABLE_PRIMITIVE_BOXES)
 
         underlying.toScala3() // reuses toScala3; underlying is a proven-representable type
     }

@@ -22,12 +22,10 @@ private val ENVELOPE_REF = KTypeRef(PKG, "Envelope")
  * -- mirrors [JvmAbiFactMappingTest]'s own hand-built-[KModule] shape, adding the alternate-name member.
  */
 class JvmNameAlternateMemberTest {
-    private fun mapModule(module: KModule) = module.mapped()
-
     private fun mapSingle(fn: KFunctionDecl): List<dev.kettle.model.scala3.Scala3DefDef> {
         val holder = KClassDecl(packageName = PKG, simpleName = "Envelope", shape = KPlainClass(), functions = [fn])
         val file = KFileDecl(PKG, Name("Envelope.kt"), classes = [holder])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         return result.units
             .single()
@@ -38,18 +36,18 @@ class JvmNameAlternateMemberTest {
     @Test
     fun `an JvmName-renamed operator invoke gets THREE members -- invoke, apply and its real name create`() {
         val invoke = KFunctionDecl(
-            "invoke",
+            Name("invoke"),
             ENVELOPE_REF,
-            valueParameters = [KValueParam("label", KTypeRef.STRING), KValueParam("size", KTypeRef.INT)],
+            valueParameters = [KValueParam(Name("label"), KTypeRef.STRING), KValueParam(Name("size"), KTypeRef.INT)],
             isOperator = true,
             jvmMethodName = "create",
         )
         val methods = mapSingle(invoke)
 
-        assertEquals(listOf("invoke", "apply", "create"), methods.map { it.name })
-        val primary = methods.single { it.name == "invoke" }
-        val alias = methods.single { it.name == "apply" }
-        val realName = methods.single { it.name == "create" }
+        assertEquals(listOf("invoke", "apply", "create"), methods.map { it.name.value })
+        val primary = methods.single { it.name == Name("invoke" )}
+        val alias = methods.single { it.name == Name("apply" )}
+        val realName = methods.single { it.name == Name("create" )}
 
         assertTrue(primary.synthesis !is Scala3OperatorAlias)
         assertEquals(Name("invoke"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
@@ -72,31 +70,31 @@ class JvmNameAlternateMemberTest {
     @Test
     fun `NEGATIVE CONTROL A -- no jvmMethodName divergence produces exactly TWO members, no third one`() {
         val invoke = KFunctionDecl(
-            "invoke",
+            Name("invoke"),
             ENVELOPE_REF,
-            valueParameters = [KValueParam("label", KTypeRef.STRING), KValueParam("size", KTypeRef.INT)],
+            valueParameters = [KValueParam(Name("label"), KTypeRef.STRING), KValueParam(Name("size"), KTypeRef.INT)],
             isOperator = true,
             jvmMethodName = null,
         )
         val methods = mapSingle(invoke)
-        assertEquals(listOf("invoke", "apply"), methods.map { it.name })
+        assertEquals(listOf("invoke", "apply"), methods.map { it.name.value })
     }
 
     @Test
     fun `NEGATIVE CONTROL B -- a non-operator function with no divergence produces exactly ONE member`() {
-        val plainFactory = KFunctionDecl("plainFactory", ENVELOPE_REF, jvmMethodName = null)
+        val plainFactory = KFunctionDecl(Name("plainFactory"), ENVELOPE_REF, jvmMethodName = null)
         val methods = mapSingle(plainFactory)
-        assertEquals(listOf("plainFactory"), methods.map { it.name })
+        assertEquals(listOf("plainFactory"), methods.map { it.name.value })
     }
 
     @Test
     fun `NEGATIVE CONTROL C -- a NON-operator function's JvmName divergence still gets an alternate-name member`() {
         // The alternate-name mechanism is NOT gated on isOperator -- @JvmName divergence is independent of
         // the operator modifier.
-        val sourceName = KFunctionDecl("sourceName", ENVELOPE_REF, isOperator = false, jvmMethodName = "realName")
+        val sourceName = KFunctionDecl(Name("sourceName"), ENVELOPE_REF, isOperator = false, jvmMethodName = "realName")
         val methods = mapSingle(sourceName)
-        assertEquals(listOf("sourceName", "realName"), methods.map { it.name })
-        assertTrue(methods.single { it.name == "sourceName" }.synthesis !is Scala3OperatorAlias)
-        assertTrue(methods.single { it.name == "realName" }.synthesis !is Scala3OperatorAlias)
+        assertEquals(listOf("sourceName", "realName"), methods.map { it.name.value })
+        assertTrue(methods.single { it.name == Name("sourceName" )}.synthesis !is Scala3OperatorAlias)
+        assertTrue(methods.single { it.name == Name("realName" )}.synthesis !is Scala3OperatorAlias)
     }
 }

@@ -32,7 +32,7 @@ private val CONTINUATION_OF_INT_REF = KTypeRef("kotlin.coroutines", "Continuatio
 
 /** Asserts exactly one suspend/one non-suspend member named [name] survived mapping, returns (suspend, plain). */
 private fun pairNamed(methods: List<Scala3DefDef>, name: String): Pair<Scala3DefDef, Scala3DefDef> {
-    val matches = methods.filter { it.name == name }
+    val matches = methods.filter { it.name == Name(name )}
     assertEquals(2, matches.size, "expected exactly two members named $name, got: $matches")
     assertEquals(1, matches.count { it.suspendClause != null }, "expected exactly one suspend member named $name")
     val suspendDef = matches.single { it.suspendClause != null }
@@ -51,7 +51,7 @@ class SuspendMappingTest {
 
     @Test
     fun `a suspend function with zero params and a primitive return maps isSuspend and a Continuation completion param`() {
-        val fn = KFunctionDecl("answer", KTypeRef.INT, isSuspend = true)
+        val fn = KFunctionDecl(Name("answer"), KTypeRef.INT, isSuspend = true)
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
@@ -64,16 +64,16 @@ class SuspendMappingTest {
         assertTrue(method.suspendClause != null)
         assertEquals(Scala3TypeRef.INT, method.returnType)
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.suspendClause?.param?.type)
-        assertEquals("\$completion", method.suspendClause?.param?.name)
+        assertEquals("\$completion", method.suspendClause?.param?.name?.value)
     }
 
     @Test
     fun `a suspend generic function maps params and typeParams unchanged with a Continuation of the type param`() {
         val fn = KFunctionDecl(
-            "identity",
+            Name("identity"),
             T_REF,
             typeParameters = [KTypeParam(Name("T"))],
-            valueParameters = [KValueParam("x", T_REF)],
+            valueParameters = [KValueParam(Name("x"), T_REF)],
             isSuspend = true,
         )
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
@@ -86,13 +86,13 @@ class SuspendMappingTest {
             .methods
             .single()
         assertEquals(listOf("T"), method.typeParams.map { it.name })
-        assertEquals(listOf("x"), method.params.map { it.name })
+        assertEquals(listOf("x"), method.params.map { it.name.value })
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.typeParam("T")), method.suspendClause?.param?.type)
     }
 
     @Test
     fun `a suspend function returning Unit maps a Continuation of Unit`() {
-        val fn = KFunctionDecl("fireAndForget", KTypeRef.UNIT, isSuspend = true)
+        val fn = KFunctionDecl(Name("fireAndForget"), KTypeRef.UNIT, isSuspend = true)
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
@@ -107,7 +107,7 @@ class SuspendMappingTest {
 
     @Test
     fun `a non-suspend function maps byte-for-byte as before -- regression`() {
-        val fn = KFunctionDecl("plain", KTypeRef.INT)
+        val fn = KFunctionDecl(Name("plain"), KTypeRef.INT)
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
@@ -124,9 +124,9 @@ class SuspendMappingTest {
     @Test
     fun `a suspend function with a leading context parameter maps both contextParams and trailingUsingParam together`() {
         val fn = KFunctionDecl(
-            "described",
+            Name("described"),
             KTypeRef.STRING,
-            contextParameters = [KValueParam("logger", LOGGER_REF)],
+            contextParameters = [KValueParam(Name("logger"), LOGGER_REF)],
             isSuspend = true,
         )
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
@@ -138,14 +138,14 @@ class SuspendMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf("logger"), method.contextParams.map { it.name })
+        assertEquals(listOf("logger"), method.contextParams.map { it.name.value })
         assertTrue(method.suspendClause != null)
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), method.suspendClause?.param?.type)
     }
 
     @Test
     fun `a suspend object-member function maps identically to the top-level case`() {
-        val fn = KFunctionDecl("answer", KTypeRef.INT, isSuspend = true)
+        val fn = KFunctionDecl(Name("answer"), KTypeRef.INT, isSuspend = true)
         val helpers = KClassDecl(packageName = PKG, simpleName = "Helpers", shape = KObject(), functions = [fn])
         val file = KFileDecl(PKG, Name("Suspend.kt"), classes = [helpers])
         val result = mapModule(KModule([file]))
@@ -163,12 +163,12 @@ class SuspendMappingTest {
     @Test
     fun `a suspend function with a default-valued parameter is refused, and the module still maps every other declaration`() {
         val broken = KFunctionDecl(
-            "greet",
+            Name("greet"),
             KTypeRef.STRING,
-            valueParameters = [KValueParam("name", KTypeRef.STRING, hasDefault = true)],
+            valueParameters = [KValueParam(Name("name"), KTypeRef.STRING, hasDefault = true)],
             isSuspend = true,
         )
-        val fine = KFunctionDecl("plain", KTypeRef.INT)
+        val fine = KFunctionDecl(Name("plain"), KTypeRef.INT)
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [broken, fine])
         val result = mapModule(KModule([file]))
 
@@ -179,15 +179,15 @@ class SuspendMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("plain"), methods.map { it.name })
+        assertEquals(listOf("plain"), methods.map { it.name.value })
     }
 
     @Test
     fun `a non-suspend function with a default-valued parameter is unaffected -- default-forward synthesis still fires`() {
         val fn = KFunctionDecl(
-            "greet",
+            Name("greet"),
             KTypeRef.STRING,
-            valueParameters = [KValueParam("name", KTypeRef.STRING, hasDefault = true)],
+            valueParameters = [KValueParam(Name("name"), KTypeRef.STRING, hasDefault = true)],
         )
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
@@ -205,9 +205,9 @@ class SuspendMappingTest {
     @Test
     fun `a suspend extension function maps receiverParam and trailingUsingParam together on one def`() {
         val fn = KFunctionDecl(
-            "doubledSuspend",
+            Name("doubledSuspend"),
             KTypeRef.INT,
-            extensionReceiver = KValueParam("self", KTypeRef.INT),
+            extensionReceiver = KValueParam(Name("self"), KTypeRef.INT),
             isSuspend = true,
         )
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
@@ -221,10 +221,10 @@ class SuspendMappingTest {
             .single()
         assertTrue(method.suspendClause != null)
         assertTrue(method.isExtension)
-        assertEquals("self", method.receiverParam?.name)
+        assertEquals("self", method.receiverParam?.name?.value)
         assertEquals(Scala3TypeRef.INT, method.receiverParam?.type)
         assertTrue(method.params.isEmpty())
-        assertEquals("\$completion", method.suspendClause?.param?.name)
+        assertEquals("\$completion", method.suspendClause?.param?.name?.value)
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.suspendClause?.param?.type)
         assertEquals(Scala3TypeRef.INT, method.returnType)
     }
@@ -233,11 +233,11 @@ class SuspendMappingTest {
     @Test
     fun `a suspend extension function with a leading context param and own params keeps all three clauses`() {
         val fn = KFunctionDecl(
-            "described",
+            Name("described"),
             KTypeRef.STRING,
-            valueParameters = [KValueParam("x", KTypeRef.INT)],
-            extensionReceiver = KValueParam("self", KTypeRef.STRING),
-            contextParameters = [KValueParam("logger", LOGGER_REF)],
+            valueParameters = [KValueParam(Name("x"), KTypeRef.INT)],
+            extensionReceiver = KValueParam(Name("self"), KTypeRef.STRING),
+            contextParameters = [KValueParam(Name("logger"), LOGGER_REF)],
             isSuspend = true,
         )
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [fn])
@@ -249,9 +249,9 @@ class SuspendMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf("logger"), method.contextParams.map { it.name })
-        assertEquals("self", method.receiverParam?.name)
-        assertEquals(listOf("x"), method.params.map { it.name })
+        assertEquals(listOf("logger"), method.contextParams.map { it.name.value })
+        assertEquals("self", method.receiverParam?.name?.value)
+        assertEquals(listOf("x"), method.params.map { it.name.value })
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), method.suspendClause?.param?.type)
         assertTrue(method.suspendClause != null)
     }
@@ -265,12 +265,12 @@ class SuspendMappingTest {
     @Test
     fun `a suspend class member taking a value class is refused with SUSPEND_VALUE_CLASS_COMPOUNDING, and the class keeps its other members`() {
         val lengthSuspend = KFunctionDecl(
-            "lengthSuspend",
+            Name("lengthSuspend"),
             KTypeRef.DOUBLE,
-            valueParameters = [KValueParam("m", METERS_REF)],
+            valueParameters = [KValueParam(Name("m"), METERS_REF)],
             isSuspend = true,
         )
-        val ok = KFunctionDecl("ok", KTypeRef.INT, isSuspend = true)
+        val ok = KFunctionDecl(Name("ok"), KTypeRef.INT, isSuspend = true)
         val track = KClassDecl(
             packageName = PKG,
             simpleName = "Track",
@@ -287,13 +287,13 @@ class SuspendMappingTest {
             .single { it.unit.classDef?.simpleName == "Track" }
             .unit.classDef!!
             .methods
-        assertEquals(listOf("ok"), methods.map { it.name })
+        assertEquals(listOf("ok"), methods.map { it.name.value })
     }
 
     @Test
     fun `a suspend interface member returning a value class is refused the same way`() {
-        val lengthSuspend = KFunctionDecl("lengthSuspend", METERS_REF, isSuspend = true)
-        val ok = KFunctionDecl("ok", KTypeRef.INT, isSuspend = true)
+        val lengthSuspend = KFunctionDecl(Name("lengthSuspend"), METERS_REF, isSuspend = true)
+        val ok = KFunctionDecl(Name("ok"), KTypeRef.INT, isSuspend = true)
         val track = KClassDecl(
             packageName = PKG,
             simpleName = "Track",
@@ -310,16 +310,16 @@ class SuspendMappingTest {
             .single { it.unit.classDef?.simpleName == "Track" }
             .unit.classDef!!
             .methods
-        assertEquals(listOf("ok"), methods.map { it.name })
+        assertEquals(listOf("ok"), methods.map { it.name.value })
     }
 
     @Test
     fun `a same-named suspend and non-suspend top-level pair with differing own params both survive mapping`() {
-        val plain = KFunctionDecl("load", KTypeRef.STRING, valueParameters = [KValueParam("id", KTypeRef.INT)])
+        val plain = KFunctionDecl(Name("load"), KTypeRef.STRING, valueParameters = [KValueParam(Name("id"), KTypeRef.INT)])
         val suspend = KFunctionDecl(
-            "load",
+            Name("load"),
             KTypeRef.STRING,
-            valueParameters = [KValueParam("id", KTypeRef.INT), KValueParam("tag", KTypeRef.STRING)],
+            valueParameters = [KValueParam(Name("id"), KTypeRef.INT), KValueParam(Name("tag"), KTypeRef.STRING)],
             isSuspend = true,
         )
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [plain, suspend])
@@ -335,19 +335,19 @@ class SuspendMappingTest {
             "load",
         )
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), suspendDef.suspendClause?.param?.type)
-        assertEquals(listOf("id", "tag"), suspendDef.params.map { it.name })
+        assertEquals(listOf("id", "tag"), suspendDef.params.map { it.name.value })
         assertNull(plainDef.suspendClause?.param)
         assertTrue(plainDef.suspendClause == null)
-        assertEquals(listOf("id"), plainDef.params.map { it.name })
+        assertEquals(listOf("id"), plainDef.params.map { it.name.value })
     }
 
     @Test
     fun `a suspend and non-suspend pair whose own params erase identically get distinct overloadKeys and both are kept`() {
-        val plain = KFunctionDecl("tally", KTypeRef.INT, valueParameters = [KValueParam("xs", LIST_OF_STRING_REF)])
+        val plain = KFunctionDecl(Name("tally"), KTypeRef.INT, valueParameters = [KValueParam(Name("xs"), LIST_OF_STRING_REF)])
         val suspend = KFunctionDecl(
-            "tally",
+            Name("tally"),
             KTypeRef.INT,
-            valueParameters = [KValueParam("xs", LIST_OF_INT_REF)],
+            valueParameters = [KValueParam(Name("xs"), LIST_OF_INT_REF)],
             isSuspend = true,
         )
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [plain, suspend])
@@ -373,11 +373,11 @@ class SuspendMappingTest {
     @Test
     fun `a non-suspend twin taking an ordinary Continuation param and a zero-arg suspend fun both survive mapping`() {
         val plain = KFunctionDecl(
-            "edge",
+            Name("edge"),
             KTypeRef.STRING,
-            valueParameters = [KValueParam("c", CONTINUATION_OF_INT_REF)],
+            valueParameters = [KValueParam(Name("c"), CONTINUATION_OF_INT_REF)],
         )
-        val suspend = KFunctionDecl("edge", KTypeRef.INT, isSuspend = true)
+        val suspend = KFunctionDecl(Name("edge"), KTypeRef.INT, isSuspend = true)
         val file = KFileDecl(PKG, Name("Suspend.kt"), topLevelFunctions = [plain, suspend])
         val result = mapModule(KModule([file]))
 
@@ -401,11 +401,11 @@ class SuspendMappingTest {
 
     @Test
     fun `a same-named suspend and non-suspend class member pair both survive mapClassDef`() {
-        val plain = KFunctionDecl("get", KTypeRef.INT)
+        val plain = KFunctionDecl(Name("get"), KTypeRef.INT)
         val suspend = KFunctionDecl(
-            "get",
+            Name("get"),
             KTypeRef.INT,
-            valueParameters = [KValueParam("x", KTypeRef.INT)],
+            valueParameters = [KValueParam(Name("x"), KTypeRef.INT)],
             isSuspend = true,
         )
         val svc = KClassDecl(packageName = PKG, simpleName = "Svc", shape = KPlainClass(), functions = [plain, suspend])
@@ -423,11 +423,11 @@ class SuspendMappingTest {
 
     @Test
     fun `a same-named suspend and non-suspend interface member pair both survive mapClassDef`() {
-        val plain = KFunctionDecl("get", KTypeRef.INT, isAbstract = true)
+        val plain = KFunctionDecl(Name("get"), KTypeRef.INT, isAbstract = true)
         val suspend = KFunctionDecl(
-            "get",
+            Name("get"),
             KTypeRef.INT,
-            valueParameters = [KValueParam("x", KTypeRef.INT)],
+            valueParameters = [KValueParam(Name("x"), KTypeRef.INT)],
             isSuspend = true,
             isAbstract = true,
         )

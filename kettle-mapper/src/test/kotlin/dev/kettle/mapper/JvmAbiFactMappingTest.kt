@@ -1,7 +1,6 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -24,38 +23,37 @@ private val SIGNAL_REF = KTypeRef(PKG, "Signal")
  * operator-alias `primary.copy`.
  */
 class JvmAbiFactMappingTest {
-    private fun mapModule(module: KModule) = module.mapped()
-
     @Test
     fun `a JvmField-hoisted property keeps its null getter and its real field name through mapProperty`() {
         val ready = KPropertyDecl(name = Name("READY"), type = SIGNAL_REF, jvmGetterName = null, jvmFieldName = "READY")
         val holder = KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = [ready])
         val file = KFileDecl(PKG, Name("Signal.kt"), classes = [holder])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val valDef = result.units
             .single()
             .unit.classDef!!
             .values
-            .single { it.name == "READY" }
+            .single { it.name == Name("READY" )}
         assertNull(valDef.jvmGetterName)
         assertEquals("READY", valDef.jvmFieldName)
     }
 
     @Test
     fun `an ordinary property carries both its real getter and its real field name through mapProperty`() {
-        val plain = KPropertyDecl(name = Name("plain"), type = SIGNAL_REF, jvmGetterName = "getPlain", jvmFieldName = "plain")
+        val plain =
+            KPropertyDecl(name = Name("plain"), type = SIGNAL_REF, jvmGetterName = "getPlain", jvmFieldName = "plain")
         val holder = KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = [plain])
         val file = KFileDecl(PKG, Name("Signal.kt"), classes = [holder])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val valDef = result.units
             .single()
             .unit.classDef!!
             .values
-            .single { it.name == "plain" }
+            .single { it.name == Name("plain" )}
         assertEquals("getPlain", valDef.jvmGetterName)
         assertEquals("plain", valDef.jvmFieldName)
     }
@@ -63,22 +61,22 @@ class JvmAbiFactMappingTest {
     @Test
     fun `an JvmName-renamed operator invoke carries jvmMethodName on both the primary DefDef and its apply alias`() {
         val invoke = KFunctionDecl(
-            "invoke",
+            Name("invoke"),
             SIGNAL_REF,
             isOperator = true,
             jvmMethodName = "create",
         )
         val holder = KClassDecl(packageName = PKG, simpleName = "Envelope", shape = KPlainClass(), functions = [invoke])
         val file = KFileDecl(PKG, Name("Envelope.kt"), classes = [holder])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val methods = result.units
             .single()
             .unit.classDef!!
             .methods
-        val primary = methods.single { it.name == "invoke" }
-        val alias = methods.single { it.name == "apply" }
+        val primary = methods.single { it.name == Name("invoke" )}
+        val alias = methods.single { it.name == Name("apply" )}
         assertEquals("create", primary.jvmMethodName)
         assertEquals("create", alias.jvmMethodName)
         assertEquals(Name("invoke"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
@@ -86,7 +84,7 @@ class JvmAbiFactMappingTest {
 
     @Test
     fun `a plain function with no real-name divergence keeps jvmMethodName null`() {
-        val plainFactory = KFunctionDecl("plainFactory", SIGNAL_REF, jvmMethodName = null)
+        val plainFactory = KFunctionDecl(Name("plainFactory"), SIGNAL_REF, jvmMethodName = null)
         val holder = KClassDecl(
             packageName = PKG,
             simpleName = "Envelope",
@@ -94,13 +92,13 @@ class JvmAbiFactMappingTest {
             functions = [plainFactory],
         )
         val file = KFileDecl(PKG, Name("Envelope.kt"), classes = [holder])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val methods = result.units
             .single()
             .unit.classDef!!
             .methods
-        assertNull(methods.single { it.name == "plainFactory" }.jvmMethodName)
+        assertNull(methods.single { it.name == Name("plainFactory" )}.jvmMethodName)
     }
 }

@@ -57,72 +57,77 @@ private val LOGGER_REF = KTypeRef(PKG, "Logger")
  * enum/data-class surface than an alternative design routing through a new `OperatorAlias` variant.
  */
 class ExtensionOperatorAliasMapperTest {
-    private fun mapModule(module: KModule) = module.mapped()
-
     @Test
     fun `a top-level extension operator function gets an operatorAlias Scala3DefDef with its receiver clause intact`() {
         val plus = KFunctionDecl(
-            "plus",
+            Name("plus"),
             POINT_REF,
-            valueParameters = [KValueParam("other", POINT_REF)],
-            extensionReceiver = KValueParam("self", POINT_REF),
+            valueParameters = [KValueParam(Name("other"), POINT_REF)],
+            extensionReceiver = KValueParam(Name("self"), POINT_REF),
             isOperator = true,
         )
         val file = KFileDecl(PKG, Name("Point.kt"), topLevelFunctions = [plus])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val methods = result.units
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("plus", "+"), methods.map { it.name })
+        assertEquals(listOf("plus", "+"), methods.map { it.name.value })
 
-        val alias = methods.single { it.name == "+" }
+        val alias = methods.single { it.name == Name("+" )}
         assertEquals(Name("plus"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
-        assertEquals("self", alias.receiverParam?.name, "the alias must carry the SAME receiver clause as the primary")
-        assertEquals(listOf("other"), alias.params.map { it.name })
+        assertEquals(
+            "self",
+            alias.receiverParam?.name?.value,
+            "the alias must carry the SAME receiver clause as the primary",
+        )
+        assertEquals(listOf("other"), alias.params.map { it.name.value })
         assertTrue(alias.hasParamClause, "a binary/infix alias keeps its ordinary () parameter clause")
 
-        val primary = methods.single { it.name == "plus" }
-        assertEquals("self", primary.receiverParam?.name, "the plain, dot-syntax primary is unaffected")
+        val primary = methods.single { it.name == Name("plus" )}
+        assertEquals("self", primary.receiverParam?.name?.value, "the plain, dot-syntax primary is unaffected")
     }
 
     @Test
     fun `the SAME module's plain doubled extension function is unchanged -- no operatorAlias is synthesized for a non-operator function`() {
         val plus = KFunctionDecl(
-            "plus",
+            Name("plus"),
             POINT_REF,
-            valueParameters = listOf(KValueParam("other", POINT_REF)),
-            extensionReceiver = KValueParam("self", POINT_REF),
+            valueParameters = listOf(KValueParam(Name("other"), POINT_REF)),
+            extensionReceiver = KValueParam(Name("self"), POINT_REF),
             isOperator = true,
         )
-        val doubled = KFunctionDecl("doubled", POINT_REF, extensionReceiver = KValueParam("self", POINT_REF))
+        val doubled = KFunctionDecl(Name("doubled"), POINT_REF, extensionReceiver = KValueParam(Name("self"), POINT_REF))
         val file = KFileDecl(PKG, Name("Point.kt"), topLevelFunctions = listOf(doubled, plus))
-        val result = mapModule(KModule(listOf(file)))
+        val result = KModule(listOf(file)).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val methods = result.units
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("doubled", "plus", "+"), methods.map { it.name })
-        val doubledMapped = methods.single { it.name == "doubled" }
-        assertTrue(doubledMapped.synthesis !is Scala3OperatorAlias, "a non-operator extension function must never get an alias")
+        assertEquals(listOf("doubled", "plus", "+"), methods.map { it.name.value })
+        val doubledMapped = methods.single { it.name == Name("doubled" )}
+        assertTrue(
+            doubledMapped.synthesis !is Scala3OperatorAlias,
+            "a non-operator extension function must never get an alias",
+        )
     }
 
     @Test
     fun `an extension function with BOTH a context parameter and the operator flag is still refused entirely -- the early-return relaxation is scoped exactly to receiver-present, no-context-params`() {
         val contextualOperator = KFunctionDecl(
-            "plus",
+            Name("plus"),
             POINT_REF,
-            valueParameters = listOf(KValueParam("other", POINT_REF)),
-            extensionReceiver = KValueParam("self", POINT_REF),
-            contextParameters = listOf(KValueParam("l", LOGGER_REF)),
+            valueParameters = listOf(KValueParam(Name("other"), POINT_REF)),
+            extensionReceiver = KValueParam(Name("self"), POINT_REF),
+            contextParameters = listOf(KValueParam(Name("l"), LOGGER_REF)),
             isOperator = true,
         )
         val file = KFileDecl(PKG, Name("Point.kt"), topLevelFunctions = listOf(contextualOperator))
-        val result = mapModule(KModule(listOf(file)))
+        val result = KModule(listOf(file)).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val methods = result.units
@@ -132,7 +137,7 @@ class ExtensionOperatorAliasMapperTest {
         assertEquals(
             listOf("plus"),
             methods.map {
-                it.name
+                it.name.value
             },
             "no alias -- the early-return still fires whenever a context parameter is present",
         )
@@ -146,21 +151,21 @@ class ExtensionOperatorAliasMapperTest {
         // way ExtensionMappingTest's own collision test exercises an otherwise-unreachable KFunctionDecl
         // invariant.
         val abstractOperator = KFunctionDecl(
-            "plus",
+            Name("plus"),
             POINT_REF,
-            valueParameters = [KValueParam("other", POINT_REF)],
-            extensionReceiver = KValueParam("self", POINT_REF),
+            valueParameters = [KValueParam(Name("other"), POINT_REF)],
+            extensionReceiver = KValueParam(Name("self"), POINT_REF),
             isOperator = true,
             isAbstract = true,
         )
         val file = KFileDecl(PKG, Name("Point.kt"), topLevelFunctions = [abstractOperator])
-        val result = mapModule(KModule([file]))
+        val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val methods = result.units
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("plus"), methods.map { it.name })
+        assertEquals(listOf("plus"), methods.map { it.name.value })
     }
 }
