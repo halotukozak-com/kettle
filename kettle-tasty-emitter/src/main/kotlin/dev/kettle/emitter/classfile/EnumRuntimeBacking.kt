@@ -9,38 +9,19 @@ import org.objectweb.asm.Type
 
 /**
  * Generates real, executable JVM bytecode for the Scala 3 enum runtime protocol: the module class
- * (`Color$` — `MODULE$`, case-aliasing static fields, `values`/`valueOf`/`fromOrdinal`/`ordinal`+bridge)
- * and augmentation of kotlinc's own root class (`Color` — `canEqual`/`productArity`/`productElement`/
- * `productPrefix`).
- *
+ * (`Color$` -- `MODULE$`, case-aliasing static fields, `values`/`valueOf`/`fromOrdinal`/`ordinal`+bridge)
+ * and augmentation of kotlinc's own root class (`canEqual`/`productArity`/`productElement`/`productPrefix`).
  * Mirrors [CaseClassRuntimeBacking]'s structure; every shape here is measured from real scalac output.
- * This is a third ASM-importing file (beyond [ClassFileEditor] and [CaseClassRuntimeBacking]) for the
- * identical reason: method BODIES for a branching runtime protocol need `Type`/`Opcodes` directly, not
- * just the declaration-level `Emitter` surface [ClassFileEditor] exposes.
+ * [pushInt]/[throwIndexOutOfBounds] are deliberate duplicates of [CaseClassRuntimeBacking]'s identically
+ * named helpers, not a shared file -- independent readability was judged worth the duplication.
  *
- * [pushInt]/[throwIndexOutOfBounds] below are DELIBERATE duplicates of the identically-named private
- * helpers in [CaseClassRuntimeBacking], not a shared file — keeping each runtime-backing file
- * independently readable was judged worth the duplication.
- *
- * Deliberately NOT emitted on the root class, and why (do not "complete" this inventory without new
- * measured evidence):
- *  - `ordinal`/`equals`/`hashCode` on the ROOT class: these are final, inherited from `java.lang.Enum`.
- *    A final inherited method satisfies an interface's abstract method under normal JVM interface
- *    dispatch — the same mechanism every `java.lang.Enum` subclass uses to satisfy `Comparable<T>`'s
- *    abstract `compareTo` via `Enum`'s own final one. No bridge is needed here either, for
- *    `scala.reflect.Enum`/`scala.Equals`'s abstract requirements.
- *  - `toString`/`values`/`valueOf` on the ROOT class: kotlinc's own versions are already correct for a
- *    Scala consumer and [ClassFileEditor.Emitter.method] silently skips already-declared members anyway.
- *  - `productArity`/`productElement` are constant (always `0`) / always-throwing: only PARAMETERLESS enums
- *    (`enum class Color { RED, GREEN, BLUE }`) are covered. `Scala3EnumCase`
- *    (`kettle-model/.../Scala3Tree.kt`) carries no per-case constructor-argument data, so there is nothing
- *    to vary per case — PARAMETERIZED-enum runtime execution (`enum class Planet(val mass: Double)`) needs
- *    `RuntimeBackingSpec`'s `ENUM` variant extended with accessor data before this method can do anything
- *    richer.
- *  - `productPrefix` IS overridden, deliberately: `scala.Product`'s DEFAULT `productPrefix` returns the
- *    empty string, not the case name — leaving it unoverridden would silently produce the wrong value
- *    rather than fail to compile. It delegates to `java.lang.Enum`'s own real, final `name()`, which
- *    already carries the exact `RED`/`GREEN`/`BLUE` spelling.
+ * Deliberately NOT emitted on the root class (do not "complete" this inventory without new measured
+ * evidence): `ordinal`/`equals`/`hashCode` are already final on `java.lang.Enum`, satisfying
+ * `scala.reflect.Enum`'s abstract requirements via ordinary interface dispatch; `toString`/`values`/
+ * `valueOf` are already correct on kotlinc's root; `productArity`/`productElement` stay constant/throwing
+ * because `Scala3EnumCase` carries no per-case constructor data (a parameterized enum needs its own
+ * `RuntimeBackingSpec` work first). `productPrefix` IS overridden -- `scala.Product`'s default returns
+ * `""`, not the case name.
  */
 internal object EnumRuntimeBacking {
     private const val MIRROR_SUM_INTERNAL_NAME = $$"scala/deriving/Mirror$Sum"

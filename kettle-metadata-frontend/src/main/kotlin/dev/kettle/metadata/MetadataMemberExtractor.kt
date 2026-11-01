@@ -47,33 +47,22 @@ data class OwnerFacts(val isData: Boolean, val kind: KDeclKind) {
 
 /**
  * Maps `KmFunction`/`KmProperty` onto `kettle-model`'s `KFunctionDecl`/`KPropertyDecl`, structurally
- * mirroring `IrModuleExtractor.extractFunction`/`extractProperty` — with fewer eligibility filters than the
- * IR path, each documented below with why:
+ * mirroring `IrModuleExtractor.extractFunction`/`extractProperty` -- with fewer eligibility filters than
+ * the IR path: `KmClass.functions`/`.properties` list only declared members (no fake-override filter
+ * needed), and accessors live on `KmProperty.getter`/`.setter` rather than as separate entries (nothing to
+ * double-count). `MemberKind.DELEGATION` (kotlinc's real interface-delegation forwarders, compiled with
+ * bodies on the delegating class) is extracted like an ordinary declaration, with a delegated property
+ * marked `isOverride`, as on the IR path.
  *
- * - **Fake overrides**: no filter needed — `KmClass.functions`/`KmClass.properties` list only declared
- *   members.
- * - **Property accessors**: no filter needed — accessors are never separate entries in `KmClass.functions`;
- *   they live on `KmProperty.getter`/`.setter` instead, so there is nothing to double-count.
- * - **`MemberKind.FAKE_OVERRIDE`**: skipped (never present in `KmClass.functions`/`.properties` in practice).
- * - **`MemberKind.DELEGATION`**: kotlinc's real interface-delegation forwarders, compiled with bodies on the
- *   delegating class. They are extracted like declarations, and a delegated property is marked
- *   `isOverride`, as on the IR path.
- * - **Kotlin's synthesized data-class members**: filtered by [isSynthesizedMember], purely by
- *   `MemberKind`: every Kotlin-generated data-class member (`copy`/`component1`/`component2`/`equals`/
- *   `hashCode`/`toString`) reads `MemberKind.SYNTHESIZED`, while a user-overridden `toString` reads
- *   `MemberKind.DECLARATION` — the decisive discriminator. Unlike
- *   `IrModuleExtractor.isSynthesizedDataClassMember` (which name-matches `copy`/`componentN`
- *   unconditionally and origin-checks `equals`/`hashCode`/`toString`), this filter needs no name heuristic
- *   and no origin string, because the metadata surface's own `MemberKind` already answers the question.
- *   **Enum statics need no filter at all**: `values`/`valueOf`/`entries` never appear in an enum's own
- *   `KmClass.functions`/`.properties` at all — there is nothing synthesized on the metadata surface for an
- *   enum's own `KmClass` to filter out.
+ * Kotlin's synthesized data-class members are filtered by [isSynthesizedMember] purely by `MemberKind`:
+ * every Kotlin-generated member reads `MemberKind.SYNTHESIZED`, while a user override reads
+ * `MemberKind.DECLARATION` -- unlike `IrModuleExtractor`'s name/origin heuristic, this needs neither, since
+ * the metadata surface's own `MemberKind` already answers the question. Enum statics need no filter at
+ * all -- they never appear in an enum's own `KmClass.functions`/`.properties`.
  *
- * `jvmOwnerInternalName` is passed in by the caller (the class's own JVM internal name) — the one
- * authoritative source for that field. [extractProperty] and [extractFunction] derive
- * [KPropertyDecl.jvmGetterName]/[KPropertyDecl.jvmFieldName]/[KFunctionDecl.jvmMethodName] straight off the
- * `KmProperty`/`KmFunction` argument already in hand, via `JvmSignatureFacts.kt`'s extension facts — never
- * an ASM scan, never a name heuristic.
+ * `jvmOwnerInternalName` is passed in by the caller as the one authoritative source; [extractProperty] and
+ * [extractFunction] derive the JVM name fields straight off the `KmProperty`/`KmFunction` argument already
+ * in hand, via `JvmSignatureFacts.kt`'s extension facts -- never an ASM scan, never a name heuristic.
  */
 class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics: MetadataDiagnostics) :
     MetadataTypeMapper by types {

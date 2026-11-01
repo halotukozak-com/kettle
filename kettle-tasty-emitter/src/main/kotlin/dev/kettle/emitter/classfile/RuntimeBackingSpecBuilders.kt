@@ -218,33 +218,17 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             )
         }
 
-    // [DirectBoxBridgeRoot]'s own root-direct spec -- a Kotlin class's OWN member method carrying
-    // either new marker field is called straight through TASTY onto its own real root class, exactly
-    // parallel to [operatorAliasSpec] immediately above (ALOAD_THIS: this new method's own `this`
-    // IS the real receiver).
-    //
-    // ITS OWN SIBLING, a NAME-only (never type) mismatch: an ABSTRACT Kotlin property whose real
-    // compiled JVM getter name differs from the Kotlin-source name TASTY exposes it under (e.g.
-    // `kotlin.coroutines.Continuation.context`, really compiled `getContext`) -- real, measured gap
-    // (`AbstractMethodError` on `Continuation.getContext`): `plainAccessorsSpec` deliberately
-    // excludes an abstract property (nothing concrete to forward FROM there -- see its own KDoc),
-    // so without this, the REAL always-abstract getter stays permanently unsatisfiable by a Scala
-    // subclass overriding only the Kotlin-idiomatic name. A bare `@targetName` on the abstract
-    // TASTY declaration alone is NOT enough (measured directly against `scalac`: dotc additionally
-    // requires the IMPLEMENTING subclass's own override to carry the identical annotation, which
-    // would mean every Kettle consumer overriding such a property needs its own manual
-    // `@targetName` -- exactly the per-consumer workaround this fix exists to avoid). Reuses
-    // DirectBoxBridgeRuntimeBacking's existing reverse-bridge mechanism with ZERO box/unbox
-    // (`returnBridged = false`, no bridged params) -- a pure two-way name forwarder, the same shape
-    // `resumeWith`'s own type-erasure case already needed, minus the box-impl/unbox-impl steps.
-    // An INTERFACE host is always safe: a Java interface can never declare a `final` method, so a
-    // brand-new method name introduced here can never collide with one. A CLASS host is bridged
-    // only for a property the mapper left WITHOUT a `targetName` -- a fresh abstract declaration
-    // that overrides nothing. An abstract OVERRIDE keeps its `targetName` and is never bridged:
-    // `kotlin.collections.AbstractList`'s `abstract override val size` would otherwise gain a
-    // brand-new `size()` colliding with the inherited, always-final `AbstractCollection.size()`
-    // Java-interop bridge kotlinc generates -- a real, measured
-    // `java.lang.IncompatibleClassChangeError` the moment anything loads the class.
+    // [DirectBoxBridgeRoot]'s own root-direct spec, parallel to [operatorAliasSpec] above (ALOAD_THIS).
+    // Its sibling case: an ABSTRACT property whose real compiled JVM getter name differs from the
+    // Kotlin-source name TASTY exposes (e.g. `Continuation.context` -> real `getContext`) -- a measured
+    // `AbstractMethodError` gap, since `plainAccessorsSpec` excludes abstract properties (nothing
+    // concrete to forward FROM). A bare `@targetName` on the TASTY declaration alone is NOT enough
+    // (measured: dotc also requires the overriding subclass to carry the identical annotation). Reuses
+    // DirectBoxBridgeRuntimeBacking's reverse-bridge with zero box/unbox, a pure name forwarder. An
+    // INTERFACE host is always safe (no `final` method to collide with); a CLASS host is bridged only
+    // for a property left WITHOUT a `targetName` -- an abstract OVERRIDE keeps its targetName and is
+    // never bridged, since e.g. `AbstractList.size` would otherwise collide with `AbstractCollection`'s
+    // inherited Java-interop bridge (measured `IncompatibleClassChangeError`).
     val propertyNameBridges = classDef
         ?.values
         ?.mapNotNull { value ->
@@ -661,29 +645,16 @@ fun RuntimeBackingSpec.Companion.facadeForwarders(
     val varargTargetNames = VarargOverloadDisambiguation.targetNames(objectDef.methods)
 
     val methodForwarders = objectDef.methods.mapNullable { def ->
-        // Found 2026-08-29 (feature-showcase example, a batch of many declarations sharing one
-        // module facade -- masked in every prior single-construct acceptance test, see this
-        // function's own class-level note below): a synthesized default-forward or
-        // operator-alias `def` (`def.synthesis` a [Scala3DefaultForward]/[Scala3OperatorAlias]) is
-        // NOT an ordinary same-named passthrough member -- its real host method is a DIFFERENT
-        // name/descriptor (a `$default` bounce, or the unaliased operator name), which
-        // `defaultForwarders`/`operatorAliases` below already builds the correct forwarder for.
-        // Falling through to an ordinary [Forwarder] here targets a same-named host method that
-        // never exists (e.g. a bare `greet(String)` when kotlinc only ever compiles
-        // `greet(String,String)` and `greet$default`), always failing its own verify() check.
-        // Harmless in isolation -- the correct forwarder from defaultForwarders/operatorAliases
-        // still gets emitted right after, since a skipped ordinary attempt never calls the ASM
-        // `method(...)` builder -- but it prints a confusing, wrong "expected ... but that host
-        // declares under ...: []" skip reason for every default/operator-aliased top-level
-        // function or plain-object/companion member, real signal noise in a real build log.
-        // A suspend def (def.suspendClause != null) is routed into suspendForwarders below instead --
-        // NAMED distinctly (SuspendForward) so a suspend-specific mismatch is
-        // diagnosed as such, even though the body-emission shape this block would produce is
-        // otherwise identical.
-        // A synthesized value-class construction entry (def.synthesis is [Scala3ValueClassConstructor])
-        // is excluded for the exact same reason -- its real host method is `box-impl` on the ROOT
-        // class, a different name and owner than an ordinary same-named companion forwarder would
-        // target, which would always fail its own verify() check and print confusing skip noise.
+        // Found 2026-08-29 (feature-showcase example): a synthesized default-forward or
+        // operator-alias `def` is NOT an ordinary same-named passthrough -- its real host method is a
+        // DIFFERENT name/descriptor (a `$default` bounce, or the unaliased operator name), which
+        // `defaultForwarders`/`operatorAliases` below already builds correctly. Falling through to an
+        // ordinary [Forwarder] here targets a same-named host method that never exists, always failing
+        // verify() and printing confusing skip noise (harmless -- the correct forwarder still emits
+        // right after). A suspend def is routed into suspendForwarders below instead (diagnosed
+        // distinctly, even though the body shape is otherwise identical); a synthesized value-class
+        // construction entry is excluded for the same reason -- its real host method is `box-impl` on
+        // the ROOT class, a different owner than an ordinary companion forwarder would target.
         assume(def.synthesis == null && def.suspendClause == null)
         val host = def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
         assumeNotNull(host)
@@ -713,23 +684,16 @@ fun RuntimeBackingSpec.Companion.facadeForwarders(
                 ) == null,
             )
         }
-        // Kotlin context parameters erase to ORDINARY LEADING JVM method parameters -- measured by
-        // javap against real kotlinc 2.4.0 output: `context(l: Logger) fun greet(name: String)`
-        // compiles to `greet(Logger, String)`, i.e. Context, then ExtensionReceiver, then Regular.
-        // That is exactly the order Scala3TreePickler.defDef() writes the clauses in, so the
-        // forwarder descriptor built here lines up with the real host method with no other change.
-        // If it ever did not, the forwarder would be emitted with a descriptor that does not exist
-        // on the host class -- a NoSuchMethodError at the first real call, which is precisely what
-        // ContextParameterAcceptanceTest executes to rule out.
-        // kotlinc erases a BOUNDED method type parameter to its first bound, not to Object. Without
-        // this map the forwarder's descriptor cannot match the real host method and
-        // RuntimeBackingSpec skips it (the measured skip: "kettle/sample/MaxOf$.maxOf expected
-        // kettle/sample/MaxOf.maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;, but
-        // that host declares under 'maxOf':
-        // [maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;]").
-        // FIRST bound only -- the multi-bound self-referencing erasedGlb divergence stays
-        // refused by KotlinToScala3Mapper's narrowed FBOUNDED_METHOD_TYPE_PARAMETER guard.
-        // VarargOverloadDisambiguation.descriptorsOf computes typeParamBounds itself.
+        // Kotlin context parameters erase to ORDINARY LEADING JVM parameters -- measured by javap:
+        // `context(l: Logger) fun greet(name: String)` compiles to `greet(Logger, String)`, i.e.
+        // Context, then ExtensionReceiver, then Regular -- the exact order Scala3TreePickler.defDef()
+        // writes the clauses in, so the forwarder descriptor built here lines up with the real host
+        // method. A mismatch would emit a NoSuchMethodError at the first real call (what
+        // ContextParameterAcceptanceTest rules out).
+        // kotlinc erases a BOUNDED method type parameter to its FIRST bound, not to Object -- without
+        // this map the forwarder's descriptor cannot match the real host method and gets skipped
+        // (measured). Multi-bound self-referencing erasedGlb divergence stays refused separately by
+        // KotlinToScala3Mapper's FBOUNDED_METHOD_TYPE_PARAMETER guard.
         val descriptors = runCatchingNotNullOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) }
         Forwarder(
             name = varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name,

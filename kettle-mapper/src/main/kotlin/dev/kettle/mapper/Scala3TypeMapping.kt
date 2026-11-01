@@ -14,42 +14,17 @@ import dev.kettle.util.nullable
 /**
  * Translates a Kotlin type reference into the Scala 3 reference Kettle will pickle.
  *
- * Two jobs, deliberately separated:
- *  - [toScala3] performs the translation, assuming the reference is representable
- *  - [unrepresentableReason] decides whether it is, returning the diagnostic text when it is not
+ * Two jobs, deliberately separated: [toScala3] performs the translation, assuming the reference is
+ * representable; [unrepresentableReason] decides whether it is (see its own KDoc for the exact boundary).
+ * Callers MUST consult [unrepresentableReason] first -- [toScala3] throws on an unrepresentable reference
+ * so a missing check surfaces as a loud failure rather than as TASTY that lies about a type.
  *
- * Callers MUST consult [unrepresentableReason] first; [toScala3] throws on an unrepresentable reference so
- * a missing check surfaces as a loud failure rather than as TASTY that lies about a type.
- *
- * Representability is bounded by `Scala3TreePickler`, not by taste:
- *  - an ORDINARY applied type (`Box<String>`, `List<Int>`) IS representable — `Scala3TreePickler.appliedType()`
- *    emits it as `APPLIEDtpt`, and [toScala3] maps its type arguments RECURSIVELY rather than dropping them
- *  - a HIGHER-KINDED reference — an applied TYPE-PARAMETER reference such as `F<A>` — is NOT representable;
- *    `Scala3TreePickler.requireSupportedReference` throws on exactly that shape and no measured TASTY form
- *    exists for it
- *  - a nested-class dotted simple name (`Outer.Inner`, `IrModuleExtractor`'s rendering of
- *    `ClassId.relativeClassName` for a class nested inside another class's body) IS representable: it maps
- *    via [ownerQualified] to an owner-qualified [Scala3TypeRef] whose owner chain mirrors the dot chain,
- *    reusing the already-proven `TYPEREF <name> -> THIS -> TYPEREF <owner>$ -> TERMREFpkg <pkg>` shape
- *    `Scala3TreePickler.ownerReference`/`ownerModuleTypeRef` write for `Mirror.Product`. The owner denotes
- *    the outer class's COMPANION OBJECT, which is why that existing OBJECTCLASS-qualifier shape is the
- *    right one and no separate "is the owner an object" discriminator is ever needed. The ONE remaining
- *    refusal is a dot chain with a segment that is not a plain identifier — [PLAIN_IDENTIFIER], shared with
- *    `KotlinToScala3Mapper`'s own name check.
- *
- * Nullability is DISCARDED for REFERENCE types: `String?` becomes plain `String`, `Foo?` becomes plain
- * `Foo`. Deliberate, not an oversight: Scala 3's DEFAULT compilation mode (no `-Yexplicit-nulls`, an
- * experimental opt-in essentially no real project enables) does not track nullability at all — `null` is
- * assignable to any reference type regardless of the Kotlin source, and Kotlin's OWN compiled null-check
- * intrinsics (`Intrinsics.checkNotNullParameter`) already enforce non-null parameters at the call boundary
- * independent of Scala's type checker. Emitting a literal `T | Null` union unconditionally would make the
- * ordinary caller strictly worse off for no benefit — see `NullableTypeAcceptanceTest`.
- *
- * Nullability is NOT discarded for Kotlin's 8 JVM-primitive-backed builtins (`Int`, `Long`, `Short`, `Byte`,
- * `Boolean`, `Char`, `Float`, `Double`) — see [NULLABLE_PRIMITIVE_BOXES]. There, nullability changes the
- * REAL compiled JVM descriptor (a nullable `Int?` boxes to `java.lang.Integer`; a non-nullable `Int` stays
- * the primitive `int`), so discarding it would pickle a TASTY signature the real compiled method does not
- * have — a correctness bug, not a style choice, unlike the reference-type case above.
+ * Nullability is DISCARDED for REFERENCE types (`String?` -> `String`): Scala 3's default compilation mode
+ * does not track nullability at all, and Kotlin's own compiled null-check intrinsics already enforce
+ * non-null parameters at the call boundary -- see `NullableTypeAcceptanceTest`. Nullability is NOT
+ * discarded for Kotlin's 8 JVM-primitive-backed builtins (see [NULLABLE_PRIMITIVE_BOXES]): there,
+ * nullability changes the real compiled JVM descriptor (`Int?` boxes to `java.lang.Integer`), so discarding
+ * it would pickle a signature the real compiled method does not have.
  */
 object Scala3TypeMapping {
     /**
@@ -127,40 +102,18 @@ object Scala3TypeMapping {
     )
 
     /**
-     * Kotlin's 8 JVM-primitive-array types (`ByteArray`, `IntArray`, `LongArray`, `ShortArray`,
-     * `FloatArray`, `DoubleArray`, `CharArray`, `BooleanArray`) map to `scala.Array[<element>]`.
+     * Kotlin's 8 JVM-primitive-array types (`ByteArray`, `IntArray`, ...) map to `scala.Array[<element>]`
+     * via [Scala3TypeRef.array]. Each is a Kotlin-compiler "magic" type with no physical `.class` file on
+     * any classpath -- the same shape of gap [isKotlinFunctionType] fixes for `kotlin.FunctionN`; without
+     * an entry here [toScala3] pickled an unresolvable `TYPEREF ByteArray -> TERMREFpkg kotlin` reference.
+     * Measured against real `okhttp3.RequestBody`: one unresolvable overload candidate makes dotc's
+     * overload-completion throw for the WHOLE `create` name (all 15 overloads), since dotc must complete
+     * every alternative to rank them -- no sibling-overload protection logic exists or is needed once every
+     * candidate resolves.
      *
-     * WHY THIS TABLE EXISTS. Each is a Kotlin-compiler "magic" type with NO physical `.class` file on any
-     * classpath — the same class of type `kettle-metadata-frontend`'s `MetadataTypeMapper`
-     * `KOTLIN_BUILTIN_CLASSIFIERS` set already lists as known-unbacked builtins, and the same shape as
-     * `kotlin.FunctionN` (see [isKotlinFunctionType]). Extraction reports `packageName="kotlin",
-     * simpleName="ByteArray"` correctly; without an entry here [toScala3] fell through its generic tail and
-     * pickled a `TYPEREF ByteArray -> TERMREFpkg kotlin` reference to a class real dotc cannot resolve
-     * (`Cannot resolve reference to type kotlin.type.ByteArray`).
-     *
-     * THE OVERLOAD CONSEQUENCE (measured against real `okhttp3.RequestBody`). One unresolvable candidate makes
-     * real dotc's OWN overload-completion machinery throw for the WHOLE `create` name — all 15 overloads, not
-     * just the 7 taking `byte[]` — because dotc must complete every alternative's signature to rank them.
-     * `unrepresentableReason` already returns `null` for `kotlin.ByteArray`, so the broken overload was always
-     * emitted like every other; the fix is purely "make every candidate resolvable" and dotc's own semantics
-     * then do the right thing. **No sibling-overload protection logic exists or is needed.**
-     *
-     * WHY A SEPARATE TABLE FROM [BUILTINS]. A [BUILTINS] value has its mapped type ARGUMENTS re-attached
-     * (`it.copy(typeArguments = mappedArguments)`), whereas a primitive-array's Scala target already carries
-     * its element as its own single type argument — mixing them would produce `scala.Array[Byte][...]`.
-     *
-     * WHY ALL EIGHT AND NOT JUST `ByteArray`. The seven siblings are the identical missing-row instance of
-     * the same defect; scoping to one row would leave seven near-identical latent bugs for the next real
-     * library to trip over.
-     *
-     * Generic `kotlin.Array<T>` is handled by its own branch in [toScala3] (arity-1, element mapped
-     * recursively) and is deliberately NOT a row in this table, because its element is computed rather than
-     * looked up.
-     *
-     * The Scala-side target reuses [Scala3TypeRef.array], proven unchanged since v1.0 by
-     * `EnumSynthesis.companionMembers`' `values(): Array[T]` member; `JvmErasure` / `JvmDescriptors`' `Array`
-     * special cases were already correct and were simply never being handed an `Array` shape before this fix
-     * (which is why the runtime-backing `skipped` list also shrinks — one root cause, two symptoms, one fix).
+     * A separate table from [BUILTINS] because a primitive-array's Scala target already carries its
+     * element as its own type argument (mixing tables would double-apply it); generic `kotlin.Array<T>`
+     * stays its own branch in [toScala3] since its element is computed, not looked up.
      */
     private val PRIMITIVE_ARRAY_ELEMENTS: Map<String, Scala3TypeRef> = mapOf(
         "kotlin.ByteArray" to Scala3TypeRef("scala", "Byte"),
@@ -201,29 +154,20 @@ object Scala3TypeMapping {
     private val KOTLIN_FUNCTION_TYPE_NAME: Regex = Regex("^Function[0-9]+$")
 
     /**
-     * True when [this@isKotlinFunctionType] is a Kotlin function type (`(A) -> B`, `() -> R`, or an extension function type
-     * `Recv.(A) -> B`, which Kotlin's own IR represents identically as `kotlin.FunctionN<..., R>` with the
-     * receiver folded into the leading type argument slot). Measured against real vendored `arrow.core.Option`
-     * source: `IrModuleExtractor.toKTypeRef` reads such a reference's `ClassId` literally as `packageName =     * "kotlin"`, `simpleName = "FunctionN"` — Kotlin's SOURCE-level marker interface, which is NOT what the
-     * JVM backend actually lowers the call site to (`kotlin.jvm.functions.FunctionN`) and has no `.class`
-     * file on any real classpath at all. Left unchanged, this reference passed through [toScala3] into TASTY
-     * as a `TYPEREF FunctionN -> TERMREFpkg kotlin`, which real scalac 3.3.8/3.8.4 accepts at PICKLE time (no
-     * error) but crashed with `dotty.tools.dotc.core.MissingType: Cannot resolve reference to type
-     * kotlin.type.FunctionN` the moment ANY consumer forced full completion of the declaring class's
-     * denotation — measurably including an ordinary type-ascription subtype check (`val o: Option[Int] =     * Some(7)`) and pattern-match exhaustiveness checking, NOT only a direct call to the poisoned member
-     * itself.
+     * True when [this@isKotlinFunctionType] is a Kotlin function type (`(A) -> B`, or an extension
+     * function type `Recv.(A) -> B`, folded into the leading type-argument slot) -- Kotlin's source-level
+     * `kotlin.FunctionN` marker has no `.class` file; the JVM backend lowers every call site to
+     * `kotlin.jvm.functions.FunctionN`. Left unmapped, a `TYPEREF FunctionN -> TERMREFpkg kotlin` reference
+     * passes PICKLE but crashes real scalac with `MissingType: Cannot resolve reference to type
+     * kotlin.type.FunctionN` the moment any consumer forces full completion of the declaring class
+     * (measurably including an ordinary subtype check or pattern-match exhaustiveness, not only a direct
+     * call).
      *
-     * [toScala3] renames this reference to the REAL class, `kotlin.jvm.functions.FunctionN` —
-     * javap-verified against real `kotlin-stdlib:2.4.0` to declare exactly ONE abstract method
-     * (`invoke(P1, ...): R`, its only supertype `kotlin.Function<R>` being an empty marker), a genuine
-     * Single Abstract Method (SAM) type. Scala 3's OWN SAM conversion (no bridging code needed anywhere in
-     * Kettle) turns a Scala lambda LITERAL passed at a call site expecting that interface into a real
-     * instance of it directly — proven with a real `scalac` compile before this fix ever touched Kettle's
-     * mapping code. Type arguments are mapped through the ordinary recursive [toScala3] path with NO
-     * special-cased boxing: javap-verified that Kotlin already always boxes primitives inside a `FunctionN`
-     * type argument (a plain `(Int) -> Int` compiles its parameter as `Function1<? super Integer, Integer>`,
-     * never a primitive `int`), and Scala's own generic erasure boxes a bare `Int` type argument identically,
-     * so the erased JVM shapes already line up.
+     * [toScala3] renames it to `kotlin.jvm.functions.FunctionN`, a genuine SAM type (javap-verified: exactly
+     * one abstract method) -- Scala 3's own SAM conversion then turns a lambda literal into a real instance
+     * with no bridging code. Type arguments map through the ordinary recursive [toScala3] path with no
+     * special boxing: Kotlin already always boxes primitives inside a `FunctionN` type argument, and
+     * Scala's generic erasure boxes identically, so the erased JVM shapes already line up.
      */
     internal fun KTypeRef.isKotlinFunctionType(): Boolean =
         packageName == "kotlin" && KOTLIN_FUNCTION_TYPE_NAME.matches(simpleName)
@@ -268,37 +212,31 @@ object Scala3TypeMapping {
 
     /**
      * The [UnsupportedConstruct] category [ref] (or one of its type arguments) would be refused under, or
-     * null when it is representable. Pairs with [unrepresentableReason]: callers refuse a reference
-     * through `unrepresentableReason(ref)?.let { refuse(unrepresentableConstruct(ref)!!, ..., it) }`.
+     * null when it is representable. Mirrors [unrepresentableReason]'s branches exactly (see its KDoc for
+     * why); callers refuse via `unrepresentableReason(ref)?.let { refuse(unrepresentableConstruct(ref)!!, ..., it) }`.
      */
     fun unrepresentableConstruct(ref: KTypeRef): UnsupportedConstruct? = when {
-        // A value class derives as a real class, so every reference to it is representable except one declaring its own
-        // type parameter(s) (no derivable box/unbox ABI). kotlin.Result is exempt: its class-level derivation is sanctioned.
+        // Value class declaring its own type parameter(s); kotlin.Result is exempt.
         ref.isValueClass && ref.dottedName != "kotlin.Result" && ref.typeArguments.isNotEmpty() -> {
             UnsupportedConstruct.VALUE_CLASS
         }
 
-        // Higher-kinded: an applied type-parameter reference such as `F<A>`. Ordinary applied types
-        // (`Box<String>`) ARE representable and fall through to the argument-recursion case below.
+        // Higher-kinded: an applied type-parameter reference such as `F<A>`.
         ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() -> {
             UnsupportedConstruct.HIGHER_KINDED_TYPE
         }
 
-        // kotlin.Array<T> must carry exactly one type argument to map to scala.Array[T] -- see toScala3's
-        // GENERIC_ARRAY branch, which requires this arity to call typeArguments.single() safely.
+        // kotlin.Array<T> must carry exactly one type argument to map to scala.Array[T].
         ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 -> {
             UnsupportedConstruct.APPLIED_GENERIC_TYPE
         }
 
-        // An ORDINARY dotted nested-class reference (`Either.Left`) is representable via ownerQualified;
-        // only a dot chain with a non-identifier segment stays refused.
+        // Dot chain with a non-identifier segment (an ordinary nested-class reference is representable).
         '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) -> {
             UnsupportedConstruct.NESTED_TYPE_REFERENCE
         }
 
-        // A type argument is itself a type reference and is subject to every rule above. An abbreviation's
-        // own type arguments are checked too -- e.g. an alias to a generic value class -- so a problem there
-        // never crashes a construct-lookup caller that passes no fallbackConstruct.
+        // Recurse into type arguments, then the abbreviation's own type arguments.
         else -> {
             ref.typeArguments.firstNotNullOfOrNull { unrepresentableConstruct(it) }
                 ?: ref.abbreviation
@@ -361,33 +299,19 @@ object Scala3TypeMapping {
 
     /**
      * The mapped root [Scala3TypeRef] when [ref] is a table-stakes `@JvmInline value class` usable at a
-     * DIRECT parameter/return position, else null — in which case the caller falls through to the ordinary
-     * [unrepresentableReason] path (representable via class derivation, or still refused).
+     * DIRECT parameter/return position, else null (caller falls through to [unrepresentableReason]).
      *
-     * MEASURED (real kotlinc): `constructor-impl` is IDENTITY for a reference-typed underlying regardless
-     * of WHICH reference type it is -- a hand-built `value class Names(val all: List<String>)` compiles
-     * `fun first(n: Names): String` to a mangled host taking the raw `List<String>` directly, exactly like
-     * a `String`-underlying value class. A DIRECT non-nullable position therefore erases whenever the
-     * underlying itself is representable, not only when it is one of the eight JVM primitives or `String`.
+     * MEASURED (real kotlinc): a direct non-nullable position erases to the root underlying's type
+     * whenever that underlying is itself representable -- true regardless of reference type, interface
+     * implementation, or nesting depth, since kotlinc's mangled host always takes the raw underlying. A
+     * NULLABLE value class erases the same way only when its root underlying is a JVM REFERENCE type
+     * (which already carries null natively) -- a PRIMITIVE underlying needs real boxing when nullable and
+     * stays excluded (see [NULLABLE_PRIMITIVE_BOXES]).
      *
-     * MEASURED (real kotlinc, interface-implementing): a hand-built `value class Ordinal(val v: Int) :
-     * Comparable<Ordinal>` used at a direct position (`fun bump(o: Ordinal): Int`) STILL compiles to a
-     * mangled host taking the raw `Int` -- interface implementation does not change the direct-position
-     * erasure rule, at any nesting level: kotlinc erases a nested chain to its root type either way.
-     *
-     * MEASURED: a NULLABLE value class whose root underlying is a JVM REFERENCE type erases exactly like
-     * the non-nullable case (a reference already carries null natively, so kotlinc never boxes it). Only a
-     * PRIMITIVE-underlying value class needs real boxing when nullable, and stays excluded here -- see
-     * `NULLABLE_PRIMITIVE_BOXES` below.
-     *
-     * [ref] may itself be nested inside another value class any number of levels deep -- the walk follows
-     * the chain down to the first non-value-class underlying and erases to THAT.
-     *
-     * This is deliberately NOT a branch inside [toScala3]: the erase is position-scoped, applied only at
-     * `KotlinToScala3Mapper.mapFunction`'s return-type, value-parameter, and extension-receiver sites (a
-     * receiver is an ordinary leading parameter at the real compiled ABI) -- `List<Meters>` / `Box<Meters>`
-     * / a PRIMITIVE-underlying `Meters?` fall through to class-derivation representability instead, since
-     * none of those are a position this function can erase.
+     * Deliberately NOT a branch inside [toScala3]: the erasure is position-scoped, applied only at
+     * `KotlinToScala3Mapper.mapFunction`'s return-type/value-parameter/extension-receiver sites -- a
+     * `List<Meters>` or a primitive-underlying `Meters?` falls through to class-derivation representability
+     * instead.
      */
     fun tableStakesValueClassUnderlying(ref: KTypeRef): Scala3TypeRef? = nullable {
         // kotlin.Result stays refused unconditionally (see unrepresentableReason's own KDoc) -- its

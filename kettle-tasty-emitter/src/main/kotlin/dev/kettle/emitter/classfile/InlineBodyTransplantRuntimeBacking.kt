@@ -12,37 +12,20 @@ import org.objectweb.asm.Opcodes
 
 /**
  * A real, measured gap: a Kotlin `public inline fun` (e.g. `kotlin.Result.Companion.success`/`.failure`)
- * compiles its OWN body to a `private` JVM method -- real Kotlin source never calls it via `invokevirtual`
- * from outside (every real call site INLINES the body instead); the compiled `private` method is an
- * unreachable-from-outside artifact. [ModuleFacadeRuntimeBacking]'s ordinary forwarder
- * (`GETSTATIC companion; INVOKEVIRTUAL companion.success`) blindly assumed every forwarding target is
- * externally callable, producing a real, measured
- * `IllegalAccessError: class kotlin.Result$ tried to access private method kotlin.Result$Companion.success`
- * the moment whole-`kotlin-stdlib` derivation put a real companion-facade forwarder on the runtime
- * classpath for the first time.
+ * compiles its OWN body to a `private` JVM method -- real source never calls it via `invokevirtual` since
+ * every call site inlines the body instead. [ModuleFacadeRuntimeBacking]'s ordinary forwarder blindly
+ * assumed every forwarding target is externally callable, producing a measured
+ * `IllegalAccessError: ... tried to access private method ...` once whole-`kotlin-stdlib` derivation put a
+ * real companion-facade forwarder on the classpath.
  *
- * This object is the fix: when a forwarder's resolved target is NOT public, instead of emitting a call to
- * it (always `IllegalAccessError`) or silently dropping the member (breaking real, already-shipped Kettle
- * API surface -- `kettle-runtime`'s own `FutureContinuation.scala` calls `Result.success`/`Result.failure`
- * by name), TRANSPLANT the private target's own compiled instructions directly into the forwarder, exactly
- * as `kotlinc`'s `inline` keyword intends: the forwarder effectively becomes the body INLINED at this one
- * call site, with no illegal cross-class private invocation ever emitted.
- *
- * Transplant is accepted only when it is PROVABLY safe to replay the captured instructions verbatim:
- *  - the private target never reads/writes local slot 0 (`this`) -- `Result$Companion.success`/`.failure`
- *    are measured (`javap -c` on the real, unmodified `kotlin-stdlib-2.4.0.jar`) to do exactly this (their
- *    first instruction is `aload_1`, never `aload_0`), so copying their instructions into our own instance
- *    forwarder (whose slot 0 is a DIFFERENT receiver, the facade's own `MODULE$`) is behaviorally identical
- *    -- the transplanted code never looks at slot 0 at all.
- *  - every instruction that references another class member (`invokestatic`/`getstatic`/`putstatic`) names
- *    a PUBLIC target, re-verified against that member's own real, compiled `.class` bytes -- never trusted
- *    on the private target's own say-so.
- *  - the instruction set stays inside a conservative whitelist (no `new`, `invokespecial`,
- *    `invokedynamic`, `getfield`/`putfield`, `multianewarray`, switches, or exception handlers) -- each of
- *    those either implies instance state this transplant has no safe way to supply, or adds control-flow
- *    complexity this narrow mechanism was not built to verify.
- * Any rejection SKIPS the forwarder with a human-readable reason -- never emits bytecode that lies, the
- * same standing discipline every other `*RuntimeBacking` file in this package follows.
+ * The fix: when a forwarder's target is NOT public, TRANSPLANT the private target's own compiled
+ * instructions directly into the forwarder (exactly what `inline` intends), instead of emitting a call
+ * (`IllegalAccessError`) or dropping the member (breaking shipped API surface). Accepted only when
+ * PROVABLY safe to replay verbatim: the private target never reads/writes local slot 0 (measured via
+ * `javap -c` against the real `.class`); every referenced member (`invokestatic`/`getstatic`/`putstatic`)
+ * is re-verified PUBLIC against its own real compiled bytes; the instruction set stays inside a
+ * conservative whitelist (no `new`/`invokespecial`/`invokedynamic`/`getfield`/`putfield`/switches/exception
+ * handlers). Any rejection SKIPS the forwarder with a human-readable reason -- never emits lying bytecode.
  */
 internal object InlineBodyTransplantRuntimeBacking {
     /** Looks up [name]+[descriptor] on [classBytes] and returns its real, compiled instructions via

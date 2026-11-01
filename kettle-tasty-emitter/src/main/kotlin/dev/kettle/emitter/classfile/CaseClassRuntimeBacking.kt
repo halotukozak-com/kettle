@@ -11,33 +11,18 @@ import org.objectweb.asm.Type
 
 /**
  * Generates real, executable JVM bytecode for the Scala 3 case-class runtime protocol: the module class
- * (`Point$` — `MODULE$`, `apply`/`unapply`/`toString`/`fromProduct` + its bridge) and augmentation of
- * kotlinc's own root class (`Point` — `x`/`y`/`_1`/`_2`/`copy`/`canEqual`/`productArity`/`productPrefix`/
- * `productElement`/`productElementName`/`productIterator`/`productElementNames`).
+ * (`Point$` -- `MODULE$`, `apply`/`unapply`/`toString`/`fromProduct`+bridge) and augmentation of kotlinc's
+ * own root class (`copy`/`canEqual`/`productArity`/`productElement`/...). Every shape is measured verbatim
+ * from real scalac output; this is a second ASM-importing file (beyond [ClassFileEditor]) because method
+ * bodies for a branching protocol need `Type`/`Label`/`Opcodes` directly.
  *
- * Every shape here is measured verbatim from real scalac output. This is a second ASM-importing file
- * (beyond [ClassFileEditor]) by necessity: method BODIES for a branching runtime protocol need
- * `Type`/`Label`/`Opcodes` directly, not just the declaration-level `Emitter` surface [ClassFileEditor]
- * exposes.
- *
- * Deliberately NOT emitted, and why (do not "complete" this inventory without new measured evidence):
- *  - `equals`/`hashCode`/`toString` on the ROOT class: kotlinc's data-class versions already carry the
- *    exact descriptors (`(Ljava/lang/Object;)Z`, `()I`, `()Ljava/lang/String;`) and are semantically
- *    correct for a Scala consumer. [ClassFileEditor.Emitter.method] silently skips already-declared members
- *    anyway.
- *  - Scala's own `copy$default$N` / `HASDEFAULT` + `DEFAULTGETTER` default-getter mechanism: still NOT
- *    emitted — reproducing it would need new `Scala3TreePickler` name-table and modifier-flag work that is
- *    out of scope. Partial `copy` (`p.copy(x = 10)`) DOES ship: [dev.kettle.model.scala3.Scala3CopyOverload]
- *    on a synthesized reduced-arity `copy` `Scala3DefDef`, carried here as [RuntimeBackingSpec.CopyOverload],
- *    drives one extra REAL `copy` method per omittable parameter set whose omitted arguments are read with
- *    `ALOAD 0; GETFIELD this.<field>` (see [constructFromSuppliedAndFields]). Documented limitation: where
- *    two candidate overloads erase to the same JVM descriptor (`data class Point(val x: Int, val y: Int)` —
- *    drop-x and drop-y both `(I)LPoint;`), the mapper's first-seen-wins rule keeps only the trailing-suffix
- *    drop, so `p.copy(y = 20)` on such a class does not compile (arbitrary-subset omission stays a
- *    v2+ default-getter concern).
- *  - static forwarders (`Point.apply`/`Point.unapply`/`Point.fromProduct`): measured that a real consumer
- *    reaches these only through `Point$.MODULE$`, never through the root class directly, and
- *    `RuntimeContract.REQUIRED` carries no `Point.apply` entry — not emitted.
+ * Deliberately NOT emitted (do not "complete" this without new measured evidence): `equals`/`hashCode`/
+ * `toString` on the root -- kotlinc's data-class versions are already correct. Scala's
+ * `copy$default$N`/`DEFAULTGETTER` mechanism -- out of scope; partial `copy` ships instead via
+ * [RuntimeBackingSpec.CopyOverload] (see [constructFromSuppliedAndFields]), with a documented limitation:
+ * when two candidate drops erase to the same descriptor, first-seen-wins keeps only the trailing-suffix
+ * drop. Static forwarders (`Point.apply`/etc.) -- measured that real consumers reach these only through
+ * `Point$.MODULE$`.
  */
 internal object CaseClassRuntimeBacking {
     private const val PRODUCT_INTERNAL_NAME = "scala/Product"

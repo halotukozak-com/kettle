@@ -10,35 +10,19 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 
 /**
- * ASM primitives: augment an existing class file with new interfaces/methods without disturbing
- * anything else, and build a module class (`Foo$`) from scratch with a working `MODULE$`.
+ * ASM primitives: augment an existing class file with new interfaces/methods, and build a module class
+ * (`Foo$`) from scratch with a working `MODULE$`. Only this file plus [CaseClassRuntimeBacking] and
+ * [EnumRuntimeBacking] import `org.objectweb.asm` directly -- their method bodies need `Type`/`Opcodes`,
+ * not just the declaration-level [Emitter] surface this object exposes.
  *
- * [JvmDescriptors] and [RuntimeBackingSpec] still describe shapes in Kettle's own vocabulary with no ASM
- * import — only this file plus [CaseClassRuntimeBacking] and [EnumRuntimeBacking] import
- * `org.objectweb.asm` directly, because their method BODIES for a branching runtime protocol need
- * `Type`/`Label`/`Opcodes`, not just the declaration-level [Emitter] surface this object exposes. Both
- * still only ever call into [augment]/[moduleClass] to actually build a class, never construct their own
- * `ClassWriter`. [CompanionClassWriter]'s hand-rolled constant-pool patcher stays a separate, simpler
- * mechanism — it never needs verifier-satisfying `StackMapTable` frames the way a real branching method
- * body does.
+ * [Emitter.appendToClinit] defers `<clinit>`'s `RETURN` until every append has run; meaningful only inside
+ * [moduleClass]'s own `build` block -- [augment] never reads registered appends, so calling it there is a
+ * silent no-op by design.
  *
- * [Emitter.appendToClinit]: [moduleClass] defers writing `<clinit>`'s `RETURN` until every registered
- * append has run, letting a caller assign extra static fields (e.g. `Color$`'s case-aliasing
- * `RED`/`GREEN`/`BLUE`) right after `MODULE$` is constructed. It is only meaningful inside [moduleClass]'s
- * own `build` block — [augment] never reads the registered appends, so calling it inside [augment]'s
- * `build` is a silent no-op by design (augmenting an existing class's `<clinit>` is out of scope).
- *
- * `COMPUTE_FRAMES` is used throughout because case-class/enum companion bodies
- * (`productElement`/`productElementName`/`fromOrdinal`/...) are branching by nature, and class-file major
- * version 52+ requires those frames for any branching method. Hand-rolling frame inference is not a
- * defensible trade against one ASM flag.
- *
- * [getCommonSuperClass][NonLoadingClassWriter.getCommonSuperClass] is overridden and NEVER calls `super`:
- * `COMPUTE_FRAMES` asks the writer to merge reference types when computing frames, and the default
- * implementation does so via `Class.forName` — which throws `TypeNotPresentException` for classes like
- * `kettle/sample/Point` or `scala/Product` that live only on the TARGET compilation's classpath, never on
- * Kettle's own. Returning `java.lang.Object` for any non-identical pair is conservative but always
- * verifiable: the JVM verifier only needs an actual common supertype, and `Object` always is one.
+ * [getCommonSuperClass][NonLoadingClassWriter.getCommonSuperClass] NEVER calls `super`: the default
+ * `COMPUTE_FRAMES` merge uses `Class.forName`, which throws `TypeNotPresentException` for a class that
+ * lives only on the TARGET compilation's classpath. Returning `java.lang.Object` is conservative but always
+ * verifier-safe.
  */
 object ClassFileEditor {
     private const val CLASS_VERSION = Opcodes.V1_8
