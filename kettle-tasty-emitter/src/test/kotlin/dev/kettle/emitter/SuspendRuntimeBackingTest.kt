@@ -15,6 +15,7 @@ import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -53,13 +54,6 @@ import java.nio.file.Path
  * suspend-specific, separately-prefixed
  * verify step (mirroring [dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.verify]'s shape), not
  * a new body-emission mechanism.
- *
- * The two declarative `allFor` directBridge-marking checks (one for `directBridgeReturn`, one for
- * `directBridgeParamIndices`) are migrated to the folder-per-test declarative fixtures
- * `suspend-forwarder-direct-bridge-return` / `suspend-forwarder-direct-bridge-param`
- * (`kettle-tasty-emitter/src/test/resources/runtimeBackingSpecFixtures/`). Every other test here stays --
- * its input is itself hand-written ASM bytecode (a host stub built instruction-by-instruction, an emitted-
- * instruction-sequence assertion, or a real reflective invocation), which is code, not data.
  */
 class SuspendRuntimeBackingTest {
     // Parented on THIS test's own classloader (not the platform loader) so `kotlin.coroutines.Continuation`
@@ -122,7 +116,6 @@ class SuspendRuntimeBackingTest {
             params = [Scala3Param("x", Scala3TypeRef.INT)],
             suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
             jvmOwnerInternalName = "kettle/sample/SuspKt",
-            jvmOwnerIsStatic = true,
         )
         val objectDef = Scala3ObjectDef(
             packageName = "kettle.sample",
@@ -488,6 +481,65 @@ class SuspendRuntimeBackingTest {
     }
 
     @Test
+    fun `allFor marks a suspend forwarder's own directBridgeReturn for a direct, non-nullable Result return -- no descriptor divergence at the return position`() {
+        val f = Scala3DefDef(
+            name = "resultOkSync",
+            returnType = resultOfInt,
+            params = [Scala3Param("x", Scala3TypeRef.INT)],
+            suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(resultOfInt))),
+            jvmOwnerInternalName = "kettle/sample/SuspResultKt",
+            directBridgeReturn = true,
+        )
+        val objectDef = Scala3ObjectDef(
+            packageName = "kettle.sample",
+            simpleName = $$"SuspResult$package",
+            isSynthetic = true,
+            methods = [f],
+            jvmFacadeInternalName = "kettle/sample/SuspResultKt",
+        )
+        val unit =
+            Scala3SourceUnit(packageName = "kettle.sample", rootName = $$"SuspResult$package", objectDef = objectDef)
+
+        val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        val forwarder = spec.facade.suspendForwarders.single { it.name == "resultOkSync" }
+        assertEquals("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;", forwarder.descriptor)
+        assertEquals(forwarder.descriptor, forwarder.hostDescriptor)
+        assertTrue(forwarder.directBridgeReturn)
+        assertTrue(forwarder.directBridgeParamIndices.isEmpty())
+    }
+
+    @Test
+    fun `allFor marks a suspend forwarder's own directBridgeParamIndices and diverges its hostDescriptor at exactly that position`() {
+        val g = Scala3DefDef(
+            name = "resultParam",
+            returnType = Scala3TypeRef.BOOLEAN,
+            params = [Scala3Param("r", resultOfInt)],
+            suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.BOOLEAN))),
+            jvmOwnerInternalName = "kettle/sample/SuspResultKt",
+            directBridgeParamIndices = [0],
+        )
+        val objectDef = Scala3ObjectDef(
+            packageName = "kettle.sample",
+            simpleName = $$"SuspResult$package",
+            isSynthetic = true,
+            methods = [g],
+            jvmFacadeInternalName = "kettle/sample/SuspResultKt",
+        )
+        val unit =
+            Scala3SourceUnit(packageName = "kettle.sample", rootName = $$"SuspResult$package", objectDef = objectDef)
+
+        val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        val forwarder = spec.facade.suspendForwarders.single { it.name == "resultParam" }
+        // A suspend function's own facade/host return position is always the hardcoded Object shape
+        // (VarargOverloadDisambiguation.descriptorsOf), regardless of the declared return type -- Boolean
+        // never leaks through here even though the bridge only touches the PARAMETER position.
+        assertEquals("(Lkotlin/Result;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;", forwarder.descriptor)
+        assertEquals("(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;", forwarder.hostDescriptor)
+        assertFalse(forwarder.directBridgeReturn)
+        assertEquals(setOf(0), forwarder.directBridgeParamIndices)
+    }
+
+    @Test
     fun `ModuleFacadeRuntimeBacking emits the exact COROUTINE_SUSPENDED-check-then-box-impl sequence for a suspend forwarder's own directBridgeReturn`() {
         val f = Scala3DefDef(
             name = "resultOkSync",
@@ -495,7 +547,6 @@ class SuspendRuntimeBackingTest {
             params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
             suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(resultOfInt))),
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
-            jvmOwnerIsStatic = true,
             directBridgeReturn = true,
         )
         val objectDef = Scala3ObjectDef(
@@ -548,7 +599,6 @@ class SuspendRuntimeBackingTest {
             params = [Scala3Param("r", resultOfInt)],
             suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.BOOLEAN))),
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
-            jvmOwnerIsStatic = true,
             directBridgeParamIndices = [0],
         )
         val objectDef = Scala3ObjectDef(
@@ -634,7 +684,6 @@ class SuspendRuntimeBackingTest {
             params = [Scala3Param("x", Scala3TypeRef.INT)],
             suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(resultOfInt))),
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
-            jvmOwnerIsStatic = true,
             directBridgeReturn = true,
         )
         val objectDef = Scala3ObjectDef(
