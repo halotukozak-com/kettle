@@ -201,7 +201,7 @@ class Scala3TreeTest {
     @Test
     fun `owner-qualified ref has a dotted name through the owner chain and is nested`() {
         val ref =
-            Scala3TypeRef(packageName = "", simpleName = "Product", owner = Scala3TypeRef("scala.deriving", "Mirror"))
+            Scala3TypeRef(packageName = "", simpleName = "Product", owner = Scala3TypeRef.MIRROR)
         assertEquals("scala.deriving.Mirror.Product", ref.dottedName)
         assertTrue(ref.isNested)
     }
