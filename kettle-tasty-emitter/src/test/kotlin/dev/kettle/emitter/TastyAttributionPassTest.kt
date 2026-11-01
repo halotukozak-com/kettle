@@ -176,7 +176,7 @@ class TastyAttributionPassTest {
             objectDef = Scala3ObjectDef(
                 packageName = "kettle.emitted",
                 simpleName = "Solo",
-                methods = [Scala3DefDef("greet", Scala3TypeRef("java.lang", "String"))],
+                methods = [Scala3DefDef("greet", Scala3TypeRef.STRING)],
             ),
         )
     }

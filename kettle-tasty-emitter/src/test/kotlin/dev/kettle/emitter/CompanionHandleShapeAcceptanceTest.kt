@@ -147,7 +147,11 @@ class CompanionHandleShapeAcceptanceTest {
         return insns
     }
 
-    private fun writeWitnessUnit(tmp: Path, objectDef: Scala3ObjectDef, dirName: String): Path {
+    private fun writeWitnessUnit(
+        tmp: Path,
+        objectDef: Scala3ObjectDef,
+        dirName: String
+    ): Path {
         val outDir = tmp.resolve(dirName)
         Scala3TastyEmitter().writeTo(
             Scala3SourceUnit(PKG, "Witness", WITNESS_CLASS, objectDef),
@@ -170,7 +174,6 @@ class CompanionHandleShapeAcceptanceTest {
     private companion object {
         const val PKG = "kettle.emitted.companionref"
 
-        val STRING = Scala3TypeRef("java.lang", "String")
         val WITNESS = Scala3TypeRef(PKG, "Witness")
         val HANDLE = Scala3TypeRef("", "Companion", owner = WITNESS)
 
@@ -191,7 +194,7 @@ class CompanionHandleShapeAcceptanceTest {
         val WITNESS_OBJECT_WITH_HANDLE = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Witness",
-            methods = [Scala3DefDef("tag", STRING, params = [])],
+            methods = [Scala3DefDef("tag", Scala3TypeRef.STRING, params = [])],
             values = [Scala3ValDef("Companion", HANDLE)],
             nestedClasses = [HANDLE_CLASS],
         )
@@ -200,7 +203,7 @@ class CompanionHandleShapeAcceptanceTest {
         val WITNESS_OBJECT_TODAY = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Witness",
-            methods = [Scala3DefDef("tag", STRING, params = [])],
+            methods = [Scala3DefDef("tag", Scala3TypeRef.STRING, params = [])],
         )
 
         val USER_CLASS = Scala3ClassDef(
@@ -208,8 +211,8 @@ class CompanionHandleShapeAcceptanceTest {
             simpleName = "WitnessUser",
             classParent = Scala3TypeRef.OBJECT,
             methods = [
-                Scala3DefDef("take", STRING, params = [Scala3Param("c", HANDLE)]),
-                Scala3DefDef("take", STRING, params = [Scala3Param("s", STRING)]),
+                Scala3DefDef("take", Scala3TypeRef.STRING, params = [Scala3Param("c", HANDLE)]),
+                Scala3DefDef("take", Scala3TypeRef.STRING, params = [Scala3Param("s", Scala3TypeRef.STRING)]),
             ],
         )
 

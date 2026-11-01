@@ -36,7 +36,7 @@ class JvmDescriptorsTest {
 
     @Test
     fun `java lang String erases to its binary-name descriptor`() {
-        assertEquals("Ljava/lang/String;", JvmDescriptors.descriptorOf(Scala3TypeRef("java.lang", "String")))
+        assertEquals("Ljava/lang/String;", JvmDescriptors.descriptorOf(Scala3TypeRef.STRING))
     }
 
     @Test
@@ -129,7 +129,7 @@ class JvmDescriptorsTest {
     fun `generic kotlin Array erases to a JVM array descriptor`() {
         assertEquals(
             "[Ljava/lang/String;",
-            JvmDescriptors.descriptorOf(Scala3TypeRef.array(Scala3TypeRef("java.lang", "String"))),
+            JvmDescriptors.descriptorOf(Scala3TypeRef.array(Scala3TypeRef.STRING)),
         )
         assertEquals(
             "[Lkotlin/Pair;",
@@ -138,7 +138,7 @@ class JvmDescriptorsTest {
                     Scala3TypeRef(
                         "kotlin",
                         "Pair",
-                        typeArguments = [Scala3TypeRef("java.lang", "String"), Scala3TypeRef("scala", "Int")],
+                        typeArguments = [Scala3TypeRef.STRING, Scala3TypeRef.INT],
                     ),
                 ),
             ),
@@ -155,7 +155,7 @@ class JvmDescriptorsTest {
 
     @Test
     fun `scala repeated is a signature-only type -- descriptorOf refuses to erase it`() {
-        val repeated = Scala3TypeRef.repeated(Scala3TypeRef("java.lang", "String"))
+        val repeated = Scala3TypeRef.repeated(Scala3TypeRef.STRING)
         val ex = assertThrows(IllegalArgumentException::class.java) {
             JvmDescriptors.descriptorOf(repeated)
         }
@@ -285,7 +285,7 @@ class JvmDescriptorsTest {
     @Test
     fun `an array element bounded by a non-self-referencing type erases to that bound`() {
         val tRef = Scala3TypeRef.typeParam("T")
-        val bound = Scala3TypeRef("java.lang", "CharSequence")
+        val bound = Scala3TypeRef.CHAR_SEQUENCE
         assertEquals(
             "[Ljava/lang/CharSequence;",
             JvmDescriptors.descriptorOf(Scala3TypeRef.array(tRef), typeParamBounds = mapOf("T" to bound)),
@@ -468,7 +468,7 @@ class JvmDescriptorsTest {
     fun `scala Null stays scalac's own erasure in host mode too`() {
         assertEquals(
             "Lscala/runtime/Null\$;",
-            JvmDescriptors.descriptorOf(Scala3TypeRef("scala", "Null"), kotlincHost = true),
+            JvmDescriptors.descriptorOf(Scala3TypeRef.NULL, kotlincHost = true),
         )
     }
 
@@ -555,19 +555,19 @@ class JvmDescriptorsTest {
 
         @JvmStatic
         fun hostModeControls(): List<Scala3TypeRef> = listOf(
-            Scala3TypeRef("scala", "Int"),
-            Scala3TypeRef("scala", "Long"),
-            Scala3TypeRef("scala", "Short"),
-            Scala3TypeRef("scala", "Byte"),
-            Scala3TypeRef("scala", "Boolean"),
-            Scala3TypeRef("scala", "Char"),
-            Scala3TypeRef("scala", "Float"),
-            Scala3TypeRef("scala", "Double"),
-            Scala3TypeRef("scala", "Unit"),
+            Scala3TypeRef.INT,
+            Scala3TypeRef.LONG,
+            Scala3TypeRef.SHORT,
+            Scala3TypeRef.BYTE,
+            Scala3TypeRef.BOOLEAN,
+            Scala3TypeRef.CHAR,
+            Scala3TypeRef.FLOAT,
+            Scala3TypeRef.DOUBLE,
+            Scala3TypeRef.UNIT,
             Scala3TypeRef.ANY,
             Scala3TypeRef("scala", "AnyRef"),
             Scala3TypeRef.OBJECT,
-            Scala3TypeRef("scala", "Null"),
+            Scala3TypeRef.NULL,
             Scala3TypeRef.STRING,
             Scala3TypeRef.array(Scala3TypeRef.STRING),
             Scala3TypeRef.typeParam("T"),

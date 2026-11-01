@@ -1,7 +1,6 @@
 package dev.kettle.emitter
 
 import dev.kettle.model.scala3.Scala3Annotation
-import dev.kettle.model.scala3.TypeArg
 import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
@@ -11,6 +10,7 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
+import dev.kettle.model.scala3.TypeArg
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -162,18 +162,12 @@ class NestedClassShapeAcceptanceTest {
     private companion object {
         const val PKG = "kettle.emitted"
 
-        val STRING = Scala3TypeRef("java.lang", "String")
-
         val ROOT = Scala3TypeRef(PKG, "Root")
 
         // Owner-qualified @Child arguments -- Scala3TypeRef.owner, never a plain package-rooted ref, per
         // the companion-object-member model.
         val INNER_REF = Scala3TypeRef("", "Inner", owner = ROOT)
         val OTHER_REF = Scala3TypeRef("", "Other", owner = ROOT)
-
-        val ANY = Scala3TypeRef.ANY
-        val BOOLEAN = Scala3TypeRef("scala", "Boolean")
-        val INT = Scala3TypeRef("scala", "Int")
 
         /**
          * The one-field-case-class member set -- mirrors `CaseClassSynthesis.classMembers`'s own real
@@ -185,17 +179,17 @@ class NestedClassShapeAcceptanceTest {
          */
         fun caseMembers(selfType: Scala3TypeRef, valueType: Scala3TypeRef): List<Scala3DefDef> = [
             Scala3DefDef("copy", selfType, params = [Scala3Param("value", valueType)]),
-            Scala3DefDef("equals", BOOLEAN, params = [Scala3Param("that", ANY)]),
-            Scala3DefDef("hashCode", INT, hasParamClause = false),
-            Scala3DefDef("toString", Scala3TypeRef("java.lang", "String"), hasParamClause = false),
-            Scala3DefDef("canEqual", BOOLEAN, params = [Scala3Param("that", ANY)]),
-            Scala3DefDef("productArity", INT, hasParamClause = false),
-            Scala3DefDef("productPrefix", Scala3TypeRef("java.lang", "String"), hasParamClause = false),
-            Scala3DefDef("productElement", ANY, params = [Scala3Param("n", INT)]),
+            Scala3DefDef("equals", Scala3TypeRef.BOOLEAN, params = [Scala3Param("that", Scala3TypeRef.ANY)]),
+            Scala3DefDef("hashCode", Scala3TypeRef.INT, hasParamClause = false),
+            Scala3DefDef("toString", Scala3TypeRef.STRING, hasParamClause = false),
+            Scala3DefDef("canEqual", Scala3TypeRef.BOOLEAN, params = [Scala3Param("that", Scala3TypeRef.ANY)]),
+            Scala3DefDef("productArity", Scala3TypeRef.INT, hasParamClause = false),
+            Scala3DefDef("productPrefix", Scala3TypeRef.STRING, hasParamClause = false),
+            Scala3DefDef("productElement", Scala3TypeRef.ANY, params = [Scala3Param("n", Scala3TypeRef.INT)]),
             Scala3DefDef(
                 "productElementName",
-                Scala3TypeRef("java.lang", "String"),
-                params = [Scala3Param("n", INT)],
+                Scala3TypeRef.STRING,
+                params = [Scala3Param("n", Scala3TypeRef.INT)],
             ),
             Scala3DefDef("_1", valueType, hasParamClause = false),
         ]
@@ -218,16 +212,16 @@ class NestedClassShapeAcceptanceTest {
             simpleName = "Inner",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, ROOT],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("value", STRING)]),
-            ctorParams = [Scala3Param("value", STRING)],
-            methods = caseMembers(INNER_REF, STRING),
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("value", Scala3TypeRef.STRING)]),
+            ctorParams = [Scala3Param("value", Scala3TypeRef.STRING)],
+            methods = caseMembers(INNER_REF, Scala3TypeRef.STRING),
             owner = ROOT,
         )
         val INNER_COMPANION = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Inner",
             methods = [
-                Scala3DefDef("apply", INNER_REF, params = [Scala3Param("value", STRING)]),
+                Scala3DefDef("apply", INNER_REF, params = [Scala3Param("value", Scala3TypeRef.STRING)]),
                 Scala3DefDef("unapply", INNER_REF, params = [Scala3Param($$"x$1", INNER_REF)]),
             ],
         )
@@ -237,16 +231,16 @@ class NestedClassShapeAcceptanceTest {
             simpleName = "Other",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, ROOT],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("value", STRING)]),
-            ctorParams = [Scala3Param("value", STRING)],
-            methods = caseMembers(OTHER_REF, STRING),
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("value", Scala3TypeRef.STRING)]),
+            ctorParams = [Scala3Param("value", Scala3TypeRef.STRING)],
+            methods = caseMembers(OTHER_REF, Scala3TypeRef.STRING),
             owner = ROOT,
         )
         val OTHER_COMPANION = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Other",
             methods = [
-                Scala3DefDef("apply", OTHER_REF, params = [Scala3Param("value", STRING)]),
+                Scala3DefDef("apply", OTHER_REF, params = [Scala3Param("value", Scala3TypeRef.STRING)]),
                 Scala3DefDef("unapply", OTHER_REF, params = [Scala3Param($$"x$1", OTHER_REF)]),
             ],
         )

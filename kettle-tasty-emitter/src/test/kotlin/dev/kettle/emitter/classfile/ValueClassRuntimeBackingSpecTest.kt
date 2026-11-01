@@ -35,7 +35,7 @@ class ValueClassRuntimeBackingSpecTest {
             simpleName = "Meters",
             shape = KPlainClass(isValueClass = true),
             primaryConstructorVisibility = visibility,
-            primaryConstructorParams = [KValueParam("v", KTypeRef("kotlin", "Double"))],
+            primaryConstructorParams = [KValueParam("v", KTypeRef.DOUBLE)],
         )
         val file = KFileDecl(PKG, Name("Meters.kt"), classes = [meters])
         val mapped = KModule([file]).mapped()
@@ -134,7 +134,7 @@ class ValueClassRuntimeBackingSpecTest {
     }
 
     private fun mapNestedOuter(): Scala3SourceUnit {
-        val inner = KTypeRef(PKG, "Inner", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Int"))
+        val inner = KTypeRef(PKG, "Inner", isValueClass = true, valueClassUnderlying = KTypeRef.INT)
         val outer = KClassDecl(
             packageName = PKG,
             simpleName = "Outer",

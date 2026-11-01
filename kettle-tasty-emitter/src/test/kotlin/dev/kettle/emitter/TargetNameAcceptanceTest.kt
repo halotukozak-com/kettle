@@ -59,11 +59,16 @@ class TargetNameAcceptanceTest {
         val refs = ClassFileFacts.referencesFrom(ok.outDir, "kettle/emitted/")
         val seqDescriptor = "(Lscala/collection/immutable/Seq;)I"
         assertTrue(
-            refs.any { it.kind == RefKind.METHOD && it.name == "merge\$vararg\$String" && it.descriptor == seqDescriptor },
+            refs.any {
+                it.kind == RefKind.METHOD && it.name == "merge\$vararg\$String" && it.descriptor == seqDescriptor
+            },
             "expected a call site referencing merge\$vararg\$String$seqDescriptor, refs were: $refs",
         )
         assertTrue(
-            refs.any { it.kind == RefKind.METHOD && it.name == "merge\$vararg\$Integer" && it.descriptor == seqDescriptor },
+            refs.any {
+                it.kind == RefKind.METHOD && it.name == "merge\$vararg\$Integer" &&
+                    it.descriptor == seqDescriptor
+            },
             "expected a call site referencing merge\$vararg\$Integer$seqDescriptor, refs were: $refs",
         )
         assertFalse(
@@ -74,8 +79,6 @@ class TargetNameAcceptanceTest {
 
     private companion object {
         const val PKG = "kettle.emitted"
-        val STRING_ELEMENT: Scala3TypeRef = Scala3TypeRef.STRING
-        val INTEGER_ELEMENT: Scala3TypeRef = Scala3TypeRef("java.lang", "Integer")
 
         val MERGE = Scala3SourceUnit(
             packageName = PKG,
@@ -89,14 +92,14 @@ class TargetNameAcceptanceTest {
                         name = "merge",
                         returnType = Scala3TypeRef.INT,
                         params = [
-                            Scala3Param("parts", Scala3TypeRef.array(STRING_ELEMENT), isVararg = true),
+                            Scala3Param("parts", Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true),
                         ],
                     ),
                     Scala3DefDef(
                         name = "merge",
                         returnType = Scala3TypeRef.INT,
                         params = [
-                            Scala3Param("parts", Scala3TypeRef.array(INTEGER_ELEMENT), isVararg = true),
+                            Scala3Param("parts", Scala3TypeRef.array(Scala3TypeRef.INTEGER), isVararg = true),
                         ],
                     ),
                 ],

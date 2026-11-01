@@ -206,7 +206,7 @@ class VarargOverloadDisambiguationTest {
     fun `targetNames is independent of declaration order`() {
         val handlerType = Scala3TypeRef(pkg, "RoutingHttpHandler")
         val pairType = Scala3TypeRef("kotlin", "Pair")
-        val stringType = Scala3TypeRef("java.lang", "String")
+        val stringType = Scala3TypeRef.STRING
         val byHandler = Scala3DefDef(
             name = "routes",
             returnType = handlerType,
@@ -249,7 +249,7 @@ class VarargOverloadDisambiguationTest {
 
     @Test
     fun `a proposed target name colliding with an existing sibling method name declines -- empty map for that group`() {
-        val stringType = Scala3TypeRef("java.lang", "String")
+        val stringType = Scala3TypeRef.STRING
         val byString = Scala3DefDef(
             name = "merge",
             returnType = Scala3TypeRef.INT,
@@ -259,7 +259,7 @@ class VarargOverloadDisambiguationTest {
             name = "merge",
             returnType = Scala3TypeRef.INT,
             params = listOf(
-                Scala3Param("ys", Scala3TypeRef.array(Scala3TypeRef("java.lang", "Integer")), isVararg = true),
+                Scala3Param("ys", Scala3TypeRef.array(Scala3TypeRef.INTEGER), isVararg = true),
             ),
         ).withStaticOwner()
         // A sibling declaration already named exactly what "merge" would be disambiguated to.
@@ -273,7 +273,7 @@ class VarargOverloadDisambiguationTest {
 
     @Test
     fun `a non-vararg def sharing a name and descriptor with a vararg def is never itself renamed`() {
-        val stringType = Scala3TypeRef("java.lang", "String")
+        val stringType = Scala3TypeRef.STRING
         val seqType = Scala3TypeRef.SCALA_IMMUTABLE_SEQ
         // A hand-built non-vararg def whose own params ALREADY use the Seq shape directly -- its facade
         // descriptor collides with the vararg overload's Seq-shaped facade descriptor by construction.
@@ -296,8 +296,8 @@ class VarargOverloadDisambiguationTest {
 
     @Test
     fun `keyOf is equal for structurally identical defs and differs across a vararg element type change`() {
-        val stringType = Scala3TypeRef("java.lang", "String")
-        val integerType = Scala3TypeRef("java.lang", "Integer")
+        val stringType = Scala3TypeRef.STRING
+        val integerType = Scala3TypeRef.INTEGER
         val byString = Scala3DefDef(
             name = "merge",
             returnType = Scala3TypeRef.INT,
@@ -354,8 +354,8 @@ class VarargOverloadDisambiguationTest {
 
     @Test
     fun `two colliding vararg overloads pickle a real targetName ANNOTATION carrying each disambiguated name`() {
-        val stringType = Scala3TypeRef("java.lang", "String")
-        val integerType = Scala3TypeRef("java.lang", "Integer")
+        val stringType = Scala3TypeRef.STRING
+        val integerType = Scala3TypeRef.INTEGER
         val byString = Scala3DefDef(
             name = "merge",
             returnType = Scala3TypeRef.INT,

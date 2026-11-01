@@ -142,8 +142,6 @@ class ObjectShapeAcceptanceTest {
 
     private companion object {
         const val PKG = "kettle.emitted"
-        val STRING = Scala3TypeRef("java.lang", "String")
-        val INT = Scala3TypeRef("scala", "Int")
 
         val SOLO = Scala3SourceUnit(
             packageName = PKG,
@@ -151,7 +149,7 @@ class ObjectShapeAcceptanceTest {
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = "Solo",
-                methods = [Scala3DefDef("greet", STRING)],
+                methods = [Scala3DefDef("greet", Scala3TypeRef.STRING)],
             ),
         )
 
@@ -175,9 +173,9 @@ class ObjectShapeAcceptanceTest {
                 simpleName = $$"Tops$package",
                 isSynthetic = true,
                 methods = [
-                    Scala3DefDef("topFun", INT, params = [Scala3Param("x", INT)]),
+                    Scala3DefDef("topFun", Scala3TypeRef.INT, params = [Scala3Param("x", Scala3TypeRef.INT)]),
                 ],
-                values = [Scala3ValDef("topVal", INT)],
+                values = [Scala3ValDef("topVal", Scala3TypeRef.INT)],
             ),
         )
     }

@@ -143,7 +143,7 @@ class Scala3TastyEmitterTest {
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = "Solo",
-                methods = [Scala3DefDef("greet", Scala3TypeRef("java.lang", "String"))],
+                methods = [Scala3DefDef("greet", Scala3TypeRef.STRING)],
             ),
         )
 
@@ -154,7 +154,7 @@ class Scala3TastyEmitterTest {
                 packageName = PKG,
                 simpleName = $$"Tops$package",
                 isSynthetic = true,
-                methods = [Scala3DefDef("topFun", Scala3TypeRef("scala", "Int"))],
+                methods = [Scala3DefDef("topFun", Scala3TypeRef.INT)],
             ),
         )
     }

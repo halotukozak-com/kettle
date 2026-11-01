@@ -247,7 +247,7 @@ class OperatorAliasRuntimeBackingSpecTest {
         // that exclusion's OTHER branch (false), so `buildOperatorAlias` must still be reached exactly as it
         // was before this fix -- confirmed by asserting the resulting OperatorAlias's own shape, not by
         // re-deriving it from a git-stash byte diff.
-        val plusInt = KTypeRef("kotlin", "Int")
+        val plusInt = KTypeRef.INT
         val plus = KFunctionDecl("plus", plusInt, valueParameters = [KValueParam("other", plusInt)], isOperator = true)
         val origin = KClassDecl(
             packageName = "kettle.sample",
