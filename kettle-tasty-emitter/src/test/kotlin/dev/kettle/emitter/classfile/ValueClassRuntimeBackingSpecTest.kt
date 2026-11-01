@@ -29,8 +29,6 @@ import org.objectweb.asm.Opcodes
  * neither the spec nor the method.
  */
 class ValueClassRuntimeBackingSpecTest {
-    private val PKG = "kettle.sample"
-
     private fun mapMeters(visibility: KVisibility = KVisibility.PUBLIC): Scala3SourceUnit {
         val meters = KClassDecl(
             packageName = PKG,
@@ -181,5 +179,9 @@ class ValueClassRuntimeBackingSpecTest {
         val result = ValueClassRuntimeBacking.apply(bogus, baseModuleBytes)
         assertTrue(result is BackingResult.Skipped, "expected Skipped, got $result")
         assertFalse((result as BackingResult.Skipped).reason.isBlank())
+    }
+
+    companion object {
+        private const val PKG = "kettle.sample"
     }
 }

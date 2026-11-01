@@ -31,8 +31,6 @@ import org.junit.jupiter.api.Test
  * shape stays refused with a located diagnostic, unchanged.
  */
 class ValueClassMappingTest {
-    private val PKG = "kettle.sample"
-
     private val metersRef =
         KTypeRef(PKG, "Meters", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Double"))
     private val nameRef =
@@ -1257,5 +1255,9 @@ class ValueClassMappingTest {
             method.directBridgeReturn,
             "the Result RETURN position is still direct-bridged independently of the receiver",
         )
+    }
+
+    companion object {
+        private const val PKG = "kettle.sample"
     }
 }

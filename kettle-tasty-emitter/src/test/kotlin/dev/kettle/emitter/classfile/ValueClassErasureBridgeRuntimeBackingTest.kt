@@ -29,7 +29,6 @@ import org.objectweb.asm.Type
  * instance method when exactly one candidate matches.
  */
 class ValueClassErasureBridgeRuntimeBackingTest {
-    private val PKG = "kettle.sample"
     private val D = Scala3TypeRef("scala", "Double")
 
     private fun rulerUnit(mangled: Boolean, isValueClass: Boolean = false): Scala3SourceUnit {
@@ -116,8 +115,6 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     }
 
     // ---- ValueClassErasureBridgeRuntimeBacking: synthetic real class files, real ASM resolution ----
-
-    private val ROOT = "kettle/sample/Ruler"
 
     private fun forwarder(
         name: String,
@@ -467,8 +464,6 @@ class ValueClassErasureBridgeRuntimeBackingTest {
 
     // ---- allFor: erasedCtorDescriptor ----
 
-    private val MARKER_DESC = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
-
     private fun boxUnit(
         valueClassErasedCtor: Boolean,
         isAbstract: Boolean = false,
@@ -667,5 +662,11 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             result is BackingResult.Backed,
             "a spec with only a ctor descriptor must still be Backed once widened, got $result",
         )
+    }
+
+    companion object {
+        private const val PKG = "kettle.sample"
+        private const val ROOT = "kettle/sample/Ruler"
+        private const val MARKER_DESC = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
     }
 }
