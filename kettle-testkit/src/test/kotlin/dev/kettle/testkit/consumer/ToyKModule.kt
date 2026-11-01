@@ -39,8 +39,8 @@ object ToyKModule {
             KValueParam("y", INT),
         ],
         properties = [
-            KPropertyDecl("x", INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
-            KPropertyDecl("y", INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
+            KPropertyDecl(Name("x"), INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
+            KPropertyDecl(Name("y"), INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
         ],
         functions = [
             KFunctionDecl("sum", returnType = INT),
@@ -57,7 +57,7 @@ object ToyKModule {
             KValueParam("value", KTypeRef.typeParameter("T")),
         ],
         properties = [
-            KPropertyDecl("value", KTypeRef.typeParameter("T"), jvmOwnerInternalName = BOX_INTERNAL_NAME),
+            KPropertyDecl(Name("value"), KTypeRef.typeParameter("T"), jvmOwnerInternalName = BOX_INTERNAL_NAME),
         ],
     )
 

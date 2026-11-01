@@ -26,7 +26,7 @@ class JvmStaticObjectMemberMappingTest {
     @Test
     fun `a plain object's static getter maps to a static-dispatch value`() {
         val answer = KPropertyDecl(
-            name = "answer",
+            name = Name("answer"),
             type = KTypeRef.INT,
             jvmOwnerInternalName = "kettle/jvmstatic/Registry",
             jvmGetterName = "getAnswer",
@@ -49,7 +49,7 @@ class JvmStaticObjectMemberMappingTest {
     @Test
     fun `a plain object's non-static getter keeps the instance-dispatch control`() {
         val plain = KPropertyDecl(
-            name = "plain",
+            name = Name("plain"),
             type = KTypeRef.INT,
             jvmOwnerInternalName = "kettle/jvmstatic/Registry",
             jvmGetterName = "getPlain",
@@ -70,7 +70,7 @@ class JvmStaticObjectMemberMappingTest {
     @Test
     fun `a companion's property keeps the instance-dispatch control regardless of jvmGetterIsStatic default`() {
         val shared = KPropertyDecl(
-            name = "shared",
+            name = Name("shared"),
             type = KTypeRef.INT,
             jvmOwnerInternalName = "kettle/jvmstatic/Holder\$Companion",
             jvmGetterName = "getShared",

@@ -114,7 +114,7 @@ class UnsupportedFeatureRegistryTest {
     @Test
     fun `a nested-class type reference with a non-identifier segment is refused as NESTED_TYPE_REFERENCE`() {
         val nestedType = KTypeRef(PKG, "Either.9Left")
-        val prop = KPropertyDecl("thing", nestedType)
+        val prop = KPropertyDecl(Name("thing"), nestedType)
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = "Widget",

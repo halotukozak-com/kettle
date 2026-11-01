@@ -74,7 +74,7 @@ class MetadataModuleExtractionTest {
 
         val utils = result.module.files.single { it.fileName == Name("Utils.kt") }
         assertEquals(listOf("alpha", "beta"), utils.topLevelFunctions.map { it.name }.sorted())
-        assertEquals(listOf("alphaTag", "betaTag"), utils.topLevelProperties.map { it.name }.sorted())
+        assertEquals(listOf("alphaTag", "betaTag"), utils.topLevelProperties.map { it.name.value }.sorted())
         assertEquals("kettle/core/Utils", utils.jvmFacadeInternalName)
         assertEquals("Utils", utils.facadeBaseName)
         for (function in utils.topLevelFunctions) {

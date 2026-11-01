@@ -277,7 +277,7 @@ class MultiFileFacadeFixtureTest {
         )
         assertEquals(
             listOf("commonTag", "jvmTag"),
-            merged.topLevelProperties.map { it.name }.sorted(),
+            merged.topLevelProperties.map { it.name.value }.sorted(),
             "$failureContext\n\n$content",
         )
         assertEquals("kettle/multifile/Merged", merged.jvmFacadeInternalName, "$failureContext\n\n$content")

@@ -289,7 +289,7 @@ data class KFunctionDecl(
  * unrepresented and out of scope. Do not conflate them with [KFunctionDecl.extensionReceiver].
  */
 data class KPropertyDecl(
-    val name: String,
+    val name: Name,
     val type: KTypeRef,
     val isMutable: Boolean = false,
     val isAbstract: Boolean = false,
@@ -326,11 +326,7 @@ data class KPropertyDecl(
      * Boolean`), giving `false` here.
      */
     val hasDispatchableTwin: Boolean = true,
-) {
-    init {
-        require(name.isNotBlank()) { "KPropertyDecl needs a name" }
-    }
-}
+)
 
 /**
  * One `IrEnumEntry` of a Kotlin `enum class`.

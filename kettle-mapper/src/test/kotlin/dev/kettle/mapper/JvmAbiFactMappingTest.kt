@@ -28,7 +28,7 @@ class JvmAbiFactMappingTest {
 
     @Test
     fun `a JvmField-hoisted property keeps its null getter and its real field name through mapProperty`() {
-        val ready = KPropertyDecl(name = "READY", type = SIGNAL_REF, jvmGetterName = null, jvmFieldName = "READY")
+        val ready = KPropertyDecl(name = Name("READY"), type = SIGNAL_REF, jvmGetterName = null, jvmFieldName = "READY")
         val holder = KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = [ready])
         val file = KFileDecl(PKG, Name("Signal.kt"), classes = [holder])
         val result = mapModule(KModule([file]))
@@ -45,7 +45,7 @@ class JvmAbiFactMappingTest {
 
     @Test
     fun `an ordinary property carries both its real getter and its real field name through mapProperty`() {
-        val plain = KPropertyDecl(name = "plain", type = SIGNAL_REF, jvmGetterName = "getPlain", jvmFieldName = "plain")
+        val plain = KPropertyDecl(name = Name("plain"), type = SIGNAL_REF, jvmGetterName = "getPlain", jvmFieldName = "plain")
         val holder = KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = [plain])
         val file = KFileDecl(PKG, Name("Signal.kt"), classes = [holder])
         val result = mapModule(KModule([file]))

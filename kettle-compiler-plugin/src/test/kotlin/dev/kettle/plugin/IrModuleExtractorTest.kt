@@ -313,8 +313,8 @@ class IrModuleExtractorTest {
         assertTrue(greet.hasParameterClause)
         assertTrue(greet.valueParameters.isEmpty())
 
-        assertTrue(person.properties.single { it.name == "mutableName" }.isMutable)
-        assertTrue(!person.properties.single { it.name == "fixedName" }.isMutable)
+        assertTrue(person.properties.single { it.name.value == "mutableName" }.isMutable)
+        assertTrue(!person.properties.single { it.name.value == "fixedName" }.isMutable)
     }
 
     @Test
@@ -345,7 +345,7 @@ class IrModuleExtractorTest {
         )
         val wrapper = file.classes.single()
         assertEquals("T", wrapper.typeParameters.single().name)
-        val valueProp = wrapper.properties.single { it.name == "value" }
+        val valueProp = wrapper.properties.single { it.name.value == "value" }
         assertTrue(valueProp.type.isTypeParameterRef)
         assertEquals("T", valueProp.type.simpleName)
     }
@@ -436,7 +436,7 @@ class IrModuleExtractorTest {
             listOf("rgb" to "kotlin.Int"),
             color.primaryConstructorParams.map { it.name to it.type.dottedName },
         )
-        assertTrue(color.properties.any { it.name == "rgb" })
+        assertTrue(color.properties.any { it.name.value == "rgb" })
     }
 
     @Test
@@ -486,7 +486,7 @@ class IrModuleExtractorTest {
         val color = file.classes.single()
         val propertyNames = color.properties.map { it.name }
         assertFalse(
-            propertyNames.contains("entries"),
+            propertyNames.contains(Name("entries")),
             "expected entries to be excluded from properties, but properties were: $propertyNames",
         )
     }
@@ -824,7 +824,7 @@ class IrModuleExtractorTest {
     fun `a property whose getter carries a context parameter is skipped, not emitted with the wrong arity`() {
         val file = extract("Context6.kt", CONTEXT_SOURCE)
         val holder = file.classes.single { it.simpleName == "Holder" }
-        assertTrue(holder.properties.none { it.name == "summary" })
+        assertTrue(holder.properties.none { it.name.value == "summary" })
     }
 
     // --- Extraction-layer regression pin ---

@@ -78,7 +78,7 @@ class CollectionSupertypeClassifierExtractionTest {
     fun `ExplicitOverrideOnBareListSupertype's explicitly declared size stays a single, correctly-overriding property -- stability control`() {
         val (decl, _) = extract("kettle/collectionsupertype/ExplicitOverrideOnBareListSupertype")
 
-        val sizeProperties = decl.properties.filter { it.name == "size" }
+        val sizeProperties = decl.properties.filter { it.name.value == "size" }
         assertEquals(
             1,
             sizeProperties.size,

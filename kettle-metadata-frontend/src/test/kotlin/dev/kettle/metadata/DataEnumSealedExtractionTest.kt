@@ -39,7 +39,7 @@ class DataEnumSealedExtractionTest {
 
         assertTrue(money.functions.isEmpty(), "expected Money.functions empty, got ${money.functions.map { it.name }}")
         assertEquals(listOf("amount", "currency"), money.primaryConstructorParams.map { it.name })
-        assertEquals(setOf("amount", "currency"), money.properties.map { it.name }.toSet())
+        assertEquals(setOf("amount", "currency"), money.properties.map { it.name.value }.toSet())
     }
 
     @Test
@@ -47,7 +47,7 @@ class DataEnumSealedExtractionTest {
         val ratio = classNamed(extract(), "Ratio")
 
         assertEquals(listOf("toString"), ratio.functions.map { it.name })
-        assertEquals(setOf("numerator", "denominator"), ratio.properties.map { it.name }.toSet())
+        assertEquals(setOf("numerator", "denominator"), ratio.properties.map { it.name.value }.toSet())
     }
 
     @Test

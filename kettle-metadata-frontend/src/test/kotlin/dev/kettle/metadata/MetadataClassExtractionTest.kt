@@ -48,7 +48,7 @@ class MetadataClassExtractionTest {
             ),
             decl.primaryConstructorParams,
         )
-        assertEquals(setOf("x", "y"), decl.properties.map { it.name }.toSet())
+        assertEquals(setOf("x", "y"), decl.properties.map { it.name.value }.toSet())
         assertEquals(setOf("sum"), decl.functions.map { it.name }.toSet())
         assertEquals(KTypeRef(packageName = "kotlin", simpleName = "Any"), decl.superClass)
         assertTrue(decl.superInterfaces.isEmpty())
@@ -104,7 +104,7 @@ class MetadataClassExtractionTest {
         val decl = extractor.extractClass(classFile, kmClass)!!
 
         assertEquals(KDeclKind.OBJECT, decl.kind)
-        assertEquals(setOf("size"), decl.properties.map { it.name }.toSet())
+        assertEquals(setOf("size"), decl.properties.map { it.name.value }.toSet())
         assertEquals(setOf("greet"), decl.functions.map { it.name }.toSet())
     }
 
