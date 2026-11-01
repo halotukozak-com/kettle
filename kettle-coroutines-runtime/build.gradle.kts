@@ -53,10 +53,7 @@ dependencies {
 // Mirrors kettle-testkit's own scalaOracle configuration, pinned to this module's own active leg --
 // FlowReifiedNegativeControlTest reuses ScalaOracle directly rather than re-implementing its compiler
 // isolation.
-val scalaOracle = configurations.create("scalaOracle") {
-    isCanBeConsumed = false
-    isCanBeResolved = true
-}
+val scalaOracle = resolvableProbe("scalaOracle")
 
 dependencies {
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$runtimeScalaVersion")

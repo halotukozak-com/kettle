@@ -26,11 +26,7 @@ val scalaTestVersion: String =
 
 // Resolved independently of the test classpath so the oracle's Scala version is exactly
 // scalaTestVersion and is not affected by the scala3-library tasty-query brings transitively.
-val scalaOracle =
-    configurations.create("scalaOracle") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-    }
+val scalaOracle = resolvableProbe("scalaOracle")
 
 dependencies {
     implementation(project(":kettle-model"))
