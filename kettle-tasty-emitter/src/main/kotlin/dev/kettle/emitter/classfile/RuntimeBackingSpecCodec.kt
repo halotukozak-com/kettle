@@ -1,28 +1,5 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.Accessor
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.CaseClass
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.CopyOverload
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.CtorDefaultForward
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.CtorDefaultForwarder
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.DefaultForward
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.DefaultForwarder
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.DirectBoxBridge
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.DirectBoxBridgeRoot
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.EnumClass
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.FacadeForwarders
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.FieldForwarder
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.ModuleFacade
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.OperatorAlias
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.OperatorAliasRoot
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.PlainAccessors
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.SuspendForward
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.ValueClass
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassErasureBridge
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassErasureForwarder
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridge
-import dev.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridgeRoot
 import dev.kettle.util.Name
 
 /**
@@ -55,10 +32,9 @@ companion fun RuntimeBackingSpec.sidecarKindTag(spec: RuntimeBackingSpec): Strin
 }
 
 /** Renders [spec] as the deterministic `.kettle-backing` sidecar text, ending in a newline. */
-companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String {
-    val lines = mutableListOf<String>()
-    lines += FORMAT_HEADER
-    lines += "kind " + when (spec) {
+companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buildList {
+    this += FORMAT_HEADER
+    this += "kind " + when (spec) {
         is CaseClass -> KIND_CASE
         is EnumClass -> KIND_ENUM
         is ModuleFacade -> KIND_FACADE
@@ -72,12 +48,12 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String {
         is ValueClassMemberBridgeRoot -> KIND_VALUE_CLASS_MEMBER_BRIDGE
         is ValueClassErasureBridge -> KIND_VALUE_CLASS_ERASURE_BRIDGE
     }
-    lines += "root ${spec.rootInternalName}"
+    this += "root ${spec.rootInternalName}"
     // Written even when null -- an empty-after-prefix "module " line round-trips as null in
     // [parse] below, byte-identical to the "" sentinel this format already used before
     // moduleInternalName became String?.
-    lines += "module ${spec.moduleInternalName ?: ""}"
-    lines += "simple ${spec.simpleName}"
+    this += "module ${spec.moduleInternalName ?: ""}"
+    this += "simple ${spec.simpleName}"
 
     // Content lines are printed whenever non-empty, independent of which variant [spec] is --
     // CaseClass has its own facade-carried forwarders too, so gating strictly by variant would
@@ -90,19 +66,19 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String {
         else -> []
     }
     for ((name, descriptor, isMutable) in accessors) {
-        lines += "accessor $name $descriptor${if (isMutable) " mutable" else ""}"
+        this += "accessor $name $descriptor${if (isMutable) " mutable" else ""}"
     }
 
     if (spec is EnumClass) {
         for (entry in spec.entryNames) {
-            lines += "entry $entry"
+            this += "entry $entry"
         }
     }
 
     if (spec is ModuleFacade) {
-        spec.parentInternalName?.let { lines += "parent $it" }
+        spec.parentInternalName?.let { this += "parent $it" }
         for (iface in spec.interfaceInternalNames) {
-            lines += "interface $iface"
+            this += "interface $iface"
         }
     }
 
@@ -113,7 +89,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String {
     }
 
     for (forwarder in facade?.forwarders.orEmpty()) {
-        lines += forwarderLine("forwarder", forwarder)
+        this += forwarderLine("forwarder", forwarder)
     }
     // One line per suspend forwarder -- IDENTICAL 5-or-8-part (+vararg/mangled) shape to an ordinary
     // `forwarder` line, under a distinct `suspendforwarder` directive so a suspend-specific forwarder
@@ -126,16 +102,16 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String {
             .orEmpty()
     }
     for (forwarder in suspendForwarders) {
-        lines += forwarderLine("suspendforwarder", forwarder)
+        this += forwarderLine("suspendforwarder", forwarder)
     }
     // One line per vararg descriptor collision [resolveVarargDescriptorCollisions] reported.
     for (diagnostic in facade?.varargCollisionDiagnostics.orEmpty()) {
-        lines += "collision $diagnostic"
+        this += "collision $diagnostic"
     }
     // One line per getter-less, @JvmField-hoisted companion val -- no companion/mangled
     // suffix needed, since fieldOwnerInternalName already carries the resolved outer-vs-host rule.
     for ((name, descriptor, fieldOwnerInternalName, fieldName) in facade?.fieldForwarders.orEmpty()) {
-        lines += "fieldforwarder $name $descriptor $fieldOwnerInternalName $fieldName"
+        this += "fieldforwarder $name $descriptor $fieldOwnerInternalName $fieldName"
     }
     // One line per trailing-default-suffix overload (default-value half). Descriptors
     // never contain a space, and droppedParamDescriptors is comma-joined (a JVM descriptor never
@@ -143,9 +119,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String {
     val defaultForwarders = if (spec is DefaultForward) {
         spec.defaultForwarders
     } else {
-        facade
-            ?.defaultForwarders
-            .orEmpty()
+        facade?.defaultForwarders.orEmpty()
     }
     for ((name, descriptor, hostInternalName, defaultMethodDescriptor, receiverSource, mask, droppedParamDescriptors, companionOuterInternalName, companionFieldName, hostName) in defaultForwarders) {
         val receiverText = when (receiverSource) {
@@ -169,7 +143,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String {
         } else {
             ""
         }
-        lines += "defaultforward $name $descriptor $hostInternalName " +
+        this += "defaultforward $name $descriptor $hostInternalName " +
             "$defaultMethodDescriptor $mask $receiverText " +
             droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix
     }
@@ -179,7 +153,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String {
     // legitimately supplies no indices.
     val copyOverloads = if (spec is CaseClass) spec.copyOverloads else []
     for ((suppliedIndices) in copyOverloads) {
-        lines += "copyoverload " + (if (suppliedIndices.isEmpty()) "-" else suppliedIndices.joinToString(","))
+        this += "copyoverload " + (if (suppliedIndices.isEmpty()) "-" else suppliedIndices.joinToString(","))
     }
     // One line per operator-alias forwarder. Same 5-or-8-part shape as `forwarder`
     // (no mask/droppedParamDescriptors field, unlike `defaultforward` -- every parameter is always
@@ -204,7 +178,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String {
         } else {
             ""
         }
-        lines += "operatoralias $name $descriptor $hostInternalName $realMethodName " +
+        this += "operatoralias $name $descriptor $hostInternalName $realMethodName " +
             receiverText + companionSuffix
     }
     // One line per direct-position kotlin.Result box/unbox bridge. paramBridgedIndices is
@@ -237,7 +211,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String {
         } else {
             paramBridgedIndices.sorted().joinToString(",")
         }
-        lines += "directboxbridge $name $descriptor $hostInternalName " +
+        this += "directboxbridge $name $descriptor $hostInternalName " +
             "$hostName $hostDescriptor ${if (returnBridged) 1 else 0} " +
             "$paramIndicesText $receiverText" + companionSuffix
     }
@@ -247,7 +221,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String {
     // `defaultforward`.
     val ctorDefaultForwarders = if (spec is CtorDefaultForward) spec.ctorDefaultForwarders else []
     for ((descriptor, defaultCtorDescriptor, mask, droppedParamDescriptors) in ctorDefaultForwarders) {
-        lines += "ctordefaultforward $descriptor $defaultCtorDescriptor $mask " +
+        this += "ctordefaultforward $descriptor $defaultCtorDescriptor $mask " +
             (
                 if (droppedParamDescriptors.isEmpty()) {
                     "-"
@@ -259,23 +233,20 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String {
     // One line per value-class member bridge. Descriptors never contain a space.
     val valueClassMemberBridges = if (spec is ValueClassMemberBridgeRoot) spec.valueClassMemberBridges else []
     for ((name, descriptor, hostInternalName, hostName, underlyingFieldName) in valueClassMemberBridges) {
-        lines += "valueclassmemberbridge $name $descriptor $hostInternalName " +
-            "$hostName $underlyingFieldName"
+        this += "valueclassmemberbridge $name $descriptor $hostInternalName $hostName $underlyingFieldName"
     }
     // One line per value-class erasure forwarder (an ORDINARY class's own member, never a value
     // class's own -- see valueclassmemberbridge above). Descriptors never contain a space.
     val valueClassErasureForwarders = if (spec is ValueClassErasureBridge) spec.valueClassErasureForwarders else []
     for ((name, descriptor, hostInternalName, hostName) in valueClassErasureForwarders) {
-        lines += "valueclasserasureforwarder $name $descriptor " +
-            "$hostInternalName $hostName"
+        this += "valueclasserasureforwarder $name $descriptor $hostInternalName $hostName"
     }
     // The erased-constructor access-widening descriptor, when this class's own primary constructor
     // erased a value-class parameter. Never contains a space.
     if (spec is ValueClassErasureBridge) {
-        spec.erasedCtorDescriptor?.let { lines += "erasedctor $it" }
+        spec.erasedCtorDescriptor?.let { this += "erasedctor $it" }
     }
-    return lines.joinToString("\n", postfix = "\n")
-}
+}.joinToString("\n", postfix = "\n")
 
 /** Parses [text] back into a [RuntimeBackingSpec]. Inverse of [render]. */
 companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
@@ -324,11 +295,11 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
             }
 
             line.startsWith("accessor ") -> {
-                val parts = line.removePrefix("accessor ").split(" ")
-                require(parts.size == 2 || (parts.size == 3 && parts[2] == "mutable")) {
+                val parts = line.removePrefix("accessor ").split(" ").map(::Name)
+                require(parts.size == 2 || (parts.size == 3 && parts[2] == Name("mutable"))) {
                     "malformed accessor line '$line'"
                 }
-                accessors += Accessor(Name(parts[0]), parts[1], isMutable = parts.size == 3)
+                accessors += Accessor(parts[0], parts[1], isMutable = parts.size == 3)
             }
 
             line.startsWith("entry ") -> {
