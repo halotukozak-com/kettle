@@ -26,7 +26,7 @@ import java.nio.file.Paths
  * assertion — a red test here is a production finding to triage.
  */
 class DefaultArgumentCollisionAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

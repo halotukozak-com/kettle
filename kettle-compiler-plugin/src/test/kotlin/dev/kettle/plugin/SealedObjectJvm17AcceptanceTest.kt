@@ -28,7 +28,7 @@ import java.nio.file.Paths
  * this repo catches it. [KettleEmittedClasspath.from]'s `jvmTarget` parameter lets this test opt in.
  */
 class SealedObjectJvm17AcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

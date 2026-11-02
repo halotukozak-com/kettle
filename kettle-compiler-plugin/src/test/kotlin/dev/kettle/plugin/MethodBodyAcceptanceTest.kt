@@ -31,7 +31,7 @@ import java.nio.file.Paths
  * uses an ordinary instance method only.
  */
 class MethodBodyAcceptanceTest {
-    companion object {
+    companion {
         private const val CONSUMER_FQN = "kettle.consumer.body.CalcConsumer"
 
         /**

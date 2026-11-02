@@ -1379,7 +1379,7 @@ class Scala3TreePicklerTest {
         assertEquals("Int", typeRefNode.name) { AstDecoder.render(asts, names) }
     }
 
-    companion object {
+    companion {
         private const val PKG = "kettle.emitted"
 
         /** `TastyFormat.GIVEN()` -- the ONE new flag byte the `using`-clause encoding needs (tag 37). */

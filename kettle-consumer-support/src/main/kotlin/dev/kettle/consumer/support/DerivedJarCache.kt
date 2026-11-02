@@ -57,7 +57,7 @@ class DerivedJarCache(private val cacheRoot: File) {
         return target
     }
 
-    companion object {
+    companion {
         /** SHA-256 hex digest of [jar]'s full bytes -- the `jarContentHash` component of a cache key. */
         fun contentHash(jar: File): String {
             val digest = MessageDigest.getInstance("SHA-256")

@@ -27,7 +27,7 @@ import java.nio.file.Paths
  * is the real-pipeline rung that proves the whole chain, not just the isolated mechanism.
  */
 class PropertyAndAccessorRuntimeBackingAcceptanceTest {
-    companion object {
+    companion {
         //language=kotlin
         private val FIXTURE_SOURCE = """
             package kettle.sample

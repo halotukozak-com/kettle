@@ -30,7 +30,7 @@ import java.nio.file.Paths
  * the real, quoted outcome).
  */
 class SuspendAbiConstructionAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

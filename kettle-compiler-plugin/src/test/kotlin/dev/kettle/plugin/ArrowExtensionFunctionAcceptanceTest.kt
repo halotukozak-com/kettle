@@ -32,7 +32,7 @@ import java.nio.file.Paths
  * forwarder target; a Scala 3 consumer never references them by name).
  */
 class ArrowExtensionFunctionAcceptanceTest {
-    companion object {
+    companion {
         private fun compile(
             out: KettleEmittedOutput,
             tmp: Path,

@@ -22,7 +22,7 @@ import java.nio.file.Paths
  * Mirrors [DataClassRuntimeRoundTripTest]'s structure exactly, for `Color`.
  */
 class EnumRuntimeRoundTripTest {
-    companion object {
+    companion {
         private const val CONSUMER_FQN = "kettle.consumer.roundtrip.ColorConsumer"
 
         //language=Scala

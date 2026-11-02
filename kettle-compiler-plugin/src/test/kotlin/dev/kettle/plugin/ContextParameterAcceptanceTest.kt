@@ -46,7 +46,7 @@ import java.nio.file.Paths
  * caller syntax for the cheaper `using`-clause shape, see above).
  */
 class ContextParameterAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

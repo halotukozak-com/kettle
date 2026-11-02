@@ -35,7 +35,7 @@ import java.nio.file.Paths
  * assertion -- a red test here is a production finding to triage.
  */
 class CopyPartialApplicationAcceptanceTest {
-    private companion object {
+    companion {
         // A String-parameter Kotlin data class's real body carries a kotlinc-inserted
         // Intrinsics.checkNotNullParameter call -- the execution classpath needs kotlin-stdlib too, exactly
         // like DefaultArgumentAcceptanceTest's own idiom.

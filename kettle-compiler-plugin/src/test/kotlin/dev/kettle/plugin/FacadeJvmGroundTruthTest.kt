@@ -101,7 +101,7 @@ class FacadeJvmGroundTruthTest {
             }
     }
 
-    companion object {
+    companion {
         /** `Tops.kt`'s facade class name — plain `<FileBase>Kt` derivation, no `@file:JvmName`. */
         const val PLAIN_FACADE_CLASS_NAME: String = "kettle/sample/TopsKt"
 

@@ -32,7 +32,7 @@ import java.nio.file.Paths
  * out of scope, not attempted here.
  */
 class CallableReferenceAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

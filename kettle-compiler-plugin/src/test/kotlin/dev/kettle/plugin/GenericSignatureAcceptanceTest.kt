@@ -28,7 +28,7 @@ import java.nio.file.Paths
  * rungs; this class is the third and final rung of evidence for 08-06.
  */
 class GenericSignatureAcceptanceTest {
-    companion object {
+    companion {
         //language=kotlin
         private val GENERICS_SOURCE = """
             package kettle.sample

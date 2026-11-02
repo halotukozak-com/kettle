@@ -24,7 +24,7 @@ import java.nio.file.Paths
  * did not itself cover.
  */
 class CompanionFactoryAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

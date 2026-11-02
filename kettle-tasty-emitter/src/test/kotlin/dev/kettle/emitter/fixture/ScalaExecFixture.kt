@@ -27,7 +27,7 @@ data class ScalaExecFixtureSpec(
      *  display name; never parsed or matched against. */
     val description: String,
 ) {
-    companion object {
+    companion {
         /** Parses a fixture folder's `setup.properties`. Required: `entryPoint`
          *  (`fully.qualified.Object.method` -- split at the LAST `.`), `description` (free text). Optional:
          *  `scalaOptions` (space-separated, defaults to `-Werror`). */

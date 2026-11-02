@@ -29,7 +29,7 @@ import java.nio.file.Paths
  * under `-Werror`, EXECUTED on a real JVM via [ScalaOracle.invokeObjectMethod].
  */
 class ExtensionRuntimeRoundTripTest {
-    companion object {
+    companion {
         //language=kotlin
         private val FACADE_SOURCE = """
             package kettle.sample

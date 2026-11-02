@@ -49,7 +49,7 @@ import java.nio.file.Paths
  * production finding to triage, not a test to adjust.
  */
 class InnerClassAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

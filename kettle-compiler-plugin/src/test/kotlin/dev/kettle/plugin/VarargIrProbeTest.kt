@@ -51,7 +51,7 @@ class VarargIrProbeTest {
         return "${classId.packageFqName.asString()}.${classId.relativeClassName.asString()}"
     }
 
-    companion object {
+    companion {
         //language=kotlin
         private val VARARG_SOURCE = """
             package kettle.probe

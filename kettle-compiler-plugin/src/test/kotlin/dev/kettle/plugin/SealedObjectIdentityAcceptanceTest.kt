@@ -31,7 +31,7 @@ import java.nio.file.Paths
  * class's own `final`/constructor-visibility, out of this fix's scope.
  */
 class SealedObjectIdentityAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

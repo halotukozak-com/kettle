@@ -24,7 +24,7 @@ import java.nio.file.Paths
  * real-execution rung for exactly one representative category.
  */
 class UnsupportedFeatureSkipAcceptanceTest {
-    companion object {
+    companion {
         private const val CONSUMER_FQN = "kettle.consumer.registry.RegistryConsumer"
 
         /**

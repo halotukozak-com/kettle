@@ -45,7 +45,7 @@ import java.nio.file.Paths
  * `Row27GroundTruthTest` (the measurement pin, native-scalac-only, unedited) for the full account.
  */
 class GenericConstructorInferenceAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

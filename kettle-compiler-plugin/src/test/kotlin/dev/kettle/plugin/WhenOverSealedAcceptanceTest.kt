@@ -35,7 +35,7 @@ import java.nio.file.Paths
  * tracked separately as a risk).
  */
 class WhenOverSealedAcceptanceTest {
-    companion object {
+    companion {
         private const val DISPATCH_CONSUMER_FQN = "kettle.consumer.body.DescriberConsumer"
         private const val MATCH_CONSUMER_FQN = "kettle.consumer.body.ScalaMatchConsumer"
 

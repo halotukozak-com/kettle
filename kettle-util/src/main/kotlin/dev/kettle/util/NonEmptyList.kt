@@ -6,7 +6,7 @@ class NonEmptyList<out T>(val head: T, val tail: List<T>) : AbstractList<T>() {
 
     override operator fun get(index: Int): T = if (index == 0) head else tail[index - 1]
 
-    companion object {
+    companion {
         operator fun <T> of(head: T, vararg tail: T): NonEmptyList<T> = NonEmptyList(head, tail.toList())
     }
 }
