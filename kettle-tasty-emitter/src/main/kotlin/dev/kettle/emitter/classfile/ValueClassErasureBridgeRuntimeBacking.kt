@@ -29,7 +29,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
         table: ClassMemberTable,
     ): BackingResult<String> {
         val loc = "${forwarder.hostInternalName}.${forwarder.name}${forwarder.descriptor}"
-        val candidates = table.mangledCandidates(forwarder.hostName, forwarder.descriptor, static = false)
+        val candidates = table.mangledCandidates(forwarder.hostName.toString(), forwarder.descriptor.toString(), static = false)
         return when (candidates.size) {
             1 -> BackingResult.Backed(candidates.single())
 
@@ -51,12 +51,18 @@ internal object ValueClassErasureBridgeRuntimeBacking {
     ) = with(mv) {
         visitVarInsn(Opcodes.ALOAD, 0)
         var slot = 1
-        for (argType in Type.getArgumentTypes(forwarder.descriptor)) {
+        for (argType in Type.getArgumentTypes(forwarder.descriptor.toString())) {
             visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
             slot += argType.size
         }
-        visitMethodInsn(Opcodes.INVOKEVIRTUAL, forwarder.hostInternalName, target, forwarder.descriptor, false)
-        visitInsn(Type.getReturnType(forwarder.descriptor).getOpcode(Opcodes.IRETURN))
+        visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            forwarder.hostInternalName.toString(),
+            target,
+            forwarder.descriptor.toString(),
+            false,
+        )
+        visitInsn(Type.getReturnType(forwarder.descriptor.toString()).getOpcode(Opcodes.IRETURN))
     }
 
     /**
