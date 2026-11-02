@@ -22,7 +22,7 @@ import java.nio.file.Paths
  * parity check against a plain, non-`actual` typealias control.
  */
 class ActualTypeAliasAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

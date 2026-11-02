@@ -180,7 +180,7 @@ class TypeParameterScope private constructor(private val frames: List<Map<Int, S
         frames[i][id]
     }
 
-    companion object {
+    companion {
         val EMPTY: TypeParameterScope = TypeParameterScope([])
     }
 }

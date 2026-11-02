@@ -22,7 +22,7 @@ import java.nio.file.Paths
  * the unmangled control.
  */
 class ValueClassMangledMemberAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

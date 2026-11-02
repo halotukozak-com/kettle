@@ -67,7 +67,7 @@ fun KModule.mapped(): MappedModule = with(KotlinToScala3Mapper()) { this@mapped.
  * of the module emit; this only makes WHY diagnosable.
  */
 class KotlinToScala3Mapper {
-    internal companion object {
+    companion {
         /**
          * Operator alias table: Kotlin `operator` function name -> the Scala 3 method name a caller needs
          * to invoke via operator/indexing syntax. Measured by javap (real kotlinc 2.4.0): the compiled JVM

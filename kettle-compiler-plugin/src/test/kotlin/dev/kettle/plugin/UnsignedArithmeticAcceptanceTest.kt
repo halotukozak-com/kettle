@@ -16,7 +16,7 @@ import java.nio.file.Paths
  * operators, not a naive signed substitute.
  */
 class UnsignedArithmeticAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

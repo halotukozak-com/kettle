@@ -19,7 +19,7 @@ import java.nio.file.Paths
  * Real-JVM round trips for a value class used as a class property or constructor parameter type.
  */
 class ValueClassMemberPositionAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

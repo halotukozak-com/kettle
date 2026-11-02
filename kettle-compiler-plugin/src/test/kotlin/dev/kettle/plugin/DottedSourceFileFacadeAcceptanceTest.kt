@@ -21,7 +21,7 @@ import java.nio.file.Paths
  * derived Scala module and silently dropped the whole unit from the derived jar.
  */
 class DottedSourceFileFacadeAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

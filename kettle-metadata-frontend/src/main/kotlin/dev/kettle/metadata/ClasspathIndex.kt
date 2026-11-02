@@ -112,7 +112,7 @@ class ClasspathIndex private constructor(
             ?.use { it.readBytes() }
     }
 
-    companion object {
+    companion {
         /** Performs one up-front TOC pass per root. First root wins on a duplicate internal name (classpath
          * first-match semantics); every shadowed root is recorded in [duplicates] for diagnostics. */
         fun of(roots: List<Path>): ClasspathIndex {

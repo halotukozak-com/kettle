@@ -18,7 +18,7 @@ import java.nio.file.Paths
  * [ExpectActualDefaultExtractionTest]'s Test D).
  */
 class ExpectActualDefaultAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

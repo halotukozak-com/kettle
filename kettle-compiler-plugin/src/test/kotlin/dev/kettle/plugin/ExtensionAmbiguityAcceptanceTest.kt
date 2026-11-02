@@ -265,7 +265,7 @@ class ExtensionAmbiguityAcceptanceTest {
         )
     }
 
-    private companion object {
+    companion {
         /**
          * Real dotty commit `9464bf0086` ("Make SIP 54 (Multi-Source Extension Overloads) a standard
          * feature (#17441)", 2023-10-03) first shipped in the 3.4.0 release line and was NEVER backported

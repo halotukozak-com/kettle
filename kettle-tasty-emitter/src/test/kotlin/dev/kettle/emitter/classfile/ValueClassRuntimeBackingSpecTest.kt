@@ -180,7 +180,7 @@ class ValueClassRuntimeBackingSpecTest {
         assertFalse((result as BackingResult.Skipped).reason.isBlank())
     }
 
-    companion object {
+    companion {
         private const val PKG = "kettle.sample"
     }
 }

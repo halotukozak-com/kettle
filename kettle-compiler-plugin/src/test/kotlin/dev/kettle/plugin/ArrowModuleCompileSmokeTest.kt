@@ -164,7 +164,7 @@ private data class ArrowCoverageBaseline(
     val unsupportedCount: Int,
     val perConstructCounts: Map<String, Int>,
 ) {
-    companion object {
+    companion {
         fun load(): ArrowCoverageBaseline {
             val text = requireNotNull(
                 ArrowModuleCompileSmokeTest::class.java.getResourceAsStream("/arrow/ARROW-COVERAGE-BASELINE.md"),

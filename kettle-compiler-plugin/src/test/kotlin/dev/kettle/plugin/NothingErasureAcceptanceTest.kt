@@ -22,7 +22,7 @@ import java.util.zip.ZipFile
  * links against) while the real kotlinc host declares `Void`, bridged by a `CHECKCAST` in the forwarder.
  */
 class NothingErasureAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

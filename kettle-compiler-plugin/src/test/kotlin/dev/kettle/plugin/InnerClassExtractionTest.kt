@@ -39,7 +39,7 @@ class InnerClassExtractionTest {
         return allClasses(result.extractedModules)
     }
 
-    companion object {
+    companion {
         //language=kotlin
         const val CLASH_FIXTURE = """
             package kettle.sample

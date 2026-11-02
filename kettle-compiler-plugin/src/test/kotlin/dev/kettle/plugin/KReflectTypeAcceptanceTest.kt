@@ -18,7 +18,7 @@ import java.nio.file.Paths
  * paths.
  */
 class KReflectTypeAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

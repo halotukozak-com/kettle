@@ -104,7 +104,7 @@ class OperatorAliasRuntimeBackingSpecTest {
             insns += "${opcodeName(opcode)} $owner.$name$descriptor"
         }
 
-        companion object {
+        companion {
             private fun opcodeName(op: Int): String = when (op) {
                 Opcodes.ALOAD -> "ALOAD"
                 Opcodes.ARETURN -> "ARETURN"

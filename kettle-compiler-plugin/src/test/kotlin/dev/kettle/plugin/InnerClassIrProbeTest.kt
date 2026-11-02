@@ -113,7 +113,7 @@ class InnerClassIrProbeTest {
         return modules.flatMap { it.files }.flatMap { it.classes }.flatMap(::flatten)
     }
 
-    companion object {
+    companion {
         //language=kotlin
         const val MONOMORPHIC_FIXTURE = """
             package kettle.sample

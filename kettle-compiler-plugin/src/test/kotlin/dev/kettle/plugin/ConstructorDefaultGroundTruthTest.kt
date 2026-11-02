@@ -157,7 +157,7 @@ class ConstructorDefaultGroundTruthTest {
         )
     }
 
-    companion object {
+    companion {
         // A Kotlin class body carries kotlinc-inserted Intrinsics calls; the consumer-execution classpath
         // needs kotlin-stdlib too, exactly like DefaultArgumentAcceptanceTest's own idiom.
         val kotlinStdlibJar: Path by lazy {

@@ -316,7 +316,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
         var facadeInternalName: String = ""
     }
 
-    companion object {
+    companion {
         /** Convenience: index [target] plus [classpath] (transitive resolve-only roots), then extract. */
         fun extractFrom(target: Path, classpath: List<Path> = []): MetadataExtractionResult {
             val index = ClasspathIndex.of(listOf(target) + classpath)

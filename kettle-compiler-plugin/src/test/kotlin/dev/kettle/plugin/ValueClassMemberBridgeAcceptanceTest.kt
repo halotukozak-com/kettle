@@ -29,7 +29,7 @@ import kotlin.time.Duration.Companion.seconds
  * (every pre-existing boxed-argument `compareTo` test stays green unmodified).
  */
 class ValueClassMemberBridgeAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

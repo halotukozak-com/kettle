@@ -780,7 +780,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         assertFalse(isStaticMethod(patched, "compareTo", "(D)I"))
     }
 
-    companion object {
+    companion {
         private const val PKG = "kettle.sample"
         private const val ROOT = "kettle/sample/Meters"
     }

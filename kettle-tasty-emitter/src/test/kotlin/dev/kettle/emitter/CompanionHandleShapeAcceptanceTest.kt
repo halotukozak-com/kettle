@@ -172,7 +172,7 @@ class CompanionHandleShapeAcceptanceTest {
         return outDir
     }
 
-    private companion object {
+    companion {
         const val PKG = "kettle.emitted.companionref"
 
         val WITNESS = Scala3TypeRef(PKG, Name("Witness"))
