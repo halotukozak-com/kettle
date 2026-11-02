@@ -16,6 +16,7 @@ kotlin {
         // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use bracket-literal
         // [...] syntax for List/MutableList construction.
         freeCompilerArgs.add("-Xcollection-literals")
+        freeCompilerArgs.add("-Xcompanion-blocks")
         // Experimental since Kotlin 2.3.0 -- warns on ignored results from must-use functions.
         // "full" marks every function in this module as must-use too, not only stdlib's own.
         freeCompilerArgs.add("-Xreturn-value-checker=full")
