@@ -1,5 +1,6 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.util.Name
 import dotty.tools.tasty.TastyReader
 import java.nio.file.Files
 import java.nio.file.Path
@@ -92,7 +93,7 @@ object TastyAttributionPass {
                                     .toString()
                                     .removeSuffix(".class")
                                     .replace(java.io.File.separatorChar, '/')
-                                val bytes = KettleClassFileWriter.emptyClass(internalName)
+                                val bytes = KettleClassFileWriter.emptyClass(Name(internalName))
                                 Files.write(classFile, CompanionClassWriter.addTastyAttributes(bytes, uuid))
                                 created.add(classFile)
                             }
