@@ -2,7 +2,6 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.util.abort
 import dev.kettle.util.assume
-import dev.kettle.util.onFalse
 import dev.kettle.util.reason
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
@@ -80,12 +79,17 @@ internal object OperatorAliasRuntimeBacking {
             }
 
             DefaultReceiverSource.GETSTATIC_INSTANCE -> {
-                visitFieldInsn(Opcodes.GETSTATIC, alias.hostInternalName, "INSTANCE", "L${alias.hostInternalName};")
+                visitFieldInsn(
+                    Opcodes.GETSTATIC,
+                    alias.hostInternalName.toString(),
+                    "INSTANCE",
+                    "L${alias.hostInternalName};",
+                )
             }
 
             DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
                 visitCompanionFieldGetStatic(
-                    alias.name,
+                    alias.name.toString(),
                     alias.companionOuterInternalName,
                     alias.companionFieldName,
                     "L${alias.hostInternalName};",
@@ -104,18 +108,18 @@ internal object OperatorAliasRuntimeBacking {
         }
 
         var slot = 1
-        for (argType in Type.getArgumentTypes(alias.descriptor)) {
+        for (argType in Type.getArgumentTypes(alias.descriptor.toString())) {
             visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
             slot += argType.size
         }
         visitMethodInsn(
             Opcodes.INVOKEVIRTUAL,
-            alias.hostInternalName,
-            alias.realMethodName,
-            alias.descriptor,
+            alias.hostInternalName.toString(),
+            alias.realMethodName.toString(),
+            alias.descriptor.toString(),
             false,
         )
-        visitInsn(Type.getReturnType(alias.descriptor).getOpcode(Opcodes.IRETURN))
+        visitInsn(Type.getReturnType(alias.descriptor.toString()).getOpcode(Opcodes.IRETURN))
     }
 
     /**
@@ -127,13 +131,17 @@ internal object OperatorAliasRuntimeBacking {
      * being emitted; a failing one is SKIPPED with a reason, never emitted as bytecode that lies, and never
      * aborts the others.
      */
-    fun apply(spec: RuntimeBackingSpec.OperatorAliasRoot, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
+    fun apply(
+        spec: RuntimeBackingSpec.OperatorAliasRoot,
+        rootClassBytes: ByteArray
+    ): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
         val ok = spec.operatorAliases.filter { alias ->
             val reason = verify(alias, rootClassBytes)
-            (reason == null).onFalse {
+            if (reason != null) {
                 skipped += reason
             }
+            reason == null
         }
         if (ok.isEmpty()) {
             return BackingResult.Skipped(
