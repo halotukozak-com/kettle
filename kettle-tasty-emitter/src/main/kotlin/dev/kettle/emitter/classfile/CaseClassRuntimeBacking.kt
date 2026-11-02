@@ -115,13 +115,18 @@ internal object CaseClassRuntimeBacking {
         visitInsn(Opcodes.DUP)
         var slot = 1
         for ((index, accessor) in accessors.withIndex()) {
-            val type = Type.getType(accessor.descriptor)
+            val type = Type.getType(accessor.descriptor.toString())
             if (index in suppliedIndices) {
                 visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
                 slot += type.size
             } else {
                 visitVarInsn(Opcodes.ALOAD, 0)
-                visitFieldInsn(Opcodes.GETFIELD, rootInternalName, accessor.name.toString(), accessor.descriptor)
+                visitFieldInsn(
+                    Opcodes.GETFIELD,
+                    rootInternalName,
+                    accessor.name.toString(),
+                    accessor.descriptor.toString(),
+                )
             }
         }
         visitMethodInsn(Opcodes.INVOKESPECIAL, rootInternalName, "<init>", ctorDescriptor, false)
@@ -171,7 +176,7 @@ internal object CaseClassRuntimeBacking {
         val root = spec.rootInternalName
         val module = requireNotNull(spec.moduleInternalName) { "$root: a CaseClass spec always has a module" }
         val rootDesc = "L$root;"
-        val paramDescriptors = spec.accessors.map { it.descriptor }
+        val paramDescriptors = spec.accessors.map { it.descriptor.toString() }
         val applyDescriptor = "(" + paramDescriptors.joinToString("") + ")$rootDesc"
 
         val hostShapes = mutableMapOf<String, ClassMemberTable?>()
@@ -211,7 +216,7 @@ internal object CaseClassRuntimeBacking {
                         "(I)Ljava/lang/Object;",
                         true,
                     )
-                    unbox(accessor.descriptor)
+                    unbox(accessor.descriptor.toString())
                 }
                 visitMethodInsn(Opcodes.INVOKESPECIAL, root.toString(), "<init>", ctorDescriptor, false)
                 visitInsn(Opcodes.ARETURN)
@@ -402,8 +407,8 @@ internal object CaseClassRuntimeBacking {
         for ((index, accessor) in accessors.withIndex()) {
             visitLabel(labels[index])
             visitVarInsn(Opcodes.ALOAD, 0)
-            visitFieldInsn(Opcodes.GETFIELD, root, accessor.name.toString(), accessor.descriptor)
-            box(accessor.descriptor)
+            visitFieldInsn(Opcodes.GETFIELD, root, accessor.name.toString(), accessor.descriptor.toString())
+            box(accessor.descriptor.toString())
             visitInsn(Opcodes.ARETURN)
         }
         visitLabel(default)
@@ -417,7 +422,7 @@ internal object CaseClassRuntimeBacking {
         visitTableSwitchInsn(0, accessors.size - 1, default, *labels)
         for ((index, accessor) in accessors.withIndex()) {
             visitLabel(labels[index])
-            visitLdcInsn(accessor.name)
+            visitLdcInsn(accessor.name.toString())
             visitInsn(Opcodes.ARETURN)
         }
         visitLabel(default)
@@ -458,7 +463,7 @@ internal object CaseClassRuntimeBacking {
         }
 
         val realAccessors = spec.accessors.mapIndexed { index, accessor ->
-            RuntimeBackingSpec.Accessor(accessor.name, realDescriptors[index])
+            RuntimeBackingSpec.Accessor(accessor.name, Name(realDescriptors[index]))
         }
         val rootDesc = "L$root;"
 
@@ -469,21 +474,26 @@ internal object CaseClassRuntimeBacking {
             for ((name, descriptor) in realAccessors) {
                 method(name, Name("()$descriptor")) {
                     visitVarInsn(Opcodes.ALOAD, 0)
-                    visitFieldInsn(Opcodes.GETFIELD, root.toString(), name.toString(), descriptor)
-                    visitInsn(Type.getType(descriptor).getOpcode(Opcodes.IRETURN))
+                    visitFieldInsn(Opcodes.GETFIELD, root.toString(), name.toString(), descriptor.toString())
+                    visitInsn(Type.getType(descriptor.toString()).getOpcode(Opcodes.IRETURN))
                 }
             }
 
             for ((index, accessor) in realAccessors.withIndex()) {
                 method(Name("_${index + 1}"), Name("()${accessor.descriptor}")) {
                     visitVarInsn(Opcodes.ALOAD, 0)
-                    visitFieldInsn(Opcodes.GETFIELD, root.toString(), accessor.name.toString(), accessor.descriptor)
-                    visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcodes.IRETURN))
+                    visitFieldInsn(
+                        Opcodes.GETFIELD,
+                        root.toString(),
+                        accessor.name.toString(),
+                        accessor.descriptor.toString(),
+                    )
+                    visitInsn(Type.getType(accessor.descriptor.toString()).getOpcode(Opcodes.IRETURN))
                 }
             }
 
-            method(Name("copy"), Name("(" + realAccessors.joinToString("") { it.descriptor } + ")$rootDesc")) {
-                constructAndReturn(root.toString(), ctorDescriptor, realAccessors.map { it.descriptor })
+            method(Name("copy"), Name("(" + realAccessors.joinToString("") { it.descriptor.toString() } + ")$rootDesc")) {
+                constructAndReturn(root.toString(), ctorDescriptor, realAccessors.map { it.descriptor.toString() })
             }
 
             // One real reduced-arity `copy` overload per spec.copyOverloads entry. Its omitted
