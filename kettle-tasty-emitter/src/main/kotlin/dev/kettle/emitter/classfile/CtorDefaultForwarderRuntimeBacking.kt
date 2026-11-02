@@ -1,5 +1,6 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.util.Name
 import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.reason
@@ -47,7 +48,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
         assume(rootClassBytes != null) {
             "kettle: a ctor-default forwarder targets a class with no compiled class file; skipped"
         }
-        when (readInstanceInitDescriptors(rootClassBytes)[forwarder.defaultCtorDescriptor]) {
+        when (readInstanceInitDescriptors(rootClassBytes)[forwarder.defaultCtorDescriptor.toString()]) {
             null -> {
                 abort {
                     "kettle: expected a real <init>${forwarder.defaultCtorDescriptor}, but the root class " +
@@ -82,7 +83,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
     fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.CtorDefaultForwarder, rootInternalName: String) {
         visitVarInsn(Opcodes.ALOAD, 0)
 
-        val originalArgTypes = Type.getArgumentTypes(forwarder.defaultCtorDescriptor)
+        val originalArgTypes = Type.getArgumentTypes(forwarder.defaultCtorDescriptor.toString())
         // The real marker+mask <init>'s trailing two arguments are always (int mask, DefaultConstructorMarker).
         val originalParamCount = originalArgTypes.size - 2
         require(
@@ -96,7 +97,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
         var droppedIndex = 0
         for (i in 0 until originalParamCount) {
             if (forwarder.mask and (1 shl i) != 0) {
-                pushDummy(forwarder.droppedParamDescriptors[droppedIndex])
+                pushDummy(forwarder.droppedParamDescriptors[droppedIndex].toString())
                 droppedIndex++
             } else {
                 val argType = originalArgTypes[i]
@@ -110,7 +111,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
             Opcodes.INVOKESPECIAL,
             rootInternalName,
             "<init>",
-            forwarder.defaultCtorDescriptor,
+            forwarder.defaultCtorDescriptor.toString(),
             false,
         )
         visitInsn(Opcodes.RETURN)
@@ -143,8 +144,8 @@ internal object CtorDefaultForwarderRuntimeBacking {
             else -> {
                 val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
                     for (forwarder in ok) {
-                        method("<init>", forwarder.descriptor) {
-                            emitBody(forwarder, spec.rootInternalName.value)
+                        method(Name("<init>"), forwarder.descriptor) {
+                            emitBody(forwarder, spec.rootInternalName.toString())
                         }
                     }
                 }
