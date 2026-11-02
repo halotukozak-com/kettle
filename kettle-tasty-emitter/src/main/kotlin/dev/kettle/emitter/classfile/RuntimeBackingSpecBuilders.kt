@@ -77,7 +77,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
     val classDef = unit.classDef
     if (classDef == null && objectDef == null) return []
 
-    val rootInternalName = KettleClassFileWriter.internalName(unit.packageName, unit.rootName)
+    val rootInternalName = KettleClassFileWriter.internalName(unit.packageName, unit.rootName.value)
     val moduleInternalName =
         objectDef?.let { KettleClassFileWriter.internalName(unit.packageName, it.moduleClassName) } ?: ""
 
@@ -89,7 +89,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             ModuleFacade(
                 rootInternalName = rootInternalName,
                 moduleInternalName = moduleInternalName,
-                simpleName = unit.rootName,
+                simpleName = unit.rootName.value,
                 facade = facade,
                 parentInternalName = obj.classParent
                     .takeIf { it != Scala3TypeRef.OBJECT }
@@ -113,7 +113,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             CaseClass(
                 rootInternalName = rootInternalName,
                 moduleInternalName = moduleInternalName,
-                simpleName = unit.rootName,
+                simpleName = unit.rootName.value,
                 accessors = classDef.caseAccessors.map {
                     Accessor(it.name.value, JvmDescriptors.descriptorOf(it.type))
                 },
@@ -134,7 +134,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             EnumClass(
                 rootInternalName = rootInternalName,
                 moduleInternalName = moduleInternalName,
-                simpleName = unit.rootName,
+                simpleName = unit.rootName.value,
                 entryNames = obj.enumCases.sortedBy { it.ordinal }.map { it.name.value },
             )
         }
@@ -153,7 +153,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         // empty-accessors spec here. An interface's own abstract property has no root-class
         // method body to forward to; a NON-abstract one (a default-bodied trait member) does.
         classDef.values.any { !it.isAbstract && !it.valueClassMemberBridge } -> {
-            plainAccessorsSpec(rootInternalName, unit.rootName, classDef.values)
+            plainAccessorsSpec(rootInternalName, unit.rootName.value, classDef.values)
         }
 
         else -> {
@@ -191,7 +191,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             DefaultForward(
                 rootInternalName = rootInternalName,
                 moduleInternalName = null,
-                simpleName = unit.rootName,
+                simpleName = unit.rootName.value,
                 defaultForwarders = entries,
             )
         }
@@ -213,7 +213,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             OperatorAliasRoot(
                 rootInternalName = rootInternalName,
                 moduleInternalName = null,
-                simpleName = unit.rootName,
+                simpleName = unit.rootName.value,
                 operatorAliases = entries,
             )
         }
@@ -271,7 +271,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             DirectBoxBridgeRoot(
                 rootInternalName = rootInternalName,
                 moduleInternalName = null,
-                simpleName = unit.rootName,
+                simpleName = unit.rootName.value,
                 directBoxBridges = entries,
             )
         }
@@ -304,7 +304,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ValueClassMemberBridgeRoot(
             rootInternalName = rootInternalName,
             moduleInternalName = null,
-            simpleName = unit.rootName,
+            simpleName = unit.rootName.value,
             valueClassMemberBridges = entries,
         )
     }
@@ -363,7 +363,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             ValueClassErasureBridge(
                 rootInternalName = rootInternalName,
                 moduleInternalName = null,
-                simpleName = unit.rootName,
+                simpleName = unit.rootName.value,
                 valueClassErasureForwarders = valueClassErasureForwarderEntries,
                 erasedCtorDescriptor = erasedCtorDescriptor,
             )
@@ -382,7 +382,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             CtorDefaultForward(
                 rootInternalName = rootInternalName,
                 moduleInternalName = null,
-                simpleName = unit.rootName,
+                simpleName = unit.rootName.value,
                 ctorDefaultForwarders = entries,
             )
         }
@@ -401,7 +401,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             SuspendForward(
                 rootInternalName = rootInternalName,
                 moduleInternalName = null,
-                simpleName = unit.rootName,
+                simpleName = unit.rootName.value,
                 suspendForwarders = entries,
             )
         }
@@ -426,7 +426,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ModuleFacade(
             rootInternalName = rootInternalName,
             moduleInternalName = moduleInternalName,
-            simpleName = unit.rootName,
+            simpleName = unit.rootName.value,
             facade = facade,
             interfaceInternalNames = objectDef.traitParents.map { JvmDescriptors.internalNameOf(it) },
         )
@@ -451,7 +451,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ValueClass(
             rootInternalName = rootInternalName,
             moduleInternalName = moduleInternalName,
-            simpleName = unit.rootName,
+            simpleName = unit.rootName.value,
             accessors = [
                 Accessor(underlying.name.value, JvmDescriptors.descriptorOf(underlying.type)),
             ],

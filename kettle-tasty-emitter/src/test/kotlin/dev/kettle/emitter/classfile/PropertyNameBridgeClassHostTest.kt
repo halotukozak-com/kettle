@@ -92,7 +92,7 @@ class PropertyNameBridgeClassHostTest {
         val spec = assertInstanceOf(
             RuntimeBackingSpec.DirectBoxBridgeRoot::class.java,
             requireNotNull(
-                RuntimeBackingSpec.of(Scala3SourceUnit("kettle.sample", "AbstractBody", classDef, objectDef = null)),
+                RuntimeBackingSpec.of(Scala3SourceUnit("kettle.sample", Name("AbstractBody"), classDef, objectDef = null)),
             ),
         )
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, abstractHostBytes())

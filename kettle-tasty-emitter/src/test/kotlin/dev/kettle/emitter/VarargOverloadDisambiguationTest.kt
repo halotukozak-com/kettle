@@ -326,7 +326,7 @@ class VarargOverloadDisambiguationTest {
             methods = methods,
             jvmFacadeInternalName = "kettle/sample/TargetKt",
         )
-        return Scala3SourceUnit(pkg, $$"Target$package", objectDef = objectDef)
+        return Scala3SourceUnit(pkg, Name($$"Target$package"), objectDef = objectDef)
     }
 
     /** Byte occurrences of [tag] in [bytes] -- a coarse structural signal, not a full TASTY decode; the

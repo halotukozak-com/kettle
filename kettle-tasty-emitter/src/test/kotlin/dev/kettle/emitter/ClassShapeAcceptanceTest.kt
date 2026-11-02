@@ -27,7 +27,7 @@ import dev.kettle.util.Name
  */
 class ClassShapeAcceptanceTest {
     private fun dependencyWith(tmp: Path, vararg units: Scala3SourceUnit): Path =
-        EmittedDependency.write(units.toList(), tmp.resolve("dep-${units.joinToString("-") { it.rootName }}"))
+        EmittedDependency.write(units.toList(), tmp.resolve("dep-${units.joinToString("-") { it.rootName.value }}"))
 
     // ---- inheritance hierarchy ------------------------------------------------------------
 
@@ -181,13 +181,13 @@ class ClassShapeAcceptanceTest {
 
         private val SHAPE = Scala3SourceUnit(
             packageName = PKG,
-            rootName = "Shape",
+            rootName = Name("Shape"),
             classDef = Scala3ClassDef(PKG, Name("Shape"), kind = Scala3Trait, traitParents = [Scala3TypeRef.OBJECT]),
         )
 
         private val CIRCLE = Scala3SourceUnit(
             packageName = PKG,
-            rootName = "Circle",
+            rootName = Name("Circle"),
             classDef = Scala3ClassDef(
                 PKG,
                 Name("Circle"),
@@ -198,7 +198,7 @@ class ClassShapeAcceptanceTest {
 
         private fun box(name: String, variance: Scala3Variance) = Scala3SourceUnit(
             packageName = PKG,
-            rootName = name,
+            rootName = Name(name),
             classDef = Scala3ClassDef(
                 PKG,
                 Name(name),

@@ -182,7 +182,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
     when (kind) {
         KDeclKind.OBJECT -> {
             val objectDef = mapObjectDef(pkg, simpleName, this, isSynthetic = false).nn()
-            val unit = Scala3SourceUnit(packageName = pkg, rootName = simpleName, objectDef = objectDef)
+            val unit = Scala3SourceUnit(packageName = pkg, rootName = Name(simpleName), objectDef = objectDef)
             [MappedUnit(unit, kettleMustCreateRootClassFile = false)]
         }
 
@@ -328,7 +328,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
             }
             val unit = Scala3SourceUnit(
                 packageName = pkg,
-                rootName = simpleName,
+                rootName = Name(simpleName),
                 classDef = classDef,
                 objectDef = objectDef,
             )
@@ -441,7 +441,7 @@ internal fun KClassDecl.mapEnumClass(pkg: String): MappedUnit? = nullable {
 
         val unit = Scala3SourceUnit(
             packageName = pkg,
-            rootName = simpleName,
+            rootName = Name(simpleName),
             classDef = classDef,
             objectDef = objectDef,
         )

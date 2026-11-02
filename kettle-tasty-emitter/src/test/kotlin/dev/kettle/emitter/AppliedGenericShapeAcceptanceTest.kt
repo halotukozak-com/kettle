@@ -152,7 +152,7 @@ class AppliedGenericShapeAcceptanceTest {
             classParent = Scala3TypeRef.OBJECT,
             ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.typeParam("A"))],
         )
-        val BOX_UNIT = Scala3SourceUnit(PKG, "Box", classDef = BOX_CLASS)
+        val BOX_UNIT = Scala3SourceUnit(PKG, Name("Box"), classDef = BOX_CLASS)
 
         val BOX_STRING = Scala3TypeRef(PKG, "Box", typeArguments = [Scala3TypeRef.STRING])
 
@@ -171,6 +171,6 @@ class AppliedGenericShapeAcceptanceTest {
                 ),
             ],
         )
-        val OPS_UNIT = Scala3SourceUnit(PKG, "Ops", objectDef = OPS_OBJECT)
+        val OPS_UNIT = Scala3SourceUnit(PKG, Name("Ops"), objectDef = OPS_OBJECT)
     }
 }

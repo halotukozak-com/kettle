@@ -181,7 +181,7 @@ class ContextClauseShapeAcceptanceTest {
             // Mandatory: 03-08 measured a trait needs java.lang.Object explicit in its own parents.
             traitParents = [Scala3TypeRef.OBJECT],
         )
-        val LOGGER_UNIT = Scala3SourceUnit(PKG, "Logger", classDef = LOGGER_CLASS)
+        val LOGGER_UNIT = Scala3SourceUnit(PKG, Name("Logger"), classDef = LOGGER_CLASS)
 
         // ---- Ctx: the contextual methods this plan proves resolve via given/using -----------------
 
@@ -210,6 +210,6 @@ class ContextClauseShapeAcceptanceTest {
                 ),
             ],
         )
-        val CTX_UNIT = Scala3SourceUnit(PKG, "Ctx", objectDef = CTX_OBJECT)
+        val CTX_UNIT = Scala3SourceUnit(PKG, Name("Ctx"), objectDef = CTX_OBJECT)
     }
 }

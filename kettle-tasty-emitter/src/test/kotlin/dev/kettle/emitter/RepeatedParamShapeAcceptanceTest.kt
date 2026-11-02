@@ -171,6 +171,6 @@ class RepeatedParamShapeAcceptanceTest {
                 ),
             ],
         )
-        val ECHO_UNIT = Scala3SourceUnit(PKG, "Echo", objectDef = ECHO_OBJECT)
+        val ECHO_UNIT = Scala3SourceUnit(PKG, Name("Echo"), objectDef = ECHO_OBJECT)
     }
 }

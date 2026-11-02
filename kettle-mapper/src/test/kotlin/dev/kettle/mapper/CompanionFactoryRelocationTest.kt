@@ -75,7 +75,7 @@ class CompanionFactoryRelocationTest {
 
         val result = KModule([cfgFile, factoryFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
-        assertTrue(result.units.none { it.unit.rootName == "CfgFactory\$package" })
+        assertTrue(result.units.none { it.unit.rootName == Name("CfgFactory\$package") })
 
         val objectDef = result.units
             .single { it.unit.fullName == "$PKG.Cfg" }
@@ -112,7 +112,7 @@ class CompanionFactoryRelocationTest {
         val result = KModule([cfgFile, factoryFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
-        val facadeUnit = result.units.single { it.unit.rootName == "CfgFactory\$package" }
+        val facadeUnit = result.units.single { it.unit.rootName == Name("CfgFactory\$package") }
         assertEquals(
             listOf("other"),
             facadeUnit.unit.objectDef!!
@@ -201,14 +201,14 @@ class CompanionFactoryRelocationTest {
         val result = KModule([modeFile, factoryFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
-        val facadeUnit = result.units.single { it.unit.rootName == "ModeFactory\$package" }
+        val facadeUnit = result.units.single { it.unit.rootName == Name("ModeFactory\$package") }
         assertTrue(
             facadeUnit.unit.objectDef!!
                 .methods
                 .any { it.name == Name("Mode") },
         )
 
-        val enumUnit = result.units.single { it.unit.rootName == "Mode" }
+        val enumUnit = result.units.single { it.unit.rootName == Name("Mode") }
         assertFalse(
             enumUnit.unit.objectDef!!
                 .methods
@@ -237,10 +237,10 @@ class CompanionFactoryRelocationTest {
         val result = KModule([plainFile, factoryFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
-        val plainUnit = result.units.single { it.unit.rootName == "Plain" }
+        val plainUnit = result.units.single { it.unit.rootName == Name("Plain") }
         assertNull(plainUnit.unit.objectDef)
 
-        val facadeUnit = result.units.single { it.unit.rootName == "PlainFactory\$package" }
+        val facadeUnit = result.units.single { it.unit.rootName == Name("PlainFactory\$package") }
         assertTrue(
             facadeUnit.unit.objectDef!!
                 .methods
@@ -262,7 +262,7 @@ class CompanionFactoryRelocationTest {
 
         val result = KModule([cfgFile, factoryFile]).mapped()
 
-        val facadeUnit = result.units.single { it.unit.rootName == "CfgFactory\$package" }
+        val facadeUnit = result.units.single { it.unit.rootName == Name("CfgFactory\$package") }
         assertTrue(
             facadeUnit.unit.objectDef!!
                 .methods
@@ -303,8 +303,8 @@ class CompanionFactoryRelocationTest {
         assertEquals(1, applies.size)
         assertEquals("kettle/sample/AKt", applies.single().jvmOwnerInternalName)
 
-        assertTrue(result.units.none { it.unit.rootName == "A\$package" })
-        assertTrue(result.units.none { it.unit.rootName == "B\$package" })
+        assertTrue(result.units.none { it.unit.rootName == Name("A\$package") })
+        assertTrue(result.units.none { it.unit.rootName == Name("B\$package") })
 
         assertEquals(1, result.unsupported.size)
         assertEquals(UnsupportedConstruct.MEMBER_NAME_COLLISION, result.unsupported.single().construct)
@@ -344,7 +344,7 @@ class CompanionFactoryRelocationTest {
         assertEquals(1, collidingApplies.size)
         assertNull(collidingApplies.single().jvmMethodName)
 
-        assertTrue(result.units.none { it.unit.rootName == "PointFactory\$package" })
+        assertTrue(result.units.none { it.unit.rootName == Name("PointFactory\$package") })
         assertEquals(1, result.unsupported.size)
         assertEquals(UnsupportedConstruct.MEMBER_NAME_COLLISION, result.unsupported.single().construct)
     }
@@ -368,7 +368,7 @@ class CompanionFactoryRelocationTest {
             .unit.objectDef!!
         assertFalse(cfgObjectDef.methods.any { it.name == Name("apply") })
 
-        val facadeUnit = result.units.single { it.unit.rootName == "OtherCfg\$package" }
+        val facadeUnit = result.units.single { it.unit.rootName == Name("OtherCfg\$package") }
         assertTrue(
             facadeUnit.unit.objectDef!!
                 .methods

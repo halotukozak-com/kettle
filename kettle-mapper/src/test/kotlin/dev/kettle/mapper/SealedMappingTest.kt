@@ -62,7 +62,7 @@ class SealedMappingTest {
         val result = fileWith(shape, circle, square).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val classDef = result.units
-            .first { it.unit.rootName == "Shape" }
+            .first { it.unit.rootName == Name("Shape") }
             .unit.classDef!!
         assertTrue(classDef.isTrait)
         assertTrue(classDef.isSealed)
@@ -89,7 +89,7 @@ class SealedMappingTest {
         val result = fileWith(expr, num).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val classDef = result.units
-            .first { it.unit.rootName == "Expr" }
+            .first { it.unit.rootName == Name("Expr") }
             .unit.classDef!!
         assertFalse(classDef.isTrait)
         assertEquals(Scala3TypeRef.OBJECT, classDef.classParent)
@@ -120,7 +120,7 @@ class SealedMappingTest {
         val result = fileWith(result_, loading).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val classDef = result.units
-            .first { it.unit.rootName == "Result" }
+            .first { it.unit.rootName == Name("Result") }
             .unit.classDef!!
         val annotation = classDef.annotations.single()
         assertEquals(TermPackageArg(PKG, Name("Loading")), annotation.argument)
@@ -151,10 +151,10 @@ class SealedMappingTest {
         val result = fileWith(root, nested, leaf).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val rootDef = result.units
-            .first { it.unit.rootName == "Root" }
+            .first { it.unit.rootName == Name("Root") }
             .unit.classDef!!
         val nestedDef = result.units
-            .first { it.unit.rootName == "Nested" }
+            .first { it.unit.rootName == Name("Nested") }
             .unit.classDef!!
         assertTrue(rootDef.isSealed)
         assertEquals(
@@ -243,7 +243,7 @@ class SealedMappingTest {
             ),
         )
         val result = fileWith(shape, badChild).mapped()
-        val shapeUnit = result.units.first { it.unit.rootName == "Shape" }.unit
+        val shapeUnit = result.units.first { it.unit.rootName == Name("Shape") }.unit
         assertFalse(shapeUnit.classDef!!.isSealed)
         assertTrue(shapeUnit.classDef!!.annotations.isEmpty())
         assertTrue(
@@ -281,7 +281,7 @@ class SealedMappingTest {
         )
         val mapped = fileWith(resultIface, loading).mapped()
         assertTrue(mapped.diagnostics.isEmpty(), "unexpected diagnostics: " + mapped.diagnostics)
-        val loadingUnit = mapped.units.first { it.unit.rootName == "Loading" }.unit
+        val loadingUnit = mapped.units.first { it.unit.rootName == Name("Loading") }.unit
         assertEquals(Scala3TypeRef.OBJECT, loadingUnit.objectDef!!.classParent)
         assertEquals(listOf(Scala3TypeRef(PKG, "Result")), loadingUnit.objectDef!!.traitParents)
     }
@@ -293,7 +293,7 @@ class SealedMappingTest {
             KClassDecl(packageName = PKG, simpleName = "Zero", shape = KObject(), superClass = KTypeRef(PKG, "Expr"))
         val mapped = fileWith(expr, zero).mapped()
         assertTrue(mapped.diagnostics.isEmpty(), "unexpected diagnostics: " + mapped.diagnostics)
-        val zeroUnit = mapped.units.first { it.unit.rootName == "Zero" }.unit
+        val zeroUnit = mapped.units.first { it.unit.rootName == Name("Zero") }.unit
         assertEquals(Scala3TypeRef(PKG, "Expr"), zeroUnit.objectDef!!.classParent)
         assertTrue(zeroUnit.objectDef!!.traitParents.isEmpty())
     }

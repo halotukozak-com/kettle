@@ -166,7 +166,7 @@ class UnionReturnTypeShapeAcceptanceTest {
          */
         val COROUTINE_SUSPENDED_UNIT = Scala3SourceUnit(
             Scala3TypeRef.COROUTINE_SUSPENDED.packageName,
-            Scala3TypeRef.COROUTINE_SUSPENDED.simpleName,
+            Name(Scala3TypeRef.COROUTINE_SUSPENDED.simpleName),
             classDef = Scala3ClassDef(
                 Scala3TypeRef.COROUTINE_SUSPENDED.packageName,
                 Name(Scala3TypeRef.COROUTINE_SUSPENDED.simpleName),
@@ -178,7 +178,7 @@ class UnionReturnTypeShapeAcceptanceTest {
         // object SuspendFacade { def arity0(using c: Continuation[String]): String | CoroutineSuspended; ... }
         val FACADE_UNIT = Scala3SourceUnit(
             PKG,
-            "SuspendFacade",
+            Name("SuspendFacade"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = Name("SuspendFacade"),

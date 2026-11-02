@@ -134,7 +134,7 @@ class CrossFileToplevelMergeTest {
         val result = KModule([genericFile, specificFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
-        val hostUnit = result.units.single { it.unit.rootName == "Generic\$package" }
+        val hostUnit = result.units.single { it.unit.rootName == Name("Generic\$package") }
         val overloads = hostUnit.unit.objectDef!!
             .methods
             .filter { it.name == Name("body" )}
@@ -161,7 +161,7 @@ class CrossFileToplevelMergeTest {
         val result = KModule([genericFile, specificFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
-        val specificUnit = result.units.single { it.unit.rootName == "Specific\$package" }
+        val specificUnit = result.units.single { it.unit.rootName == Name("Specific\$package") }
         assertEquals(
             listOf("specificOnly"),
             specificUnit.unit.objectDef!!
@@ -169,7 +169,7 @@ class CrossFileToplevelMergeTest {
                 .map { it.name.value },
         )
 
-        val genericUnit = result.units.single { it.unit.rootName == "Generic\$package" }
+        val genericUnit = result.units.single { it.unit.rootName == Name("Generic\$package") }
         assertTrue(
             genericUnit.unit.objectDef!!
                 .methods
@@ -188,8 +188,8 @@ class CrossFileToplevelMergeTest {
         val result = KModule([genericFile, specificFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
-        assertTrue(result.units.none { it.unit.rootName == "Specific\$package" })
-        val hostUnit = result.units.single { it.unit.rootName == "Generic\$package" }
+        assertTrue(result.units.none { it.unit.rootName == Name("Specific\$package") })
+        val hostUnit = result.units.single { it.unit.rootName == Name("Generic\$package") }
         assertEquals(
             2,
             hostUnit.unit.objectDef!!
@@ -210,14 +210,14 @@ class CrossFileToplevelMergeTest {
         val result = KModule([genericFile, otherFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
-        val genericUnit = result.units.single { it.unit.rootName == "Generic\$package" }
+        val genericUnit = result.units.single { it.unit.rootName == Name("Generic\$package") }
         assertEquals(
             1,
             genericUnit.unit.objectDef!!
                 .methods
                 .count { it.name == Name("body" )},
         )
-        val otherUnit = result.units.single { it.unit.rootName == "Specific\$package" }
+        val otherUnit = result.units.single { it.unit.rootName == Name("Specific\$package") }
         assertEquals(
             1,
             otherUnit.unit.objectDef!!
@@ -235,7 +235,7 @@ class CrossFileToplevelMergeTest {
         val result = KModule([genericFile, specificFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
-        val hostUnit = result.units.single { it.unit.rootName == "Generic\$package" }
+        val hostUnit = result.units.single { it.unit.rootName == Name("Generic\$package") }
         val overloads = hostUnit.unit.objectDef!!
             .methods
             .filter { it.name == Name("div" )}
@@ -259,7 +259,7 @@ class CrossFileToplevelMergeTest {
 
         val result = KModule([genericFile, specificFile]).mapped()
 
-        val hostUnit = result.units.single { it.unit.rootName == "Generic\$package" }
+        val hostUnit = result.units.single { it.unit.rootName == Name("Generic\$package") }
         assertEquals(
             1,
             hostUnit.unit.objectDef!!
@@ -280,10 +280,10 @@ class CrossFileToplevelMergeTest {
 
         val result = KModule([genericFile, specificFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
-        assertTrue(result.units.none { it.unit.rootName == "Specific\$package" })
+        assertTrue(result.units.none { it.unit.rootName == Name("Specific\$package") })
 
         val host = result.units
-            .single { it.unit.rootName == "Generic\$package" }
+            .single { it.unit.rootName == Name("Generic\$package") }
             .unit.objectDef!!
         assertEquals(listOf("tag"), host.values.map { it.name.value })
         assertEquals("kettle/sample/SpecificKt", host.methods.single { it.name == Name("tag" )}.jvmOwnerInternalName)
@@ -296,10 +296,10 @@ class CrossFileToplevelMergeTest {
 
         val result = KModule(listOf(alphaFile, betaFile)).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
-        assertTrue(result.units.none { it.unit.rootName == "Beta\$package" })
+        assertTrue(result.units.none { it.unit.rootName == Name("Beta\$package") })
 
         val host = result.units
-            .single { it.unit.rootName == "Alpha\$package" }
+            .single { it.unit.rootName == Name("Alpha\$package") }
             .unit.objectDef!!
         assertEquals("kettle/sample/BetaKt", host.values.single { it.name == Name("tag" )}.jvmOwnerInternalName)
         assertEquals("kettle/sample/AlphaKt", host.methods.single { it.name == Name("tag" )}.jvmOwnerInternalName)
@@ -314,7 +314,7 @@ class CrossFileToplevelMergeTest {
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val host = result.units
-            .single { it.unit.rootName == "Alpha\$package" }
+            .single { it.unit.rootName == Name("Alpha\$package") }
             .unit.objectDef!!
         val countValue = host.values.single { it.name == Name("count" )}
         assertTrue(countValue.isMutable)
@@ -365,7 +365,7 @@ class CrossFileToplevelMergeTest {
         val result = KModule([genericFile, specificFile]).mapped()
 
         val host = result.units
-            .single { it.unit.rootName == "Generic\$package" }
+            .single { it.unit.rootName == Name("Generic\$package") }
             .unit.objectDef!!
         assertEquals(listOf("tag"), host.values.map { it.name.value })
         val tagOverloads = host.methods.filter { it.name == Name("tag" )}
@@ -382,7 +382,7 @@ class CrossFileToplevelMergeTest {
         val result = KModule([soloFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
-        val unit = result.units.single { it.unit.rootName == "Solo\$package" }
+        val unit = result.units.single { it.unit.rootName == Name("Solo\$package") }
         assertEquals(
             setOf("alpha", "beta"),
             unit.unit.objectDef!!
@@ -413,7 +413,7 @@ class CrossFileToplevelMergeTest {
             applies.map { it.jvmOwnerInternalName }.toSet(),
         )
 
-        assertTrue(result.units.none { it.unit.rootName == "CfgA\$package" })
-        assertTrue(result.units.none { it.unit.rootName == "CfgB\$package" })
+        assertTrue(result.units.none { it.unit.rootName == Name("CfgA\$package") })
+        assertTrue(result.units.none { it.unit.rootName == Name("CfgB\$package") })
     }
 }

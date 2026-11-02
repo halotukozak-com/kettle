@@ -155,7 +155,7 @@ class CompanionHandleShapeAcceptanceTest {
     ): Path {
         val outDir = tmp.resolve(dirName)
         Scala3TastyEmitter().writeTo(
-            Scala3SourceUnit(PKG, "Witness", WITNESS_CLASS, objectDef),
+            Scala3SourceUnit(PKG, Name("Witness"), WITNESS_CLASS, objectDef),
             outDir,
             createRootClassFile = true,
         )
@@ -165,7 +165,7 @@ class CompanionHandleShapeAcceptanceTest {
     private fun writeUserUnit(tmp: Path, dirName: String): Path {
         val outDir = tmp.resolve(dirName)
         Scala3TastyEmitter().writeTo(
-            Scala3SourceUnit(PKG, "WitnessUser", USER_CLASS, null),
+            Scala3SourceUnit(PKG, Name("WitnessUser"), USER_CLASS, null),
             outDir,
             createRootClassFile = true,
         )

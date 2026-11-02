@@ -132,7 +132,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
 
         val LENS_INJECTOR_UNIT = Scala3SourceUnit(
             PKG,
-            "LensInjector",
+            Name("LensInjector"),
             classDef = Scala3ClassDef(
                 packageName = PKG,
                 simpleName = Name("LensInjector"),
@@ -147,7 +147,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
         // so this MUST still reach typeRef's requireNotNull(owner) guard and throw.
         val DANGLING_CLASS_BOUND_UNIT = Scala3SourceUnit(
             PKG,
-            "DanglingBoundHolder",
+            Name("DanglingBoundHolder"),
             classDef = Scala3ClassDef(
                 packageName = PKG,
                 simpleName = Name("DanglingBoundHolder"),

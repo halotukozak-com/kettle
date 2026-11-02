@@ -818,22 +818,21 @@ data class Scala3ObjectDef(
  */
 data class Scala3SourceUnit(
     val packageName: String,
-    val rootName: String,
+    val rootName: Name,
     val classDef: Scala3ClassDef? = null,
     val objectDef: Scala3ObjectDef? = null,
 ) {
     init {
-        require(rootName.isNotBlank()) { "Scala3SourceUnit needs a root name" }
         require(classDef != null || objectDef != null) {
             "$packageName.$rootName has neither a class nor an object to emit"
         }
         classDef?.let {
-            require(it.simpleName.value == rootName && it.packageName == packageName) {
+            require(it.simpleName == rootName && it.packageName == packageName) {
                 "classDef ${it.fullName} does not match source unit $packageName.$rootName"
             }
         }
         objectDef?.let {
-            require(it.simpleName.value == rootName && it.packageName == packageName) {
+            require(it.simpleName == rootName && it.packageName == packageName) {
                 "objectDef ${it.fullName} does not match source unit $packageName.$rootName"
             }
         }
@@ -850,5 +849,5 @@ data class Scala3SourceUnit(
     /** The module class file, e.g. `kettle/emitted/Pair$.class`. Null when there is no object. */
     val moduleClassPath: String? get() = objectDef?.let { "$dir${it.moduleClassName}.class" }
 
-    val fullName: String get() = if (packageName.isEmpty()) rootName else "$packageName.$rootName"
+    val fullName: String get() = if (packageName.isEmpty()) rootName.value else "$packageName.$rootName"
 }
