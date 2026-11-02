@@ -1,10 +1,12 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.JvmDescriptors
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.Name
 import dev.kettle.util.catchToNull
-import dev.kettle.util.ifOrNull
 
 /**
  * The one place BOTH the pickler and the runtime-backing forwarder consult to decide which same-named
@@ -18,9 +20,9 @@ internal object VarargOverloadDisambiguation {
      *  diverge on a `Nothing` component (facade keeps `scala.runtime.Nothing$`, host erases to
      *  `java.lang.Void`), and are identical for every other ordinary, non-vararg, Nothing-free def. */
     data class ForwarderDescriptors(
-        val facade: String,
-        val host: String,
-        val varargElementInternalName: String?,
+        val facade: Name,
+        val host: Name,
+        val varargElementInternalName: Name?,
     )
 
     /**
@@ -46,7 +48,7 @@ internal object VarargOverloadDisambiguation {
      * vararg Seq/Array splits above.
      */
     fun descriptorsOf(def: Scala3DefDef): ForwarderDescriptors? {
-        val typeParamBounds = def.typeParams.associate { it.name.value to it.upperBound }
+        val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
         val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
         val own = def.params.map { it.type }
         val trailing = listOfNotNull(def.suspendClause?.param?.type)
@@ -68,13 +70,13 @@ internal object VarargOverloadDisambiguation {
                 effectiveReturn,
                 typeParamBounds,
             )
-            ForwarderDescriptors(facade, host, arrayDescriptor.removePrefix("[L").removeSuffix(";"))
+            ForwarderDescriptors(facade, host, Name(arrayDescriptor.removePrefix("[L").removeSuffix(";").toString()))
         }
     }
 
     /** A key stable across two structurally identical [def]s, and distinct for two overloads that differ
      *  only in their vararg element type -- name plus the real host descriptor already captures that. */
-    fun keyOf(def: Scala3DefDef): String = def.name.value + "|" + (descriptorsOf(def)?.host ?: "")
+    fun keyOf(def: Scala3DefDef): String = def.name.toString() + "|" + (descriptorsOf(def)?.host?.toString() ?: "")
 
     /**
      * The collision decision: [methods] whose real facade descriptors collide (same name, same Seq-shaped
@@ -92,7 +94,7 @@ internal object VarargOverloadDisambiguation {
         val withDescriptors = methods.mapNotNull { def ->
             catchToNull { descriptorsOf(def) }?.let { def to it }
         }
-        val existingNames = methods.map { it.name.value }.toSet()
+        val existingNames = methods.map { it.name.toString() }.toSet()
         val result = mutableMapOf<String, String>()
         withDescriptors
             .groupBy { (def, d) -> def.name to d.facade }
@@ -101,7 +103,8 @@ internal object VarargOverloadDisambiguation {
             .forEach { group ->
                 val varargs = group.filter { it.second.varargElementInternalName != null }
                 val proposed = varargs.associate { (def, d) ->
-                    keyOf(def) to $$"$${def.name}$vararg$$${simpleElementName(d.varargElementInternalName!!)}"
+                    keyOf(def) to
+                        $$"$${def.name}$vararg$$${simpleElementName(d.varargElementInternalName!!.toString())}"
                 }
                 val values = proposed.values.toList()
                 val safe = values.size == values.toSet().size &&

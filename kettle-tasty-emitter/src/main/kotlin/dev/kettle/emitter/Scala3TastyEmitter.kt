@@ -79,7 +79,7 @@ class Scala3TastyEmitter {
             if (createRootClassFile) {
                 // Attributed straight away: nothing else will ever write this file.
                 val bytes = KettleClassFileWriter.emptyClass(
-                    KettleClassFileWriter.internalName(unit.packageName, unit.rootName.value),
+                    KettleClassFileWriter.internalName(unit.packageName, unit.rootName),
                 )
                 val path = outDir.resolve(unit.classPath)
                 Files.write(path, CompanionClassWriter.addTastyAttributes(bytes, emitted.uuid))
