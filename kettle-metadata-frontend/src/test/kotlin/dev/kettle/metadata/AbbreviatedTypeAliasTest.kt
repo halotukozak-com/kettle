@@ -29,9 +29,9 @@ class AbbreviatedTypeAliasTest {
         val jvmRef = jvmFile.topLevelFunctions.single { it.name == Name("jvmRef") }
 
         assertEquals("java.util.concurrent.atomic", jvmRef.returnType.packageName)
-        assertEquals("AtomicReference", jvmRef.returnType.simpleName)
+        assertEquals(Name("AtomicReference"), jvmRef.returnType.simpleName)
         assertEquals(
-            KTypeAbbreviation("kettle.aliasfix", "AtomicRef", [KTypeRef.typeParameter("T")], "AtomicsJvm"),
+            KTypeAbbreviation("kettle.aliasfix", "AtomicRef", [KTypeRef.typeParameter(Name("T"))], "AtomicsJvm"),
             jvmRef.returnType.abbreviation,
         )
     }
@@ -43,12 +43,12 @@ class AbbreviatedTypeAliasTest {
         val newRef = commonFile.topLevelFunctions.single { it.name == Name("newRef") }
 
         assertEquals("java.util.concurrent.atomic", newRef.returnType.packageName)
-        assertEquals("AtomicReference", newRef.returnType.simpleName)
+        assertEquals(Name("AtomicReference"), newRef.returnType.simpleName)
         assertEquals(
             KTypeAbbreviation(
                 packageName = "kettle.aliasfix",
                 simpleName = "AtomicRef",
-                typeArguments = [KTypeRef.typeParameter("T")],
+                typeArguments = [KTypeRef.typeParameter(Name("T"))],
                 facadeBaseName = "AtomicsJvm",
             ),
             newRef.returnType.abbreviation,
@@ -63,12 +63,12 @@ class AbbreviatedTypeAliasTest {
         val paramType = readRef.valueParameters.single().type
 
         assertEquals("java.util.concurrent.atomic", paramType.packageName)
-        assertEquals("AtomicReference", paramType.simpleName)
+        assertEquals(Name("AtomicReference"), paramType.simpleName)
         assertEquals(
             KTypeAbbreviation(
                 packageName = "kettle.aliasfix",
                 simpleName = "AtomicRef",
-                typeArguments = [KTypeRef.typeParameter("T")],
+                typeArguments = [KTypeRef.typeParameter(Name("T"))],
                 facadeBaseName = "AtomicsJvm",
             ),
             paramType.abbreviation,
@@ -82,7 +82,7 @@ class AbbreviatedTypeAliasTest {
         val newLock = jvmFile.topLevelFunctions.single { it.name == Name("newLock") }
 
         assertEquals("java.util.concurrent.locks", newLock.returnType.packageName)
-        assertEquals("ReentrantLock", newLock.returnType.simpleName)
+        assertEquals(Name("ReentrantLock"), newLock.returnType.simpleName)
         assertEquals(
             KTypeAbbreviation(
                 packageName = "kettle.aliasfix",
@@ -101,7 +101,7 @@ class AbbreviatedTypeAliasTest {
         val labelOf = commonFile.topLevelFunctions.single { it.name == Name("labelOf") }
 
         assertEquals("kotlin", labelOf.returnType.packageName)
-        assertEquals("String", labelOf.returnType.simpleName)
+        assertEquals(Name("String"), labelOf.returnType.simpleName)
         assertNull(labelOf.returnType.abbreviation)
     }
 
@@ -115,7 +115,7 @@ class AbbreviatedTypeAliasTest {
         // identity is untouched by this plan either way -- only `abbreviation` is new, and it stays null for
         // a stdlib-declared alias.
         assertEquals("java.util", names.returnType.packageName)
-        assertEquals("ArrayList", names.returnType.simpleName)
+        assertEquals(Name("ArrayList"), names.returnType.simpleName)
         assertNull(names.returnType.abbreviation)
     }
 

@@ -122,10 +122,10 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                     visibility = fn.visibility.toKotlin(),
                     skippedParameterKinds = [],
                     location = location,
-                    jvmOwnerInternalName = ownerInternalName,
+                    jvmOwnerInternalName = Name(ownerInternalName),
                     isOperator = fn.isOperator,
                     isSuspend = fn.isSuspend,
-                    jvmMethodName = fn.jvmName()?.takeIf { it != fn.name },
+                    jvmMethodName = fn.jvmName()?.takeIf { it != fn.name }?.let(::Name),
                 )
             }
         }
@@ -185,9 +185,9 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                 isAbstract = property.modality == Modality.ABSTRACT,
                 visibility = property.visibility.toKotlin(),
                 location = location,
-                jvmOwnerInternalName = ownerInternalName,
-                jvmGetterName = property.getterName(),
-                jvmFieldName = property.fieldName(),
+                jvmOwnerInternalName = Name(ownerInternalName),
+                jvmGetterName = property.getterName()?.let(::Name),
+                jvmFieldName = property.fieldName()?.let(::Name),
                 isOverride = property.kind == MemberKind.DELEGATION,
             )
         }

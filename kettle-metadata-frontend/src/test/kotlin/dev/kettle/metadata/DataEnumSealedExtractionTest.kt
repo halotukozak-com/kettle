@@ -38,16 +38,16 @@ class DataEnumSealedExtractionTest {
         val money = classNamed(extract(), "Money")
 
         assertTrue(money.functions.isEmpty(), "expected Money.functions empty, got ${money.functions.map { it.name }}")
-        assertEquals(listOf("amount", "currency"), money.primaryConstructorParams.map { it.name })
-        assertEquals(setOf("amount", "currency"), money.properties.map { it.name.value }.toSet())
+        assertEquals(listOf(Name("amount"), Name("currency")), money.primaryConstructorParams.map { it.name })
+        assertEquals(setOf("amount", "currency"), money.properties.map { it.name.toString() }.toSet())
     }
 
     @Test
     fun `Ratio's user-overridden toString SURVIVES -- FILTER DECISION is kind-based (21-01-SUMMARY), DECLARATION is never filtered`() {
         val ratio = classNamed(extract(), "Ratio")
 
-        assertEquals(listOf("toString"), ratio.functions.map { it.name })
-        assertEquals(setOf("numerator", "denominator"), ratio.properties.map { it.name.value }.toSet())
+        assertEquals(listOf(Name("toString")), ratio.functions.map { it.name })
+        assertEquals(setOf("numerator", "denominator"), ratio.properties.map { it.name.toString() }.toSet())
     }
 
     @Test
@@ -56,7 +56,7 @@ class DataEnumSealedExtractionTest {
         val palette = classNamed(result, "Palette")
         val suit = classNamed(result, "Suit")
 
-        assertEquals(listOf("label"), palette.functions.map { it.name })
+        assertEquals(listOf(Name("label")), palette.functions.map { it.name })
         assertTrue(suit.functions.isEmpty())
     }
 

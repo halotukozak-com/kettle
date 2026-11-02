@@ -222,7 +222,7 @@ class MetadataClassExtractor(
             val isInner = kmClass.isInner
             val outerParam = ifOrNull(isInner && ownerInternalName != null) {
                 KValueParam(
-                    name = Name(outerParamName(declaredCtorParams.map { it.name.value })),
+                    name = Name(outerParamName(declaredCtorParams.map { it.name.toString() })),
                     type = outerTypeRefOf(ownerInternalName),
                 )
             }
@@ -327,7 +327,7 @@ class MetadataClassExtractor(
                     .mapNotNull { fn ->
                         members.extractFunction(fn, classInternalName, owner = ownerFacts)
                     }.map { decl ->
-                        if ((decl.name.value to decl.valueParameters.size) in primitiveBoundOverridePositions) {
+                        if ((decl.name.toString() to decl.valueParameters.size) in primitiveBoundOverridePositions) {
                             decl.copy(
                                 returnType = decl.returnType.copy(overridesPrimitiveGenericSupertypeMember = true),
                             )
@@ -357,8 +357,8 @@ class MetadataClassExtractor(
                         if (kmClass.isValue || kind == KDeclKind.OBJECT) {
                             val realName = decl.jvmMethodName
                             decl.copy(
-                                hasDispatchableTwin = classFile.hasRealDispatchableTwin(decl.name.value) ||
-                                    (realName != null && classFile.hasRealDispatchableTwin(realName)),
+                                hasDispatchableTwin = classFile.hasRealDispatchableTwin(decl.name.toString()) ||
+                                    (realName != null && classFile.hasRealDispatchableTwin(realName.toString())),
                             )
                         } else {
                             decl
@@ -378,7 +378,7 @@ class MetadataClassExtractor(
                         if (kmClass.isValue) {
                             decl.copy(
                                 hasDispatchableTwin = classFile.hasRealDispatchableTwin(
-                                    decl.jvmGetterName ?: decl.name.value,
+                                    decl.jvmGetterName?.toString() ?: decl.name.toString(),
                                 ),
                             )
                         } else {
@@ -390,7 +390,7 @@ class MetadataClassExtractor(
                         // below returns false for it by construction.
                         val getterName = decl.jvmGetterName
                         if (kind == KDeclKind.OBJECT && getterName != null && classFile.hasStaticOnlyGetter(
-                                getterName,
+                                getterName.toString(),
                             )
                         ) {
                             decl.copy(jvmGetterIsStatic = true)
@@ -406,7 +406,7 @@ class MetadataClassExtractor(
                         if (decl.isAbstract) {
                             decl.copy(
                                 isOverride =
-                                    inheritedProperties.overrides(decl.name.value, decl.jvmGetterName) ?: true,
+                                    inheritedProperties.overrides(decl.name.toString(), decl.jvmGetterName?.toString()) ?: true,
                             )
                         } else {
                             decl
@@ -486,7 +486,7 @@ class MetadataClassExtractor(
         val simpleName = (
             (if (slash < 0) ownerInternalName else ownerInternalName.substring(slash + 1))
         ).replace('$', '.')
-        return KTypeRef(packageName = packageName, simpleName = simpleName)
+        return KTypeRef(packageName = packageName, simpleName = Name(simpleName))
     }
 
     /**

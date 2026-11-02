@@ -87,5 +87,5 @@ class PermittedSubclassesExtractionTest {
     /** `packageName.replace('.', '/') + "/" + simpleName.replace('.', '$')`, matching the JVM internal name
      * a dot-nested `KTypeRef.simpleName` (e.g. `"Tree.Leaf"`) refers to. */
     private fun dev.kettle.model.intermediate.KTypeRef.internalName(): String =
-        (if (packageName.isEmpty()) "" else packageName.replace('.', '/') + "/") + simpleName.replace('.', '$')
+        (if (packageName.isEmpty()) "" else packageName.replace('.', '/') + "/") + simpleName.toString().replace('.', '$')
 }

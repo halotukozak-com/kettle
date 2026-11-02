@@ -32,7 +32,7 @@ class PropertyOverrideExtractionTest {
     }
 
     private fun overrideFlags(internalName: String, classpath: List<Path> = [overrideFixtureJar, kotlinStdlibJar]) =
-        extract(internalName, classpath).properties.associate { it.name.value to it.isOverride }
+        extract(internalName, classpath).properties.associate { it.name.toString() to it.isOverride }
 
     @Test
     fun `fresh abstract and concrete properties of a root class are not overrides`() {
@@ -57,7 +57,7 @@ class PropertyOverrideExtractionTest {
             false,
             extract("kettle/overridefixture/StillAbstract", classpath)
                 .properties
-                .single { it.name.value == "note" }
+                .single { it.name.toString() == "note" }
                 .isOverride,
         )
     }
@@ -75,7 +75,7 @@ class PropertyOverrideExtractionTest {
     @Test
     fun `the real stdlib AbstractList size is an override`() {
         val size = extract("kotlin/collections/AbstractList", listOf(kotlinStdlibJar)).properties.single {
-            it.name.value == "size"
+            it.name.toString() == "size"
         }
         assertEquals(true to true, size.isAbstract to size.isOverride)
     }

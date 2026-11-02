@@ -1,6 +1,7 @@
 package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KSourceLocation
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -33,7 +34,7 @@ class JvmAbiFactThreadingTest {
             )!!
         }
         assertNull(decl.jvmGetterName)
-        assertEquals("READY", decl.jvmFieldName)
+        assertEquals(Name("READY"), decl.jvmFieldName)
     }
 
     @Test
@@ -50,7 +51,7 @@ class JvmAbiFactThreadingTest {
             )!!
         }
         assertNull(decl.jvmGetterName)
-        assertEquals("DONE", decl.jvmFieldName)
+        assertEquals(Name("DONE"), decl.jvmFieldName)
     }
 
     @Test
@@ -66,8 +67,8 @@ class JvmAbiFactThreadingTest {
                 $$"kettle/companion/Signal$Companion",
             )!!
         }
-        assertEquals("getPLAIN", decl.jvmGetterName)
-        assertEquals("PLAIN", decl.jvmFieldName)
+        assertEquals(Name("getPLAIN"), decl.jvmGetterName)
+        assertEquals(Name("PLAIN"), decl.jvmFieldName)
     }
 
     @Test
@@ -86,8 +87,8 @@ class JvmAbiFactThreadingTest {
                 $$"kettle/companion/Envelope$Companion",
             )!!
         }
-        assertEquals("invoke", decl.name, "the Kotlin source name is unchanged")
-        assertEquals("create", decl.jvmMethodName)
+        assertEquals(Name("invoke"), decl.name, "the Kotlin source name is unchanged")
+        assertEquals(Name("create"), decl.jvmMethodName)
     }
 
     @Test
@@ -102,7 +103,7 @@ class JvmAbiFactThreadingTest {
                 $$"kettle/companion/Envelope$Companion",
             )!!
         }
-        assertEquals("plainFactory", decl.name)
+        assertEquals(Name("plainFactory"), decl.name)
         assertNull(decl.jvmMethodName)
     }
 }
