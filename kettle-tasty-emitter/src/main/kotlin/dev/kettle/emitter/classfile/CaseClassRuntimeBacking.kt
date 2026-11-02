@@ -3,6 +3,7 @@ package dev.kettle.emitter.classfile
 import dev.kettle.emitter.classfile.CaseClassRuntimeBacking.constructFromSuppliedAndFields
 import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
+import dev.kettle.util.Name
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
@@ -120,7 +121,7 @@ internal object CaseClassRuntimeBacking {
                 slot += type.size
             } else {
                 visitVarInsn(Opcodes.ALOAD, 0)
-                visitFieldInsn(Opcodes.GETFIELD, rootInternalName, accessor.name, accessor.descriptor)
+                visitFieldInsn(Opcodes.GETFIELD, rootInternalName, accessor.name.toString(), accessor.descriptor)
             }
         }
         visitMethodInsn(Opcodes.INVOKESPECIAL, rootInternalName, "<init>", ctorDescriptor, false)
@@ -165,7 +166,7 @@ internal object CaseClassRuntimeBacking {
         spec: RuntimeBackingSpec.CaseClass,
         ctorDescriptor: String,
         hostClassBytes: (String) -> ByteArray? = { null },
-        skippedForwarders: MutableList<String> = mutableListOf(),
+        skippedForwarders: MutableList<String> = [],
     ): ByteArray {
         val root = spec.rootInternalName
         val module = requireNotNull(spec.moduleInternalName) { "$root: a CaseClass spec always has a module" }
@@ -180,25 +181,25 @@ internal object CaseClassRuntimeBacking {
         }
 
         return ClassFileEditor.moduleClass(
-            module.value,
+            module.toString(),
             [MIRROR_PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
-            method("apply", applyDescriptor) {
-                constructAndReturn(root.value, ctorDescriptor, paramDescriptors)
+            method(Name("apply"), Name(applyDescriptor)) {
+                constructAndReturn(root.toString(), ctorDescriptor, paramDescriptors)
             }
 
-            method("unapply", "($rootDesc)$rootDesc") {
+            method(Name("unapply"), Name("($rootDesc)$rootDesc")) {
                 visitVarInsn(Opcodes.ALOAD, 1)
                 visitInsn(Opcodes.ARETURN)
             }
 
-            method("toString", "()Ljava/lang/String;") {
-                visitLdcInsn(spec.simpleName.value)
+            method(Name("toString"), Name("()Ljava/lang/String;")) {
+                visitLdcInsn(spec.simpleName.toString())
                 visitInsn(Opcodes.ARETURN)
             }
 
-            method("fromProduct", "(L$PRODUCT_INTERNAL_NAME;)$rootDesc") {
-                visitTypeInsn(Opcodes.NEW, root.value)
+            method(Name("fromProduct"), Name("(L$PRODUCT_INTERNAL_NAME;)$rootDesc")) {
+                visitTypeInsn(Opcodes.NEW, root.toString())
                 visitInsn(Opcodes.DUP)
                 for ((index, accessor) in spec.accessors.withIndex()) {
                     visitVarInsn(Opcodes.ALOAD, 1)
@@ -212,7 +213,7 @@ internal object CaseClassRuntimeBacking {
                     )
                     unbox(accessor.descriptor)
                 }
-                visitMethodInsn(Opcodes.INVOKESPECIAL, root.value, "<init>", ctorDescriptor, false)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, root.toString(), "<init>", ctorDescriptor, false)
                 visitInsn(Opcodes.ARETURN)
             }
 
@@ -220,15 +221,15 @@ internal object CaseClassRuntimeBacking {
             // invokeinterface scala/deriving/Mirror$Product.fromProduct(Lscala/Product;)Ljava/lang/Object;,
             // which resolves against the erased interface method, not the specialised one.
             method(
-                "fromProduct",
-                "(L$PRODUCT_INTERNAL_NAME;)Ljava/lang/Object;",
+                Name("fromProduct"),
+                Name("(L$PRODUCT_INTERNAL_NAME;)Ljava/lang/Object;"),
                 access = Opcodes.ACC_PUBLIC or Opcodes.ACC_BRIDGE or Opcodes.ACC_SYNTHETIC,
             ) {
                 visitVarInsn(Opcodes.ALOAD, 0)
                 visitVarInsn(Opcodes.ALOAD, 1)
                 visitMethodInsn(
                     Opcodes.INVOKEVIRTUAL,
-                    module.value,
+                    module.toString(),
                     "fromProduct",
                     "(L$PRODUCT_INTERNAL_NAME;)$rootDesc",
                     false,
@@ -247,7 +248,7 @@ internal object CaseClassRuntimeBacking {
                     skippedForwarders += "kettle: $module.$name has a repeated (vararg) parameter; " +
                         "Seq-to-array forwarding is implemented for module facades only; skipped"
                 } else {
-                    when (val shape = shapeOf(hostInternalName)) {
+                    when (val shape = shapeOf(hostInternalName.toString())) {
                         null -> {
                             skippedForwarders +=
                                 "kettle: $module.$name forwards to $hostInternalName, " +
@@ -275,15 +276,16 @@ internal object CaseClassRuntimeBacking {
                                 }
 
                                 else -> {
-                                    val (fwdParamDescriptors, fwdReturnDescriptor) = splitDescriptor(descriptor)
+                                    val (fwdParamDescriptors, fwdReturnDescriptor) =
+                                        splitDescriptor(descriptor)
                                     method(name, descriptor) {
                                         if (hostIsStatic) {
                                             loadArgs(fwdParamDescriptors, firstSlot = 1)
                                             visitMethodInsn(
                                                 Opcodes.INVOKESTATIC,
-                                                hostInternalName,
-                                                hostName,
-                                                descriptor,
+                                                hostInternalName.toString(),
+                                                hostName.toString(),
+                                                descriptor.toString(),
                                                 false,
                                             )
                                         } else {
@@ -294,14 +296,14 @@ internal object CaseClassRuntimeBacking {
                                             if (companionOuterInternalName != null && companionFieldName != null) {
                                                 visitFieldInsn(
                                                     Opcodes.GETSTATIC,
-                                                    companionOuterInternalName,
-                                                    companionFieldName,
+                                                    companionOuterInternalName.toString(),
+                                                    companionFieldName.toString(),
                                                     "L$hostInternalName;",
                                                 )
                                             } else {
                                                 visitFieldInsn(
                                                     Opcodes.GETSTATIC,
-                                                    hostInternalName,
+                                                    hostInternalName.toString(),
                                                     "INSTANCE",
                                                     "L$hostInternalName;",
                                                 )
@@ -309,9 +311,9 @@ internal object CaseClassRuntimeBacking {
                                             loadArgs(fwdParamDescriptors, firstSlot = 1)
                                             visitMethodInsn(
                                                 Opcodes.INVOKEVIRTUAL,
-                                                hostInternalName,
-                                                hostName,
-                                                descriptor,
+                                                hostInternalName.toString(),
+                                                hostName.toString(),
+                                                descriptor.toString(),
                                                 false,
                                             )
                                         }
@@ -330,7 +332,7 @@ internal object CaseClassRuntimeBacking {
             for (forwarder in spec.facade?.defaultForwarders.orEmpty()) {
                 val reason = DefaultForwarderRuntimeBacking.verify(
                     forwarder,
-                    hostClassBytes(forwarder.hostInternalName),
+                    hostClassBytes(forwarder.hostInternalName.toString()),
                 )
                 if (reason != null) {
                     skippedForwarders += reason
@@ -345,7 +347,7 @@ internal object CaseClassRuntimeBacking {
             // identical shape to ModuleFacadeRuntimeBacking's own use of OperatorAliasRuntimeBacking, just
             // landing on THIS (case-class companion) module class.
             for (alias in spec.facade?.operatorAliases.orEmpty()) {
-                val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
+                val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName.toString()))
                 if (reason != null) {
                     skippedForwarders += reason
                 } else {
@@ -366,7 +368,7 @@ internal object CaseClassRuntimeBacking {
                 if (reason != null) {
                     skippedForwarders += reason
                 } else {
-                    method(forwarder.name, forwarder.descriptor) {
+                    method(Name(forwarder.name), Name(forwarder.descriptor)) {
                         emitBody(forwarder)
                     }
                 }
@@ -400,7 +402,7 @@ internal object CaseClassRuntimeBacking {
         for ((index, accessor) in accessors.withIndex()) {
             visitLabel(labels[index])
             visitVarInsn(Opcodes.ALOAD, 0)
-            visitFieldInsn(Opcodes.GETFIELD, root, accessor.name, accessor.descriptor)
+            visitFieldInsn(Opcodes.GETFIELD, root, accessor.name.toString(), accessor.descriptor)
             box(accessor.descriptor)
             visitInsn(Opcodes.ARETURN)
         }
@@ -443,7 +445,7 @@ internal object CaseClassRuntimeBacking {
 
         val realDescriptors = mutableListOf<String>()
         for ((name) in spec.accessors) {
-            val real = shape.fieldDescriptors[name] ?: return BackingResult.Skipped(
+            val real = shape.fieldDescriptors[name.toString()] ?: return BackingResult.Skipped(
                 "kettle: $root has no field '$name'; runtime backing skipped",
             )
             realDescriptors += real
@@ -465,23 +467,23 @@ internal object CaseClassRuntimeBacking {
             addInterfaces = [PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             for ((name, descriptor) in realAccessors) {
-                method(name, "()$descriptor") {
+                method(name, Name("()$descriptor")) {
                     visitVarInsn(Opcodes.ALOAD, 0)
-                    visitFieldInsn(Opcodes.GETFIELD, root.value, name, descriptor)
+                    visitFieldInsn(Opcodes.GETFIELD, root.toString(), name.toString(), descriptor)
                     visitInsn(Type.getType(descriptor).getOpcode(Opcodes.IRETURN))
                 }
             }
 
             for ((index, accessor) in realAccessors.withIndex()) {
-                method("_${index + 1}", "()${accessor.descriptor}") {
+                method(Name("_${index + 1}"), Name("()${accessor.descriptor}")) {
                     visitVarInsn(Opcodes.ALOAD, 0)
-                    visitFieldInsn(Opcodes.GETFIELD, root.value, accessor.name, accessor.descriptor)
+                    visitFieldInsn(Opcodes.GETFIELD, root.toString(), accessor.name.toString(), accessor.descriptor)
                     visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcodes.IRETURN))
                 }
             }
 
-            method("copy", "(" + realAccessors.joinToString("") { it.descriptor } + ")$rootDesc") {
-                constructAndReturn(root.value, ctorDescriptor, realAccessors.map { it.descriptor })
+            method(Name("copy"), Name("(" + realAccessors.joinToString("") { it.descriptor } + ")$rootDesc")) {
+                constructAndReturn(root.toString(), ctorDescriptor, realAccessors.map { it.descriptor })
             }
 
             // One real reduced-arity `copy` overload per spec.copyOverloads entry. Its omitted
@@ -492,36 +494,36 @@ internal object CaseClassRuntimeBacking {
             // mapper's erasure filter should have prevented it upstream).
             for ((suppliedIndices) in spec.copyOverloads) {
                 val supplied = suppliedIndices.joinToString("") { realAccessors[it].descriptor }
-                method("copy", "($supplied)$rootDesc") {
-                    constructFromSuppliedAndFields(root.value, ctorDescriptor, realAccessors, suppliedIndices)
+                method(Name("copy"), Name("($supplied)$rootDesc")) {
+                    constructFromSuppliedAndFields(root.toString(), ctorDescriptor, realAccessors, suppliedIndices)
                 }
             }
 
-            method("canEqual", "(Ljava/lang/Object;)Z") {
+            method(Name("canEqual"), Name("(Ljava/lang/Object;)Z")) {
                 visitVarInsn(Opcodes.ALOAD, 1)
-                visitTypeInsn(Opcodes.INSTANCEOF, root.value)
+                visitTypeInsn(Opcodes.INSTANCEOF, root.toString())
                 visitInsn(Opcodes.IRETURN)
             }
 
-            method("productArity", "()I") {
+            method(Name("productArity"), Name("()I")) {
                 pushInt(realAccessors.size)
                 visitInsn(Opcodes.IRETURN)
             }
 
-            method("productPrefix", "()Ljava/lang/String;") {
-                visitLdcInsn(spec.simpleName.value)
+            method(Name("productPrefix"), Name("()Ljava/lang/String;")) {
+                visitLdcInsn(spec.simpleName.toString())
                 visitInsn(Opcodes.ARETURN)
             }
 
-            method("productElement", "(I)Ljava/lang/Object;") {
-                emitProductElementSwitch(root.value, realAccessors)
+            method(Name("productElement"), Name("(I)Ljava/lang/Object;")) {
+                emitProductElementSwitch(root.toString(), realAccessors)
             }
 
-            method("productElementName", "(I)Ljava/lang/String;") {
+            method(Name("productElementName"), Name("(I)Ljava/lang/String;")) {
                 emitProductElementNameSwitch(realAccessors)
             }
 
-            method("productIterator", "()Lscala/collection/Iterator;") {
+            method(Name("productIterator"), Name("()Lscala/collection/Iterator;")) {
                 visitVarInsn(Opcodes.ALOAD, 0)
                 visitMethodInsn(
                     Opcodes.INVOKESTATIC,
@@ -533,7 +535,7 @@ internal object CaseClassRuntimeBacking {
                 visitInsn(Opcodes.ARETURN)
             }
 
-            method("productElementNames", "()Lscala/collection/Iterator;") {
+            method(Name("productElementNames"), Name("()Lscala/collection/Iterator;")) {
                 visitVarInsn(Opcodes.ALOAD, 0)
                 visitMethodInsn(
                     Opcodes.INVOKESTATIC,
