@@ -21,7 +21,7 @@ import java.nio.file.Paths
  * an enum plus a companion-less class act as controls for the cases the fix does not reach.
  */
 class CompanionFactoryRelocationAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

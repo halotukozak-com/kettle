@@ -26,7 +26,7 @@ import java.util.zip.ZipFile
  * carried along as a regression control: its instance-dispatch forwarder must stay unchanged.
  */
 class JvmStaticObjectMemberAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

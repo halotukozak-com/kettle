@@ -18,7 +18,7 @@ import java.nio.file.Paths
  * the signal through the intermediate interface's own compiler-synthesized fake override, or misses it.
  */
 class GenericOverrideBoxingAcceptanceTest {
-    private companion object {
+    companion {
         //language=kotlin
         const val MULTI_LEVEL_FIXTURE = """
             package kettle.sample

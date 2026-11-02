@@ -663,7 +663,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         )
     }
 
-    companion object {
+    companion {
         private const val PKG = "kettle.sample"
         private const val ROOT = "kettle/sample/Ruler"
         private const val MARKER_DESC = "Lkotlin/jvm/internal/DefaultConstructorMarker;"

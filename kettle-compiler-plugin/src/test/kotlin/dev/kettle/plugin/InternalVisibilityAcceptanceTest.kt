@@ -28,7 +28,7 @@ import java.nio.file.Paths
  * Scala file could still reference.
  */
 class InternalVisibilityAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

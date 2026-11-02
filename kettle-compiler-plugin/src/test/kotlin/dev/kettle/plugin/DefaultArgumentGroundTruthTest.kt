@@ -109,7 +109,7 @@ class DefaultArgumentGroundTruthTest {
         return out to members
     }
 
-    companion object {
+    companion {
         //language=kotlin
         private val FIXTURE_SOURCE = """
             package kettle.sample

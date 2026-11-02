@@ -24,7 +24,7 @@ import java.nio.file.Paths
  * CPS outcomes -- did-not-suspend and did-suspend-and-resumed (SC2).
  */
 class SuspendExtensionRuntimeRoundTripTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

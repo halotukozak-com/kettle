@@ -34,7 +34,7 @@ import dev.kettle.util.Name
  * of both members of every pair, on both CPS outcomes.
  */
 class SuspendOverloadRuntimeRoundTripTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

@@ -178,7 +178,7 @@ class SuspendDetectionDifferentialTest {
         return null
     }
 
-    companion object {
+    companion {
         private const val SOURCE = """
 package kettle.suspenddetect
 

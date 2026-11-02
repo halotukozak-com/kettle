@@ -32,7 +32,7 @@ import java.nio.file.Paths
  * `CopyPartialApplicationAcceptanceTest`; abstract members are out of scope here.
  */
 class DefaultArgumentAcceptanceTest {
-    private companion object {
+    companion {
         // A String-parameter Kotlin function's real body carries a kotlinc-inserted
         // Intrinsics.checkNotNullParameter call -- this test's fixture (unlike NamedArgumentAcceptanceTest's
         // all-Int-parameter one) needs kotlin-stdlib on the EXECUTION classpath too, exactly like

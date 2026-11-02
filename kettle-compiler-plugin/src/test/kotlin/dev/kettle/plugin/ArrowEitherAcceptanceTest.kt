@@ -20,7 +20,7 @@ import java.nio.file.Paths
  * the `Left` and `Right` branches are pattern-matched and executed, not just the `Right` happy path.
  */
 class ArrowEitherAcceptanceTest {
-    private companion object {
+    companion {
         /** Same idiom as `ArrowOptionAcceptanceTest`. */
         val kotlinStdlibJar: Path by lazy {
             Paths.get(

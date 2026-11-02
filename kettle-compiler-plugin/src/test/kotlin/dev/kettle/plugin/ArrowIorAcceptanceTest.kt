@@ -20,7 +20,7 @@ import java.nio.file.Paths
  * scope — no reduced-scope fallback needed.
  */
 class ArrowIorAcceptanceTest {
-    private companion object {
+    companion {
         /** See `ArrowOptionAcceptanceTest`'s identical idiom. */
         val kotlinStdlibJar: Path by lazy {
             Paths.get(

@@ -25,7 +25,7 @@ import java.nio.file.Paths
  * call to inspect a returned `Result` instance.
  */
 class ResultValueClassRuntimeRoundTripTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

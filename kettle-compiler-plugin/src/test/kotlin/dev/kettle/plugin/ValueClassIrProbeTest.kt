@@ -152,7 +152,7 @@ class ValueClassIrProbeTest {
         .firstOrNull { it.name.asString() == simpleName }
         ?: error("no class named $simpleName in module")
 
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

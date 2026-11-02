@@ -24,7 +24,7 @@ import dev.kettle.util.Name
  * UNMODIFIED codebase.
  */
 class ExpectActualDefaultExtractionTest {
-    private companion object {
+    companion {
         //language=kotlin
         const val COMMON_SOURCE = """
             package kettle.kmpdefault

@@ -72,7 +72,7 @@ data class ConsumerFixtureSpec(
      *  display name; never parsed or matched against. */
     val description: String,
 ) {
-    companion object {
+    companion {
         /** Parses a fixture folder's `setup.properties`. Required keys: `library`, `entryPoint`
          *  (`fully.qualified.Object.method` -- split at the LAST `.`), `expect`
          *  (`success`/`compile-error`/`crash`/`runtime-error`, case-insensitive). `mainJar` is required only

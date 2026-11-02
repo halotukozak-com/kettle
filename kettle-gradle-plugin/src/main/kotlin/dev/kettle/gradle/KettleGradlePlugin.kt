@@ -120,7 +120,7 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
         }
     }
 
-    internal companion object {
+    companion {
         const val TASTY_ATTRIBUTION_MAIN_CLASS: String = "dev.kettle.emitter.classfile.TastyAttributionMain"
         const val ATTRIBUTION_TASK_PREFIX: String = "kettleAttachTasty"
         const val VERSION_RESOURCE: String = "/dev/kettle/gradle/kettle-version.properties"

@@ -23,7 +23,7 @@ import java.nio.file.Path
  * so each operation's result can be checked independently.
  */
 class DataClassRuntimeRoundTripTest {
-    companion object {
+    companion {
         private const val CONSUMER_FQN = "kettle.consumer.roundtrip.Consumer"
 
         //language=Scala

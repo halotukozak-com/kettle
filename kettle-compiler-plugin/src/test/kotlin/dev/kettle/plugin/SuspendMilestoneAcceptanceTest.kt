@@ -21,7 +21,7 @@ import java.nio.file.Paths
  * outcome.
  */
 class SuspendMilestoneAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

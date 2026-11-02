@@ -35,7 +35,7 @@ import java.nio.file.Paths
  * `ARROW-02`/`ARROW-03` are NOT ticked by this test class — only 08-11 may tick ARROW IDs.
  */
 class ArrowOptionAcceptanceTest {
-    private companion object {
+    companion {
         /**
          * Test-harness-only classpath addition: `ScalaOracle`'s own invocation classpath is Scala-only, but a
          * real consumer of a Kettle-built Kotlin library gets `kotlin-stdlib` transitively

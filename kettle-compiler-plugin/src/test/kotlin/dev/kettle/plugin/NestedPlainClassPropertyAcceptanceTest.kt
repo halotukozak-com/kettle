@@ -21,7 +21,7 @@ import java.nio.file.Paths
  * for a nested CASE class only; a nested plain class got none at all.
  */
 class NestedPlainClassPropertyAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

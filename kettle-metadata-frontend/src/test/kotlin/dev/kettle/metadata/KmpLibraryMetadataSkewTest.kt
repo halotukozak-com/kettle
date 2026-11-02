@@ -216,7 +216,7 @@ class KmpLibraryMetadataSkewTest {
         println("SKEW-STRIP-CONTROL-DISTINGUISHES: $distinguishes ($entryName)")
     }
 
-    companion object {
+    companion {
         /**
          * The EXACT, measured set of @Metadata-bearing classes (by internal name) for which
          * [MetadataReader.readMetadataLenient] returns `null`, per jar label. Pinned from a real run against
