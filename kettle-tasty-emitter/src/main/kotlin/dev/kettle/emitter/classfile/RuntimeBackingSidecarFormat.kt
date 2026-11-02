@@ -1,8 +1,10 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.HostNameResolution
-import dev.kettle.util.ifOrNull
+import dev.kettle.util.Name
 
 /**
  * Low-level `.kettle-backing` sidecar text-format constants and the [Forwarder]-line read/write helpers
@@ -69,7 +71,7 @@ internal enum class SidecarSuffixTag(val token: String, val arity: Int) {
     HOST("host", arity = 1),
     ;
 
-    companion object {
+    companion {
         fun of(token: String, originalLine: String): SidecarSuffixTag = entries.firstOrNull { it.token == token }
             ?: throw IllegalArgumentException("malformed sidecar line '$originalLine'")
     }
@@ -204,16 +206,16 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
         null to null
     }
     return Forwarder(
-        parts[0],
-        parts[2],
-        parts[3],
+        Name(parts[0]),
+        Name(parts[2]),
+        Name(parts[3]),
         hostIsStatic,
-        hostName = parts[1],
-        companionOuterInternalName = companionOuter,
-        companionFieldName = companionField,
+        hostName = Name(parts[1]),
+        companionOuterInternalName = companionOuter?.let(::Name),
+        companionFieldName = companionField?.let(::Name),
         hostNameResolution = if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
-        hostDescriptor = directBridgeHostDescriptor ?: varargHostDescriptor ?: hostDescOnly ?: parts[2],
-        varargElementInternalName = varargElement,
+        hostDescriptor = Name(directBridgeHostDescriptor ?: varargHostDescriptor ?: hostDescOnly ?: parts[2]),
+        varargElementInternalName = varargElement?.let(::Name),
         directBridgeReturn = directBridgeReturn,
         directBridgeParamIndices = directBridgeParamIndices,
     )
