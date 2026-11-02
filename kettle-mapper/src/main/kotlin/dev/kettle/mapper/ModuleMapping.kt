@@ -21,6 +21,7 @@ import dev.kettle.util.breakable
 import dev.kettle.util.discard
 import dev.kettle.util.ifOrNull
 import dev.kettle.util.nullable
+import jdk.javadoc.internal.doclets.formats.html.markup.HtmlStyle
 
 context(mapper: KotlinToScala3Mapper)
 internal fun KModule.mapModule(): MappedModule {
@@ -303,57 +304,57 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                             keptMethods += m
                         }
 
+                        m.receiverParam != null || m.contextParams.isNotEmpty() || m.suspendClause != null ||
+                            m.synthesis is Scala3OperatorAlias ||
+                            m.synthesis is Scala3CopyOverload ||
+                            (m.valueClassMangledHost && m.synthesis is Scala3DefaultForward)
+                            -> {
+                            val reason = when {
+                                m.receiverParam != null -> "extension receiver"
+                                m.contextParams.isNotEmpty() -> "context parameters"
+                                m.suspendClause != null -> "suspend"
+                                m.synthesis is Scala3OperatorAlias -> "operator alias"
+                                m.valueClassMangledHost && m.synthesis is Scala3DefaultForward -> "value-class mangled default"
+                                else -> "synthesized copy overload"
+                            }
+                            keptMethods += m
+                            mapper.refuse(
+                                UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                                "function",
+                                Name("$pkg.${facade.simpleName}.${m.name}"),
+                                "shares its name with companion object ${m.name} but cannot be re-homed there as " +
+                                    "apply ($reason); it stays a package-level member, so selections through " +
+                                    "${m.name} may not resolve from Scala",
+                            )
+                        }
+
                         else -> {
-                            if (m.receiverParam != null || m.contextParams.isNotEmpty() || m.suspendClause != null ||
-                                m.synthesis is Scala3OperatorAlias ||
-                                m.synthesis is Scala3CopyOverload ||
-                                (m.valueClassMangledHost && m.synthesis is Scala3DefaultForward)
-                            ) {
-                                val reason = when {
-                                    m.receiverParam != null -> "extension receiver"
-                                    m.contextParams.isNotEmpty() -> "context parameters"
-                                    m.suspendClause != null -> "suspend"
-                                    m.synthesis is Scala3OperatorAlias -> "operator alias"
-                                    m.valueClassMangledHost && m.synthesis is Scala3DefaultForward -> "value-class mangled default"
-                                    else -> "synthesized copy overload"
-                                }
-                                keptMethods += m
+                            val moved = m.copy(
+                                name = Name("apply"),
+                                jvmMethodName = m.jvmMethodName ?: m.name,
+                                jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName,
+                                jvmOwnerIsStatic = true,
+                            )
+                            val key = moved.jvmOverloadKey
+                            val targetUnit = result[targetIndex].unit
+                            val targetObjectDef = checkNotNull(targetUnit.objectDef) {
+                                "companionIndex entry $pkg.${m.name} -> $targetIndex has no objectDef"
+                            }
+                            if (targetObjectDef.methods.any { it.jvmOverloadKey == key }) {
                                 mapper.refuse(
                                     UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                     "function",
                                     Name("$pkg.${facade.simpleName}.${m.name}"),
-                                    "shares its name with companion object ${m.name} but cannot be re-homed there as " +
-                                        "apply ($reason); it stays a package-level member, so selections through " +
-                                        "${m.name} may not resolve from Scala",
+                                    "re-homing it onto companion object ${m.name} as apply would produce the JVM " +
+                                        "signature $key, which an existing apply already occupies; this overload is " +
+                                        "skipped",
                                 )
                             } else {
-                                val moved = m.copy(
-                                    name = Name("apply"),
-                                    jvmMethodName = m.jvmMethodName ?: m.name,
-                                    jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName,
-                                    jvmOwnerIsStatic = true,
+                                result[targetIndex] = result[targetIndex].copy(
+                                    unit = targetUnit.copy(
+                                        objectDef = targetObjectDef.copy(methods = targetObjectDef.methods + moved),
+                                    ),
                                 )
-                                val key = moved.jvmOverloadKey
-                                val targetUnit = result[targetIndex].unit
-                                val targetObjectDef = checkNotNull(targetUnit.objectDef) {
-                                    "companionIndex entry $pkg.${m.name} -> $targetIndex has no objectDef"
-                                }
-                                if (targetObjectDef.methods.any { it.jvmOverloadKey == key }) {
-                                    mapper.refuse(
-                                        UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                                        "function",
-                                        Name("$pkg.${facade.simpleName}.${m.name}"),
-                                        "re-homing it onto companion object ${m.name} as apply would produce the JVM " +
-                                            "signature $key, which an existing apply already occupies; this overload is " +
-                                            "skipped",
-                                    )
-                                } else {
-                                    result[targetIndex] = result[targetIndex].copy(
-                                        unit = targetUnit.copy(
-                                            objectDef = targetObjectDef.copy(methods = targetObjectDef.methods + moved),
-                                        ),
-                                    )
-                                }
                             }
                         }
                     }
