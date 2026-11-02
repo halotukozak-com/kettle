@@ -106,6 +106,7 @@ data class KTypeRef(
         val BOOLEAN: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Boolean"))
         val CHAR: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Char"))
         val STRING: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("String"))
+        val CHAR_SEQUENCE: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("CharSequence"))
         val UNIT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Unit"))
         val ANY: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Any"))
 
