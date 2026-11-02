@@ -49,7 +49,7 @@ class ClassLevelFBoundNarrowingTest {
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        val typeParam = classDef.typeParams.single { it.name == "T" }
+        val typeParam = classDef.typeParams.single { it.name == Name("T") }
         assertTrue(typeParam.upperBound.isApplied, "Sorter's own upper bound must stay applied")
     }
 
@@ -74,7 +74,7 @@ class ClassLevelFBoundNarrowingTest {
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        val typeParam = classDef.typeParams.single { it.name == "T" }
+        val typeParam = classDef.typeParams.single { it.name == Name("T") }
         assertTrue(typeParam.upperBound.isApplied, "Builder's own upper bound must stay applied")
     }
 
@@ -99,7 +99,7 @@ class ClassLevelFBoundNarrowingTest {
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        val typeParam = classDef.typeParams.single { it.name == "T" }
+        val typeParam = classDef.typeParams.single { it.name == Name("T") }
         assertTrue(typeParam.upperBound.isApplied, "EnumBox's own upper bound must stay applied")
     }
 
@@ -129,7 +129,7 @@ class ClassLevelFBoundNarrowingTest {
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        val typeParam = classDef.typeParams.single { it.name == "T" }
+        val typeParam = classDef.typeParams.single { it.name == Name("T") }
         assertTrue(typeParam.upperBound.isApplied, "Labeled's own upper bound must stay applied")
     }
 
@@ -154,7 +154,7 @@ class ClassLevelFBoundNarrowingTest {
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        val typeParam = classDef.typeParams.single { it.name == "T" }
+        val typeParam = classDef.typeParams.single { it.name == Name("T") }
         assertTrue(!typeParam.upperBound.isApplied, "Named's own upper bound must stay non-applied")
     }
 

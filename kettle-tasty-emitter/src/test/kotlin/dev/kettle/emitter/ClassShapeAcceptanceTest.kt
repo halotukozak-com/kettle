@@ -202,7 +202,7 @@ class ClassShapeAcceptanceTest {
             classDef = Scala3ClassDef(
                 PKG,
                 name,
-                typeParams = [Scala3TypeParam("A", variance)],
+                typeParams = [Scala3TypeParam(Name("A"), variance)],
                 classParent = Scala3TypeRef.OBJECT,
                 methods = [Scala3DefDef(Name("get"), Scala3TypeRef.typeParam("A"))],
             ),

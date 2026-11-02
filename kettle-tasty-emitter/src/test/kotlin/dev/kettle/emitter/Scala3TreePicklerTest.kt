@@ -126,7 +126,7 @@ class Scala3TreePicklerTest {
             classDef = Scala3ClassDef(
                 PKG,
                 name,
-                typeParams = [Scala3TypeParam("A", variance)],
+                typeParams = [Scala3TypeParam(Name("A"), variance)],
                 classParent = Scala3TypeRef.OBJECT,
             ),
         )
@@ -205,7 +205,7 @@ class Scala3TreePicklerTest {
         val method = Scala3DefDef(
             Name("identity"),
             Scala3TypeRef.typeParam("A"),
-            typeParams = listOf(Scala3TypeParam("A")),
+            typeParams = listOf(Scala3TypeParam(Name("A"))),
             params = listOf(Scala3Param(Name("a"), Scala3TypeRef.typeParam("A"))),
         )
         val (asts, _) = pickle(unitWithMethod("Poly", method))
@@ -251,13 +251,13 @@ class Scala3TreePicklerTest {
         val identity = Scala3DefDef(
             Name("identity"),
             Scala3TypeRef.typeParam("A"),
-            typeParams = [Scala3TypeParam("A")],
+            typeParams = [Scala3TypeParam(Name("A"))],
             params = [Scala3Param(Name("a"), Scala3TypeRef.typeParam("A"))],
         )
         val wrap = Scala3DefDef(
             Name("wrap"),
             Scala3TypeRef("kettle.sample", "Box", typeArguments = [Scala3TypeRef.typeParam("A")]),
-            typeParams = [Scala3TypeParam("A")],
+            typeParams = [Scala3TypeParam(Name("A"))],
             params = [Scala3Param(Name("a"), Scala3TypeRef.typeParam("A"))],
         )
         val unit = Scala3SourceUnit(
@@ -1232,7 +1232,7 @@ class Scala3TreePicklerTest {
             packageName = PKG,
             simpleName = "Left",
             classParent = Scala3TypeRef.OBJECT,
-            typeParams = [Scala3TypeParam("A", Scala3Variance.COVARIANT)],
+            typeParams = [Scala3TypeParam(Name("A"), Scala3Variance.COVARIANT)],
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.typeParam("A"))]),
             ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.typeParam("A"))],
             owner = eitherOwner,
@@ -1398,7 +1398,7 @@ class Scala3TreePicklerTest {
             classDef = Scala3ClassDef(
                 PKG,
                 "Box",
-                typeParams = listOf(Scala3TypeParam("A", Scala3Variance.COVARIANT)),
+                typeParams = listOf(Scala3TypeParam(Name("A"), Scala3Variance.COVARIANT)),
                 classParent = Scala3TypeRef.OBJECT,
                 methods = listOf(Scala3DefDef(Name("get"), Scala3TypeRef.typeParam("A"))),
                 values = listOf(Scala3ValDef(Name("stored"), Scala3TypeRef.typeParam("A"))),
@@ -1436,7 +1436,7 @@ class Scala3TreePicklerTest {
             classDef = Scala3ClassDef(
                 PKG,
                 "GBox",
-                typeParams = [Scala3TypeParam("T")],
+                typeParams = [Scala3TypeParam(Name("T"))],
                 classParent = Scala3TypeRef.OBJECT,
                 ctorParams = [Scala3Param(Name("item"), Scala3TypeRef.typeParam("T"))],
             ),

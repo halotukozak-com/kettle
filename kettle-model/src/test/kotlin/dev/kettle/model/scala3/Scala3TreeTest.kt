@@ -69,7 +69,7 @@ class Scala3TreeTest {
 
     @Test
     fun `Scala3TypeParam defaults to Nothing-Any bounds`() {
-        val param = Scala3TypeParam("T")
+        val param = Scala3TypeParam(Name("T"))
         assertEquals(Scala3TypeRef.NOTHING, param.lowerBound)
         assertEquals(Scala3TypeRef.ANY, param.upperBound)
         assertEquals(Scala3Variance.INVARIANT, param.variance)

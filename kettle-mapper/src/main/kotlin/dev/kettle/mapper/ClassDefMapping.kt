@@ -486,7 +486,7 @@ internal fun mapDataClassCompanion(
         val selfType = Scala3TypeRef(
             pkg,
             decl.simpleName,
-            typeArguments = classDef.typeParams.map { Scala3TypeRef.typeParam(it.name) },
+            typeArguments = classDef.typeParams.map { Scala3TypeRef.typeParam(it.name.value) },
         )
         val companionTypeParams = classDef.typeParams.map { it.copy(variance = Scala3Variance.INVARIANT) }
         val synthesized = CaseClassSynthesis.companionMembers(
@@ -627,7 +627,7 @@ internal fun Scala3ClassDef.nestedCaseCompanion(pkg: String): Scala3ObjectDef {
     val selfType = Scala3TypeRef(
         "",
         simpleName,
-        typeArguments = typeParams.map { Scala3TypeRef.typeParam(it.name) },
+        typeArguments = typeParams.map { Scala3TypeRef.typeParam(it.name.value) },
         owner = owner,
     )
     val companionTypeParams = typeParams.map { it.copy(variance = Scala3Variance.INVARIANT) }
@@ -716,7 +716,7 @@ internal fun KClassDecl.mapClassDef(
         val selfType = Scala3TypeRef(
             pkg,
             simpleName,
-            typeArguments = typeParams.map { Scala3TypeRef.typeParam(it.name) },
+            typeArguments = typeParams.map { Scala3TypeRef.typeParam(it.name.value) },
         )
 
         // A root class's own methods get no module-class forwarder -- CASE_CLASS runtime backing

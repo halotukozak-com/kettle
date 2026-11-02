@@ -46,7 +46,7 @@ internal object VarargOverloadDisambiguation {
      * vararg Seq/Array splits above.
      */
     fun descriptorsOf(def: Scala3DefDef): ForwarderDescriptors? {
-        val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
+        val typeParamBounds = def.typeParams.associate { it.name.value to it.upperBound }
         val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
         val own = def.params.map { it.type }
         val trailing = listOfNotNull(def.suspendClause?.param?.type)

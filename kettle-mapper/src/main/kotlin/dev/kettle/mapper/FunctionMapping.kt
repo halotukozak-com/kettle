@@ -690,7 +690,7 @@ internal fun KTypeParam.toScala3(
     // RETAINED but unused, per UnsupportedFeature.kt's retained-but-unused convention.
 
     return Scala3TypeParam(
-        name = name.value,
+        name = name,
         variance = this.variance.toScala3(),
         upperBound = mapped.firstOrNull() ?: Scala3TypeRef.ANY,
         additionalUpperBounds = mapped.drop(1),

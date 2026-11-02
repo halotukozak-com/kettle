@@ -16,6 +16,7 @@ import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.model.scala3.TermPackageArg
 import dev.kettle.model.scala3.TypeArg
+import dev.kettle.util.Name
 import dotty.tools.tasty.TastyBuffer
 import dotty.tools.tasty.TastyFormat
 
@@ -279,7 +280,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      */
     private fun primaryConstructor(cls: Scala3ClassDef): Picked {
         val scopeId = patchScopeCounter++
-        val ctorTypeParamLabels = cls.typeParams.associate { it.name to "ctor$scopeId:${it.name}" }
+        val ctorTypeParamLabels = cls.typeParams.associate { it.name.value to "ctor$scopeId:${it.name}" }
         val typeParams = cls.typeParams.map { param ->
             // DELIBERATE: a class is not its own enclosing class. `ctorTypeParamLabels` already
             // covers every name in `cls.typeParams`, so a bound naming one of the class's own type
@@ -288,7 +289,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             // with defDef (which DOES get the real owner) is load-bearing: it's what still lets a
             // dangling class-level type-parameter bound reach typeRef's requireNotNull(owner) throw.
             val picked = selfAwareConstructorLevelTypeParam(param, owner = null, ctorTypeParamLabels)
-            picked.copy(labels = picked.labels + (ctorTypeParamLabels.getValue(param.name) to 0))
+            picked.copy(labels = picked.labels + (ctorTypeParamLabels.getValue(param.name.value) to 0))
         }
         val clause = if (cls.ctorParams.isEmpty()) {
             plain(buffer { writeByte(TastyFormat.EMPTYCLAUSE()) })
@@ -386,7 +387,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // instance field, since one Scala3TreePickler instance pickles exactly one Scala3SourceUnit — see
         // the class KDoc/every call site) guarantees a fresh scope per DEFDEF regardless of sibling names.
         val scopeId = patchScopeCounter++
-        val methodTypeParamLabels = def.typeParams.associate { it.name to "defdef$scopeId:${it.name}" }
+        val methodTypeParamLabels = def.typeParams.associate { it.name.value to "defdef$scopeId:${it.name}" }
 
         // Each clause below is a separate `val`, evaluated top to bottom in this exact order, because that
         // order fixes name-table intern order -- it must match real scalac's own clause order (context
@@ -649,7 +650,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     ): List<Picked> =
         typeParams.map { param ->
             val picked = selfAwareConstructorLevelTypeParam(param, owner, methodTypeParamLabels)
-            picked.copy(labels = picked.labels + (methodTypeParamLabels.getValue(param.name) to 0))
+            picked.copy(labels = picked.labels + (methodTypeParamLabels.getValue(param.name.value) to 0))
         }
 
     /**
@@ -929,7 +930,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val scopeId = patchScopeCounter++
         val typeParamLabels = alias.typeParams.associateWith { "alias$scopeId:$it" }
         val typeParamNodes = alias.typeParams.map { name ->
-            val picked = selfAwareConstructorLevelTypeParam(Scala3TypeParam(name), owner = null, typeParamLabels)
+            val picked = selfAwareConstructorLevelTypeParam(Scala3TypeParam(Name(name)), owner = null, typeParamLabels)
             picked.copy(labels = picked.labels + (typeParamLabels.getValue(name) to 0))
         }
         val body = selfAwareTypeRef(alias.target, owner = null, typeParamLabels)
@@ -1099,7 +1100,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         classLabel: String,
         selfLabel: String,
     ): Picked {
-        val nameRef = names.utf8(param.name)
+        val nameRef = names.utf8(param.name.value)
         val node = if (!boundReferencesSelf(param, owner)) {
             plain(
                 lengthFramed(
@@ -1122,7 +1123,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                 concatPicked(
                     [
                         plain(typeRef(param.lowerBound, owner, semantic = true)),
-                        selfBoundType(param.upperBound, param.name, owner, classLabel, selfLabel),
+                        selfBoundType(param.upperBound, param.name.value, owner, classLabel, selfLabel),
                     ],
                 ),
             )
@@ -1153,7 +1154,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * shapes real dotc requires an address-based `TYPEREFsymbol` for.
      */
     private fun boundReferencesSelf(param: Scala3TypeParam, owner: Scala3ClassDef): Boolean {
-        fun refs(ref: Scala3TypeRef): Boolean = (ref.isTypeParamRef && ref.simpleName == param.name) ||
+        fun refs(ref: Scala3TypeRef): Boolean = (ref.isTypeParamRef && ref.simpleName == param.name.value) ||
             namesOwnerClass(ref, owner) ||
             ref.typeArguments.any { refs(it) }
         return refs(param.upperBound) || param.additionalUpperBounds.any { refs(it) }
@@ -1209,7 +1210,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      */
     @Suppress("unused")
     private fun constructorLevelTypeParam(param: Scala3TypeParam): ByteArray {
-        val nameRef = names.utf8(param.name)
+        val nameRef = names.utf8(param.name.value)
         val bounds = lengthFramed(
             TastyFormat.TYPEBOUNDStpt(),
             typeRef(param.lowerBound, owner = null) + upperBoundTree(param, owner = null),
@@ -1255,7 +1256,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         )
         return lengthFramedPicked(
             TastyFormat.TYPEPARAM(),
-            concatPicked([plain(buffer { writeNat(names.utf8(param.name)) }), bounds]),
+            concatPicked([plain(buffer { writeNat(names.utf8(param.name.value)) }), bounds]),
         )
     }
 

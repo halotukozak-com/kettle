@@ -149,8 +149,8 @@ class InnerClassMappingTest {
             typeParamNames.toSet().size,
             "no duplicate type parameter names: $typeParamNames",
         )
-        assertTrue("P" in typeParamNames, "the inner's own declared P must survive unrenamed: $typeParamNames")
-        val promotedName = typeParamNames.first { it != "P" }
+        assertTrue(Name("P") in typeParamNames, "the inner's own declared P must survive unrenamed: $typeParamNames")
+        val promotedName = typeParamNames.first { it != Name("P") }
 
         val outerCtorParam = mappedInner.ctorParams.first()
         assertEquals(

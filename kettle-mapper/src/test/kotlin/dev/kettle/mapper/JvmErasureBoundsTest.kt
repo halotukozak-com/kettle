@@ -64,7 +64,7 @@ class JvmErasureBoundsTest {
             .unit.classDef!!
             .methods
             .single { it.name == Name("pick" )}
-        val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
+        val typeParamBounds = def.typeParams.associate { it.name.value to it.upperBound }
         val actual =
             "(" + def.params.joinToString("") { JvmErasure.descriptorOf(it.type, typeParamBounds, emptyMap()) } +
                 ")" + JvmErasure.descriptorOf(def.returnType, typeParamBounds, emptyMap())
@@ -124,7 +124,7 @@ class JvmErasureBoundsTest {
             .unit.classDef!!
             .methods
             .single { it.name == Name("pick" )}
-        val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
+        val typeParamBounds = def.typeParams.associate { it.name.value to it.upperBound }
         val actual =
             "(" + def.params.joinToString("") { JvmErasure.descriptorOf(it.type, typeParamBounds, emptyMap()) } +
                 ")" + JvmErasure.descriptorOf(def.returnType, typeParamBounds, emptyMap())

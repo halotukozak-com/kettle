@@ -1184,7 +1184,7 @@ class RuntimeBackingSpecTest {
         val primary = Scala3DefDef(
             name = Name("body"),
             returnType = tRef,
-            typeParams = listOf(Scala3TypeParam("T"), Scala3TypeParam("C", upperBound = tagConsumer)),
+            typeParams = listOf(Scala3TypeParam(Name("T")), Scala3TypeParam(Name("C"), upperBound = tagConsumer)),
             receiverParam = Scala3Param(Name("c"), cRef),
             params = listOf(Scala3Param(Name("classes"), Scala3TypeRef.STRING), Scala3Param(Name("block"), function1)),
             jvmOwnerInternalName = "kettle/sample/TagsKt",
@@ -1239,7 +1239,7 @@ class RuntimeBackingSpecTest {
         val primary = Scala3DefDef(
             name = Name("relabel"),
             returnType = kRef,
-            typeParams = listOf(Scala3TypeParam("K", upperBound = point)),
+            typeParams = listOf(Scala3TypeParam(Name("K"), upperBound = point)),
             params = listOf(Scala3Param(Name("key"), kRef), Scala3Param(Name("label"), Scala3TypeRef.STRING)),
             jvmOwnerInternalName = "kettle/sample/KeysKt",
             jvmOwnerIsStatic = true,
@@ -1279,7 +1279,7 @@ class RuntimeBackingSpecTest {
         val primary = Scala3DefDef(
             name = Name("tagged"),
             returnType = Scala3TypeRef.STRING,
-            typeParams = listOf(Scala3TypeParam("T")),
+            typeParams = listOf(Scala3TypeParam(Name("T"))),
             receiverParam = Scala3Param(Name("self"), tRef),
             params = listOf(Scala3Param(Name("label"), Scala3TypeRef.STRING), Scala3Param(Name("count"), Scala3TypeRef.INT)),
             jvmOwnerInternalName = "kettle/sample/TaggedKt",

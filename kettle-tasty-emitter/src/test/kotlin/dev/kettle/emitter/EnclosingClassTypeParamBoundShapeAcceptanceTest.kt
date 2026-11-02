@@ -110,7 +110,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
         val INJECT_METHOD = Scala3DefDef(
             Name("inject"),
             returnType = Scala3TypeRef.typeParam("R"),
-            typeParams = listOf(Scala3TypeParam("R", upperBound = OUT_REF)),
+            typeParams = listOf(Scala3TypeParam(Name("R"), upperBound = OUT_REF)),
             params = listOf(Scala3Param(Name("x"), Scala3TypeRef.typeParam("R"))),
         )
 
@@ -119,7 +119,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
             returnType = Scala3TypeRef.typeParam("R"),
             typeParams = listOf(
                 Scala3TypeParam(
-                    "R",
+                    Name("R"),
                     upperBound = Scala3TypeRef(
                         "scala.collection.immutable",
                         "List",
@@ -136,7 +136,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
             classDef = Scala3ClassDef(
                 packageName = PKG,
                 simpleName = "LensInjector",
-                typeParams = listOf(Scala3TypeParam("IN"), Scala3TypeParam("OUT")),
+                typeParams = listOf(Scala3TypeParam(Name("IN")), Scala3TypeParam(Name("OUT"))),
                 classParent = Scala3TypeRef.OBJECT,
                 methods = listOf(INJECT_METHOD, INJECT_LIST_METHOD),
             ),
@@ -152,7 +152,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
                 packageName = PKG,
                 simpleName = "DanglingBoundHolder",
                 typeParams = listOf(
-                    Scala3TypeParam("IN", upperBound = Scala3TypeRef("", "T999", isTypeParamRef = true)),
+                    Scala3TypeParam(Name("IN"), upperBound = Scala3TypeRef("", "T999", isTypeParamRef = true)),
                 ),
                 classParent = Scala3TypeRef.OBJECT,
             ),
