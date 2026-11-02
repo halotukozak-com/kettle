@@ -270,9 +270,9 @@ class MetadataTypeMapperImpl(
     }
 
     context(location: KSourceLocation, scope: TypeParameterScope)
-    private fun typeParameterRef(id: Int): KTypeRef = scope.nameOf(id)?.let(KTypeRef::typeParameter) ?: run {
+    private fun typeParameterRef(id: Int): KTypeRef = scope.nameOf(id)?.let { KTypeRef.typeParameter(Name(it)) } ?: run {
         diagnostics.skip("type-parameter id $id", "no enclosing scope frame declares this id")
-        KTypeRef.typeParameter("T$id")
+        KTypeRef.typeParameter(Name("T$id"))
     }
 
     /**
@@ -293,7 +293,7 @@ class MetadataTypeMapperImpl(
             ifOrNull(projection.type == null) {
                 target?.typeParameters?.getOrNull(index)?.let { parameter ->
                     KTypeRef.starProjectionSubstitute(
-                        packageName,
+                        Name(packageName),
                         parameter.variance.toKotlin(),
                         boundedOnlyByAny = parameter.upperBounds.all { it.isKotlinAny() },
                     )
@@ -349,7 +349,7 @@ class MetadataTypeMapperImpl(
         }
         return KTypeRef(
             packageName = packageName,
-            simpleName = simpleName,
+            simpleName = Name(simpleName),
             typeArguments = typeArguments,
             isTypeParameterRef = false,
             isNullable = type.isNullable,
@@ -453,7 +453,7 @@ class MetadataTypeMapperImpl(
             // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (nullable),
             // per the language spec -- confirmed here by direct equality against the IR oracle's own
             // synthesized bound.
-            ?: [KTypeRef(packageName = "kotlin", simpleName = "Any", isNullable = true)],
+            ?: [KTypeRef(packageName = "kotlin", simpleName = Name("Any"), isNullable = true)],
         isReified = isReified,
     )
 

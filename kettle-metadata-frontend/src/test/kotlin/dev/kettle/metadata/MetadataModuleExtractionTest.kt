@@ -42,7 +42,7 @@ class MetadataModuleExtractionTest {
         val result = extractCoreFixture()
 
         val shapes = result.module.files.single { it.fileName == Name("Shapes.kt") }
-        assertEquals(setOf("Greeter", "Point", "EnglishGreeter"), shapes.classes.map { it.simpleName.value }.toSet())
+        assertEquals(setOf("Greeter", "Point", "EnglishGreeter"), shapes.classes.map { it.simpleName.toString() }.toSet())
     }
 
     @Test
@@ -73,15 +73,15 @@ class MetadataModuleExtractionTest {
         val result = extractCoreFixture()
 
         val utils = result.module.files.single { it.fileName == Name("Utils.kt") }
-        assertEquals(listOf("alpha", "beta"), utils.topLevelFunctions.map { it.name.value }.sorted())
-        assertEquals(listOf("alphaTag", "betaTag"), utils.topLevelProperties.map { it.name.value }.sorted())
-        assertEquals("kettle/core/Utils", utils.jvmFacadeInternalName)
-        assertEquals("Utils", utils.facadeBaseName)
+        assertEquals(listOf("alpha", "beta"), utils.topLevelFunctions.map { it.name.toString() }.sorted())
+        assertEquals(listOf("alphaTag", "betaTag"), utils.topLevelProperties.map { it.name.toString() }.sorted())
+        assertEquals(Name("kettle/core/Utils"), utils.jvmFacadeInternalName)
+        assertEquals(Name("Utils"), utils.facadeBaseName)
         for (function in utils.topLevelFunctions) {
-            assertEquals("kettle/core/Utils", function.jvmOwnerInternalName)
+            assertEquals(Name("kettle/core/Utils"), function.jvmOwnerInternalName)
         }
         for (property in utils.topLevelProperties) {
-            assertEquals("kettle/core/Utils", property.jvmOwnerInternalName)
+            assertEquals(Name("kettle/core/Utils"), property.jvmOwnerInternalName)
         }
 
         // Per-member source locations are PRESERVED across the merge -- grouping changed, diagnostic
@@ -113,7 +113,7 @@ class MetadataModuleExtractionTest {
         assertEquals(
             first.module.files.map { it.fileName },
             first.module.files
-                .sortedWith(compareBy({ it.packageName }, { it.fileName.value }))
+                .sortedWith(compareBy({ it.packageName }, { it.fileName.toString() }))
                 .map { it.fileName },
         )
     }
@@ -152,7 +152,7 @@ class MetadataModuleExtractionTest {
         val result = MetadataModuleExtractor(index).extract(tempDir)
 
         val shapes = result.module.files.single { it.fileName == Name("Shapes.kt") }
-        assertEquals(setOf("Greeter", "EnglishGreeter"), shapes.classes.map { it.simpleName.value }.toSet())
+        assertEquals(setOf("Greeter", "EnglishGreeter"), shapes.classes.map { it.simpleName.toString() }.toSet())
         assertTrue(result.diagnostics.any { it.subject == "kettle/core/Point" })
         assertNotNull(result.module.files.single { it.fileName == Name("Variance.kt") })
     }

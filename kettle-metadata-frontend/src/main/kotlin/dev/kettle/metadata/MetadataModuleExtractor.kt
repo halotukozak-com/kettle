@@ -219,10 +219,10 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     classes = group.classes.toList(),
                     topLevelFunctions = group.functions.toList(),
                     topLevelProperties = group.properties.toList(),
-                    jvmFacadeInternalName = ifOrNull(hasTopLevelMembers) { group.facadeInternalName },
+                    jvmFacadeInternalName = ifOrNull(hasTopLevelMembers) { Name(group.facadeInternalName) },
                     topLevelTypeAliases = group.typeAliases.toList(),
                 )
-            }.sortedWith(compareBy({ it.packageName }, { it.fileName.value }))
+            }.sortedWith(compareBy({ it.packageName }, { it.fileName }))
             .toList()
 
         return MetadataExtractionResult(KModule(files = files), diagnostics.all)
@@ -264,7 +264,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
             aliases: List<KmTypeAlias>,
         ) {
             if (fileName.isNotEmpty() && aliases.isNotEmpty()) {
-                val facadeBaseName = KFileDecl(packageNameOf(internalName), Name(groupKey)).facadeBaseName
+                val facadeBaseName = KFileDecl(packageNameOf(internalName), Name(groupKey)).facadeBaseName.toString()
                 val packageSlash = internalName.substringBeforeLast('/', "")
                 aliases
                     .asSequence()

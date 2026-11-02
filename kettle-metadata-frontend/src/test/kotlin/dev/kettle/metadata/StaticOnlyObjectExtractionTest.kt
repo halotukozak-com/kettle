@@ -81,7 +81,7 @@ class StaticOnlyObjectExtractionTest {
         val apiName = decl.functions.single { it.name == Name("apiName") }
 
         assertTrue(
-            apiName.jvmMethodName == "realCompiledName",
+            apiName.jvmMethodName == Name("realCompiledName"),
             "expected apiName's jvmMethodName to already be populated as \"realCompiledName\"; was ${apiName.jvmMethodName}",
         )
         assertTrue(

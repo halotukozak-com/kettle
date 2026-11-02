@@ -4,6 +4,7 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -33,7 +34,7 @@ class MetadataTypeMappingTest {
 
         val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { x.type.toKotlin() } }
 
-        assertEquals(KTypeRef(packageName = "kotlin", simpleName = "Int"), ref)
+        assertEquals(KTypeRef(packageName = "kotlin", simpleName = Name("Int")), ref)
         assertFalse(ref.isNullable)
         assertFalse(ref.isTypeParameterRef)
     }
@@ -50,9 +51,9 @@ class MetadataTypeMappingTest {
             mapper.run { sink.typeParameters.single().toKotlin() }
         }
 
-        assertEquals("T", crateT.name)
+        assertEquals(Name("T"), crateT.name)
         assertEquals(KVariance.OUT, crateT.variance)
-        assertEquals("T", sinkT.name)
+        assertEquals(Name("T"), sinkT.name)
         assertEquals(KVariance.IN, sinkT.variance)
     }
 
@@ -65,7 +66,7 @@ class MetadataTypeMappingTest {
 
         val ref = context(KSourceLocation.UNKNOWN, scope) { mapper.run { item.type.toKotlin() } }
 
-        assertEquals(KTypeRef.typeParameter("T"), ref)
+        assertEquals(KTypeRef.typeParameter(Name("T")), ref)
         assertTrue(ref.isTypeParameterRef)
     }
 
@@ -92,7 +93,7 @@ class MetadataTypeMappingTest {
         val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { type.toKotlin() } }
 
         assertEquals("kettle.core", ref.packageName)
-        assertEquals("Widget.Companion", ref.simpleName)
+        assertEquals(Name("Widget.Companion"), ref.simpleName)
     }
 
     @Test
@@ -120,16 +121,16 @@ class MetadataTypeMappingTest {
     fun `a star projection against an unbounded covariant parameter keeps its slot as kotlin Any`() {
         val ref = starProbeParamType("crate")
 
-        assertEquals("Crate", ref.simpleName)
-        assertEquals(listOf(KTypeRef(packageName = "kotlin", simpleName = "Any")), ref.typeArguments)
+        assertEquals(Name("Crate"), ref.simpleName)
+        assertEquals(listOf(KTypeRef(packageName = "kotlin", simpleName = Name("Any"))), ref.typeArguments)
     }
 
     @Test
     fun `a star projection against a contravariant parameter keeps its slot as kotlin Nothing`() {
         val ref = starProbeParamType("sink")
 
-        assertEquals("Sink", ref.simpleName)
-        assertEquals(listOf(KTypeRef(packageName = "kotlin", simpleName = "Nothing")), ref.typeArguments)
+        assertEquals(Name("Sink"), ref.simpleName)
+        assertEquals(listOf(KTypeRef(packageName = "kotlin", simpleName = Name("Nothing"))), ref.typeArguments)
     }
 
     @Test

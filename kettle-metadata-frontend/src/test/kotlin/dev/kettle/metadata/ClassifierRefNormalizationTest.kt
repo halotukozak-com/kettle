@@ -67,7 +67,7 @@ class ClassifierRefNormalizationTest {
         val superClass = wrapper.superClass
         assertTrue(superClass != null, "expected Wrapper.superClass to resolve, got null")
         assertEquals("kettle.nested", superClass!!.packageName)
-        assertEquals("Node.Impl", superClass.simpleName)
+        assertEquals(Name("Node.Impl"), superClass.simpleName)
         // isValueClass would be silently wrong (always false) if this KTypeRef came from an UNRESOLVED
         // classifier -- Node.Impl is not a value class, so false is the correct answer here either way, but
         // reaching a non-null superClass at all already proves the resolve succeeded.
@@ -80,7 +80,7 @@ class ClassifierRefNormalizationTest {
 
         assertTrue(tree.isSealed)
         val names = tree.sealedSubclasses.map { it.type.simpleName }.toSet()
-        assertEquals(setOf("Tree.Leaf", "Tree.Branch"), names)
+        assertEquals(setOf(Name("Tree.Leaf"), Name("Tree.Branch")), names)
         tree.sealedSubclasses.forEach { subclass ->
             assertFalse(subclass.isObject, "${subclass.type.simpleName} is a class, not an object")
             // A NESTED sealed subclass -- isTopLevel must be false (both Leaf and Branch are declared
@@ -105,7 +105,7 @@ class ClassifierRefNormalizationTest {
 
         // Still a legal, best-effort KTypeRef -- never a crash ("skip with warning, never abort").
         assertEquals("kettle.nested", ref.packageName)
-        assertEquals("DoesNotExist", ref.simpleName)
+        assertEquals(Name("DoesNotExist"), ref.simpleName)
         assertFalse(ref.isValueClass)
 
         assertEquals(1, diagnostics.all.size, "expected exactly one diagnostic, got: ${diagnostics.all}")
@@ -128,7 +128,7 @@ class ClassifierRefNormalizationTest {
         val ref = types.run { context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { kFunction1Type.toKotlin() } }
 
         assertEquals("kotlin.reflect", ref.packageName)
-        assertEquals("KFunction1", ref.simpleName)
+        assertEquals(Name("KFunction1"), ref.simpleName)
         assertTrue(ref.isInterface, "kotlin.reflect.KFunctionN is an interface")
         assertTrue(diagnostics.all.isEmpty(), "expected zero diagnostics, got: ${diagnostics.all}")
     }

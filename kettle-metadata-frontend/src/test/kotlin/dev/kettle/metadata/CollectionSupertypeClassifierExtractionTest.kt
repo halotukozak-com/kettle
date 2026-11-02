@@ -2,6 +2,7 @@ package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -40,9 +41,9 @@ class CollectionSupertypeClassifierExtractionTest {
             listOf(
                 KTypeRef(
                     packageName = "kotlin.collections",
-                    simpleName = "List",
+                    simpleName = Name("List"),
                     isInterface = true,
-                    typeArguments = listOf(KTypeRef.typeParameter("E")),
+                    typeArguments = listOf(KTypeRef.typeParameter(Name("E"))),
                 ),
             ),
             decl.superInterfaces,
@@ -61,9 +62,9 @@ class CollectionSupertypeClassifierExtractionTest {
             listOf(
                 KTypeRef(
                     packageName = "kotlin.collections",
-                    simpleName = "Set",
+                    simpleName = Name("Set"),
                     isInterface = true,
-                    typeArguments = [KTypeRef.typeParameter("E")],
+                    typeArguments = [KTypeRef.typeParameter(Name("E"))],
                 ),
             ),
             decl.superInterfaces,
@@ -78,7 +79,7 @@ class CollectionSupertypeClassifierExtractionTest {
     fun `ExplicitOverrideOnBareListSupertype's explicitly declared size stays a single, correctly-overriding property -- stability control`() {
         val (decl, _) = extract("kettle/collectionsupertype/ExplicitOverrideOnBareListSupertype")
 
-        val sizeProperties = decl.properties.filter { it.name.value == "size" }
+        val sizeProperties = decl.properties.filter { it.name.toString() == "size" }
         assertEquals(
             1,
             sizeProperties.size,

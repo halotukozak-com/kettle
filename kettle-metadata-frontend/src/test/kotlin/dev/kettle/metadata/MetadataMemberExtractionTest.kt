@@ -59,10 +59,10 @@ class MetadataMemberExtractionTest {
             extractor.extractFunction(sum, "kettle/core/Point")
         }!!
 
-        assertEquals("sum", decl.name)
-        assertEquals(KTypeRef(packageName = "kotlin", simpleName = "Int"), decl.returnType)
+        assertEquals(Name("sum"), decl.name)
+        assertEquals(KTypeRef(packageName = "kotlin", simpleName = Name("Int")), decl.returnType)
         assertTrue(decl.valueParameters.isEmpty())
-        assertEquals("kettle/core/Point", decl.jvmOwnerInternalName)
+        assertEquals(Name("kettle/core/Point"), decl.jvmOwnerInternalName)
         assertEquals(KVisibility.PUBLIC, decl.visibility)
         assertFalse(decl.isAbstract)
     }
@@ -96,8 +96,8 @@ class MetadataMemberExtractionTest {
         }!!
 
         assertEquals(1, decl.valueParameters.size)
-        assertEquals("value", decl.valueParameters.single().name)
-        assertEquals(KTypeRef.typeParameter("T"), decl.valueParameters.single().type)
+        assertEquals(Name("value"), decl.valueParameters.single().name)
+        assertEquals(KTypeRef.typeParameter(Name("T")), decl.valueParameters.single().type)
     }
 
     @Test
@@ -109,10 +109,10 @@ class MetadataMemberExtractionTest {
             extractor.extractProperty(x, "kettle/core/Point")
         }!!
 
-        assertEquals("x", decl.name)
-        assertEquals(KTypeRef(packageName = "kotlin", simpleName = "Int"), decl.type)
+        assertEquals(Name("x"), decl.name)
+        assertEquals(KTypeRef(packageName = "kotlin", simpleName = Name("Int")), decl.type)
         assertFalse(decl.isMutable)
-        assertEquals("kettle/core/Point", decl.jvmOwnerInternalName)
+        assertEquals(Name("kettle/core/Point"), decl.jvmOwnerInternalName)
 
         // Registry.size is also a `val` (KmProperty.isVar == false) — the mutable (`var`) case is not in
         // this fixture set; it is covered by the differential test's IR-oracle comparison instead.
@@ -178,7 +178,7 @@ class MetadataMemberExtractionTest {
             types.run { param.toKotlin() }
         }
 
-        assertEquals(KTypeRef(packageName = "kotlin", simpleName = "String"), mapped.varargElementType)
+        assertEquals(KTypeRef(packageName = "kotlin", simpleName = Name("String")), mapped.varargElementType)
     }
 
     @Test
@@ -207,7 +207,7 @@ class MetadataMemberExtractionTest {
             h.extractor.extractFunction(get, "kettle/reach/CachingRepo")
         }
 
-        assertEquals("get", decl?.name)
+        assertEquals(Name("get"), decl?.name)
         assertTrue(
             h.diagnostics.all.isEmpty(),
             "expected no diagnostic for a kept DELEGATION function; got: ${h.diagnostics.all}",
@@ -256,13 +256,13 @@ class MetadataMemberExtractionTest {
             h.extractor.extractProperty(uses, "kettle/deleg/LoudGreeter")
         }
 
-        assertEquals("uses", decl?.name)
+        assertEquals(Name("uses"), decl?.name)
         assertTrue(
             decl?.isOverride == true,
             "a DELEGATION property forwarder overrides the interface member it forwards -- expected isOverride",
         )
         assertTrue(decl?.isMutable == true)
-        assertEquals("getUses", decl?.jvmGetterName)
+        assertEquals(Name("getUses"), decl?.jvmGetterName)
         assertFalse(
             decl!!.type.overridesPrimitiveGenericSupertypeMember,
             "getUses()I returns unboxed I -- expected no box flag",
@@ -283,7 +283,7 @@ class MetadataMemberExtractionTest {
             h.extractor.extractProperty(v, "kettle/deleg/IntBox")
         }
 
-        assertEquals("v", decl?.name)
+        assertEquals(Name("v"), decl?.name)
         assertTrue(decl?.isOverride == true)
         assertTrue(
             decl?.type?.overridesPrimitiveGenericSupertypeMember == true,
@@ -304,7 +304,7 @@ class MetadataMemberExtractionTest {
             h.extractor.extractFunction(f, "kettle/deleg/Whatever")
         }
 
-        assertEquals("f", decl?.name)
+        assertEquals(Name("f"), decl?.name)
         assertFalse(
             decl!!.returnType.overridesPrimitiveGenericSupertypeMember,
             "the declared return is kotlin/Int but the real descriptor boxes Long, not Int -- a box of a " +
