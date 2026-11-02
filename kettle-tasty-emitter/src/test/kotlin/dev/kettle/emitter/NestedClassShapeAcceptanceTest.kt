@@ -220,7 +220,7 @@ class NestedClassShapeAcceptanceTest {
         )
         val INNER_COMPANION = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "Inner",
+            simpleName = Name("Inner"),
             methods = [
                 Scala3DefDef(Name("apply"), INNER_REF, params = [Scala3Param(Name("value"), Scala3TypeRef.STRING)]),
                 Scala3DefDef(Name("unapply"), INNER_REF, params = [Scala3Param(Name($$"x$1"), INNER_REF)]),
@@ -239,7 +239,7 @@ class NestedClassShapeAcceptanceTest {
         )
         val OTHER_COMPANION = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "Other",
+            simpleName = Name("Other"),
             methods = [
                 Scala3DefDef(Name("apply"), OTHER_REF, params = [Scala3Param(Name("value"), Scala3TypeRef.STRING)]),
                 Scala3DefDef(Name("unapply"), OTHER_REF, params = [Scala3Param(Name($$"x$1"), OTHER_REF)]),
@@ -248,7 +248,7 @@ class NestedClassShapeAcceptanceTest {
 
         val ROOT_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "Root",
+            simpleName = Name("Root"),
             nestedClasses = [INNER_CLASS, OTHER_CLASS],
             nestedObjects = [INNER_COMPANION, OTHER_COMPANION],
         )

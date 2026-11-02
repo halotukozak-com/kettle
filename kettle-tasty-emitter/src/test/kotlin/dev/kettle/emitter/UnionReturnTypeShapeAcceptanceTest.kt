@@ -181,7 +181,7 @@ class UnionReturnTypeShapeAcceptanceTest {
             "SuspendFacade",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = "SuspendFacade",
+                simpleName = Name("SuspendFacade"),
                 methods = [
                     Scala3DefDef(
                         name = Name("arity0"),

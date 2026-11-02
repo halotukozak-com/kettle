@@ -301,7 +301,7 @@ class Scala3TreePicklerTest {
         Scala3SourceUnit(
             PKG,
             objectName,
-            objectDef = Scala3ObjectDef(PKG, objectName, methods = methods),
+            objectDef = Scala3ObjectDef(PKG, Name(objectName), methods = methods),
         )
 
     /** The single module-class TEMPLATE of [asts]'s only object. */
@@ -905,7 +905,7 @@ class Scala3TreePicklerTest {
     ): Scala3SourceUnit {
         val obj = Scala3ObjectDef(
             PKG,
-            "Color",
+            Name("Color"),
             traitParents = [Scala3TypeRef.MIRROR_SUM],
             methods = methods,
             enumCases = enumCases,
@@ -991,7 +991,7 @@ class Scala3TreePicklerTest {
 
     /** The decoded result-type node of a synthetic zero-arg `get` method on a throwaway object. */
     private fun pickleObjectMethodResultType(returnType: Scala3TypeRef): AstNode {
-        val obj = Scala3ObjectDef(PKG, "TypeRefs", methods = [Scala3DefDef(Name("get"), returnType, hasParamClause = false)])
+        val obj = Scala3ObjectDef(PKG, Name("TypeRefs"), methods = [Scala3DefDef(Name("get"), returnType, hasParamClause = false)])
         val unit = Scala3SourceUnit(PKG, "TypeRefs", objectDef = obj)
         val (asts, names) = pickled(unit)
         val root = AstDecoder.decode(asts, names).single()
@@ -1054,7 +1054,7 @@ class Scala3TreePicklerTest {
     @Test
     fun `an applied type-parameter reference still throws naming the reference`() {
         val ref = Scala3TypeRef.typeParam("T").copy(typeArguments = [Scala3TypeRef.ANY])
-        val obj = Scala3ObjectDef(PKG, "BadTypeParam", methods = [Scala3DefDef(Name("get"), ref)])
+        val obj = Scala3ObjectDef(PKG, Name("BadTypeParam"), methods = [Scala3DefDef(Name("get"), ref)])
         val unit = Scala3SourceUnit(PKG, "BadTypeParam", objectDef = obj)
         val error = assertThrows(IllegalArgumentException::class.java) {
             Scala3TreePickler(NameTableWriter()).pickle(unit)
@@ -1183,7 +1183,7 @@ class Scala3TreePicklerTest {
         // requireNoTypeArguments was replaced with requireSupportedReference, which only
         // rejects an applied TYPE-PARAMETER reference (see the throwing test below).
         val appliedRef = Scala3TypeRef(PKG, "Box", typeArguments = [Scala3TypeRef.ANY])
-        val obj = Scala3ObjectDef(PKG, "Generic", methods = [Scala3DefDef(Name("get"), appliedRef)])
+        val obj = Scala3ObjectDef(PKG, Name("Generic"), methods = [Scala3DefDef(Name("get"), appliedRef)])
         val unit = Scala3SourceUnit(PKG, "Generic", objectDef = obj)
         val asts = Scala3TreePickler(NameTableWriter()).pickle(unit)
         assertTrue(AstDecoder.tags(asts).contains(TastyFormat.APPLIEDtpt())) { AstDecoder.render(asts) }
@@ -1193,7 +1193,7 @@ class Scala3TreePicklerTest {
     fun `pickling an object with a member typed as a type parameter throws naming the parameter`() {
         val obj = Scala3ObjectDef(
             PKG,
-            "NoTypeParam",
+            Name("NoTypeParam"),
             methods = [Scala3DefDef(Name("get"), Scala3TypeRef.typeParam("T"))],
         )
         val unit = Scala3SourceUnit(PKG, "NoTypeParam", objectDef = obj)
@@ -1237,10 +1237,10 @@ class Scala3TreePicklerTest {
             ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.typeParam("A"))],
             owner = eitherOwner,
         )
-        val leftCompanion = Scala3ObjectDef(packageName = PKG, simpleName = "Left")
+        val leftCompanion = Scala3ObjectDef(packageName = PKG, simpleName = Name("Left"))
         val eitherObject = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "Either",
+            simpleName = Name("Either"),
             nestedClasses = [leftClass],
             nestedObjects = [leftCompanion],
         )
@@ -1477,7 +1477,7 @@ class Scala3TreePicklerTest {
             rootName = "Solo",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = "Solo",
+                simpleName = Name("Solo"),
                 methods = [Scala3DefDef(Name("greet"), STRING)],
             ),
         )
@@ -1485,14 +1485,14 @@ class Scala3TreePicklerTest {
             packageName = PKG,
             rootName = "Pair",
             classDef = Scala3ClassDef(PKG, "Pair", classParent = Scala3TypeRef.OBJECT),
-            objectDef = Scala3ObjectDef(PKG, "Pair"),
+            objectDef = Scala3ObjectDef(PKG, Name("Pair")),
         )
         private val TOPS = Scala3SourceUnit(
             packageName = PKG,
             rootName = $$"Tops$package",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = $$"Tops$package",
+                simpleName = Name($$"Tops$package"),
                 isSynthetic = true,
                 methods = [
                     Scala3DefDef(

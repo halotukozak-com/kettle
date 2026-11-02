@@ -160,7 +160,7 @@ class AppliedGenericShapeAcceptanceTest {
 
         val OPS_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "Ops",
+            simpleName = Name("Ops"),
             methods = [
                 Scala3DefDef(Name("unwrap"), Scala3TypeRef.STRING, params = [Scala3Param(Name("b"), BOX_STRING)]),
                 Scala3DefDef(

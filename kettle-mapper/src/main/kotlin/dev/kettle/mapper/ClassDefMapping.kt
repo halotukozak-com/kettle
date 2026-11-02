@@ -292,7 +292,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
                 }
             }
             val nestedSimpleNames = nestedClasses.map { it.simpleName }.toSet()
-            val nestedSealedChildNames = nestedSealedChildMapped.map { it.simpleName }.toSet()
+            val nestedSealedChildNames = nestedSealedChildMapped.map { it.simpleName.value }.toSet()
             val childIsEmittable: (KSealedSubclass) -> Boolean = { sub ->
                 val prefix = "$simpleName."
                 val bareName = sub.type.simpleName.removePrefix(prefix)
@@ -318,7 +318,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
                 // the general case, not for Arrow specifically. http4k's own `BodyMode` shape
                 // has NO nested classes at all, only nested sealed-child objects, so this condition must
                 // fire on nestedSealedChildMapped alone too.
-                objectDef = (objectDef ?: Scala3ObjectDef(pkg, simpleName)).copy(
+                objectDef = (objectDef ?: Scala3ObjectDef(pkg, Name(simpleName))).copy(
                     nestedClasses = nestedClasses,
                     nestedObjects = nestedObjects + nestedSealedChildMapped,
                 )
@@ -432,7 +432,7 @@ internal fun KClassDecl.mapEnumClass(pkg: String): MappedUnit? = nullable {
 
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = simpleName,
+            simpleName = Name(simpleName),
             traitParents = [Scala3TypeRef.MIRROR_SUM],
             methods = companionMethods,
             enumCases = EnumSynthesis.enumCases(selfType, entryNames),
@@ -499,7 +499,7 @@ internal fun mapDataClassCompanion(
         if (companion == null) {
             return Scala3ObjectDef(
                 pkg,
-                decl.simpleName,
+                Name(decl.simpleName),
                 traitParents = mirrorTraitParents,
                 methods = synthesized,
                 typeAliases = mirrorTypeAliases,
@@ -587,7 +587,7 @@ internal fun mapValueClassCompanion(
         }
         if (companion == null) {
             return ifOrNull(synthesized.isNotEmpty()) {
-                Scala3ObjectDef(pkg, decl.simpleName, methods = synthesized)
+                Scala3ObjectDef(pkg, Name(decl.simpleName), methods = synthesized)
             }
         }
         val mapped = mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false).nn()
@@ -640,7 +640,7 @@ internal fun Scala3ClassDef.nestedCaseCompanion(pkg: String): Scala3ObjectDef {
     val mirrorTypeAliases = if (isGeneric) [] else [CaseClassSynthesis.mirrorTypeAlias(selfType)]
     return Scala3ObjectDef(
         pkg,
-        simpleName,
+        Name(simpleName),
         traitParents = mirrorTraitParents,
         methods = synthesized,
         typeAliases = mirrorTypeAliases,
@@ -1006,7 +1006,7 @@ internal fun mapObjectDef(
 
         return Scala3ObjectDef(
             packageName = pkg,
-            simpleName = simpleName,
+            simpleName = Name(simpleName),
             classParent = classParent,
             traitParents = mappedInterfaces,
             methods = methods,

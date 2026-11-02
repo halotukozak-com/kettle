@@ -56,7 +56,7 @@ class RuntimeBackingSpecTest {
         ctorParams = [Scala3Param(Name("x"), Scala3TypeRef.INT), Scala3Param(Name("y"), Scala3TypeRef.INT)],
     )
 
-    private val caseObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Point")
+    private val caseObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Point"))
 
     private val caseUnit = Scala3SourceUnit(pkg, "Point", caseClassDef, caseObjectDef)
 
@@ -72,7 +72,7 @@ class RuntimeBackingSpecTest {
 
     private val enumObjectDef = Scala3ObjectDef(
         packageName = pkg,
-        simpleName = "Color",
+        simpleName = Name("Color"),
         enumCases = ["RED", "GREEN", "BLUE"].mapIndexed { i, n -> Scala3EnumCase(Name(n), i, color) },
     )
 
@@ -80,16 +80,16 @@ class RuntimeBackingSpecTest {
 
     private val plainClassDef =
         Scala3ClassDef(packageName = pkg, simpleName = "Widget", classParent = Scala3TypeRef.OBJECT)
-    private val plainObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Widget")
+    private val plainObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Widget"))
     private val plainClassUnit = Scala3SourceUnit(pkg, "Widget", plainClassDef, plainObjectDef)
 
     private val plainObjectOnlyUnit =
-        Scala3SourceUnit(pkg, "Solo", objectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Solo"))
+        Scala3SourceUnit(pkg, "Solo", objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Solo")))
 
     private val facadeUnit = Scala3SourceUnit(
         pkg,
         $$"Tops$package",
-        objectDef = Scala3ObjectDef(packageName = pkg, simpleName = $$"Tops$package", isSynthetic = true),
+        objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name($$"Tops$package"), isSynthetic = true),
     )
 
     // 08-05: a two-forwarder MODULE_FACADE spec -- one static (a file-facade member), one instance (a
@@ -361,7 +361,7 @@ class RuntimeBackingSpecTest {
             synthesis = Scala3DefaultForward(droppedParams = nonEmptyListOf(Scala3Param(Name("from"), cfg)), mask = 1),
         )
         val classDef = Scala3ClassDef(pkg, "Cfg", classParent = Scala3TypeRef.OBJECT, isAbstract = true)
-        val objectDef = Scala3ObjectDef(pkg, "Cfg", methods = [full, reduced])
+        val objectDef = Scala3ObjectDef(pkg, Name("Cfg"), methods = [full, reduced])
         val unit = Scala3SourceUnit(pkg, "Cfg", classDef, objectDef)
 
         val spec =
@@ -492,7 +492,7 @@ class RuntimeBackingSpecTest {
             synthesis = Scala3DefaultForward(droppedParams = nonEmptyListOf(Scala3Param(Name("from"), cfg)), mask = 1),
         )
         val classDef = Scala3ClassDef(pkg, "Cfg", classParent = Scala3TypeRef.OBJECT, isAbstract = true)
-        val objectDef = Scala3ObjectDef(pkg, "Cfg", methods = [full, reduced])
+        val objectDef = Scala3ObjectDef(pkg, Name("Cfg"), methods = [full, reduced])
         val unit = Scala3SourceUnit(pkg, "Cfg", classDef, objectDef)
 
         val spec =
@@ -515,7 +515,7 @@ class RuntimeBackingSpecTest {
         )
         val facade = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = $$"Tops$package",
+            simpleName = Name($$"Tops$package"),
             isSynthetic = true,
             jvmFacadeInternalName = "kettle/sample/TopsKt",
             methods = listOf(reduced),
@@ -624,10 +624,10 @@ class RuntimeBackingSpecTest {
         ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.INT)],
         owner = Scala3TypeRef(pkg, "Either"),
     )
-    private val nestedLeftCompanion = Scala3ObjectDef(packageName = pkg, simpleName = "Left")
+    private val nestedLeftCompanion = Scala3ObjectDef(packageName = pkg, simpleName = Name("Left"))
     private val eitherObjectDef = Scala3ObjectDef(
         packageName = pkg,
-        simpleName = "Either",
+        simpleName = Name("Either"),
         nestedClasses = [nestedLeft],
         nestedObjects = [nestedLeftCompanion],
     )
@@ -698,7 +698,7 @@ class RuntimeBackingSpecTest {
     )
     private val outerObjectDefWithPlainInner = Scala3ObjectDef(
         packageName = pkg,
-        simpleName = "Outer",
+        simpleName = Name("Outer"),
         nestedClasses = [nestedInner],
     )
     private val outerClassDef =
@@ -729,7 +729,7 @@ class RuntimeBackingSpecTest {
             classParent = Scala3TypeRef.OBJECT,
             owner = Scala3TypeRef(pkg, "Outer"),
         )
-        val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Outer", nestedClasses = [emptyInner])
+        val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Outer"), nestedClasses = [emptyInner])
         val unit = Scala3SourceUnit(pkg, "Outer", outerClassDef, objectDef)
         assertTrue(RuntimeBackingSpec.allFor(unit).none { it is RuntimeBackingSpec.PlainAccessors })
     }
@@ -743,7 +743,7 @@ class RuntimeBackingSpecTest {
             values = [Scala3ValDef(Name("x"), Scala3TypeRef.INT)],
             owner = Scala3TypeRef(pkg, "Outer"),
         )
-        val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Outer", nestedClasses = [traitWithValues])
+        val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Outer"), nestedClasses = [traitWithValues])
         val unit = Scala3SourceUnit(pkg, "Outer", outerClassDef, objectDef)
         assertTrue(RuntimeBackingSpec.allFor(unit).none { it is RuntimeBackingSpec.PlainAccessors })
     }
@@ -766,7 +766,7 @@ class RuntimeBackingSpecTest {
         // Scala3ObjectDef.values carries it, jvmOwnerInternalName pointing at the real file-facade host.
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = $$"Tops$package",
+            simpleName = Name($$"Tops$package"),
             isSynthetic = true,
             values = listOf(
                 Scala3ValDef(
@@ -797,7 +797,7 @@ class RuntimeBackingSpecTest {
         // objectDef exactly the way KotlinToScala3Mapper.mapDataClassCompanion does.
         val companionWithOrigin = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = "Point",
+            simpleName = Name("Point"),
             methods = listOf(
                 dev.kettle.model.scala3.Scala3DefDef(
                     name = Name("origin"),
@@ -1024,7 +1024,7 @@ class RuntimeBackingSpecTest {
     private fun facadeUnitFor(method: Scala3DefDef): Scala3SourceUnit {
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = $$"Ctx$package",
+            simpleName = Name($$"Ctx$package"),
             isSynthetic = true,
             methods = [method],
             jvmFacadeInternalName = "kettle/sample/CtxKt",
@@ -1152,7 +1152,7 @@ class RuntimeBackingSpecTest {
         )
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = $$"Tops$package",
+            simpleName = Name($$"Tops$package"),
             isSynthetic = true,
             methods = listOf(primary, overload),
             jvmFacadeInternalName = "kettle/sample/TopsKt",
@@ -1209,7 +1209,7 @@ class RuntimeBackingSpecTest {
         )
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = $$"Tags$package",
+            simpleName = Name($$"Tags$package"),
             isSynthetic = true,
             methods = listOf(primary, dropBlock, dropBoth),
             jvmFacadeInternalName = "kettle/sample/TagsKt",
@@ -1253,7 +1253,7 @@ class RuntimeBackingSpecTest {
         )
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = $$"Keys$package",
+            simpleName = Name($$"Keys$package"),
             isSynthetic = true,
             methods = listOf(primary, overload),
             jvmFacadeInternalName = "kettle/sample/KeysKt",
@@ -1294,7 +1294,7 @@ class RuntimeBackingSpecTest {
         )
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = $$"Tagged$package",
+            simpleName = Name($$"Tagged$package"),
             isSynthetic = true,
             methods = listOf(primary, overload),
             jvmFacadeInternalName = "kettle/sample/TaggedKt",
@@ -1326,7 +1326,7 @@ class RuntimeBackingSpecTest {
                 mask = 2,
             ),
         )
-        val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Foo", methods = [primary, overload])
+        val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Foo"), methods = [primary, overload])
         val unit = Scala3SourceUnit(pkg, "Foo", objectDef = objectDef)
 
         val spec =
@@ -1414,7 +1414,7 @@ class RuntimeBackingSpecTest {
     ): RuntimeBackingSpec.DefaultForwarder {
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = $$"Mixed$package",
+            simpleName = Name($$"Mixed$package"),
             isSynthetic = true,
             methods = listOf(primary, overload),
             jvmFacadeInternalName = "kettle/sample/MixedKt",
@@ -1675,7 +1675,7 @@ class RuntimeBackingSpecTest {
             jvmOwnerIsStatic = false,
         )
         val alias = plus.copy(name = Name("+"), synthesis = Scala3OperatorAlias(Name("plus")))
-        val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Origin", methods = [plus, alias])
+        val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Origin"), methods = [plus, alias])
         val unit = Scala3SourceUnit(pkg, "Origin", objectDef = objectDef)
 
         val spec =
@@ -1741,7 +1741,7 @@ class RuntimeBackingSpecTest {
         val alias = invoke.copy(name = Name("apply"), synthesis = Scala3OperatorAlias(Name("invoke")))
         val companionWithInvoke = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = "Point",
+            simpleName = Name("Point"),
             methods = [invoke, alias],
             jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
         )
@@ -1922,7 +1922,7 @@ class RuntimeBackingSpecTest {
         val signalRef = Scala3TypeRef("kettle.companion", "Signal")
         val companionObjectDef = Scala3ObjectDef(
             packageName = "kettle.companion",
-            simpleName = "Signal",
+            simpleName = Name("Signal"),
             values = [
                 Scala3ValDef(
                     Name("READY"),
@@ -1958,7 +1958,7 @@ class RuntimeBackingSpecTest {
         val signalRef = Scala3TypeRef("kettle.companion", "Signal")
         val companionObjectDef = Scala3ObjectDef(
             packageName = "kettle.companion",
-            simpleName = "Signal",
+            simpleName = Name("Signal"),
             values = [
                 Scala3ValDef(
                     Name("PLAIN"),
@@ -1999,7 +1999,7 @@ class RuntimeBackingSpecTest {
         )
         val companionWithInvoke = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = "Point",
+            simpleName = Name("Point"),
             methods = listOf(invoke),
             jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
         )
@@ -2025,7 +2025,7 @@ class RuntimeBackingSpecTest {
         )
         val companionWithCreate = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = "Point",
+            simpleName = Name("Point"),
             methods = [create],
             jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
         )
@@ -2056,7 +2056,7 @@ class RuntimeBackingSpecTest {
         )
         val companionWithInvoke = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = "Point",
+            simpleName = Name("Point"),
             methods = [invoke, alias],
             jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
         )
@@ -2086,7 +2086,7 @@ class RuntimeBackingSpecTest {
         )
         val companionWithPlainFactory = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = "Point",
+            simpleName = Name("Point"),
             methods = [plainFactory],
             jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
         )
@@ -2106,7 +2106,7 @@ class RuntimeBackingSpecTest {
     private fun facadeUnitForAll(methods: List<Scala3DefDef>): Scala3SourceUnit {
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = $$"Vararg$package",
+            simpleName = Name($$"Vararg$package"),
             isSynthetic = true,
             methods = methods,
             jvmFacadeInternalName = "kettle/sample/VarargKt",

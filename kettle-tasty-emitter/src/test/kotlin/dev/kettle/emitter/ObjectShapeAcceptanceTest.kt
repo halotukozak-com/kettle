@@ -149,7 +149,7 @@ class ObjectShapeAcceptanceTest {
             rootName = "Solo",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = "Solo",
+                simpleName = Name("Solo"),
                 methods = [Scala3DefDef(Name("greet"), Scala3TypeRef.STRING)],
             ),
         )
@@ -161,7 +161,7 @@ class ObjectShapeAcceptanceTest {
             classDef = Scala3ClassDef(PKG, "Pair", classParent = Scala3TypeRef.OBJECT),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = "Pair",
+                simpleName = Name("Pair"),
                 methods = [Scala3DefDef(Name("make"), Scala3TypeRef(PKG, "Pair"))],
             ),
         )
@@ -171,7 +171,7 @@ class ObjectShapeAcceptanceTest {
             rootName = $$"Tops$package",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = $$"Tops$package",
+                simpleName = Name($$"Tops$package"),
                 isSynthetic = true,
                 methods = [
                     Scala3DefDef(Name("topFun"), Scala3TypeRef.INT, params = [Scala3Param(Name("x"), Scala3TypeRef.INT)]),

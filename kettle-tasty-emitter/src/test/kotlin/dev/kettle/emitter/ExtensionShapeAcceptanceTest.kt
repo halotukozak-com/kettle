@@ -228,7 +228,7 @@ class ExtensionShapeAcceptanceTest {
 
         val EXT_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "BoxExt",
+            simpleName = Name("BoxExt"),
             methods = [
                 Scala3DefDef(Name("double"), Scala3TypeRef.INT, receiverParam = Scala3Param(Name("self"), BOX)),
                 Scala3DefDef(
@@ -246,7 +246,7 @@ class ExtensionShapeAcceptanceTest {
 
         val MONEY_EXT_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "MoneyExt",
+            simpleName = Name("MoneyExt"),
             methods = [
                 Scala3DefDef(Name("describe"), Scala3TypeRef.STRING, receiverParam = Scala3Param(Name("self"), MONEY)),
             ],
@@ -258,7 +258,7 @@ class ExtensionShapeAcceptanceTest {
 
         val PLAIN_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "BoxPlain",
+            simpleName = Name("BoxPlain"),
             methods = [
                 Scala3DefDef(
                     Name("doubled"),

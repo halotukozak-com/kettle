@@ -70,9 +70,9 @@ class NestedObjectSealedChildTest {
             .single()
             .unit.objectDef
         requireNotNull(objectDef)
-        val mem = objectDef.nestedObjects.single { it.simpleName == "Mem" }
-        val str = objectDef.nestedObjects.single { it.simpleName == "Str" }
-        assertFalse(mem.simpleName.contains('.'), "simpleName must be bare, got ${mem.simpleName}")
+        val mem = objectDef.nestedObjects.single { it.simpleName == Name("Mem") }
+        val str = objectDef.nestedObjects.single { it.simpleName == Name("Str") }
+        assertFalse(mem.simpleName.value.contains('.'), "simpleName must be bare, got ${mem.simpleName}")
         assertEquals("Body2", mem.classParent.simpleName)
         assertEquals("kettle/dataobj/Body2\$Mem", mem.jvmFacadeInternalName)
         assertEquals("kettle/dataobj/Body2\$Str", str.jvmFacadeInternalName)
@@ -87,7 +87,7 @@ class NestedObjectSealedChildTest {
             .single()
             .unit.objectDef
         requireNotNull(objectDef)
-        val mem = objectDef.nestedObjects.single { it.simpleName == "Mem" }
+        val mem = objectDef.nestedObjects.single { it.simpleName == Name("Mem") }
         assertEquals("kettle/dataobj/Body2\$Mem", mem.jvmFacadeInternalName)
         assertEquals("Body2", mem.classParent.simpleName)
     }
@@ -147,7 +147,7 @@ class NestedObjectSealedChildTest {
         val objectDef = result.units
             .single()
             .unit.objectDef
-        assertTrue(objectDef == null || objectDef.nestedObjects.none { it.simpleName == "Inner" })
+        assertTrue(objectDef == null || objectDef.nestedObjects.none { it.simpleName == Name("Inner") })
     }
 
     @Test
@@ -180,14 +180,14 @@ class NestedObjectSealedChildTest {
                 .single()
                 .unit.objectDef!!
                 .nestedObjects
-                .none { it.simpleName == "Extra" },
+                .none { it.simpleName == Name("Extra") },
         )
         assertTrue(
             result.units
                 .single()
                 .unit.objectDef!!
                 .nestedObjects
-                .any { it.simpleName == "Mem" },
+                .any { it.simpleName == Name("Mem") },
         )
     }
 
@@ -212,7 +212,7 @@ class NestedObjectSealedChildTest {
         val objectDef = result.units
             .single()
             .unit.objectDef
-        assertTrue(objectDef == null || objectDef.nestedObjects.none { it.simpleName == "Suit" })
+        assertTrue(objectDef == null || objectDef.nestedObjects.none { it.simpleName == Name("Suit") })
     }
 
     @Test
@@ -224,7 +224,7 @@ class NestedObjectSealedChildTest {
             .single()
             .unit.objectDef!!
             .nestedObjects
-            .single { it.simpleName == "Mem" }
+            .single { it.simpleName == Name("Mem") }
         val names = mem.methods.map { it.name }
         assertTrue(
             names.none {

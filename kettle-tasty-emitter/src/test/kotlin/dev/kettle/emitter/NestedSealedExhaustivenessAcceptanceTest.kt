@@ -391,7 +391,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
         )
         val OTHER_CHILD_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "OtherChild",
+            simpleName = Name("OtherChild"),
             methods = [
                 Scala3DefDef(Name("apply"), OTHER_CHILD, params = [Scala3Param(Name("y"), Scala3TypeRef.INT)]),
                 Scala3DefDef(Name("unapply"), OTHER_CHILD, params = [Scala3Param(Name($$"x$1"), OTHER_CHILD)]),
@@ -409,7 +409,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
         )
         val LEAF_A_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "LeafA",
+            simpleName = Name("LeafA"),
             methods = [
                 Scala3DefDef(Name("apply"), LEAF_A, params = [Scala3Param(Name("a"), Scala3TypeRef.INT)]),
                 Scala3DefDef(Name("unapply"), LEAF_A, params = [Scala3Param(Name($$"x$1"), LEAF_A)]),
@@ -427,7 +427,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
         )
         val LEAF_B_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "LeafB",
+            simpleName = Name("LeafB"),
             methods = [
                 Scala3DefDef(Name("apply"), LEAF_B, params = [Scala3Param(Name("b"), Scala3TypeRef.INT)]),
                 Scala3DefDef(Name("unapply"), LEAF_B, params = [Scala3Param(Name($$"x$1"), LEAF_B)]),
@@ -493,7 +493,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
         )
         val X_LEAF_OBJECT = Scala3ObjectDef(
             packageName = DEEP_PKG,
-            simpleName = "XLeaf",
+            simpleName = Name("XLeaf"),
             methods = [
                 Scala3DefDef(Name("apply"), X_LEAF, params = [Scala3Param(Name("x"), Scala3TypeRef.INT)]),
                 Scala3DefDef(Name("unapply"), X_LEAF, params = [Scala3Param(Name($$"x$1"), X_LEAF)]),
@@ -511,7 +511,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
         )
         val Y_LEAF_OBJECT = Scala3ObjectDef(
             packageName = DEEP_PKG,
-            simpleName = "YLeaf",
+            simpleName = Name("YLeaf"),
             methods = [
                 Scala3DefDef(Name("apply"), Y_LEAF, params = [Scala3Param(Name("y"), Scala3TypeRef.INT)]),
                 Scala3DefDef(Name("unapply"), Y_LEAF, params = [Scala3Param(Name($$"x$1"), Y_LEAF)]),
@@ -529,7 +529,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
         )
         val Z_LEAF_OBJECT = Scala3ObjectDef(
             packageName = DEEP_PKG,
-            simpleName = "ZLeaf",
+            simpleName = Name("ZLeaf"),
             methods = [
                 Scala3DefDef(Name("apply"), Z_LEAF, params = [Scala3Param(Name("z"), Scala3TypeRef.INT)]),
                 Scala3DefDef(Name("unapply"), Z_LEAF, params = [Scala3Param(Name($$"x$1"), Z_LEAF)]),

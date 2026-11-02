@@ -247,7 +247,7 @@ class CaseClassShapeAcceptanceTest {
 
         val OBJECT_DEF = Scala3ObjectDef(
             packageName = "kettle.emitted",
-            simpleName = "Point",
+            simpleName = Name("Point"),
             methods = [
                 Scala3DefDef(
                     Name("apply"),

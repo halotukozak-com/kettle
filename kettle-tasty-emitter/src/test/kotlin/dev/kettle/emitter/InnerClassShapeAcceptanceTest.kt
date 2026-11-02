@@ -128,7 +128,7 @@ class InnerClassShapeAcceptanceTest {
 
         val OUTER_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "Outer",
+            simpleName = Name("Outer"),
             nestedClasses = [INNER_CLASS],
         )
 

@@ -765,7 +765,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * gets byte-identical output to before this parameter existed.
      */
     private fun moduleValue(obj: Scala3ObjectDef, owner: Scala3TypeRef?): ByteArray {
-        val valueNameRef = names.utf8(obj.simpleName) // interned first, like every other declaration
+        val valueNameRef = names.utf8(obj.simpleName.value) // interned first, like every other declaration
         val moduleClassNameRef = moduleClassNameRef(obj)
         val moduleType = moduleClassTypeRef(obj, owner)
         val tpt = buffer {
@@ -779,7 +779,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // resolution path -- unlike moduleClassTypeRef/moduleValueTermRef, which genuinely must be
         // owner-qualified for scalac to resolve the member at all.
         val ctorResultDottedName = if (owner != null) {
-            Scala3TypeRef("", obj.simpleName, owner = owner).dottedName
+            Scala3TypeRef("", obj.simpleName.value, owner = owner).dottedName
         } else {
             obj.fullName
         }
@@ -816,7 +816,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             listOf(pickleClass(cls)) +
                 (
                     obj.nestedObjects
-                        .firstOrNull { it.simpleName == cls.simpleName }
+                        .firstOrNull { it.simpleName.value == cls.simpleName }
                         ?.let {
                             [plain(moduleValue(it, owner = cls.owner)), moduleClass(it, owner = cls.owner)]
                         }.orEmpty()
@@ -833,8 +833,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // path). Appended AFTER the paired entries so an object carrying both keeps the frozen
         // ordering, and an object with NO standalone entries pickles byte-identically to before this change.
         val pairedNestedObjectNames = obj.nestedClasses.map { it.simpleName }.toSet()
-        val standaloneNestedObjects = obj.nestedObjects.filterNot { it.simpleName in pairedNestedObjectNames }
-        val standaloneOwner = Scala3TypeRef(obj.packageName, obj.simpleName)
+        val standaloneNestedObjects = obj.nestedObjects.filterNot { it.simpleName.value in pairedNestedObjectNames }
+        val standaloneOwner = Scala3TypeRef(obj.packageName, obj.simpleName.value)
         val standaloneNested = standaloneNestedObjects.flatMap {
             [plain(moduleValue(it, owner = standaloneOwner)), moduleClass(it, owner = standaloneOwner)]
         }
@@ -957,7 +957,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     )
 
     /** `Solo$` — an OBJECTCLASS name-table entry over the base name. */
-    private fun moduleClassNameRef(obj: Scala3ObjectDef): Int = names.objectClass(names.utf8(obj.simpleName))
+    private fun moduleClassNameRef(obj: Scala3ObjectDef): Int = names.objectClass(names.utf8(obj.simpleName.value))
 
     /**
      * By-name replacement for dotc's `TYPEREFsymbol` reference to the module class.
@@ -985,7 +985,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     /** By-name replacement for dotc's `TERMREFsymbol` reference to the module VALUE. See [moduleClassTypeRef]'s KDoc for [owner]. */
     private fun moduleValueTermRef(obj: Scala3ObjectDef, owner: Scala3TypeRef?): ByteArray = buffer {
         writeByte(TastyFormat.TERMREF())
-        writeNat(names.utf8(obj.simpleName))
+        writeNat(names.utf8(obj.simpleName.value))
     } + (
         if (owner != null) {
             ownerReference(owner)

@@ -149,7 +149,7 @@ class RepeatedParamShapeAcceptanceTest {
 
         val ECHO_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "Echo",
+            simpleName = Name("Echo"),
             methods = [
                 Scala3DefDef(
                     Name("echo"),

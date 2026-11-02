@@ -55,7 +55,7 @@ internal fun mergeCrossFileToplevelCollisions(
     fun isFacadeUnit(unit: Scala3SourceUnit): Boolean {
         val facade = unit.objectDef
         return unit.classDef == null && facade != null && facade.isSynthetic &&
-            facade.simpleName.endsWith($$"$package")
+            facade.simpleName.value.endsWith($$"$package")
     }
 
     val facadeRefs = perFile.flatMapIndexed { fileIndex, (file, units) ->
@@ -98,7 +98,7 @@ internal fun mergeCrossFileToplevelCollisions(
         val contributors = (methodContributors + valueContributors).distinct()
         assume(contributors.size >= 2)
 
-        val ordered = contributors.sortedBy { initialByRef.getValue(it).simpleName }
+        val ordered = contributors.sortedBy { initialByRef.getValue(it).simpleName.value }
 
         if (valueContributors.size > 1) {
             for (ref in ordered.drop(1)) {
@@ -290,7 +290,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
         val unit = mappedUnit.unit
         val facade = unit.objectDef
         val isFacade = unit.classDef == null && facade != null && facade.isSynthetic &&
-            facade.simpleName.endsWith($$"$package")
+            facade.simpleName.value.endsWith($$"$package")
 
         ifOrNull(isFacade) {
             context(KSourceLocation(file.fileName, 0)) {
@@ -432,7 +432,7 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
                 val facadeName = $$"$${facadeBaseName}$package"
                 val objectDef = Scala3ObjectDef(
                     packageName = packageName,
-                    simpleName = facadeName,
+                    simpleName = Name(facadeName),
                     isSynthetic = true,
                     methods = methods,
                     values = values,
