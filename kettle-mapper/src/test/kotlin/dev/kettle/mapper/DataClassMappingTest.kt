@@ -51,7 +51,7 @@ class DataClassMappingTest {
             classDef.ctorParams,
         )
         assertEquals(
-            listOf("x" to Scala3TypeRef.INT, "y" to Scala3TypeRef.INT),
+            listOf(Name("x") to Scala3TypeRef.INT, Name("y") to Scala3TypeRef.INT),
             classDef.caseAccessors.map { it.name to it.type },
         )
         assertEquals(Scala3TypeRef.PRODUCT, classDef.traitParents[0])
@@ -81,7 +81,7 @@ class DataClassMappingTest {
                 "_1",
                 "_2",
             ),
-            unit.classDef!!.methods.map { it.name.value },
+            unit.classDef!!.methods.map { it.name.toString() },
         )
     }
 
@@ -98,7 +98,7 @@ class DataClassMappingTest {
                 ["x"],
                 [],
             ),
-            copies.map { c -> c.params.map { it.name.value } },
+            copies.map { c -> c.params.map { it.name.toString() } },
         )
         assertEquals(
             listOf(null, [0], emptyList<Int>()),
@@ -145,7 +145,7 @@ class DataClassMappingTest {
                 [],
                 ["age"],
             ),
-            copies.map { c -> c.params.map { it.name.value } },
+            copies.map { c -> c.params.map { it.name.toString() } },
         )
     }
 
@@ -165,7 +165,7 @@ class DataClassMappingTest {
 
     @Test
     fun `data class with a kotlin superclass maps classParent and still appends Product Serializable`() {
-        val superRef = KTypeRef(PKG, "Base")
+        val superRef = KTypeRef(PKG, Name("Base"))
         val unit = mapOne(pointDecl(superClass = superRef))
         val classDef = unit.classDef!!
         assertEquals(Scala3TypeRef(PKG, Name("Base")), classDef.classParent)
@@ -178,7 +178,7 @@ class DataClassMappingTest {
         // 08-06 made an ordinary applied type (List<String>) representable, and 08-07 made an ORDINARY
         // dotted nested-class reference (Outer.Inner) representable too -- this fixture now uses a nested
         // reference with a non-identifier path segment, still genuinely unrepresentable in v1.
-        val nestedType = KTypeRef(PKG, "Outer.9Inner")
+        val nestedType = KTypeRef(PKG, Name("Outer.9Inner"))
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = Name("Bad"),
@@ -211,7 +211,7 @@ class DataClassMappingTest {
 
     @Test
     fun `data class companion already declaring apply keeps the user's apply and reports a diagnostic`() {
-        val userApply = KFunctionDecl(Name("apply"), KTypeRef(PKG, "Point"))
+        val userApply = KFunctionDecl(Name("apply"), KTypeRef(PKG, Name("Point")))
         val companion = KClassDecl(
             packageName = PKG,
             simpleName = Name("Companion"),

@@ -15,8 +15,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
-private val LOGGER_REF = KTypeRef(PKG, "Logger")
-private val BOX_REF = KTypeRef(PKG, "Box")
+private val LOGGER_REF = KTypeRef(PKG, Name("Logger"))
+private val BOX_REF = KTypeRef(PKG, Name("Box"))
 
 /**
  * Coverage at the MAPPER level ONLY: hand-built [KModule] fixtures run straight through
@@ -38,7 +38,7 @@ class ContextParameterMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf("logger"), method.contextParams.map { it.name.value })
+        assertEquals(listOf("logger"), method.contextParams.map { it.name.toString() })
         assertEquals(Scala3TypeRef(PKG, Name("Logger")), method.contextParams.single().type)
         assertTrue(method.params.isEmpty())
     }
@@ -59,14 +59,14 @@ class ContextParameterMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf("logger", "extra"), method.contextParams.map { it.name.value })
+        assertEquals(listOf("logger", "extra"), method.contextParams.map { it.name.toString() })
     }
 
     @Test
     fun `a context parameter whose type is unrepresentable is refused, and the module still maps every other declaration`() {
         // Same "nested reference with a non-identifier path segment" idiom ExtensionMappingTest's own
         // unrepresentable-receiver test uses -- still genuinely unrepresentable in v1.
-        val nestedType = KTypeRef(PKG, "Outer.9Inner")
+        val nestedType = KTypeRef(PKG, Name("Outer.9Inner"))
         val broken = KFunctionDecl(Name("greet"), KTypeRef.STRING, contextParameters = [KValueParam(Name("logger"), nestedType)])
         val fine = KFunctionDecl(Name("plain"), KTypeRef.INT)
         val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = [broken, fine])
@@ -79,7 +79,7 @@ class ContextParameterMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("plain"), methods.map { it.name.value })
+        assertEquals(listOf("plain"), methods.map { it.name.toString() })
     }
 
     @Test
@@ -95,7 +95,7 @@ class ContextParameterMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("plain"), methods.map { it.name.value })
+        assertEquals(listOf("plain"), methods.map { it.name.toString() })
     }
 
     /**
@@ -122,8 +122,8 @@ class ContextParameterMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf("logger"), method.contextParams.map { it.name.value })
-        assertEquals("self", method.receiverParam?.name?.value)
+        assertEquals(listOf("logger"), method.contextParams.map { it.name.toString() })
+        assertEquals("self", method.receiverParam?.name?.toString())
         assertEquals(Scala3TypeRef(PKG, Name("Box")), method.receiverParam?.type)
         assertTrue(method.isExtension)
     }
@@ -162,6 +162,6 @@ class ContextParameterMappingTest {
             .unit.classDef!!
             .methods
             .single()
-        assertEquals(listOf("logger"), method.contextParams.map { it.name.value })
+        assertEquals(listOf("logger"), method.contextParams.map { it.name.toString() })
     }
 }

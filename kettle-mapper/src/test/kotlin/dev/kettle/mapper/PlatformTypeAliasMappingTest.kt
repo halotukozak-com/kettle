@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test
  */
 class PlatformTypeAliasMappingTest {
     private val loc = KSourceLocation(Name("Tops.kt"), 7)
-    private val typeParamT = KTypeRef.typeParameter("T")
+    private val typeParamT = KTypeRef.typeParameter(Name("T"))
 
     private fun mapAlias(vararg aliases: KTypeAliasDecl) = KModule(
         files = [
@@ -41,7 +41,7 @@ class PlatformTypeAliasMappingTest {
     fun `a use site written through a platform-class alias maps to the alias name, carrying its expansion`() {
         val ref = KTypeRef(
             "java.util.concurrent.atomic",
-            "AtomicReference",
+            Name("AtomicReference"),
             typeArguments = [typeParamT],
             abbreviation = KTypeAbbreviation("kettle.aliasfix", "AtomicRef", [typeParamT], "AtomicsJvm"),
         )
@@ -49,11 +49,11 @@ class PlatformTypeAliasMappingTest {
         val expected = Scala3TypeRef(
             "kettle.aliasfix",
             Name("AtomicRef"),
-            typeArguments = [Scala3TypeRef.typeParam("T")],
+            typeArguments = [Scala3TypeRef.typeParam(Name("T"))],
             aliasExpansion = Scala3TypeRef(
                 "java.util.concurrent.atomic",
                 Name("AtomicReference"),
-                typeArguments = [Scala3TypeRef.typeParam("T")],
+                typeArguments = [Scala3TypeRef.typeParam(Name("T"))],
             ),
             aliasModule = "AtomicsJvm\$package",
         )
@@ -64,14 +64,14 @@ class PlatformTypeAliasMappingTest {
     fun `the same reference without an abbreviation maps to exactly the expansion, with no alias fields`() {
         val ref = KTypeRef(
             "java.util.concurrent.atomic",
-            "AtomicReference",
+            Name("AtomicReference"),
             typeArguments = [typeParamT],
         )
         val mapped = ref.toScala3()
         val expected = Scala3TypeRef(
             "java.util.concurrent.atomic",
             Name("AtomicReference"),
-            typeArguments = [Scala3TypeRef.typeParam("T")],
+            typeArguments = [Scala3TypeRef.typeParam(Name("T"))],
         )
         assertEquals(expected, mapped)
         assertNull(mapped.aliasExpansion)
@@ -82,7 +82,7 @@ class PlatformTypeAliasMappingTest {
     fun `a generic alias whose target expands to a platform class is emitted with its type params`() {
         val target = KTypeRef(
             "java.util.concurrent.atomic",
-            "AtomicReference",
+            Name("AtomicReference"),
             typeArguments = [typeParamT],
         )
         val result = mapAlias(
@@ -102,7 +102,7 @@ class PlatformTypeAliasMappingTest {
         val alias = objectDef.typeAliases.single()
         assertEquals(Name("AtomicRef"), alias.name)
         assertEquals(listOf("T"), alias.typeParams)
-        assertEquals("java.util.concurrent.atomic.AtomicReference", alias.target.dottedName)
+        assertEquals(Name("java.util.concurrent.atomic.AtomicReference"), alias.target.dottedName)
     }
 
     @Test
@@ -110,7 +110,7 @@ class PlatformTypeAliasMappingTest {
         val result = mapAlias(
             KTypeAliasDecl(
                 Name("Pair2"),
-                KTypeRef("kotlin.collections", "List", typeArguments = [typeParamT]),
+                KTypeRef("kotlin.collections", Name("List"), typeArguments = [typeParamT]),
                 typeParameterNames = ["T"],
                 location = loc,
                 expandsToPlatformClass = false,
@@ -126,14 +126,14 @@ class PlatformTypeAliasMappingTest {
     fun `an abbreviation whose own type argument is unrepresentable is refused, never a crash`() {
         val unrepresentableValueClassArg = KTypeRef(
             "kettle.sample",
-            "Box",
+            Name("Box"),
             isValueClass = true,
             typeArguments = [typeParamT],
             valueClassUnderlying = typeParamT,
         )
         val ref = KTypeRef(
             "java.util.concurrent.atomic",
-            "AtomicReference",
+            Name("AtomicReference"),
             typeArguments = [typeParamT],
             abbreviation = KTypeAbbreviation(
                 "kettle.aliasfix",

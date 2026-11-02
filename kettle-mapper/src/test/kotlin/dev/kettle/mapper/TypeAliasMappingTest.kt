@@ -41,7 +41,7 @@ class TypeAliasMappingTest {
 
     @Test
     fun `a monomorphic alias becomes a Scala3TypeAlias in the package module`() {
-        val result = mapAlias(KTypeAliasDecl(Name("Name"), KTypeRef("kettle.sample", "Box"), location = loc))
+        val result = mapAlias(KTypeAliasDecl(Name("Name"), KTypeRef("kettle.sample", Name("Box")), location = loc))
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
         val objectDef = result.units
             .single()
@@ -50,12 +50,12 @@ class TypeAliasMappingTest {
         assertTrue(objectDef.isSynthetic)
         val alias = objectDef.typeAliases.single()
         assertEquals(Name("Name"), alias.name)
-        assertEquals("kettle.sample.Box", alias.target.dottedName)
+        assertEquals(Name("kettle.sample.Box"), alias.target.dottedName)
     }
 
     @Test
     fun `a file with only a typealias still produces its package unit`() {
-        val result = mapAlias(KTypeAliasDecl(Name("Only"), KTypeRef("kettle.sample", "Box"), location = loc))
+        val result = mapAlias(KTypeAliasDecl(Name("Only"), KTypeRef("kettle.sample", Name("Box")), location = loc))
         assertEquals(1, result.units.size)
         val objectDef = result.units
             .single()
@@ -70,7 +70,7 @@ class TypeAliasMappingTest {
         val result = mapAlias(
             KTypeAliasDecl(
                 Name("Pair2"),
-                KTypeRef("kotlin.collections", "List", typeArguments = [KTypeRef.typeParameter("T")]),
+                KTypeRef("kotlin.collections", Name("List"), typeArguments = [KTypeRef.typeParameter(Name("T"))]),
                 typeParameterNames = ["T"],
                 location = loc,
             ),
@@ -91,10 +91,10 @@ class TypeAliasMappingTest {
         // shape that stays refused: one declaring its own type parameter.
         val target = KTypeRef(
             "kettle.sample",
-            "Box",
+            Name("Box"),
             isValueClass = true,
-            typeArguments = [KTypeRef.typeParameter("T")],
-            valueClassUnderlying = KTypeRef.typeParameter("T"),
+            typeArguments = [KTypeRef.typeParameter(Name("T"))],
+            valueClassUnderlying = KTypeRef.typeParameter(Name("T")),
         )
         val result = mapAlias(KTypeAliasDecl(Name("Id"), target, location = loc))
         assertTrue(result.units.isEmpty())
@@ -107,7 +107,7 @@ class TypeAliasMappingTest {
 
     @Test
     fun `an alias to a nested reference with a non-identifier segment is refused through the same propagation path`() {
-        val target = KTypeRef("kettle.sample", "Outer.1Inner")
+        val target = KTypeRef("kettle.sample", Name("Outer.1Inner"))
         val result = mapAlias(KTypeAliasDecl(Name("Bad"), target, location = loc))
         assertTrue(result.units.isEmpty())
         val refusal = result.unsupported.single()
@@ -119,7 +119,7 @@ class TypeAliasMappingTest {
     fun `a function-type alias target maps successfully with no refusal`() {
         val target = KTypeRef(
             "kotlin",
-            "Function1",
+            Name("Function1"),
             typeArguments = [KTypeRef.INT, KTypeRef.STRING],
         )
         val result = mapAlias(KTypeAliasDecl(Name("Handler"), target, location = loc))
@@ -139,7 +139,7 @@ class TypeAliasMappingTest {
         val result = mapAlias(
             KTypeAliasDecl(
                 Name("G"),
-                KTypeRef("kotlin.collections", "List"),
+                KTypeRef("kotlin.collections", Name("List")),
                 typeParameterNames = ["T"],
                 location = loc,
             ),

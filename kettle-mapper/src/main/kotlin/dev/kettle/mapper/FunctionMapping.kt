@@ -25,7 +25,7 @@ import dev.kettle.util.nullable
 import dev.kettle.util.onNull
 import dev.kettle.util.toNonEmpty
 
-internal fun KTypeRef.isDirectResult(): Boolean = dottedName == "kotlin.Result" && !isNullable
+internal fun KTypeRef.isDirectResult(): Boolean = dottedName == Name("kotlin.Result") && !isNullable
 
 /**
  * Maps one Kotlin function to one or more [Scala3DefDef]s -- the single shared mapping point for all three
@@ -49,12 +49,12 @@ internal fun KTypeRef.isDirectResult(): Boolean = dottedName == "kotlin.Result" 
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun KFunctionDecl.toScala3(
-    ownerFullName: String,
+    ownerFullName: Name,
     jvmOwnerIsStatic: Boolean = true,
     ownerIsValueClass: Boolean = false,
 ): List<Scala3DefDef> = nullable {
     context(location) {
-        val fullName = "$ownerFullName.$name"
+        val fullName = Name("$ownerFullName.$name")
 
         // Previously an UNUSED registry entry -- reified functions were
         // silently mapped as ordinary generic methods with no refusal at all: a `reified` type parameter
@@ -104,7 +104,7 @@ internal fun KFunctionDecl.toScala3(
                 "uses parameter kinds $skippedParameterKinds, which Kettle cannot represent",
             )
         }
-        if (!Scala3TypeMapping.PLAIN_IDENTIFIER.matches(name.value)) {
+        if (!Scala3TypeMapping.PLAIN_IDENTIFIER.matches(name)) {
             mapper.refuseAndAbort(
                 UnsupportedConstruct.NON_IDENTIFIER_NAME,
                 "function",
@@ -129,7 +129,7 @@ internal fun KFunctionDecl.toScala3(
         // what Kettle's existing receiverClause/splitClause/clause pickler machinery already produces once
         // a leading context clause is prepended.
         val contextParams = contextParameters.map { (name, type) ->
-            if (!Scala3TypeMapping.PLAIN_IDENTIFIER.matches(name.value)) {
+            if (!Scala3TypeMapping.PLAIN_IDENTIFIER.matches(name)) {
                 mapper.refuseAndAbort(
                     UnsupportedConstruct.NON_IDENTIFIER_NAME,
                     "contextual function",
@@ -138,7 +138,7 @@ internal fun KFunctionDecl.toScala3(
                 )
             }
             mapper.refuseAndAbortIfUnrepresentable(type, "contextual function", fullName)
-            Scala3Param(Name(name.value), type.toScala3())
+            Scala3Param(name, type.toScala3())
         }
 
         // Same direct-position erase as a value parameter -- a receiver is an ordinary leading
@@ -171,7 +171,7 @@ internal fun KFunctionDecl.toScala3(
                     "its receiver name '${receiver.name}' collides with one of its own parameters",
                 )
             }
-            Scala3Param(Name(receiver.name.value), erasedReceiver ?: receiver.type.toScala3())
+            Scala3Param(receiver.name, erasedReceiver ?: receiver.type.toScala3())
         }
 
         var valueClassMangledHost = erasedReturn != null || erasedReceiver != null
@@ -222,13 +222,14 @@ internal fun KFunctionDecl.toScala3(
 
             // Abstract member, direct Result param: no DirectBoxBridge to hide behind, so pickle
             // the real raw-erased Object type directly instead of Result[T].
-            val mapped = erased ?: if (isAbstract && vp.type.dottedName == "kotlin.Result" && !vp.type.isNullable) {
-                Scala3TypeRef.OBJECT
-            } else {
-                vp.type.toScala3()
-            }
-            if (vp.isVararg && mapped.simpleName.value == "Array" && mapped.typeArguments.singleOrNull()?.let {
-                    it.packageName == "scala" && it.simpleName.value in KotlinToScala3Mapper.SCALA_PRIMITIVE_NAMES
+            val mapped =
+                erased ?: if (isAbstract && vp.type.dottedName == Name("kotlin.Result") && !vp.type.isNullable) {
+                    Scala3TypeRef.OBJECT
+                } else {
+                    vp.type.toScala3()
+                }
+            if (vp.isVararg && mapped.simpleName == Name("Array") && mapped.typeArguments.singleOrNull()?.let {
+                    it.packageName == "scala" && it.simpleName in KotlinToScala3Mapper.SCALA_PRIMITIVE_NAMES
                 } ?: false
             ) {
                 mapper.refuseAndAbort(
@@ -240,7 +241,7 @@ internal fun KFunctionDecl.toScala3(
                 )
             }
 
-            Scala3Param(Name(vp.name.value), mapped, isVararg = vp.isVararg)
+            Scala3Param(vp.name, mapped, isVararg = vp.isVararg)
         }
 
         // A DIRECT, non-nullable kotlin.Result<T> reference -- the position real kotlinc compiles
@@ -250,14 +251,14 @@ internal fun KFunctionDecl.toScala3(
         // is always excluded from tableStakesValueClassUnderlying (erasedReturn/erased above are
         // always null for it), so no interaction with the value-class erase path exists here.
         // Scoped to concrete members only -- an abstract member has no forwarder to bridge.
-        val directBridgeReturn = !isAbstract && returnType.dottedName == "kotlin.Result" && !returnType.isNullable
+        val directBridgeReturn = !isAbstract && returnType.dottedName == Name("kotlin.Result") && !returnType.isNullable
         val directBridgeParamIndices = if (isAbstract) {
             []
         } else {
             valueParameters
                 .asSequence()
                 .withIndex()
-                .filter { (_, vp) -> vp.type.dottedName == "kotlin.Result" && !vp.type.isNullable }
+                .filter { (_, vp) -> vp.type.dottedName == Name("kotlin.Result") && !vp.type.isNullable }
                 .map { it.index }
                 .toSet()
         }
@@ -267,7 +268,7 @@ internal fun KFunctionDecl.toScala3(
         // above -- an abstract member has no forwarder to bridge.
         val receiverType = extensionReceiver?.type
         val directBridgeReceiver =
-            !isAbstract && receiverType != null && receiverType.dottedName == "kotlin.Result" &&
+            !isAbstract && receiverType != null && receiverType.dottedName == Name("kotlin.Result") &&
                 !receiverType.isNullable
 
         // A value-class-mangled function with a Kotlin default parameter is a documented narrow
@@ -363,10 +364,10 @@ internal fun KFunctionDecl.toScala3(
         }
 
         val primary = Scala3DefDef(
-            name = Name(name.value),
+            name = name,
             returnType = erasedReturn
                 ?: (
-                    if (isAbstract && returnType.dottedName == "kotlin.Result" && !returnType.isNullable) {
+                    if (isAbstract && returnType.dottedName == Name("kotlin.Result") && !returnType.isNullable) {
                         Scala3TypeRef.OBJECT
                     } else {
                         returnType.toScala3()
@@ -381,7 +382,7 @@ internal fun KFunctionDecl.toScala3(
             jvmOwnerIsStatic = jvmOwnerIsStatic,
             valueClassMangledHost = realHostNameMangled,
             isAbstract = isAbstract,
-            jvmMethodName = jvmMethodName?.let(::Name),
+            jvmMethodName = jvmMethodName,
             suspendClause = trailingUsingParam?.let(::SuspendClause),
             directBridgeReturn = directBridgeReturn,
             directBridgeParamIndices = directBridgeParamIndices,
@@ -496,7 +497,7 @@ internal fun KFunctionDecl.toScala3(
         // alias's own narrow scope. Also excludes a marked bridge member of either shape: an alias would
         // INVOKEVIRTUAL a method that only exists after the emitter's own bridge patching runs.
         if (!isAbstract && isOperator && !valueClassMangledHost && !valueClassMemberBridge) {
-            KotlinToScala3Mapper.OPERATOR_ALIAS_MAP[name.value]?.let { aliasName ->
+            KotlinToScala3Mapper.OPERATOR_ALIAS_MAP[name]?.let { aliasName ->
                 // Scala 3's prefix-unary convention (`-v`, `!v`) requires the method be declared with NO
                 // parameter clause AT ALL -- `def unary_-: Vec`, never `def unary_-(): Vec` -- ground-truth
                 // measured (real scalac 3.x, OperatorOverloadAcceptanceTest): a paramful nullary alias
@@ -513,7 +514,7 @@ internal fun KFunctionDecl.toScala3(
                 // extension) hit this exact combination (BISECT probe, minimal fix only).
                 val isUnaryAlias = aliasName.startsWith("unary_")
                 forwarders += primary.copy(
-                    name = Name(aliasName),
+                    name = aliasName,
                     synthesis = Scala3OperatorAlias(name),
                     hasParamClause = !isUnaryAlias || primary.receiverParam != null,
                 )
@@ -546,7 +547,7 @@ internal fun KFunctionDecl.toScala3(
         // itself already resolves and executes correctly.
         if (!isAbstract && !valueClassMemberBridge && !realHostNameMangled) {
             jvmMethodName?.let { realJvmName ->
-                forwarders += primary.copy(name = Name(realJvmName))
+                forwarders += primary.copy(name = realJvmName)
             }
         }
 
@@ -561,7 +562,7 @@ internal fun KFunctionDecl.toScala3(
 
 context(mapper: KotlinToScala3Mapper)
 internal fun KPropertyDecl.toScala3(
-    ownerFullName: String,
+    ownerFullName: Name,
     jvmOwnerIsStatic: Boolean = true,
     ownerIsValueClass: Boolean = false,
     eraseValueClass: Boolean = false,
@@ -570,13 +571,13 @@ internal fun KPropertyDecl.toScala3(
     context(location) {
         // kotlinc erases a table-stakes value class at a class property's field and accessors.
         val erased = ifOrNull(eraseValueClass) { Scala3TypeMapping.tableStakesValueClassUnderlying(type) }.onNull {
-            mapper.refuseAndAbortIfUnrepresentable(type, "property", "$ownerFullName.$name")
+            mapper.refuseAndAbortIfUnrepresentable(type, "property", Name("$ownerFullName.$name"))
         }
         // Mirrors KFunctionDecl.map's own `valueClassMemberBridge` computation -- a property getter
         // has no params/receiver/suspend shape to gap-check (unlike a method), so this is simply
         // "owned by a value class AND no real instance-dispatchable getter form exists".
         Scala3ValDef(
-            Name(name.value),
+            name,
             erased ?: type.toScala3(),
             jvmOwnerInternalName = jvmOwnerInternalName,
             jvmOwnerIsStatic = jvmOwnerIsStatic,
@@ -584,8 +585,8 @@ internal fun KPropertyDecl.toScala3(
             // `prop.isAbstract` was NOT read anywhere in this mapper before this
             // change -- thread it into the constructed Scala3ValDef.
             isAbstract = isAbstract,
-            jvmGetterName = jvmGetterName?.let(::Name),
-            jvmFieldName = jvmFieldName?.let(::Name),
+            jvmGetterName = jvmGetterName,
+            jvmFieldName = jvmFieldName,
             // Abstract property: alias to the real JVM accessor name, or overrides go unimplemented.
             // Also extended to a CONCRETE property that itself overrides something (e.g. a kotlinc
             // DELEGATED_MEMBER forwarder implementing an interface member) -- @targetName does not
@@ -600,9 +601,7 @@ internal fun KPropertyDecl.toScala3(
             // patches a two-way name bridge onto the class instead (RuntimeBackingSpec's
             // propertyNameBridges). An abstract OVERRIDE keeps the alias -- bridging it could shadow
             // a final accessor kotlinc already generated higher up (AbstractList.size).
-            targetName = ifOrNull(
-                (isAbstract && !abstractAccessorBridged) || isOverride,
-            ) { jvmGetterName }?.let(::Name),
+            targetName = ifOrNull((isAbstract && !abstractAccessorBridged) || isOverride) { jvmGetterName },
             valueClassMemberBridge = ownerIsValueClass && !hasDispatchableTwin,
         )
     }
@@ -610,7 +609,7 @@ internal fun KPropertyDecl.toScala3(
 
 context(mapper: KotlinToScala3Mapper, ownerLocation: KSourceLocation)
 internal fun KTypeParam.toScala3(
-    ownerFullName: String,
+    ownerFullName: Name,
     ownerIsClass: Boolean = false,
     ownerIsMethod: Boolean = false,
 ): Scala3TypeParam? = nullable {
@@ -620,8 +619,8 @@ internal fun KTypeParam.toScala3(
     // bound forward; interface-only or class-only bound lists are unaffected.
     val remainingBounds = upperBounds
         .filter { bound ->
-            mapper.refuseAndAbortIfUnrepresentable(bound, "type parameter", "$ownerFullName.$name")
-            bound.toScala3().dottedName != "java.lang.Object"
+            mapper.refuseAndAbortIfUnrepresentable(bound, "type parameter", Name("$ownerFullName.$name"))
+            bound.toScala3().dottedName != Name("java.lang.Object")
         }.sortedBy { it.isInterface }
 
     // A type parameter with 2+ representable upper bounds becomes a Scala 3
@@ -635,11 +634,11 @@ internal fun KTypeParam.toScala3(
     // references; several bounds, or a bound naming another type parameter, have no measured TASTY form yet.
     if (ownerIsClass && mapped.any { it.isApplied }) {
         val appliedBound = mapped.first { it.isApplied }
-        if (remainingBounds.size > 1 || remainingBounds.any { boundReferencesOtherTypeParam(it, name.value) }) {
+        if (remainingBounds.size > 1 || remainingBounds.any { it.referencesOtherTypeParam(name) }) {
             mapper.refuseAndAbort(
                 UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND,
                 "type parameter",
-                "$ownerFullName.$name",
+                Name("$ownerFullName.$name"),
                 "class-level bound '$appliedBound' is one of several bounds or references another type parameter; " +
                     "Kettle cannot yet emit this shape for a real Scala consumer",
             )
@@ -670,11 +669,11 @@ internal fun KTypeParam.toScala3(
     // self-referential and must NOT be refused; `boundReferencesTypeParam` below only matches when
     // `param.name` itself appears, transitively, inside one of `param`'s own upper bounds' type
     // arguments -- untouched by this narrowing.
-    if (ownerIsMethod && remainingBounds.size > 1 && remainingBounds.any { boundReferencesTypeParam(it, name.value) }) {
+    if (ownerIsMethod && remainingBounds.size > 1 && remainingBounds.any { it.referencesTypeParam(name) }) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER,
             "type parameter",
-            "$ownerFullName.$name",
+            Name("$ownerFullName.$name"),
             "the method type parameter has MULTIPLE upper bounds and one of them references itself; " +
                 "Kotlin erases a multi-bound to its FIRST bound while Scala's TypeErasure.erasedGlb " +
                 "uses a lexicographic tie-break, so Kettle's forwarder descriptor cannot match " +
@@ -691,24 +690,23 @@ internal fun KTypeParam.toScala3(
 
     return Scala3TypeParam(
         name = name,
-        variance = this.variance.toScala3(),
+        variance = variance.toScala3(),
         upperBound = mapped.firstOrNull() ?: Scala3TypeRef.ANY,
         additionalUpperBounds = mapped.drop(1),
     )
 }
 
-/** True when [bound] transitively refers to the type parameter named [paramName] in one of its own type arguments. */
+/** True when [this@boundReferencesTypeParam] transitively refers to the type parameter named [paramName] in one of its own type arguments. */
 context(mapper: KotlinToScala3Mapper)
-internal fun boundReferencesTypeParam(bound: KTypeRef, paramName: String): Boolean = bound.typeArguments.any { arg ->
-    (arg.isTypeParameterRef && arg.simpleName == paramName) || boundReferencesTypeParam(arg, paramName)
+internal fun KTypeRef.referencesTypeParam(paramName: Name): Boolean = typeArguments.any { arg ->
+    (arg.isTypeParameterRef && arg.simpleName == paramName) || arg.referencesTypeParam(paramName)
 }
 
-/** True when [bound] transitively refers to a type parameter other than [paramName] in its type arguments. */
+/** True when [this@boundReferencesOtherTypeParam] transitively refers to a type parameter other than [paramName] in its type arguments. */
 context(mapper: KotlinToScala3Mapper)
-internal fun boundReferencesOtherTypeParam(bound: KTypeRef, paramName: String): Boolean =
-    bound.typeArguments.any { arg ->
-        (arg.isTypeParameterRef && arg.simpleName != paramName) || boundReferencesOtherTypeParam(arg, paramName)
-    }
+internal fun KTypeRef.referencesOtherTypeParam(paramName: Name): Boolean = typeArguments.any { arg ->
+    (arg.isTypeParameterRef && arg.simpleName != paramName) || arg.referencesOtherTypeParam(paramName)
+}
 
 internal fun KVariance.toScala3(): Scala3Variance = when (this) {
     KVariance.INVARIANT -> Scala3Variance.INVARIANT

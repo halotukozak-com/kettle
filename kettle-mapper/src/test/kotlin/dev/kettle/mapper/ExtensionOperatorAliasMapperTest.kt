@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
-private val POINT_REF = KTypeRef(PKG, "Point")
-private val LOGGER_REF = KTypeRef(PKG, "Logger")
+private val POINT_REF = KTypeRef(PKG, Name("Point"))
+private val LOGGER_REF = KTypeRef(PKG, Name("Logger"))
 
 /**
  * `mapFunction`'s own early-return (`KotlinToScala3Mapper.kt`, previously `if (fn.isAbstract ||
@@ -74,20 +74,20 @@ class ExtensionOperatorAliasMapperTest {
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("plus", "+"), methods.map { it.name.value })
+        assertEquals(listOf("plus", "+"), methods.map { it.name.toString() })
 
         val alias = methods.single { it.name == Name("+" )}
         assertEquals(Name("plus"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
         assertEquals(
             "self",
-            alias.receiverParam?.name?.value,
+            alias.receiverParam?.name?.toString(),
             "the alias must carry the SAME receiver clause as the primary",
         )
-        assertEquals(listOf("other"), alias.params.map { it.name.value })
+        assertEquals(listOf("other"), alias.params.map { it.name.toString() })
         assertTrue(alias.hasParamClause, "a binary/infix alias keeps its ordinary () parameter clause")
 
         val primary = methods.single { it.name == Name("plus" )}
-        assertEquals("self", primary.receiverParam?.name?.value, "the plain, dot-syntax primary is unaffected")
+        assertEquals("self", primary.receiverParam?.name?.toString(), "the plain, dot-syntax primary is unaffected")
     }
 
     @Test
@@ -108,7 +108,7 @@ class ExtensionOperatorAliasMapperTest {
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("doubled", "plus", "+"), methods.map { it.name.value })
+        assertEquals(listOf("doubled", "plus", "+"), methods.map { it.name.toString() })
         val doubledMapped = methods.single { it.name == Name("doubled" )}
         assertTrue(
             doubledMapped.synthesis !is Scala3OperatorAlias,
@@ -137,7 +137,7 @@ class ExtensionOperatorAliasMapperTest {
         assertEquals(
             listOf("plus"),
             methods.map {
-                it.name.value
+                it.name.toString()
             },
             "no alias -- the early-return still fires whenever a context parameter is present",
         )
@@ -166,6 +166,6 @@ class ExtensionOperatorAliasMapperTest {
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("plus"), methods.map { it.name.value })
+        assertEquals(listOf("plus"), methods.map { it.name.toString() })
     }
 }

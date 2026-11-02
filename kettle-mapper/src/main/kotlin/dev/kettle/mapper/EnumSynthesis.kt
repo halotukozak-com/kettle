@@ -21,7 +21,7 @@ internal object EnumSynthesis {
     /** One `@scala.annotation.internal.Child` per case, in ordinal order, pointing at the companion's val. */
     fun childAnnotations(companionType: Scala3TypeRef, entryNames: List<Name>): List<Scala3Annotation> =
         entryNames.map { name ->
-            Scala3Annotation(argument = TermOwnerArg(companionType, Name(name.value)))
+            Scala3Annotation(argument = TermOwnerArg(companionType, name))
         }
 
     /**

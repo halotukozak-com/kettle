@@ -20,9 +20,9 @@ import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
 private const val OTHER_PKG = "kettle.other"
-private val CONSUMER_REF = KTypeRef(PKG, "Consumer")
-private val HTML_REF = KTypeRef(PKG, "Html")
-private val CFG_REF = KTypeRef(PKG, "Cfg")
+private val CONSUMER_REF = KTypeRef(PKG, Name("Consumer"))
+private val HTML_REF = KTypeRef(PKG, Name("Html"))
+private val CFG_REF = KTypeRef(PKG, Name("Cfg"))
 
 /**
  * Scala 3 keeps only one of two same-named toplevel definitions that arrive in separate `$package` units,
@@ -57,7 +57,7 @@ class CrossFileToplevelMergeTest {
         pkg,
         Name("$base.kt"),
         topLevelFunctions = functions,
-        jvmFacadeInternalName = "${pkg.replace('.', '/')}/${base}Kt",
+        jvmFacadeInternalName = Name("${pkg.replace('.', '/')}/${base}Kt"),
     )
 
     private fun propertyFile(
@@ -69,7 +69,7 @@ class CrossFileToplevelMergeTest {
         Name("$base.kt"),
         topLevelFunctions = functions,
         topLevelProperties = properties,
-        jvmFacadeInternalName = "kettle/sample/${base}Kt",
+        jvmFacadeInternalName = Name("kettle/sample/${base}Kt"),
     )
 
     private fun companionClass(ownerName: String, companionName: String): KClassDecl {
@@ -106,7 +106,7 @@ class CrossFileToplevelMergeTest {
                 ?.any { m -> m.name == Name("body" )} == true
         }
         assertEquals(1, bodyUnits.size)
-        assertEquals("Generic\$package", bodyUnits.single().unit.rootName)
+        assertEquals(Name("Generic\$package"), bodyUnits.single().unit.rootName)
 
         val bodyOverloads = bodyUnits
             .single()
@@ -141,8 +141,8 @@ class CrossFileToplevelMergeTest {
         val htmlOverload = overloads.single { it.receiverParam?.type == Scala3TypeRef(PKG, Name("Html")) }
         val consumerOverload = overloads.single { it.receiverParam?.type == Scala3TypeRef(PKG, Name("Consumer")) }
 
-        assertEquals("kettle/sample/SpecificKt", htmlOverload.jvmOwnerInternalName)
-        assertEquals("kettle/sample/GenericKt", consumerOverload.jvmOwnerInternalName)
+        assertEquals(Name("kettle/sample/SpecificKt"), htmlOverload.jvmOwnerInternalName)
+        assertEquals(Name("kettle/sample/GenericKt"), consumerOverload.jvmOwnerInternalName)
         assertTrue(htmlOverload.jvmOwnerIsStatic)
         assertTrue(consumerOverload.jvmOwnerIsStatic)
     }
@@ -166,7 +166,7 @@ class CrossFileToplevelMergeTest {
             listOf("specificOnly"),
             specificUnit.unit.objectDef!!
                 .methods
-                .map { it.name.value },
+                .map { it.name.toString() },
         )
 
         val genericUnit = result.units.single { it.unit.rootName == Name("Generic\$package") }
@@ -249,7 +249,7 @@ class CrossFileToplevelMergeTest {
         }
 
         val htmlOverloads = overloads.filter { it.receiverParam?.type == Scala3TypeRef(PKG, Name("Html")) }
-        htmlOverloads.forEach { assertEquals("kettle/sample/SpecificKt", it.jvmOwnerInternalName) }
+        htmlOverloads.forEach { assertEquals(Name("kettle/sample/SpecificKt"), it.jvmOwnerInternalName) }
     }
 
     @Test
@@ -285,8 +285,8 @@ class CrossFileToplevelMergeTest {
         val host = result.units
             .single { it.unit.rootName == Name("Generic\$package") }
             .unit.objectDef!!
-        assertEquals(listOf("tag"), host.values.map { it.name.value })
-        assertEquals("kettle/sample/SpecificKt", host.methods.single { it.name == Name("tag" )}.jvmOwnerInternalName)
+        assertEquals(listOf("tag"), host.values.map { it.name.toString() })
+        assertEquals(Name("kettle/sample/SpecificKt"), host.methods.single { it.name == Name("tag" )}.jvmOwnerInternalName)
     }
 
     @Test
@@ -301,8 +301,8 @@ class CrossFileToplevelMergeTest {
         val host = result.units
             .single { it.unit.rootName == Name("Alpha\$package") }
             .unit.objectDef!!
-        assertEquals("kettle/sample/BetaKt", host.values.single { it.name == Name("tag" )}.jvmOwnerInternalName)
-        assertEquals("kettle/sample/AlphaKt", host.methods.single { it.name == Name("tag" )}.jvmOwnerInternalName)
+        assertEquals(Name("kettle/sample/BetaKt"), host.values.single { it.name == Name("tag" )}.jvmOwnerInternalName)
+        assertEquals(Name("kettle/sample/AlphaKt"), host.methods.single { it.name == Name("tag" )}.jvmOwnerInternalName)
     }
 
     @Test
@@ -318,7 +318,7 @@ class CrossFileToplevelMergeTest {
             .unit.objectDef!!
         val countValue = host.values.single { it.name == Name("count" )}
         assertTrue(countValue.isMutable)
-        assertEquals("kettle/sample/BetaKt", countValue.jvmOwnerInternalName)
+        assertEquals(Name("kettle/sample/BetaKt"), countValue.jvmOwnerInternalName)
         assertTrue(host.methods.any { it.name == Name("count" )})
     }
 
@@ -367,7 +367,7 @@ class CrossFileToplevelMergeTest {
         val host = result.units
             .single { it.unit.rootName == Name("Generic\$package") }
             .unit.objectDef!!
-        assertEquals(listOf("tag"), host.values.map { it.name.value })
+        assertEquals(listOf("tag"), host.values.map { it.name.toString() })
         val tagOverloads = host.methods.filter { it.name == Name("tag" )}
         assertEquals(1, tagOverloads.size)
         assertEquals(1, tagOverloads.single().params.size)
@@ -387,7 +387,7 @@ class CrossFileToplevelMergeTest {
             setOf("alpha", "beta"),
             unit.unit.objectDef!!
                 .methods
-                .map { it.name.value }
+                .map { it.name.toString() }
                 .toSet(),
         )
     }
@@ -404,12 +404,12 @@ class CrossFileToplevelMergeTest {
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
 
         val cfgObjectDef = result.units
-            .single { it.unit.fullName == "$PKG.Cfg" }
+            .single { it.unit.fullName == Name("$PKG.Cfg") }
             .unit.objectDef!!
         val applies = cfgObjectDef.methods.filter { it.name == Name("apply" )}
         assertEquals(2, applies.size)
         assertEquals(
-            setOf("kettle/sample/CfgAKt", "kettle/sample/CfgBKt"),
+            setOf(Name("kettle/sample/CfgAKt"), Name("kettle/sample/CfgBKt")),
             applies.map { it.jvmOwnerInternalName }.toSet(),
         )
 

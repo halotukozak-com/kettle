@@ -8,7 +8,6 @@ import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.model.scala3.TermPackageArg
 import dev.kettle.model.scala3.TypeArg
 import dev.kettle.util.assume
-import dev.kettle.util.Name
 import dev.kettle.util.nullable
 
 /**
@@ -56,7 +55,7 @@ internal object SealedHierarchySynthesis {
             }
 
             sub.isObject -> {
-                Scala3Annotation(argument = TermPackageArg(sub.type.packageName, Name(sub.type.simpleName)))
+                Scala3Annotation(argument = TermPackageArg(sub.type.packageName, sub.type.simpleName))
             }
 
             else -> {
@@ -147,5 +146,5 @@ internal object SealedHierarchySynthesis {
 
     private fun jvmInternalName(type: KTypeRef): String =
         (if (type.packageName.isEmpty()) "" else type.packageName.replace('.', '/') + "/") +
-            type.simpleName.replace('.', '$')
+            type.simpleName.toString().replace('.', '$')
 }

@@ -43,8 +43,8 @@ class JvmErasureBoundsTest {
         bound: Scala3TypeRef?,
         expected: String,
     ) {
-        val t = Scala3TypeRef.typeParam("T")
-        val typeParamBounds = bound?.let { mapOf("T" to it) } ?: emptyMap()
+        val t = Scala3TypeRef.typeParam(Name("T"))
+        val typeParamBounds = bound?.let { mapOf(Name("T") to it) } ?: emptyMap()
         val actual = "(" + JvmErasure.descriptorOf(t, typeParamBounds, emptyMap()) + ")" +
             JvmErasure.descriptorOf(t, typeParamBounds, emptyMap())
         assertEquals(expected, actual, name)
@@ -64,7 +64,7 @@ class JvmErasureBoundsTest {
             .unit.classDef!!
             .methods
             .single { it.name == Name("pick" )}
-        val typeParamBounds = def.typeParams.associate { it.name.value to it.upperBound }
+        val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
         val actual =
             "(" + def.params.joinToString("") { JvmErasure.descriptorOf(it.type, typeParamBounds, emptyMap()) } +
                 ")" + JvmErasure.descriptorOf(def.returnType, typeParamBounds, emptyMap())
@@ -76,39 +76,39 @@ class JvmErasureBoundsTest {
     // bounds map into this table's Array branch today.
     @Test
     fun `a bounded type parameter used as an array element erases to its bound's bracketed descriptor`() {
-        val tRef = Scala3TypeRef.typeParam("T")
+        val tRef = Scala3TypeRef.typeParam(Name("T"))
         val comparableOfT = Scala3TypeRef("java.lang", Name("Comparable"), typeArguments = listOf(tRef))
         assertEquals(
-            "[Ljava/lang/Comparable;",
-            JvmErasure.descriptorOf(Scala3TypeRef.array(tRef), mapOf("T" to comparableOfT), emptyMap()),
+            Name("[Ljava/lang/Comparable;"),
+            JvmErasure.descriptorOf(Scala3TypeRef.array(tRef), mapOf(Name("T") to comparableOfT), emptyMap()),
         )
     }
 
     @Test
     fun `an array element bounded by a non-self-referencing type erases to that bound`() {
-        val tRef = Scala3TypeRef.typeParam("T")
+        val tRef = Scala3TypeRef.typeParam(Name("T"))
         val bound = Scala3TypeRef.CHAR_SEQUENCE
         assertEquals(
-            "[Ljava/lang/CharSequence;",
-            JvmErasure.descriptorOf(Scala3TypeRef.array(tRef), mapOf("T" to bound), emptyMap()),
+            Name("[Ljava/lang/CharSequence;"),
+            JvmErasure.descriptorOf(Scala3TypeRef.array(tRef), mapOf(Name("T") to bound), emptyMap()),
         )
     }
 
     @Test
     fun `an unbounded type parameter array element still erases to bracketed Object`() {
-        val tRef = Scala3TypeRef.typeParam("T")
+        val tRef = Scala3TypeRef.typeParam(Name("T"))
         assertEquals(
-            "[Ljava/lang/Object;",
+            Name("[Ljava/lang/Object;"),
             JvmErasure.descriptorOf(Scala3TypeRef.array(tRef), emptyMap(), emptyMap()),
         )
     }
 
     @Test
     fun `an array element whose bound is itself a bare type parameter does not infinitely recurse`() {
-        val uRef = Scala3TypeRef.typeParam("U")
+        val uRef = Scala3TypeRef.typeParam(Name("U"))
         assertEquals(
-            "[Ljava/lang/Object;",
-            JvmErasure.descriptorOf(Scala3TypeRef.array(uRef), mapOf("U" to uRef), emptyMap()),
+            Name("[Ljava/lang/Object;"),
+            JvmErasure.descriptorOf(Scala3TypeRef.array(uRef), mapOf(Name("U") to uRef), emptyMap()),
         )
     }
 
@@ -116,7 +116,7 @@ class JvmErasureBoundsTest {
     fun `without interface flags the interface-first mixed bound erases to the interface, proving the class-first sort is load-bearing`() {
         val result = mapPickShape(
             "MethodMixedInterfaceFirstNoFlags",
-            listOf(KTypeRef("bounds", "A"), KTypeRef("bounds", "Base")),
+            listOf(KTypeRef("bounds", Name("A")), KTypeRef("bounds", Name("Base"))),
         )
         assertTrue(result.unsupported.isEmpty(), "unexpected refusal: ${result.unsupported}")
         val def = result.units
@@ -124,7 +124,7 @@ class JvmErasureBoundsTest {
             .unit.classDef!!
             .methods
             .single { it.name == Name("pick" )}
-        val typeParamBounds = def.typeParams.associate { it.name.value to it.upperBound }
+        val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
         val actual =
             "(" + def.params.joinToString("") { JvmErasure.descriptorOf(it.type, typeParamBounds, emptyMap()) } +
                 ")" + JvmErasure.descriptorOf(def.returnType, typeParamBounds, emptyMap())
@@ -136,11 +136,11 @@ class JvmErasureBoundsTest {
     @Test
     fun `scala Nothing and scala Null keep scalac's own erasure for the facade overload key`() {
         assertEquals(
-            "Lscala/runtime/Nothing\$;",
+            Name("Lscala/runtime/Nothing\$;"),
             JvmErasure.descriptorOf(Scala3TypeRef.NOTHING, emptyMap(), emptyMap()),
         )
         assertEquals(
-            "Lscala/runtime/Null\$;",
+            Name("Lscala/runtime/Null\$;"),
             JvmErasure.descriptorOf(Scala3TypeRef.NULL, emptyMap(), emptyMap()),
         )
     }
@@ -149,8 +149,8 @@ class JvmErasureBoundsTest {
     fun `the mapper still refuses the F-bound-plus-interface shape with FBOUNDED_METHOD_TYPE_PARAMETER`() {
         val comparableOfT = KTypeRef(
             "kotlin",
-            "Comparable",
-            typeArguments = [KTypeRef.typeParameter("T")],
+            Name("Comparable"),
+            typeArguments = [KTypeRef.typeParameter(Name("T"))],
             isInterface = true,
         )
         val result = mapPickShape("MethodFBoundPlusInterface", [comparableOfT, A])
@@ -168,16 +168,16 @@ class JvmErasureBoundsTest {
     }
 
     companion object {
-        private val A = KTypeRef("bounds", "A", isInterface = true)
-        private val B = KTypeRef("bounds", "B", isInterface = true)
-        private val BASE = KTypeRef("bounds", "Base", isInterface = false)
+        private val A = KTypeRef("bounds", Name("A"), isInterface = true)
+        private val B = KTypeRef("bounds", Name("B"), isInterface = true)
+        private val BASE = KTypeRef("bounds", Name("Base"), isInterface = false)
 
         private fun mapPickShape(shapeName: String, bounds: List<KTypeRef>): MappedModule {
             val fn = KFunctionDecl(
                 name = Name("pick"),
-                returnType = KTypeRef.typeParameter("T"),
+                returnType = KTypeRef.typeParameter(Name("T")),
                 typeParameters = [KTypeParam(Name("T"), upperBounds = bounds)],
-                valueParameters = [KValueParam(Name("t"), KTypeRef.typeParameter("T"))],
+                valueParameters = [KValueParam(Name("t"), KTypeRef.typeParameter(Name("T")))],
             )
             val decl = KClassDecl(
                 packageName = "bounds",
@@ -197,7 +197,7 @@ class JvmErasureBoundsTest {
             arrayOf("MethodMixedClassFirst", Scala3TypeRef("bounds", Name("Base")), "(Lbounds/Base;)Lbounds/Base;"),
             arrayOf(
                 "MethodFBoundPlusInterface",
-                Scala3TypeRef("java.lang", Name("Comparable"), typeArguments = [Scala3TypeRef.typeParam("T")]),
+                Scala3TypeRef("java.lang", Name("Comparable"), typeArguments = [Scala3TypeRef.typeParam(Name("T"))]),
                 "(Ljava/lang/Comparable;)Ljava/lang/Comparable;",
             ),
             arrayOf("ControlUnbounded", null, "(Ljava/lang/Object;)Ljava/lang/Object;"),

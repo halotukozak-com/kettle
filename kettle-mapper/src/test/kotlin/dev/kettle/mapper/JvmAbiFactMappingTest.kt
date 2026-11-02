@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.companion"
-private val SIGNAL_REF = KTypeRef(PKG, "Signal")
+private val SIGNAL_REF = KTypeRef(PKG, Name("Signal"))
 
 /**
  * Mapper level only: proves `KPropertyDecl.jvmGetterName`/`.jvmFieldName` and `KFunctionDecl.jvmMethodName`
@@ -25,7 +25,7 @@ private val SIGNAL_REF = KTypeRef(PKG, "Signal")
 class JvmAbiFactMappingTest {
     @Test
     fun `a JvmField-hoisted property keeps its null getter and its real field name through mapProperty`() {
-        val ready = KPropertyDecl(name = Name("READY"), type = SIGNAL_REF, jvmGetterName = null, jvmFieldName = "READY")
+        val ready = KPropertyDecl(name = Name("READY"), type = SIGNAL_REF, jvmGetterName = null, jvmFieldName = Name("READY"))
         val holder = KClassDecl(packageName = PKG, simpleName = Name("Signal"), shape = KPlainClass(), properties = [ready])
         val file = KFileDecl(PKG, Name("Signal.kt"), classes = [holder])
         val result = KModule([file]).mapped()
@@ -37,13 +37,13 @@ class JvmAbiFactMappingTest {
             .values
             .single { it.name == Name("READY" )}
         assertNull(valDef.jvmGetterName)
-        assertEquals("READY", valDef.jvmFieldName)
+        assertEquals(Name("READY"), valDef.jvmFieldName)
     }
 
     @Test
     fun `an ordinary property carries both its real getter and its real field name through mapProperty`() {
         val plain =
-            KPropertyDecl(name = Name("plain"), type = SIGNAL_REF, jvmGetterName = "getPlain", jvmFieldName = "plain")
+            KPropertyDecl(name = Name("plain"), type = SIGNAL_REF, jvmGetterName = Name("getPlain"), jvmFieldName = Name("plain"))
         val holder = KClassDecl(packageName = PKG, simpleName = Name("Signal"), shape = KPlainClass(), properties = [plain])
         val file = KFileDecl(PKG, Name("Signal.kt"), classes = [holder])
         val result = KModule([file]).mapped()
@@ -54,8 +54,8 @@ class JvmAbiFactMappingTest {
             .unit.classDef!!
             .values
             .single { it.name == Name("plain" )}
-        assertEquals("getPlain", valDef.jvmGetterName)
-        assertEquals("plain", valDef.jvmFieldName)
+        assertEquals(Name("getPlain"), valDef.jvmGetterName)
+        assertEquals(Name("plain"), valDef.jvmFieldName)
     }
 
     @Test
@@ -64,7 +64,7 @@ class JvmAbiFactMappingTest {
             Name("invoke"),
             SIGNAL_REF,
             isOperator = true,
-            jvmMethodName = "create",
+            jvmMethodName = Name("create"),
         )
         val holder = KClassDecl(packageName = PKG, simpleName = Name("Envelope"), shape = KPlainClass(), functions = [invoke])
         val file = KFileDecl(PKG, Name("Envelope.kt"), classes = [holder])
@@ -77,8 +77,8 @@ class JvmAbiFactMappingTest {
             .methods
         val primary = methods.single { it.name == Name("invoke" )}
         val alias = methods.single { it.name == Name("apply" )}
-        assertEquals("create", primary.jvmMethodName)
-        assertEquals("create", alias.jvmMethodName)
+        assertEquals(Name("create"), primary.jvmMethodName)
+        assertEquals(Name("create"), alias.jvmMethodName)
         assertEquals(Name("invoke"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
     }
 

@@ -31,7 +31,12 @@ class ClassLevelFBoundNarrowingTest {
     fun `Sorter with a self-referencing Comparable bound is not refused`() {
         // class Sorter<T : Comparable<T>>
         val comparableOfT =
-            KTypeRef("kotlin", "Comparable", typeArguments = [KTypeRef.typeParameter("T")], isInterface = true)
+            KTypeRef(
+                "kotlin",
+                Name("Comparable"),
+                typeArguments = [KTypeRef.typeParameter(Name("T"))],
+                isInterface = true,
+            )
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = Name("Sorter"),
@@ -56,7 +61,7 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `Builder with a self-referencing owner-class bound is not refused`() {
         // class Builder<T : Builder<T>>
-        val builderOfT = KTypeRef(PKG, "Builder", typeArguments = [KTypeRef.typeParameter("T")])
+        val builderOfT = KTypeRef(PKG, Name("Builder"), typeArguments = [KTypeRef.typeParameter(Name("T"))])
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = Name("Builder"),
@@ -81,7 +86,7 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `EnumBox with a self-referencing Enum bound is not refused`() {
         // class EnumBox<T : Enum<T>>
-        val enumOfT = KTypeRef("kotlin", "Enum", typeArguments = [KTypeRef.typeParameter("T")])
+        val enumOfT = KTypeRef("kotlin", Name("Enum"), typeArguments = [KTypeRef.typeParameter(Name("T"))])
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = Name("EnumBox"),
@@ -108,7 +113,7 @@ class ClassLevelFBoundNarrowingTest {
         // class Labeled<T : Comparable<String>>
         val comparableOfString = KTypeRef(
             "kotlin",
-            "Comparable",
+            Name("Comparable"),
             typeArguments = [KTypeRef.STRING],
             isInterface = true,
         )
@@ -162,8 +167,13 @@ class ClassLevelFBoundNarrowingTest {
     fun `Ranked with several bounds including an applied one is refused`() {
         // class Ranked<T> where T : Comparable<T>, T : java.io.Serializable
         val comparableOfT =
-            KTypeRef("kotlin", "Comparable", typeArguments = [KTypeRef.typeParameter("T")], isInterface = true)
-        val serializable = KTypeRef("java.io", "Serializable", isInterface = true)
+            KTypeRef(
+                "kotlin",
+                Name("Comparable"),
+                typeArguments = [KTypeRef.typeParameter(Name("T"))],
+                isInterface = true,
+            )
+        val serializable = KTypeRef("java.io", Name("Serializable"), isInterface = true)
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = Name("Ranked"),
@@ -178,7 +188,8 @@ class ClassLevelFBoundNarrowingTest {
         assertTrue(
             refusals
                 .single()
-                .declarationName.value
+                .declarationName
+                .toString()
                 .endsWith(".T"),
         )
     }
@@ -187,7 +198,12 @@ class ClassLevelFBoundNarrowingTest {
     fun `Paired with a bound naming a sibling type parameter is refused`() {
         // class Paired<A, B : Comparable<A>>
         val comparableOfA =
-            KTypeRef("kotlin", "Comparable", typeArguments = [KTypeRef.typeParameter("A")], isInterface = true)
+            KTypeRef(
+                "kotlin",
+                Name("Comparable"),
+                typeArguments = [KTypeRef.typeParameter(Name("A"))],
+                isInterface = true,
+            )
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = Name("Paired"),
@@ -202,7 +218,8 @@ class ClassLevelFBoundNarrowingTest {
         assertTrue(
             refusals
                 .single()
-                .declarationName.value
+                .declarationName
+                .toString()
                 .endsWith(".B"),
         )
     }
@@ -212,12 +229,10 @@ class ClassLevelFBoundNarrowingTest {
         // class Handler<R, F, Self : Matcher<R, F>>
         val matcherOfRF = KTypeRef(
             PKG,
-            "Matcher",
+            Name("Matcher"),
             typeArguments = [
-                KTypeRef.typeParameter("R"),
-                KTypeRef.typeParameter(
-                    "F",
-                ),
+                KTypeRef.typeParameter(Name("R")),
+                KTypeRef.typeParameter(Name("F")),
             ],
         )
         val decl = KClassDecl(
@@ -238,7 +253,8 @@ class ClassLevelFBoundNarrowingTest {
         assertTrue(
             refusals
                 .single()
-                .declarationName.value
+                .declarationName
+                .toString()
                 .endsWith(".Self"),
         )
     }

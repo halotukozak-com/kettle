@@ -61,7 +61,7 @@ class EnumMappingTest {
         val annotations = unit.classDef!!.annotations
         assertEquals(3, annotations.size)
         annotations.forEach { assertEquals(Scala3TypeRef.CHILD_ANNOTATION, it.type) }
-        assertEquals(listOf("RED", "GREEN", "BLUE"), annotations.map { (it.argument as TermOwnerArg).name })
+        assertEquals(listOf(Name("RED"), Name("GREEN"), Name("BLUE")), annotations.map { (it.argument as TermOwnerArg).name })
     }
 
     @Test
@@ -107,7 +107,7 @@ class EnumMappingTest {
             ),
         )
         val classDef = unit.classDef!!
-        assertEquals(listOf("rgb"), classDef.ctorParams.map { it.name.value })
+        assertEquals(listOf("rgb"), classDef.ctorParams.map { it.name.toString() })
         assertTrue(classDef.values.any { it.name == Name("rgb" )})
         assertTrue(classDef.caseAccessors.isEmpty())
     }
@@ -140,7 +140,7 @@ class EnumMappingTest {
         // 08-06 made an ordinary applied type (List<Int>) representable, and 08-07 made an ORDINARY dotted
         // nested-class reference representable too -- use a nested reference with a non-identifier path
         // segment instead, still genuinely unrepresentable in v1.
-        val nestedType = KTypeRef(PKG, "Outer.9Inner")
+        val nestedType = KTypeRef(PKG, Name("Outer.9Inner"))
         val decl = colorDecl(primaryConstructorParams = [KValueParam(Name("things"), nestedType)])
         val result = fileWith(decl).mapped()
         assertTrue(result.units.isEmpty())

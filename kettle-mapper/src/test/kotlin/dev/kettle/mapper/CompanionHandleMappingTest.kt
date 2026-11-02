@@ -61,9 +61,9 @@ class CompanionHandleMappingTest {
 
         val handleVal = objectDef.values.single { it.name == Name("Companion" )}
         assertEquals(Scala3TypeRef("", Name("Companion"), owner = owner), handleVal.type)
-        assertEquals("Companion", handleVal.jvmFieldName)
+        assertEquals(Name("Companion"), handleVal.jvmFieldName)
         assertNull(handleVal.jvmGetterName)
-        assertEquals("arrow/core/Widget\$Companion", handleVal.jvmOwnerInternalName)
+        assertEquals(Name("arrow/core/Widget\$Companion"), handleVal.jvmOwnerInternalName)
 
         assertTrue(objectDef.methods.any { it.name == Name("make" )})
     }
@@ -150,15 +150,15 @@ class CompanionHandleMappingTest {
         assertTrue(objectDef.nestedClasses.any { it.simpleName == Name("Factory") })
         val handleVal = objectDef.values.single { it.name == Name("Factory" )}
         assertEquals(Scala3TypeRef("", Name("Factory"), owner = owner), handleVal.type)
-        assertEquals("Factory", handleVal.jvmFieldName)
-        assertEquals("arrow/core/Widget\$Factory", handleVal.jvmOwnerInternalName)
+        assertEquals(Name("Factory"), handleVal.jvmFieldName)
+        assertEquals(Name("arrow/core/Widget\$Factory"), handleVal.jvmOwnerInternalName)
     }
 
     @Test
     fun `a companion explicitly extending its outer class gets a handle that extends it too`() {
         // kotlinx-serialization's real shape: `companion object Default : Json(...)`, so
         // `Json.Default.configuration` resolves via ordinary inheritance from `Json` with no cast needed.
-        val widgetRef = KTypeRef(PKG, "Widget")
+        val widgetRef = KTypeRef(PKG, Name("Widget"))
         val companion = KClassDecl(
             packageName = PKG,
             simpleName = Name("Default"),

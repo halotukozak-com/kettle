@@ -56,7 +56,7 @@ class NestedClassMappingTest {
         // The placement assertion: Inner lives in the COMPANION OBJECT's nestedClasses, never as a
         // class-body-nested member of classDef itself.
         assertTrue(unit.objectDef!!.nestedClasses.any { it.simpleName == Name("Inner") })
-        assertTrue(unit.classDef!!.methods.none { it.name.value.contains("Inner") })
+        assertTrue(unit.classDef!!.methods.none { it.name.toString().contains("Inner") })
         // No separate unit/tasty for Inner -- exactly one .tasty for the outer plus every nested class
         // and nested companion.
         assertTrue(result.units.none { it.unit.rootName == Name("Inner") })
@@ -120,7 +120,7 @@ class NestedClassMappingTest {
 
     @Test
     fun `a nested class reference maps to an owner-qualified ref`() {
-        val eitherLeft = KTypeRef(PKG, "Either.Left")
+        val eitherLeft = KTypeRef(PKG, Name("Either.Left"))
         val fn = KFunctionDecl(Name("thing"), eitherLeft)
         val decl = KClassDecl(
             packageName = PKG,
@@ -166,8 +166,8 @@ class NestedClassMappingTest {
             shape = KPlainClass(
                 isSealed = true,
                 sealedSubclasses = [
-                    KSealedSubclass(KTypeRef(PKG, "Either.Left"), isTopLevel = false),
-                    KSealedSubclass(KTypeRef(PKG, "Either.Right"), isTopLevel = false),
+                    KSealedSubclass(KTypeRef(PKG, Name("Either.Left")), isTopLevel = false),
+                    KSealedSubclass(KTypeRef(PKG, Name("Either.Right")), isTopLevel = false),
                 ],
             ),
             isAbstract = true,
@@ -202,7 +202,7 @@ class NestedClassMappingTest {
             simpleName = Name("Outcome"),
             shape = KPlainClass(
                 isSealed = true,
-                sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Outcome.Left"), isTopLevel = false)],
+                sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, Name("Outcome.Left")), isTopLevel = false)],
             ),
             isAbstract = true,
             nested = [left],
@@ -222,7 +222,7 @@ class NestedClassMappingTest {
         // A type parameter with an applied (higher-kinded) upper bound is genuinely unrepresentable --
         // KTypeRef.typeParameter("A", ...) with typeArguments is refused by Scala3TypeMapping.
         val higherKindedBound =
-            KTypeRef(packageName = "", simpleName = "F", typeArguments = [KTypeRef.ANY], isTypeParameterRef = true)
+            KTypeRef(packageName = "", simpleName = Name("F"), typeArguments = [KTypeRef.ANY], isTypeParameterRef = true)
         val badLeft = KClassDecl(
             packageName = PKG,
             simpleName = Name("Left"),
@@ -235,7 +235,7 @@ class NestedClassMappingTest {
             simpleName = Name("Either"),
             shape = KPlainClass(
                 isSealed = true,
-                sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Either.Left"), isTopLevel = false)],
+                sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, Name("Either.Left")), isTopLevel = false)],
             ),
             isAbstract = true,
             nested = [badLeft],

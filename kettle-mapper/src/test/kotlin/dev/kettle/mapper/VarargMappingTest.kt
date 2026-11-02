@@ -16,10 +16,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
-private val PAIR_OF_STRING_INT = KTypeRef("kotlin", "Pair", typeArguments = [KTypeRef.STRING, KTypeRef.INT])
-private val ARRAY_OF_STRING = KTypeRef("kotlin", "Array", typeArguments = [KTypeRef.STRING])
-private val ARRAY_OF_PAIR = KTypeRef("kotlin", "Array", typeArguments = [PAIR_OF_STRING_INT])
-private val INT_ARRAY = KTypeRef("kotlin", "IntArray")
+private val PAIR_OF_STRING_INT = KTypeRef("kotlin", Name("Pair"), typeArguments = [KTypeRef.STRING, KTypeRef.INT])
+private val ARRAY_OF_STRING = KTypeRef("kotlin", Name("Array"), typeArguments = [KTypeRef.STRING])
+private val ARRAY_OF_PAIR = KTypeRef("kotlin", Name("Array"), typeArguments = [PAIR_OF_STRING_INT])
+private val INT_ARRAY = KTypeRef("kotlin", Name("IntArray"))
 
 /**
  * Mapper-level coverage only: hand-built [KModule] fixtures run straight through [KotlinToScala3Mapper],
