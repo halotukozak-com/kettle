@@ -168,7 +168,7 @@ class InnerClassDifferentialTest {
     private fun classIn(module: KModule, simpleName: String): KClassDecl {
         fun search(classes: List<KClassDecl>): KClassDecl? {
             for (c in classes) {
-                if (c.simpleName == simpleName) return c
+                if (c.simpleName == Name(simpleName)) return c
                 search(c.nested)?.let { return it }
             }
             return null
@@ -193,7 +193,7 @@ class InnerClassDifferentialTest {
         newName: String,
     ): KModule {
         fun rewrite(c: KClassDecl): KClassDecl = c.copy(
-            functions = if (c.simpleName == nestedSimpleName) {
+            functions = if (c.simpleName == Name(nestedSimpleName)) {
                 c.functions.map {
                     if (it.name == Name(oldName)) it.copy(name = Name(newName)) else it
                 }

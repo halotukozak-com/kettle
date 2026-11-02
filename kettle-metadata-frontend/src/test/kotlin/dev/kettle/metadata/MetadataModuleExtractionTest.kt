@@ -42,7 +42,7 @@ class MetadataModuleExtractionTest {
         val result = extractCoreFixture()
 
         val shapes = result.module.files.single { it.fileName == Name("Shapes.kt") }
-        assertEquals(setOf("Greeter", "Point", "EnglishGreeter"), shapes.classes.map { it.simpleName }.toSet())
+        assertEquals(setOf("Greeter", "Point", "EnglishGreeter"), shapes.classes.map { it.simpleName.value }.toSet())
     }
 
     @Test
@@ -55,10 +55,10 @@ class MetadataModuleExtractionTest {
         // A DECLARATION's own simpleName is the BARE relative name ("Companion", never "Widget.Companion") --
         // the differential test caught the pre-fix dot-qualified value as a genuine divergence from the IR
         // oracle.
-        assertTrue("Companion" !in allTopLevelSimpleNames)
+        assertTrue(Name("Companion") !in allTopLevelSimpleNames)
         val registryFile = result.module.files.single { it.fileName == Name("Registry.kt") }
-        val widget = registryFile.classes.single { it.simpleName == "Widget" }
-        assertTrue(widget.nested.any { it.simpleName == "Companion" && it.isCompanion })
+        val widget = registryFile.classes.single { it.simpleName == Name("Widget") }
+        assertTrue(widget.nested.any { it.simpleName == Name("Companion") && it.isCompanion })
     }
 
     /**
@@ -152,7 +152,7 @@ class MetadataModuleExtractionTest {
         val result = MetadataModuleExtractor(index).extract(tempDir)
 
         val shapes = result.module.files.single { it.fileName == Name("Shapes.kt") }
-        assertEquals(setOf("Greeter", "EnglishGreeter"), shapes.classes.map { it.simpleName }.toSet())
+        assertEquals(setOf("Greeter", "EnglishGreeter"), shapes.classes.map { it.simpleName.value }.toSet())
         assertTrue(result.diagnostics.any { it.subject == "kettle/core/Point" })
         assertNotNull(result.module.files.single { it.fileName == Name("Variance.kt") })
     }

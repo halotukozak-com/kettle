@@ -181,7 +181,7 @@ class JvmErasureBoundsTest {
             )
             val decl = KClassDecl(
                 packageName = "bounds",
-                simpleName = shapeName,
+                simpleName = Name(shapeName),
                 shape = KPlainClass(),
                 functions = [fn],
             )

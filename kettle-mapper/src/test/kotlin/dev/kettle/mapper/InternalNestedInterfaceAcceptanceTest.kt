@@ -28,26 +28,26 @@ class InternalNestedInterfaceAcceptanceTest {
     private fun deriveOpModule(): MappedModule {
         val opBoolean = KClassDecl(
             packageName = PKG,
-            simpleName = "OpBoolean",
+            simpleName = Name("OpBoolean"),
             shape = KInterface(),
             visibility = KVisibility.INTERNAL,
         )
         val nullMarker = KClassDecl(
             packageName = PKG,
-            simpleName = "NullMarker",
+            simpleName = Name("NullMarker"),
             shape = KObject(),
             visibility = KVisibility.INTERNAL,
         )
         val op = KClassDecl(
             packageName = PKG,
-            simpleName = "Op",
+            simpleName = Name("Op"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [opBoolean, nullMarker],
         )
         val comparisonOp = KClassDecl(
             packageName = PKG,
-            simpleName = "ComparisonOp",
+            simpleName = Name("ComparisonOp"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             superInterfaces = [KTypeRef(PKG, "Op.OpBoolean")],
@@ -93,20 +93,20 @@ class InternalNestedInterfaceAcceptanceTest {
     fun `a public nested interface is unaffected`() {
         val publicIface = KClassDecl(
             packageName = PKG,
-            simpleName = "PublicMarker",
+            simpleName = Name("PublicMarker"),
             shape = KInterface(),
             visibility = KVisibility.PUBLIC,
         )
         val owner = KClassDecl(
             packageName = PKG,
-            simpleName = "Owner",
+            simpleName = Name("Owner"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = listOf(publicIface),
         )
         val sibling = KClassDecl(
             packageName = PKG,
-            simpleName = "Sibling",
+            simpleName = Name("Sibling"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             superInterfaces = listOf(KTypeRef(PKG, "Owner.PublicMarker")),

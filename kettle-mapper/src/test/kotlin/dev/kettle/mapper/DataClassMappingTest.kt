@@ -35,7 +35,7 @@ class DataClassMappingTest {
 
     private fun pointDecl(superClass: KTypeRef? = null): KClassDecl = KClassDecl(
         packageName = PKG,
-        simpleName = "Point",
+        simpleName = Name("Point"),
         shape = KPlainClass(isData = true),
         superClass = superClass,
         primaryConstructorParams = [KValueParam(Name("x"), KTypeRef.INT), KValueParam(Name("y"), KTypeRef.INT)],
@@ -125,7 +125,7 @@ class DataClassMappingTest {
         // positive control proving the collision rule drops only GENUINE erasure collisions.
         val personDecl = KClassDecl(
             packageName = PKG,
-            simpleName = "Person",
+            simpleName = Name("Person"),
             shape = KPlainClass(isData = true),
             primaryConstructorParams = [
                 KValueParam(Name("name"), KTypeRef.STRING),
@@ -181,7 +181,7 @@ class DataClassMappingTest {
         val nestedType = KTypeRef(PKG, "Outer.9Inner")
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Bad",
+            simpleName = Name("Bad"),
             shape = KPlainClass(isData = true),
             primaryConstructorParams = [KValueParam(Name("things"), nestedType)],
         )
@@ -197,7 +197,7 @@ class DataClassMappingTest {
         val create = KFunctionDecl(Name("create"), KTypeRef.INT)
         val companion = KClassDecl(
             packageName = PKG,
-            simpleName = "Companion",
+            simpleName = Name("Companion"),
             shape = KObject(isCompanion = true),
             functions = [create],
         )
@@ -214,7 +214,7 @@ class DataClassMappingTest {
         val userApply = KFunctionDecl(Name("apply"), KTypeRef(PKG, "Point"))
         val companion = KClassDecl(
             packageName = PKG,
-            simpleName = "Companion",
+            simpleName = Name("Companion"),
             shape = KObject(isCompanion = true),
             functions = listOf(userApply),
         )
@@ -231,7 +231,7 @@ class DataClassMappingTest {
     @Test
     fun `plain non-data class has isCase false and empty caseAccessors, methods unaffected`() {
         val decl =
-            KClassDecl(packageName = PKG, simpleName = "Widget", shape = KPlainClass(), superClass = KTypeRef.ANY)
+            KClassDecl(packageName = PKG, simpleName = Name("Widget"), shape = KPlainClass(), superClass = KTypeRef.ANY)
         val unit = mapOne(decl)
         val classDef = unit.classDef!!
         assertFalse(classDef.isCase)
@@ -270,13 +270,13 @@ class DataClassMappingTest {
         val create = KFunctionDecl(Name("create"), KTypeRef.INT)
         val companion = KClassDecl(
             packageName = PKG,
-            simpleName = "Companion",
+            simpleName = Name("Companion"),
             shape = KObject(isCompanion = true),
             functions = listOf(create),
         )
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Widget",
+            simpleName = Name("Widget"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = listOf(companion),

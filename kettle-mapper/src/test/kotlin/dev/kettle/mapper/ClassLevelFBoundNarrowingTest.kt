@@ -34,7 +34,7 @@ class ClassLevelFBoundNarrowingTest {
             KTypeRef("kotlin", "Comparable", typeArguments = [KTypeRef.typeParameter("T")], isInterface = true)
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Sorter",
+            simpleName = Name("Sorter"),
             shape = KPlainClass(),
             typeParameters = [KTypeParam(Name("T"), upperBounds = [comparableOfT])],
         )
@@ -59,7 +59,7 @@ class ClassLevelFBoundNarrowingTest {
         val builderOfT = KTypeRef(PKG, "Builder", typeArguments = [KTypeRef.typeParameter("T")])
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Builder",
+            simpleName = Name("Builder"),
             shape = KPlainClass(),
             typeParameters = [KTypeParam(Name("T"), upperBounds = [builderOfT])],
         )
@@ -84,7 +84,7 @@ class ClassLevelFBoundNarrowingTest {
         val enumOfT = KTypeRef("kotlin", "Enum", typeArguments = [KTypeRef.typeParameter("T")])
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "EnumBox",
+            simpleName = Name("EnumBox"),
             shape = KPlainClass(),
             typeParameters = [KTypeParam(Name("T"), upperBounds = [enumOfT])],
         )
@@ -114,7 +114,7 @@ class ClassLevelFBoundNarrowingTest {
         )
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Labeled",
+            simpleName = Name("Labeled"),
             shape = KPlainClass(),
             typeParameters = [KTypeParam(Name("T"), upperBounds = [comparableOfString])],
         )
@@ -139,7 +139,7 @@ class ClassLevelFBoundNarrowingTest {
         val charSequence = KTypeRef.CHAR_SEQUENCE
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Named",
+            simpleName = Name("Named"),
             shape = KPlainClass(),
             typeParameters = [KTypeParam(Name("T"), upperBounds = [charSequence])],
         )
@@ -166,7 +166,7 @@ class ClassLevelFBoundNarrowingTest {
         val serializable = KTypeRef("java.io", "Serializable", isInterface = true)
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Ranked",
+            simpleName = Name("Ranked"),
             shape = KPlainClass(),
             typeParameters = [KTypeParam(Name("T"), upperBounds = [comparableOfT, serializable])],
         )
@@ -190,7 +190,7 @@ class ClassLevelFBoundNarrowingTest {
             KTypeRef("kotlin", "Comparable", typeArguments = [KTypeRef.typeParameter("A")], isInterface = true)
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Paired",
+            simpleName = Name("Paired"),
             shape = KPlainClass(),
             typeParameters = [KTypeParam(Name("A")), KTypeParam(Name("B"), upperBounds = [comparableOfA])],
         )
@@ -222,7 +222,7 @@ class ClassLevelFBoundNarrowingTest {
         )
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Handler",
+            simpleName = Name("Handler"),
             shape = KPlainClass(),
             typeParameters = [
                 KTypeParam(Name("R")),

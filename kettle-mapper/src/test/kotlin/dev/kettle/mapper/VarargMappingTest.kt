@@ -28,7 +28,7 @@ private val INT_ARRAY = KTypeRef("kotlin", "IntArray")
  */
 class VarargMappingTest {
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
-        val holder = KClassDecl(packageName = PKG, simpleName = holderName, shape = KPlainClass(), functions = [fn])
+        val holder = KClassDecl(packageName = PKG, simpleName = Name(holderName), shape = KPlainClass(), functions = [fn])
         val file = KFileDecl(PKG, Name("$holderName.kt"), classes = [holder])
         return KModule([file]).mapped()
     }

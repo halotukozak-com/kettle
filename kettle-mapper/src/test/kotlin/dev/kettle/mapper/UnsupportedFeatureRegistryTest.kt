@@ -40,7 +40,7 @@ class UnsupportedFeatureRegistryTest {
         val fn = KFunctionDecl(Name("render"), KTypeRef.typeParameter("T"), typeParameters = [KTypeParam(Name("T"))])
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Widget",
+            simpleName = Name("Widget"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             functions = [fn],
@@ -61,7 +61,7 @@ class UnsupportedFeatureRegistryTest {
         val fn = KFunctionDecl(Name("doIt"), KTypeRef.INT, skippedParameterKinds = ["SomeFutureUnrepresentableKind"])
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Widget",
+            simpleName = Name("Widget"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             functions = [fn],
@@ -80,7 +80,7 @@ class UnsupportedFeatureRegistryTest {
         val fn = KFunctionDecl(Name("things"), listOfInt)
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Widget",
+            simpleName = Name("Widget"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             functions = [fn],
@@ -97,7 +97,7 @@ class UnsupportedFeatureRegistryTest {
         val fn = KFunctionDecl(Name("things"), higherKinded)
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Widget",
+            simpleName = Name("Widget"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             functions = [fn],
@@ -115,7 +115,7 @@ class UnsupportedFeatureRegistryTest {
         val prop = KPropertyDecl(Name("thing"), nestedType)
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Widget",
+            simpleName = Name("Widget"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             properties = [prop],
@@ -129,10 +129,10 @@ class UnsupportedFeatureRegistryTest {
     // is still refused as NESTED_CLASS.
     @Test
     fun `a nested non-companion object is refused as NESTED_CLASS`() {
-        val nested = KClassDecl(packageName = PKG, simpleName = "Inner", shape = KObject(), superClass = KTypeRef.ANY)
+        val nested = KClassDecl(packageName = PKG, simpleName = Name("Inner"), shape = KObject(), superClass = KTypeRef.ANY)
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Outer",
+            simpleName = Name("Outer"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [nested],
@@ -182,7 +182,7 @@ class UnsupportedFeatureRegistryTest {
         )
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Widget",
+            simpleName = Name("Widget"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             functions = listOf(fn),
@@ -201,7 +201,7 @@ class UnsupportedFeatureRegistryTest {
         val fn = KFunctionDecl(Name("render"), KTypeRef(PKG, "Outer.9Inner"))
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Widget",
+            simpleName = Name("Widget"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             functions = listOf(fn),
@@ -217,7 +217,7 @@ class UnsupportedFeatureRegistryTest {
     fun `non-public declarations are still omitted with no unsupported entry`() {
         val privateClass = KClassDecl(
             packageName = PKG,
-            simpleName = "Hidden",
+            simpleName = Name("Hidden"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             visibility = KVisibility.INTERNAL,

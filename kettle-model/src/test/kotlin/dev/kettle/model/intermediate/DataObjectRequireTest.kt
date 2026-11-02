@@ -23,7 +23,7 @@ class DataObjectRequireTest {
      */
     private fun decl(shape: KClassShape, params: List<KValueParam> = [],): KClassDecl = KClassDecl(
         packageName = "kettle.dataobj",
-        simpleName = "Fixture",
+        simpleName = Name("Fixture"),
         shape = shape,
         primaryConstructorParams = params,
     )

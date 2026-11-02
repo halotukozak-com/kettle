@@ -34,14 +34,14 @@ private val FUNCTION1_REF = KTypeRef("kotlin", "Function1", typeArguments = [MAR
  */
 class DefaultArgumentMappingTest {
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
-        val holder = KClassDecl(packageName = PKG, simpleName = holderName, shape = KPlainClass(), functions = [fn])
+        val holder = KClassDecl(packageName = PKG, simpleName = Name(holderName), shape = KPlainClass(), functions = [fn])
         val file = KFileDecl(PKG, Name("$holderName.kt"), classes = [holder])
         return KModule([file]).mapped()
     }
 
     private fun mapHolderWithFunctions(functions: List<KFunctionDecl>, holderName: String = "Holder"): MappedModule {
         val holder =
-            KClassDecl(packageName = PKG, simpleName = holderName, shape = KPlainClass(), functions = functions)
+            KClassDecl(packageName = PKG, simpleName = Name(holderName), shape = KPlainClass(), functions = functions)
         val file = KFileDecl(PKG, Name("$holderName.kt"), classes = [holder])
         return KModule([file]).mapped()
     }
@@ -51,7 +51,7 @@ class DefaultArgumentMappingTest {
         shape: KClassShape,
         holderName: String
     ): MappedModule {
-        val holder = KClassDecl(PKG, holderName, shape, functions = [fn], isAbstract = true)
+        val holder = KClassDecl(PKG, Name(holderName), shape, functions = [fn], isAbstract = true)
         val file = KFileDecl(PKG, Name("$holderName.kt"), classes = [holder])
         return KModule([file]).mapped()
     }

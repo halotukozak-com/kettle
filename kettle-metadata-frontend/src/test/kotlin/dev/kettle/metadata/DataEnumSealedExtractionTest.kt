@@ -29,7 +29,7 @@ class DataEnumSealedExtractionTest {
 
     private fun classNamed(result: MetadataExtractionResult, simpleName: String) = result.module.files
         .flatMap { it.classes }
-        .single { it.simpleName == simpleName }
+        .single { it.simpleName == Name(simpleName) }
 
     // --- Task 1: the synthesized data-class / enum member filter ---
 

@@ -132,23 +132,20 @@ class FidelityReachDifferentialTest {
     private fun classIn(module: KModule, simpleName: String): KClassDecl {
         fun search(classes: List<KClassDecl>): KClassDecl? {
             for (c in classes) {
-                if (c.simpleName == simpleName) return c
+                if (c.simpleName == Name(simpleName)) return c
                 search(c.nested)?.let { return it }
             }
             return null
         }
-        for (file in module.files) {
-            search(file.classes)?.let { return it }
+        for ((_, _, classes) in module.files) {
+            search(classes)?.let { return it }
         }
         error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
     }
 
     private fun topLevelTypeAliasNamed(module: KModule, name: String) = module.files
-        .flatMap {
-            it.topLevelTypeAliases
-        }.single {
-            it.name == Name(name)
-        }
+        .flatMap { it.topLevelTypeAliases }
+        .single { it.name == Name(name) }
 
     private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
         .normalize(KModule(files = [KFileDecl(packageName = "x", fileName = Name("x.kt"), classes = [c])]))
@@ -169,14 +166,10 @@ class FidelityReachDifferentialTest {
             if (f.packageName == packageName && f.fileName == Name(fileName)) {
                 f.copy(
                     classes = f.classes.map { c ->
-                        if (c.simpleName == className) {
+                        if (c.simpleName == Name(className)) {
                             c.copy(
                                 functions = c.functions.map { fn ->
-                                    if (fn.name == Name(oldName)) {
-                                        fn.copy(name = Name(newName))
-                                    } else {
-                                        fn
-                                    }
+                                    if (fn.name == Name(oldName)) fn.copy(name = Name(newName)) else fn
                                 },
                             )
                         } else {

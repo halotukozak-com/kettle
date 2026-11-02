@@ -25,7 +25,7 @@ private const val PKG = "kettle.sample"
 class PermittedSubclassesPrecedenceTest {
     private fun shapeWith(sealedSubclasses: List<KSealedSubclass>, permittedSubclasses: List<String>,) = KClassDecl(
         packageName = PKG,
-        simpleName = "Shape",
+        simpleName = Name("Shape"),
         shape = KPlainClass(
             isSealed = true,
             sealedSubclasses = sealedSubclasses,
@@ -59,7 +59,7 @@ class PermittedSubclassesPrecedenceTest {
     fun `agreeing sets with a nested child translated dot-to-dollar -- null`() {
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Tree",
+            simpleName = Name("Tree"),
             shape = KPlainClass(
                 isSealed = true,
                 sealedSubclasses = [
@@ -117,7 +117,7 @@ class PermittedSubclassesPrecedenceTest {
     fun `end to end -- a disagreeing sealed Shape maps to exactly one SEALED_HIERARCHY_NOT_EMITTABLE refusal and is emitted unsealed`() {
         val circle = KClassDecl(
             packageName = PKG,
-            simpleName = "Circle",
+            simpleName = Name("Circle"),
             shape = KPlainClass(),
             superClass = KTypeRef(PKG, "Shape"),
         )

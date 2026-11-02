@@ -74,7 +74,7 @@ class ArrowSourceFixtureTest {
         val files = result.extractedModules.flatMap { it.files }
         val eitherFile = files.singleOrNull { it.fileName == Name("Either.kt") }
         assertTrue(eitherFile != null, "Either.kt was not found among extracted files: ${files.map { it.fileName }}")
-        val eitherClass = eitherFile!!.classes.singleOrNull { it.simpleName == "Either" }
+        val eitherClass = eitherFile!!.classes.singleOrNull { it.simpleName == Name("Either") }
         assertTrue(
             eitherClass != null,
             "Either class was not found among Either.kt's extracted classes: ${

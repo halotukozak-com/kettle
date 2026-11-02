@@ -31,7 +31,7 @@ class JvmStaticObjectMemberMappingTest {
             jvmGetterIsStatic = true,
         )
         val registry =
-            KClassDecl(packageName = PKG, simpleName = "Registry", shape = KObject(), properties = listOf(answer))
+            KClassDecl(packageName = PKG, simpleName = Name("Registry"), shape = KObject(), properties = listOf(answer))
         val file = KFileDecl(PKG, Name("Registry.kt"), classes = listOf(registry))
         val result = KModule(listOf(file)).mapped()
 
@@ -52,7 +52,7 @@ class JvmStaticObjectMemberMappingTest {
             jvmOwnerInternalName = "kettle/jvmstatic/Registry",
             jvmGetterName = "getPlain",
         )
-        val registry = KClassDecl(packageName = PKG, simpleName = "Registry", shape = KObject(), properties = [plain])
+        val registry = KClassDecl(packageName = PKG, simpleName = Name("Registry"), shape = KObject(), properties = [plain])
         val file = KFileDecl(PKG, Name("Registry.kt"), classes = [registry])
         val result = KModule([file]).mapped()
 
@@ -75,13 +75,13 @@ class JvmStaticObjectMemberMappingTest {
         )
         val companion = KClassDecl(
             packageName = PKG,
-            simpleName = "Companion",
+            simpleName = Name("Companion"),
             shape = KObject(isCompanion = true),
             properties = listOf(shared),
         )
         val holder = KClassDecl(
             packageName = PKG,
-            simpleName = "Holder",
+            simpleName = Name("Holder"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = listOf(companion),
@@ -110,7 +110,7 @@ class JvmStaticObjectMemberMappingTest {
             jvmOwnerInternalName = "kettle/jvmstatic/Registry",
             hasDispatchableTwin = false,
         )
-        val registry = KClassDecl(packageName = PKG, simpleName = "Registry", shape = KObject(), functions = [get])
+        val registry = KClassDecl(packageName = PKG, simpleName = Name("Registry"), shape = KObject(), functions = [get])
         val file = KFileDecl(PKG, Name("Registry.kt"), classes = [registry])
         val result = KModule([file]).mapped()
 

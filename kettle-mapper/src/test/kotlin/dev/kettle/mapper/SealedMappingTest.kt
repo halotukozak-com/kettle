@@ -38,19 +38,19 @@ class SealedMappingTest {
     fun `sealed interface with class children maps to a sealed trait with one type-shaped Child per child`() {
         val circle = KClassDecl(
             packageName = PKG,
-            simpleName = "Circle",
+            simpleName = Name("Circle"),
             shape = KPlainClass(),
             superInterfaces = [KTypeRef(PKG, "Shape")],
         )
         val square = KClassDecl(
             packageName = PKG,
-            simpleName = "Square",
+            simpleName = Name("Square"),
             shape = KPlainClass(),
             superInterfaces = [KTypeRef(PKG, "Shape")],
         )
         val shape = KClassDecl(
             packageName = PKG,
-            simpleName = "Shape",
+            simpleName = Name("Shape"),
             shape = KInterface(
                 isSealed = true,
                 sealedSubclasses = [
@@ -79,10 +79,10 @@ class SealedMappingTest {
     @Test
     fun `sealed class with a class child maps to a sealed abstract class`() {
         val num =
-            KClassDecl(packageName = PKG, simpleName = "Num", shape = KPlainClass(), superClass = KTypeRef(PKG, "Expr"))
+            KClassDecl(packageName = PKG, simpleName = Name("Num"), shape = KPlainClass(), superClass = KTypeRef(PKG, "Expr"))
         val expr = KClassDecl(
             packageName = PKG,
-            simpleName = "Expr",
+            simpleName = Name("Expr"),
             shape = KPlainClass(isSealed = true, sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Num"))]),
             isAbstract = true,
         )
@@ -105,13 +105,13 @@ class SealedMappingTest {
     fun `an object child produces a term-shaped Child, never a typeArgument`() {
         val loading = KClassDecl(
             packageName = PKG,
-            simpleName = "Loading",
+            simpleName = Name("Loading"),
             shape = KObject(),
             superInterfaces = [KTypeRef(PKG, "Result")],
         )
         val result_ = KClassDecl(
             packageName = PKG,
-            simpleName = "Result",
+            simpleName = Name("Result"),
             shape = KInterface(
                 isSealed = true,
                 sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Loading"), isObject = true)],
@@ -130,19 +130,19 @@ class SealedMappingTest {
     fun `an intermediate sealed node gets its own Child list from the same code path`() {
         val leaf = KClassDecl(
             packageName = PKG,
-            simpleName = "Leaf",
+            simpleName = Name("Leaf"),
             shape = KPlainClass(),
             superInterfaces = [KTypeRef(PKG, "Nested")],
         )
         val nested = KClassDecl(
             packageName = PKG,
-            simpleName = "Nested",
+            simpleName = Name("Nested"),
             shape = KInterface(isSealed = true, sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Leaf"))]),
             superInterfaces = [KTypeRef(PKG, "Root")],
         )
         val root = KClassDecl(
             packageName = PKG,
-            simpleName = "Root",
+            simpleName = Name("Root"),
             shape = KInterface(
                 isSealed = true,
                 sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Nested"))],
@@ -172,7 +172,7 @@ class SealedMappingTest {
     fun `a sealed decl with no subclasses is unsealed with a no-subclasses diagnostic`() {
         val shape = KClassDecl(
             packageName = PKG,
-            simpleName = "Shape",
+            simpleName = Name("Shape"),
             shape = KInterface(isSealed = true, sealedSubclasses = []),
         )
         val result = fileWith(shape).mapped()
@@ -186,7 +186,7 @@ class SealedMappingTest {
     fun `a sealed decl with a non-top-level child is unsealed with an exhaustiveness diagnostic`() {
         val shape = KClassDecl(
             packageName = PKG,
-            simpleName = "Shape",
+            simpleName = Name("Shape"),
             shape = KInterface(
                 isSealed = true,
                 sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Circle"), isTopLevel = false)],
@@ -201,7 +201,7 @@ class SealedMappingTest {
 
     @Test
     fun `a non-sealed class maps exactly as before Phase 5`() {
-        val plain = KClassDecl(packageName = PKG, simpleName = "Plain", shape = KPlainClass())
+        val plain = KClassDecl(packageName = PKG, simpleName = Name("Plain"), shape = KPlainClass())
         val unit = mapOne(plain)
         assertFalse(unit.classDef!!.isSealed)
         assertTrue(unit.classDef!!.annotations.isEmpty())
@@ -210,12 +210,12 @@ class SealedMappingTest {
     @Test
     fun `abstract class is not sealed maps with isAbstract true, interface stays isAbstract false`() {
         val abstractThing =
-            KClassDecl(packageName = PKG, simpleName = "AbstractThing", shape = KPlainClass(), isAbstract = true)
+            KClassDecl(packageName = PKG, simpleName = Name("AbstractThing"), shape = KPlainClass(), isAbstract = true)
         val abstractUnit = mapOne(abstractThing)
         assertFalse(abstractUnit.classDef!!.isTrait)
         assertTrue(abstractUnit.classDef!!.isAbstract)
 
-        val plainInterface = KClassDecl(packageName = PKG, simpleName = "PlainInterface", shape = KInterface())
+        val plainInterface = KClassDecl(packageName = PKG, simpleName = Name("PlainInterface"), shape = KInterface())
         val interfaceUnit = mapOne(plainInterface)
         assertTrue(interfaceUnit.classDef!!.isTrait)
         assertFalse(interfaceUnit.classDef!!.isAbstract)
@@ -230,13 +230,13 @@ class SealedMappingTest {
         val nestedType = KTypeRef(PKG, "Outer.9Inner")
         val badChild = KClassDecl(
             packageName = PKG,
-            simpleName = "Circle",
+            simpleName = Name("Circle"),
             shape = KPlainClass(isData = true),
             primaryConstructorParams = [KValueParam(Name("things"), nestedType)],
         )
         val shape = KClassDecl(
             packageName = PKG,
-            simpleName = "Shape",
+            simpleName = Name("Shape"),
             shape = KInterface(
                 isSealed = true,
                 sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Circle"))],
@@ -256,7 +256,7 @@ class SealedMappingTest {
     fun `a sealed hierarchy is unsealed when a child is not found anywhere in this module`() {
         val shape = KClassDecl(
             packageName = PKG,
-            simpleName = "Shape",
+            simpleName = Name("Shape"),
             shape = KInterface(isSealed = true, sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Ghost"))]),
         )
         val result = fileWith(shape).mapped()
@@ -272,10 +272,10 @@ class SealedMappingTest {
 
     @Test
     fun `object extending a sealed interface keeps java lang Object as classParent`() {
-        val resultIface = KClassDecl(packageName = PKG, simpleName = "Result", shape = KInterface())
+        val resultIface = KClassDecl(packageName = PKG, simpleName = Name("Result"), shape = KInterface())
         val loading = KClassDecl(
             packageName = PKG,
-            simpleName = "Loading",
+            simpleName = Name("Loading"),
             shape = KObject(),
             superInterfaces = [KTypeRef(PKG, "Result")],
         )
@@ -288,9 +288,9 @@ class SealedMappingTest {
 
     @Test
     fun `object extending a sealed class keeps that class as its classParent`() {
-        val expr = KClassDecl(packageName = PKG, simpleName = "Expr", shape = KPlainClass())
+        val expr = KClassDecl(packageName = PKG, simpleName = Name("Expr"), shape = KPlainClass())
         val zero =
-            KClassDecl(packageName = PKG, simpleName = "Zero", shape = KObject(), superClass = KTypeRef(PKG, "Expr"))
+            KClassDecl(packageName = PKG, simpleName = Name("Zero"), shape = KObject(), superClass = KTypeRef(PKG, "Expr"))
         val mapped = fileWith(expr, zero).mapped()
         assertTrue(mapped.diagnostics.isEmpty(), "unexpected diagnostics: " + mapped.diagnostics)
         val zeroUnit = mapped.units.first { it.unit.rootName == Name("Zero") }.unit
@@ -300,17 +300,17 @@ class SealedMappingTest {
 
     @Test
     fun `a plain object with no supertypes still maps classParent to java lang Object`() {
-        val solo = KClassDecl(packageName = PKG, simpleName = "Solo", shape = KObject())
+        val solo = KClassDecl(packageName = PKG, simpleName = Name("Solo"), shape = KObject())
         val unit = mapOne(solo)
         assertEquals(Scala3TypeRef.OBJECT, unit.objectDef!!.classParent)
     }
 
     @Test
     fun `a companion object reads its own superClass, not its owner's`() {
-        val companion = KClassDecl(packageName = PKG, simpleName = "Companion", shape = KObject(isCompanion = true))
+        val companion = KClassDecl(packageName = PKG, simpleName = Name("Companion"), shape = KObject(isCompanion = true))
         val foo = KClassDecl(
             packageName = PKG,
-            simpleName = "Foo",
+            simpleName = Name("Foo"),
             shape = KPlainClass(),
             superClass = KTypeRef(PKG, "SomeBase"),
             nested = listOf(companion),
@@ -328,7 +328,7 @@ class SealedMappingTest {
         // representable -- use a nested reference with a non-identifier path segment instead, which stays
         // genuinely unrepresentable.
         val badSuper = KTypeRef(PKG, "Outer.9Inner")
-        val badObj = KClassDecl(packageName = PKG, simpleName = "BadObj", shape = KObject(), superClass = badSuper)
+        val badObj = KClassDecl(packageName = PKG, simpleName = Name("BadObj"), shape = KObject(), superClass = badSuper)
         val result = fileWith(badObj).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(

@@ -32,12 +32,12 @@ class NestedTypeReferenceRefusalAcceptanceTest {
 
     @Test
     fun `a sibling function referencing a refused nested enum is refused whole, while an unrelated sibling function stays mapped`() {
-        val e = KClassDecl(packageName = PKG, simpleName = "E", shape = KEnumClass(entries = [KEnumEntry(Name("A"))]))
+        val e = KClassDecl(packageName = PKG, simpleName = Name("E"), shape = KEnumClass(entries = [KEnumEntry(Name("A"))]))
         val f = KFunctionDecl(Name("f"), KTypeRef.INT, valueParameters = [KValueParam(Name("e"), KTypeRef(PKG, "Outer.E"))])
         val g = KFunctionDecl(Name("g"), KTypeRef.INT, valueParameters = [KValueParam(Name("x"), KTypeRef.STRING)])
         val outer = KClassDecl(
             packageName = PKG,
-            simpleName = "Outer",
+            simpleName = Name("Outer"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [e],
@@ -75,11 +75,11 @@ class NestedTypeReferenceRefusalAcceptanceTest {
     @Test
     fun `a representable ordinary nested-class reference still maps cleanly`() {
         val inner =
-            KClassDecl(packageName = PKG, simpleName = "Inner", shape = KPlainClass(), superClass = KTypeRef.ANY)
+            KClassDecl(packageName = PKG, simpleName = Name("Inner"), shape = KPlainClass(), superClass = KTypeRef.ANY)
         val h = KFunctionDecl(Name("h"), KTypeRef.INT, valueParameters = [KValueParam(Name("v"), KTypeRef(PKG, "Outer2.Inner"))])
         val outer2 = KClassDecl(
             packageName = PKG,
-            simpleName = "Outer2",
+            simpleName = Name("Outer2"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [inner],
@@ -108,12 +108,12 @@ class NestedTypeReferenceRefusalAcceptanceTest {
     fun `a refused nested enum referenced from a different class in the same module also refuses the referencing function`() {
         val e2 = KClassDecl(
             packageName = PKG,
-            simpleName = "E2",
+            simpleName = Name("E2"),
             shape = KEnumClass(entries = [KEnumEntry(Name("A"))]),
         )
         val a = KClassDecl(
             packageName = PKG,
-            simpleName = "A",
+            simpleName = Name("A"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [e2],
@@ -121,7 +121,7 @@ class NestedTypeReferenceRefusalAcceptanceTest {
         val crossFn = KFunctionDecl(Name("uses"), KTypeRef.INT, valueParameters = [KValueParam(Name("x"), KTypeRef(PKG, "A.E2"))])
         val b = KClassDecl(
             packageName = PKG,
-            simpleName = "B",
+            simpleName = Name("B"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             functions = [crossFn],

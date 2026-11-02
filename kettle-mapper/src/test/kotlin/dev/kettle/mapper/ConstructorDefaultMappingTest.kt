@@ -42,7 +42,7 @@ class ConstructorDefaultMappingTest {
         // class Sized(val w: Int, val h: Int = 5)
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Sized",
+            simpleName = Name("Sized"),
             shape = KPlainClass(),
             primaryConstructorParams = [
                 KValueParam(Name("w"), KTypeRef.INT),
@@ -70,7 +70,7 @@ class ConstructorDefaultMappingTest {
         // class Two(val a: Int, val b: Int = 1, val c: Int = 2)
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Two",
+            simpleName = Name("Two"),
             shape = KPlainClass(),
             primaryConstructorParams = [
                 KValueParam(Name("a"), KTypeRef.INT),
@@ -93,7 +93,7 @@ class ConstructorDefaultMappingTest {
         // class Middle(val a: Int, val b: Int = 1, val c: Int)
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Middle",
+            simpleName = Name("Middle"),
             shape = KPlainClass(),
             primaryConstructorParams = [
                 KValueParam(Name("a"), KTypeRef.INT),
@@ -115,7 +115,7 @@ class ConstructorDefaultMappingTest {
         // overloads can collide on erasure.
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Multi",
+            simpleName = Name("Multi"),
             shape = KPlainClass(),
             primaryConstructorParams = [
                 KValueParam(Name("a"), KTypeRef.INT),
@@ -146,7 +146,7 @@ class ConstructorDefaultMappingTest {
         // distinctly.
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Tail",
+            simpleName = Name("Tail"),
             shape = KPlainClass(),
             primaryConstructorParams = [
                 KValueParam(Name("a"), KTypeRef.INT),
@@ -171,7 +171,7 @@ class ConstructorDefaultMappingTest {
         // emitted class is byte-identical.
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Plain",
+            simpleName = Name("Plain"),
             shape = KPlainClass(),
             primaryConstructorParams = [
                 KValueParam(Name("a"), KTypeRef.INT),
@@ -192,7 +192,7 @@ class ConstructorDefaultMappingTest {
         // without a collision.
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Clash",
+            simpleName = Name("Clash"),
             shape = KPlainClass(),
             primaryConstructorParams = [
                 KValueParam(Name("a"), KTypeRef.INT),
@@ -222,7 +222,7 @@ class ConstructorDefaultMappingTest {
     fun `a secondary constructor WITH a default is refused, one WITHOUT a default is silent`() {
         val withDefault = KClassDecl(
             packageName = PKG,
-            simpleName = "Labeled",
+            simpleName = Name("Labeled"),
             shape = KPlainClass(),
             primaryConstructorParams = [
                 KValueParam(Name("tag"), KTypeRef.STRING),
@@ -251,7 +251,7 @@ class ConstructorDefaultMappingTest {
 
         val withoutDefault = KClassDecl(
             packageName = PKG,
-            simpleName = "Plain2",
+            simpleName = Name("Plain2"),
             shape = KPlainClass(),
             primaryConstructorParams = [KValueParam(Name("tag"), KTypeRef.STRING)],
             secondaryConstructors = [
@@ -277,7 +277,7 @@ class ConstructorDefaultMappingTest {
         // The trailing-block overload mechanism is function-path only; constructors keep today's set.
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Blocky",
+            simpleName = Name("Blocky"),
             shape = KPlainClass(),
             primaryConstructorParams = [
                 KValueParam(Name("label"), KTypeRef.STRING, hasDefault = true),

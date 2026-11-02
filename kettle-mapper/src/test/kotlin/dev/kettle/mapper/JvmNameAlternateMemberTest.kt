@@ -23,7 +23,7 @@ private val ENVELOPE_REF = KTypeRef(PKG, "Envelope")
  */
 class JvmNameAlternateMemberTest {
     private fun mapSingle(fn: KFunctionDecl): List<dev.kettle.model.scala3.Scala3DefDef> {
-        val holder = KClassDecl(packageName = PKG, simpleName = "Envelope", shape = KPlainClass(), functions = [fn])
+        val holder = KClassDecl(packageName = PKG, simpleName = Name("Envelope"), shape = KPlainClass(), functions = [fn])
         val file = KFileDecl(PKG, Name("Envelope.kt"), classes = [holder])
         val result = KModule([file]).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)

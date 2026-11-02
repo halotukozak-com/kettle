@@ -313,7 +313,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             className: String,
             name: String
         ): List<KFunctionDecl> {
-            val cls: KClassDecl = module.files.flatMap { it.classes }.single { it.simpleName == className }
+            val cls: KClassDecl = module.files.flatMap { it.classes }.single { it.simpleName == Name(className) }
             return cls.functions.filter { it.name == Name(name) }
         }
 

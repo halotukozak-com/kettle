@@ -336,7 +336,7 @@ class JvmDescriptorsTest {
                     classes = [
                         KClassDecl(
                             packageName = "bounds",
-                            simpleName = "BoundedVararg",
+                            simpleName = Name("BoundedVararg"),
                             shape = KPlainClass(),
                             functions = [
                                 KFunctionDecl(
@@ -501,7 +501,7 @@ class JvmDescriptorsTest {
                     classes = listOf(
                         KClassDecl(
                             packageName = "bounds",
-                            simpleName = shapeName,
+                            simpleName = Name(shapeName),
                             shape = KPlainClass(),
                             functions = listOf(
                                 KFunctionDecl(

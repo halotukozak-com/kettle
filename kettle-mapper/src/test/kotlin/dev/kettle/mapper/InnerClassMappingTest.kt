@@ -35,7 +35,7 @@ class InnerClassMappingTest {
     fun `a single-level non-generic-outer inner class flows through the existing companion routing with no refusal`() {
         val inner = KClassDecl(
             packageName = PKG,
-            simpleName = "Inner",
+            simpleName = Name("Inner"),
             shape = KPlainClass(isInner = true),
             primaryConstructorParams = [
                 KValueParam(Name("outer"), KTypeRef(PKG, "Outer")),
@@ -44,7 +44,7 @@ class InnerClassMappingTest {
         )
         val outer = KClassDecl(
             packageName = PKG,
-            simpleName = "Outer",
+            simpleName = Name("Outer"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [inner],
@@ -67,7 +67,7 @@ class InnerClassMappingTest {
     fun `an inner class of a generic outer is promoted -- outer type parameters lead, folded ctor param applies them`() {
         val ginner = KClassDecl(
             packageName = PKG,
-            simpleName = "GInner",
+            simpleName = Name("GInner"),
             shape = KPlainClass(isInner = true, isOuterGeneric = true),
             typeParameters = [KTypeParam(Name("Q"))],
             primaryConstructorParams = [
@@ -78,7 +78,7 @@ class InnerClassMappingTest {
         )
         val gouter = KClassDecl(
             packageName = PKG,
-            simpleName = "GOuter",
+            simpleName = Name("GOuter"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             typeParameters = [KTypeParam(Name("P"))],
@@ -96,7 +96,7 @@ class InnerClassMappingTest {
 
         assertEquals(
             listOf("P", "Q"),
-            mappedInner.typeParams.map { it.name },
+            mappedInner.typeParams.map { it.name.value },
             "the outer's own type parameter must LEAD, the inner's own declared parameters follow",
         )
         val outerCtorParam = mappedInner.ctorParams.first()
@@ -115,7 +115,7 @@ class InnerClassMappingTest {
         // outer parameter must be renamed to a fresh, non-colliding name, never left duplicated.
         val sinner = KClassDecl(
             packageName = PKG,
-            simpleName = "SInner",
+            simpleName = Name("SInner"),
             shape = KPlainClass(isInner = true, isOuterGeneric = true),
             typeParameters = [KTypeParam(Name("P"))],
             primaryConstructorParams = [
@@ -126,7 +126,7 @@ class InnerClassMappingTest {
         )
         val souter = KClassDecl(
             packageName = PKG,
-            simpleName = "SOuter",
+            simpleName = Name("SOuter"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             typeParameters = [KTypeParam(Name("P"))],
@@ -154,7 +154,7 @@ class InnerClassMappingTest {
 
         val outerCtorParam = mappedInner.ctorParams.first()
         assertEquals(
-            listOf(promotedName),
+            listOf(promotedName.value),
             outerCtorParam.type.typeArguments.map { it.simpleName },
             "the folded outer constructor parameter must apply the RENAMED promoted parameter",
         )
@@ -167,7 +167,7 @@ class InnerClassMappingTest {
     fun `an inner data class is refused because the folded outer would leak as a data component`() {
         val innerData = KClassDecl(
             packageName = PKG,
-            simpleName = "InnerData",
+            simpleName = Name("InnerData"),
             shape = KPlainClass(isInner = true, isData = true),
             primaryConstructorParams = [
                 KValueParam(Name("outer"), KTypeRef(PKG, "Outer")),
@@ -177,7 +177,7 @@ class InnerClassMappingTest {
         )
         val outer = KClassDecl(
             packageName = PKG,
-            simpleName = "Outer",
+            simpleName = Name("Outer"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [innerData],
@@ -198,13 +198,13 @@ class InnerClassMappingTest {
     fun `a multi-level nested inner class is refused, one level up from the leaf`() {
         val leaf = KClassDecl(
             packageName = PKG,
-            simpleName = "Leaf",
+            simpleName = Name("Leaf"),
             shape = KPlainClass(isInner = true),
             primaryConstructorParams = [KValueParam(Name("outer"), KTypeRef(PKG, "Middle"))],
         )
         val middle = KClassDecl(
             packageName = PKG,
-            simpleName = "Middle",
+            simpleName = Name("Middle"),
             shape = KPlainClass(isInner = true),
             primaryConstructorParams = [KValueParam(Name("outer"), KTypeRef(PKG, "Outer"))],
             nested = [leaf],
@@ -212,7 +212,7 @@ class InnerClassMappingTest {
         )
         val outer = KClassDecl(
             packageName = PKG,
-            simpleName = "Outer",
+            simpleName = Name("Outer"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [middle],
@@ -233,13 +233,13 @@ class InnerClassMappingTest {
     fun `the static-nested control -- isInner false -- maps exactly as before, no refusal`() {
         val plain = KClassDecl(
             packageName = PKG,
-            simpleName = "Plain",
+            simpleName = Name("Plain"),
             shape = KPlainClass(isInner = false),
             superClass = KTypeRef.ANY,
         )
         val holder = KClassDecl(
             packageName = PKG,
-            simpleName = "Holder",
+            simpleName = Name("Holder"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [plain],
@@ -260,15 +260,15 @@ class InnerClassMappingTest {
     fun `refusing an inner class does not prevent the outer or a sibling nested class from emitting`() {
         val badInner = KClassDecl(
             packageName = PKG,
-            simpleName = "BadInner",
+            simpleName = Name("BadInner"),
             shape = KPlainClass(isInner = true, isOuterGeneric = true),
             location = loc,
         )
         val siblingPlain =
-            KClassDecl(packageName = PKG, simpleName = "SiblingPlain", shape = KPlainClass(), superClass = KTypeRef.ANY)
+            KClassDecl(packageName = PKG, simpleName = Name("SiblingPlain"), shape = KPlainClass(), superClass = KTypeRef.ANY)
         val outer = KClassDecl(
             packageName = PKG,
-            simpleName = "Outer",
+            simpleName = Name("Outer"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [badInner, siblingPlain],

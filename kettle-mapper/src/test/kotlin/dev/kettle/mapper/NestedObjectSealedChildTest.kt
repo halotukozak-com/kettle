@@ -36,19 +36,19 @@ class NestedObjectSealedChildTest {
     private fun sealedBody2(memIsData: Boolean = false): KClassDecl {
         val mem = KClassDecl(
             packageName = PKG,
-            simpleName = "Mem",
+            simpleName = Name("Mem"),
             shape = KObject(isData = memIsData),
             superClass = KTypeRef(PKG, "Body2"),
         )
         val str = KClassDecl(
             packageName = PKG,
-            simpleName = "Str",
+            simpleName = Name("Str"),
             shape = KObject(isData = memIsData),
             superClass = KTypeRef(PKG, "Body2"),
         )
         return KClassDecl(
             packageName = PKG,
-            simpleName = "Body2",
+            simpleName = Name("Body2"),
             shape = KPlainClass(
                 isSealed = true,
                 sealedSubclasses = [
@@ -128,10 +128,10 @@ class NestedObjectSealedChildTest {
 
     @Test
     fun `a nested object inside a NON-sealed class is still refused NESTED_CLASS with the existing message`() {
-        val inner = KClassDecl(packageName = PKG, simpleName = "Inner", shape = KObject())
+        val inner = KClassDecl(packageName = PKG, simpleName = Name("Inner"), shape = KObject())
         val outer = KClassDecl(
             packageName = PKG,
-            simpleName = "Outer",
+            simpleName = Name("Outer"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [inner],
@@ -153,11 +153,11 @@ class NestedObjectSealedChildTest {
     @Test
     fun `a nested object inside a sealed class that is NOT in sealedSubclasses is still refused NESTED_CLASS`() {
         val mem =
-            KClassDecl(packageName = PKG, simpleName = "Mem", shape = KObject(), superClass = KTypeRef(PKG, "Body2"))
-        val notAChild = KClassDecl(packageName = PKG, simpleName = "Extra", shape = KObject())
+            KClassDecl(packageName = PKG, simpleName = Name("Mem"), shape = KObject(), superClass = KTypeRef(PKG, "Body2"))
+        val notAChild = KClassDecl(packageName = PKG, simpleName = Name("Extra"), shape = KObject())
         val body2 = KClassDecl(
             packageName = PKG,
-            simpleName = "Body2",
+            simpleName = Name("Body2"),
             shape = KPlainClass(
                 isSealed = true,
                 sealedSubclasses = [
@@ -195,12 +195,12 @@ class NestedObjectSealedChildTest {
     fun `a nested enum class is still refused NESTED_CLASS`() {
         val suit = KClassDecl(
             packageName = PKG,
-            simpleName = "Suit",
+            simpleName = Name("Suit"),
             shape = KEnumClass(entries = [KEnumEntry(Name("HEARTS"))]),
         )
         val card = KClassDecl(
             packageName = PKG,
-            simpleName = "Card",
+            simpleName = Name("Card"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [suit],

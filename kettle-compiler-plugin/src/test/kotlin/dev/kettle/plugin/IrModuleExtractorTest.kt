@@ -55,7 +55,7 @@ class IrModuleExtractorTest {
         assertEquals("a.b", file.packageName)
         assertEquals(Name("Foo.kt"), file.fileName)
         val foo = file.classes.single()
-        assertEquals("Foo", foo.simpleName)
+        assertEquals("Foo", foo.simpleName.value)
         assertEquals(KDeclKind.CLASS, foo.kind)
         // Measured: a class with NO declared supertype gets an explicit `kotlin.Any` in IR.
         assertEquals("kotlin.Any", foo.superClass?.dottedName)
@@ -72,11 +72,11 @@ class IrModuleExtractorTest {
             class Baz : Bar
             """.trimIndent(),
         )
-        val bar = file.classes.single { it.simpleName == "Bar" }
+        val bar = file.classes.single { it.simpleName == Name("Bar") }
         assertEquals(KDeclKind.INTERFACE, bar.kind)
         assertNull(bar.superClass)
 
-        val baz = file.classes.single { it.simpleName == "Baz" }
+        val baz = file.classes.single { it.simpleName == Name("Baz") }
         assertEquals(listOf("Bar"), baz.superInterfaces.map { it.simpleName })
         // Measured: a class with an interface-only supertype list has no explicit `kotlin.Any` entry in
         // IR at all (it is implied transitively through Bar) — superClass is null, not a phantom Any.
@@ -98,7 +98,7 @@ class IrModuleExtractorTest {
             class Sub : M1, Base()
             """.trimIndent(),
         )
-        val sub = file.classes.single { it.simpleName == "Sub" }
+        val sub = file.classes.single { it.simpleName == Name("Sub") }
         assertEquals("Base", sub.superClass?.simpleName)
         assertEquals(listOf("M1"), sub.superInterfaces.map { it.simpleName })
     }
@@ -117,7 +117,7 @@ class IrModuleExtractorTest {
         assertEquals(
             KVariance.OUT,
             file.classes
-                .single { it.simpleName == "Box" }
+                .single { it.simpleName == Name("Box") }
                 .typeParameters
                 .single()
                 .variance,
@@ -125,7 +125,7 @@ class IrModuleExtractorTest {
         assertEquals(
             KVariance.IN,
             file.classes
-                .single { it.simpleName == "Sink" }
+                .single { it.simpleName == Name("Sink") }
                 .typeParameters
                 .single()
                 .variance,
@@ -133,7 +133,7 @@ class IrModuleExtractorTest {
         assertEquals(
             KVariance.INVARIANT,
             file.classes
-                .single { it.simpleName == "Inv" }
+                .single { it.simpleName == Name("Inv") }
                 .typeParameters
                 .single()
                 .variance,
@@ -143,7 +143,7 @@ class IrModuleExtractorTest {
     private fun starProbeParamType(fn: String): KTypeRef {
         val file = extract("StarFix.kt", STAR_SOURCE)
         return file.classes
-            .single { it.simpleName == "StarProbe" }
+            .single { it.simpleName == Name("StarProbe") }
             .functions
             .single { it.name == Name(fn) }
             .valueParameters
@@ -207,7 +207,7 @@ class IrModuleExtractorTest {
             }
             """.trimIndent(),
         )
-        val host = file.classes.single { it.simpleName == "Host" }
+        val host = file.classes.single { it.simpleName == Name("Host") }
         val companion = host.companion
         assertTrue(companion != null, "expected a companion nested inside Host")
         assertEquals(KDeclKind.OBJECT, companion!!.kind)
@@ -234,7 +234,7 @@ class IrModuleExtractorTest {
             }
             """.trimIndent(),
         )
-        val point = file.classes.single { it.simpleName == "Point" }
+        val point = file.classes.single { it.simpleName == Name("Point") }
         val companion = requireNotNull(point.companion)
         val origin = companion.functions.single { it.name == Name("origin") }
         assertEquals(
@@ -258,7 +258,7 @@ class IrModuleExtractorTest {
         assertEquals(listOf("topVal"), file.topLevelProperties.map { it.name.value })
         assertTrue(file.hasTopLevelDeclarations)
         assertTrue(
-            file.classes.none { it.simpleName.endsWith("Kt") },
+            file.classes.none { it.simpleName.value.endsWith("Kt") },
             "no facade class may appear at this point in the pipeline; classes were: " +
                 file.classes.map { it.simpleName },
         )
@@ -328,9 +328,9 @@ class IrModuleExtractorTest {
             }
             """.trimIndent(),
         )
-        assertTrue(file.classes.none { it.simpleName == "Inner" })
-        val outer = file.classes.single { it.simpleName == "Outer" }
-        assertEquals(listOf("Inner"), outer.nested.map { it.simpleName })
+        assertTrue(file.classes.none { it.simpleName == Name("Inner") })
+        val outer = file.classes.single { it.simpleName == Name("Outer") }
+        assertEquals(listOf("Inner"), outer.nested.map { it.simpleName.value })
         assertTrue(!outer.nested.single().isCompanion)
     }
 
@@ -505,8 +505,8 @@ class IrModuleExtractorTest {
             "package kettle.sample\nannotation class Marker\nclass Kept",
         )
         val classNames = file.classes.map { it.simpleName }
-        assertFalse(classNames.contains("Marker"), "expected Marker to be skipped, got: $classNames")
-        assertTrue(classNames.contains("Kept"), "expected Kept to still be extracted, got: $classNames")
+        assertFalse(classNames.contains(Name("Marker")), "expected Marker to be skipped, got: $classNames")
+        assertTrue(classNames.contains(Name("Kept")), "expected Kept to still be extracted, got: $classNames")
     }
 
     // --- Sealed hierarchies ---
@@ -524,7 +524,7 @@ class IrModuleExtractorTest {
             "Square.kt" to "package kettle.sample\n\ndata class Square(val side: Double) : Shape\n",
         )
         check(result.success) { "compilation failed:\n" + result.messages }
-        val shape = allClasses(result).single { it.simpleName == "Shape" }
+        val shape = allClasses(result).single { it.simpleName == Name("Shape") }
         assertTrue(shape.isSealed)
         assertEquals(
             setOf("kettle.sample.Circle", "kettle.sample.Square"),
@@ -540,7 +540,7 @@ class IrModuleExtractorTest {
             "Shape.kt" to "package kettle.sample\n\nsealed interface Shape\n",
         )
         check(result.success) { "compilation failed:\n" + result.messages }
-        val shape = allClasses(result).single { it.simpleName == "Shape" }
+        val shape = allClasses(result).single { it.simpleName == Name("Shape") }
         assertTrue(shape.isSealed)
         assertEquals(
             setOf("kettle.sample.Circle", "kettle.sample.Square"),
@@ -555,7 +555,7 @@ class IrModuleExtractorTest {
             "Lit.kt" to "package kettle.sample\n\nclass Lit(val value: Int) : Expr()\n",
         )
         check(result.success) { "compilation failed:\n" + result.messages }
-        val expr = allClasses(result).single { it.simpleName == "Expr" }
+        val expr = allClasses(result).single { it.simpleName == Name("Expr") }
         assertTrue(expr.isSealed)
         assertTrue(expr.isAbstract)
         assertEquals(setOf("kettle.sample.Lit"), expr.sealedSubclasses.map { it.type.dottedName }.toSet())
@@ -571,8 +571,8 @@ class IrModuleExtractorTest {
         )
         check(result.success) { "compilation failed:\n" + result.messages }
         val classes = allClasses(result)
-        val nested = classes.single { it.simpleName == "Nested" }
-        val nestedChild = classes.single { it.simpleName == "NestedChild" }
+        val nested = classes.single { it.simpleName == Name("Nested") }
+        val nestedChild = classes.single { it.simpleName == Name("NestedChild") }
         assertEquals(
             setOf("kettle.sample.NestedChild", "kettle.sample.OtherChild"),
             nested.sealedSubclasses.map { it.type.dottedName }.toSet(),
@@ -595,7 +595,7 @@ class IrModuleExtractorTest {
             "Loaded.kt" to "package kettle.sample\n\ndata class Loaded(val value: Int) : Result\n",
         )
         check(result.success) { "compilation failed:\n" + result.messages }
-        val resultDecl = allClasses(result).single { it.simpleName == "Result" }
+        val resultDecl = allClasses(result).single { it.simpleName == Name("Result") }
         val loading = resultDecl.sealedSubclasses.single { it.type.simpleName == "Loading" }
         val loaded = resultDecl.sealedSubclasses.single { it.type.simpleName == "Loaded" }
         assertTrue(loading.isObject)
@@ -616,7 +616,7 @@ class IrModuleExtractorTest {
                 """.trimIndent(),
         )
         check(result.success) { "compilation failed:\n" + result.messages }
-        val wrapper = allClasses(result).single { it.simpleName == "Wrapper" }
+        val wrapper = allClasses(result).single { it.simpleName == Name("Wrapper") }
         val inner = wrapper.sealedSubclasses.single { it.type.simpleName.endsWith("Inner") }
         assertFalse(inner.isTopLevel)
     }
@@ -699,7 +699,7 @@ class IrModuleExtractorTest {
     fun `an object-member extension function extracts identically to the top-level case`() {
         val file = extract("Ext2.kt", extensionFixture)
         val tripled = file.classes
-            .single { it.simpleName == "Helpers" }
+            .single { it.simpleName == Name("Helpers") }
             .functions
             .single { it.name == Name("tripled") }
         assertTrue(tripled.extensionReceiver != null)
@@ -712,7 +712,7 @@ class IrModuleExtractorTest {
     fun `a class-member extension function extracts identically to the top-level case -- the dispatch receiver stays unrepresented`() {
         val file = extract("Ext2.kt", extensionFixture)
         val described = file.classes
-            .single { it.simpleName == "Holder" }
+            .single { it.simpleName == Name("Holder") }
             .functions
             .single { it.name == Name("described") }
         assertTrue(described.extensionReceiver != null)
@@ -823,7 +823,7 @@ class IrModuleExtractorTest {
     @Test
     fun `a property whose getter carries a context parameter is skipped, not emitted with the wrong arity`() {
         val file = extract("Context6.kt", CONTEXT_SOURCE)
-        val holder = file.classes.single { it.simpleName == "Holder" }
+        val holder = file.classes.single { it.simpleName == Name("Holder") }
         assertTrue(holder.properties.none { it.name.value == "summary" })
     }
 
@@ -938,7 +938,7 @@ class IrModuleExtractorTest {
             }
             """.trimIndent(),
         )
-        val solo = file.classes.single { it.simpleName == "Solo" }
+        val solo = file.classes.single { it.simpleName == Name("Solo") }
         assertEquals("kettle/sample/Solo", solo.functions.single { it.name == Name("hi") }.jvmOwnerInternalName)
     }
 

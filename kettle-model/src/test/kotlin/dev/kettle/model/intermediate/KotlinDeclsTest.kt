@@ -109,7 +109,7 @@ class KotlinDeclsTest {
         assertThrows(IllegalArgumentException::class.java) {
             KClassDecl(
                 packageName = "com.x",
-                simpleName = "Foo",
+                simpleName = Name("Foo"),
                 shape = KInterface(),
                 superClass = KTypeRef.ANY,
             )
@@ -123,7 +123,7 @@ class KotlinDeclsTest {
     fun `isCompanion on an OBJECT is accepted and kind stays OBJECT`() {
         val companion = KClassDecl(
             packageName = "com.x",
-            simpleName = "Companion",
+            simpleName = Name("Companion"),
             shape = KObject(isCompanion = true),
         )
         assertTrue(companion.isCompanion)
@@ -134,12 +134,12 @@ class KotlinDeclsTest {
     fun `companion finds the nested companion object`() {
         val companion = KClassDecl(
             packageName = "com.x",
-            simpleName = "Companion",
+            simpleName = Name("Companion"),
             shape = KObject(isCompanion = true),
         )
         val owner = KClassDecl(
             packageName = "com.x",
-            simpleName = "Foo",
+            simpleName = Name("Foo"),
             shape = KPlainClass(),
             nested = [companion],
         )
@@ -150,7 +150,7 @@ class KotlinDeclsTest {
     fun `companion returns null when there is none`() {
         val owner = KClassDecl(
             packageName = "com.x",
-            simpleName = "Foo",
+            simpleName = Name("Foo"),
             shape = KPlainClass(),
         )
         assertNull(owner.companion)
@@ -193,7 +193,7 @@ class KotlinDeclsTest {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             KClassDecl(
                 packageName = "com.x",
-                simpleName = "Empty",
+                simpleName = Name("Empty"),
                 shape = KPlainClass(isData = true),
                 primaryConstructorParams = [],
             )
@@ -226,7 +226,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `plain KClassDecl with no Phase 4 arguments has all-default Phase 4 fields`() {
-        val decl = KClassDecl(packageName = "com.x", simpleName = "Foo", shape = KPlainClass())
+        val decl = KClassDecl(packageName = "com.x", simpleName = Name("Foo"), shape = KPlainClass())
         assertFalse(decl.isData)
         assertTrue(decl.primaryConstructorParams.isEmpty())
         assertTrue(decl.enumEntries.isEmpty())
@@ -236,7 +236,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `a KClassDecl with isSealed false and no sealedSubclasses constructs exactly as before`() {
-        val decl = KClassDecl(packageName = "com.x", simpleName = "Foo", shape = KPlainClass())
+        val decl = KClassDecl(packageName = "com.x", simpleName = Name("Foo"), shape = KPlainClass())
         assertFalse(decl.isSealed)
         assertTrue(decl.sealedSubclasses.isEmpty())
     }
@@ -247,7 +247,7 @@ class KotlinDeclsTest {
         val square = KSealedSubclass(KTypeRef("kettle.sample", "Square"))
         val decl = KClassDecl(
             packageName = "kettle.sample",
-            simpleName = "Shape",
+            simpleName = Name("Shape"),
             shape = KPlainClass(isSealed = true, sealedSubclasses = [circle, square]),
         )
         assertTrue(decl.isSealed)
@@ -258,7 +258,7 @@ class KotlinDeclsTest {
     fun `a sealed INTERFACE constructs -- Kotlin allows sealed interface`() {
         val decl = KClassDecl(
             packageName = "kettle.sample",
-            simpleName = "Shape",
+            simpleName = Name("Shape"),
             shape = KInterface(
                 isSealed = true,
                 sealedSubclasses = [KSealedSubclass(KTypeRef("kettle.sample", "Circle"))],
@@ -414,7 +414,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `KClassDecl defaults primaryConstructorVisibility to PUBLIC`() {
-        val decl = KClassDecl(packageName = "com.x", simpleName = "Foo", shape = KPlainClass())
+        val decl = KClassDecl(packageName = "com.x", simpleName = Name("Foo"), shape = KPlainClass())
         assertEquals(KVisibility.PUBLIC, decl.primaryConstructorVisibility)
     }
 
@@ -422,7 +422,7 @@ class KotlinDeclsTest {
     fun `KClassDecl carries an explicit PRIVATE primaryConstructorVisibility`() {
         val decl = KClassDecl(
             packageName = "com.x",
-            simpleName = "Foo",
+            simpleName = Name("Foo"),
             shape = KPlainClass(),
             primaryConstructorVisibility = KVisibility.PRIVATE,
         )

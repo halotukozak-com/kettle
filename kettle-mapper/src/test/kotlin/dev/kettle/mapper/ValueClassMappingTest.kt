@@ -233,7 +233,7 @@ class ValueClassMappingTest {
         for (inner in [innerRef, innerRef.copy(valueClassHasExtraSupertype = true)]) {
             val outer = KClassDecl(
                 packageName = PKG,
-                simpleName = "Outer",
+                simpleName = Name("Outer"),
                 shape = KPlainClass(isValueClass = true),
                 primaryConstructorParams = [KValueParam(Name("i"), inner)],
             )
@@ -311,7 +311,7 @@ class ValueClassMappingTest {
         val doubleRef = KTypeRef.DOUBLE.toScala3()
         val box = KClassDecl(
             packageName = PKG,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             shape = KPlainClass(),
             primaryConstructorParams = [KValueParam(Name("m"), metersRef)],
             properties = [
@@ -333,7 +333,7 @@ class ValueClassMappingTest {
         val doubleRef = KTypeRef.DOUBLE.toScala3()
         val lane = KClassDecl(
             packageName = PKG,
-            simpleName = "Lane",
+            simpleName = Name("Lane"),
             shape = KEnumClass(entries = [KEnumEntry(Name("A"))]),
             primaryConstructorParams = [KValueParam(Name("w"), metersRef)],
             properties = [KPropertyDecl(Name("w"), metersRef)],
@@ -351,7 +351,7 @@ class ValueClassMappingTest {
     fun `a value class's own value-class-typed constructor parameter stays unerased`() {
         val outer = KClassDecl(
             packageName = PKG,
-            simpleName = "Outer",
+            simpleName = Name("Outer"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorParams = listOf(KValueParam(Name("i"), innerRef)),
             properties = listOf(KPropertyDecl(Name("i"), innerRef)),
@@ -374,7 +374,7 @@ class ValueClassMappingTest {
     fun `a class with a value-class-typed ctor param flags valueClassErasedCtor`() {
         val box = KClassDecl(
             packageName = PKG,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             shape = KPlainClass(),
             primaryConstructorParams = [KValueParam(Name("m"), metersRef)],
             properties = [KPropertyDecl(Name("m"), metersRef)],
@@ -391,7 +391,7 @@ class ValueClassMappingTest {
     fun `an ordinary class with no value-class ctor param keeps valueClassErasedCtor false`() {
         val plain = KClassDecl(
             packageName = PKG,
-            simpleName = "Plain",
+            simpleName = Name("Plain"),
             shape = KPlainClass(),
             primaryConstructorParams = [KValueParam(Name("n"), KTypeRef.INT)],
         )
@@ -407,7 +407,7 @@ class ValueClassMappingTest {
     fun `a value class's own value-class-typed ctor param keeps valueClassErasedCtor false`() {
         val outer = KClassDecl(
             packageName = PKG,
-            simpleName = "Outer",
+            simpleName = Name("Outer"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorParams = listOf(KValueParam(Name("i"), innerRef)),
             properties = listOf(KPropertyDecl(Name("i"), innerRef)),
@@ -427,7 +427,7 @@ class ValueClassMappingTest {
     fun `an enum with a value-class-typed ctor param keeps valueClassErasedCtor false -- mapEnumClass never sets it`() {
         val lane = KClassDecl(
             packageName = PKG,
-            simpleName = "Lane",
+            simpleName = Name("Lane"),
             shape = KEnumClass(entries = listOf(KEnumEntry(Name("A")))),
             primaryConstructorParams = listOf(KValueParam(Name("w"), metersRef)),
             properties = listOf(KPropertyDecl(Name("w"), metersRef)),
@@ -444,7 +444,7 @@ class ValueClassMappingTest {
     fun `a nullable value-class-typed class property stays a boxed value-class reference`() {
         val box = KClassDecl(
             packageName = PKG,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             shape = KPlainClass(),
             properties = listOf(KPropertyDecl(Name("om"), metersRef.copy(isNullable = true))),
         )
@@ -467,7 +467,7 @@ class ValueClassMappingTest {
         val metersSelfRef = metersRef.copy(valueClassHasExtraSupertype = true)
         val meters = KClassDecl(
             packageName = PKG,
-            simpleName = "Meters",
+            simpleName = Name("Meters"),
             shape = KPlainClass(isValueClass = true),
             superInterfaces = listOf(KTypeRef("kotlin", "Comparable", typeArguments = listOf(metersSelfRef))),
             primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
@@ -519,7 +519,7 @@ class ValueClassMappingTest {
     fun `a static-only member with two value-class params and a different value-class return is marked and erased`() {
         val meters = KClassDecl(
             packageName = PKG,
-            simpleName = "Meters",
+            simpleName = Name("Meters"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
             functions = listOf(
@@ -548,7 +548,7 @@ class ValueClassMappingTest {
     fun `a static-only member with no value class in its own signature is marked`() {
         val meters = KClassDecl(
             packageName = PKG,
-            simpleName = "Meters",
+            simpleName = Name("Meters"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
             functions = listOf(
@@ -575,7 +575,7 @@ class ValueClassMappingTest {
     fun `dispatchable value-class members with no value-class-typed own position stay unmarked`() {
         val meters = KClassDecl(
             packageName = PKG,
-            simpleName = "Meters",
+            simpleName = Name("Meters"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
             functions = listOf(
@@ -631,7 +631,7 @@ class ValueClassMappingTest {
 
         val ordinary = KClassDecl(
             packageName = PKG,
-            simpleName = "Ordinary",
+            simpleName = Name("Ordinary"),
             shape = KPlainClass(),
             functions = listOf(
                 KFunctionDecl(
@@ -657,7 +657,7 @@ class ValueClassMappingTest {
     fun `shape-1 residual value-class member shapes stay refused, per-member, with a shape-specific reason -- a sibling bridgeable member still ships marked`() {
         val meters = KClassDecl(
             packageName = PKG,
-            simpleName = "Meters",
+            simpleName = Name("Meters"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
             functions = listOf(
@@ -738,7 +738,7 @@ class ValueClassMappingTest {
     fun `shape-2 residual value-class member shapes stay refused, per-member, with a name-mangled reason -- a sibling dispatchable member still ships marked`() {
         val meters = KClassDecl(
             packageName = PKG,
-            simpleName = "Meters",
+            simpleName = Name("Meters"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
             functions = listOf(
@@ -796,7 +796,7 @@ class ValueClassMappingTest {
     fun `a static-only operator member ships as a bridge-marked plain method with no operator alias`() {
         val meters = KClassDecl(
             packageName = PKG,
-            simpleName = "Meters",
+            simpleName = Name("Meters"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
             functions = listOf(
@@ -823,7 +823,7 @@ class ValueClassMappingTest {
     fun `a name-mangled dispatchable operator member ships as a bridge-marked plain method with no operator alias`() {
         val meters = KClassDecl(
             packageName = PKG,
-            simpleName = "Meters",
+            simpleName = Name("Meters"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
             functions = listOf(
@@ -850,7 +850,7 @@ class ValueClassMappingTest {
     fun `a plain wrapper value class with no interface derives with zero own-member refusals`() {
         val userId = KClassDecl(
             packageName = PKG,
-            simpleName = "UserId",
+            simpleName = Name("UserId"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorParams = listOf(KValueParam(Name("value"), KTypeRef.STRING)),
         )
@@ -867,7 +867,7 @@ class ValueClassMappingTest {
     fun `a value class declaring its own type parameter is refused at the class level`() {
         val box = KClassDecl(
             packageName = PKG,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             shape = KPlainClass(isValueClass = true),
             typeParameters = listOf(KTypeParam(Name("T"))),
             primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.typeParameter("T"))),
@@ -884,7 +884,7 @@ class ValueClassMappingTest {
     fun `kotlin Result itself derives as a real class with zero class-level diagnostic`() {
         val result = KClassDecl(
             packageName = "kotlin",
-            simpleName = "Result",
+            simpleName = Name("Result"),
             shape = KPlainClass(isValueClass = true),
             typeParameters = listOf(KTypeParam(Name("T"))),
             primaryConstructorVisibility = KVisibility.PRIVATE,
@@ -920,7 +920,7 @@ class ValueClassMappingTest {
         // generalized to any value class declaring its own type parameter.
         val box = KClassDecl(
             packageName = PKG,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             shape = KPlainClass(isValueClass = true),
             typeParameters = [KTypeParam(Name("T"))],
             primaryConstructorParams = [KValueParam(Name("v"), KTypeRef.typeParameter("T"))],
@@ -940,7 +940,7 @@ class ValueClassMappingTest {
     fun `a public-constructor value class gets a synthesized companion apply`() {
         val userId = KClassDecl(
             packageName = PKG,
-            simpleName = "UserId",
+            simpleName = Name("UserId"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
         )
@@ -964,7 +964,7 @@ class ValueClassMappingTest {
     fun `an internal-constructor value class gets no companion apply and a located construction-refuse diagnostic`() {
         val userId = KClassDecl(
             packageName = PKG,
-            simpleName = "UserId",
+            simpleName = Name("UserId"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorVisibility = KVisibility.INTERNAL,
             primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
@@ -991,14 +991,14 @@ class ValueClassMappingTest {
     fun `a private-constructor value class with an existing companion member keeps that member and gets no apply`() {
         val userId = KClassDecl(
             packageName = PKG,
-            simpleName = "UserId",
+            simpleName = Name("UserId"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorVisibility = KVisibility.PRIVATE,
             primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
             nested = [
                 KClassDecl(
                     packageName = PKG,
-                    simpleName = "Companion",
+                    simpleName = Name("Companion"),
                     shape = KObject(isCompanion = true),
                     functions = [
                         KFunctionDecl(Name("describe"), KTypeRef.STRING),
@@ -1214,7 +1214,7 @@ class ValueClassMappingTest {
     fun `an abstract member with a Result receiver stays unmarked`() {
         val peeker = KClassDecl(
             packageName = PKG,
-            simpleName = "Peeker",
+            simpleName = Name("Peeker"),
             shape = KInterface(),
             functions = [
                 KFunctionDecl(

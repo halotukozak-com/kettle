@@ -152,7 +152,7 @@ class SuspendMappingTest {
     @Test
     fun `a suspend object-member function maps identically to the top-level case`() {
         val fn = KFunctionDecl(Name("answer"), KTypeRef.INT, isSuspend = true)
-        val helpers = KClassDecl(packageName = PKG, simpleName = "Helpers", shape = KObject(), functions = [fn])
+        val helpers = KClassDecl(packageName = PKG, simpleName = Name("Helpers"), shape = KObject(), functions = [fn])
         val file = KFileDecl(PKG, Name("Suspend.kt"), classes = [helpers])
         val result = mapModule(KModule([file]))
 
@@ -285,7 +285,7 @@ class SuspendMappingTest {
         val ok = KFunctionDecl(Name("ok"), KTypeRef.INT, isSuspend = true)
         val track = KClassDecl(
             packageName = PKG,
-            simpleName = "Track",
+            simpleName = Name("Track"),
             shape = KPlainClass(),
             functions = [lengthSuspend, ok],
         )
@@ -308,7 +308,7 @@ class SuspendMappingTest {
         val ok = KFunctionDecl(Name("ok"), KTypeRef.INT, isSuspend = true)
         val track = KClassDecl(
             packageName = PKG,
-            simpleName = "Track",
+            simpleName = Name("Track"),
             shape = KInterface(),
             functions = [lengthSuspend, ok],
         )
@@ -422,7 +422,7 @@ class SuspendMappingTest {
             valueParameters = [KValueParam(Name("x"), KTypeRef.INT)],
             isSuspend = true,
         )
-        val svc = KClassDecl(packageName = PKG, simpleName = "Svc", shape = KPlainClass(), functions = [plain, suspend])
+        val svc = KClassDecl(packageName = PKG, simpleName = Name("Svc"), shape = KPlainClass(), functions = [plain, suspend])
         val file = KFileDecl(PKG, Name("Suspend.kt"), classes = [svc])
         val result = mapModule(KModule([file]))
 
@@ -445,7 +445,7 @@ class SuspendMappingTest {
             isSuspend = true,
             isAbstract = true,
         )
-        val svc = KClassDecl(packageName = PKG, simpleName = "Svc", shape = KInterface(), functions = [plain, suspend])
+        val svc = KClassDecl(packageName = PKG, simpleName = Name("Svc"), shape = KInterface(), functions = [plain, suspend])
         val file = KFileDecl(PKG, Name("Suspend.kt"), classes = [svc])
         val result = mapModule(KModule([file]))
 

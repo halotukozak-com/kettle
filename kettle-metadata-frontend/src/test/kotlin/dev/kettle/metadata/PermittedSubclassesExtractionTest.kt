@@ -3,6 +3,7 @@ package dev.kettle.metadata
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KPlainClass
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.Test
 class PermittedSubclassesExtractionTest {
     private fun classNamed(result: MetadataExtractionResult, simpleName: String) = result.module.files
         .flatMap { it.classes }
-        .single { it.simpleName == simpleName }
+        .single { it.simpleName == Name(simpleName) }
 
     @Test
     fun `Shape class carries a JVM 17+ major version and a non-empty raw PermittedSubclasses attribute`() {
@@ -77,7 +78,7 @@ class PermittedSubclassesExtractionTest {
         assertThrows(IllegalArgumentException::class.java) {
             KClassDecl(
                 packageName = "kettle.sample",
-                simpleName = "NotSealed",
+                simpleName = Name("NotSealed"),
                 shape = KPlainClass(isSealed = false, permittedSubclasses = ["a/B"]),
             )
         }

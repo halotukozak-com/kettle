@@ -52,7 +52,7 @@ class FBoundedMethodTypeParamNarrowingTest {
             typeParameters = [KTypeParam(Name("T"), upperBounds = [comparableOfT])],
             valueParameters = [KValueParam(Name("a"), tp("T")), KValueParam(Name("b"), tp("T"))],
         )
-        val decl = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = [fn])
+        val decl = KClassDecl(packageName = PKG, simpleName = Name("Holder"), shape = KPlainClass(), functions = [fn])
 
         val result = fileWith(decl).mapped()
 
@@ -80,7 +80,7 @@ class FBoundedMethodTypeParamNarrowingTest {
             typeParameters = [KTypeParam(Name("T"), upperBounds = [comparableOfT, serializable])],
             valueParameters = [KValueParam(Name("a"), tp("T"))],
         )
-        val decl = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = [fn])
+        val decl = KClassDecl(packageName = PKG, simpleName = Name("Holder"), shape = KPlainClass(), functions = [fn])
 
         val result = fileWith(decl).mapped()
 
@@ -113,7 +113,7 @@ class FBoundedMethodTypeParamNarrowingTest {
             typeParameters = [KTypeParam(Name("T"), upperBounds = [named])],
             valueParameters = [KValueParam(Name("t"), tp("T"))],
         )
-        val decl = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = [fn])
+        val decl = KClassDecl(packageName = PKG, simpleName = Name("Holder"), shape = KPlainClass(), functions = [fn])
 
         val result = fileWith(decl).mapped()
 
@@ -141,7 +141,7 @@ class FBoundedMethodTypeParamNarrowingTest {
             ),
             valueParameters = listOf(KValueParam(Name("v"), tp("V")), KValueParam(Name("u"), tp("U"))),
         )
-        val decl = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = listOf(fn))
+        val decl = KClassDecl(packageName = PKG, simpleName = Name("Holder"), shape = KPlainClass(), functions = listOf(fn))
 
         val result = fileWith(decl).mapped()
 
