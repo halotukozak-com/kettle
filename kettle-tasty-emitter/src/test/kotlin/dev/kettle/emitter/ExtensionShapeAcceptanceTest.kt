@@ -213,8 +213,8 @@ class ExtensionShapeAcceptanceTest {
     private companion object {
         const val PKG = "kettle.emitted"
 
-        val BOX = Scala3TypeRef(PKG, "Box")
-        val MONEY = Scala3TypeRef(PKG, "Money")
+        val BOX = Scala3TypeRef(PKG, Name("Box"))
+        val MONEY = Scala3TypeRef(PKG, Name("Money"))
 
         // ---- receiver types (no members needed — bodies are emitted separately) ----------------------------
 

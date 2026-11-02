@@ -41,10 +41,10 @@ import java.nio.file.Path
  */
 class RuntimeBackingSpecTest {
     private val pkg = "kettle.sample"
-    private val point = Scala3TypeRef(pkg, "Point")
-    private val color = Scala3TypeRef(pkg, "Color")
-    private val function1 = Scala3TypeRef("kotlin.jvm.functions", "Function1")
-    private val function3 = Scala3TypeRef("kotlin.jvm.functions", "Function3")
+    private val point = Scala3TypeRef(pkg, Name("Point"))
+    private val color = Scala3TypeRef(pkg, Name("Color"))
+    private val function1 = Scala3TypeRef("kotlin.jvm.functions", Name("Function1"))
+    private val function3 = Scala3TypeRef("kotlin.jvm.functions", Name("Function3"))
 
     private val caseClassDef = Scala3ClassDef(
         packageName = pkg,
@@ -347,7 +347,7 @@ class RuntimeBackingSpecTest {
         // the full-arity overload's forwarder already targets its real host (jvmMethodName = "Cfg") via the
         // pre-existing Forwarder.hostName path -- the reduced-arity overload's DefaultForwarder must target
         // that SAME real host for its `$default` call, not the Scala-visible method name `apply`.
-        val cfg = Scala3TypeRef(pkg, "Cfg")
+        val cfg = Scala3TypeRef(pkg, Name("Cfg"))
         val full = Scala3DefDef(
             name = Name("apply"),
             returnType = cfg,
@@ -477,7 +477,7 @@ class RuntimeBackingSpecTest {
 
     @Test
     fun `a value-class-mangled default forwarder keeps targeting its Kotlin name`() {
-        val cfg = Scala3TypeRef(pkg, "Cfg")
+        val cfg = Scala3TypeRef(pkg, Name("Cfg"))
         val full = Scala3DefDef(
             name = Name("apply"),
             returnType = cfg,
@@ -622,7 +622,7 @@ class RuntimeBackingSpecTest {
         classParent = Scala3TypeRef.OBJECT,
         kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.INT)]),
         ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.INT)],
-        owner = Scala3TypeRef(pkg, "Either"),
+        owner = Scala3TypeRef(pkg, Name("Either")),
     )
     private val nestedLeftCompanion = Scala3ObjectDef(packageName = pkg, simpleName = Name("Left"))
     private val eitherObjectDef = Scala3ObjectDef(
@@ -694,7 +694,7 @@ class RuntimeBackingSpecTest {
             Scala3ValDef(Name("count"), Scala3TypeRef.INT),
             Scala3ValDef(Name("label"), Scala3TypeRef.STRING, isMutable = true),
         ],
-        owner = Scala3TypeRef(pkg, "Outer"),
+        owner = Scala3TypeRef(pkg, Name("Outer")),
     )
     private val outerObjectDefWithPlainInner = Scala3ObjectDef(
         packageName = pkg,
@@ -727,7 +727,7 @@ class RuntimeBackingSpecTest {
             packageName = pkg,
             simpleName = Name("Empty"),
             classParent = Scala3TypeRef.OBJECT,
-            owner = Scala3TypeRef(pkg, "Outer"),
+            owner = Scala3TypeRef(pkg, Name("Outer")),
         )
         val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Outer"), nestedClasses = [emptyInner])
         val unit = Scala3SourceUnit(pkg, Name("Outer"), outerClassDef, objectDef)
@@ -741,7 +741,7 @@ class RuntimeBackingSpecTest {
             simpleName = Name("Traity"),
             kind = Scala3Trait,
             values = [Scala3ValDef(Name("x"), Scala3TypeRef.INT)],
-            owner = Scala3TypeRef(pkg, "Outer"),
+            owner = Scala3TypeRef(pkg, Name("Outer")),
         )
         val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Outer"), nestedClasses = [traitWithValues])
         val unit = Scala3SourceUnit(pkg, Name("Outer"), outerClassDef, objectDef)
@@ -1018,8 +1018,8 @@ class RuntimeBackingSpecTest {
     // ---- facadeForwarders builds the descriptor with context parameters leading -- tested by actually
     // emitting a forwarder rather than assumed. ----
 
-    private val logger = Scala3TypeRef(pkg, "Logger")
-    private val box = Scala3TypeRef(pkg, "Box")
+    private val logger = Scala3TypeRef(pkg, Name("Logger"))
+    private val box = Scala3TypeRef(pkg, Name("Box"))
 
     private fun facadeUnitFor(method: Scala3DefDef): Scala3SourceUnit {
         val objectDef = Scala3ObjectDef(
@@ -1115,7 +1115,7 @@ class RuntimeBackingSpecTest {
         // Scala3TypeRef.array requires exactly one type argument -- JvmDescriptorsTest's own "badArray"
         // idiom, reused here to force JvmDescriptors.methodDescriptor to throw, exercising the existing
         // runCatching safety contract for a context-parameter-typed forwarder specifically.
-        val badArray = Scala3TypeRef("scala", "Array", typeArguments = [Scala3TypeRef.INT, Scala3TypeRef.INT])
+        val badArray = Scala3TypeRef("scala", Name("Array"), typeArguments = [Scala3TypeRef.INT, Scala3TypeRef.INT])
         val method = Scala3DefDef(
             name = Name("brokenContext"),
             returnType = Scala3TypeRef.STRING,
@@ -1174,13 +1174,13 @@ class RuntimeBackingSpecTest {
         assertEquals(listOf("Ljava/lang/String;"), forwarder.droppedParamDescriptors)
     }
 
-    private val tagConsumer = Scala3TypeRef(pkg, "TagConsumer")
+    private val tagConsumer = Scala3TypeRef(pkg, Name("TagConsumer"))
 
     @Test
     fun `a $default forwarder erases a bounded generic receiver to its bound, not Object`() {
         // kotlinc erases a bounded type parameter to its bound, so the real host's receiver slot is the bound's class.
-        val cRef = Scala3TypeRef("", "C", isTypeParamRef = true)
-        val tRef = Scala3TypeRef("", "T", isTypeParamRef = true)
+        val cRef = Scala3TypeRef("", Name("C"), isTypeParamRef = true)
+        val tRef = Scala3TypeRef("", Name("T"), isTypeParamRef = true)
         val primary = Scala3DefDef(
             name = Name("body"),
             returnType = tRef,
@@ -1235,7 +1235,7 @@ class RuntimeBackingSpecTest {
     @Test
     fun `a $default forwarder erases a bounded type parameter on a dropped parameter and the return to its bound`() {
         // a bound reached through a dropped parameter or the return type erases the same way as a bound reached through the receiver.
-        val kRef = Scala3TypeRef("", "K", isTypeParamRef = true)
+        val kRef = Scala3TypeRef("", Name("K"), isTypeParamRef = true)
         val primary = Scala3DefDef(
             name = Name("relabel"),
             returnType = kRef,
@@ -1275,7 +1275,7 @@ class RuntimeBackingSpecTest {
     @Test
     fun `a $default forwarder keeps an unbounded generic receiver erased to Object`() {
         // an unbounded type parameter genuinely erases to Object under kotlinc, so this stays green across the fix.
-        val tRef = Scala3TypeRef("", "T", isTypeParamRef = true)
+        val tRef = Scala3TypeRef("", Name("T"), isTypeParamRef = true)
         val primary = Scala3DefDef(
             name = Name("tagged"),
             returnType = Scala3TypeRef.STRING,
@@ -1429,7 +1429,7 @@ class RuntimeBackingSpecTest {
     @Test
     fun `a non-trailing drop of a leading parameter keeps the real declaration order when the kept parameter is a FunctionN`() {
         // Same-typed permutations are invisible in a descriptor -- this fixture mixes types on purpose.
-        val cache = Scala3TypeRef(pkg, "Cache")
+        val cache = Scala3TypeRef(pkg, Name("Cache"))
         val primary = Scala3DefDef(
             name = Name("memo"),
             returnType = Scala3TypeRef.STRING,
@@ -1666,7 +1666,7 @@ class RuntimeBackingSpecTest {
 
     @Test
     fun `a plain object's own operator member function gets a MODULE_FACADE operatorAliases entry with GETSTATIC_INSTANCE receiver source`() {
-        val vec = Scala3TypeRef(pkg, "Vec")
+        val vec = Scala3TypeRef(pkg, Name("Vec"))
         val plus = Scala3DefDef(
             name = Name("plus"),
             returnType = vec,
@@ -1693,7 +1693,7 @@ class RuntimeBackingSpecTest {
 
     @Test
     fun `an ordinary class member operator function gets its own OPERATOR_ALIAS spec targeting the root class directly`() {
-        val vec = Scala3TypeRef(pkg, "Vec")
+        val vec = Scala3TypeRef(pkg, Name("Vec"))
         val plus = Scala3DefDef(
             name = Name("plus"),
             returnType = vec,
@@ -1766,7 +1766,7 @@ class RuntimeBackingSpecTest {
         // unaryMinus -> "unary_-": only the trailing "-" is symbolic -- NameTransformer.encode's own
         // per-character behaviour, ground-truth measured (real scalac 3.x, OperatorOverloadAcceptanceTest)
         // to compile `-a` down to an INVOKEVIRTUAL of `unary_$minus`, not `unary_-`.
-        val vec = Scala3TypeRef(pkg, "Vec")
+        val vec = Scala3TypeRef(pkg, Name("Vec"))
         val unaryMinus = Scala3DefDef(
             name = Name("unaryMinus"),
             returnType = vec,
@@ -1919,7 +1919,7 @@ class RuntimeBackingSpecTest {
 
     @Test
     fun `allFor routes a getter-less, JvmField-hoisted companion val to fieldForwarders on the OUTER class -- COMPANION-01`() {
-        val signalRef = Scala3TypeRef("kettle.companion", "Signal")
+        val signalRef = Scala3TypeRef("kettle.companion", Name("Signal"))
         val companionObjectDef = Scala3ObjectDef(
             packageName = "kettle.companion",
             simpleName = Name("Signal"),
@@ -1955,7 +1955,7 @@ class RuntimeBackingSpecTest {
 
     @Test
     fun `allFor -- negative control, an ordinary getter-backed companion val stays on the unchanged FIDELITY-10 path`() {
-        val signalRef = Scala3TypeRef("kettle.companion", "Signal")
+        val signalRef = Scala3TypeRef("kettle.companion", Name("Signal"))
         val companionObjectDef = Scala3ObjectDef(
             packageName = "kettle.companion",
             simpleName = Name("Signal"),
@@ -2196,8 +2196,8 @@ class RuntimeBackingSpecTest {
         // Seq-shape to the SAME facade descriptor since only the repeated-parameter position differs.
         // VarargOverloadDisambiguation.targetNames can safely tell them apart (distinct element simple
         // names), so both keep T*-callable Seq descriptors under distinct real JVM names.
-        val handlerType = Scala3TypeRef(pkg, "RoutingHttpHandler")
-        val pairType = Scala3TypeRef("kotlin", "Pair")
+        val handlerType = Scala3TypeRef(pkg, Name("RoutingHttpHandler"))
+        val pairType = Scala3TypeRef("kotlin", Name("Pair"))
         val routesByHandler = Scala3DefDef(
             name = Name("routes"),
             returnType = handlerType,
@@ -2252,9 +2252,9 @@ class RuntimeBackingSpecTest {
         // a.Box and b.Box collapse to the same proposed name ("routes$vararg$Box") -- the disambiguation
         // declines rather than emit a genuinely ambiguous pair, leaving the pre-existing revert fallback
         // to fire, exactly as it did for every colliding pair before this plan.
-        val handlerType = Scala3TypeRef(pkg, "RoutingHttpHandler")
-        val boxA = Scala3TypeRef("a", "Box")
-        val boxB = Scala3TypeRef("b", "Box")
+        val handlerType = Scala3TypeRef(pkg, Name("RoutingHttpHandler"))
+        val boxA = Scala3TypeRef("a", Name("Box"))
+        val boxB = Scala3TypeRef("b", Name("Box"))
         val routesByBoxA = Scala3DefDef(
             name = Name("routes"),
             returnType = handlerType,
@@ -2303,7 +2303,7 @@ class RuntimeBackingSpecTest {
     @Test
     fun `an @JvmName-renamed vararg forwarder gets a disambiguated facade name while hostName still targets the real @JvmName host method`() {
         val stringType = Scala3TypeRef.STRING
-        val pairType = Scala3TypeRef("kotlin", "Pair")
+        val pairType = Scala3TypeRef("kotlin", Name("Pair"))
 
         fun mergeDef(elementType: Scala3TypeRef) = Scala3DefDef(
             name = Name("merge"),
@@ -2340,7 +2340,7 @@ class RuntimeBackingSpecTest {
     @Test
     fun `vararg-collision renaming applies only to ordinary forwarders, never to an operator-alias's own name`() {
         val stringType = Scala3TypeRef.STRING
-        val pairType = Scala3TypeRef("kotlin", "Pair")
+        val pairType = Scala3TypeRef("kotlin", Name("Pair"))
 
         fun aliasDef(elementType: Scala3TypeRef) = Scala3DefDef(
             name = Name("+"),

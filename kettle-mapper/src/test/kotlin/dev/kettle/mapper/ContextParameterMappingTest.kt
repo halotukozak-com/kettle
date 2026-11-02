@@ -39,7 +39,7 @@ class ContextParameterMappingTest {
             .methods
             .single()
         assertEquals(listOf("logger"), method.contextParams.map { it.name.value })
-        assertEquals(Scala3TypeRef(PKG, "Logger"), method.contextParams.single().type)
+        assertEquals(Scala3TypeRef(PKG, Name("Logger")), method.contextParams.single().type)
         assertTrue(method.params.isEmpty())
     }
 
@@ -124,7 +124,7 @@ class ContextParameterMappingTest {
             .single()
         assertEquals(listOf("logger"), method.contextParams.map { it.name.value })
         assertEquals("self", method.receiverParam?.name?.value)
-        assertEquals(Scala3TypeRef(PKG, "Box"), method.receiverParam?.type)
+        assertEquals(Scala3TypeRef(PKG, Name("Box")), method.receiverParam?.type)
         assertTrue(method.isExtension)
     }
 

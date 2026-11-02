@@ -66,7 +66,7 @@ class FBoundedMethodTypeParamNarrowingTest {
         requireNotNull(classDef)
         val method = classDef.methods.single { it.name == Name("maxOf" )}
         val typeParam = method.typeParams.single()
-        assertEquals("Comparable", typeParam.upperBound.simpleName)
+        assertEquals(Name("Comparable"), typeParam.upperBound.simpleName)
     }
 
     @Test

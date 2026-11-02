@@ -102,9 +102,9 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a class with a class parent and two mixins pickles APPLY then two IDENTtpt in order`() {
-        val base = Scala3TypeRef(PKG, "Base")
-        val m1 = Scala3TypeRef(PKG, "M1")
-        val m2 = Scala3TypeRef(PKG, "M2")
+        val base = Scala3TypeRef(PKG, Name("Base"))
+        val m1 = Scala3TypeRef(PKG, Name("M1"))
+        val m2 = Scala3TypeRef(PKG, Name("M2"))
         val cls = Scala3ClassDef(PKG, Name("Multi"), classParent = base, traitParents = [m1, m2])
         val unit = Scala3SourceUnit(PKG, Name("Multi"), classDef = cls)
         val (asts, _) = pickle(unit)
@@ -256,7 +256,7 @@ class Scala3TreePicklerTest {
         )
         val wrap = Scala3DefDef(
             Name("wrap"),
-            Scala3TypeRef("kettle.sample", "Box", typeArguments = [Scala3TypeRef.typeParam("A")]),
+            Scala3TypeRef("kettle.sample", Name("Box"), typeArguments = [Scala3TypeRef.typeParam("A")]),
             typeParams = [Scala3TypeParam(Name("A"))],
             params = [Scala3Param(Name("a"), Scala3TypeRef.typeParam("A"))],
         )
@@ -320,7 +320,7 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `an extension with a receiver and no own params pickles the zero-own-params clause shape with EXTENSION last`() {
-        val boxRef = Scala3TypeRef(PKG, "Box")
+        val boxRef = Scala3TypeRef(PKG, Name("Box"))
         val method = Scala3DefDef(Name("double"), INT, receiverParam = Scala3Param(Name("self"), boxRef))
         val (asts, names) = pickled(unitWithObjectMethods("DoubleExt", [method]))
         val template = soleModuleClassTemplateOf(asts, names)
@@ -340,7 +340,7 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `an extension with a receiver and one own param pickles PARAM SPLITCLAUSE PARAM with receiver first`() {
-        val boxRef = Scala3TypeRef(PKG, "Box")
+        val boxRef = Scala3TypeRef(PKG, Name("Box"))
         val method = Scala3DefDef(
             Name("plus"),
             INT,
@@ -364,7 +364,7 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `the EXTENSION byte is written after the return-type tree, not before it`() {
-        val boxRef = Scala3TypeRef(PKG, "Box")
+        val boxRef = Scala3TypeRef(PKG, Name("Box"))
         val method = Scala3DefDef(Name("double"), INT, receiverParam = Scala3Param(Name("self"), boxRef))
         val (asts, names) = pickled(unitWithObjectMethods("DoubleExt2", [method]))
         val template = soleModuleClassTemplateOf(asts, names)
@@ -391,8 +391,8 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `two same-named extension methods on different receiver types pickle as independent DEFDEFs each with its own receiver and EXTENSION`() {
-        val boxRef = Scala3TypeRef(PKG, "Box")
-        val moneyRef = Scala3TypeRef(PKG, "Money")
+        val boxRef = Scala3TypeRef(PKG, Name("Box"))
+        val moneyRef = Scala3TypeRef(PKG, Name("Money"))
         val onBox = Scala3DefDef(Name("describe"), STRING, receiverParam = Scala3Param(Name("self"), boxRef))
         val onMoney = Scala3DefDef(Name("describe"), STRING, receiverParam = Scala3Param(Name("self"), moneyRef))
         val (asts, names) = pickled(unitWithObjectMethods("DescribeExt", [onBox, onMoney]))
@@ -510,7 +510,7 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a context parameter plus an extension receiver plus own params pickles the measured combined shape`() {
-        val boxRef = Scala3TypeRef(PKG, "Box")
+        val boxRef = Scala3TypeRef(PKG, Name("Box"))
         val method = Scala3DefDef(
             Name("described"),
             INT,
@@ -822,7 +822,7 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a class-shaped Child argument pickles TYPEREF then TERMREFpkg, never TERMREF`() {
-        val circleRef = Scala3TypeRef(PKG, "Circle")
+        val circleRef = Scala3TypeRef(PKG, Name("Circle"))
         val cls = Scala3ClassDef(
             PKG,
             Name("Shape"),
@@ -870,7 +870,7 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `the Phase 4 companion-owned Child argument pickles byte-identically to before`() {
-        val colorRef = Scala3TypeRef(PKG, "Color")
+        val colorRef = Scala3TypeRef(PKG, Name("Color"))
         val cls = Scala3ClassDef(
             PKG,
             Name("Color"),
@@ -1020,7 +1020,7 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `an applied type reference pickles APPLIEDtpt with an Array head and one type argument`() {
-        val resultType = pickleObjectMethodResultType(Scala3TypeRef.array(Scala3TypeRef(PKG, "Color")))
+        val resultType = pickleObjectMethodResultType(Scala3TypeRef.array(Scala3TypeRef(PKG, Name("Color"))))
         assertEquals(TastyFormat.APPLIEDtpt(), resultType.tag)
         val head = resultType.children[0]
         assertEquals(TastyFormat.TYPEREF(), head.tag)
@@ -1032,9 +1032,9 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a two-level owner chain recurses through both owners, not just depth 1`() {
-        val root = Scala3TypeRef("a.b", "Root")
-        val mid = Scala3TypeRef("", "Mid", owner = root)
-        val leaf = Scala3TypeRef("", "Leaf", owner = mid)
+        val root = Scala3TypeRef("a.b", Name("Root"))
+        val mid = Scala3TypeRef("", Name("Mid"), owner = root)
+        val leaf = Scala3TypeRef("", Name("Leaf"), owner = mid)
         val resultType = pickleObjectMethodResultType(leaf)
         assertEquals("Leaf", resultType.name)
 
@@ -1182,7 +1182,7 @@ class Scala3TreePicklerTest {
     fun `pickling an object with an applied generic member type no longer throws — it pickles APPLIEDtpt`() {
         // requireNoTypeArguments was replaced with requireSupportedReference, which only
         // rejects an applied TYPE-PARAMETER reference (see the throwing test below).
-        val appliedRef = Scala3TypeRef(PKG, "Box", typeArguments = [Scala3TypeRef.ANY])
+        val appliedRef = Scala3TypeRef(PKG, Name("Box"), typeArguments = [Scala3TypeRef.ANY])
         val obj = Scala3ObjectDef(PKG, Name("Generic"), methods = [Scala3DefDef(Name("get"), appliedRef)])
         val unit = Scala3SourceUnit(PKG, Name("Generic"), objectDef = obj)
         val asts = Scala3TreePickler(NameTableWriter()).pickle(unit)
@@ -1207,7 +1207,7 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `pickling a unit with an applied generic type argument no longer throws — it pickles APPLIEDtpt`() {
-        val appliedRef = Scala3TypeRef(PKG, "Box", typeArguments = [Scala3TypeRef.ANY])
+        val appliedRef = Scala3TypeRef(PKG, Name("Box"), typeArguments = [Scala3TypeRef.ANY])
         val cls = Scala3ClassDef(
             PKG,
             Name("Generic"),
@@ -1227,7 +1227,7 @@ class Scala3TreePicklerTest {
      * companion-object-member model, never a class-body-nested `Scala3ClassDef`.
      */
     private fun nestedEitherUnit(): Scala3SourceUnit {
-        val eitherOwner = Scala3TypeRef(PKG, "Either")
+        val eitherOwner = Scala3TypeRef(PKG, Name("Either"))
         val leftClass = Scala3ClassDef(
             packageName = PKG,
             simpleName = Name("Left"),
@@ -1274,7 +1274,7 @@ class Scala3TreePicklerTest {
         // Side by side with `an owner-qualified type reference pickles TYPEREF-THIS-TYPEREF-TERMREFpkg
         // naming Mirror Product` above: exactly the same TYPEREF/THIS/TYPEREF(OBJECTCLASS)/TERMREFpkg
         // shape, just naming Either$Left instead of Mirror$Product -- the reuse the measured verdict promised.
-        val leftRef = Scala3TypeRef("", "Left", owner = Scala3TypeRef(PKG, "Either"))
+        val leftRef = Scala3TypeRef("", Name("Left"), owner = Scala3TypeRef(PKG, Name("Either")))
         val resultType = pickleObjectMethodResultType(leftRef)
         assertEquals(TastyFormat.TYPEREF(), resultType.tag)
         assertEquals("Left", resultType.name)
@@ -1470,7 +1470,7 @@ class Scala3TreePicklerTest {
 
         private val STRING = Scala3TypeRef.STRING
         private val INT = Scala3TypeRef.INT
-        private val COLOR_REF = Scala3TypeRef(PKG, "Color")
+        private val COLOR_REF = Scala3TypeRef(PKG, Name("Color"))
 
         private val SOLO = Scala3SourceUnit(
             packageName = PKG,

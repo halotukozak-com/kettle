@@ -168,7 +168,7 @@ class ContextClauseShapeAcceptanceTest {
     private companion object {
         const val PKG = "kettle.emitted"
 
-        val LOGGER = Scala3TypeRef(PKG, "Logger")
+        val LOGGER = Scala3TypeRef(PKG, Name("Logger"))
         val STRING = Scala3TypeRef.STRING
 
         // ---- Logger: an empty marker trait -- only the `using`/`given` mechanism is under test ----

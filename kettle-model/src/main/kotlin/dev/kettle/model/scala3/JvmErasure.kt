@@ -55,9 +55,9 @@ object JvmErasure {
     val internalNameOf = DeepRecursiveFunction<Scala3TypeRef, String> { ref ->
         when {
             ref.aliasExpansion != null -> callRecursive(ref.aliasExpansion)
-            ref.owner != null -> callRecursive(ref.owner) + "$" + ref.simpleName
-            ref.packageName.isEmpty() -> ref.simpleName
-            else -> ref.packageName.replace('.', '/') + "/" + ref.simpleName
+            ref.owner != null -> callRecursive(ref.owner) + "$" + ref.simpleName.value
+            ref.packageName.isEmpty() -> ref.simpleName.value
+            else -> ref.packageName.replace('.', '/') + "/" + ref.simpleName.value
         }
     }
 
@@ -86,7 +86,7 @@ object JvmErasure {
             }
 
             ref.isTypeParamRef -> {
-                typeParamBounds[ref.simpleName]?.let { callRecursive(it, emptyMap(), hostAliases) }
+                typeParamBounds[ref.simpleName.value]?.let { callRecursive(it, emptyMap(), hostAliases) }
                     ?: OBJECT_DESCRIPTOR
             }
 
@@ -97,7 +97,7 @@ object JvmErasure {
             else -> {
                 hostAliases[ref.dottedName] ?: PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]
                     ?: when {
-                        ref.isApplied && ref.simpleName == "Array" -> {
+                        ref.isApplied && ref.simpleName.value == "Array" -> {
                             require(ref.typeArguments.size == 1) {
                                 "JvmErasure.descriptorOf: scala.Array must carry exactly one type " +
                                     "argument, got ${ref.typeArguments.size} for ${ref.dottedName}"

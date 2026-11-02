@@ -367,7 +367,7 @@ class SuspendRuntimeBackingTest {
     // ---- Reuse the DIRECT_BOX_BRIDGE box/unbox bridge inside a suspend forwarder's own synchronous
     // fast-path return branch ----
 
-    private val resultOfInt = Scala3TypeRef("kotlin", "Result", typeArguments = [Scala3TypeRef.INT])
+    private val resultOfInt = Scala3TypeRef("kotlin", Name("Result"), typeArguments = [Scala3TypeRef.INT])
 
     /** Instructions of one method in [classBytes], as readable tokens -- extends
      *  `DirectBoxBridgeRuntimeBackingSpecTest`'s own `instructionsOf` convention with jump/label capture,

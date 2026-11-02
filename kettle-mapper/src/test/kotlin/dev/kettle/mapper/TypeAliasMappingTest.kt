@@ -131,7 +131,7 @@ class TypeAliasMappingTest {
             .single()
         assertEquals(Name("Handler"), alias.name)
         assertEquals("kotlin.jvm.functions", alias.target.packageName)
-        assertEquals("Function1", alias.target.simpleName)
+        assertEquals(Name("Function1"), alias.target.simpleName)
     }
 
     @Test

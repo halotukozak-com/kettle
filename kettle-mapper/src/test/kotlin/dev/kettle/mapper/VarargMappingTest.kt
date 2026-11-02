@@ -72,7 +72,7 @@ class VarargMappingTest {
             .single()
         assertTrue(param.isVararg)
         assertEquals(
-            "Pair",
+            Name("Pair"),
             param.type.typeArguments
                 .single()
                 .simpleName,

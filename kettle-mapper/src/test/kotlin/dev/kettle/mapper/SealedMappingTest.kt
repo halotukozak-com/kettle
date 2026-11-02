@@ -69,8 +69,8 @@ class SealedMappingTest {
         assertEquals(listOf(Scala3TypeRef.OBJECT), classDef.traitParents)
         assertEquals(
             listOf(
-                Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, "Circle"))),
-                Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, "Square"))),
+                Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, Name("Circle")))),
+                Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, Name("Square")))),
             ),
             classDef.annotations,
         )
@@ -96,7 +96,7 @@ class SealedMappingTest {
         assertTrue(classDef.isSealed)
         assertTrue(classDef.isAbstract)
         assertEquals(
-            listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, "Num")))),
+            listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, Name("Num"))))),
             classDef.annotations,
         )
     }
@@ -158,12 +158,12 @@ class SealedMappingTest {
             .unit.classDef!!
         assertTrue(rootDef.isSealed)
         assertEquals(
-            listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, "Nested")))),
+            listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, Name("Nested"))))),
             rootDef.annotations,
         )
         assertTrue(nestedDef.isSealed)
         assertEquals(
-            listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, "Leaf")))),
+            listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, Name("Leaf"))))),
             nestedDef.annotations,
         )
     }
@@ -283,7 +283,7 @@ class SealedMappingTest {
         assertTrue(mapped.diagnostics.isEmpty(), "unexpected diagnostics: " + mapped.diagnostics)
         val loadingUnit = mapped.units.first { it.unit.rootName == Name("Loading") }.unit
         assertEquals(Scala3TypeRef.OBJECT, loadingUnit.objectDef!!.classParent)
-        assertEquals(listOf(Scala3TypeRef(PKG, "Result")), loadingUnit.objectDef!!.traitParents)
+        assertEquals(listOf(Scala3TypeRef(PKG, Name("Result"))), loadingUnit.objectDef!!.traitParents)
     }
 
     @Test
@@ -294,7 +294,7 @@ class SealedMappingTest {
         val mapped = fileWith(expr, zero).mapped()
         assertTrue(mapped.diagnostics.isEmpty(), "unexpected diagnostics: " + mapped.diagnostics)
         val zeroUnit = mapped.units.first { it.unit.rootName == Name("Zero") }.unit
-        assertEquals(Scala3TypeRef(PKG, "Expr"), zeroUnit.objectDef!!.classParent)
+        assertEquals(Scala3TypeRef(PKG, Name("Expr")), zeroUnit.objectDef!!.classParent)
         assertTrue(zeroUnit.objectDef!!.traitParents.isEmpty())
     }
 
@@ -318,7 +318,7 @@ class SealedMappingTest {
         val mapped = fileWith(foo).mapped()
         assertTrue(mapped.diagnostics.isEmpty(), "unexpected diagnostics: " + mapped.diagnostics)
         val fooUnit = mapped.units.single().unit
-        assertEquals(Scala3TypeRef(PKG, "SomeBase"), fooUnit.classDef!!.classParent)
+        assertEquals(Scala3TypeRef(PKG, Name("SomeBase")), fooUnit.classDef!!.classParent)
         assertEquals(Scala3TypeRef.OBJECT, fooUnit.objectDef!!.classParent)
     }
 

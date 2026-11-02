@@ -6,6 +6,7 @@ import dev.kettle.mapper.Scala3TypeMapping.PRIMITIVE_ARRAY_ELEMENTS
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.Name
 import dev.kettle.util.assume
 import dev.kettle.util.ifOrNull
 import dev.kettle.util.nn
@@ -55,14 +56,14 @@ object Scala3TypeMapping {
         "kotlin.Double" to Scala3TypeRef.DOUBLE,
         "kotlin.String" to Scala3TypeRef.STRING,
         "kotlin.CharSequence" to Scala3TypeRef.CHAR_SEQUENCE,
-        "kotlin.Comparable" to Scala3TypeRef("java.lang", "Comparable"),
-        "kotlin.Enum" to Scala3TypeRef("java.lang", "Enum"),
-        "kotlin.Throwable" to Scala3TypeRef("java.lang", "Throwable"),
-        "kotlin.Cloneable" to Scala3TypeRef("java.lang", "Cloneable"),
-        "kotlin.Number" to Scala3TypeRef("java.lang", "Number"),
-        "kotlin.Annotation" to Scala3TypeRef("java.lang.annotation", "Annotation"),
-        "kotlin.collections.Iterable" to Scala3TypeRef("java.lang", "Iterable"),
-        "kotlin.collections.MutableIterable" to Scala3TypeRef("java.lang", "Iterable"),
+        "kotlin.Comparable" to Scala3TypeRef("java.lang", Name("Comparable")),
+        "kotlin.Enum" to Scala3TypeRef("java.lang", Name("Enum")),
+        "kotlin.Throwable" to Scala3TypeRef("java.lang", Name("Throwable")),
+        "kotlin.Cloneable" to Scala3TypeRef("java.lang", Name("Cloneable")),
+        "kotlin.Number" to Scala3TypeRef("java.lang", Name("Number")),
+        "kotlin.Annotation" to Scala3TypeRef("java.lang.annotation", Name("Annotation")),
+        "kotlin.collections.Iterable" to Scala3TypeRef("java.lang", Name("Iterable")),
+        "kotlin.collections.MutableIterable" to Scala3TypeRef("java.lang", Name("Iterable")),
         "kotlin.collections.Iterator" to Scala3TypeRef.ITERATOR,
         "kotlin.collections.MutableIterator" to Scala3TypeRef.ITERATOR,
         "kotlin.collections.Collection" to Scala3TypeRef.COLLECTION,
@@ -75,9 +76,9 @@ object Scala3TypeMapping {
         "kotlin.collections.MutableMap" to Scala3TypeRef.MAP,
         "kotlin.collections.ListIterator" to Scala3TypeRef.LIST_ITERATOR,
         "kotlin.collections.MutableListIterator" to Scala3TypeRef.LIST_ITERATOR,
-        "kotlin.collections.Map.Entry" to Scala3TypeRef("", "Entry", owner = Scala3TypeRef.MAP),
+        "kotlin.collections.Map.Entry" to Scala3TypeRef("", Name("Entry"), owner = Scala3TypeRef.MAP),
         "kotlin.collections.MutableMap.MutableEntry" to
-            Scala3TypeRef("", "Entry", owner = Scala3TypeRef.MAP),
+            Scala3TypeRef("", Name("Entry"), owner = Scala3TypeRef.MAP),
     )
 
     /**
@@ -92,13 +93,13 @@ object Scala3TypeMapping {
      */
     private val NULLABLE_PRIMITIVE_BOXES: Map<String, Scala3TypeRef> = mapOf(
         "kotlin.Int" to Scala3TypeRef.INTEGER,
-        "kotlin.Long" to Scala3TypeRef("java.lang", "Long"),
-        "kotlin.Short" to Scala3TypeRef("java.lang", "Short"),
-        "kotlin.Byte" to Scala3TypeRef("java.lang", "Byte"),
+        "kotlin.Long" to Scala3TypeRef("java.lang", Name("Long")),
+        "kotlin.Short" to Scala3TypeRef("java.lang", Name("Short")),
+        "kotlin.Byte" to Scala3TypeRef("java.lang", Name("Byte")),
         "kotlin.Boolean" to Scala3TypeRef.BOOLEAN_BOXED,
         "kotlin.Char" to Scala3TypeRef.CHARACTER,
-        "kotlin.Float" to Scala3TypeRef("java.lang", "Float"),
-        "kotlin.Double" to Scala3TypeRef("java.lang", "Double"),
+        "kotlin.Float" to Scala3TypeRef("java.lang", Name("Float")),
+        "kotlin.Double" to Scala3TypeRef("java.lang", Name("Double")),
     )
 
     /**
@@ -187,7 +188,7 @@ object Scala3TypeMapping {
 
     /**
      * Builds the owner-qualified [Scala3TypeRef] for a nested-class dotted simple name, e.g.
-     * `("arrow.core", "Either.Left")` -> `Scala3TypeRef("", "Left", owner = Scala3TypeRef("arrow.core",
+     * `("arrow.core", "Either.Left")` -> `Scala3TypeRef("", Name("Left"), owner = Scala3TypeRef("arrow.core",
      * "Either"))`. The owner chain mirrors the dot chain left to right, carrying [packageName] on the
      * OUTERMOST owner only — every deeper owner is itself owner-qualified, per [Scala3TypeRef]'s own
      * invariant that an owner-qualified ref carries an empty [Scala3TypeRef.packageName]. A single-segment
@@ -201,12 +202,12 @@ object Scala3TypeMapping {
     ): Scala3TypeRef {
         val segments = dottedSimpleName.split('.')
         return if (segments.size == 1) {
-            Scala3TypeRef(packageName, dottedSimpleName, typeArguments = typeArguments)
+            Scala3TypeRef(packageName, Name(dottedSimpleName), typeArguments = typeArguments)
         } else {
             val owner = (0 until segments.size - 1).fold(null) { owner: Scala3TypeRef?, i ->
-                Scala3TypeRef(if (i == 0) packageName else "", segments[i], owner = owner)
+                Scala3TypeRef(if (i == 0) packageName else "", Name(segments[i]), owner = owner)
             }
-            Scala3TypeRef("", segments.last(), typeArguments = typeArguments, owner = owner)
+            Scala3TypeRef("", Name(segments.last()), typeArguments = typeArguments, owner = owner)
         }
     }
 
@@ -371,7 +372,7 @@ object Scala3TypeMapping {
         if (abbrev != null) {
             return Scala3TypeRef(
                 packageName = abbrev.packageName,
-                simpleName = abbrev.simpleName,
+                simpleName = Name(abbrev.simpleName),
                 typeArguments = abbrev.typeArguments.map { it.toScala3() },
                 aliasExpansion = copy(abbreviation = null).toScala3(),
                 aliasModule = $$"$${abbrev.facadeBaseName}$package",
@@ -409,14 +410,14 @@ object Scala3TypeMapping {
             // kotlin.FunctionN -> the REAL kotlin.jvm.functions.FunctionN -- see isKotlinFunctionType.
             isKotlinFunctionType() -> Scala3TypeRef(
                 packageName = KOTLIN_REAL_FUNCTION_PACKAGE,
-                simpleName = simpleName,
+                simpleName = Name(simpleName),
                 typeArguments = mappedArguments,
             )
 
             // KFunction<R> has exactly one type parameter, so only the return-type argument survives.
             isKotlinReflectFunctionType() -> Scala3TypeRef(
                 packageName = "kotlin.reflect",
-                simpleName = "KFunction",
+                simpleName = Name("KFunction"),
                 typeArguments = [mappedArguments.last()],
             )
 
@@ -429,7 +430,7 @@ object Scala3TypeMapping {
 
             else -> Scala3TypeRef(
                 packageName = packageName,
-                simpleName = simpleName,
+                simpleName = Name(simpleName),
                 typeArguments = mappedArguments,
             )
         }

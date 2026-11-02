@@ -77,7 +77,7 @@ class JvmErasureBoundsTest {
     @Test
     fun `a bounded type parameter used as an array element erases to its bound's bracketed descriptor`() {
         val tRef = Scala3TypeRef.typeParam("T")
-        val comparableOfT = Scala3TypeRef("java.lang", "Comparable", typeArguments = listOf(tRef))
+        val comparableOfT = Scala3TypeRef("java.lang", Name("Comparable"), typeArguments = listOf(tRef))
         assertEquals(
             "[Ljava/lang/Comparable;",
             JvmErasure.descriptorOf(Scala3TypeRef.array(tRef), mapOf("T" to comparableOfT), emptyMap()),
@@ -191,17 +191,17 @@ class JvmErasureBoundsTest {
 
         @JvmStatic
         fun boundTable(): List<Array<Any?>> = [
-            arrayOf("MethodAB", Scala3TypeRef("bounds", "A"), "(Lbounds/A;)Lbounds/A;"),
-            arrayOf("MethodBA", Scala3TypeRef("bounds", "B"), "(Lbounds/B;)Lbounds/B;"),
-            arrayOf("MethodMixedInterfaceFirst", Scala3TypeRef("bounds", "Base"), "(Lbounds/Base;)Lbounds/Base;"),
-            arrayOf("MethodMixedClassFirst", Scala3TypeRef("bounds", "Base"), "(Lbounds/Base;)Lbounds/Base;"),
+            arrayOf("MethodAB", Scala3TypeRef("bounds", Name("A")), "(Lbounds/A;)Lbounds/A;"),
+            arrayOf("MethodBA", Scala3TypeRef("bounds", Name("B")), "(Lbounds/B;)Lbounds/B;"),
+            arrayOf("MethodMixedInterfaceFirst", Scala3TypeRef("bounds", Name("Base")), "(Lbounds/Base;)Lbounds/Base;"),
+            arrayOf("MethodMixedClassFirst", Scala3TypeRef("bounds", Name("Base")), "(Lbounds/Base;)Lbounds/Base;"),
             arrayOf(
                 "MethodFBoundPlusInterface",
-                Scala3TypeRef("java.lang", "Comparable", typeArguments = [Scala3TypeRef.typeParam("T")]),
+                Scala3TypeRef("java.lang", Name("Comparable"), typeArguments = [Scala3TypeRef.typeParam("T")]),
                 "(Ljava/lang/Comparable;)Ljava/lang/Comparable;",
             ),
             arrayOf("ControlUnbounded", null, "(Ljava/lang/Object;)Ljava/lang/Object;"),
-            arrayOf("ControlSingleBound", Scala3TypeRef("bounds", "A"), "(Lbounds/A;)Lbounds/A;"),
+            arrayOf("ControlSingleBound", Scala3TypeRef("bounds", Name("A")), "(Lbounds/A;)Lbounds/A;"),
         ]
 
         @JvmStatic

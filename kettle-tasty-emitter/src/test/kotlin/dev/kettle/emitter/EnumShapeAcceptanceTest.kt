@@ -201,7 +201,7 @@ class EnumShapeAcceptanceTest {
     }
 
     private companion object {
-        val COLOR = Scala3TypeRef("kettle.emitted", "Color")
+        val COLOR = Scala3TypeRef("kettle.emitted", Name("Color"))
 
         // Case names are Kotlin's RED/GREEN/BLUE (SCREAMING_SNAKE), not Scala's conventional Red/Green/Blue.
         // Kettle preserves the Kotlin identifier verbatim — renaming to Scala convention would break every

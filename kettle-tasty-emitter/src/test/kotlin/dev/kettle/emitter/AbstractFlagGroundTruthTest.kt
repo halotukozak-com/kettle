@@ -268,7 +268,7 @@ class AbstractFlagGroundTruthTest {
             packageName = PKG,
             simpleName = Name("Color"),
             enumCases = [
-                Scala3EnumCase(Name("Red"), 0, Scala3TypeRef(PKG, "Color")),
+                Scala3EnumCase(Name("Red"), 0, Scala3TypeRef(PKG, Name("Color"))),
             ],
         )
         val unit = Scala3SourceUnit(PKG, Name("Color"), classDef = null, objectDef = obj)

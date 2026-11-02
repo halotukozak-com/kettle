@@ -1,6 +1,7 @@
 package dev.kettle.model.scala3
 
 import dev.kettle.model.scala3.JvmErasure.descriptorOf
+import dev.kettle.util.Name
 import dev.kettle.util.invoke
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -28,7 +29,7 @@ class JvmErasureTest {
 
     @Test
     fun `hostAliases is forwarded through alias expansion`() {
-        val aliasToNothing = Scala3TypeRef("p", "Never", aliasExpansion = Scala3TypeRef.NOTHING)
+        val aliasToNothing = Scala3TypeRef("p", Name("Never"), aliasExpansion = Scala3TypeRef.NOTHING)
         assertEquals(
             "Ljava/lang/Void;",
             descriptorOf(aliasToNothing, emptyMap(), mapOf("scala.Nothing" to "Ljava/lang/Void;")),

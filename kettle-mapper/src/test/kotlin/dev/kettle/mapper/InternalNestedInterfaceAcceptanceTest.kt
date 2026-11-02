@@ -70,7 +70,7 @@ class InternalNestedInterfaceAcceptanceTest {
             .single { it.unit.rootName == Name("ComparisonOp") }
             .unit.classDef!!
         assertTrue(
-            comparisonOpClassDef.traitParents.any { it.simpleName == "OpBoolean" },
+            comparisonOpClassDef.traitParents.any { it.simpleName == Name("OpBoolean") },
             "expected ComparisonOp's traitParents to reference OpBoolean (this half already holds on the " +
                 "unmodified tree -- the bug is that OpBoolean's OWN declaration above is what's missing): " +
                 "${comparisonOpClassDef.traitParents}",

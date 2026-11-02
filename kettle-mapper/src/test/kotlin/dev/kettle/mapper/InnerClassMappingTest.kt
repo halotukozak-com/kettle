@@ -60,7 +60,7 @@ class InnerClassMappingTest {
             .single { it.simpleName == Name("Inner") }
         val outerParam = nestedInner.ctorParams.first()
         assertEquals("outer", outerParam.name.value)
-        assertEquals("Outer", outerParam.type.simpleName)
+        assertEquals(Name("Outer"), outerParam.type.simpleName)
     }
 
     @Test
@@ -101,7 +101,7 @@ class InnerClassMappingTest {
         )
         val outerCtorParam = mappedInner.ctorParams.first()
         assertEquals("outer", outerCtorParam.name.value)
-        assertEquals("GOuter", outerCtorParam.type.simpleName)
+        assertEquals(Name("GOuter"), outerCtorParam.type.simpleName)
         assertEquals(
             listOf("P"),
             outerCtorParam.type.typeArguments.map { it.simpleName },
@@ -160,7 +160,7 @@ class InnerClassMappingTest {
         )
         // The inner's own `extra: P` parameter must keep referring to SInner's own P, not the renamed outer one.
         val extraCtorParam = mappedInner.ctorParams[1]
-        assertEquals("P", extraCtorParam.type.simpleName)
+        assertEquals(Name("P"), extraCtorParam.type.simpleName)
     }
 
     @Test

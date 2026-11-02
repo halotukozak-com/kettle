@@ -165,7 +165,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * argument -- no `TYPEAPPLY`, a `STRINGconst` directly inside `APPLY`.
      */
     private fun targetNameAnnotation(targetName: String): ByteArray {
-        val tpe = Scala3TypeRef("scala.annotation", "targetName")
+        val tpe = Scala3TypeRef("scala.annotation", Name("targetName"))
         val typeTree = typeRef(tpe, owner = null)
         val ctorRef = names.signedRef(
             names.utf8(CONSTRUCTOR_NAME),
@@ -552,7 +552,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                         require(
                             !param.isVararg ||
                                 (
-                                    param.type.packageName == "scala" && param.type.simpleName == "Array" &&
+                                    param.type.packageName == "scala" && param.type.simpleName == Name("Array") &&
                                         param.type.typeArguments.size == 1
                                 ),
                         ) {
@@ -779,7 +779,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // resolution path -- unlike moduleClassTypeRef/moduleValueTermRef, which genuinely must be
         // owner-qualified for scalac to resolve the member at all.
         val ctorResultDottedName = if (owner != null) {
-            Scala3TypeRef("", obj.simpleName.value, owner = owner).dottedName
+            Scala3TypeRef("", obj.simpleName, owner = owner).dottedName
         } else {
             obj.fullName
         }
@@ -834,7 +834,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // ordering, and an object with NO standalone entries pickles byte-identically to before this change.
         val pairedNestedObjectNames = obj.nestedClasses.map { it.simpleName }.toSet()
         val standaloneNestedObjects = obj.nestedObjects.filterNot { it.simpleName in pairedNestedObjectNames }
-        val standaloneOwner = Scala3TypeRef(obj.packageName, obj.simpleName.value)
+        val standaloneOwner = Scala3TypeRef(obj.packageName, obj.simpleName)
         val standaloneNested = standaloneNestedObjects.flatMap {
             [plain(moduleValue(it, owner = standaloneOwner)), moduleClass(it, owner = standaloneOwner)]
         }
@@ -1154,7 +1154,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * shapes real dotc requires an address-based `TYPEREFsymbol` for.
      */
     private fun boundReferencesSelf(param: Scala3TypeParam, owner: Scala3ClassDef): Boolean {
-        fun refs(ref: Scala3TypeRef): Boolean = (ref.isTypeParamRef && ref.simpleName == param.name.value) ||
+        fun refs(ref: Scala3TypeRef): Boolean = (ref.isTypeParamRef && ref.simpleName == param.name) ||
             namesOwnerClass(ref, owner) ||
             ref.typeArguments.any { refs(it) }
         return refs(param.upperBound) || param.additionalUpperBounds.any { refs(it) }
@@ -1162,7 +1162,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
     /** True when [ref] names [owner] itself — same package, simple name and owner qualifier. */
     private fun namesOwnerClass(ref: Scala3TypeRef, owner: Scala3ClassDef): Boolean =
-        !ref.isTypeParamRef && ref.packageName == owner.packageName && ref.simpleName == owner.simpleName.value &&
+        !ref.isTypeParamRef && ref.packageName == owner.packageName && ref.simpleName == owner.simpleName &&
             ref.owner == owner.owner
 
     /**
@@ -1178,7 +1178,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         classLabel: String,
         selfLabel: String,
     ): Picked {
-        if (ref.isTypeParamRef && ref.simpleName == selfName) {
+        if (ref.isTypeParamRef && ref.simpleName.value == selfName) {
             return classTypeParamSymbolRef(owner, classLabel, selfLabel)
         }
         if (ref.isApplied) {
@@ -1275,7 +1275,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
     private fun identTpt(ref: Scala3TypeRef, owner: Scala3ClassDef?): ByteArray = buffer {
         writeByte(TastyFormat.IDENTtpt())
-        writeNat(names.utf8(ref.simpleName))
+        writeNat(names.utf8(ref.simpleName.value))
     } + typeRef(ref, owner, semantic = true)
 
     private fun typeRef(
@@ -1289,7 +1289,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         if (refOwner != null) {
             return buffer {
                 writeByte(TastyFormat.TYPEREF())
-                writeNat(names.utf8(ref.simpleName))
+                writeNat(names.utf8(ref.simpleName.value))
             } + ownerReference(refOwner)
         }
         // A use-site reference to a top-level alias: TYPEREF <alias name>, qualified EITHER by a TERMREF
@@ -1300,7 +1300,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             val aliasModule = ref.aliasModule
             return buffer {
                 writeByte(TastyFormat.TYPEREF())
-                writeNat(names.utf8(ref.simpleName))
+                writeNat(names.utf8(ref.simpleName.value))
             } + if (aliasModule != null) {
                 buffer {
                     writeByte(TastyFormat.TERMREF())
@@ -1318,7 +1318,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         if (!ref.isTypeParamRef) {
             return buffer {
                 writeByte(TastyFormat.TYPEREF())
-                writeNat(names.utf8(ref.simpleName))
+                writeNat(names.utf8(ref.simpleName.value))
                 writeByte(TastyFormat.TERMREFpkg())
                 writeNat(names.qualified(ref.packageName))
             }
@@ -1330,13 +1330,13 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // than a hardcoded package-rooted pair, so a NESTED enclosing class (Either.Left) resolves too:
         // `TYPEREF A -> THIS -> TYPEREF Left -> THIS -> TYPEREF Either$ -> TERMREFpkg arrow.core`.
         val enclosingRef = if (enclosing.owner != null) {
-            Scala3TypeRef("", enclosing.simpleName.value, owner = enclosing.owner)
+            Scala3TypeRef("", enclosing.simpleName, owner = enclosing.owner)
         } else {
-            Scala3TypeRef(enclosing.packageName, enclosing.simpleName.value)
+            Scala3TypeRef(enclosing.packageName, enclosing.simpleName)
         }
         return buffer {
             writeByte(TastyFormat.TYPEREF())
-            writeNat(names.utf8(ref.simpleName))
+            writeNat(names.utf8(ref.simpleName.value))
         } + buffer { writeByte(TastyFormat.THIS()) } + typeRef(enclosingRef, owner = null)
     }
 
@@ -1392,7 +1392,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * here, rather than adding a flag to branch on it.
      */
     private fun ownerModuleTypeRef(owner: Scala3TypeRef): ByteArray {
-        val moduleNameRef = names.objectClass(names.utf8(owner.simpleName))
+        val moduleNameRef = names.objectClass(names.utf8(owner.simpleName.value))
         val ownerOfOwner = owner.owner
         val qualifier = if (ownerOfOwner != null) {
             buffer { writeByte(TastyFormat.THIS()) } + ownerModuleTypeRef(ownerOfOwner)
@@ -1509,7 +1509,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         methodTypeParamLabels: Map<String, String>,
     ): Picked {
         if (ref.isTypeParamRef) {
-            methodTypeParamLabels[ref.simpleName]?.let { label ->
+            methodTypeParamLabels[ref.simpleName.value]?.let { label ->
                 return selfReference(ref, label, wrapInIdentTpt = true)
             }
         }
@@ -1541,7 +1541,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         ctorTypeParamLabels: Map<String, String>,
     ): Picked {
         if (ref.isTypeParamRef) {
-            ctorTypeParamLabels[ref.simpleName]?.let { label ->
+            ctorTypeParamLabels[ref.simpleName.value]?.let { label ->
                 return selfReference(ref, label, wrapInIdentTpt = true)
             }
         }
@@ -1549,7 +1549,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             val identPrefix = plain(
                 buffer {
                     writeByte(TastyFormat.IDENTtpt())
-                    writeNat(names.utf8(ref.simpleName))
+                    writeNat(names.utf8(ref.simpleName.value))
                 },
             )
             return concatPicked([identPrefix, selfAwareApplied(ref, owner, ctorTypeParamLabels, semantic = true)])
@@ -1570,7 +1570,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         semantic: Boolean = false,
     ): Picked {
         if (ref.isTypeParamRef) {
-            methodTypeParamLabels[ref.simpleName]?.let { label ->
+            methodTypeParamLabels[ref.simpleName.value]?.let { label ->
                 return selfReference(ref, label, wrapInIdentTpt = false)
             }
         }
@@ -1614,7 +1614,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val identPrefix = if (wrapInIdentTpt) {
             buffer {
                 writeByte(TastyFormat.IDENTtpt())
-                writeNat(names.utf8(ref.simpleName))
+                writeNat(names.utf8(ref.simpleName.value))
             }
         } else {
             ByteArray(0)

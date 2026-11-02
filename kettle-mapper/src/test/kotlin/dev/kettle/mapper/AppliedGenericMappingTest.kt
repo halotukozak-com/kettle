@@ -32,7 +32,7 @@ class AppliedGenericMappingTest {
         val ref = KTypeRef(PKG, "Box", typeArguments = [KTypeRef.STRING])
         val result = ref.toScala3()
         assertEquals(PKG, result.packageName)
-        assertEquals("Box", result.simpleName)
+        assertEquals(Name("Box"), result.simpleName)
         assertEquals(listOf(Scala3TypeRef.STRING), result.typeArguments)
     }
 

@@ -52,7 +52,7 @@ internal object SealedHierarchySynthesis {
                     "$qualified came from a dotted simpleName (\"${sub.type.simpleName}\") so ownerQualified " +
                         "must have built an owner"
                 }
-                Scala3Annotation(argument = TermOwnerArg(owner, Name(qualified.simpleName)))
+                Scala3Annotation(argument = TermOwnerArg(owner, qualified.simpleName))
             }
 
             sub.isObject -> {

@@ -30,14 +30,14 @@ import dev.kettle.util.Name
  */
 class DirectBoxBridgeRuntimeBackingSpecTest {
     private val pkg = "kettle.sample"
-    private val resultOfInt = Scala3TypeRef("kotlin", "Result", typeArguments = [Scala3TypeRef.INT])
+    private val resultOfInt = Scala3TypeRef("kotlin", Name("Result"), typeArguments = [Scala3TypeRef.INT])
     private val hostInternalName = "kettle/sample/BridgeKt"
     private val function1Ref = Scala3TypeRef(
         "kotlin.jvm.functions",
-        "Function1",
+        Name("Function1"),
         typeArguments = [Scala3TypeRef.INT, Scala3TypeRef.INT],
     )
-    private val resultRaiseRef = Scala3TypeRef("arrow.core.raise", "ResultRaise")
+    private val resultRaiseRef = Scala3TypeRef("arrow.core.raise", Name("ResultRaise"))
 
     private fun instructionsOf(
         classBytes: ByteArray,
@@ -606,7 +606,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         // succeeding, and never a crash that takes a sibling down with it.
         val malformedArray = Scala3TypeRef(
             "scala",
-            "Array",
+            Name("Array"),
             typeArguments = [Scala3TypeRef.INT, Scala3TypeRef.INT],
         )
         val broken = Scala3DefDef(
