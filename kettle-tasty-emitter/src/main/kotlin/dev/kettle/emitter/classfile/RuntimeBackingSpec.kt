@@ -1,5 +1,7 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.util.Name
+
 /**
  * How a [RuntimeBackingSpec.DefaultForwarder]'s new method body obtains the leading RECEIVER argument it
  * must pass to the real `<name>$default` static method, when the original function is an instance member
@@ -58,9 +60,9 @@ enum class DefaultReceiverSource {
  * [RuntimeBackingSpec.Companion] so every `RuntimeBackingSpec.xxx(...)` call site keeps working unchanged.
  */
 sealed interface RuntimeBackingSpec {
-    val rootInternalName: String
-    val moduleInternalName: String?
-    val simpleName: String
+    val rootInternalName: Name
+    val moduleInternalName: Name?
+    val simpleName: Name
 
     /**
      * A Scala 3 case class's runtime backing. [facade] is null when the data class has no companion
@@ -68,9 +70,9 @@ sealed interface RuntimeBackingSpec {
      * `apply`/`unapply`.
      */
     data class CaseClass(
-        override val rootInternalName: String,
-        override val moduleInternalName: String?,
-        override val simpleName: String,
+        override val rootInternalName: Name,
+        override val moduleInternalName: Name?,
+        override val simpleName: Name,
         val accessors: List<Accessor> = [],
         val facade: FacadeForwarders? = null,
         val copyOverloads: List<CopyOverload> = [],
@@ -81,9 +83,9 @@ sealed interface RuntimeBackingSpec {
      * (see [allFor]'s own enum branch: companions are fully synthesized, never forwarded).
      */
     data class EnumClass(
-        override val rootInternalName: String,
-        override val moduleInternalName: String?,
-        override val simpleName: String,
+        override val rootInternalName: Name,
+        override val moduleInternalName: Name?,
+        override val simpleName: Name,
         val entryNames: List<String> = [],
     ) : RuntimeBackingSpec
 
@@ -92,9 +94,9 @@ sealed interface RuntimeBackingSpec {
      * always built here (never null), unlike [CaseClass]'s own.
      */
     data class ModuleFacade(
-        override val rootInternalName: String,
-        override val moduleInternalName: String?,
-        override val simpleName: String,
+        override val rootInternalName: Name,
+        override val moduleInternalName: Name?,
+        override val simpleName: Name,
         val facade: FacadeForwarders,
         val parentInternalName: String? = null,
         val interfaceInternalNames: List<String> = [],
@@ -102,18 +104,18 @@ sealed interface RuntimeBackingSpec {
 
     /** A plain (non-case, non-enum) class's own constructor `val`/`var` property accessors. */
     data class PlainAccessors(
-        override val rootInternalName: String,
-        override val moduleInternalName: String?,
-        override val simpleName: String,
+        override val rootInternalName: Name,
+        override val moduleInternalName: Name?,
+        override val simpleName: Name,
         val accessors: List<Accessor> = [],
     ) : RuntimeBackingSpec
 
     /** A Kotlin class member method's own trailing-default-suffix overload (root-direct: an ordinary
      *  class member's default-suffix overload, patched directly onto [rootInternalName]). */
     data class DefaultForward(
-        override val rootInternalName: String,
-        override val moduleInternalName: String?,
-        override val simpleName: String,
+        override val rootInternalName: Name,
+        override val moduleInternalName: Name?,
+        override val simpleName: Name,
         val defaultForwarders: List<DefaultForwarder> = [],
     ) : RuntimeBackingSpec
 
@@ -121,9 +123,9 @@ sealed interface RuntimeBackingSpec {
      *  [DefaultForward] since every parameter is always supplied (no dummy values, no mask). Named *Root*
      *  to avoid colliding with the nested [OperatorAlias] entry-payload type. */
     data class OperatorAliasRoot(
-        override val rootInternalName: String,
-        override val moduleInternalName: String?,
-        override val simpleName: String,
+        override val rootInternalName: Name,
+        override val moduleInternalName: Name?,
+        override val simpleName: Name,
         val operatorAliases: List<OperatorAlias> = [],
     ) : RuntimeBackingSpec
 
@@ -131,9 +133,9 @@ sealed interface RuntimeBackingSpec {
      *  kotlinc never compiles a static `<init>$default` (a JVM `<init>` can't be `INVOKESTATIC`d), so each
      *  new overload's body `INVOKESPECIAL`s kotlinc's own real marker+mask `<init>` instead. */
     data class CtorDefaultForward(
-        override val rootInternalName: String,
-        override val moduleInternalName: String?,
-        override val simpleName: String,
+        override val rootInternalName: Name,
+        override val moduleInternalName: Name?,
+        override val simpleName: Name,
         val ctorDefaultForwarders: List<CtorDefaultForwarder> = [],
     ) : RuntimeBackingSpec
 
@@ -141,9 +143,9 @@ sealed interface RuntimeBackingSpec {
      *  [FacadeForwarders.suspendForwarders], backs a top-level/object/companion suspend member instead,
      *  reusing the same forwarder shape. */
     data class SuspendForward(
-        override val rootInternalName: String,
-        override val moduleInternalName: String?,
-        override val simpleName: String,
+        override val rootInternalName: Name,
+        override val moduleInternalName: Name?,
+        override val simpleName: Name,
         val suspendForwarders: List<Forwarder> = [],
     ) : RuntimeBackingSpec
 
@@ -151,27 +153,27 @@ sealed interface RuntimeBackingSpec {
      *  (`value_class`) deliberately sorts AFTER [ModuleFacade]'s (`module_facade`) in the sidecar walk, so
      *  the companion module class already exists by the time this augments it. */
     data class ValueClass(
-        override val rootInternalName: String,
-        override val moduleInternalName: String?,
-        override val simpleName: String,
+        override val rootInternalName: Name,
+        override val moduleInternalName: Name?,
+        override val simpleName: Name,
         val accessors: List<Accessor> = [],
     ) : RuntimeBackingSpec
 
     /** A class member method's own direct-position `kotlin.Result<T>` box/unbox bridge (root-direct).
      *  Named *Root* to avoid colliding with the nested [DirectBoxBridge] entry-payload type. */
     data class DirectBoxBridgeRoot(
-        override val rootInternalName: String,
-        override val moduleInternalName: String?,
-        override val simpleName: String,
+        override val rootInternalName: Name,
+        override val moduleInternalName: Name?,
+        override val simpleName: Name,
         val directBoxBridges: List<DirectBoxBridge> = [],
     ) : RuntimeBackingSpec
 
     /** A `@JvmInline value class`'s own member whose real compiled form kotlinc gave a different name.
      *  Named *Root* to avoid colliding with the nested [ValueClassMemberBridge] entry-payload type. */
     data class ValueClassMemberBridgeRoot(
-        override val rootInternalName: String,
-        override val moduleInternalName: String?,
-        override val simpleName: String,
+        override val rootInternalName: Name,
+        override val moduleInternalName: Name?,
+        override val simpleName: Name,
         val valueClassMemberBridges: List<ValueClassMemberBridge> = [],
     ) : RuntimeBackingSpec
 
@@ -180,9 +182,9 @@ sealed interface RuntimeBackingSpec {
      *  parameter. [valueClassErasureForwarders] and [erasedCtorDescriptor] are independently optional -- a
      *  class can have one, the other, or both (ctor-only erasure with no erased member still gets a spec). */
     data class ValueClassErasureBridge(
-        override val rootInternalName: String,
-        override val moduleInternalName: String?,
-        override val simpleName: String,
+        override val rootInternalName: Name,
+        override val moduleInternalName: Name?,
+        override val simpleName: Name,
         val valueClassErasureForwarders: List<ValueClassErasureForwarder> = [],
         /** Set when the primary constructor erased a value-class parameter -- kotlinc compiles that ctor
          *  PRIVATE, so this descriptor is widened to PUBLIC before a Scala `new`/`apply`/`copy` can link. */

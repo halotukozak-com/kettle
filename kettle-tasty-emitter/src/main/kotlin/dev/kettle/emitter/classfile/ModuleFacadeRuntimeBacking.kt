@@ -502,7 +502,7 @@ internal object ModuleFacadeRuntimeBacking {
      */
     fun apply(spec: RuntimeBackingSpec.ModuleFacade, hostClassBytes: (String) -> ByteArray?): BackingResult<Applied> {
         val moduleInternalName = spec.moduleInternalName
-        if (moduleInternalName.isNullOrBlank()) {
+        if (moduleInternalName == null) {
             return BackingResult.Skipped(
                 "kettle: ModuleFacadeRuntimeBacking.apply called with " +
                     "moduleInternalName='$moduleInternalName' -- not a usable ModuleFacade spec",
@@ -523,10 +523,10 @@ internal object ModuleFacadeRuntimeBacking {
             abort()
         }
 
-        val superInit = resolveSuperInit(spec.parentInternalName, spec.rootInternalName, hostClassBytes)
+        val superInit = resolveSuperInit(spec.parentInternalName, spec.rootInternalName.value, hostClassBytes)
 
         val moduleBytes = ClassFileEditor.moduleClass(
-            moduleInternalName,
+            moduleInternalName.value,
             interfaces = spec.interfaceInternalNames,
             superInternalName = superInit.internalName,
             superInitDescriptor = superInit.descriptor,
@@ -798,9 +798,7 @@ internal object ModuleFacadeRuntimeBacking {
                             if (forwarder.directBridgeReturn) {
                                 emitSuspendCheckedBoxReturn()
                             } else {
-                                emitReturn(
-                                    returnDescriptor,
-                                )
+                                emitReturn(returnDescriptor)
                             }
                         }
                     }
@@ -928,7 +926,7 @@ internal object ModuleFacadeRuntimeBacking {
             //
             // Doesn't fix the reverse direction: a facade instance passed into real Kotlin `is Off` is a
             // hard JVM `instanceof`, unaffected by this override. Still open.
-            if (hostClassBytes(spec.rootInternalName) != null) {
+            if (hostClassBytes(spec.rootInternalName.value) != null) {
                 method("equals", "(Ljava/lang/Object;)Z") {
                     visitVarInsn(Opcodes.ALOAD, 0)
                     visitVarInsn(Opcodes.ALOAD, 1)
@@ -938,7 +936,7 @@ internal object ModuleFacadeRuntimeBacking {
                     visitInsn(Opcodes.IRETURN)
                     visitLabel(notSameRef)
                     visitVarInsn(Opcodes.ALOAD, 1)
-                    visitTypeInsn(Opcodes.INSTANCEOF, spec.rootInternalName)
+                    visitTypeInsn(Opcodes.INSTANCEOF, spec.rootInternalName.value)
                     visitInsn(Opcodes.IRETURN)
                 }
             }

@@ -6,6 +6,7 @@ import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.support.InMemoryClassLoader
 import dev.kettle.emitter.support.scalaRuntimeClasspath
 import dev.kettle.testkit.ClassFileFacts
+import dev.kettle.util.Name
 import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -28,9 +29,9 @@ import java.lang.reflect.Proxy
  */
 class CaseClassRuntimeBackingTest {
     private val pointSpec = RuntimeBackingSpec.CaseClass(
-        rootInternalName = "kettle/sample/Point",
-        moduleInternalName = "kettle/sample/Point$",
-        simpleName = "Point",
+        rootInternalName = Name("kettle/sample/Point"),
+        moduleInternalName = Name("kettle/sample/Point$"),
+        simpleName = Name("Point"),
         accessors = [
             RuntimeBackingSpec.Accessor("x", "I"),
             RuntimeBackingSpec.Accessor("y", "I"),
@@ -116,9 +117,9 @@ class CaseClassRuntimeBackingTest {
 
     /** A second fixture with a reference-typed accessor, to cover the CHECKCAST bullet. */
     private val namedSpec = RuntimeBackingSpec.CaseClass(
-        rootInternalName = "kettle/sample/Named",
-        moduleInternalName = "kettle/sample/Named$",
-        simpleName = "Named",
+        rootInternalName = Name("kettle/sample/Named"),
+        moduleInternalName = Name("kettle/sample/Named$"),
+        simpleName = Name("Named"),
         accessors = [RuntimeBackingSpec.Accessor("name", "Ljava/lang/String;")],
     )
     private val namedCtorDescriptor = "(Ljava/lang/String;)V"

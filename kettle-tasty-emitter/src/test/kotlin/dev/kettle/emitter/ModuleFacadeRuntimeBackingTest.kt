@@ -5,6 +5,7 @@ import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.RefKind
+import dev.kettle.util.Name
 import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -226,9 +227,9 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Empty$package",
-            moduleInternalName = $$"kettle/sample/Empty$package$",
-            simpleName = "Empty",
+            rootInternalName = Name($$"kettle/sample/Empty$package"),
+            moduleInternalName = Name($$"kettle/sample/Empty$package$"),
+            simpleName = Name("Empty"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -238,7 +239,7 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skippedMembers.isEmpty())
 
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Empty$package$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -252,9 +253,9 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Tops$package",
-            moduleInternalName = $$"kettle/sample/Tops$package$",
-            simpleName = "Tops",
+            rootInternalName = Name($$"kettle/sample/Tops$package"),
+            moduleInternalName = Name($$"kettle/sample/Tops$package$"),
+            simpleName = Name("Tops"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
@@ -277,7 +278,7 @@ class ModuleFacadeRuntimeBackingTest {
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
 
         write(tmp, "kettle/sample/TopsKt", hostBytes)
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Tops$package$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -291,9 +292,9 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = "kettle/sample/Solo",
-            moduleInternalName = "kettle/sample/Solo$",
-            simpleName = "Solo",
+            rootInternalName = Name("kettle/sample/Solo"),
+            moduleInternalName = Name("kettle/sample/Solo$"),
+            simpleName = Name("Solo"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
@@ -316,7 +317,7 @@ class ModuleFacadeRuntimeBackingTest {
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
 
         write(tmp, "kettle/sample/Solo", hostBytes)
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass("kettle.sample.Solo$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -330,9 +331,9 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Math$package",
-            moduleInternalName = $$"kettle/sample/Math$package$",
-            simpleName = "Math",
+            rootInternalName = Name($$"kettle/sample/Math$package"),
+            moduleInternalName = Name($$"kettle/sample/Math$package$"),
+            simpleName = Name("Math"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
@@ -355,7 +356,7 @@ class ModuleFacadeRuntimeBackingTest {
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
 
         write(tmp, "kettle/sample/MathHost", hostBytes)
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Math$package$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -373,9 +374,9 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Tops$package",
-            moduleInternalName = $$"kettle/sample/Tops$package$",
-            simpleName = "Tops",
+            rootInternalName = Name($$"kettle/sample/Tops$package"),
+            moduleInternalName = Name($$"kettle/sample/Tops$package$"),
+            simpleName = Name("Tops"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
@@ -394,7 +395,7 @@ class ModuleFacadeRuntimeBackingTest {
         val single = result.value.skippedMembers.single()
         assertTrue("kettle/sample/TopsKt" in single, "reason was: $single")
 
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Tops$package$")
 
@@ -408,9 +409,9 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Tops$package",
-            moduleInternalName = $$"kettle/sample/Tops$package$",
-            simpleName = "Tops",
+            rootInternalName = Name($$"kettle/sample/Tops$package"),
+            moduleInternalName = Name($$"kettle/sample/Tops$package$"),
+            simpleName = Name("Tops"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
@@ -433,7 +434,7 @@ class ModuleFacadeRuntimeBackingTest {
         assertEquals(1, result.value.skippedMembers.size, "skips were: ${result.value.skippedMembers}")
 
         write(tmp, "kettle/sample/TopsKt", hostBytes)
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Tops$package$")
 
@@ -540,9 +541,9 @@ class ModuleFacadeRuntimeBackingTest {
         val outerInternalName = "kettle/sample/Point"
         val companionInternalName = $$"kettle/sample/Point$Companion"
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = outerInternalName,
-            moduleInternalName = $$"kettle/sample/Point$",
-            simpleName = "Point",
+            rootInternalName = Name(outerInternalName),
+            moduleInternalName = Name($$"kettle/sample/Point$"),
+            simpleName = Name("Point"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
@@ -571,7 +572,7 @@ class ModuleFacadeRuntimeBackingTest {
 
         write(tmp, outerInternalName, outerBytes)
         write(tmp, companionInternalName, companionBytes)
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass("kettle.sample.Point$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -585,9 +586,9 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = "kettle/sample/Solo",
-            moduleInternalName = "kettle/sample/Solo$",
-            simpleName = "Solo",
+            rootInternalName = Name("kettle/sample/Solo"),
+            moduleInternalName = Name("kettle/sample/Solo$"),
+            simpleName = Name("Solo"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -602,7 +603,7 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
 
         write(tmp, "kettle/sample/Solo", hostBytes)
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val hostClass = loader.loadClass("kettle.sample.Solo")
         val facadeClass = loader.loadClass("kettle.sample.Solo$")
@@ -662,9 +663,9 @@ class ModuleFacadeRuntimeBackingTest {
         }
 
     private fun mangledStretchSpec() = RuntimeBackingSpec.ModuleFacade(
-        rootInternalName = $$"kettle/sample/Meters$package",
-        moduleInternalName = $$"kettle/sample/Meters$package$",
-        simpleName = "Meters",
+        rootInternalName = Name($$"kettle/sample/Meters$package"),
+        moduleInternalName = Name($$"kettle/sample/Meters$package$"),
+        simpleName = Name("Meters"),
         facade = RuntimeBackingSpec.FacadeForwarders(
             forwarders = [
                 RuntimeBackingSpec.Forwarder(
@@ -694,7 +695,7 @@ class ModuleFacadeRuntimeBackingTest {
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
 
         write(tmp, "kettle/sample/MetersKt", hostBytes)
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Meters$package$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -747,7 +748,7 @@ class ModuleFacadeRuntimeBackingTest {
                     .contains("found 0"),
         )
 
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Meters$package$")
         assertThrows(NoSuchMethodException::class.java) {
             moduleClass.getMethod("stretch", Double::class.javaPrimitiveType)
@@ -794,7 +795,7 @@ class ModuleFacadeRuntimeBackingTest {
                 .contains("found 2"),
         )
 
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Meters$package$")
         assertThrows(NoSuchMethodException::class.java) {
             moduleClass.getMethod("stretch", Double::class.javaPrimitiveType)
@@ -807,9 +808,9 @@ class ModuleFacadeRuntimeBackingTest {
     ) {
         // The EXACT path must be entirely unchanged: a plain `fun` forwarder still resolves by exact name.
         val exactSpec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Tops$package",
-            moduleInternalName = $$"kettle/sample/Tops$package$",
-            simpleName = "Tops",
+            rootInternalName = Name($$"kettle/sample/Tops$package"),
+            moduleInternalName = Name($$"kettle/sample/Tops$package$"),
+            simpleName = Name("Tops"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
@@ -831,7 +832,7 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
         write(tmp, "kettle/sample/TopsKt", hostBytes)
-        write(tmp, exactSpec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, exactSpec.moduleInternalName!!.value, result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Tops$package$")
         val module = moduleClass.getField("MODULE$").get(null)
         assertEquals("hi world", moduleClass.getMethod("greet", String::class.java).invoke(module, "world"))
@@ -842,9 +843,9 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Empty$package",
-            moduleInternalName = $$"kettle/sample/Empty$package$",
-            simpleName = "Empty",
+            rootInternalName = Name($$"kettle/sample/Empty$package"),
+            moduleInternalName = Name($$"kettle/sample/Empty$package$"),
+            simpleName = Name("Empty"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -855,7 +856,7 @@ class ModuleFacadeRuntimeBackingTest {
         val result = ModuleFacadeRuntimeBacking.apply(spec) { null }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
 
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Empty$package$")
 
@@ -925,9 +926,9 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Vararg$package",
-            moduleInternalName = $$"kettle/sample/Vararg$package$",
-            simpleName = "Vararg",
+            rootInternalName = Name($$"kettle/sample/Vararg$package"),
+            moduleInternalName = Name($$"kettle/sample/Vararg$package$"),
+            simpleName = Name("Vararg"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [varargEchoForwarder(), countArrayForwarder()],
                 defaultForwarders = [],
@@ -949,7 +950,7 @@ class ModuleFacadeRuntimeBackingTest {
         assertEquals("([Ljava/lang/String;)I", countArray.descriptor, "the non-vararg sibling is unchanged")
         assertEquals(0, countArray.access and Opcodes.ACC_VARARGS)
 
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val refs = ClassFileFacts.referencesFrom(tmp, "")
         assertTrue(
             refs.any {
@@ -976,9 +977,9 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Vararg$package",
-            moduleInternalName = $$"kettle/sample/Vararg$package$",
-            simpleName = "Vararg",
+            rootInternalName = Name($$"kettle/sample/Vararg$package"),
+            moduleInternalName = Name($$"kettle/sample/Vararg$package$"),
+            simpleName = Name("Vararg"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [varargEchoForwarder()],
                 defaultForwarders = [],
@@ -1064,9 +1065,9 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Merge$package",
-            moduleInternalName = $$"kettle/sample/Merge$package$",
-            simpleName = "Merge",
+            rootInternalName = Name($$"kettle/sample/Merge$package"),
+            moduleInternalName = Name($$"kettle/sample/Merge$package$"),
+            simpleName = Name("Merge"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [mergeStringForwarder(), mergePairForwarder()],
                 defaultForwarders = [],
@@ -1089,7 +1090,7 @@ class ModuleFacadeRuntimeBackingTest {
         val mergePair = facts.methods.single { it.name == $$"merge$vararg$Pair" }
         assertEquals("(Lscala/collection/immutable/Seq;)I", mergePair.descriptor)
 
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val refs = ClassFileFacts.referencesFrom(tmp, "")
         assertTrue(
             refs.any {
@@ -1518,9 +1519,9 @@ class ModuleFacadeRuntimeBackingTest {
     )
 
     private fun specQSpec() = RuntimeBackingSpec.ModuleFacade(
-        rootInternalName = "kettle/sample/Q",
-        moduleInternalName = "kettle/sample/Q$",
-        simpleName = "Q",
+        rootInternalName = Name("kettle/sample/Q"),
+        moduleInternalName = Name("kettle/sample/Q$"),
+        simpleName = Name("Q"),
         parentInternalName = "kettle/sample/SpecBase",
         facade = RuntimeBackingSpec.FacadeForwarders(
             forwarders = [],
@@ -1610,7 +1611,7 @@ class ModuleFacadeRuntimeBackingTest {
         assertEquals("kettle/sample/SpecBase", ClassFileFacts.read(result.value.moduleBytes).superName)
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass("kettle.sample.Q$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -1648,7 +1649,7 @@ class ModuleFacadeRuntimeBackingTest {
         assertEquals("(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V", descriptor)
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass("kettle.sample.Q$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -1685,7 +1686,7 @@ class ModuleFacadeRuntimeBackingTest {
         assertEquals("(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V", descriptor)
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass("kettle.sample.Q$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -1785,9 +1786,9 @@ class ModuleFacadeRuntimeBackingTest {
             "kettle/sample/AmbigHost" to ambigHostBytes(),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = "kettle/sample/AmbigHost",
-            moduleInternalName = "kettle/sample/AmbigHost$",
-            simpleName = "AmbigHost",
+            rootInternalName = Name("kettle/sample/AmbigHost"),
+            moduleInternalName = Name("kettle/sample/AmbigHost$"),
+            simpleName = Name("AmbigHost"),
             parentInternalName = "kettle/sample/AmbigParent",
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
@@ -1798,7 +1799,7 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
 
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.AmbigHost$")
         assertNotNull(moduleClass.getField("MODULE$").get(null))
     }
@@ -1866,9 +1867,9 @@ class ModuleFacadeRuntimeBackingTest {
             "kettle/sample/LonelyHost" to lonelyHostBytes(),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = "kettle/sample/LonelyHost",
-            moduleInternalName = "kettle/sample/LonelyHost$",
-            simpleName = "LonelyHost",
+            rootInternalName = Name("kettle/sample/LonelyHost"),
+            moduleInternalName = Name("kettle/sample/LonelyHost$"),
+            simpleName = Name("LonelyHost"),
             parentInternalName = "kettle/sample/LonelyParent",
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
@@ -1879,7 +1880,7 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
 
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.LonelyHost$")
         assertNotNull(moduleClass.getField("MODULE$").get(null))
     }
@@ -1953,9 +1954,9 @@ class ModuleFacadeRuntimeBackingTest {
             "kettle/sample/AbstractHost" to abstractHostBytes(),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = "kettle/sample/AbstractHost",
-            moduleInternalName = "kettle/sample/AbstractHost$",
-            simpleName = "AbstractHost",
+            rootInternalName = Name("kettle/sample/AbstractHost"),
+            moduleInternalName = Name("kettle/sample/AbstractHost$"),
+            simpleName = Name("AbstractHost"),
             parentInternalName = "kettle/sample/AbstractParent",
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
@@ -1966,7 +1967,7 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
 
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.AbstractHost$")
         assertNotNull(moduleClass.getField("MODULE$").get(null))
     }
@@ -1994,9 +1995,9 @@ class ModuleFacadeRuntimeBackingTest {
     ) {
         val fixtures = mapOf("kettle/sample/SoloParent" to soloParentBytes())
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/NoSingleton$package",
-            moduleInternalName = $$"kettle/sample/NoSingleton$package$",
-            simpleName = "NoSingleton",
+            rootInternalName = Name($$"kettle/sample/NoSingleton$package"),
+            moduleInternalName = Name($$"kettle/sample/NoSingleton$package$"),
+            simpleName = Name("NoSingleton"),
             parentInternalName = "kettle/sample/SoloParent",
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
@@ -2007,7 +2008,7 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
 
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.NoSingleton$package$")
         assertNotNull(moduleClass.getField("MODULE$").get(null))
     }
@@ -2085,9 +2086,9 @@ class ModuleFacadeRuntimeBackingTest {
             "kettle/sample/MultiCtorHost" to multiCtorHostBytes(),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = "kettle/sample/MultiCtorHost",
-            moduleInternalName = "kettle/sample/MultiCtorHost$",
-            simpleName = "MultiCtorHost",
+            rootInternalName = Name("kettle/sample/MultiCtorHost"),
+            moduleInternalName = Name("kettle/sample/MultiCtorHost$"),
+            simpleName = Name("MultiCtorHost"),
             parentInternalName = "kettle/sample/MultiCtorParent",
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
@@ -2098,7 +2099,7 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
 
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.MultiCtorHost$")
         assertNotNull(moduleClass.getField("MODULE$").get(null))
     }
@@ -2121,7 +2122,7 @@ class ModuleFacadeRuntimeBackingTest {
         assertEquals("kettle/sample/SpecBase", ClassFileFacts.read(result.value.moduleBytes).superName)
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass("kettle.sample.Q$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -2211,9 +2212,9 @@ class ModuleFacadeRuntimeBackingTest {
             "kettle/sample/TwinHost" to twinHostBytes(),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = "kettle/sample/TwinHost",
-            moduleInternalName = "kettle/sample/TwinHost$",
-            simpleName = "TwinHost",
+            rootInternalName = Name("kettle/sample/TwinHost"),
+            moduleInternalName = Name("kettle/sample/TwinHost$"),
+            simpleName = Name("TwinHost"),
             parentInternalName = "kettle/sample/TwinParent",
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
@@ -2224,7 +2225,7 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
 
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.TwinHost$")
         assertNotNull(moduleClass.getField("MODULE$").get(null))
     }
@@ -2277,9 +2278,9 @@ class ModuleFacadeRuntimeBackingTest {
             "kettle/sample/PrimHost" to primHostBytes(),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = "kettle/sample/PrimHost",
-            moduleInternalName = "kettle/sample/PrimHost$",
-            simpleName = "PrimHost",
+            rootInternalName = Name("kettle/sample/PrimHost"),
+            moduleInternalName = Name("kettle/sample/PrimHost$"),
+            simpleName = Name("PrimHost"),
             parentInternalName = "kettle/sample/PrimParent",
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
@@ -2290,7 +2291,7 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
 
-        write(tmp, spec.moduleInternalName!!, result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName!!.value, result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.PrimHost$")
         assertNotNull(moduleClass.getField("MODULE$").get(null))
     }

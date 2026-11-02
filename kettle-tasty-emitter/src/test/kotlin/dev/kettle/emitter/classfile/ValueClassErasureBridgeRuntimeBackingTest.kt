@@ -57,8 +57,8 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                 unit,
             ).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
             .single()
-        assertEquals("kettle/sample/Ruler", spec.rootInternalName)
-        assertNull(spec.moduleInternalName)
+        assertEquals("kettle/sample/Ruler", spec.rootInternalName.value)
+        assertNull(spec.moduleInternalName?.value)
         assertEquals(
             listOf(
                 RuntimeBackingSpec.ValueClassErasureForwarder(
@@ -97,9 +97,9 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     @Test
     fun `a VALUE_CLASS_ERASURE_BRIDGE spec round-trips through render and parse`() {
         val spec = RuntimeBackingSpec.ValueClassErasureBridge(
-            rootInternalName = "kettle/sample/Ruler",
+            rootInternalName = Name("kettle/sample/Ruler"),
             moduleInternalName = null,
-            simpleName = "Ruler",
+            simpleName = Name("Ruler"),
             valueClassErasureForwarders = [
                 RuntimeBackingSpec.ValueClassErasureForwarder(
                     "lengthPlusOne",
@@ -123,9 +123,9 @@ class ValueClassErasureBridgeRuntimeBackingTest {
 
     private fun specFor(vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder) =
         RuntimeBackingSpec.ValueClassErasureBridge(
-            rootInternalName = ROOT,
+            rootInternalName = Name(ROOT),
             moduleInternalName = null,
-            simpleName = "Ruler",
+            simpleName = Name("Ruler"),
             valueClassErasureForwarders = forwarders.toList(),
         )
 
@@ -412,9 +412,9 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     // ---- PlainAccessorRuntimeBacking: kotlinc's mangled getter/setter fallback (Task 3) ----
 
     private fun accessorSpec(name: String, descriptor: String) = RuntimeBackingSpec.PlainAccessors(
-        rootInternalName = ROOT,
+        rootInternalName = Name(ROOT),
         moduleInternalName = null,
-        simpleName = "Lazy",
+        simpleName = Name("Lazy"),
         accessors = [RuntimeBackingSpec.Accessor(name, descriptor)],
     )
 
@@ -529,9 +529,9 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     @Test
     fun `a VALUE_CLASS_ERASURE_BRIDGE spec with only erasedCtorDescriptor round-trips through render and parse`() {
         val spec = RuntimeBackingSpec.ValueClassErasureBridge(
-            rootInternalName = ROOT,
+            rootInternalName = Name(ROOT),
             moduleInternalName = null,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             erasedCtorDescriptor = "(D)V",
         )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
@@ -579,9 +579,9 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         erasedCtorDescriptor: String?,
         vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder,
     ) = RuntimeBackingSpec.ValueClassErasureBridge(
-        rootInternalName = ROOT,
+        rootInternalName = Name(ROOT),
         moduleInternalName = null,
-        simpleName = "Box",
+        simpleName = Name("Box"),
         valueClassErasureForwarders = forwarders.toList(),
         erasedCtorDescriptor = erasedCtorDescriptor,
     )

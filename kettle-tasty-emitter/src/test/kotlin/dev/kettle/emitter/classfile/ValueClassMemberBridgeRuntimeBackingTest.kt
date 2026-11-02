@@ -2,7 +2,6 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -47,7 +46,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         val metersSelfRef = metersRef.copy(valueClassHasExtraSupertype = withComparable)
         val meters = KClassDecl(
             packageName = PKG,
-            simpleName = "Meters",
+            simpleName = Name("Meters"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorVisibility = visibility,
             primaryConstructorParams = [KValueParam(Name("v"), KTypeRef.DOUBLE)],
@@ -99,8 +98,8 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 unit,
             ).filterIsInstance<RuntimeBackingSpec.ValueClassMemberBridgeRoot>()
             .single()
-        assertEquals("kettle/sample/Meters", spec.rootInternalName)
-        assertNull(spec.moduleInternalName)
+        assertEquals("kettle/sample/Meters", spec.rootInternalName.value)
+        assertNull(spec.moduleInternalName?.value)
         assertEquals(
             listOf(
                 RuntimeBackingSpec.ValueClassMemberBridge("plus", "(D)D", "kettle/sample/Meters", "plus", "v"),
@@ -162,7 +161,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
         val publicSpecs = RuntimeBackingSpec.allFor(publicUnit)
         val publicValueClassSpec = publicSpecs.filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
-        assertEquals("kettle/sample/Meters\$", publicValueClassSpec.moduleInternalName)
+        assertEquals("kettle/sample/Meters\$", publicValueClassSpec.moduleInternalName?.value)
         assertEquals(listOf(RuntimeBackingSpec.Accessor("v", "D")), publicValueClassSpec.accessors)
 
         val bridgeSpec = publicSpecs.filterIsInstance<RuntimeBackingSpec.ValueClassMemberBridgeRoot>().single()
@@ -175,9 +174,9 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     @Test
     fun `a VALUE_CLASS_MEMBER_BRIDGE spec round-trips through render and parse`() {
         val spec = RuntimeBackingSpec.ValueClassMemberBridgeRoot(
-            rootInternalName = "kettle/sample/Meters",
+            rootInternalName = Name("kettle/sample/Meters"),
             moduleInternalName = null,
-            simpleName = "Meters",
+            simpleName = Name("Meters"),
             valueClassMemberBridges = [
                 RuntimeBackingSpec.ValueClassMemberBridge("plus", "(D)D", "kettle/sample/Meters", "plus", "v"),
                 RuntimeBackingSpec.ValueClassMemberBridge("scaled", "(I)D", "kettle/sample/Meters", "scaled", "v"),
@@ -204,9 +203,9 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
     private fun specFor(vararg bridges: RuntimeBackingSpec.ValueClassMemberBridge) =
         RuntimeBackingSpec.ValueClassMemberBridgeRoot(
-            rootInternalName = ROOT,
+            rootInternalName = Name(ROOT),
             moduleInternalName = null,
-            simpleName = "Meters",
+            simpleName = Name("Meters"),
             valueClassMemberBridges = bridges.toList(),
         )
 

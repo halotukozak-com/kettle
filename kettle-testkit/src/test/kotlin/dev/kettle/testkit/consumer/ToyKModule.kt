@@ -32,7 +32,7 @@ object ToyKModule {
     /** `class Point(val x: Int, val y: Int) { fun sum(): Int = x + y }`. */
     private val POINT: KClassDecl = KClassDecl(
         packageName = "kettle.sample",
-        simpleName = "Point",
+        simpleName = Name("Point"),
         shape = KPlainClass(),
         primaryConstructorParams = [
             KValueParam(Name("x"), INT),
@@ -50,7 +50,7 @@ object ToyKModule {
     /** `class Box<T>(val value: T)`. */
     private val BOX: KClassDecl = KClassDecl(
         packageName = "kettle.sample",
-        simpleName = "Box",
+        simpleName = Name("Box"),
         shape = KPlainClass(),
         typeParameters = [KTypeParam(Name("T"))],
         primaryConstructorParams = [

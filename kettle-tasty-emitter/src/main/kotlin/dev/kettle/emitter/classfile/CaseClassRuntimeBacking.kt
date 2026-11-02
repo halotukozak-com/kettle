@@ -180,11 +180,11 @@ internal object CaseClassRuntimeBacking {
         }
 
         return ClassFileEditor.moduleClass(
-            module,
+            module.value,
             [MIRROR_PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             method("apply", applyDescriptor) {
-                constructAndReturn(root, ctorDescriptor, paramDescriptors)
+                constructAndReturn(root.value, ctorDescriptor, paramDescriptors)
             }
 
             method("unapply", "($rootDesc)$rootDesc") {
@@ -193,12 +193,12 @@ internal object CaseClassRuntimeBacking {
             }
 
             method("toString", "()Ljava/lang/String;") {
-                visitLdcInsn(spec.simpleName)
+                visitLdcInsn(spec.simpleName.value)
                 visitInsn(Opcodes.ARETURN)
             }
 
             method("fromProduct", "(L$PRODUCT_INTERNAL_NAME;)$rootDesc") {
-                visitTypeInsn(Opcodes.NEW, root)
+                visitTypeInsn(Opcodes.NEW, root.value)
                 visitInsn(Opcodes.DUP)
                 for ((index, accessor) in spec.accessors.withIndex()) {
                     visitVarInsn(Opcodes.ALOAD, 1)
@@ -212,7 +212,7 @@ internal object CaseClassRuntimeBacking {
                     )
                     unbox(accessor.descriptor)
                 }
-                visitMethodInsn(Opcodes.INVOKESPECIAL, root, "<init>", ctorDescriptor, false)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, root.value, "<init>", ctorDescriptor, false)
                 visitInsn(Opcodes.ARETURN)
             }
 
@@ -228,7 +228,7 @@ internal object CaseClassRuntimeBacking {
                 visitVarInsn(Opcodes.ALOAD, 1)
                 visitMethodInsn(
                     Opcodes.INVOKEVIRTUAL,
-                    module,
+                    module.value,
                     "fromProduct",
                     "(L$PRODUCT_INTERNAL_NAME;)$rootDesc",
                     false,
@@ -467,7 +467,7 @@ internal object CaseClassRuntimeBacking {
             for ((name, descriptor) in realAccessors) {
                 method(name, "()$descriptor") {
                     visitVarInsn(Opcodes.ALOAD, 0)
-                    visitFieldInsn(Opcodes.GETFIELD, root, name, descriptor)
+                    visitFieldInsn(Opcodes.GETFIELD, root.value, name, descriptor)
                     visitInsn(Type.getType(descriptor).getOpcode(Opcodes.IRETURN))
                 }
             }
@@ -475,13 +475,13 @@ internal object CaseClassRuntimeBacking {
             for ((index, accessor) in realAccessors.withIndex()) {
                 method("_${index + 1}", "()${accessor.descriptor}") {
                     visitVarInsn(Opcodes.ALOAD, 0)
-                    visitFieldInsn(Opcodes.GETFIELD, root, accessor.name, accessor.descriptor)
+                    visitFieldInsn(Opcodes.GETFIELD, root.value, accessor.name, accessor.descriptor)
                     visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcodes.IRETURN))
                 }
             }
 
             method("copy", "(" + realAccessors.joinToString("") { it.descriptor } + ")$rootDesc") {
-                constructAndReturn(root, ctorDescriptor, realAccessors.map { it.descriptor })
+                constructAndReturn(root.value, ctorDescriptor, realAccessors.map { it.descriptor })
             }
 
             // One real reduced-arity `copy` overload per spec.copyOverloads entry. Its omitted
@@ -493,13 +493,13 @@ internal object CaseClassRuntimeBacking {
             for ((suppliedIndices) in spec.copyOverloads) {
                 val supplied = suppliedIndices.joinToString("") { realAccessors[it].descriptor }
                 method("copy", "($supplied)$rootDesc") {
-                    constructFromSuppliedAndFields(root, ctorDescriptor, realAccessors, suppliedIndices)
+                    constructFromSuppliedAndFields(root.value, ctorDescriptor, realAccessors, suppliedIndices)
                 }
             }
 
             method("canEqual", "(Ljava/lang/Object;)Z") {
                 visitVarInsn(Opcodes.ALOAD, 1)
-                visitTypeInsn(Opcodes.INSTANCEOF, root)
+                visitTypeInsn(Opcodes.INSTANCEOF, root.value)
                 visitInsn(Opcodes.IRETURN)
             }
 
@@ -509,12 +509,12 @@ internal object CaseClassRuntimeBacking {
             }
 
             method("productPrefix", "()Ljava/lang/String;") {
-                visitLdcInsn(spec.simpleName)
+                visitLdcInsn(spec.simpleName.value)
                 visitInsn(Opcodes.ARETURN)
             }
 
             method("productElement", "(I)Ljava/lang/Object;") {
-                emitProductElementSwitch(root, realAccessors)
+                emitProductElementSwitch(root.value, realAccessors)
             }
 
             method("productElementName", "(I)Ljava/lang/String;") {

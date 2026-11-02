@@ -251,7 +251,7 @@ class OperatorAliasRuntimeBackingSpecTest {
         val plus = KFunctionDecl(Name("plus"), plusInt, valueParameters = [KValueParam(Name("other"), plusInt)], isOperator = true)
         val origin = KClassDecl(
             packageName = "kettle.sample",
-            simpleName = "Origin",
+            simpleName = Name("Origin"),
             shape = KObject(),
             functions = [plus],
         )

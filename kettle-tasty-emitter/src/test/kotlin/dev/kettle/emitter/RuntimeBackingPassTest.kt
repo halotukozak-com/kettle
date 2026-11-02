@@ -122,9 +122,9 @@ class RuntimeBackingPassTest {
     }
 
     private val colorSpec = RuntimeBackingSpec.EnumClass(
-        rootInternalName = "kettle/sample/Color",
-        moduleInternalName = "kettle/sample/Color\$",
-        simpleName = "Color",
+        rootInternalName = Name("kettle/sample/Color"),
+        moduleInternalName = Name("kettle/sample/Color\$"),
+        simpleName = Name("Color"),
         entryNames = ["RED", "GREEN", "BLUE"],
     )
 
@@ -291,9 +291,9 @@ class RuntimeBackingPassTest {
     // ---- 08-05: MODULE_FACADE sidecars ----
 
     private val facadeSpec = RuntimeBackingSpec.ModuleFacade(
-        rootInternalName = $$"kettle/sample/Tops$package",
-        moduleInternalName = $$"kettle/sample/Tops$package$",
-        simpleName = "Tops",
+        rootInternalName = Name($$"kettle/sample/Tops$package"),
+        moduleInternalName = Name($$"kettle/sample/Tops$package$"),
+        simpleName = Name("Tops"),
         facade = RuntimeBackingSpec.FacadeForwarders(
             forwarders = [
                 RuntimeBackingSpec.Forwarder(
@@ -380,15 +380,15 @@ class RuntimeBackingPassTest {
     // ---- 08-07: two sidecars for one Scala3TastyEmitter.writeTo call (a unit plus its nested case class) ----
 
     private val nestedLeftSpec = RuntimeBackingSpec.CaseClass(
-        rootInternalName = $$"kettle/sample/Either$Left",
-        moduleInternalName = $$"kettle/sample/Either$Left$",
-        simpleName = "Left",
+        rootInternalName = Name($$"kettle/sample/Either$Left"),
+        moduleInternalName = Name($$"kettle/sample/Either$Left$"),
+        simpleName = Name("Left"),
         accessors = [RuntimeBackingSpec.Accessor("value", "I")],
     )
     private val nestedRightSpec = nestedLeftSpec.copy(
-        rootInternalName = $$"kettle/sample/Either$Right",
-        moduleInternalName = $$"kettle/sample/Either$Right$",
-        simpleName = "Right",
+        rootInternalName = Name($$"kettle/sample/Either$Right"),
+        moduleInternalName = Name($$"kettle/sample/Either$Right$"),
+        simpleName = Name("Right"),
     )
 
     /** kotlinc-shaped stub for a nested case class: one private final int field, one `(I)V` constructor. */
@@ -480,9 +480,9 @@ class RuntimeBackingPassTest {
     ) {
         Files.createDirectories(tmp.resolve("kettle/sample"))
         val dotSpec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = "kettle/sample/Dot",
-            moduleInternalName = $$"kettle/sample/Dot$",
-            simpleName = "Dot",
+            rootInternalName = Name("kettle/sample/Dot"),
+            moduleInternalName = Name($$"kettle/sample/Dot$"),
+            simpleName = Name("Dot"),
             interfaceInternalNames = ["kettle/sample/Shape"],
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
@@ -645,9 +645,9 @@ class RuntimeBackingPassTest {
     }
 
     private fun leafAccessorSpec(isMutable: Boolean = false) = RuntimeBackingSpec.PlainAccessors(
-        rootInternalName = "kettle/sample/Leaf",
+        rootInternalName = Name("kettle/sample/Leaf"),
         moduleInternalName = null,
-        simpleName = "Leaf",
+        simpleName = Name("Leaf"),
         accessors = [RuntimeBackingSpec.Accessor("size", "I", isMutable = isMutable)],
     )
 
@@ -882,9 +882,9 @@ class RuntimeBackingPassTest {
         writeSidecar(
             tmp,
             RuntimeBackingSpec.PlainAccessors(
-                rootInternalName = "kettle/sample/Leaf",
+                rootInternalName = Name("kettle/sample/Leaf"),
                 moduleInternalName = null,
-                simpleName = "Leaf",
+                simpleName = Name("Leaf"),
                 accessors = [
                     RuntimeBackingSpec.Accessor("size", "I"),
                     RuntimeBackingSpec.Accessor("label", "Ljava/lang/String;"),

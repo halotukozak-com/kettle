@@ -8,6 +8,7 @@ import dev.kettle.emitter.classfile.DefaultReceiverSource
 import dev.kettle.emitter.classfile.RootBytesWithSkips
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.testkit.ClassFileFacts
+import dev.kettle.util.Name
 import dev.kettle.util.asInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -345,9 +346,9 @@ class DefaultForwarderRuntimeBackingTest {
 
     private fun defaultForwarderSpec(rootInternalName: String): RuntimeBackingSpec.DefaultForward =
         RuntimeBackingSpec.DefaultForward(
-            rootInternalName = rootInternalName,
+            rootInternalName = Name(rootInternalName),
             moduleInternalName = null,
-            simpleName = "Svc",
+            simpleName = Name("Svc"),
             defaultForwarders = [
                 RuntimeBackingSpec.DefaultForwarder(
                     name = "bar",
@@ -462,9 +463,9 @@ class DefaultForwarderRuntimeBackingTest {
         // "apply$default" that kotlinc never compiles.
         val root = "kettle/sample/CfgFactoryKt"
         val spec = RuntimeBackingSpec.DefaultForward(
-            rootInternalName = root,
+            rootInternalName = Name(root),
             moduleInternalName = null,
-            simpleName = "Cfg",
+            simpleName = Name("Cfg"),
             defaultForwarders = [
                 RuntimeBackingSpec.DefaultForwarder(
                     name = "apply",

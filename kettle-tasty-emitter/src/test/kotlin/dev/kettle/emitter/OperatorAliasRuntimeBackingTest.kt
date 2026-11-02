@@ -7,6 +7,7 @@ import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.OperatorAliasRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.support.InMemoryClassLoader
+import dev.kettle.util.Name
 import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -177,9 +178,9 @@ class OperatorAliasRuntimeBackingTest {
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
-            rootInternalName = "kettle/sample/Box",
+            rootInternalName = Name("kettle/sample/Box"),
             moduleInternalName = null,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             operatorAliases = [alias],
         )
         val hostBytes = stubBoxBytes()
@@ -206,9 +207,9 @@ class OperatorAliasRuntimeBackingTest {
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
-            rootInternalName = "kettle/sample/Box",
+            rootInternalName = Name("kettle/sample/Box"),
             moduleInternalName = null,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             operatorAliases = [alias],
         )
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
@@ -227,9 +228,9 @@ class OperatorAliasRuntimeBackingTest {
         )
         val bad = good.copy(name = "unary_-", realMethodName = "doesNotExist")
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
-            rootInternalName = "kettle/sample/Box",
+            rootInternalName = Name("kettle/sample/Box"),
             moduleInternalName = null,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             operatorAliases = [good, bad],
         )
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
@@ -297,9 +298,9 @@ class OperatorAliasRuntimeBackingTest {
     @Test
     fun `ModuleFacadeRuntimeBacking really emits and calls a GETSTATIC_INSTANCE operator alias`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = "kettle/sample/OpsHost",
-            moduleInternalName = "kettle/sample/OpsHost$",
-            simpleName = "OpsHost",
+            rootInternalName = Name("kettle/sample/OpsHost"),
+            moduleInternalName = Name("kettle/sample/OpsHost$"),
+            simpleName = Name("OpsHost"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -325,7 +326,7 @@ class OperatorAliasRuntimeBackingTest {
 
         val loader = classLoader(
             "kettle/sample/OpsHost" to hostBytes,
-            spec.moduleInternalName!! to result.value.moduleBytes,
+            spec.moduleInternalName!!.value to result.value.moduleBytes,
         )
         val moduleClass = loader.loadClass("kettle.sample.OpsHost$")
         val module = moduleClass.getField("MODULE$").get(null)

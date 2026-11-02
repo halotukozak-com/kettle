@@ -74,7 +74,7 @@ internal object EnumRuntimeBacking {
         val arrayDescriptor = "[$rootDescriptor"
 
         return ClassFileEditor.moduleClass(
-            module,
+            module.value,
             [MIRROR_SUM_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             for (name in entryNames) {
@@ -86,7 +86,7 @@ internal object EnumRuntimeBacking {
             appendToClinit {
                 for (name in entryNames) {
                     visitFieldInsn(Opcodes.GETSTATIC, root, name, rootDescriptor)
-                    visitFieldInsn(Opcodes.PUTSTATIC, module, name, rootDescriptor)
+                    visitFieldInsn(Opcodes.PUTSTATIC, module.value, name, rootDescriptor)
                 }
             }
 
@@ -96,7 +96,7 @@ internal object EnumRuntimeBacking {
                 entryNames.forEachIndexed { index, name ->
                     visitInsn(Opcodes.DUP)
                     pushInt(index)
-                    visitFieldInsn(Opcodes.GETSTATIC, module, name, rootDescriptor)
+                    visitFieldInsn(Opcodes.GETSTATIC, module.value, name, rootDescriptor)
                     visitInsn(Opcodes.AASTORE)
                 }
                 visitInsn(Opcodes.ARETURN)
@@ -114,7 +114,7 @@ internal object EnumRuntimeBacking {
             // ArrayIndexOutOfBoundsException) — no manual bounds check needed.
             method("fromOrdinal", "(I)$rootDescriptor") {
                 visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKEVIRTUAL, module, "values", "()$arrayDescriptor", false)
+                visitMethodInsn(Opcodes.INVOKEVIRTUAL, module.value, "values", "()$arrayDescriptor", false)
                 visitVarInsn(Opcodes.ILOAD, 1)
                 visitInsn(Opcodes.AALOAD)
                 visitInsn(Opcodes.ARETURN)
@@ -136,7 +136,7 @@ internal object EnumRuntimeBacking {
                 visitVarInsn(Opcodes.ALOAD, 0)
                 visitVarInsn(Opcodes.ALOAD, 1)
                 visitTypeInsn(Opcodes.CHECKCAST, root)
-                visitMethodInsn(Opcodes.INVOKEVIRTUAL, module, "ordinal", "($rootDescriptor)I", false)
+                visitMethodInsn(Opcodes.INVOKEVIRTUAL, module.value, "ordinal", "($rootDescriptor)I", false)
                 visitInsn(Opcodes.IRETURN)
             }
         }
@@ -180,7 +180,7 @@ internal object EnumRuntimeBacking {
         ) {
             method("canEqual", "(Ljava/lang/Object;)Z") {
                 visitVarInsn(Opcodes.ALOAD, 1)
-                visitTypeInsn(Opcodes.INSTANCEOF, root)
+                visitTypeInsn(Opcodes.INSTANCEOF, root.value)
                 visitInsn(Opcodes.IRETURN)
             }
 

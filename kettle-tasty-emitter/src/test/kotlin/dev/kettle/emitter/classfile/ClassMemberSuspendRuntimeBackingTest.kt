@@ -99,8 +99,8 @@ class ClassMemberSuspendRuntimeBackingTest {
 
         val specs = RuntimeBackingSpec.allFor(unit)
         val spec = assertInstanceOf(RuntimeBackingSpec.SuspendForward::class.java, specs.single())
-        assertEquals("kettle/sample/Counter", spec.rootInternalName)
-        assertNull(spec.moduleInternalName)
+        assertEquals("kettle/sample/Counter", spec.rootInternalName.value)
+        assertNull(spec.moduleInternalName?.value)
 
         val forwarder = spec.suspendForwarders.single()
         assertEquals("answer", forwarder.name)
@@ -335,7 +335,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         val classBytes = cw.toByteArray()
 
         writeClass(tmp, "kettle/sample/UserDao", classBytes)
-        writeSidecar(tmp, spec.copy(rootInternalName = "kettle/sample/UserDao"))
+        writeSidecar(tmp, spec.copy(rootInternalName = Name("kettle/sample/UserDao")))
 
         val report = RuntimeBackingPass.run(tmp)
 

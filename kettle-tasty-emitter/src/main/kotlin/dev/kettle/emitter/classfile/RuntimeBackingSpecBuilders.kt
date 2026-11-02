@@ -36,6 +36,7 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
+import dev.kettle.util.Name
 import dev.kettle.util.assume
 import dev.kettle.util.assumeNotNull
 import dev.kettle.util.catchToNull
@@ -87,9 +88,9 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             val obj = requireNotNull(objectDef)
             val facade = facadeForwarders(obj)
             ModuleFacade(
-                rootInternalName = rootInternalName,
-                moduleInternalName = moduleInternalName,
-                simpleName = unit.rootName.value,
+                rootInternalName = Name(rootInternalName),
+                moduleInternalName = moduleInternalName.takeIf { it.isNotEmpty() }?.let { Name(it) },
+                simpleName = unit.rootName,
                 facade = facade,
                 parentInternalName = obj.classParent
                     .takeIf { it != Scala3TypeRef.OBJECT }
@@ -111,9 +112,9 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
                     facadeForwarders(it, companionOuterInternalName = rootInternalName)
                 }?.takeUnless { it.isEmpty() }
             CaseClass(
-                rootInternalName = rootInternalName,
-                moduleInternalName = moduleInternalName,
-                simpleName = unit.rootName.value,
+                rootInternalName = Name(rootInternalName),
+                moduleInternalName = moduleInternalName.takeIf { it.isNotEmpty() }?.let { Name(it) },
+                simpleName = unit.rootName,
                 accessors = classDef.caseAccessors.map {
                     Accessor(it.name.value, JvmDescriptors.descriptorOf(it.type))
                 },
@@ -132,9 +133,9 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             // here (an enum root always gets a companion).
             val obj = requireNotNull(objectDef) { "an enum root must have a companion objectDef" }
             EnumClass(
-                rootInternalName = rootInternalName,
-                moduleInternalName = moduleInternalName,
-                simpleName = unit.rootName.value,
+                rootInternalName = Name(rootInternalName),
+                moduleInternalName = moduleInternalName.takeIf { it.isNotEmpty() }?.let { Name(it) },
+                simpleName = unit.rootName,
                 entryNames = obj.enumCases.sortedBy { it.ordinal }.map { it.name.value },
             )
         }
@@ -189,9 +190,9 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         }?.takeIf { it.isNotEmpty() }
         ?.let { entries ->
             DefaultForward(
-                rootInternalName = rootInternalName,
+                rootInternalName = Name(rootInternalName),
                 moduleInternalName = null,
-                simpleName = unit.rootName.value,
+                simpleName = unit.rootName,
                 defaultForwarders = entries,
             )
         }
@@ -211,9 +212,9 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         }?.takeIf { it.isNotEmpty() }
         ?.let { entries ->
             OperatorAliasRoot(
-                rootInternalName = rootInternalName,
+                rootInternalName = Name(rootInternalName),
                 moduleInternalName = null,
-                simpleName = unit.rootName.value,
+                simpleName = unit.rootName,
                 operatorAliases = entries,
             )
         }
@@ -269,9 +270,9 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         .takeIf { it.isNotEmpty() }
         ?.let { entries ->
             DirectBoxBridgeRoot(
-                rootInternalName = rootInternalName,
+                rootInternalName = Name(rootInternalName),
                 moduleInternalName = null,
-                simpleName = unit.rootName.value,
+                simpleName = unit.rootName,
                 directBoxBridges = entries,
             )
         }
@@ -302,9 +303,9 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ).toList()
         if (entries.isEmpty()) return@run null
         ValueClassMemberBridgeRoot(
-            rootInternalName = rootInternalName,
+            rootInternalName = Name(rootInternalName),
             moduleInternalName = null,
-            simpleName = unit.rootName.value,
+            simpleName = unit.rootName,
             valueClassMemberBridges = entries,
         )
     }
@@ -361,9 +362,9 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ?.takeIf { valueClassErasureForwarderEntries.isNotEmpty() || erasedCtorDescriptor != null }
         ?.let {
             ValueClassErasureBridge(
-                rootInternalName = rootInternalName,
+                rootInternalName = Name(rootInternalName),
                 moduleInternalName = null,
-                simpleName = unit.rootName.value,
+                simpleName = unit.rootName,
                 valueClassErasureForwarders = valueClassErasureForwarderEntries,
                 erasedCtorDescriptor = erasedCtorDescriptor,
             )
@@ -380,9 +381,9 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ?.takeIf { it.isNotEmpty() }
         ?.let { entries ->
             CtorDefaultForward(
-                rootInternalName = rootInternalName,
+                rootInternalName = Name(rootInternalName),
                 moduleInternalName = null,
-                simpleName = unit.rootName.value,
+                simpleName = unit.rootName,
                 ctorDefaultForwarders = entries,
             )
         }
@@ -399,9 +400,9 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ?.takeIf { it.isNotEmpty() }
         ?.let { entries ->
             SuspendForward(
-                rootInternalName = rootInternalName,
+                rootInternalName = Name(rootInternalName),
                 moduleInternalName = null,
-                simpleName = unit.rootName.value,
+                simpleName = unit.rootName,
                 suspendForwarders = entries,
             )
         }
@@ -424,9 +425,9 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
     ) {
         val facade = facadeForwarders(objectDef, companionOuterInternalName = rootInternalName)
         ModuleFacade(
-            rootInternalName = rootInternalName,
-            moduleInternalName = moduleInternalName,
-            simpleName = unit.rootName.value,
+            rootInternalName = Name(rootInternalName),
+            moduleInternalName = moduleInternalName.takeIf { it.isNotEmpty() }?.let { Name(it) },
+            simpleName = unit.rootName,
             facade = facade,
             interfaceInternalNames = objectDef.traitParents.map { JvmDescriptors.internalNameOf(it) },
         )
@@ -449,9 +450,9 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         // The synthesized apply's own param already carries the root type box-impl takes.
         val underlying = constructionMethod.params.single()
         ValueClass(
-            rootInternalName = rootInternalName,
-            moduleInternalName = moduleInternalName,
-            simpleName = unit.rootName.value,
+            rootInternalName = Name(rootInternalName),
+            moduleInternalName = moduleInternalName.takeIf { it.isNotEmpty() }?.let { Name(it) },
+            simpleName = unit.rootName,
             accessors = [
                 Accessor(underlying.name.value, JvmDescriptors.descriptorOf(underlying.type)),
             ],
@@ -507,9 +508,9 @@ private fun standaloneNestedModuleSpecsFor(objectDef: Scala3ObjectDef): List<Run
         val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
         val facade = RuntimeBackingSpec.facadeForwarders(nested)
         val ownSpec = ModuleFacade(
-            rootInternalName = nestedRootInternalName,
-            moduleInternalName = "$nestedRootInternalName$",
-            simpleName = nested.simpleName.value,
+            rootInternalName = Name(nestedRootInternalName),
+            moduleInternalName = Name("$nestedRootInternalName$"),
+            simpleName = nested.simpleName,
             facade = facade,
             parentInternalName = nested.classParent
                 .takeIf { it != Scala3TypeRef.OBJECT }
@@ -550,9 +551,9 @@ private fun plainAccessorsSpec(
     simpleName: String,
     values: List<Scala3ValDef>,
 ): PlainAccessors = PlainAccessors(
-    rootInternalName = rootInternalName,
+    rootInternalName = Name(rootInternalName),
     moduleInternalName = null,
-    simpleName = simpleName,
+    simpleName = Name(simpleName),
     accessors = values
         .asSequence()
         .filterNot { it.isAbstract || it.valueClassMemberBridge }
@@ -577,9 +578,9 @@ private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec>
             cls.isCase -> {
                 [
                     CaseClass(
-                        rootInternalName = nestedRootInternalName,
-                        moduleInternalName = "$nestedRootInternalName$",
-                        simpleName = cls.simpleName.value,
+                        rootInternalName = Name(nestedRootInternalName),
+                        moduleInternalName = Name("$nestedRootInternalName$"),
+                        simpleName = cls.simpleName,
                         accessors = cls.caseAccessors.map {
                             Accessor(it.name.value, JvmDescriptors.descriptorOf(it.type))
                         },

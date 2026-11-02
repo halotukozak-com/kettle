@@ -6,6 +6,7 @@ import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.support.InMemoryClassLoader
 import dev.kettle.emitter.support.scalaRuntimeClasspath
 import dev.kettle.testkit.ClassFileFacts
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
@@ -24,9 +25,9 @@ import java.lang.reflect.InvocationTargetException
  */
 class EnumRuntimeBackingTest {
     private val colorSpec = RuntimeBackingSpec.EnumClass(
-        rootInternalName = "kettle/sample/Color",
-        moduleInternalName = "kettle/sample/Color$",
-        simpleName = "Color",
+        rootInternalName = Name("kettle/sample/Color"),
+        moduleInternalName = Name("kettle/sample/Color$"),
+        simpleName = Name("Color"),
         entryNames = ["RED", "GREEN", "BLUE"],
     )
 
