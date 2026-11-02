@@ -110,14 +110,14 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             // declared with none) or it declares nothing beyond apply/unapply.
             val facade = objectDef
                 ?.let {
-                    facadeForwarders(it, companionOuterInternalName = rootInternalName)
+                    facadeForwarders(it, companionOuterInternalName = rootInternalName.toString())
                 }?.takeUnless { it.isEmpty() }
             CaseClass(
                 rootInternalName = rootInternalName,
                 moduleInternalName = moduleInternalName,
                 simpleName = unit.rootName,
                 accessors = classDef.caseAccessors.map {
-                    Accessor(it.name, JvmDescriptors.descriptorOf(it.type).toString())
+                    Accessor(it.name, JvmDescriptors.descriptorOf(it.type))
                 },
                 facade = facade,
                 // One entry per synthesized reduced-arity `copy` overload among the
@@ -424,7 +424,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         classDef != null && !classDef.isCase && !classDef.isEnum &&
             objectDef != null,
     ) {
-        val facade = facadeForwarders(objectDef, companionOuterInternalName = rootInternalName)
+        val facade = facadeForwarders(objectDef, companionOuterInternalName = rootInternalName.toString())
         ModuleFacade(
             rootInternalName = rootInternalName,
             moduleInternalName = moduleInternalName,
@@ -455,7 +455,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             moduleInternalName = moduleInternalName,
             simpleName = unit.rootName,
             accessors = [
-                Accessor(underlying.name, JvmDescriptors.descriptorOf(underlying.type).toString()),
+                Accessor(underlying.name, JvmDescriptors.descriptorOf(underlying.type)),
             ],
         )
     }
@@ -559,7 +559,7 @@ private fun plainAccessorsSpec(
         .asSequence()
         .filterNot { it.isAbstract || it.valueClassMemberBridge }
         .map {
-            Accessor(it.name, JvmDescriptors.descriptorOf(it.type).toString(), isMutable = it.isMutable)
+            Accessor(it.name, JvmDescriptors.descriptorOf(it.type), isMutable = it.isMutable)
         }.toList(),
 )
 
@@ -584,7 +584,7 @@ private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec>
                         moduleInternalName = Name("$nestedRootInternalName$"),
                         simpleName = cls.simpleName,
                         accessors = cls.caseAccessors.map {
-                            Accessor(it.name, JvmDescriptors.descriptorOf(it.type).toString())
+                            Accessor(it.name, JvmDescriptors.descriptorOf(it.type))
                         },
                         // Partial `copy` is TOP-LEVEL-data-class only (see
                         // CaseClassSynthesis.classMembers' `synthesizePartialCopy` KDoc) -- a nested case
@@ -598,7 +598,7 @@ private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec>
             }
 
             !cls.isEnum && !cls.isTrait && cls.values.any { !it.isAbstract && !it.valueClassMemberBridge } -> {
-                [plainAccessorsSpec(nestedRootInternalName.toString(), cls.simpleName.toString(), cls.values)]
+                [plainAccessorsSpec(nestedRootInternalName, cls.simpleName, cls.values)]
             }
 
             else -> {
@@ -680,10 +680,10 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             assume(
                 buildDirectBoxBridge(
                     def,
-                    host = host.toString(),
+                    host = host,
                     receiverSource = bridgeReceiverSource,
-                    companionOuterInternalName = companionOuterInternalName,
-                    companionFieldName = companionFieldNameFor(host.toString()),
+                    companionOuterInternalName = companionOuterInternalName?.let(::Name),
+                    companionFieldName = companionFieldNameFor(host.toString())?.let(::Name),
                 ) == null,
             )
         }
@@ -849,10 +849,10 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         }
         buildDefaultForwarder(
             def,
-            host = host.toString(),
+            host = host,
             receiverSource = receiverSource,
-            companionOuterInternalName = companionOuterInternalName,
-            companionFieldName = companionFieldNameFor(host.toString()),
+            companionOuterInternalName = companionOuterInternalName?.let(::Name),
+            companionFieldName = companionFieldNameFor(host.toString())?.let(::Name),
         )
     }
     // One OperatorAlias per operator-alias forwarder among objectDef.methods -- a plain
@@ -877,7 +877,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         }
         buildOperatorAlias(
             def,
-            host = host.toString(),
+            host = host,
             receiverSource = receiverSource,
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldNameFor(host.toString()),
@@ -905,10 +905,10 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         }
         buildDirectBoxBridge(
             def,
-            host = host.toString(),
+            host = host,
             receiverSource = receiverSource,
-            companionOuterInternalName = companionOuterInternalName,
-            companionFieldName = companionFieldNameFor(host.toString()),
+            companionOuterInternalName = companionOuterInternalName?.let(::Name),
+            companionFieldName = companionFieldNameFor(host.toString())?.let(::Name),
         )
     }
     // The extension-operator gap: an EXTENSION operator's alias
