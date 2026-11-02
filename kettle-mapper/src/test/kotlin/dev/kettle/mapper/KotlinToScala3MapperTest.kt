@@ -243,7 +243,7 @@ class KotlinToScala3MapperTest {
         val decl = KClassDecl(packageName = PKG, simpleName = Name("Solo"), shape = KObject())
         val unit = mapOne(decl)
         assertNull(unit.classDef)
-        assertEquals("Solo", unit.objectDef!!.simpleName)
+        assertEquals(Name("Solo"), unit.objectDef!!.simpleName)
         assertFalse(unit.objectDef!!.isSynthetic)
     }
 
@@ -266,12 +266,12 @@ class KotlinToScala3MapperTest {
         val result = fileWith(decl).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val unit = result.units.single().unit
-        assertEquals("Pair", unit.rootName)
+        assertEquals(Name("Pair"), unit.rootName)
         assertTrue(unit.classDef != null)
         val objectDef = unit.objectDef!!
-        assertEquals("Pair", objectDef.simpleName)
+        assertEquals(Name("Pair"), objectDef.simpleName)
         assertNotEquals(
-            "Companion",
+            Name("Companion"),
             objectDef.simpleName,
             "the emitted object must carry the owner's name, not Kotlin's Companion",
         )
@@ -371,7 +371,7 @@ class KotlinToScala3MapperTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val mapped = result.units.single()
         val unit = mapped.unit
-        assertEquals($$"Tops$package", unit.rootName)
+        assertEquals(Name($$"Tops$package"), unit.rootName)
         assertNull(unit.classDef)
         assertTrue(unit.objectDef!!.isSynthetic)
         assertTrue(unit.objectDef!!.methods.any { it.name == Name("topFun" )})

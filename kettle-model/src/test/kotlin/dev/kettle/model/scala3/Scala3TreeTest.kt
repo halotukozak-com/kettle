@@ -516,7 +516,7 @@ class Scala3TreeTest {
         val ownerRef = Scala3TypeRef(pkg, "Either")
         val obj = objectDef("Either").copy(nestedClasses = [nestedClassDef("Left", ownerRef)])
         assertEquals(1, obj.nestedClasses.size)
-        assertEquals("Left", obj.nestedClasses.single().simpleName)
+        assertEquals(Name("Left"), obj.nestedClasses.single().simpleName)
     }
 
     @Test
