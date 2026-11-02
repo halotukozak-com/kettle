@@ -109,11 +109,11 @@ class NestedClassMappingTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val unit = result.units.single().unit
-        assertEquals("Widget", unit.objectDef!!.simpleName)
+        assertEquals(Name("Widget"), unit.objectDef!!.simpleName)
         // The companion's own members (none here) stay on objectDef itself; nestedClasses carries only the
         // member-less type handle that lets `Widget.Companion` resolve as a type.
         val handle = unit.objectDef!!.nestedClasses.single()
-        assertEquals("Companion", handle.simpleName)
+        assertEquals(Name("Companion"), handle.simpleName)
         assertTrue(handle.methods.isEmpty())
         assertTrue(handle.values.isEmpty())
     }

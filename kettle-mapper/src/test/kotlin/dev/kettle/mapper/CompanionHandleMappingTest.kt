@@ -125,7 +125,7 @@ class CompanionHandleMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertEquals(listOf("Inner", "Companion"), objectDef.nestedClasses.map { it.simpleName })
+        assertEquals(listOf(Name("Inner"), Name("Companion")), objectDef.nestedClasses.map { it.simpleName })
     }
 
     @Test
@@ -219,7 +219,7 @@ class CompanionHandleMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertEquals(listOf("Inner"), objectDef.nestedClasses.map { it.simpleName })
+        assertEquals(listOf(Name("Inner")), objectDef.nestedClasses.map { it.simpleName })
         assertFalse(objectDef.values.any { it.name == Name("Companion" )})
     }
 }

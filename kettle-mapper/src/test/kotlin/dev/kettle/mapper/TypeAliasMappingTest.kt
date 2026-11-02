@@ -46,7 +46,7 @@ class TypeAliasMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertEquals($$"Tops$package", objectDef.simpleName)
+        assertEquals(Name($$"Tops$package"), objectDef.simpleName)
         assertTrue(objectDef.isSynthetic)
         val alias = objectDef.typeAliases.single()
         assertEquals(Name("Name"), alias.name)

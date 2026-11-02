@@ -98,7 +98,7 @@ class PlatformTypeAliasMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertEquals($$"Tops$package", objectDef.simpleName)
+        assertEquals(Name($$"Tops$package"), objectDef.simpleName)
         val alias = objectDef.typeAliases.single()
         assertEquals(Name("AtomicRef"), alias.name)
         assertEquals(listOf("T"), alias.typeParams)
