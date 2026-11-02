@@ -27,7 +27,7 @@ class AbstractPropertyTargetNameTest {
         Name(name),
         STRING,
         isAbstract = true,
-        jvmGetterName = "get" + name.replaceFirstChar { it.uppercase() },
+        jvmGetterName = Name("get" + name.replaceFirstChar { it.uppercase() }),
         isOverride = isOverride,
     )
 
@@ -67,7 +67,7 @@ class AbstractPropertyTargetNameTest {
     fun `an abstract override of a top-level class keeps its targetName`() {
         val unit = mapOne(abstractClass("AbstractList", abstractProp("size", isOverride = true)))
         assertEquals(
-            "getSize",
+            Name("getSize"),
             unit.classDef!!
                 .values
                 .single()
@@ -85,7 +85,7 @@ class AbstractPropertyTargetNameTest {
             properties = listOf(abstractProp("context")),
         )
         assertEquals(
-            "getContext",
+            Name("getContext"),
             mapOne(decl)
                 .classDef!!
                 .values
@@ -110,6 +110,6 @@ class AbstractPropertyTargetNameTest {
             .nestedClasses
             .single { it.simpleName == Name("Inner") }
             .values
-        assertEquals("getLabel", nestedValues.single().targetName)
+        assertEquals(Name("getLabel"), nestedValues.single().targetName)
     }
 }

@@ -50,7 +50,7 @@ class InternalNestedInterfaceAcceptanceTest {
             simpleName = Name("ComparisonOp"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
-            superInterfaces = [KTypeRef(PKG, "Op.OpBoolean")],
+            superInterfaces = [KTypeRef(PKG, Name("Op.OpBoolean"))],
         )
         return fileWith(op, comparisonOp).mapped()
     }
@@ -109,7 +109,7 @@ class InternalNestedInterfaceAcceptanceTest {
             simpleName = Name("Sibling"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
-            superInterfaces = listOf(KTypeRef(PKG, "Owner.PublicMarker")),
+            superInterfaces = listOf(KTypeRef(PKG, Name("Owner.PublicMarker"))),
         )
 
         val result = fileWith(owner, sibling).mapped()

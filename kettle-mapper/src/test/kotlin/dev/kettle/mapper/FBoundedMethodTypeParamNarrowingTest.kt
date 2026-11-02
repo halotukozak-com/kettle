@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test
 private const val PKG = "dev.kettle.mapper.fbound"
 
 /** Reference to the type parameter named [name] of an enclosing declaration. */
-private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(name)
+private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(Name(name))
 
 /**
  * This file exists ONLY to pin the narrowing boundary of `KotlinToScala3Mapper.mapTypeParam`'s
@@ -45,7 +45,7 @@ class FBoundedMethodTypeParamNarrowingTest {
     @Test
     fun `a SINGLE-bound self-referencing method type parameter is SUPPORTED (FBOUND-01, Phase 37)`() {
         // class Holder { fun <T : Comparable<T>> maxOf(a: T, b: T): T = a }
-        val comparableOfT = KTypeRef("kotlin", "Comparable", typeArguments = [tp("T")])
+        val comparableOfT = KTypeRef("kotlin", Name("Comparable"), typeArguments = [tp("T")])
         val fn = KFunctionDecl(
             name = Name("maxOf"),
             returnType = tp("T"),
@@ -72,8 +72,8 @@ class FBoundedMethodTypeParamNarrowingTest {
     @Test
     fun `a MULTI-bound self-referencing method type parameter is STILL refused (erasedGlb divergence, v2)`() {
         // class Holder { fun <T> pick(a: T): T where T : Comparable<T>, T : java.io.Serializable = a }
-        val comparableOfT = KTypeRef("kotlin", "Comparable", typeArguments = [tp("T")])
-        val serializable = KTypeRef("java.io", "Serializable")
+        val comparableOfT = KTypeRef("kotlin", Name("Comparable"), typeArguments = [tp("T")])
+        val serializable = KTypeRef("java.io", Name("Serializable"))
         val fn = KFunctionDecl(
             name = Name("pick"),
             returnType = tp("T"),
@@ -106,7 +106,7 @@ class FBoundedMethodTypeParamNarrowingTest {
     @Test
     fun `a method type parameter bounded by an ordinary NON-self-referencing type is NOT refused`() {
         // interface Named; class Holder { fun <T : Named> greet(t: T): String = "" }
-        val named = KTypeRef(PKG, "Named")
+        val named = KTypeRef(PKG, Name("Named"))
         val fn = KFunctionDecl(
             name = Name("greet"),
             returnType = KTypeRef.STRING,

@@ -2,6 +2,7 @@ package dev.kettle.mapper
 
 import dev.kettle.model.scala3.JvmErasure
 import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.util.Name
 import dev.kettle.util.invoke
 
 /**
@@ -15,7 +16,9 @@ import dev.kettle.util.invoke
  * disambiguate them, and Kettle must not emit a pair a consumer cannot call. A suspend def's trailing
  * `using` Continuation is a real JVM parameter and is included here too.
  */
-internal val Scala3DefDef.jvmOverloadKey: String
-    get() = name.value +
-        (listOfNotNull(receiverParam) + contextParams + params + listOfNotNull(suspendClause?.param))
-            .joinToString("", "(", ")") { JvmErasure.descriptorOf(it.type, emptyMap(), emptyMap()) }
+internal val Scala3DefDef.jvmOverloadKey: Name
+    get() = Name(
+        name.toString() +
+            (listOfNotNull(receiverParam) + contextParams + params + listOfNotNull(suspendClause?.param))
+                .joinToString("", "(", ")") { JvmErasure.descriptorOf(it.type, emptyMap(), emptyMap()) },
+    )

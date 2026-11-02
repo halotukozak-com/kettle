@@ -24,7 +24,7 @@ import dev.kettle.util.Name
  * dropping here — this function only ever removes an alias, never original user code.
  */
 context(mapper: KotlinToScala3Mapper)
-internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: String): List<Scala3DefDef> =
+internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: Name): List<Scala3DefDef> =
     context(KSourceLocation.UNKNOWN) {
         val seenSignatures = mutableSetOf<Triple<Name, Scala3TypeRef?, List<Scala3TypeRef>>>()
         mapNotNull { method ->
@@ -36,7 +36,7 @@ internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: St
                 else -> mapper.refuse(
                     UnsupportedConstruct.MEMBER_NAME_COLLISION,
                     "operator alias",
-                    "$ownerFullName.${method.name}",
+                    Name("$ownerFullName.${method.name}"),
                     "the Scala alias '${method.name}' for Kotlin operator '${alias.realMethodName}' collides " +
                         "with another already-mapped member of the same signature on the same owner; the " +
                         "alias is skipped, the original plain-named Kotlin method is unaffected",
@@ -61,10 +61,10 @@ internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: St
  * erased form determines whether the JVM accepts both methods.
  */
 context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
-internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: String): List<Scala3DefDef> {
+internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: Name): List<Scala3DefDef> {
     val declaredKeys = filter { it.synthesis !is Scala3DefaultForward }.mapTo(mutableSetOf()) { it.jvmOverloadKey }
 
-    val seen = mutableSetOf<String>()
+    val seen = mutableSetOf<Name>()
     val kept = mutableListOf<Scala3DefDef>()
     for (def in this) {
         val key = def.jvmOverloadKey
@@ -78,7 +78,7 @@ internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: 
                 mapper.refuse(
                     UnsupportedConstruct.DEFAULT_ARGUMENT,
                     "function",
-                    "$ownerFullName.${def.name}",
+                    Name("$ownerFullName.${def.name}"),
                     "omitting its defaulted parameter would produce the JVM signature $key, which another " +
                         "overload of the same name already occupies; that specific overload is skipped and " +
                         "the parameter must be supplied explicitly",

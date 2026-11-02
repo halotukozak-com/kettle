@@ -22,13 +22,14 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
-private val LOGGER_REF = KTypeRef(PKG, "Logger")
-private val T_REF = KTypeRef.typeParameter("T")
+private val LOGGER_REF = KTypeRef(PKG, Name("Logger"))
+private val T_REF = KTypeRef.typeParameter(Name("T"))
 private val METERS_REF =
-    KTypeRef(PKG, "Meters", isValueClass = true, valueClassUnderlying = KTypeRef.DOUBLE)
-private val LIST_OF_STRING_REF = KTypeRef("kotlin.collections", "List", typeArguments = [KTypeRef.STRING])
-private val LIST_OF_INT_REF = KTypeRef("kotlin.collections", "List", typeArguments = [KTypeRef.INT])
-private val CONTINUATION_OF_INT_REF = KTypeRef("kotlin.coroutines", "Continuation", typeArguments = [KTypeRef.INT])
+    KTypeRef(PKG, Name("Meters"), isValueClass = true, valueClassUnderlying = KTypeRef.DOUBLE)
+private val LIST_OF_STRING_REF = KTypeRef("kotlin.collections", Name("List"), typeArguments = [KTypeRef.STRING])
+private val LIST_OF_INT_REF = KTypeRef("kotlin.collections", Name("List"), typeArguments = [KTypeRef.INT])
+private val CONTINUATION_OF_INT_REF =
+    KTypeRef("kotlin.coroutines", Name("Continuation"), typeArguments = [KTypeRef.INT])
 
 /** Asserts exactly one suspend/one non-suspend member named [name] survived mapping, returns (suspend, plain). */
 private fun pairNamed(methods: List<Scala3DefDef>, name: String): Pair<Scala3DefDef, Scala3DefDef> {
@@ -65,11 +66,11 @@ class SuspendMappingTest {
         assertEquals(Scala3TypeRef.INT, method.returnType)
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.suspendClause?.param?.type)
         assertEquals(
-            "\$completion",
+            $$"$completion",
             method.suspendClause
                 ?.param
                 ?.name
-                ?.value,
+                ?.toString(),
         )
     }
 
@@ -91,9 +92,9 @@ class SuspendMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf("T"), method.typeParams.map { it.name })
-        assertEquals(listOf("x"), method.params.map { it.name.value })
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.typeParam("T")), method.suspendClause?.param?.type)
+        assertEquals(listOf(Name("T")), method.typeParams.map { it.name })
+        assertEquals(listOf("x"), method.params.map { it.name.toString() })
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.typeParam(Name("T"))), method.suspendClause?.param?.type)
     }
 
     @Test
@@ -144,7 +145,7 @@ class SuspendMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf("logger"), method.contextParams.map { it.name.value })
+        assertEquals(listOf("logger"), method.contextParams.map { it.name.toString() })
         assertTrue(method.suspendClause != null)
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), method.suspendClause?.param?.type)
     }
@@ -185,7 +186,7 @@ class SuspendMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("plain"), methods.map { it.name.value })
+        assertEquals(listOf("plain"), methods.map { it.name.toString() })
     }
 
     @Test
@@ -227,15 +228,15 @@ class SuspendMappingTest {
             .single()
         assertTrue(method.suspendClause != null)
         assertTrue(method.isExtension)
-        assertEquals("self", method.receiverParam?.name?.value)
+        assertEquals("self", method.receiverParam?.name?.toString())
         assertEquals(Scala3TypeRef.INT, method.receiverParam?.type)
         assertTrue(method.params.isEmpty())
         assertEquals(
-            "\$completion",
+            $$"$completion",
             method.suspendClause
                 ?.param
                 ?.name
-                ?.value,
+                ?.toString(),
         )
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.suspendClause?.param?.type)
         assertEquals(Scala3TypeRef.INT, method.returnType)
@@ -261,9 +262,9 @@ class SuspendMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf("logger"), method.contextParams.map { it.name.value })
-        assertEquals("self", method.receiverParam?.name?.value)
-        assertEquals(listOf("x"), method.params.map { it.name.value })
+        assertEquals(listOf("logger"), method.contextParams.map { it.name.toString() })
+        assertEquals("self", method.receiverParam?.name?.toString())
+        assertEquals(listOf("x"), method.params.map { it.name.toString() })
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), method.suspendClause?.param?.type)
         assertTrue(method.suspendClause != null)
     }
@@ -299,7 +300,7 @@ class SuspendMappingTest {
             .single { it.unit.classDef?.simpleName == Name("Track") }
             .unit.classDef!!
             .methods
-        assertEquals(listOf("ok"), methods.map { it.name.value })
+        assertEquals(listOf("ok"), methods.map { it.name.toString() })
     }
 
     @Test
@@ -322,7 +323,7 @@ class SuspendMappingTest {
             .single { it.unit.classDef?.simpleName == Name("Track") }
             .unit.classDef!!
             .methods
-        assertEquals(listOf("ok"), methods.map { it.name.value })
+        assertEquals(listOf("ok"), methods.map { it.name.toString() })
     }
 
     @Test
@@ -348,10 +349,10 @@ class SuspendMappingTest {
             "load",
         )
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), suspendDef.suspendClause?.param?.type)
-        assertEquals(listOf("id", "tag"), suspendDef.params.map { it.name.value })
+        assertEquals(listOf("id", "tag"), suspendDef.params.map { it.name.toString() })
         assertNull(plainDef.suspendClause?.param)
         assertTrue(plainDef.suspendClause == null)
-        assertEquals(listOf("id"), plainDef.params.map { it.name.value })
+        assertEquals(listOf("id"), plainDef.params.map { it.name.toString() })
     }
 
     @Test
@@ -379,7 +380,7 @@ class SuspendMappingTest {
         val suspendKey = suspendDef.jvmOverloadKey
         val plainKey = plainDef.jvmOverloadKey
         assertNotEquals(plainKey, suspendKey, "the trailing Continuation must distinguish the suspend twin")
-        assertEquals(plainKey.dropLast(1) + "Lkotlin/coroutines/Continuation;)", suspendKey)
+        assertEquals(Name(plainKey.toString().dropLast(1) + "Lkotlin/coroutines/Continuation;)"), suspendKey)
         assertTrue(plainDef.synthesis !is Scala3DefaultForward)
         assertTrue(suspendDef.synthesis !is Scala3DefaultForward)
     }
@@ -409,7 +410,7 @@ class SuspendMappingTest {
         assertNull(plainDef.suspendClause?.param)
         assertTrue(suspendDef.params.isEmpty())
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), suspendDef.suspendClause?.param?.type)
-        assertEquals("edge(Lkotlin/coroutines/Continuation;)", plainDef.jvmOverloadKey)
+        assertEquals(Name("edge(Lkotlin/coroutines/Continuation;)"), plainDef.jvmOverloadKey)
         assertEquals(plainDef.jvmOverloadKey, suspendDef.jvmOverloadKey)
     }
 
@@ -422,7 +423,8 @@ class SuspendMappingTest {
             valueParameters = [KValueParam(Name("x"), KTypeRef.INT)],
             isSuspend = true,
         )
-        val svc = KClassDecl(packageName = PKG, simpleName = Name("Svc"), shape = KPlainClass(), functions = [plain, suspend])
+        val svc =
+            KClassDecl(packageName = PKG, simpleName = Name("Svc"), shape = KPlainClass(), functions = [plain, suspend])
         val file = KFileDecl(PKG, Name("Suspend.kt"), classes = [svc])
         val result = mapModule(KModule([file]))
 
@@ -445,7 +447,8 @@ class SuspendMappingTest {
             isSuspend = true,
             isAbstract = true,
         )
-        val svc = KClassDecl(packageName = PKG, simpleName = Name("Svc"), shape = KInterface(), functions = [plain, suspend])
+        val svc =
+            KClassDecl(packageName = PKG, simpleName = Name("Svc"), shape = KInterface(), functions = [plain, suspend])
         val file = KFileDecl(PKG, Name("Suspend.kt"), classes = [svc])
         val result = mapModule(KModule([file]))
 

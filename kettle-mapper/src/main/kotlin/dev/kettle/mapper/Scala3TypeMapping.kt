@@ -42,7 +42,7 @@ object Scala3TypeMapping {
      * previously-hidden mismatch (`RuntimeBackingSpec` expected `Lkotlin/collections/List;`, kotlinc's real
      * compiled descriptor said `Ljava/util/List;`) — proof this was a real, live gap, not a hypothetical one.
      */
-    private val BUILTINS: Map<String, Scala3TypeRef> = mapOf(
+    private val BUILTINS: Map<Name, Scala3TypeRef> = mapOf(
         "kotlin.Any" to Scala3TypeRef.OBJECT,
         "kotlin.Unit" to Scala3TypeRef.UNIT,
         "kotlin.Nothing" to Scala3TypeRef.NOTHING,
@@ -79,7 +79,7 @@ object Scala3TypeMapping {
         "kotlin.collections.Map.Entry" to Scala3TypeRef("", Name("Entry"), owner = Scala3TypeRef.MAP),
         "kotlin.collections.MutableMap.MutableEntry" to
             Scala3TypeRef("", Name("Entry"), owner = Scala3TypeRef.MAP),
-    )
+    ).mapKeys { Name(it.key) }
 
     /**
      * Kotlin's 8 JVM-primitive-backed builtins box to a DIFFERENT, distinct `java.lang.*` wrapper class
@@ -91,7 +91,7 @@ object Scala3TypeMapping {
      * never `int`; leaving it mapped to `scala.Int` (as every non-nullable `Int` correctly is) pickles a
      * TASTY signature the real compiled method does not have.
      */
-    private val NULLABLE_PRIMITIVE_BOXES: Map<String, Scala3TypeRef> = mapOf(
+    private val NULLABLE_PRIMITIVE_BOXES: Map<Name, Scala3TypeRef> = mapOf(
         "kotlin.Int" to Scala3TypeRef.INTEGER,
         "kotlin.Long" to Scala3TypeRef("java.lang", Name("Long")),
         "kotlin.Short" to Scala3TypeRef("java.lang", Name("Short")),
@@ -100,7 +100,7 @@ object Scala3TypeMapping {
         "kotlin.Char" to Scala3TypeRef.CHARACTER,
         "kotlin.Float" to Scala3TypeRef("java.lang", Name("Float")),
         "kotlin.Double" to Scala3TypeRef("java.lang", Name("Double")),
-    )
+    ).mapKeys { Name(it.key) }
 
     /**
      * Kotlin's 8 JVM-primitive-array types (`ByteArray`, `IntArray`, ...) map to `scala.Array[<element>]`
@@ -116,7 +116,7 @@ object Scala3TypeMapping {
      * element as its own type argument (mixing tables would double-apply it); generic `kotlin.Array<T>`
      * stays its own branch in [toScala3] since its element is computed, not looked up.
      */
-    private val PRIMITIVE_ARRAY_ELEMENTS: Map<String, Scala3TypeRef> = mapOf(
+    private val PRIMITIVE_ARRAY_ELEMENTS: Map<Name, Scala3TypeRef> = mapOf(
         "kotlin.ByteArray" to Scala3TypeRef.BYTE,
         "kotlin.IntArray" to Scala3TypeRef.INT,
         "kotlin.LongArray" to Scala3TypeRef.LONG,
@@ -125,20 +125,20 @@ object Scala3TypeMapping {
         "kotlin.DoubleArray" to Scala3TypeRef.DOUBLE,
         "kotlin.CharArray" to Scala3TypeRef.CHAR,
         "kotlin.BooleanArray" to Scala3TypeRef.BOOLEAN,
-    )
+    ).mapKeys { Name(it.key) }
 
     /**
      * Generic `kotlin.Array<T>`'s dotted name. Unlike [PRIMITIVE_ARRAY_ELEMENTS], its Scala target's
      * element is computed by mapping [KTypeRef.typeArguments]`.single()` recursively, not looked up in a
      * fixed table -- see [KTypeRef.toScala3]'s own `GENERIC_ARRAY` branch.
      */
-    private const val GENERIC_ARRAY: String = "kotlin.Array"
+    private val GENERIC_ARRAY: Name = Name("kotlin.Array")
 
     /** Exposed for the test that pins every row of the table. */
-    internal val builtinNames: Set<String> get() = BUILTINS.keys
+    internal val builtinNames: Set<Name> get() = BUILTINS.keys
 
     /** Exposed for the test that pins every row of the primitive-array table. */
-    internal val primitiveArrayNames: Set<String> get() = PRIMITIVE_ARRAY_ELEMENTS.keys
+    internal val primitiveArrayNames: Set<Name> get() = PRIMITIVE_ARRAY_ELEMENTS.keys
 
     /**
      * A plain Kotlin/Scala identifier segment. Shared with `KotlinToScala3Mapper`'s own declaration-name
@@ -148,7 +148,7 @@ object Scala3TypeMapping {
     internal val PLAIN_IDENTIFIER: Regex = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
 
     /** True when every dot-separated segment of [dottedSimpleName] is a [PLAIN_IDENTIFIER]. */
-    private fun isPlainDotChain(dottedSimpleName: String): Boolean =
+    private fun isPlainDotChain(dottedSimpleName: Name): Boolean =
         dottedSimpleName.split('.').all { PLAIN_IDENTIFIER.matches(it) }
 
     /** Matches Kotlin's own built-in function-type classifiers: `Function0`, `Function1`, ... `Function22`. */
@@ -197,12 +197,12 @@ object Scala3TypeMapping {
      */
     internal fun ownerQualified(
         packageName: String,
-        dottedSimpleName: String,
+        dottedSimpleName: Name,
         typeArguments: List<Scala3TypeRef> = [],
     ): Scala3TypeRef {
         val segments = dottedSimpleName.split('.')
         return if (segments.size == 1) {
-            Scala3TypeRef(packageName, Name(dottedSimpleName), typeArguments = typeArguments)
+            Scala3TypeRef(packageName, dottedSimpleName, typeArguments = typeArguments)
         } else {
             val owner = (0 until segments.size - 1).fold(null) { owner: Scala3TypeRef?, i ->
                 Scala3TypeRef(if (i == 0) packageName else "", Name(segments[i]), owner = owner)
@@ -219,7 +219,7 @@ object Scala3TypeMapping {
     val unrepresentableConstruct = DeepRecursiveFunction<KTypeRef, UnsupportedConstruct?> { ref ->
         when {
             // Value class declaring its own type parameter(s); kotlin.Result is exempt.
-            ref.isValueClass && ref.dottedName != "kotlin.Result" && ref.typeArguments.isNotEmpty() -> {
+            ref.isValueClass && ref.dottedName != Name("kotlin.Result") && ref.typeArguments.isNotEmpty() -> {
                 UnsupportedConstruct.VALUE_CLASS
             }
 
@@ -266,7 +266,7 @@ object Scala3TypeMapping {
     val unrepresentableReason = DeepRecursiveFunction<KTypeRef, String?> { ref ->
         when {
             // Only a value class declaring its own type parameter(s) stays refused; kotlin.Result is exempt.
-            ref.isValueClass && ref.dottedName != "kotlin.Result" && ref.typeArguments.isNotEmpty() -> {
+            ref.isValueClass && ref.dottedName != Name("kotlin.Result") && ref.typeArguments.isNotEmpty() -> {
                 "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
                     "box/unbox ABI is not yet representable"
             }
@@ -322,7 +322,7 @@ object Scala3TypeMapping {
         // kotlin.Result stays refused unconditionally (see unrepresentableReason's own KDoc) -- its
         // underlying (Any?) would otherwise pass the general representability check below and erase
         // silently, bypassing its dedicated, explicitly-named diagnostic.
-        assume(ref.isValueClass && ref.dottedName != "kotlin.Result")
+        assume(ref.isValueClass && ref.dottedName != Name("kotlin.Result"))
 
         // A value class declaring its OWN type parameter(s) is never table-stakes-erasable -- its
         // underlying is declared in terms of that class's own (unsubstituted) type parameter, not the
@@ -410,7 +410,7 @@ object Scala3TypeMapping {
             // kotlin.FunctionN -> the REAL kotlin.jvm.functions.FunctionN -- see isKotlinFunctionType.
             isKotlinFunctionType() -> Scala3TypeRef(
                 packageName = KOTLIN_REAL_FUNCTION_PACKAGE,
-                simpleName = Name(simpleName),
+                simpleName = simpleName,
                 typeArguments = mappedArguments,
             )
 
@@ -430,7 +430,7 @@ object Scala3TypeMapping {
 
             else -> Scala3TypeRef(
                 packageName = packageName,
-                simpleName = Name(simpleName),
+                simpleName = simpleName,
                 typeArguments = mappedArguments,
             )
         }

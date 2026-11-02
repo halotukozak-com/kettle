@@ -10,7 +10,6 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.util.BreakContext
 import dev.kettle.util.Name
 import dev.kettle.util.abort
-import dev.kettle.util.reason
 
 /**
  * One Scala 3 source unit plus what the emitter needs to know about its class files.
@@ -78,7 +77,7 @@ class KotlinToScala3Mapper {
          * `update` for indexing/call syntax (`a(i)`, `a(i) = v`, `a(x)`). Unary operators use Scala's own
          * `unary_X` convention, distinct from infix `X`.
          */
-        val OPERATOR_ALIAS_MAP: Map<String, String> = mapOf(
+        val OPERATOR_ALIAS_MAP: Map<Name, Name> = listOf(
             "plus" to "+",
             "minus" to "-",
             "times" to "*",
@@ -90,7 +89,7 @@ class KotlinToScala3Mapper {
             "get" to "apply",
             "invoke" to "apply",
             "set" to "update",
-        )
+        ).associate { (key, value) -> Name(key) to Name(value) }
 
         /**
          * A repeated parameter's forwarder adapter rebuilds a real JVM array from a `Seq` via `ANEWARRAY`,
@@ -99,7 +98,8 @@ class KotlinToScala3Mapper {
          * `NEWARRAY` plus unmeasured primitive-aware `copyToArray` behaviour, out of scope for the concrete
          * REFERENCE-element case this handles.
          */
-        val SCALA_PRIMITIVE_NAMES: Set<String> = ["Int", "Long", "Short", "Byte", "Boolean", "Char", "Float", "Double", "Unit"]
+        val SCALA_PRIMITIVE_NAMES: Set<Name> =
+            ["Int", "Long", "Short", "Byte", "Boolean", "Char", "Float", "Double", "Unit"].map(::Name).toSet()
 
         /**
          * Caps the omittable-subset overloads synthesized per function or constructor at either
@@ -116,22 +116,22 @@ class KotlinToScala3Mapper {
      * Consulted by [refuseAndAbortIfUnrepresentable] so any OTHER declaration referencing an already-refused
      * nested type is refused too, instead of silently carrying a dangling reference to a type that was never
      * written anywhere. */
-    internal val refusedNestedTypeNames = mutableSetOf<String>()
+    internal val refusedNestedTypeNames = mutableSetOf<Name>()
 
     /** Every top-level class in the module being mapped, keyed by [KClassDecl.fullName] — built once per
      * [mapModule] call so [sealedChildMappingFailureReason] can look up a sealed subclass's own declaration,
      * which may live in a different file than its sealed parent. */
-    internal var topLevelDeclsByFullName: Map<String, KClassDecl> = emptyMap()
+    internal var topLevelDeclsByFullName: Map<Name, KClassDecl> = emptyMap()
 
     context(location: KSourceLocation)
     internal fun refuse(
         construct: UnsupportedConstruct,
         kind: String,
-        fullName: String,
+        fullName: Name,
         reason: String?,
     ): Nothing? {
         if (reason != null) {
-            unsupported += UnsupportedFeature(construct, kind, Name(fullName), reason, location)
+            unsupported += UnsupportedFeature(construct, kind, fullName, reason, location)
         }
         return null
     }
@@ -140,10 +140,10 @@ class KotlinToScala3Mapper {
     internal fun refuseAndAbort(
         construct: UnsupportedConstruct,
         kind: String,
-        fullName: String,
+        fullName: Name,
         reason: String,
     ): Nothing? {
-        unsupported += UnsupportedFeature(construct, kind, Name(fullName), reason, location)
+        unsupported += UnsupportedFeature(construct, kind, fullName, reason, location)
         abort()
     }
 
@@ -153,7 +153,7 @@ class KotlinToScala3Mapper {
     internal fun refuseAndAbortIfUnrepresentable(
         ref: KTypeRef,
         kind: String,
-        fullName: String,
+        fullName: Name,
         fallbackConstruct: UnsupportedConstruct? = null,
     ) {
         when (val reason = Scala3TypeMapping.unrepresentableReason(ref)) {

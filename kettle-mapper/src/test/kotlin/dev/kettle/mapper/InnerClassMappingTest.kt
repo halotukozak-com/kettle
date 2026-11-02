@@ -38,7 +38,7 @@ class InnerClassMappingTest {
             simpleName = Name("Inner"),
             shape = KPlainClass(isInner = true),
             primaryConstructorParams = [
-                KValueParam(Name("outer"), KTypeRef(PKG, "Outer")),
+                KValueParam(Name("outer"), KTypeRef(PKG, Name("Outer"))),
                 KValueParam(Name("n"), KTypeRef.INT),
             ],
         )
@@ -59,7 +59,7 @@ class InnerClassMappingTest {
             .nestedClasses
             .single { it.simpleName == Name("Inner") }
         val outerParam = nestedInner.ctorParams.first()
-        assertEquals("outer", outerParam.name.value)
+        assertEquals("outer", outerParam.name.toString())
         assertEquals(Name("Outer"), outerParam.type.simpleName)
     }
 
@@ -71,7 +71,7 @@ class InnerClassMappingTest {
             shape = KPlainClass(isInner = true, isOuterGeneric = true),
             typeParameters = [KTypeParam(Name("Q"))],
             primaryConstructorParams = [
-                KValueParam(Name("outer"), KTypeRef(PKG, "GOuter")),
+                KValueParam(Name("outer"), KTypeRef(PKG, Name("GOuter"))),
                 KValueParam(Name("extra"), KTypeRef.INT),
             ],
             location = loc,
@@ -96,14 +96,14 @@ class InnerClassMappingTest {
 
         assertEquals(
             listOf("P", "Q"),
-            mappedInner.typeParams.map { it.name.value },
+            mappedInner.typeParams.map { it.name.toString() },
             "the outer's own type parameter must LEAD, the inner's own declared parameters follow",
         )
         val outerCtorParam = mappedInner.ctorParams.first()
-        assertEquals("outer", outerCtorParam.name.value)
+        assertEquals("outer", outerCtorParam.name.toString())
         assertEquals(Name("GOuter"), outerCtorParam.type.simpleName)
         assertEquals(
-            listOf("P"),
+            listOf(Name("P")),
             outerCtorParam.type.typeArguments.map { it.simpleName },
             "the folded outer constructor parameter must apply the promoted type parameter explicitly",
         )
@@ -119,8 +119,8 @@ class InnerClassMappingTest {
             shape = KPlainClass(isInner = true, isOuterGeneric = true),
             typeParameters = [KTypeParam(Name("P"))],
             primaryConstructorParams = [
-                KValueParam(Name("outer"), KTypeRef(PKG, "SOuter")),
-                KValueParam(Name("extra"), KTypeRef(packageName = "", simpleName = "P", isTypeParameterRef = true)),
+                KValueParam(Name("outer"), KTypeRef(PKG, Name("SOuter"))),
+                KValueParam(Name("extra"), KTypeRef(packageName = "", simpleName = Name("P"), isTypeParameterRef = true)),
             ],
             location = loc,
         )
@@ -154,7 +154,7 @@ class InnerClassMappingTest {
 
         val outerCtorParam = mappedInner.ctorParams.first()
         assertEquals(
-            listOf(promotedName.value),
+            listOf(promotedName),
             outerCtorParam.type.typeArguments.map { it.simpleName },
             "the folded outer constructor parameter must apply the RENAMED promoted parameter",
         )
@@ -170,7 +170,7 @@ class InnerClassMappingTest {
             simpleName = Name("InnerData"),
             shape = KPlainClass(isInner = true, isData = true),
             primaryConstructorParams = [
-                KValueParam(Name("outer"), KTypeRef(PKG, "Outer")),
+                KValueParam(Name("outer"), KTypeRef(PKG, Name("Outer"))),
                 KValueParam(Name("v"), KTypeRef.INT),
             ],
             location = loc,
@@ -200,13 +200,13 @@ class InnerClassMappingTest {
             packageName = PKG,
             simpleName = Name("Leaf"),
             shape = KPlainClass(isInner = true),
-            primaryConstructorParams = [KValueParam(Name("outer"), KTypeRef(PKG, "Middle"))],
+            primaryConstructorParams = [KValueParam(Name("outer"), KTypeRef(PKG, Name("Middle")))],
         )
         val middle = KClassDecl(
             packageName = PKG,
             simpleName = Name("Middle"),
             shape = KPlainClass(isInner = true),
-            primaryConstructorParams = [KValueParam(Name("outer"), KTypeRef(PKG, "Outer"))],
+            primaryConstructorParams = [KValueParam(Name("outer"), KTypeRef(PKG, Name("Outer")))],
             nested = [leaf],
             location = loc,
         )

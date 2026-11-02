@@ -26,8 +26,8 @@ class JvmStaticObjectMemberMappingTest {
         val answer = KPropertyDecl(
             name = Name("answer"),
             type = KTypeRef.INT,
-            jvmOwnerInternalName = "kettle/jvmstatic/Registry",
-            jvmGetterName = "getAnswer",
+            jvmOwnerInternalName = Name("kettle/jvmstatic/Registry"),
+            jvmGetterName = Name("getAnswer"),
             jvmGetterIsStatic = true,
         )
         val registry =
@@ -49,8 +49,8 @@ class JvmStaticObjectMemberMappingTest {
         val plain = KPropertyDecl(
             name = Name("plain"),
             type = KTypeRef.INT,
-            jvmOwnerInternalName = "kettle/jvmstatic/Registry",
-            jvmGetterName = "getPlain",
+            jvmOwnerInternalName = Name("kettle/jvmstatic/Registry"),
+            jvmGetterName = Name("getPlain"),
         )
         val registry = KClassDecl(packageName = PKG, simpleName = Name("Registry"), shape = KObject(), properties = [plain])
         val file = KFileDecl(PKG, Name("Registry.kt"), classes = [registry])
@@ -70,8 +70,8 @@ class JvmStaticObjectMemberMappingTest {
         val shared = KPropertyDecl(
             name = Name("shared"),
             type = KTypeRef.INT,
-            jvmOwnerInternalName = "kettle/jvmstatic/Holder\$Companion",
-            jvmGetterName = "getShared",
+            jvmOwnerInternalName = Name("kettle/jvmstatic/Holder\$Companion"),
+            jvmGetterName = Name("getShared"),
         )
         val companion = KClassDecl(
             packageName = PKG,
@@ -107,7 +107,7 @@ class JvmStaticObjectMemberMappingTest {
                 KValueParam(Name("clazz"), KTypeRef.ANY),
                 KValueParam(Name("qualifier"), KTypeRef.ANY.copy(isNullable = true), hasDefault = true),
             ],
-            jvmOwnerInternalName = "kettle/jvmstatic/Registry",
+            jvmOwnerInternalName = Name("kettle/jvmstatic/Registry"),
             hasDispatchableTwin = false,
         )
         val registry = KClassDecl(packageName = PKG, simpleName = Name("Registry"), shape = KObject(), functions = [get])

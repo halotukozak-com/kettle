@@ -40,10 +40,10 @@ class OperatorAliasMappingTest {
             .single()
             .unit.classDef!!
             .methods
-        assertEquals(listOf("plus", "+"), methods.map { it.name.value })
+        assertEquals(listOf("plus", "+"), methods.map { it.name.toString() })
         val alias = methods.single { it.name == Name("+" )}
         assertEquals(Name("plus"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
-        assertEquals(listOf("other"), alias.params.map { it.name.value })
+        assertEquals(listOf("other"), alias.params.map { it.name.toString() })
         assertEquals(methods.single { it.name == Name("plus" )}.returnType, alias.returnType)
         assertTrue(alias.hasParamClause, "a binary/infix alias keeps its ordinary () parameter clause")
     }
@@ -63,7 +63,7 @@ class OperatorAliasMappingTest {
             .single()
             .unit.classDef!!
             .methods
-        assertEquals(listOf("unaryMinus", "unary_-"), methods.map { it.name.value })
+        assertEquals(listOf("unaryMinus", "unary_-"), methods.map { it.name.toString() })
         val alias = methods.single { it.name == Name("unary_-" )}
         assertTrue(!alias.hasParamClause, "a prefix-unary alias must carry NO parameter clause at all")
         val primaryMethod = methods.single { it.name == Name("unaryMinus" )}
@@ -96,7 +96,7 @@ class OperatorAliasMappingTest {
                 .getValue(Name("Box"))
                 .unit.classDef!!
                 .methods
-                .map { it.name.value },
+                .map { it.name.toString() },
         )
         assertEquals(
             listOf("invoke", "apply"),
@@ -104,7 +104,7 @@ class OperatorAliasMappingTest {
                 .getValue(Name("Fn"))
                 .unit.classDef!!
                 .methods
-                .map { it.name.value },
+                .map { it.name.toString() },
         )
     }
 
@@ -121,7 +121,7 @@ class OperatorAliasMappingTest {
             .single()
             .unit.classDef!!
             .methods
-        assertEquals(listOf("get"), methods.map { it.name.value })
+        assertEquals(listOf("get"), methods.map { it.name.toString() })
     }
 
     @Test
@@ -156,7 +156,7 @@ class OperatorAliasMappingTest {
             .single()
             .unit.classDef!!
             .methods
-        assertEquals(listOf("get", "apply", "invoke", "plain"), methods.map { it.name.value })
+        assertEquals(listOf("get", "apply", "invoke", "plain"), methods.map { it.name.toString() })
         val alias = methods.single { it.name == Name("apply" )}
         assertEquals(
             Name("get"),

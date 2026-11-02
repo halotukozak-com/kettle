@@ -56,13 +56,13 @@ class KotlinToScala3MapperTest {
         val unit = mapOne(decl)
         val classDef = unit.classDef!!
         assertFalse(classDef.isTrait)
-        assertEquals("java.lang.Object", classDef.classParent!!.dottedName)
+        assertEquals(Name("java.lang.Object"), classDef.classParent!!.dottedName)
         assertTrue(classDef.traitParents.isEmpty())
     }
 
     @Test
     fun `null superClass means implicit kotlin Any`() {
-        val bar = KTypeRef(PKG, "Bar")
+        val bar = KTypeRef(PKG, Name("Bar"))
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = Name("Baz"),
@@ -72,7 +72,7 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(decl)
         val classDef = unit.classDef!!
-        assertEquals("java.lang.Object", classDef.classParent!!.dottedName)
+        assertEquals(Name("java.lang.Object"), classDef.classParent!!.dottedName)
         assertEquals(listOf(Scala3TypeRef(PKG, Name("Bar"))), classDef.traitParents)
     }
 
@@ -90,7 +90,7 @@ class KotlinToScala3MapperTest {
     fun `interface with super-interfaces still gets synthetic Object first, then those interfaces`() {
         // A trait extending another trait needs java.lang.Object explicit in its own parents too, or
         // dotc's Erasure phase rejects it with "bad parents".
-        val shape = KTypeRef(PKG, "Shape")
+        val shape = KTypeRef(PKG, Name("Shape"))
         val decl = KClassDecl(packageName = PKG, simpleName = Name("Named"), shape = KInterface(), superInterfaces = [shape])
         val unit = mapOne(decl)
         val classDef = unit.classDef!!
@@ -140,7 +140,7 @@ class KotlinToScala3MapperTest {
 
     @Test
     fun `type parameter with one real upper bound carries it mapped`() {
-        val bound = KTypeRef(PKG, "Bar")
+        val bound = KTypeRef(PKG, Name("Bar"))
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = Name("Box"),
@@ -172,7 +172,7 @@ class KotlinToScala3MapperTest {
                 KTypeParam(
                     Name("A"),
                     KVariance.INVARIANT,
-                    upperBounds = [KTypeRef(PKG, "Bar"), KTypeRef(PKG, "Baz")],
+                    upperBounds = [KTypeRef(PKG, Name("Bar")), KTypeRef(PKG, Name("Baz"))],
                 ),
             ],
         )
@@ -189,8 +189,8 @@ class KotlinToScala3MapperTest {
     // mapper's naive source order.
     @Test
     fun `a class bound sorts first regardless of where-clause declaration order, matching kotlinc`() {
-        val classBound = KTypeRef(PKG, "Baz", isInterface = false)
-        val interfaceBound = KTypeRef(PKG, "Bar", isInterface = true)
+        val classBound = KTypeRef(PKG, Name("Baz"), isInterface = false)
+        val interfaceBound = KTypeRef(PKG, Name("Bar"), isInterface = true)
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = Name("Box"),
@@ -224,7 +224,7 @@ class KotlinToScala3MapperTest {
                 KTypeParam(
                     Name("A"),
                     KVariance.INVARIANT,
-                    upperBounds = [KTypeRef(PKG, "Bar"), KTypeRef(PKG, "Outer.9Inner")],
+                    upperBounds = [KTypeRef(PKG, Name("Bar")), KTypeRef(PKG, Name("Outer.9Inner"))],
                 ),
             ],
         )
@@ -321,7 +321,7 @@ class KotlinToScala3MapperTest {
             simpleName = Name("Box"),
             shape = KPlainClass(isData = true),
             typeParameters = [KTypeParam(Name("T"))],
-            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.typeParameter("T"))],
+            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.typeParameter(Name("T")))],
         )
         val container = KClassDecl(
             packageName = PKG,
@@ -388,8 +388,8 @@ class KotlinToScala3MapperTest {
         )
         val result = module.mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val facadeUnits = result.units.filter { it.unit.rootName.value.endsWith($$"$package") }
-        val nonFacadeUnits = result.units.filter { !it.unit.rootName.value.endsWith($$"$package") }
+        val facadeUnits = result.units.filter { it.unit.rootName.toString().endsWith($$"$package") }
+        val nonFacadeUnits = result.units.filter { !it.unit.rootName.toString().endsWith($$"$package") }
         assertTrue(facadeUnits.isNotEmpty())
         facadeUnits.forEach { assertTrue(it.kettleMustCreateRootClassFile) }
         nonFacadeUnits.forEach { assertFalse(it.kettleMustCreateRootClassFile) }
@@ -424,7 +424,7 @@ class KotlinToScala3MapperTest {
     // DEFDEF-level TYPEPARAM shape. See AppliedGenericMappingTest for the dedicated unit-level proof.
     @Test
     fun `function with its own type parameters now maps, with the type parameter carried through`() {
-        val fn = KFunctionDecl(Name("render"), KTypeRef.typeParameter("T"), typeParameters = [KTypeParam(Name("T"))])
+        val fn = KFunctionDecl(Name("render"), KTypeRef.typeParameter(Name("T")), typeParameters = [KTypeParam(Name("T"))])
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = Name("Widget"),
@@ -439,7 +439,7 @@ class KotlinToScala3MapperTest {
             .unit.classDef!!
             .methods
             .single { it.name == Name("render" )}
-        assertEquals(listOf("T"), method.typeParams.map { it.name })
+        assertEquals(listOf(Name("T")), method.typeParams.map { it.name })
     }
 
     @Test
@@ -463,7 +463,7 @@ class KotlinToScala3MapperTest {
     // see AppliedGenericMappingTest for the dedicated unit-level proof.
     @Test
     fun `function with an applied generic return type now maps, with its argument intact`() {
-        val listOfInt = KTypeRef("kotlin.collections", "List", typeArguments = [KTypeRef.INT])
+        val listOfInt = KTypeRef("kotlin.collections", Name("List"), typeArguments = [KTypeRef.INT])
         val fn = KFunctionDecl(Name("things"), listOfInt)
         val decl = KClassDecl(
             packageName = PKG,
@@ -486,7 +486,7 @@ class KotlinToScala3MapperTest {
     // refused only when a dot-chain segment is not a plain identifier.
     @Test
     fun `function with a non-identifier nested-class dotted return type is skipped with a diagnostic`() {
-        val nestedType = KTypeRef(PKG, "Outer.9Inner")
+        val nestedType = KTypeRef(PKG, Name("Outer.9Inner"))
         val fn = KFunctionDecl(Name("things"), nestedType)
         val decl = KClassDecl(
             packageName = PKG,
@@ -504,7 +504,7 @@ class KotlinToScala3MapperTest {
 
     @Test
     fun `property with a non-identifier nested-class dotted type is skipped with a diagnostic`() {
-        val nestedType = KTypeRef(PKG, "Outer.9Inner")
+        val nestedType = KTypeRef(PKG, Name("Outer.9Inner"))
         val prop = KPropertyDecl(Name("thing"), nestedType)
         val decl = KClassDecl(
             packageName = PKG,
@@ -542,7 +542,7 @@ class KotlinToScala3MapperTest {
     // instead, which stays genuinely unrepresentable.
     @Test
     fun `class with unrepresentable superClass is skipped entirely, no unit with a dropped parent`() {
-        val nestedSuper = KTypeRef(PKG, "Outer.9Inner")
+        val nestedSuper = KTypeRef(PKG, Name("Outer.9Inner"))
         val decl = KClassDecl(packageName = PKG, simpleName = Name("Widget"), shape = KPlainClass(), superClass = nestedSuper)
         val result = fileWith(decl).mapped()
         assertTrue(result.units.isEmpty())
@@ -554,7 +554,7 @@ class KotlinToScala3MapperTest {
 
     @Test
     fun `class with unrepresentable superInterface is skipped entirely`() {
-        val nestedInterface = KTypeRef(PKG, "Outer.9Inner")
+        val nestedInterface = KTypeRef(PKG, Name("Outer.9Inner"))
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = Name("Widget"),
@@ -581,7 +581,7 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(decl)
         val valDef = unit.classDef!!.values.single()
-        assertEquals("count", valDef.name.value)
+        assertEquals("count", valDef.name.toString())
         assertEquals(Scala3TypeRef.INT, valDef.type)
     }
 

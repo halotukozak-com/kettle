@@ -37,7 +37,7 @@ class UnsupportedFeatureRegistryTest {
     // DEFDEF-level TYPEPARAM shape.
     @Test
     fun `a function with its own type parameters now maps, not refused`() {
-        val fn = KFunctionDecl(Name("render"), KTypeRef.typeParameter("T"), typeParameters = [KTypeParam(Name("T"))])
+        val fn = KFunctionDecl(Name("render"), KTypeRef.typeParameter(Name("T")), typeParameters = [KTypeParam(Name("T"))])
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = Name("Widget"),
@@ -76,7 +76,7 @@ class UnsupportedFeatureRegistryTest {
     fun `an ordinary applied generic parameter type now maps, not refused`() {
         // Scala3TreePickler.appliedType() emits APPLIEDtpt for an ordinary applied type; only a
         // higher-kinded reference stays refused (see the next test).
-        val listOfInt = KTypeRef("kotlin.collections", "List", typeArguments = [KTypeRef.INT])
+        val listOfInt = KTypeRef("kotlin.collections", Name("List"), typeArguments = [KTypeRef.INT])
         val fn = KFunctionDecl(Name("things"), listOfInt)
         val decl = KClassDecl(
             packageName = PKG,
@@ -93,7 +93,7 @@ class UnsupportedFeatureRegistryTest {
     fun `a higher-kinded parameter type is refused as HIGHER_KINDED_TYPE`() {
         // An applied TYPE-PARAMETER reference such as `F<Int>` -- no representable TASTY form.
         val higherKinded =
-            KTypeRef(packageName = "", simpleName = "F", typeArguments = [KTypeRef.INT], isTypeParameterRef = true)
+            KTypeRef(packageName = "", simpleName = Name("F"), typeArguments = [KTypeRef.INT], isTypeParameterRef = true)
         val fn = KFunctionDecl(Name("things"), higherKinded)
         val decl = KClassDecl(
             packageName = PKG,
@@ -111,7 +111,7 @@ class UnsupportedFeatureRegistryTest {
     // non-identifier segment stays refused as NESTED_TYPE_REFERENCE.
     @Test
     fun `a nested-class type reference with a non-identifier segment is refused as NESTED_TYPE_REFERENCE`() {
-        val nestedType = KTypeRef(PKG, "Either.9Left")
+        val nestedType = KTypeRef(PKG, Name("Either.9Left"))
         val prop = KPropertyDecl(Name("thing"), nestedType)
         val decl = KClassDecl(
             packageName = PKG,
@@ -152,7 +152,7 @@ class UnsupportedFeatureRegistryTest {
     @Test
     fun `the refused declaration is skipped and its supported sibling still maps`() {
         val ok = KFunctionDecl(Name("ok"), KTypeRef.INT)
-        val bad = KFunctionDecl(Name("bad"), KTypeRef(PKG, "Outer.9Inner"))
+        val bad = KFunctionDecl(Name("bad"), KTypeRef(PKG, Name("Outer.9Inner")))
         val module = KModule([KFileDecl(PKG, Name("Fixture.kt"), topLevelFunctions = [ok, bad])])
         val result = module.mapped()
 
@@ -160,14 +160,14 @@ class UnsupportedFeatureRegistryTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertEquals(listOf("ok"), objectDef.methods.map { it.name.value })
+        assertEquals(listOf("ok"), objectDef.methods.map { it.name.toString() })
 
         assertEquals(1, result.unsupported.size)
         assertTrue(
             result.unsupported
                 .single()
                 .declarationName
-                .value
+                .toString()
                 .endsWith(".bad"),
         )
     }
@@ -177,7 +177,7 @@ class UnsupportedFeatureRegistryTest {
         val location = KSourceLocation(Name("Sample.kt"), 42)
         val fn = KFunctionDecl(
             Name("render"),
-            KTypeRef(PKG, "Outer.9Inner"),
+            KTypeRef(PKG, Name("Outer.9Inner")),
             location = location,
         )
         val decl = KClassDecl(
@@ -198,7 +198,7 @@ class UnsupportedFeatureRegistryTest {
 
     @Test
     fun `every rendered diagnostic still starts with the pre-08-04 prefix`() {
-        val fn = KFunctionDecl(Name("render"), KTypeRef(PKG, "Outer.9Inner"))
+        val fn = KFunctionDecl(Name("render"), KTypeRef(PKG, Name("Outer.9Inner")))
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = Name("Widget"),

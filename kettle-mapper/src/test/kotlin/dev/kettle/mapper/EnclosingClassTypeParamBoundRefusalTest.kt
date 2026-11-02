@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test
 private const val PKG = "kettle.enclosingbound"
 
 /** Reference to the type parameter named [name] of an enclosing declaration. */
-private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(name)
+private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(Name(name))
 
 /**
  * `UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND`'s guard used to fire for EXACTLY one shape -- a
@@ -59,7 +59,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
                 PKG,
                 Name("Fixture.kt"),
                 topLevelFunctions = [fn],
-                jvmFacadeInternalName = "kettle/enclosingbound/FixtureKt",
+                jvmFacadeInternalName = Name("kettle/enclosingbound/FixtureKt"),
             ),
         ],
     )
@@ -148,7 +148,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
     @Test
     fun `a bound referencing the enclosing class type parameter NESTED in a type argument is also SUPPORTED`() {
         // class C<OUT> { fun <R : List<OUT>> f(x: R): R }
-        val listOfOut = KTypeRef("kotlin.collections", "List", typeArguments = listOf(tp("OUT")))
+        val listOfOut = KTypeRef("kotlin.collections", Name("List"), typeArguments = listOf(tp("OUT")))
         val fn = KFunctionDecl(
             name = Name("f"),
             returnType = tp("R"),
@@ -305,13 +305,13 @@ class EnclosingClassTypeParamBoundRefusalTest {
         // fun <R : SomeTopLevelType> topLevel(x: R): R -- at file-facade level, no enclosing class at all.
         // Deliberately reuses the name "OUT" for the bound's target to prove there is no enclosing-class
         // set to match against, not merely that this particular name is absent from some set.
-        val someTopLevelType = KTypeRef(PKG, "OUT")
+        val someTopLevelType = KTypeRef(PKG, Name("OUT"))
         val fn = KFunctionDecl(
             name = Name("topLevel"),
             returnType = tp("R"),
             typeParameters = [KTypeParam(Name("R"), upperBounds = [someTopLevelType])],
             valueParameters = [KValueParam(Name("x"), tp("R"))],
-            jvmOwnerInternalName = "kettle/enclosingbound/FixtureKt",
+            jvmOwnerInternalName = Name("kettle/enclosingbound/FixtureKt"),
         )
 
         val result = topLevelFileWith(fn).mapped()

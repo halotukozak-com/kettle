@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
-private val BOX_REF = KTypeRef(PKG, "Box")
-private val MONEY_REF = KTypeRef(PKG, "Money")
+private val BOX_REF = KTypeRef(PKG, Name("Box"))
+private val MONEY_REF = KTypeRef(PKG, Name("Money"))
 
 /**
  * Extension-function/property mapping coverage at the mapper level only: hand-built [KModule] fixtures run
@@ -35,9 +35,9 @@ class ExtensionMappingTest {
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val unit = result.units.single().unit
-        assertTrue(unit.objectDef!!.simpleName.value.endsWith("\$package"))
+        assertTrue(unit.objectDef!!.simpleName.toString().endsWith("\$package"))
         val method = unit.objectDef!!.methods.single()
-        assertEquals("self", method.receiverParam?.name?.value)
+        assertEquals("self", method.receiverParam?.name?.toString())
         assertEquals(Scala3TypeRef(PKG, Name("Box")), method.receiverParam?.type)
         assertTrue(method.params.isEmpty())
         assertTrue(method.isExtension)
@@ -61,7 +61,7 @@ class ExtensionMappingTest {
             .methods
             .single()
         assertTrue(method.receiverParam != null)
-        assertEquals(listOf("n"), method.params.map { it.name.value })
+        assertEquals(listOf("n"), method.params.map { it.name.toString() })
     }
 
     @Test
@@ -76,7 +76,7 @@ class ExtensionMappingTest {
             .single()
             .unit.objectDef!!
         assertEquals(
-            "kettle.sample.Box",
+            Name("kettle.sample.Box"),
             objectDef.methods
                 .single()
                 .receiverParam
@@ -98,7 +98,7 @@ class ExtensionMappingTest {
             .unit.classDef!!
         val method = classDef.methods.single()
         assertTrue(method.receiverParam != null)
-        assertEquals("self", method.receiverParam?.name?.value)
+        assertEquals("self", method.receiverParam?.name?.toString())
         assertTrue(method.params.isEmpty())
     }
 
@@ -131,7 +131,7 @@ class ExtensionMappingTest {
         // An ordinary applied receiver type (List<String>) and an ordinary dotted nested-class reference
         // are both representable -- use a nested reference with a non-identifier path segment instead,
         // which stays genuinely unrepresentable.
-        val nestedReceiverType = KTypeRef(PKG, "Outer.9Inner")
+        val nestedReceiverType = KTypeRef(PKG, Name("Outer.9Inner"))
         val fn = KFunctionDecl(Name("double"), KTypeRef.INT, extensionReceiver = KValueParam(Name("self"), nestedReceiverType))
         val file = KFileDecl(PKG, Name("Ext.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
@@ -203,7 +203,7 @@ class ExtensionMappingTest {
             .unit.objectDef!!
             .values
             .single()
-        assertEquals("size", value.name.value)
+        assertEquals("size", value.name.toString())
         // Scala3ValDef has no receiverParam field at all -- there is nothing to assert null on, which is
         // itself the point: extension properties are simply not a construct this phase's model recognizes.
     }

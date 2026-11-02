@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.companion"
-private val ENVELOPE_REF = KTypeRef(PKG, "Envelope")
+private val ENVELOPE_REF = KTypeRef(PKG, Name("Envelope"))
 
 /**
  * Mapper level only: an `@JvmName`-renamed declaration (http4k's own `@JvmName("create") operator fun
@@ -40,11 +40,11 @@ class JvmNameAlternateMemberTest {
             ENVELOPE_REF,
             valueParameters = [KValueParam(Name("label"), KTypeRef.STRING), KValueParam(Name("size"), KTypeRef.INT)],
             isOperator = true,
-            jvmMethodName = "create",
+            jvmMethodName = Name("create"),
         )
         val methods = mapSingle(invoke)
 
-        assertEquals(listOf("invoke", "apply", "create"), methods.map { it.name.value })
+        assertEquals(listOf("invoke", "apply", "create"), methods.map { it.name.toString() })
         val primary = methods.single { it.name == Name("invoke" )}
         val alias = methods.single { it.name == Name("apply" )}
         val realName = methods.single { it.name == Name("create" )}
@@ -56,9 +56,9 @@ class JvmNameAlternateMemberTest {
             "the alternate-name member is a real, ordinarily-named member",
         )
 
-        assertEquals("create", primary.jvmMethodName)
-        assertEquals("create", alias.jvmMethodName)
-        assertEquals("create", realName.jvmMethodName)
+        assertEquals(Name("create"), primary.jvmMethodName)
+        assertEquals(Name("create"), alias.jvmMethodName)
+        assertEquals(Name("create"), realName.jvmMethodName)
 
         assertEquals(primary.params, realName.params)
         assertEquals(primary.returnType, realName.returnType)
@@ -77,23 +77,23 @@ class JvmNameAlternateMemberTest {
             jvmMethodName = null,
         )
         val methods = mapSingle(invoke)
-        assertEquals(listOf("invoke", "apply"), methods.map { it.name.value })
+        assertEquals(listOf("invoke", "apply"), methods.map { it.name.toString() })
     }
 
     @Test
     fun `NEGATIVE CONTROL B -- a non-operator function with no divergence produces exactly ONE member`() {
         val plainFactory = KFunctionDecl(Name("plainFactory"), ENVELOPE_REF, jvmMethodName = null)
         val methods = mapSingle(plainFactory)
-        assertEquals(listOf("plainFactory"), methods.map { it.name.value })
+        assertEquals(listOf("plainFactory"), methods.map { it.name.toString() })
     }
 
     @Test
     fun `NEGATIVE CONTROL C -- a NON-operator function's JvmName divergence still gets an alternate-name member`() {
         // The alternate-name mechanism is NOT gated on isOperator -- @JvmName divergence is independent of
         // the operator modifier.
-        val sourceName = KFunctionDecl(Name("sourceName"), ENVELOPE_REF, isOperator = false, jvmMethodName = "realName")
+        val sourceName = KFunctionDecl(Name("sourceName"), ENVELOPE_REF, isOperator = false, jvmMethodName = Name("realName"))
         val methods = mapSingle(sourceName)
-        assertEquals(listOf("sourceName", "realName"), methods.map { it.name.value })
+        assertEquals(listOf("sourceName", "realName"), methods.map { it.name.toString() })
         assertTrue(methods.single { it.name == Name("sourceName" )}.synthesis !is Scala3OperatorAlias)
         assertTrue(methods.single { it.name == Name("realName" )}.synthesis !is Scala3OperatorAlias)
     }
