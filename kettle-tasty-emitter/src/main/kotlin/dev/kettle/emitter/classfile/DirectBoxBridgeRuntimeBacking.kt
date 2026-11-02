@@ -362,7 +362,7 @@ internal object DirectBoxBridgeRuntimeBacking {
             }
             for (bridge in reverseTargets) {
                 method(bridge.hostName, bridge.hostDescriptor) {
-                    emitReverseBody(bridge, spec.rootInternalName, hostIsInterface)
+                    emitReverseBody(bridge, spec.rootInternalName.value, hostIsInterface)
                 }
             }
         }

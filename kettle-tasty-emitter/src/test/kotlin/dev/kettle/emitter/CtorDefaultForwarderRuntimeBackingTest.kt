@@ -6,6 +6,7 @@ import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.CtorDefaultForwarderRuntimeBacking
 import dev.kettle.emitter.classfile.CtorDefaultForwarderRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -161,9 +162,9 @@ class CtorDefaultForwarderRuntimeBackingTest {
         )
 
         val spec = RuntimeBackingSpec.CtorDefaultForward(
-            rootInternalName = "kettle/sample/Sized",
+            rootInternalName = Name("kettle/sample/Sized"),
             moduleInternalName = null,
-            simpleName = "Sized",
+            simpleName = Name("Sized"),
             ctorDefaultForwarders = [forwarder],
         )
         val result = CtorDefaultForwarderRuntimeBacking.apply(spec, rootBytes)

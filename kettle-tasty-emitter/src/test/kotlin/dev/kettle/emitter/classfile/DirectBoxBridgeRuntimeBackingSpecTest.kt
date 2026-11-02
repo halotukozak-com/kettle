@@ -273,9 +273,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
-            rootInternalName = "kettle/sample/Container",
+            rootInternalName = Name("kettle/sample/Container"),
             moduleInternalName = null,
-            simpleName = "Container",
+            simpleName = Name("Container"),
             directBoxBridges = [bridge],
         )
         val hostBytes = stubHostBytes("kettle/sample/Container", "f", "(I)Ljava/lang/Object;", isStatic = false)
@@ -349,9 +349,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
-            rootInternalName = "kettle/sample/Container",
+            rootInternalName = Name("kettle/sample/Container"),
             moduleInternalName = null,
-            simpleName = "Container",
+            simpleName = Name("Container"),
             directBoxBridges = [bridge],
         )
         val hostBytes = abstractHostBytes("kettle/sample/Container", "f", bridge.hostDescriptor)
@@ -385,9 +385,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
-            rootInternalName = "kettle/sample/Container",
+            rootInternalName = Name("kettle/sample/Container"),
             moduleInternalName = null,
-            simpleName = "Container",
+            simpleName = Name("Container"),
             directBoxBridges = [bridge],
         )
         // A host that declares no "f" method at all -- must SKIP, never throw.

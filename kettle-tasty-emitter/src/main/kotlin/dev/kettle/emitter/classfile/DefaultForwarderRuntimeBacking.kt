@@ -170,7 +170,7 @@ internal object DefaultForwarderRuntimeBacking {
         val ok = spec.defaultForwarders.mapNotNull { forwarder ->
             val rootReason = verify(forwarder, rootClassBytes)
                 ?: return@mapNotNull forwarder to
-                    (rootIsInterface && forwarder.hostInternalName == spec.rootInternalName)
+                    (rootIsInterface && forwarder.hostInternalName == spec.rootInternalName.value)
             val defaultImplsHost = $$"$${spec.rootInternalName}$DefaultImpls"
             val fallback = forwarder.copy(hostInternalName = defaultImplsHost)
             val fallbackReason = verify(fallback, hostClassBytes(defaultImplsHost))

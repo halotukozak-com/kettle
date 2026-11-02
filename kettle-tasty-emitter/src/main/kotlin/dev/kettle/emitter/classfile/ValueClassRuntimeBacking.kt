@@ -34,7 +34,7 @@ internal object ValueClassRuntimeBacking {
         val augmented = ClassFileEditor.augment(moduleClassBytes) {
             method("apply", applyDescriptor) {
                 visitVarInsn(Type.getType(underlying.descriptor).getOpcode(Opcodes.ILOAD), 1)
-                visitMethodInsn(Opcodes.INVOKESTATIC, root, "box-impl", applyDescriptor, false)
+                visitMethodInsn(Opcodes.INVOKESTATIC, root.value, "box-impl", applyDescriptor, false)
                 visitInsn(Opcodes.ARETURN)
             }
         }

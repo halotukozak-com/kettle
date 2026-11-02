@@ -23,6 +23,7 @@ import dev.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassErasureBridge
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassErasureForwarder
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridge
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridgeRoot
+import dev.kettle.util.Name
 
 /**
  * The `.kettle-backing` sidecar codec -- [RuntimeBackingSpec.sidecarKindTag]/[RuntimeBackingSpec.render]/
@@ -532,12 +533,13 @@ fun RuntimeBackingSpec.Companion.parse(text: String): RuntimeBackingSpec {
         }
     }
 
-    val requiredRoot = requireNotNull(root) { "kettle-backing text is missing a 'root' line" }
+    val requiredRoot = Name(requireNotNull(root) { "kettle-backing text is missing a 'root' line" })
     // The line itself must be present (a genuine format error otherwise); an empty value after the
     // "module " prefix means "no module" -- see render's own comment on the same line.
     val moduleInternalName = requireNotNull(module) { "kettle-backing text is missing a 'module' line" }
         .ifEmpty { null }
-    val requiredSimple = requireNotNull(simple) { "kettle-backing text is missing a 'simple' line" }
+        ?.let { Name(it) }
+    val requiredSimple = Name(requireNotNull(simple) { "kettle-backing text is missing a 'simple' line" })
 
     return when (requireNotNull(kind) { "kettle-backing text is missing a 'kind' line" }) {
         KIND_CASE -> CaseClass(

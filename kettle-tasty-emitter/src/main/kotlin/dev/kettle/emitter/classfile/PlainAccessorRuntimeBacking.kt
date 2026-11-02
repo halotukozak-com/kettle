@@ -177,13 +177,13 @@ internal object PlainAccessorRuntimeBacking {
                     visitVarInsn(Opcodes.ALOAD, 0)
                     when (accessor) {
                         is ResolvedAccessor.Field -> {
-                            visitFieldInsn(Opcodes.GETFIELD, root, accessor.name, accessor.descriptor)
+                            visitFieldInsn(Opcodes.GETFIELD, root.value, accessor.name, accessor.descriptor)
                         }
 
                         is ResolvedAccessor.Getter -> {
                             visitMethodInsn(
                                 Opcodes.INVOKEVIRTUAL,
-                                root,
+                                root.value,
                                 accessor.getterMethodName,
                                 "()${accessor.descriptor}",
                                 false,
@@ -208,13 +208,13 @@ internal object PlainAccessorRuntimeBacking {
                     visitVarInsn(Type.getType(setter.descriptor).getOpcode(Opcodes.ILOAD), 1)
                     when (setter) {
                         is ResolvedSetter.Field -> {
-                            visitFieldInsn(Opcodes.PUTFIELD, root, setter.name, setter.descriptor)
+                            visitFieldInsn(Opcodes.PUTFIELD, root.value, setter.name, setter.descriptor)
                         }
 
                         is ResolvedSetter.Setter -> {
                             visitMethodInsn(
                                 Opcodes.INVOKEVIRTUAL,
-                                root,
+                                root.value,
                                 setter.setterMethodName,
                                 "(${setter.descriptor})V",
                                 false,

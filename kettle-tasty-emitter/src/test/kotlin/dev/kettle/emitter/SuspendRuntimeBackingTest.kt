@@ -144,7 +144,7 @@ class SuspendRuntimeBackingTest {
         // ASM's own bytecode verifier with no output.
         val loader = classLoader(
             "kettle/sample/SuspKt" to hostBytes,
-            spec.moduleInternalName!! to result.value.moduleBytes,
+            spec.moduleInternalName!!.value to result.value.moduleBytes,
         )
         val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
         val module = moduleClass.getField("MODULE\$").get(null)
@@ -171,9 +171,9 @@ class SuspendRuntimeBackingTest {
     @Test
     fun `a suspend forwarder is emitted via the SUSPEND_FORWARD classification, identical body shape to an ordinary forwarder`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Susp$package",
-            moduleInternalName = $$"kettle/sample/Susp$package$",
-            simpleName = "Susp",
+            rootInternalName = Name($$"kettle/sample/Susp$package"),
+            moduleInternalName = Name($$"kettle/sample/Susp$package$"),
+            simpleName = Name("Susp"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -189,7 +189,7 @@ class SuspendRuntimeBackingTest {
 
         val loader = classLoader(
             "kettle/sample/SuspKt" to hostBytes,
-            spec.moduleInternalName!! to result.value.moduleBytes,
+            spec.moduleInternalName!!.value to result.value.moduleBytes,
         )
         val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
         val module = moduleClass.getField("MODULE\$").get(null)
@@ -203,9 +203,9 @@ class SuspendRuntimeBackingTest {
     @Test
     fun `a suspend forwarder whose real descriptor does not match the host is SKIPPED with a suspend-specific reason, never crashes, never emitted`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Susp$package",
-            moduleInternalName = $$"kettle/sample/Susp$package$",
-            simpleName = "Susp",
+            rootInternalName = Name($$"kettle/sample/Susp$package"),
+            moduleInternalName = Name($$"kettle/sample/Susp$package$"),
+            simpleName = Name("Susp"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -294,9 +294,9 @@ class SuspendRuntimeBackingTest {
         val hostBytes = cw.toByteArray()
 
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Susp$package",
-            moduleInternalName = $$"kettle/sample/Susp$package$",
-            simpleName = "Susp",
+            rootInternalName = Name($$"kettle/sample/Susp$package"),
+            moduleInternalName = Name($$"kettle/sample/Susp$package$"),
+            simpleName = Name("Susp"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [ordinaryForwarder],
                 defaultForwarders = [],
@@ -311,7 +311,7 @@ class SuspendRuntimeBackingTest {
 
         val loader = classLoader(
             "kettle/sample/SuspKt" to hostBytes,
-            spec.moduleInternalName!! to result.value.moduleBytes,
+            spec.moduleInternalName!!.value to result.value.moduleBytes,
         )
         val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
         val module = moduleClass.getField("MODULE\$").get(null)
@@ -327,9 +327,9 @@ class SuspendRuntimeBackingTest {
     @Test
     fun `a SuspendForward spec round-trips through the sidecar format`() {
         val spec = RuntimeBackingSpec.SuspendForward(
-            rootInternalName = "kettle/sample/Susp",
-            moduleInternalName = $$"kettle/sample/Susp$",
-            simpleName = "Susp",
+            rootInternalName = Name("kettle/sample/Susp"),
+            moduleInternalName = Name($$"kettle/sample/Susp$"),
+            simpleName = Name("Susp"),
         )
         val rendered = RuntimeBackingSpec.render(spec)
         assertTrue(rendered.contains("kind suspend_forward"), "rendered was: $rendered")
@@ -340,9 +340,9 @@ class SuspendRuntimeBackingTest {
     @Test
     fun `spec suspendForwarders round-trips through the sidecar format alongside ordinary forwarders`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Susp$package",
-            moduleInternalName = $$"kettle/sample/Susp$package$",
-            simpleName = "Susp",
+            rootInternalName = Name($$"kettle/sample/Susp$package"),
+            moduleInternalName = Name($$"kettle/sample/Susp$package$"),
+            simpleName = Name("Susp"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
@@ -631,9 +631,9 @@ class SuspendRuntimeBackingTest {
         val forwarder = suspendAnswerForwarder()
         val hostBytes = stubSuspKtBytes()
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Susp$package",
-            moduleInternalName = $$"kettle/sample/Susp$package$",
-            simpleName = "Susp",
+            rootInternalName = Name($$"kettle/sample/Susp$package"),
+            moduleInternalName = Name($$"kettle/sample/Susp$package$"),
+            simpleName = Name("Susp"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -697,7 +697,7 @@ class SuspendRuntimeBackingTest {
 
         val syncLoader = classLoader(
             forwarder.hostInternalName to syncHostBytes,
-            spec.moduleInternalName!! to syncResult.value.moduleBytes,
+            spec.moduleInternalName!!.value to syncResult.value.moduleBytes,
         )
         val syncModuleClass = syncLoader.loadClass("kettle.sample.SuspResult\$package\$")
         val syncModule = syncModuleClass.getField("MODULE\$").get(null)
@@ -734,7 +734,7 @@ class SuspendRuntimeBackingTest {
 
         val suspendedLoader = classLoader(
             forwarder.hostInternalName to suspendedHostBytes,
-            spec.moduleInternalName!! to suspendedResult.value.moduleBytes,
+            spec.moduleInternalName!!.value to suspendedResult.value.moduleBytes,
         )
         val suspendedModuleClass = suspendedLoader.loadClass("kettle.sample.SuspResult\$package\$")
         val suspendedModule = suspendedModuleClass.getField("MODULE\$").get(null)

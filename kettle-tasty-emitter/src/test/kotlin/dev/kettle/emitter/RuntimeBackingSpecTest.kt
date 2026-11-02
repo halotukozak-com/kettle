@@ -95,9 +95,9 @@ class RuntimeBackingSpecTest {
     // 08-05: a two-forwarder MODULE_FACADE spec -- one static (a file-facade member), one instance (a
     // plain object's own INSTANCE-reached member) -- for the render/parse round-trip below.
     private val twoForwarderFacadeSpec = RuntimeBackingSpec.ModuleFacade(
-        rootInternalName = "kettle/sample/Solo",
-        moduleInternalName = $$"kettle/sample/Solo$",
-        simpleName = "Solo",
+        rootInternalName = Name("kettle/sample/Solo"),
+        moduleInternalName = Name($$"kettle/sample/Solo$"),
+        simpleName = Name("Solo"),
         facade = RuntimeBackingSpec.FacadeForwarders(
             forwarders = [
                 RuntimeBackingSpec.Forwarder(
@@ -142,9 +142,9 @@ class RuntimeBackingSpecTest {
     fun `of returns a CASE spec listing accessors in constructor order`() {
         val spec =
             assertInstanceOf(RuntimeBackingSpec.CaseClass::class.java, requireNotNull(RuntimeBackingSpec.of(caseUnit)))
-        assertEquals("kettle/sample/Point", spec.rootInternalName)
-        assertEquals($$"kettle/sample/Point$", spec.moduleInternalName)
-        assertEquals("Point", spec.simpleName)
+        assertEquals("kettle/sample/Point", spec.rootInternalName.value)
+        assertEquals($$"kettle/sample/Point$", spec.moduleInternalName?.value)
+        assertEquals("Point", spec.simpleName.value)
         assertEquals(
             listOf(RuntimeBackingSpec.Accessor("x", "I"), RuntimeBackingSpec.Accessor("y", "I")),
             spec.accessors,
@@ -155,9 +155,9 @@ class RuntimeBackingSpecTest {
     fun `of returns an ENUM spec listing entries in ordinal order`() {
         val spec =
             assertInstanceOf(RuntimeBackingSpec.EnumClass::class.java, requireNotNull(RuntimeBackingSpec.of(enumUnit)))
-        assertEquals("kettle/sample/Color", spec.rootInternalName)
-        assertEquals($$"kettle/sample/Color$", spec.moduleInternalName)
-        assertEquals("Color", spec.simpleName)
+        assertEquals("kettle/sample/Color", spec.rootInternalName.value)
+        assertEquals($$"kettle/sample/Color$", spec.moduleInternalName?.value)
+        assertEquals("Color", spec.simpleName.value)
         assertEquals(listOf("RED", "GREEN", "BLUE"), spec.entryNames)
     }
 
@@ -173,8 +173,8 @@ class RuntimeBackingSpecTest {
                 RuntimeBackingSpec.ModuleFacade::class.java,
                 requireNotNull(RuntimeBackingSpec.of(plainClassUnit)),
             )
-        assertEquals("kettle/sample/Widget", spec.rootInternalName)
-        assertEquals($$"kettle/sample/Widget$", spec.moduleInternalName)
+        assertEquals("kettle/sample/Widget", spec.rootInternalName.value)
+        assertEquals($$"kettle/sample/Widget$", spec.moduleInternalName?.value)
         assertTrue(spec.facade.forwarders.isEmpty(), "the fixture companion declares no methods")
     }
 
@@ -185,8 +185,8 @@ class RuntimeBackingSpecTest {
                 RuntimeBackingSpec.ModuleFacade::class.java,
                 requireNotNull(RuntimeBackingSpec.of(plainObjectOnlyUnit)),
             )
-        assertEquals("kettle/sample/Solo", soloSpec.rootInternalName)
-        assertEquals($$"kettle/sample/Solo$", soloSpec.moduleInternalName)
+        assertEquals("kettle/sample/Solo", soloSpec.rootInternalName.value)
+        assertEquals($$"kettle/sample/Solo$", soloSpec.moduleInternalName?.value)
         assertTrue(soloSpec.facade.forwarders.isEmpty(), "the fixture object declares no methods")
 
         val facadeSpec =
@@ -245,9 +245,9 @@ class RuntimeBackingSpecTest {
         // method must still be named `defaultOrigin` (the Scala-visible identity), but the sidecar's
         // forwarder line must carry BOTH names so the real host lookup targets `getDefaultOrigin`.
         val propertyForwarderSpec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Tops$package",
-            moduleInternalName = $$"kettle/sample/Tops$package$",
-            simpleName = $$"Tops$package",
+            rootInternalName = Name($$"kettle/sample/Tops$package"),
+            moduleInternalName = Name($$"kettle/sample/Tops$package$"),
+            simpleName = Name($$"Tops$package"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
@@ -274,9 +274,9 @@ class RuntimeBackingSpecTest {
     @Test
     fun `render carries the optional mangled token, and parse round-trips it -- VALCLASS-01`() {
         val mangledForwarderSpec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Meters$package",
-            moduleInternalName = $$"kettle/sample/Meters$package$",
-            simpleName = "Meters",
+            rootInternalName = Name($$"kettle/sample/Meters$package"),
+            moduleInternalName = Name($$"kettle/sample/Meters$package$"),
+            simpleName = Name("Meters"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
@@ -312,9 +312,9 @@ class RuntimeBackingSpecTest {
     @Test
     fun `render carries the optional companion suffix, and parse round-trips it -- FIDELITY-09`() {
         val companionForwarderSpec = RuntimeBackingSpec.CaseClass(
-            rootInternalName = "kettle/sample/Point",
-            moduleInternalName = $$"kettle/sample/Point$",
-            simpleName = "Point",
+            rootInternalName = Name("kettle/sample/Point"),
+            moduleInternalName = Name($$"kettle/sample/Point$"),
+            simpleName = Name("Point"),
             accessors = [RuntimeBackingSpec.Accessor("x", "I")],
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
@@ -386,9 +386,9 @@ class RuntimeBackingSpecTest {
     @Test
     fun `a default forwarder whose host name equals its name renders byte-identically to before`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Greet$package",
-            moduleInternalName = $$"kettle/sample/Greet$package$",
-            simpleName = "Greet",
+            rootInternalName = Name($$"kettle/sample/Greet$package"),
+            moduleInternalName = Name($$"kettle/sample/Greet$package$"),
+            simpleName = Name("Greet"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [
@@ -417,9 +417,9 @@ class RuntimeBackingSpecTest {
     @Test
     fun `a diverging default-forwarder host name survives render and parse`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/sample/Cfg$package",
-            moduleInternalName = $$"kettle/sample/Cfg$package$",
-            simpleName = "Cfg",
+            rootInternalName = Name($$"kettle/sample/Cfg$package"),
+            moduleInternalName = Name($$"kettle/sample/Cfg$package$"),
+            simpleName = Name("Cfg"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [
@@ -644,13 +644,13 @@ class RuntimeBackingSpecTest {
         // MODULE_FACADE spec (companion-facade gap closed 2026-08-29), listed BEFORE the nested one.
         assertEquals(2, specs.size, "specs was: $specs")
         val nestedSpec = specs.filterIsInstance<RuntimeBackingSpec.CaseClass>().single()
-        assertEquals($$"kettle/sample/Either$Left", nestedSpec.rootInternalName)
-        assertEquals($$"kettle/sample/Either$Left$", nestedSpec.moduleInternalName)
-        assertEquals("Left", nestedSpec.simpleName)
+        assertEquals($$"kettle/sample/Either$Left", nestedSpec.rootInternalName.value)
+        assertEquals($$"kettle/sample/Either$Left$", nestedSpec.moduleInternalName?.value)
+        assertEquals("Left", nestedSpec.simpleName.value)
         assertEquals(listOf(RuntimeBackingSpec.Accessor("value", "I")), nestedSpec.accessors)
 
         val companionSpec = specs.filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
-        assertEquals("kettle/sample/Either", companionSpec.rootInternalName)
+        assertEquals("kettle/sample/Either", companionSpec.rootInternalName.value)
     }
 
     @Test
@@ -661,7 +661,7 @@ class RuntimeBackingSpecTest {
         // THAT -- matching its own documented contract ("for unit's OWN root/companion pair only -- never
         // a nested one"), a genuine improvement, not a regression to explain away.
         val spec = requireNotNull(RuntimeBackingSpec.of(eitherUnit))
-        assertEquals("Either", spec.simpleName)
+        assertEquals("Either", spec.simpleName.value)
         assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, spec)
     }
 
@@ -709,9 +709,9 @@ class RuntimeBackingSpecTest {
     fun `allFor gives a nested plain class a PLAIN_ACCESSORS spec, dollar-joined JVM name`() {
         val specs = RuntimeBackingSpec.allFor(outerUnit)
         val nestedSpec = specs.filterIsInstance<RuntimeBackingSpec.PlainAccessors>().single()
-        assertEquals($$"kettle/sample/Outer$Inner", nestedSpec.rootInternalName)
-        assertNull(nestedSpec.moduleInternalName)
-        assertEquals("Inner", nestedSpec.simpleName)
+        assertEquals($$"kettle/sample/Outer$Inner", nestedSpec.rootInternalName.value)
+        assertNull(nestedSpec.moduleInternalName?.value)
+        assertEquals("Inner", nestedSpec.simpleName.value)
         assertEquals(
             listOf(
                 RuntimeBackingSpec.Accessor("count", "I"),
@@ -752,9 +752,9 @@ class RuntimeBackingSpecTest {
     fun `the pre-existing nested case class still gets the same CASE spec after generalizing to plain classes`() {
         val specs = RuntimeBackingSpec.allFor(eitherUnit)
         val nestedSpec = specs.filterIsInstance<RuntimeBackingSpec.CaseClass>().single()
-        assertEquals($$"kettle/sample/Either$Left", nestedSpec.rootInternalName)
-        assertEquals($$"kettle/sample/Either$Left$", nestedSpec.moduleInternalName)
-        assertEquals("Left", nestedSpec.simpleName)
+        assertEquals($$"kettle/sample/Either$Left", nestedSpec.rootInternalName.value)
+        assertEquals($$"kettle/sample/Either$Left$", nestedSpec.moduleInternalName?.value)
+        assertEquals("Left", nestedSpec.simpleName.value)
         assertEquals(listOf(RuntimeBackingSpec.Accessor("value", "I")), nestedSpec.accessors)
     }
 
@@ -868,7 +868,7 @@ class RuntimeBackingSpecTest {
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.PlainAccessors::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
-        assertEquals("kettle/sample/Box", spec.rootInternalName)
+        assertEquals("kettle/sample/Box", spec.rootInternalName.value)
         assertEquals(listOf(RuntimeBackingSpec.Accessor("value", "I")), spec.accessors)
     }
 
@@ -1004,9 +1004,9 @@ class RuntimeBackingSpecTest {
     @Test
     fun `PLAIN_ACCESSORS spec render-parse round-trips`() {
         val spec = RuntimeBackingSpec.PlainAccessors(
-            rootInternalName = "kettle/sample/Box",
+            rootInternalName = Name("kettle/sample/Box"),
             moduleInternalName = null,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             accessors = [RuntimeBackingSpec.Accessor("value", "I")],
         )
         val rendered = RuntimeBackingSpec.render(spec)
@@ -1363,7 +1363,7 @@ class RuntimeBackingSpecTest {
 
         val specs = RuntimeBackingSpec.allFor(unit)
         val defaultSpec = specs.filterIsInstance<RuntimeBackingSpec.DefaultForward>().single()
-        assertEquals("kettle/sample/Box", defaultSpec.rootInternalName)
+        assertEquals("kettle/sample/Box", defaultSpec.rootInternalName.value)
         val forwarder = defaultSpec.defaultForwarders.single()
         assertEquals("resize", forwarder.name)
         assertEquals("(I)I", forwarder.descriptor)
@@ -1559,9 +1559,9 @@ class RuntimeBackingSpecTest {
             companionFieldName = "Companion",
         )
         val spec = RuntimeBackingSpec.DefaultForward(
-            rootInternalName = "kettle/sample/Box",
+            rootInternalName = Name("kettle/sample/Box"),
             moduleInternalName = null,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             defaultForwarders = listOf(plain, withCompanion),
         )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
@@ -1579,9 +1579,9 @@ class RuntimeBackingSpecTest {
             droppedParamDescriptors = listOf("Lkettle/sample/TimeZone;"),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = "kettle/sample/F",
-            moduleInternalName = "kettle/sample/F",
-            simpleName = "F",
+            rootInternalName = Name("kettle/sample/F"),
+            moduleInternalName = Name("kettle/sample/F"),
+            simpleName = Name("F"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = emptyList(),
                 defaultForwarders = listOf(leadingParam),
@@ -1631,9 +1631,9 @@ class RuntimeBackingSpecTest {
             companionFieldName = "Companion",
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = "kettle/sample/F",
-            moduleInternalName = "kettle/sample/F",
-            simpleName = "F",
+            rootInternalName = Name("kettle/sample/F"),
+            moduleInternalName = Name("kettle/sample/F"),
+            simpleName = Name("F"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = emptyList(),
                 defaultForwarders = listOf(none, aloadThis, getstaticInstance, getstaticCompanion),
@@ -1647,9 +1647,9 @@ class RuntimeBackingSpecTest {
     @Test
     fun `render-parse round-trips a copyoverload line, including the empty-list sentinel`() {
         val spec = RuntimeBackingSpec.CaseClass(
-            rootInternalName = "kettle/sample/Point",
-            moduleInternalName = $$"kettle/sample/Point$",
-            simpleName = "Point",
+            rootInternalName = Name("kettle/sample/Point"),
+            moduleInternalName = Name($$"kettle/sample/Point$"),
+            simpleName = Name("Point"),
             accessors = listOf(RuntimeBackingSpec.Accessor("x", "I"), RuntimeBackingSpec.Accessor("y", "I")),
             copyOverloads = listOf(
                 RuntimeBackingSpec.CopyOverload(listOf(0)),
@@ -1712,8 +1712,8 @@ class RuntimeBackingSpecTest {
 
         val specs = RuntimeBackingSpec.allFor(unit)
         val opSpec = specs.filterIsInstance<RuntimeBackingSpec.OperatorAliasRoot>().single()
-        assertEquals("kettle/sample/Vec", opSpec.rootInternalName)
-        assertNull(opSpec.moduleInternalName)
+        assertEquals("kettle/sample/Vec", opSpec.rootInternalName.value)
+        assertNull(opSpec.moduleInternalName?.value)
         val opAlias = opSpec.operatorAliases.single()
         assertEquals(
             "\$plus",
@@ -1805,9 +1805,9 @@ class RuntimeBackingSpecTest {
             companionFieldName = "Companion",
         )
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
-            rootInternalName = "kettle/sample/Vec",
+            rootInternalName = Name("kettle/sample/Vec"),
             moduleInternalName = null,
-            simpleName = "Vec",
+            simpleName = Name("Vec"),
             operatorAliases = [plain, withCompanion],
         )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
@@ -1888,9 +1888,9 @@ class RuntimeBackingSpecTest {
     @Test
     fun `render-parse round-trips a spec carrying a fieldForwarders entry -- COMPANION-01`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = "kettle/companion/Signal",
-            moduleInternalName = $$"kettle/companion/Signal$Companion$",
-            simpleName = "Signal",
+            rootInternalName = Name("kettle/companion/Signal"),
+            moduleInternalName = Name($$"kettle/companion/Signal$Companion$"),
+            simpleName = Name("Signal"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -2367,9 +2367,9 @@ class RuntimeBackingSpecTest {
     @Test
     fun `render-parse round-trips a vararg forwarder's hostDescriptor and varargElementInternalName`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = "kettle/sample/Vararg",
-            moduleInternalName = $$"kettle/sample/Vararg$package$",
-            simpleName = "Vararg",
+            rootInternalName = Name("kettle/sample/Vararg"),
+            moduleInternalName = Name($$"kettle/sample/Vararg$package$"),
+            simpleName = Name("Vararg"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = listOf(
                     RuntimeBackingSpec.Forwarder(
@@ -2401,9 +2401,9 @@ class RuntimeBackingSpecTest {
     @Test
     fun `render-parse round-trips a Nothing-Void-only forwarder's hostDescriptor with no vararg or directbridge suffix`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = $$"kettle/nothing/NothingShapes$package",
-            moduleInternalName = $$"kettle/nothing/NothingShapes$package$",
-            simpleName = $$"NothingShapes$package",
+            rootInternalName = Name($$"kettle/nothing/NothingShapes$package"),
+            moduleInternalName = Name($$"kettle/nothing/NothingShapes$package$"),
+            simpleName = Name($$"NothingShapes$package"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = listOf(
                     RuntimeBackingSpec.Forwarder(
