@@ -21,7 +21,7 @@ import java.nio.file.Path
  * the target and today's baseline only -- it emits zero production bytecode.
  */
 class RuntimeContractGroundTruthTest {
-    companion object {
+    companion {
         /**
          * Measured during this plan's own execution (see SUMMARY): `p match { case Point(x, y) => ... }`
          * in [RuntimeContract.CONSUMER_SOURCE] was observed to compile down to `_1()I`/`_2()I` calls on

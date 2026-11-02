@@ -61,7 +61,7 @@ data class TastyDumpFixtureSpec(
      *  display name; never parsed or matched against. */
     val description: String,
 ) {
-    companion object {
+    companion {
         /** Parses a fixture folder's `setup.properties`. Required: `sourceKind` (`scala`/`kotlin-derived`,
          *  case-insensitive), `tastyEntry`, `description` (free text). [SourceKind.KOTLIN_DERIVED]
          *  additionally requires `library` (plus `mainJar` when that library resolves to a `.files` list,

@@ -15,7 +15,7 @@ data class KSourceLocation(val fileName: Name, val line: Int) {
     /** `Either.kt:488`, or just `Either.kt` when the line is unknown (0). */
     override fun toString(): String = if (line <= 0) fileName.toString() else "$fileName:$line"
 
-    companion object {
+    companion {
         val UNKNOWN: KSourceLocation = KSourceLocation(Name("<unknown>"), 0)
     }
 }

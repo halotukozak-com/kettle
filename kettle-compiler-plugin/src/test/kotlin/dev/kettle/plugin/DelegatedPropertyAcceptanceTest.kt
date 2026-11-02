@@ -38,7 +38,7 @@ import java.nio.file.Paths
  * NON-delegated class-body `var` property — a different pickled shape, not this class's missing proof.
  */
 class DelegatedPropertyAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

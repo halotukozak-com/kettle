@@ -35,7 +35,7 @@ import java.nio.file.Paths
  * production finding to triage, not a test to loosen.
  */
 class TypeAliasAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

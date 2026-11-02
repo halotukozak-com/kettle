@@ -20,7 +20,7 @@ import java.nio.file.Path
  * the real `DerivedJarAssembler`, a real `-Werror` scalac 3.9.0 compile, and real JVM execution.
  */
 class InterfaceDelegationMetadataPathAcceptanceTest {
-    private companion object {
+    companion {
         //language=kotlin
         const val FIXTURE = """
             package kettle.deleg

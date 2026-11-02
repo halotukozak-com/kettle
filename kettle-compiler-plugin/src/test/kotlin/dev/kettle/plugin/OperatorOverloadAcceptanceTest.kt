@@ -26,7 +26,7 @@ import java.nio.file.Paths
  * different Scala mechanisms (`Ordered`, `Range`, `var`-rebinding), not a simple symbolic rename.
  */
 class OperatorOverloadAcceptanceTest {
-    private companion object {
+    companion {
         // A String-parameter regression fixture doesn't appear here, but Vec's own fields are Int and its
         // methods carry no Intrinsics.checkNotNullParameter call either way -- kotlin-stdlib is still needed
         // on the execution classpath because kotlinc's own generated equals()/toString()/data-class

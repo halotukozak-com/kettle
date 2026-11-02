@@ -18,7 +18,7 @@ import java.nio.file.Paths
  * Method-level: see the single-bound test's own KDoc.
  */
 class FBoundAcceptanceTest {
-    private companion object {
+    companion {
         //language=kotlin
         const val FIXTURE_SOURCE = """
             package kettle.sample

@@ -17,7 +17,7 @@ import java.nio.file.Paths
  * semantic APPLIEDtype tag, not the crashing APPLIEDtpt one) for the literal `class X : Interface<Concrete>` shape.
  */
 class AppliedParentAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

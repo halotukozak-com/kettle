@@ -39,7 +39,7 @@ import java.nio.file.Paths
  * benefit to the default case.
  */
 class NullableTypeAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

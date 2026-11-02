@@ -84,7 +84,7 @@ class GenericOverrideBoxingGroundTruthTest {
         )
     }
 
-    companion object {
+    companion {
         // MEASURED (2026-09-29): real kotlinc's specialized `IntComparator.cmp` override -- the PARAMETER
         // types stay raw `int`, not boxed `Integer`, unlike the already-known return-position shape.
         const val PARAM_SPECIALIZED_DESCRIPTOR: String = "public int cmp(int, int);\n    descriptor: (II)I"

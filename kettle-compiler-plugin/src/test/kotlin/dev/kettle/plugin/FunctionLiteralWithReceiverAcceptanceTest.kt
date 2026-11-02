@@ -31,7 +31,7 @@ import java.nio.file.Paths
  * real distinction from the row's original "preserving receiver/DSL scoping" framing.
  */
 class FunctionLiteralWithReceiverAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

@@ -26,7 +26,7 @@ import java.nio.file.Paths
  * not exercised here — out of this row's own scope (see `Scala3ValDef.isMutable`'s own KDoc).
  */
 class MutablePropertyAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

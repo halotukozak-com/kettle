@@ -28,7 +28,7 @@ import java.nio.file.Paths
  * Fast leg only (`-PscalaTestVersion=3.8.4`).
  */
 class UnsignedPrimitiveAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

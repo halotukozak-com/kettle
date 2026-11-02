@@ -50,7 +50,7 @@ import java.nio.file.Paths
  * triage.
  */
 class InterfaceDelegationAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

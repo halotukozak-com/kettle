@@ -40,7 +40,7 @@ internal class InheritedPropertyNames private constructor(
         }
     }
 
-    companion object {
+    companion {
         private const val KOTLIN_ANY: ClassName = "kotlin/Any"
         private const val JAVA_OBJECT = "java/lang/Object"
 

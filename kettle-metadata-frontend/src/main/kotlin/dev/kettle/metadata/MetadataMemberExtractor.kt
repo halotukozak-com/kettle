@@ -41,7 +41,7 @@ private const val RECEIVER_BASE_NAME = "self"
  * to filter.
  */
 data class OwnerFacts(val isData: Boolean, val kind: KDeclKind) {
-    companion object {
+    companion {
         val NONE = OwnerFacts(isData = false, kind = KDeclKind.CLASS)
     }
 }

@@ -30,7 +30,7 @@ import java.nio.file.Paths
  * "skip-with-warning" pattern (`UnsupportedFeatureSkipAcceptanceTest`) instead of exposing a runtime trap.
  */
 class ReifiedTypeParameterAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

@@ -55,7 +55,7 @@ class ExtensionReceiverIrProbeTest {
         return "${classId.packageFqName.asString()}.${classId.relativeClassName.asString()}"
     }
 
-    companion object {
+    companion {
         //language=kotlin
         private val EXT_SOURCE = """
             package kettle.sample

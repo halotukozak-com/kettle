@@ -61,7 +61,7 @@ class ContextParameterIrProbeTest {
         return "${classId.packageFqName.asString()}.${classId.relativeClassName.asString()}"
     }
 
-    companion object {
+    companion {
         //language=kotlin
         private val CONTEXT_SOURCE = """
             package kettle.sample

@@ -23,7 +23,7 @@ import java.nio.file.Path
  * larger problem, tracked separately.
  */
 class NamedArgumentAcceptanceTest {
-    private companion object {
+    companion {
         //language=kotlin
         const val FIXTURE_SOURCE = """
             package kettle.sample

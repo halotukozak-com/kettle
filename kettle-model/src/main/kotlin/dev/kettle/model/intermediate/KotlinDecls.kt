@@ -96,7 +96,7 @@ data class KTypeRef(
     override fun toString(): String =
         dottedName.toString() + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "<", ">")
 
-    companion object {
+    companion {
         val INT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Int"))
         val LONG: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Long"))
         val SHORT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Short"))

@@ -26,7 +26,7 @@ import java.nio.file.Paths
  * checks every one resolves on kotlinc's real class hierarchy.
  */
 class SuspendClassMemberRuntimeRoundTripTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

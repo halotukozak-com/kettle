@@ -167,7 +167,7 @@ class JvmErasureBoundsTest {
         )
     }
 
-    companion object {
+    companion {
         private val A = KTypeRef("bounds", Name("A"), isInterface = true)
         private val B = KTypeRef("bounds", Name("B"), isInterface = true)
         private val BASE = KTypeRef("bounds", Name("Base"), isInterface = false)
