@@ -39,7 +39,7 @@ import dev.kettle.util.Name
  * `RuntimeBackingKind` enum constant name, lowercased (e.g. `CASE_CLASS` -> `case_class`), so
  * existing sidecar filenames and tests pinning them are unaffected by the enum's removal.
  */
-fun RuntimeBackingSpec.Companion.sidecarKindTag(spec: RuntimeBackingSpec): String = when (spec) {
+companion fun RuntimeBackingSpec.sidecarKindTag(spec: RuntimeBackingSpec): String = when (spec) {
     is CaseClass -> "case_class"
     is EnumClass -> "enum"
     is ModuleFacade -> "module_facade"
@@ -55,7 +55,7 @@ fun RuntimeBackingSpec.Companion.sidecarKindTag(spec: RuntimeBackingSpec): Strin
 }
 
 /** Renders [spec] as the deterministic `.kettle-backing` sidecar text, ending in a newline. */
-fun RuntimeBackingSpec.Companion.render(spec: RuntimeBackingSpec): String {
+companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String {
     val lines = mutableListOf<String>()
     lines += FORMAT_HEADER
     lines += "kind " + when (spec) {
@@ -278,7 +278,7 @@ fun RuntimeBackingSpec.Companion.render(spec: RuntimeBackingSpec): String {
 }
 
 /** Parses [text] back into a [RuntimeBackingSpec]. Inverse of [render]. */
-fun RuntimeBackingSpec.Companion.parse(text: String): RuntimeBackingSpec {
+companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
     val lines = text.trimEnd('\n').split("\n")
     require(lines.isNotEmpty() && lines[0] == FORMAT_HEADER) {
         "not a $FORMAT_HEADER sidecar: first line was '${lines.firstOrNull()}'"

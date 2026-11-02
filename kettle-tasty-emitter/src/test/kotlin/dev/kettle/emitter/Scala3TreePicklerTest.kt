@@ -1,10 +1,10 @@
 package dev.kettle.emitter
 
-import dev.kettle.emitter.Scala3TreePicklerTest.Companion.BOX_UNIT
-import dev.kettle.emitter.Scala3TreePicklerTest.Companion.GBOX_UNIT
-import dev.kettle.emitter.Scala3TreePicklerTest.Companion.GOLDEN_BOX_ASTS
-import dev.kettle.emitter.Scala3TreePicklerTest.Companion.GOLDEN_GENERIC_CTOR_ASTS
-import dev.kettle.emitter.Scala3TreePicklerTest.Companion.SOLO
+import dev.kettle.emitter.Scala3TreePicklerTest.BOX_UNIT
+import dev.kettle.emitter.Scala3TreePicklerTest.GBOX_UNIT
+import dev.kettle.emitter.Scala3TreePicklerTest.GOLDEN_BOX_ASTS
+import dev.kettle.emitter.Scala3TreePicklerTest.GOLDEN_GENERIC_CTOR_ASTS
+import dev.kettle.emitter.Scala3TreePicklerTest.SOLO
 import dev.kettle.emitter.pickle.NameTableWriter
 import dev.kettle.emitter.pickle.Scala3TreePickler
 import dev.kettle.emitter.pickle.TastyFileWriter

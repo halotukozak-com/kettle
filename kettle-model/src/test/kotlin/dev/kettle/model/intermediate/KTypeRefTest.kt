@@ -1,6 +1,6 @@
 package dev.kettle.model.intermediate
 
-import dev.kettle.model.intermediate.KTypeRef.Companion.starProjectionSubstitute
+import dev.kettle.model.intermediate.KTypeRef.starProjectionSubstitute
 import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull

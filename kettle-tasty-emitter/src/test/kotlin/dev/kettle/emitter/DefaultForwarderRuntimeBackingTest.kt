@@ -1,6 +1,6 @@
 package dev.kettle.emitter
 
-import dev.kettle.emitter.DefaultForwarderRuntimeBackingTest.Companion.TRAILING_DROP_INSTRUCTIONS
+import dev.kettle.emitter.DefaultForwarderRuntimeBackingTest.TRAILING_DROP_INSTRUCTIONS
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
@@ -76,7 +76,7 @@ class DefaultForwarderRuntimeBackingTest {
         return recorder.insns
     }
 
-    companion object {
+    companion {
         private fun opcodeName(op: Int): String = when (op) {
             Opcodes.ALOAD -> "ALOAD"
             Opcodes.ILOAD -> "ILOAD"

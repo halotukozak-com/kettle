@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.mapper
 
 import dev.kettle.mapper.Scala3TypeMapping.toScala3
@@ -29,11 +31,8 @@ import dev.kettle.model.scala3.Scala3ValueClassRoot
 import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.util.Name
 import dev.kettle.util.assume
-import dev.kettle.util.ifOrNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
-import dev.kettle.util.onNull
-import dev.kettle.util.onTrue
 import dev.kettle.util.reason
 import dev.kettle.util.success
 import dev.kettle.util.toNonEmpty
@@ -180,7 +179,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
     when (kind) {
         KDeclKind.OBJECT -> {
             val objectDef = mapObjectDef(pkg, simpleName, this, isSynthetic = false).nn()
-            val unit = Scala3SourceUnit(packageName = pkg, rootName = simpleName, objectDef = objectDef)
+            val unit = Scala3SourceUnit(packageName = Name(pkg), rootName = simpleName, objectDef = objectDef)
             [MappedUnit(unit, kettleMustCreateRootClassFile = false)]
         }
 
@@ -300,7 +299,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
             val nestedSealedChildNames = nestedSealedChildMapped.map { it.simpleName.toString() }.toSet()
             val childIsEmittable: (KSealedSubclass) -> Boolean = { sub ->
                 val prefix = "$simpleName."
-                val bareName = sub.type.simpleName.toString().removePrefix(prefix)
+                val bareName = sub.type.simpleName.removePrefix(prefix)
                 sub.isTopLevel ||
                     (
                         sub.type.simpleName
@@ -333,7 +332,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
                 objectDef = objectDef?.withCompanionHandle(pkg, simpleName, companion)
             }
             val unit = Scala3SourceUnit(
-                packageName = pkg,
+                packageName = Name(pkg),
                 rootName = simpleName,
                 classDef = classDef,
                 objectDef = objectDef,
@@ -364,7 +363,8 @@ internal fun KClassDecl.mapEnumClass(pkg: String): MappedUnit? = nullable {
 
         // An enum class is never a value class -- its own ctor param always erases.
         val mappedCtorParams = primaryConstructorParams.map { (name, type) ->
-            val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(type).onNull {
+            val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(type)
+            if (erased == null) {
                 mapper.refuseAndAbortIfUnrepresentable(type, "enum class", fullName)
             }
             Scala3Param(name, erased ?: type.toScala3())
@@ -446,7 +446,7 @@ internal fun KClassDecl.mapEnumClass(pkg: String): MappedUnit? = nullable {
         )
 
         val unit = Scala3SourceUnit(
-            packageName = pkg,
+            packageName = Name(pkg),
             rootName = simpleName,
             classDef = classDef,
             objectDef = objectDef,

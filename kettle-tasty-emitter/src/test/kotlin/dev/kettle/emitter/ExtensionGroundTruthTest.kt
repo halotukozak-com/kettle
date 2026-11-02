@@ -1,6 +1,6 @@
 package dev.kettle.emitter
 
-import dev.kettle.emitter.ExtensionGroundTruthTest.Companion.currentScalaHasSip54
+import dev.kettle.emitter.ExtensionGroundTruthTest.currentScalaHasSip54
 import dev.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -63,7 +63,7 @@ import java.nio.file.Files
  * parameters" at the source level.
  */
 class ExtensionGroundTruthTest {
-    companion object {
+    companion {
         /** TASTY's `Modifier` byte for an extension method. Measured tag value: 36. */
         val EXTENSION_MODIFIER_TAG: Int = TastyFormat.EXTENSION()
 

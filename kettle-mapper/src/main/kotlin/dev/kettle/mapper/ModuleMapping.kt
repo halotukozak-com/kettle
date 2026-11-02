@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.mapper
 
 import dev.kettle.mapper.Scala3TypeMapping.toScala3
@@ -18,8 +20,6 @@ import dev.kettle.util.Name
 import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.breakable
-import dev.kettle.util.discard
-import dev.kettle.util.ifOrNull
 import dev.kettle.util.nullable
 import jdk.javadoc.internal.doclets.formats.html.markup.HtmlStyle
 
@@ -174,9 +174,7 @@ internal fun mergeCrossFileToplevelCollisions(
         }
 
         var hostFacade = objectDefAt(hostRef)
-        val seen = hostFacade.methods.filter { it.name == name }.mapTo(
-            mutableSetOf(),
-        ) { it.jvmOverloadKey }
+        val seen = hostFacade.methods.filter { it.name == name }.mapTo(mutableSetOf(),) { it.jvmOverloadKey }
 
         for (ref in nonHostRefs) {
             val originFacade = objectDefAt(ref)
@@ -188,7 +186,7 @@ internal fun mergeCrossFileToplevelCollisions(
                 for (def in moving) {
                     val key = def.jvmOverloadKey
                     if (key in seen) {
-                        with(KSourceLocation(ref.file.fileName, 0)) {
+                        context(KSourceLocation(ref.file.fileName, 0)) {
                             mapper.refuse(
                                 UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                 "function",
@@ -197,7 +195,7 @@ internal fun mergeCrossFileToplevelCollisions(
                                     "JVM signature $key; Scala 3 cannot hold both in one package, so " +
                                     "this copy is skipped",
                             )
-                        }.discard()
+                        }
                     } else {
                         seen += key
                         keptMoving += def
@@ -275,7 +273,7 @@ internal fun mergeCrossFileToplevelCollisions(
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<MappedUnit>>>): List<MappedUnit> {
-    val flat = perFile.flatMap { (file, units) -> units.map { file to it } }
+    val flat = perFile.flatMap { [file, units] -> units.map { file to it } }
     val result = flat.map { it.second }.toMutableList()
 
     val companionIndex = flat
@@ -287,13 +285,15 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
             }
         }.toMap()
 
-    val removedIndices = flat.mapIndexedNotNull { i, (file, mappedUnit) ->
-        val unit = mappedUnit.unit
-        val facade = unit.objectDef
-        val isFacade = unit.classDef == null && facade != null && facade.isSynthetic &&
-            facade.simpleName.endsWith($$"$package")
+    val removedIndices = flat.mapIndexedNotNull { i, [file, mappedUnit] ->
+        nullable {
+            val unit = mappedUnit.unit
+            val facade = unit.objectDef
+            val isFacade = unit.classDef == null && facade != null && facade.isSynthetic &&
+                facade.simpleName.endsWith($$"$package")
 
-        ifOrNull(isFacade) {
+            assume(isFacade)
+
             context(KSourceLocation(file.fileName, 0)) {
                 val pkg = facade.packageName
                 val keptMethods = mutableListOf<Scala3DefDef>()
@@ -377,12 +377,11 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
 
                 val reducedFacade = facade.copy(methods = keptMethods, values = facade.values)
                 result[i] = result[i].copy(unit = unit.copy(objectDef = reducedFacade))
-                ifOrNull(
+                assume(
                     reducedFacade.methods.isEmpty() && reducedFacade.values.isEmpty() &&
                         reducedFacade.typeAliases.isEmpty(),
-                ) {
-                    i
-                }
+                )
+                i
             }
         }
     }
@@ -442,7 +441,7 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
                     jvmFacadeInternalName = jvmFacadeInternalName,
                 )
                 val unit = Scala3SourceUnit(
-                    packageName = packageName,
+                    packageName = Name(packageName),
                     rootName = Name(facadeName),
                     objectDef = objectDef,
                 )
