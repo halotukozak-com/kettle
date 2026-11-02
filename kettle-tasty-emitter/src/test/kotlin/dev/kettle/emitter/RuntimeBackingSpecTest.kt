@@ -21,7 +21,7 @@ import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.util.Name
-import dev.kettle.util.nonEmptyListOf
+import dev.kettle.util.NonEmptyList
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -358,7 +358,7 @@ class RuntimeBackingSpecTest {
         )
         val reduced = full.copy(
             params = [Scala3Param(Name("width"), Scala3TypeRef.INT)],
-            synthesis = Scala3DefaultForward(droppedParams = nonEmptyListOf(Scala3Param(Name("from"), cfg)), mask = 1),
+            synthesis = Scala3DefaultForward(droppedParams = NonEmptyList.of(Scala3Param(Name("from"), cfg)), mask = 1),
         )
         val classDef = Scala3ClassDef(pkg, Name("Cfg"), classParent = Scala3TypeRef.OBJECT, isAbstract = true)
         val objectDef = Scala3ObjectDef(pkg, Name("Cfg"), methods = [full, reduced])
@@ -489,7 +489,7 @@ class RuntimeBackingSpecTest {
         )
         val reduced = full.copy(
             params = [Scala3Param(Name("width"), Scala3TypeRef.INT)],
-            synthesis = Scala3DefaultForward(droppedParams = nonEmptyListOf(Scala3Param(Name("from"), cfg)), mask = 1),
+            synthesis = Scala3DefaultForward(droppedParams = NonEmptyList.of(Scala3Param(Name("from"), cfg)), mask = 1),
         )
         val classDef = Scala3ClassDef(pkg, Name("Cfg"), classParent = Scala3TypeRef.OBJECT, isAbstract = true)
         val objectDef = Scala3ObjectDef(pkg, Name("Cfg"), methods = [full, reduced])
@@ -509,7 +509,7 @@ class RuntimeBackingSpecTest {
             returnType = Scala3TypeRef.UNIT,
             jvmMethodName = Name("hello"),
             synthesis = Scala3DefaultForward(
-                droppedParams = nonEmptyListOf(Scala3Param(Name("title"), Scala3TypeRef.STRING)),
+                droppedParams = NonEmptyList.of(Scala3Param(Name("title"), Scala3TypeRef.STRING)),
                 mask = 1,
             ),
         )
@@ -632,7 +632,12 @@ class RuntimeBackingSpecTest {
         nestedObjects = [nestedLeftCompanion],
     )
     private val eitherClassDef =
-        Scala3ClassDef(packageName = pkg, simpleName = Name("Either"), classParent = Scala3TypeRef.OBJECT, isSealed = false)
+        Scala3ClassDef(
+            packageName = pkg,
+            simpleName = Name("Either"),
+            classParent = Scala3TypeRef.OBJECT,
+            isSealed = false,
+        )
     private val eitherUnit = Scala3SourceUnit(pkg, Name("Either"), eitherClassDef, eitherObjectDef)
 
     @Test
@@ -743,7 +748,8 @@ class RuntimeBackingSpecTest {
             values = [Scala3ValDef(Name("x"), Scala3TypeRef.INT)],
             owner = Scala3TypeRef(pkg, Name("Outer")),
         )
-        val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Outer"), nestedClasses = [traitWithValues])
+        val objectDef =
+            Scala3ObjectDef(packageName = pkg, simpleName = Name("Outer"), nestedClasses = [traitWithValues])
         val unit = Scala3SourceUnit(pkg, Name("Outer"), outerClassDef, objectDef)
         assertTrue(RuntimeBackingSpec.allFor(unit).none { it is RuntimeBackingSpec.PlainAccessors })
     }
@@ -930,7 +936,12 @@ class RuntimeBackingSpecTest {
             simpleName = Name("Continuation"),
             kind = Scala3Trait,
             values = listOf(
-                Scala3ValDef(Name("context"), Scala3TypeRef.OBJECT, isAbstract = true, jvmGetterName = Name("getContext")),
+                Scala3ValDef(
+                    Name("context"),
+                    Scala3TypeRef.OBJECT,
+                    isAbstract = true,
+                    jvmGetterName = Name("getContext"),
+                ),
             ),
         )
         val unit = Scala3SourceUnit(pkg, Name("Continuation"), continuationLike, objectDef = null)
@@ -986,7 +997,12 @@ class RuntimeBackingSpecTest {
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
             values = [
-                Scala3ValDef(Name("kindLike"), Scala3TypeRef.STRING, isAbstract = true, jvmGetterName = Name("getKindLike")),
+                Scala3ValDef(
+                    Name("kindLike"),
+                    Scala3TypeRef.STRING,
+                    isAbstract = true,
+                    jvmGetterName = Name("getKindLike"),
+                ),
             ],
         )
         val unit = Scala3SourceUnit(pkg, Name("AbstractBody"), abstractBodyLike, objectDef = null)
@@ -1146,7 +1162,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = listOf(Scala3Param(Name("name"), Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = nonEmptyListOf(Scala3Param(Name("greeting"), Scala3TypeRef.STRING)),
+                droppedParams = NonEmptyList.of(Scala3Param(Name("greeting"), Scala3TypeRef.STRING)),
                 mask = 2,
             ),
         )
@@ -1193,14 +1209,14 @@ class RuntimeBackingSpecTest {
         val dropBlock = primary.copy(
             params = listOf(Scala3Param(Name("classes"), Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = nonEmptyListOf(Scala3Param(Name("block"), function1)),
+                droppedParams = [Scala3Param(Name("block"), function1)],
                 mask = 2,
             ),
         )
         val dropBoth = primary.copy(
             params = emptyList(),
             synthesis = Scala3DefaultForward(
-                droppedParams = nonEmptyListOf(
+                droppedParams = NonEmptyList.of(
                     Scala3Param(Name("classes"), Scala3TypeRef.STRING),
                     Scala3Param(Name("block"), function1),
                 ),
@@ -1247,7 +1263,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = listOf(Scala3Param(Name("label"), Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = nonEmptyListOf(Scala3Param(Name("key"), kRef)),
+                droppedParams = NonEmptyList.of(Scala3Param(Name("key"), kRef)),
                 mask = 1,
             ),
         )
@@ -1281,14 +1297,17 @@ class RuntimeBackingSpecTest {
             returnType = Scala3TypeRef.STRING,
             typeParams = listOf(Scala3TypeParam(Name("T"))),
             receiverParam = Scala3Param(Name("self"), tRef),
-            params = listOf(Scala3Param(Name("label"), Scala3TypeRef.STRING), Scala3Param(Name("count"), Scala3TypeRef.INT)),
+            params = listOf(
+                Scala3Param(Name("label"), Scala3TypeRef.STRING),
+                Scala3Param(Name("count"), Scala3TypeRef.INT),
+            ),
             jvmOwnerInternalName = "kettle/sample/TaggedKt",
             jvmOwnerIsStatic = true,
         )
         val overload = primary.copy(
             params = listOf(Scala3Param(Name("label"), Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = nonEmptyListOf(Scala3Param(Name("count"), Scala3TypeRef.INT)),
+                droppedParams = NonEmptyList.of(Scala3Param(Name("count"), Scala3TypeRef.INT)),
                 mask = 2,
             ),
         )
@@ -1322,7 +1341,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
             synthesis = Scala3DefaultForward(
-                droppedParams = nonEmptyListOf(Scala3Param(Name("y"), Scala3TypeRef.INT)),
+                droppedParams = NonEmptyList.of(Scala3Param(Name("y"), Scala3TypeRef.INT)),
                 mask = 2,
             ),
         )
@@ -1349,7 +1368,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = listOf(Scala3Param(Name("newW"), Scala3TypeRef.INT)),
             synthesis = Scala3DefaultForward(
-                droppedParams = nonEmptyListOf(Scala3Param(Name("newH"), Scala3TypeRef.INT)),
+                droppedParams = NonEmptyList.of(Scala3Param(Name("newH"), Scala3TypeRef.INT)),
                 mask = 2,
             ),
         )
@@ -1385,7 +1404,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = emptyList(),
             synthesis = Scala3DefaultForward(
-                droppedParams = nonEmptyListOf(Scala3Param(Name("name"), Scala3TypeRef.STRING)),
+                droppedParams = NonEmptyList.of(Scala3Param(Name("name"), Scala3TypeRef.STRING)),
                 mask = 1,
             ),
         )
@@ -1439,7 +1458,10 @@ class RuntimeBackingSpecTest {
         )
         val overload = primary.copy(
             params = listOf(Scala3Param(Name("block"), function3)),
-            synthesis = Scala3DefaultForward(droppedParams = nonEmptyListOf(Scala3Param(Name("cache"), cache)), mask = 1),
+            synthesis = Scala3DefaultForward(
+                droppedParams = NonEmptyList.of(Scala3Param(Name("cache"), cache)),
+                mask = 1,
+            ),
         )
         val forwarder = facadeDefaultForwarderFor(primary, overload)
         assertEquals("(Lkotlin/jvm/functions/Function3;)Ljava/lang/String;", forwarder.descriptor)
@@ -1462,7 +1484,10 @@ class RuntimeBackingSpecTest {
         )
         val overload = primary.copy(
             params = listOf(Scala3Param(Name("x"), Scala3TypeRef.INT)),
-            synthesis = Scala3DefaultForward(droppedParams = nonEmptyListOf(Scala3Param(Name("f"), function1)), mask = 1),
+            synthesis = Scala3DefaultForward(
+                droppedParams = NonEmptyList.of(Scala3Param(Name("f"), function1)),
+                mask = 1,
+            ),
         )
         val forwarder = facadeDefaultForwarderFor(primary, overload)
         assertEquals(
@@ -1489,7 +1514,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = listOf(Scala3Param(Name("count"), Scala3TypeRef.INT), Scala3Param(Name("render"), function1)),
             synthesis = Scala3DefaultForward(
-                droppedParams = nonEmptyListOf(Scala3Param(Name("sep"), Scala3TypeRef.STRING)),
+                droppedParams = NonEmptyList.of(Scala3Param(Name("sep"), Scala3TypeRef.STRING)),
                 mask = 2,
             ),
         )
@@ -1527,7 +1552,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = listOf(Scala3Param(Name("s"), Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = nonEmptyListOf(
+                droppedParams = NonEmptyList.of(
                     Scala3Param(Name("width"), Scala3TypeRef.INT),
                     Scala3Param(Name("label"), Scala3TypeRef.STRING),
                 ),
@@ -1837,7 +1862,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = [Scala3Param(Name("n"), Scala3TypeRef.INT)],
             synthesis = Scala3DefaultForward(
-                droppedParams = nonEmptyListOf(Scala3Param(Name("x"), Scala3TypeRef.INT)),
+                droppedParams = NonEmptyList.of(Scala3Param(Name("x"), Scala3TypeRef.INT)),
                 mask = 2,
             ),
         )
@@ -1936,7 +1961,11 @@ class RuntimeBackingSpecTest {
             jvmFacadeInternalName = $$"kettle/companion/Signal$Companion",
         )
         val classDef =
-            Scala3ClassDef(packageName = "kettle.companion", simpleName = Name("Signal"), classParent = Scala3TypeRef.OBJECT)
+            Scala3ClassDef(
+                packageName = "kettle.companion",
+                simpleName = Name("Signal"),
+                classParent = Scala3TypeRef.OBJECT,
+            )
         val unit = Scala3SourceUnit("kettle.companion", Name("Signal"), classDef, companionObjectDef)
 
         val spec =
@@ -1972,7 +2001,11 @@ class RuntimeBackingSpecTest {
             jvmFacadeInternalName = $$"kettle/companion/Signal$Companion",
         )
         val classDef =
-            Scala3ClassDef(packageName = "kettle.companion", simpleName = Name("Signal"), classParent = Scala3TypeRef.OBJECT)
+            Scala3ClassDef(
+                packageName = "kettle.companion",
+                simpleName = Name("Signal"),
+                classParent = Scala3TypeRef.OBJECT,
+            )
         val unit = Scala3SourceUnit("kettle.companion", Name("Signal"), classDef, companionObjectDef)
 
         val spec =
