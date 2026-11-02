@@ -1,5 +1,6 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.util.Name
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 
@@ -32,9 +33,9 @@ internal object ValueClassRuntimeBacking {
         val applyDescriptor = "(${underlying.descriptor})L$root;"
 
         val augmented = ClassFileEditor.augment(moduleClassBytes) {
-            method("apply", applyDescriptor) {
-                visitVarInsn(Type.getType(underlying.descriptor).getOpcode(Opcodes.ILOAD), 1)
-                visitMethodInsn(Opcodes.INVOKESTATIC, root.value, "box-impl", applyDescriptor, false)
+            method(Name("apply"), Name(applyDescriptor)) {
+                visitVarInsn(Type.getType(underlying.descriptor.toString()).getOpcode(Opcodes.ILOAD), 1)
+                visitMethodInsn(Opcodes.INVOKESTATIC, root.toString(), "box-impl", applyDescriptor, false)
                 visitInsn(Opcodes.ARETURN)
             }
         }
