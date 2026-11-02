@@ -143,8 +143,8 @@ internal fun Scala3ObjectDef.withCompanionHandle(
     companion: KClassDecl,
 ): Scala3ObjectDef {
     val name = companion.simpleName.value.substringAfterLast('.')
-    val owner = Scala3TypeRef(pkg, ownerSimpleName)
-    val handle = Scala3TypeRef("", name, owner = owner)
+    val owner = Scala3TypeRef(pkg, Name(ownerSimpleName))
+    val handle = Scala3TypeRef("", Name(name), owner = owner)
     return if (nestedClasses.any { it.simpleName == Name(name) } || values.any { it.name.value == name }) {
         this
     } else {
@@ -269,7 +269,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
                 .asSequence()
                 .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
                 .mapNotNull { it.mapClassDef(pkg, nested = true) }
-                .map { it.copy(owner = Scala3TypeRef(pkg, simpleName.value)) }
+                .map { it.copy(owner = Scala3TypeRef(pkg, simpleName)) }
                 .toList()
             val nestedObjects = nestedClasses.filter { it.isCase }.map { it.nestedCaseCompanion(pkg) }
             // Each nested sealed-child object is mapped through the EXISTING mapObjectDef -- never
@@ -283,10 +283,10 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
             // SealedHierarchySynthesis' entire reason to exist.
             val nestedSealedChildMapped = nestedSealedChildObjects.mapNotNull { childDecl ->
                 mapObjectDef(pkg, childDecl.simpleName.value, childDecl, isSynthetic = false)?.let { mapped ->
-                    val ownerRef = Scala3TypeRef(pkg, simpleName.value)
+                    val ownerRef = Scala3TypeRef(pkg, simpleName)
                     mapped.copy(
                         jvmFacadeInternalName = JvmErasure.internalNameOf(
-                            Scala3TypeRef("", childDecl.simpleName.value, owner = ownerRef),
+                            Scala3TypeRef("", childDecl.simpleName, owner = ownerRef),
                         ),
                     )
                 }
@@ -385,7 +385,7 @@ internal fun KClassDecl.mapEnumClass(pkg: String): MappedUnit? = nullable {
             .mapNotNull { it.toScala3(fullName, jvmOwnerIsStatic = false, eraseValueClass = true) }
             .toList()
 
-        val selfType = Scala3TypeRef(pkg, simpleName.value)
+        val selfType = Scala3TypeRef(pkg, simpleName)
         val entryNames = enumEntries.map { it.name }
 
         // Every entry is a plain companion val, even one with a body override — the
@@ -485,7 +485,7 @@ internal fun mapDataClassCompanion(
         val isGeneric = classDef.typeParams.isNotEmpty()
         val selfType = Scala3TypeRef(
             pkg,
-            decl.simpleName.value,
+            decl.simpleName,
             typeArguments = classDef.typeParams.map { Scala3TypeRef.typeParam(it.name.value) },
         )
         val companionTypeParams = classDef.typeParams.map { it.copy(variance = Scala3Variance.INVARIANT) }
@@ -552,7 +552,7 @@ internal fun mapValueClassCompanion(
     companion: KClassDecl?,
 ): Scala3ObjectDef? = nullable {
     context(decl.location) {
-        val selfType = Scala3TypeRef(pkg, decl.simpleName.value)
+        val selfType = Scala3TypeRef(pkg, decl.simpleName)
         // kotlinc's box-impl takes the nested chain's root type, not the declared value-class param type.
         val underlying = classDef.ctorParams.singleOrNull()?.let { param ->
             decl.primaryConstructorParams
@@ -626,7 +626,7 @@ internal fun Scala3ClassDef.nestedCaseCompanion(pkg: String): Scala3ObjectDef {
     val isGeneric = typeParams.isNotEmpty()
     val selfType = Scala3TypeRef(
         "",
-        simpleName.value,
+        simpleName,
         typeArguments = typeParams.map { Scala3TypeRef.typeParam(it.name.value) },
         owner = owner,
     )
@@ -715,7 +715,7 @@ internal fun KClassDecl.mapClassDef(
         // `Some`. Non-generic classes (typeParams empty) keep the exact prior bare-reference shape.
         val selfType = Scala3TypeRef(
             pkg,
-            simpleName.value,
+            simpleName,
             typeArguments = typeParams.map { Scala3TypeRef.typeParam(it.name.value) },
         )
 

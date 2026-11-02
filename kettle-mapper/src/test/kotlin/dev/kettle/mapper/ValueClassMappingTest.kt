@@ -512,7 +512,7 @@ class ValueClassMappingTest {
         assertEquals(listOf(doubleRef), compareTo.params.map { it.type })
         assertEquals(intRef, compareTo.returnType)
         assertEquals(1, classDef.traitParents.size)
-        assertEquals("Comparable", classDef.traitParents.single().simpleName)
+        assertEquals(Name("Comparable"), classDef.traitParents.single().simpleName)
     }
 
     @Test
@@ -957,7 +957,7 @@ class ValueClassMappingTest {
             "the synthesized apply must be marked with a Scala3ValueClassConstructor synthesis",
         )
         assertEquals(1, applyMember.params.size)
-        assertEquals("UserId", applyMember.returnType.simpleName)
+        assertEquals(Name("UserId"), applyMember.returnType.simpleName)
     }
 
     @Test

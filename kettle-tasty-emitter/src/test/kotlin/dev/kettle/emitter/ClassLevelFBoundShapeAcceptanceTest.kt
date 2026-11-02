@@ -231,7 +231,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
             Name("T"),
             upperBound = Scala3TypeRef(
                 packageName = "java.lang",
-                simpleName = "Comparable",
+                simpleName = Name("Comparable"),
                 typeArguments = listOf(Scala3TypeRef.typeParam("T")),
             ),
         )
@@ -268,7 +268,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
                         Name("T"),
                         upperBound = Scala3TypeRef(
                             PKG,
-                            "Builder",
+                            Name("Builder"),
                             typeArguments = listOf(Scala3TypeRef.typeParam("T")),
                         ),
                     ),
@@ -298,7 +298,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
                         Name("T"),
                         upperBound = Scala3TypeRef(
                             "java.lang",
-                            "Comparable",
+                            Name("Comparable"),
                             typeArguments = listOf(Scala3TypeRef.STRING),
                         ),
                     ),

@@ -139,10 +139,10 @@ class NestedClassMappingTest {
             .methods
             .single { it.name == Name("thing" )}
         val ref = method.returnType
-        assertEquals("Left", ref.simpleName)
+        assertEquals(Name("Left"), ref.simpleName)
         assertEquals("", ref.packageName)
         requireNotNull(ref.owner)
-        assertEquals("Either", ref.owner!!.simpleName)
+        assertEquals(Name("Either"), ref.owner!!.simpleName)
         assertEquals(PKG, ref.owner!!.packageName)
     }
 

@@ -163,12 +163,12 @@ class NestedClassShapeAcceptanceTest {
     private companion object {
         const val PKG = "kettle.emitted"
 
-        val ROOT = Scala3TypeRef(PKG, "Root")
+        val ROOT = Scala3TypeRef(PKG, Name("Root"))
 
         // Owner-qualified @Child arguments -- Scala3TypeRef.owner, never a plain package-rooted ref, per
         // the companion-object-member model.
-        val INNER_REF = Scala3TypeRef("", "Inner", owner = ROOT)
-        val OTHER_REF = Scala3TypeRef("", "Other", owner = ROOT)
+        val INNER_REF = Scala3TypeRef("", Name("Inner"), owner = ROOT)
+        val OTHER_REF = Scala3TypeRef("", Name("Other"), owner = ROOT)
 
         /**
          * The one-field-case-class member set -- mirrors `CaseClassSynthesis.classMembers`'s own real

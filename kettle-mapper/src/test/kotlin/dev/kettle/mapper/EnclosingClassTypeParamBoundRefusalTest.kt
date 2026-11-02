@@ -101,7 +101,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         requireNotNull(classDef)
         val method = classDef.methods.single { it.name == Name("f" )}
         val typeParam = method.typeParams.single()
-        assertEquals("OUT", typeParam.upperBound.simpleName)
+        assertEquals(Name("OUT"), typeParam.upperBound.simpleName)
         assertTrue(
             typeParam.upperBound.isTypeParamRef,
             "the upper bound must be a type-parameter reference to the enclosing class's OUT",
@@ -138,7 +138,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         assertTrue(classDef.isTrait)
         val method = classDef.methods.single { it.name == Name("invoke" )}
         val typeParam = method.typeParams.single()
-        assertEquals("OUT", typeParam.upperBound.simpleName)
+        assertEquals(Name("OUT"), typeParam.upperBound.simpleName)
         assertTrue(
             typeParam.upperBound.isTypeParamRef,
             "the upper bound must be a type-parameter reference to the enclosing interface's OUT",
@@ -177,7 +177,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val typeParam = method.typeParams.single()
         assertTrue(typeParam.upperBound.isApplied, "the upper bound must be the applied List[OUT] shape")
         val typeArg = typeParam.upperBound.typeArguments.single()
-        assertEquals("OUT", typeArg.simpleName)
+        assertEquals(Name("OUT"), typeArg.simpleName)
         assertTrue(typeArg.isTypeParamRef, "the nested type argument must resolve to the enclosing class's own OUT")
     }
 
@@ -386,7 +386,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         requireNotNull(classDef)
         val method = classDef.methods.single { it.name == Name("f" )}
         val typeParam = method.typeParams.single()
-        assertEquals("IN", typeParam.upperBound.simpleName)
+        assertEquals(Name("IN"), typeParam.upperBound.simpleName)
         assertTrue(
             typeParam.upperBound.isTypeParamRef,
             "the upper bound must be a type-parameter reference to the enclosing class's IN",

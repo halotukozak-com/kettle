@@ -227,8 +227,8 @@ internal fun KFunctionDecl.toScala3(
             } else {
                 vp.type.toScala3()
             }
-            if (vp.isVararg && mapped.simpleName == "Array" && mapped.typeArguments.singleOrNull()?.let {
-                    it.packageName == "scala" && it.simpleName in KotlinToScala3Mapper.SCALA_PRIMITIVE_NAMES
+            if (vp.isVararg && mapped.simpleName.value == "Array" && mapped.typeArguments.singleOrNull()?.let {
+                    it.packageName == "scala" && it.simpleName.value in KotlinToScala3Mapper.SCALA_PRIMITIVE_NAMES
                 } ?: false
             ) {
                 mapper.refuseAndAbort(

@@ -180,19 +180,19 @@ class SuspendOverloadShapeAcceptanceTest {
         /** Same hand-emitted stand-in [UnionReturnTypeShapeAcceptanceTest] uses -- see its own KDoc for why. */
         val COROUTINE_SUSPENDED_UNIT = Scala3SourceUnit(
             Scala3TypeRef.COROUTINE_SUSPENDED.packageName,
-            Name(Scala3TypeRef.COROUTINE_SUSPENDED.simpleName),
+            Scala3TypeRef.COROUTINE_SUSPENDED.simpleName,
             classDef = Scala3ClassDef(
                 Scala3TypeRef.COROUTINE_SUSPENDED.packageName,
-                Name(Scala3TypeRef.COROUTINE_SUSPENDED.simpleName),
+                Scala3TypeRef.COROUTINE_SUSPENDED.simpleName,
                 kind = Scala3Trait,
                 traitParents = listOf(Scala3TypeRef.OBJECT),
             ),
         )
 
-        val JAVA_UTIL_LIST_OF_STRING = Scala3TypeRef("java.util", "List", typeArguments = listOf(Scala3TypeRef.STRING))
+        val JAVA_UTIL_LIST_OF_STRING = Scala3TypeRef("java.util", Name("List"), typeArguments = listOf(Scala3TypeRef.STRING))
         val JAVA_UTIL_LIST_OF_INTEGER = Scala3TypeRef(
             "java.util",
-            "List",
+            Name("List"),
             typeArguments = listOf(Scala3TypeRef.INTEGER),
         )
 

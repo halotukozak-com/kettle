@@ -201,7 +201,7 @@ class CaseClassShapeAcceptanceTest {
     }
 
     private companion object {
-        val POINT = Scala3TypeRef("kettle.emitted", "Point")
+        val POINT = Scala3TypeRef("kettle.emitted", Name("Point"))
 
         val CLASS_DEF = Scala3ClassDef(
             packageName = "kettle.emitted",

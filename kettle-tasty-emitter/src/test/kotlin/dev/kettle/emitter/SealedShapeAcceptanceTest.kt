@@ -294,9 +294,9 @@ class SealedShapeAcceptanceTest {
 
         // ---- hierarchy 1: Shape (sealed trait) / Circle, Square (case-class children) ----------
 
-        val SHAPE = Scala3TypeRef(PKG, "Shape")
-        val CIRCLE = Scala3TypeRef(PKG, "Circle")
-        val SQUARE = Scala3TypeRef(PKG, "Square")
+        val SHAPE = Scala3TypeRef(PKG, Name("Shape"))
+        val CIRCLE = Scala3TypeRef(PKG, Name("Circle"))
+        val SQUARE = Scala3TypeRef(PKG, Name("Square"))
 
         val SHAPE_CLASS = Scala3ClassDef(
             packageName = PKG,
@@ -351,8 +351,8 @@ class SealedShapeAcceptanceTest {
 
         // ---- hierarchy 2: Result (sealed trait) / Loaded (case class), Loading (object) --------
 
-        val RESULT = Scala3TypeRef(PKG, "Result")
-        val LOADED = Scala3TypeRef(PKG, "Loaded")
+        val RESULT = Scala3TypeRef(PKG, Name("Result"))
+        val LOADED = Scala3TypeRef(PKG, Name("Loaded"))
 
         val RESULT_CLASS = Scala3ClassDef(
             packageName = PKG,
@@ -394,9 +394,9 @@ class SealedShapeAcceptanceTest {
 
         // ---- hierarchy 3: Expr (sealed ABSTRACT CLASS) / Num (case class extending Expr) -------
 
-        val EXPR = Scala3TypeRef(PKG, "Expr")
-        val NUM = Scala3TypeRef(PKG, "Num")
-        val NEG = Scala3TypeRef(PKG, "Neg")
+        val EXPR = Scala3TypeRef(PKG, Name("Expr"))
+        val NUM = Scala3TypeRef(PKG, Name("Num"))
+        val NEG = Scala3TypeRef(PKG, Name("Neg"))
 
         // Expr needs TWO children, not one: Scala 3 syntax has no "truly empty" match { } (that is a
         // parser error, not a semantic exhaustivity diagnostic) — with only one child, any syntactically

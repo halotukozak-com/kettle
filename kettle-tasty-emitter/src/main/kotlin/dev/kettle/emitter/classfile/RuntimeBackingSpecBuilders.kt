@@ -502,9 +502,9 @@ fun RuntimeBackingSpec.Companion.of(unit: Scala3SourceUnit): RuntimeBackingSpec?
  */
 private fun standaloneNestedModuleSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> {
     val pairedNames = objectDef.nestedClasses.map { it.simpleName }.toSet()
-    val ownerRef = Scala3TypeRef(objectDef.packageName, objectDef.simpleName.value)
+    val ownerRef = Scala3TypeRef(objectDef.packageName, objectDef.simpleName)
     return objectDef.nestedObjects.filterNot { it.simpleName in pairedNames }.flatMap { nested ->
-        val nestedRef = Scala3TypeRef("", nested.simpleName.value, owner = ownerRef)
+        val nestedRef = Scala3TypeRef("", nested.simpleName, owner = ownerRef)
         val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
         val facade = RuntimeBackingSpec.facadeForwarders(nested)
         val ownSpec = ModuleFacade(
@@ -572,7 +572,7 @@ private fun plainAccessorsSpec(
  */
 private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> =
     objectDef.nestedClasses.flatMap { cls ->
-        val nestedRef = Scala3TypeRef("", cls.simpleName.value, owner = requireNotNull(cls.owner))
+        val nestedRef = Scala3TypeRef("", cls.simpleName, owner = requireNotNull(cls.owner))
         val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
         val ownSpecs = when {
             cls.isCase -> {

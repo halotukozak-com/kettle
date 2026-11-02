@@ -154,7 +154,7 @@ class AppliedGenericShapeAcceptanceTest {
         )
         val BOX_UNIT = Scala3SourceUnit(PKG, Name("Box"), classDef = BOX_CLASS)
 
-        val BOX_STRING = Scala3TypeRef(PKG, "Box", typeArguments = [Scala3TypeRef.STRING])
+        val BOX_STRING = Scala3TypeRef(PKG, Name("Box"), typeArguments = [Scala3TypeRef.STRING])
 
         // ---- Ops: unwrap(b: Box[String]): String, identity[A](a: A): A ---------------------------
 

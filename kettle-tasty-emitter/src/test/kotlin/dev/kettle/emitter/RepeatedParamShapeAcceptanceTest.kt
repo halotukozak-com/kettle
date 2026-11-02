@@ -145,7 +145,7 @@ class RepeatedParamShapeAcceptanceTest {
         // A JDK type, not kotlin.Pair -- spike Arm C's kotlin.Pair probe failed with "could not resolve
         // reference kotlin.Pair ... might be missing from the classpath" because kotlin-stdlib was absent
         // from that probe's scalac classpath, a harness confound this test must not reproduce.
-        val JAVA_LIST_OF_STRING = Scala3TypeRef("java.util", "List", typeArguments = [Scala3TypeRef.STRING])
+        val JAVA_LIST_OF_STRING = Scala3TypeRef("java.util", Name("List"), typeArguments = [Scala3TypeRef.STRING])
 
         val ECHO_OBJECT = Scala3ObjectDef(
             packageName = PKG,

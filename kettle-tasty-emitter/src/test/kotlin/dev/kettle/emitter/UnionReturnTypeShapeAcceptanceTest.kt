@@ -166,10 +166,10 @@ class UnionReturnTypeShapeAcceptanceTest {
          */
         val COROUTINE_SUSPENDED_UNIT = Scala3SourceUnit(
             Scala3TypeRef.COROUTINE_SUSPENDED.packageName,
-            Name(Scala3TypeRef.COROUTINE_SUSPENDED.simpleName),
+            Scala3TypeRef.COROUTINE_SUSPENDED.simpleName,
             classDef = Scala3ClassDef(
                 Scala3TypeRef.COROUTINE_SUSPENDED.packageName,
-                Name(Scala3TypeRef.COROUTINE_SUSPENDED.simpleName),
+                Scala3TypeRef.COROUTINE_SUSPENDED.simpleName,
                 kind = Scala3Trait,
                 traitParents = [Scala3TypeRef.OBJECT],
             ),

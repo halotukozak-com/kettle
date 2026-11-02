@@ -4,6 +4,7 @@ import dev.kettle.mapper.Scala3TypeMapping.toScala3
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.scala3.JvmErasure
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.Name
 import dev.kettle.util.invoke
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -91,7 +92,7 @@ class Scala3TypeMappingTest {
     @Test
     fun `user type maps identity`() {
         val result = KTypeRef("com.example", "Widget").toScala3()
-        assertEquals(Scala3TypeRef("com.example", "Widget"), result)
+        assertEquals(Scala3TypeRef("com.example", Name("Widget")), result)
     }
 
     @Test
@@ -136,7 +137,7 @@ class Scala3TypeMappingTest {
         assertNull(Scala3TypeMapping.unrepresentableReason(ref))
         val result = ref.toScala3()
         assertEquals("com.example", result.packageName)
-        assertEquals("Box", result.simpleName)
+        assertEquals(Name("Box"), result.simpleName)
         assertEquals(listOf(Scala3TypeRef.STRING), result.typeArguments)
         assertTrue(result.isApplied)
     }
@@ -149,7 +150,7 @@ class Scala3TypeMappingTest {
         assertNull(Scala3TypeMapping.unrepresentableReason(ref))
         val result = ref.toScala3()
         assertEquals("java.util", result.packageName)
-        assertEquals("List", result.simpleName)
+        assertEquals(Name("List"), result.simpleName)
         assertEquals(listOf(Scala3TypeRef.STRING), result.typeArguments)
     }
 
@@ -176,9 +177,9 @@ class Scala3TypeMappingTest {
         val ref = KTypeRef("com.example", "Outer.Inner")
         assertNull(Scala3TypeMapping.unrepresentableReason(ref))
         val result = ref.toScala3()
-        assertEquals("Inner", result.simpleName)
+        assertEquals(Name("Inner"), result.simpleName)
         assertEquals("", result.packageName)
-        assertEquals(Scala3TypeRef("com.example", "Outer"), result.owner)
+        assertEquals(Scala3TypeRef("com.example", Name("Outer")), result.owner)
         assertTrue(result.isNested)
     }
 
@@ -186,8 +187,8 @@ class Scala3TypeMappingTest {
     fun `a deeper nested-class dotted simple name recurses its owner chain`() {
         val ref = KTypeRef("com.example", "A.B.C")
         val result = ref.toScala3()
-        assertEquals("C", result.simpleName)
-        assertEquals(Scala3TypeRef("", "B", owner = Scala3TypeRef("com.example", "A")), result.owner)
+        assertEquals(Name("C"), result.simpleName)
+        assertEquals(Scala3TypeRef("", Name("B"), owner = Scala3TypeRef("com.example", Name("A"))), result.owner)
     }
 
     // GREEN-first pin: a Kotlin companion type reference already erases correctly through the same
@@ -198,7 +199,7 @@ class Scala3TypeMappingTest {
         val ref = KTypeRef("org.http4k.websocket", "WsMessage.Companion")
         val result = ref.toScala3()
         assertEquals(
-            Scala3TypeRef("", "Companion", owner = Scala3TypeRef("org.http4k.websocket", "WsMessage")),
+            Scala3TypeRef("", Name("Companion"), owner = Scala3TypeRef("org.http4k.websocket", Name("WsMessage"))),
             result,
         )
         assertEquals($$"org/http4k/websocket/WsMessage$Companion", JvmErasure.internalNameOf(result))
@@ -245,7 +246,7 @@ class Scala3TypeMappingTest {
         assertNull(Scala3TypeMapping.unrepresentableReason(ref))
         val result = ref.toScala3()
         assertEquals("kotlin.jvm.functions", result.packageName)
-        assertEquals("Function1", result.simpleName)
+        assertEquals(Name("Function1"), result.simpleName)
         assertEquals(listOf(Scala3TypeRef.INT, Scala3TypeRef.INT), result.typeArguments)
     }
 
@@ -254,7 +255,7 @@ class Scala3TypeMappingTest {
         val ref = KTypeRef("kotlin", "Function0", typeArguments = [KTypeRef.STRING])
         val result = ref.toScala3()
         assertEquals("kotlin.jvm.functions", result.packageName)
-        assertEquals("Function0", result.simpleName)
+        assertEquals(Name("Function0"), result.simpleName)
     }
 
     @Test
@@ -274,16 +275,16 @@ class Scala3TypeMappingTest {
         assertNull(Scala3TypeMapping.unrepresentableReason(ref))
         val result = ref.toScala3()
         assertEquals("kotlin.jvm.functions", result.typeArguments.single().packageName)
-        assertEquals("Function1", result.typeArguments.single().simpleName)
+        assertEquals(Name("Function1"), result.typeArguments.single().simpleName)
     }
 
     @Test
     fun `a non-function type named similarly is not mistaken for a Kotlin function type`() {
         // Guards isKotlinFunctionType's own package+regex check: only "kotlin" package, only "FunctionN".
         val wrongPackage = KTypeRef("com.example", "Function1")
-        assertEquals(Scala3TypeRef("com.example", "Function1"), wrongPackage.toScala3())
+        assertEquals(Scala3TypeRef("com.example", Name("Function1")), wrongPackage.toScala3())
         val wrongName = KTypeRef("kotlin", "FunctionLike")
-        assertEquals(Scala3TypeRef("kotlin", "FunctionLike"), wrongName.toScala3())
+        assertEquals(Scala3TypeRef("kotlin", Name("FunctionLike")), wrongName.toScala3())
     }
 
     // `kotlin.reflect.KFunctionN` has no `.class` file for any arity either: kotlinc erases every arity to
@@ -300,7 +301,7 @@ class Scala3TypeMappingTest {
         assertNull(Scala3TypeMapping.unrepresentableReason(ref))
         val result = ref.toScala3()
         assertEquals("kotlin.reflect", result.packageName)
-        assertEquals("KFunction", result.simpleName)
+        assertEquals(Name("KFunction"), result.simpleName)
         assertEquals(listOf(Scala3TypeRef.INT), result.typeArguments)
     }
 
@@ -308,7 +309,7 @@ class Scala3TypeMappingTest {
     fun `a zero-arg KFunction0 collapses keeping only its return-type argument`() {
         val ref = KTypeRef("kotlin.reflect", "KFunction0", typeArguments = [KTypeRef.STRING])
         val result = ref.toScala3()
-        assertEquals("KFunction", result.simpleName)
+        assertEquals(Name("KFunction"), result.simpleName)
         assertEquals(listOf(KTypeRef.STRING.toScala3()), result.typeArguments)
     }
 
@@ -342,7 +343,7 @@ class Scala3TypeMappingTest {
         )
         val result = ref.toScala3()
         val inner = result.typeArguments.single()
-        assertEquals("KFunction", inner.simpleName)
+        assertEquals(Name("KFunction"), inner.simpleName)
         assertEquals(listOf(Scala3TypeRef.INT), inner.typeArguments)
     }
 
@@ -354,7 +355,7 @@ class Scala3TypeMappingTest {
             typeArguments = [KTypeRef("kettle.sample", "X"), KTypeRef.INT],
         )
         val propertyResult = property.toScala3()
-        assertEquals("KProperty1", propertyResult.simpleName)
+        assertEquals(Name("KProperty1"), propertyResult.simpleName)
         assertEquals(2, propertyResult.typeArguments.size)
 
         val alreadyArityLess = KTypeRef(
@@ -363,7 +364,7 @@ class Scala3TypeMappingTest {
             typeArguments = [KTypeRef.INT, KTypeRef.INT],
         )
         val arityLessResult = alreadyArityLess.toScala3()
-        assertEquals("KFunction", arityLessResult.simpleName)
+        assertEquals(Name("KFunction"), arityLessResult.simpleName)
         assertEquals(2, arityLessResult.typeArguments.size)
 
         val otherPackage = KTypeRef(
@@ -373,7 +374,7 @@ class Scala3TypeMappingTest {
         )
         val otherPackageResult = otherPackage.toScala3()
         assertEquals("other.pkg", otherPackageResult.packageName)
-        assertEquals("KFunction1", otherPackageResult.simpleName)
+        assertEquals(Name("KFunction1"), otherPackageResult.simpleName)
     }
 
     // A table-stakes @JvmInline value class erases to its underlying primitive/String at a direct
@@ -670,14 +671,14 @@ class Scala3TypeMappingTest {
     ) {
         val result = KTypeRef("kotlin", kotlinSimpleName).toScala3()
         assertEquals(
-            Scala3TypeRef("scala", "Array", typeArguments = [Scala3TypeRef("scala", elementSimpleName)]),
+            Scala3TypeRef("scala", Name("Array"), typeArguments = [Scala3TypeRef("scala", Name(elementSimpleName))]),
             result,
             "kotlin.$kotlinSimpleName should map to scala.Array[scala.$elementSimpleName]",
         )
-        assertEquals("Array", result.simpleName)
+        assertEquals(Name("Array"), result.simpleName)
         assertEquals("scala", result.packageName)
         assertTrue(result.isApplied)
-        assertEquals(Scala3TypeRef.array(Scala3TypeRef("scala", elementSimpleName)), result)
+        assertEquals(Scala3TypeRef.array(Scala3TypeRef("scala", Name(elementSimpleName))), result)
     }
 
     @ParameterizedTest
@@ -745,7 +746,7 @@ class Scala3TypeMappingTest {
     fun `a type named like a primitive array but in another package is not array-mapped`() {
         // The lookup is keyed on the full dottedName, not the simple name.
         assertEquals(
-            Scala3TypeRef("com.example", "ByteArray"),
+            Scala3TypeRef("com.example", Name("ByteArray")),
             KTypeRef("com.example", "ByteArray").toScala3(),
         )
     }
@@ -759,7 +760,7 @@ class Scala3TypeMappingTest {
         val ref = KTypeRef("kotlin", "Array", typeArguments = [KTypeRef.STRING])
         assertNull(Scala3TypeMapping.unrepresentableReason(ref))
         assertEquals(
-            Scala3TypeRef("scala", "Array", [Scala3TypeRef.STRING]),
+            Scala3TypeRef("scala", Name("Array"), [Scala3TypeRef.STRING]),
             ref.toScala3(),
         )
     }
@@ -773,7 +774,7 @@ class Scala3TypeMappingTest {
         )
         val ref = KTypeRef("kotlin", "Array", typeArguments = listOf(element))
         assertEquals(
-            Scala3TypeRef("scala", "Array", listOf(element.toScala3())),
+            Scala3TypeRef("scala", Name("Array"), listOf(element.toScala3())),
             ref.toScala3(),
         )
     }

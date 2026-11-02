@@ -343,11 +343,11 @@ class NestedSealedExhaustivenessAcceptanceTest {
     private companion object {
         const val PKG = "kettle.emitted"
 
-        val NESTED = Scala3TypeRef(PKG, "Nested")
-        val NESTED_CHILD = Scala3TypeRef(PKG, "NestedChild")
-        val OTHER_CHILD = Scala3TypeRef(PKG, "OtherChild")
-        val LEAF_A = Scala3TypeRef(PKG, "LeafA")
-        val LEAF_B = Scala3TypeRef(PKG, "LeafB")
+        val NESTED = Scala3TypeRef(PKG, Name("Nested"))
+        val NESTED_CHILD = Scala3TypeRef(PKG, Name("NestedChild"))
+        val OTHER_CHILD = Scala3TypeRef(PKG, Name("OtherChild"))
+        val LEAF_A = Scala3TypeRef(PKG, Name("LeafA"))
+        val LEAF_B = Scala3TypeRef(PKG, Name("LeafB"))
 
         // ---- Nested (sealed trait root): children NestedChild (itself sealed) and OtherChild --------
 
@@ -440,12 +440,12 @@ class NestedSealedExhaustivenessAcceptanceTest {
 
         const val DEEP_PKG = "kettle.emitted.deep"
 
-        val L1 = Scala3TypeRef(DEEP_PKG, "L1")
-        val L2 = Scala3TypeRef(DEEP_PKG, "L2")
-        val L3 = Scala3TypeRef(DEEP_PKG, "L3")
-        val X_LEAF = Scala3TypeRef(DEEP_PKG, "XLeaf")
-        val Y_LEAF = Scala3TypeRef(DEEP_PKG, "YLeaf")
-        val Z_LEAF = Scala3TypeRef(DEEP_PKG, "ZLeaf")
+        val L1 = Scala3TypeRef(DEEP_PKG, Name("L1"))
+        val L2 = Scala3TypeRef(DEEP_PKG, Name("L2"))
+        val L3 = Scala3TypeRef(DEEP_PKG, Name("L3"))
+        val X_LEAF = Scala3TypeRef(DEEP_PKG, Name("XLeaf"))
+        val Y_LEAF = Scala3TypeRef(DEEP_PKG, Name("YLeaf"))
+        val Z_LEAF = Scala3TypeRef(DEEP_PKG, Name("ZLeaf"))
 
         val L1_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,

@@ -51,7 +51,7 @@ class CompanionHandleMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        val owner = Scala3TypeRef(PKG, "Widget")
+        val owner = Scala3TypeRef(PKG, Name("Widget"))
 
         val handleClass = objectDef.nestedClasses.single { it.simpleName == Name("Companion") }
         assertEquals(owner, handleClass.owner)
@@ -60,7 +60,7 @@ class CompanionHandleMappingTest {
         assertTrue(handleClass.ctorParams.isEmpty())
 
         val handleVal = objectDef.values.single { it.name == Name("Companion" )}
-        assertEquals(Scala3TypeRef("", "Companion", owner = owner), handleVal.type)
+        assertEquals(Scala3TypeRef("", Name("Companion"), owner = owner), handleVal.type)
         assertEquals("Companion", handleVal.jvmFieldName)
         assertNull(handleVal.jvmGetterName)
         assertEquals("arrow/core/Widget\$Companion", handleVal.jvmOwnerInternalName)
@@ -145,11 +145,11 @@ class CompanionHandleMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        val owner = Scala3TypeRef(PKG, "Widget")
+        val owner = Scala3TypeRef(PKG, Name("Widget"))
 
         assertTrue(objectDef.nestedClasses.any { it.simpleName == Name("Factory") })
         val handleVal = objectDef.values.single { it.name == Name("Factory" )}
-        assertEquals(Scala3TypeRef("", "Factory", owner = owner), handleVal.type)
+        assertEquals(Scala3TypeRef("", Name("Factory"), owner = owner), handleVal.type)
         assertEquals("Factory", handleVal.jvmFieldName)
         assertEquals("arrow/core/Widget\$Factory", handleVal.jvmOwnerInternalName)
     }
@@ -180,7 +180,7 @@ class CompanionHandleMappingTest {
             .single()
             .unit.objectDef!!
         val handleClass = objectDef.nestedClasses.single { it.simpleName == Name("Default") }
-        assertEquals(Scala3TypeRef(PKG, "Widget"), handleClass.classParent)
+        assertEquals(Scala3TypeRef(PKG, Name("Widget")), handleClass.classParent)
     }
 
     @Test

@@ -115,7 +115,7 @@ class CrossFileToplevelMergeTest {
             .filter { it.name == Name("body" )}
         assertEquals(2, bodyOverloads.size)
         assertEquals(
-            setOf(Scala3TypeRef(PKG, "Consumer"), Scala3TypeRef(PKG, "Html")),
+            setOf(Scala3TypeRef(PKG, Name("Consumer")), Scala3TypeRef(PKG, Name("Html"))),
             bodyOverloads.map { it.receiverParam?.type }.toSet(),
         )
     }
@@ -138,8 +138,8 @@ class CrossFileToplevelMergeTest {
         val overloads = hostUnit.unit.objectDef!!
             .methods
             .filter { it.name == Name("body" )}
-        val htmlOverload = overloads.single { it.receiverParam?.type == Scala3TypeRef(PKG, "Html") }
-        val consumerOverload = overloads.single { it.receiverParam?.type == Scala3TypeRef(PKG, "Consumer") }
+        val htmlOverload = overloads.single { it.receiverParam?.type == Scala3TypeRef(PKG, Name("Html")) }
+        val consumerOverload = overloads.single { it.receiverParam?.type == Scala3TypeRef(PKG, Name("Consumer")) }
 
         assertEquals("kettle/sample/SpecificKt", htmlOverload.jvmOwnerInternalName)
         assertEquals("kettle/sample/GenericKt", consumerOverload.jvmOwnerInternalName)
@@ -241,14 +241,14 @@ class CrossFileToplevelMergeTest {
             .filter { it.name == Name("div" )}
         assertEquals(4, overloads.size)
 
-        for (receiver in [Scala3TypeRef(PKG, "Consumer"), Scala3TypeRef(PKG, "Html")]) {
+        for (receiver in [Scala3TypeRef(PKG, Name("Consumer")), Scala3TypeRef(PKG, Name("Html"))]) {
             val receiverOverloads = overloads.filter { it.receiverParam?.type == receiver }
             assertEquals(2, receiverOverloads.size)
             assertTrue(receiverOverloads.any { it.synthesis !is Scala3DefaultForward })
             assertTrue(receiverOverloads.any { it.synthesis is Scala3DefaultForward })
         }
 
-        val htmlOverloads = overloads.filter { it.receiverParam?.type == Scala3TypeRef(PKG, "Html") }
+        val htmlOverloads = overloads.filter { it.receiverParam?.type == Scala3TypeRef(PKG, Name("Html")) }
         htmlOverloads.forEach { assertEquals("kettle/sample/SpecificKt", it.jvmOwnerInternalName) }
     }
 

@@ -73,7 +73,7 @@ class KotlinToScala3MapperTest {
         val unit = mapOne(decl)
         val classDef = unit.classDef!!
         assertEquals("java.lang.Object", classDef.classParent!!.dottedName)
-        assertEquals(listOf(Scala3TypeRef(PKG, "Bar")), classDef.traitParents)
+        assertEquals(listOf(Scala3TypeRef(PKG, Name("Bar"))), classDef.traitParents)
     }
 
     @Test
@@ -94,7 +94,7 @@ class KotlinToScala3MapperTest {
         val decl = KClassDecl(packageName = PKG, simpleName = Name("Named"), shape = KInterface(), superInterfaces = [shape])
         val unit = mapOne(decl)
         val classDef = unit.classDef!!
-        assertEquals(listOf(Scala3TypeRef.OBJECT, Scala3TypeRef(PKG, "Shape")), classDef.traitParents)
+        assertEquals(listOf(Scala3TypeRef.OBJECT, Scala3TypeRef(PKG, Name("Shape"))), classDef.traitParents)
     }
 
     // -- variance ---------------------------------------------------------------------------------
@@ -150,7 +150,7 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(decl)
         assertEquals(
-            Scala3TypeRef(PKG, "Bar"),
+            Scala3TypeRef(PKG, Name("Bar")),
             unit.classDef!!
                 .typeParams
                 .single()
@@ -178,8 +178,8 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(decl)
         val tp = unit.classDef!!.typeParams.single()
-        assertEquals(Scala3TypeRef(PKG, "Bar"), tp.upperBound)
-        assertEquals(listOf(Scala3TypeRef(PKG, "Baz")), tp.additionalUpperBounds)
+        assertEquals(Scala3TypeRef(PKG, Name("Bar")), tp.upperBound)
+        assertEquals(listOf(Scala3TypeRef(PKG, Name("Baz"))), tp.additionalUpperBounds)
     }
 
     // kotlinc always reorders a multi-bound type parameter's erased bound list so a CLASS bound comes first,
@@ -206,8 +206,8 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(decl)
         val tp = unit.classDef!!.typeParams.single()
-        assertEquals(Scala3TypeRef(PKG, "Baz"), tp.upperBound)
-        assertEquals(listOf(Scala3TypeRef(PKG, "Bar")), tp.additionalUpperBounds)
+        assertEquals(Scala3TypeRef(PKG, Name("Baz")), tp.upperBound)
+        assertEquals(listOf(Scala3TypeRef(PKG, Name("Bar"))), tp.additionalUpperBounds)
     }
 
     // A multi-bound where one bound is individually unrepresentable is still refused with the propagated

@@ -192,7 +192,7 @@ class ClassShapeAcceptanceTest {
                 PKG,
                 Name("Circle"),
                 classParent = Scala3TypeRef.OBJECT,
-                traitParents = [Scala3TypeRef(PKG, "Shape")],
+                traitParents = [Scala3TypeRef(PKG, Name("Shape"))],
             ),
         )
 

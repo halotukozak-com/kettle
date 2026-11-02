@@ -48,11 +48,11 @@ class PlatformTypeAliasMappingTest {
         val mapped = ref.toScala3()
         val expected = Scala3TypeRef(
             "kettle.aliasfix",
-            "AtomicRef",
+            Name("AtomicRef"),
             typeArguments = [Scala3TypeRef.typeParam("T")],
             aliasExpansion = Scala3TypeRef(
                 "java.util.concurrent.atomic",
-                "AtomicReference",
+                Name("AtomicReference"),
                 typeArguments = [Scala3TypeRef.typeParam("T")],
             ),
             aliasModule = "AtomicsJvm\$package",
@@ -70,7 +70,7 @@ class PlatformTypeAliasMappingTest {
         val mapped = ref.toScala3()
         val expected = Scala3TypeRef(
             "java.util.concurrent.atomic",
-            "AtomicReference",
+            Name("AtomicReference"),
             typeArguments = [Scala3TypeRef.typeParam("T")],
         )
         assertEquals(expected, mapped)

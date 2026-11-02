@@ -131,17 +131,17 @@ class TypeAliasShapeAcceptanceTest {
             ),
         )
 
-        val ALIASES_MONO = aliasesPackage([Scala3TypeAlias(Name("Name"), Scala3TypeRef(PKG, "Target"))])
+        val ALIASES_MONO = aliasesPackage([Scala3TypeAlias(Name("Name"), Scala3TypeRef(PKG, Name("Target")))])
 
         /** An additional alias whose target is an applied `kotlin.jvm.functions.Function1`. */
         val ALIASES_WITH_HANDLER = aliasesPackage(
             [
-                Scala3TypeAlias(Name("Name"), Scala3TypeRef(PKG, "Target")),
+                Scala3TypeAlias(Name("Name"), Scala3TypeRef(PKG, Name("Target"))),
                 Scala3TypeAlias(
                     Name("Handler"),
                     Scala3TypeRef(
                         "kotlin.jvm.functions",
-                        "Function1",
+                        Name("Function1"),
                         typeArguments = [Scala3TypeRef.INT, Scala3TypeRef.STRING],
                     ),
                 ),

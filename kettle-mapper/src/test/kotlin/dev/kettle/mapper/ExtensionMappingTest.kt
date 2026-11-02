@@ -38,7 +38,7 @@ class ExtensionMappingTest {
         assertTrue(unit.objectDef!!.simpleName.value.endsWith("\$package"))
         val method = unit.objectDef!!.methods.single()
         assertEquals("self", method.receiverParam?.name?.value)
-        assertEquals(Scala3TypeRef(PKG, "Box"), method.receiverParam?.type)
+        assertEquals(Scala3TypeRef(PKG, Name("Box")), method.receiverParam?.type)
         assertTrue(method.params.isEmpty())
         assertTrue(method.isExtension)
     }
@@ -121,7 +121,7 @@ class ExtensionMappingTest {
         assertEquals(2, methods.size)
         assertTrue(methods.all { it.name == Name("describe" )})
         assertEquals(
-            setOf(Scala3TypeRef(PKG, "Box"), Scala3TypeRef(PKG, "Money")),
+            setOf(Scala3TypeRef(PKG, Name("Box")), Scala3TypeRef(PKG, Name("Money"))),
             methods.map { it.receiverParam?.type }.toSet(),
         )
     }

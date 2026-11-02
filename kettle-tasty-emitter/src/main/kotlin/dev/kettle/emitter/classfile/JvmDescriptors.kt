@@ -2,6 +2,7 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.model.scala3.JvmErasure
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.Name
 
 /**
  * The erasure table: turns any [Scala3TypeRef] Kettle can pickle into the exact JVM descriptor its
@@ -96,7 +97,7 @@ object JvmDescriptors {
         typeParamBounds: Map<String, Scala3TypeRef> = emptyMap(),
         kotlincHost: Boolean = false,
     ): String {
-        require(!(ref.packageName == "scala" && ref.simpleName == "<repeated>")) {
+        require(!(ref.packageName == "scala" && ref.simpleName == Name("<repeated>"))) {
             "JvmDescriptors.descriptorOf: scala.<repeated> is a signature-only type and has no JVM descriptor; " +
                 "use the parameter's own scala.Array mapping (real host) or Scala3TypeRef.SCALA_IMMUTABLE_SEQ " +
                 "(facade forwarder) instead, got $ref"

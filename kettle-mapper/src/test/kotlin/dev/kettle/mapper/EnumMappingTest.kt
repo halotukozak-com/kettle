@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val PKG = "kettle.sample"
-private val colorRef = Scala3TypeRef(PKG, "Color")
+private val colorRef = Scala3TypeRef(PKG, Name("Color"))
 
 class EnumMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =

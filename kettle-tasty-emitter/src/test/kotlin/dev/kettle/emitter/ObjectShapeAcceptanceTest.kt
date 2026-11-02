@@ -162,7 +162,7 @@ class ObjectShapeAcceptanceTest {
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = Name("Pair"),
-                methods = [Scala3DefDef(Name("make"), Scala3TypeRef(PKG, "Pair"))],
+                methods = [Scala3DefDef(Name("make"), Scala3TypeRef(PKG, Name("Pair")))],
             ),
         )
 

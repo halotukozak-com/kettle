@@ -108,7 +108,7 @@ class InnerClassShapeAcceptanceTest {
     private companion object {
         const val PKG = "kettle.emitted"
 
-        val OUTER_REF = Scala3TypeRef(PKG, "Outer")
+        val OUTER_REF = Scala3TypeRef(PKG, Name("Outer"))
 
         val OUTER_CLASS = Scala3ClassDef(
             packageName = PKG,

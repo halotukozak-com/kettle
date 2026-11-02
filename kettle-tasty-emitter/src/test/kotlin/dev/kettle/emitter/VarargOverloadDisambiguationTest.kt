@@ -63,13 +63,13 @@ class VarargOverloadDisambiguationTest {
     fun `descriptorsOf erases a bounded vararg element to its bound in host and element name, matching Arrow's sort shape`() {
         val bounded = Scala3DefDef(
             name = Name("sort"),
-            returnType = Scala3TypeRef("java.util", "List", typeArguments = listOf(Scala3TypeRef.typeParam("A"))),
+            returnType = Scala3TypeRef("java.util", Name("List"), typeArguments = listOf(Scala3TypeRef.typeParam("A"))),
             typeParams = listOf(
                 Scala3TypeParam(
                     Name("A"),
                     upperBound = Scala3TypeRef(
                         "java.lang",
-                        "Comparable",
+                        Name("Comparable"),
                         typeArguments = listOf(Scala3TypeRef.typeParam("A")),
                     ),
                 ),
@@ -86,7 +86,7 @@ class VarargOverloadDisambiguationTest {
 
         val unbounded = Scala3DefDef(
             name = Name("sort"),
-            returnType = Scala3TypeRef("java.util", "List", typeArguments = listOf(Scala3TypeRef.typeParam("A"))),
+            returnType = Scala3TypeRef("java.util", Name("List"), typeArguments = listOf(Scala3TypeRef.typeParam("A"))),
             typeParams = listOf(Scala3TypeParam(Name("A"))),
             params = listOf(
                 Scala3Param(Name("a"), Scala3TypeRef.typeParam("A")),
@@ -127,7 +127,7 @@ class VarargOverloadDisambiguationTest {
                     Name("raise"),
                     Scala3TypeRef(
                         "arrow.core.raise",
-                        "Raise",
+                        Name("Raise"),
                         typeArguments = listOf(Scala3TypeRef.typeParam("Error")),
                     ),
                 ),
@@ -178,8 +178,8 @@ class VarargOverloadDisambiguationTest {
 
     @Test
     fun `targetNames on two colliding vararg overloads returns two distinct entries`() {
-        val handlerType = Scala3TypeRef(pkg, "RoutingHttpHandler")
-        val pairType = Scala3TypeRef("kotlin", "Pair")
+        val handlerType = Scala3TypeRef(pkg, Name("RoutingHttpHandler"))
+        val pairType = Scala3TypeRef("kotlin", Name("Pair"))
         val byHandler = Scala3DefDef(
             name = Name("routes"),
             returnType = handlerType,
@@ -205,8 +205,8 @@ class VarargOverloadDisambiguationTest {
 
     @Test
     fun `targetNames is independent of declaration order`() {
-        val handlerType = Scala3TypeRef(pkg, "RoutingHttpHandler")
-        val pairType = Scala3TypeRef("kotlin", "Pair")
+        val handlerType = Scala3TypeRef(pkg, Name("RoutingHttpHandler"))
+        val pairType = Scala3TypeRef("kotlin", Name("Pair"))
         val stringType = Scala3TypeRef.STRING
         val byHandler = Scala3DefDef(
             name = Name("routes"),
@@ -232,8 +232,8 @@ class VarargOverloadDisambiguationTest {
 
     @Test
     fun `two colliding overloads whose vararg element simple names are equal decline -- empty map for that group`() {
-        val boxA = Scala3TypeRef("a", "Box")
-        val boxB = Scala3TypeRef("b", "Box")
+        val boxA = Scala3TypeRef("a", Name("Box"))
+        val boxB = Scala3TypeRef("b", Name("Box"))
         val returnType = Scala3TypeRef.INT
         val first = Scala3DefDef(
             name = Name("pack"),

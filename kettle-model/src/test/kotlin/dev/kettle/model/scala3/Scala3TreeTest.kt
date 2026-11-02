@@ -196,19 +196,19 @@ class Scala3TreeTest {
 
     // --- nested/applied Scala3TypeRef ---
 
-    private val colorRef = Scala3TypeRef("kettle.sample", "Color")
+    private val colorRef = Scala3TypeRef("kettle.sample", Name("Color"))
 
     @Test
     fun `owner-qualified ref has a dotted name through the owner chain and is nested`() {
         val ref =
-            Scala3TypeRef(packageName = "", simpleName = "Product", owner = Scala3TypeRef.MIRROR)
+            Scala3TypeRef(packageName = "", simpleName = Name("Product"), owner = Scala3TypeRef.MIRROR)
         assertEquals("scala.deriving.Mirror.Product", ref.dottedName)
         assertTrue(ref.isNested)
     }
 
     @Test
     fun `applied ref renders type arguments and isApplied is true`() {
-        val ref = Scala3TypeRef("scala", "Array", typeArguments = [colorRef])
+        val ref = Scala3TypeRef("scala", Name("Array"), typeArguments = [colorRef])
         assertTrue(ref.isApplied)
         assertEquals("scala.Array[kettle.sample.Color]", ref.toString())
     }
@@ -216,7 +216,7 @@ class Scala3TreeTest {
     @Test
     fun `a type-param ref cannot also be owner-qualified`() {
         assertThrows(IllegalArgumentException::class.java) {
-            Scala3TypeRef(packageName = "", simpleName = "T", isTypeParamRef = true, owner = colorRef)
+            Scala3TypeRef(packageName = "", simpleName = Name("T"), isTypeParamRef = true, owner = colorRef)
         }
     }
 
@@ -225,12 +225,12 @@ class Scala3TreeTest {
     @Test
     fun `repeated builds scala repeated of the given element`() {
         val element = Scala3TypeRef.STRING
-        assertEquals(Scala3TypeRef("scala", "<repeated>", [element]), Scala3TypeRef.repeated(element))
+        assertEquals(Scala3TypeRef("scala", Name("<repeated>"), [element]), Scala3TypeRef.repeated(element))
     }
 
     @Test
     fun `SCALA_IMMUTABLE_SEQ is scala collection immutable Seq`() {
-        assertEquals(Scala3TypeRef("scala.collection.immutable", "Seq"), Scala3TypeRef.SCALA_IMMUTABLE_SEQ)
+        assertEquals(Scala3TypeRef("scala.collection.immutable", Name("Seq")), Scala3TypeRef.SCALA_IMMUTABLE_SEQ)
     }
 
     @Test
@@ -348,7 +348,7 @@ class Scala3TreeTest {
 
     // --- sealed @Child argument shapes ---
 
-    private val circleRef = Scala3TypeRef("kettle.emitted", "Circle")
+    private val circleRef = Scala3TypeRef("kettle.emitted", Name("Circle"))
 
     @Test
     fun `an annotation with a class-shaped type argument constructs`() {
@@ -513,7 +513,7 @@ class Scala3TreeTest {
 
     @Test
     fun `a Scala3ObjectDef with a valid nestedClasses entry constructs`() {
-        val ownerRef = Scala3TypeRef(pkg, "Either")
+        val ownerRef = Scala3TypeRef(pkg, Name("Either"))
         val obj = objectDef("Either").copy(nestedClasses = [nestedClassDef("Left", ownerRef)])
         assertEquals(1, obj.nestedClasses.size)
         assertEquals(Name("Left"), obj.nestedClasses.single().simpleName)
@@ -521,7 +521,7 @@ class Scala3TreeTest {
 
     @Test
     fun `a nestedClasses entry with a dotted simpleName is rejected`() {
-        val ownerRef = Scala3TypeRef(pkg, "Either")
+        val ownerRef = Scala3TypeRef(pkg, Name("Either"))
         assertThrows(IllegalArgumentException::class.java) {
             objectDef("Either").copy(nestedClasses = [nestedClassDef("Either.Left", ownerRef)])
         }
@@ -529,7 +529,7 @@ class Scala3TreeTest {
 
     @Test
     fun `duplicate nestedClasses names are rejected`() {
-        val ownerRef = Scala3TypeRef(pkg, "Either")
+        val ownerRef = Scala3TypeRef(pkg, Name("Either"))
         assertThrows(IllegalArgumentException::class.java) {
             objectDef("Either").copy(
                 nestedClasses = [nestedClassDef("Left", ownerRef), nestedClassDef("Left", ownerRef)],
@@ -552,7 +552,7 @@ class Scala3TreeTest {
         // The discriminator is [Scala3ObjectDef.methods] carrying a synthesised `apply` -- a nested
         // case-class companion ALWAYS carries one (CaseClassSynthesis.companionMembers), so an unpaired
         // entry with `apply` is a real bug: an orphaned companion, not a standalone singleton.
-        val applyMethod = Scala3DefDef(name = Name("apply"), returnType = Scala3TypeRef(pkg, "Left"))
+        val applyMethod = Scala3DefDef(name = Name("apply"), returnType = Scala3TypeRef(pkg, Name("Left")))
         assertThrows(IllegalArgumentException::class.java) {
             objectDef("Either").copy(nestedObjects = [objectDef("Left").copy(methods = [applyMethod])])
         }
@@ -566,7 +566,7 @@ class Scala3TreeTest {
         // such singleton would be wrongly rejected as an "orphaned companion".
         val aliasedApply = Scala3DefDef(
             name = Name("apply"),
-            returnType = Scala3TypeRef(pkg, "Body"),
+            returnType = Scala3TypeRef(pkg, Name("Body")),
             synthesis = Scala3OperatorAlias(Name("invoke")),
         )
         val obj = objectDef(
@@ -600,7 +600,7 @@ class Scala3TreeTest {
 
     @Test
     fun `a nestedClasses entry with a matching nestedObjects companion constructs`() {
-        val ownerRef = Scala3TypeRef(pkg, "Either")
+        val ownerRef = Scala3TypeRef(pkg, Name("Either"))
         val obj = objectDef("Either").copy(
             nestedClasses = [nestedClassDef("Left", ownerRef)],
             nestedObjects = [objectDef("Left")],
@@ -615,7 +615,7 @@ class Scala3TreeTest {
                 packageName = "",
                 simpleName = Name("Left"),
                 classParent = Scala3TypeRef.OBJECT,
-                owner = Scala3TypeRef(pkg, "Either"),
+                owner = Scala3TypeRef(pkg, Name("Either")),
             )
         }
     }

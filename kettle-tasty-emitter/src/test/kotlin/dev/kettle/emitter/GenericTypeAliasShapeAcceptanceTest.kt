@@ -158,12 +158,12 @@ class GenericTypeAliasShapeAcceptanceTest {
         /** `java.util.concurrent.atomic.AtomicReference[T]`, the generic alias's own target. */
         val ATOMIC_REFERENCE_OF_T = Scala3TypeRef(
             "java.util.concurrent.atomic",
-            "AtomicReference",
+            Name("AtomicReference"),
             typeArguments = [Scala3TypeRef.typeParam("T")],
         )
 
         /** `java.util.concurrent.locks.ReentrantLock`, the monomorphic alias's own target. */
-        val REENTRANT_LOCK = Scala3TypeRef("java.util.concurrent.locks", "ReentrantLock")
+        val REENTRANT_LOCK = Scala3TypeRef("java.util.concurrent.locks", Name("ReentrantLock"))
 
         /** `type AtomicRef[T] = java.util.concurrent.atomic.AtomicReference[T]`, declared in `Atomics$package`. */
         val ATOMIC_REF_ALIAS = Scala3TypeAlias(Name("AtomicRef"), ATOMIC_REFERENCE_OF_T, typeParams = ["T"])
@@ -185,7 +185,7 @@ class GenericTypeAliasShapeAcceptanceTest {
         /** A same-package (`Atomics$package`), generic, name-based reference to `AtomicRef[T]`. */
         val GENERIC_ALIAS_REF = Scala3TypeRef(
             PKG,
-            "AtomicRef",
+            Name("AtomicRef"),
             typeArguments = [Scala3TypeRef.typeParam("T")],
             aliasExpansion = ATOMIC_REFERENCE_OF_T,
             aliasModule = $$"Atomics$package",
@@ -194,7 +194,7 @@ class GenericTypeAliasShapeAcceptanceTest {
         /** A same-package, monomorphic, alias-named reference to `Lock`. */
         val MONO_ALIAS_REF = Scala3TypeRef(
             PKG,
-            "Lock",
+            Name("Lock"),
             aliasExpansion = REENTRANT_LOCK,
             aliasModule = $$"Atomics$package",
         )
@@ -202,7 +202,7 @@ class GenericTypeAliasShapeAcceptanceTest {
         /** A cross-package generic reference to `AtomicRef[T]` -- no `$package` module mention. */
         val CROSS_PACKAGE_ALIAS_REF = Scala3TypeRef(
             PKG,
-            "AtomicRef",
+            Name("AtomicRef"),
             typeArguments = [Scala3TypeRef.typeParam("T")],
             aliasExpansion = ATOMIC_REFERENCE_OF_T,
         )

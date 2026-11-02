@@ -55,8 +55,8 @@ class VarargOverloadDisambiguationSuspendTest {
 
     @Test
     fun `a suspend def with a leading context param and a receiver keeps leading order, trailing continuation last`() {
-        val loggerType = Scala3TypeRef("kettle.sample", "Logger")
-        val boxType = Scala3TypeRef("kettle.sample", "Box")
+        val loggerType = Scala3TypeRef("kettle.sample", Name("Logger"))
+        val boxType = Scala3TypeRef("kettle.sample", Name("Box"))
         val def = ownerStatic(
             Scala3DefDef(
                 name = Name("described"),

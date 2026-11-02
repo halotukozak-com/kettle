@@ -159,8 +159,8 @@ class DataClassMappingTest {
         assertTrue(names.contains(Name("unapply")))
         val unapply = objectDef.methods.single { it.name == Name("unapply") }
         assertEquals(1, unapply.params.size)
-        assertEquals(Scala3TypeRef(PKG, "Point"), unapply.params.single().type)
-        assertEquals(Scala3TypeRef(PKG, "Point"), unapply.returnType)
+        assertEquals(Scala3TypeRef(PKG, Name("Point")), unapply.params.single().type)
+        assertEquals(Scala3TypeRef(PKG, Name("Point")), unapply.returnType)
     }
 
     @Test
@@ -168,7 +168,7 @@ class DataClassMappingTest {
         val superRef = KTypeRef(PKG, "Base")
         val unit = mapOne(pointDecl(superClass = superRef))
         val classDef = unit.classDef!!
-        assertEquals(Scala3TypeRef(PKG, "Base"), classDef.classParent)
+        assertEquals(Scala3TypeRef(PKG, Name("Base")), classDef.classParent)
         assertTrue(classDef.traitParents.contains(Scala3TypeRef.PRODUCT))
         assertTrue(classDef.traitParents.contains(Scala3TypeRef.SERIALIZABLE))
     }
@@ -251,7 +251,7 @@ class DataClassMappingTest {
     fun `data class companion carries a MirroredMonoType alias to the class`() {
         val unit = mapOne(pointDecl())
         val objectDef = unit.objectDef!!
-        val pointRef = Scala3TypeRef(PKG, "Point")
+        val pointRef = Scala3TypeRef(PKG, Name("Point"))
         assertTrue(objectDef.typeAliases.contains(Scala3TypeAlias(Name("MirroredMonoType"), pointRef)))
     }
 
@@ -259,7 +259,7 @@ class DataClassMappingTest {
     fun `data class companion carries fromProduct`() {
         val unit = mapOne(pointDecl())
         val objectDef = unit.objectDef!!
-        val pointRef = Scala3TypeRef(PKG, "Point")
+        val pointRef = Scala3TypeRef(PKG, Name("Point"))
         val fromProduct = objectDef.methods.single { it.name == Name("fromProduct" )}
         assertEquals(pointRef, fromProduct.returnType)
         assertEquals(listOf(Scala3Param(Name($$"x$0"), Scala3TypeRef.PRODUCT)), fromProduct.params)

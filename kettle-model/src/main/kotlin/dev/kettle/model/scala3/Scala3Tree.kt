@@ -36,7 +36,7 @@ enum class Scala3Variance { INVARIANT, COVARIANT, CONTRAVARIANT }
  */
 data class Scala3TypeRef(
     val packageName: String,
-    val simpleName: String,
+    val simpleName: Name,
     val typeArguments: List<Scala3TypeRef> = [],
     val isTypeParamRef: Boolean = false,
     val owner: Scala3TypeRef? = null,
@@ -50,7 +50,6 @@ data class Scala3TypeRef(
     val aliasModule: String? = null,
 ) {
     init {
-        require(simpleName.isNotBlank()) { "Scala3TypeRef needs a simple name" }
         require(!(isTypeParamRef && owner != null)) {
             "a type-parameter ref cannot be owner-qualified; got $simpleName under ${owner?.dottedName}"
         }
@@ -68,7 +67,7 @@ data class Scala3TypeRef(
 
     val dottedName: String
         get() = owner?.let { "${it.dottedName}.$simpleName" }
-            ?: (if (packageName.isEmpty()) simpleName else "$packageName.$simpleName")
+            ?: (if (packageName.isEmpty()) simpleName.value else "$packageName.$simpleName")
 
     /** True when this ref is owner-qualified — a member type of another type, not a top-level type. */
     val isNested: Boolean get() = owner != null
@@ -80,67 +79,67 @@ data class Scala3TypeRef(
         dottedName + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "[", "]")
 
     companion object {
-        val NOTHING: Scala3TypeRef = Scala3TypeRef("scala", "Nothing")
-        val ANY: Scala3TypeRef = Scala3TypeRef("scala", "Any")
-        val UNIT: Scala3TypeRef = Scala3TypeRef("scala", "Unit")
-        val OBJECT: Scala3TypeRef = Scala3TypeRef("java.lang", "Object")
-        val INT: Scala3TypeRef = Scala3TypeRef("scala", "Int")
-        val BOOLEAN: Scala3TypeRef = Scala3TypeRef("scala", "Boolean")
-        val LONG: Scala3TypeRef = Scala3TypeRef("scala", "Long")
-        val SHORT: Scala3TypeRef = Scala3TypeRef("scala", "Short")
-        val BYTE: Scala3TypeRef = Scala3TypeRef("scala", "Byte")
-        val CHAR: Scala3TypeRef = Scala3TypeRef("scala", "Char")
-        val FLOAT: Scala3TypeRef = Scala3TypeRef("scala", "Float")
-        val DOUBLE: Scala3TypeRef = Scala3TypeRef("scala", "Double")
-        val NULL: Scala3TypeRef = Scala3TypeRef("scala", "Null")
-        val STRING: Scala3TypeRef = Scala3TypeRef("java.lang", "String")
-        val CHAR_SEQUENCE: Scala3TypeRef = Scala3TypeRef("java.lang", "CharSequence")
-        val INTEGER: Scala3TypeRef = Scala3TypeRef("java.lang", "Integer")
-        val BOOLEAN_BOXED: Scala3TypeRef = Scala3TypeRef("java.lang", "Boolean")
-        val CHARACTER: Scala3TypeRef = Scala3TypeRef("java.lang", "Character")
-        val COLLECTION: Scala3TypeRef = Scala3TypeRef("java.util", "Collection")
-        val ITERATOR: Scala3TypeRef = Scala3TypeRef("java.util", "Iterator")
-        val LIST_ITERATOR: Scala3TypeRef = Scala3TypeRef("java.util", "ListIterator")
-        val LIST: Scala3TypeRef = Scala3TypeRef("java.util", "List")
-        val SET: Scala3TypeRef = Scala3TypeRef("java.util", "Set")
-        val MAP: Scala3TypeRef = Scala3TypeRef("java.util", "Map")
-        val PRODUCT: Scala3TypeRef = Scala3TypeRef("scala", "Product")
-        val SERIALIZABLE: Scala3TypeRef = Scala3TypeRef("scala", "Serializable")
-        val REFLECT_ENUM: Scala3TypeRef = Scala3TypeRef("scala.reflect", "Enum")
-        val MIRROR: Scala3TypeRef = Scala3TypeRef("scala.deriving", "Mirror")
-        val MIRROR_PRODUCT: Scala3TypeRef = Scala3TypeRef("", "Product", owner = MIRROR)
-        val MIRROR_SUM: Scala3TypeRef = Scala3TypeRef("", "Sum", owner = MIRROR)
-        val CHILD_ANNOTATION: Scala3TypeRef = Scala3TypeRef("scala.annotation.internal", "Child")
+        val NOTHING: Scala3TypeRef = Scala3TypeRef("scala", Name("Nothing"))
+        val ANY: Scala3TypeRef = Scala3TypeRef("scala", Name("Any"))
+        val UNIT: Scala3TypeRef = Scala3TypeRef("scala", Name("Unit"))
+        val OBJECT: Scala3TypeRef = Scala3TypeRef("java.lang", Name("Object"))
+        val INT: Scala3TypeRef = Scala3TypeRef("scala", Name("Int"))
+        val BOOLEAN: Scala3TypeRef = Scala3TypeRef("scala", Name("Boolean"))
+        val LONG: Scala3TypeRef = Scala3TypeRef("scala", Name("Long"))
+        val SHORT: Scala3TypeRef = Scala3TypeRef("scala", Name("Short"))
+        val BYTE: Scala3TypeRef = Scala3TypeRef("scala", Name("Byte"))
+        val CHAR: Scala3TypeRef = Scala3TypeRef("scala", Name("Char"))
+        val FLOAT: Scala3TypeRef = Scala3TypeRef("scala", Name("Float"))
+        val DOUBLE: Scala3TypeRef = Scala3TypeRef("scala", Name("Double"))
+        val NULL: Scala3TypeRef = Scala3TypeRef("scala", Name("Null"))
+        val STRING: Scala3TypeRef = Scala3TypeRef("java.lang", Name("String"))
+        val CHAR_SEQUENCE: Scala3TypeRef = Scala3TypeRef("java.lang", Name("CharSequence"))
+        val INTEGER: Scala3TypeRef = Scala3TypeRef("java.lang", Name("Integer"))
+        val BOOLEAN_BOXED: Scala3TypeRef = Scala3TypeRef("java.lang", Name("Boolean"))
+        val CHARACTER: Scala3TypeRef = Scala3TypeRef("java.lang", Name("Character"))
+        val COLLECTION: Scala3TypeRef = Scala3TypeRef("java.util", Name("Collection"))
+        val ITERATOR: Scala3TypeRef = Scala3TypeRef("java.util", Name("Iterator"))
+        val LIST_ITERATOR: Scala3TypeRef = Scala3TypeRef("java.util", Name("ListIterator"))
+        val LIST: Scala3TypeRef = Scala3TypeRef("java.util", Name("List"))
+        val SET: Scala3TypeRef = Scala3TypeRef("java.util", Name("Set"))
+        val MAP: Scala3TypeRef = Scala3TypeRef("java.util", Name("Map"))
+        val PRODUCT: Scala3TypeRef = Scala3TypeRef("scala", Name("Product"))
+        val SERIALIZABLE: Scala3TypeRef = Scala3TypeRef("scala", Name("Serializable"))
+        val REFLECT_ENUM: Scala3TypeRef = Scala3TypeRef("scala.reflect", Name("Enum"))
+        val MIRROR: Scala3TypeRef = Scala3TypeRef("scala.deriving", Name("Mirror"))
+        val MIRROR_PRODUCT: Scala3TypeRef = Scala3TypeRef("", Name("Product"), owner = MIRROR)
+        val MIRROR_SUM: Scala3TypeRef = Scala3TypeRef("", Name("Sum"), owner = MIRROR)
+        val CHILD_ANNOTATION: Scala3TypeRef = Scala3TypeRef("scala.annotation.internal", Name("Child"))
 
         /** The real, production dotted name a suspend-derived DEFDEF's return type unions against --
          *  `kettle-runtime`'s own opaque type, referenced by name only (mirrors [MIRROR]'s own bare
          *  package-rooted reference pattern -- the mangled companion this type's own `object` compiles
          *  to does not affect this type-position use). */
-        val COROUTINE_SUSPENDED: Scala3TypeRef = Scala3TypeRef("dev.kettle.runtime", "CoroutineSuspended")
+        val COROUTINE_SUSPENDED: Scala3TypeRef = Scala3TypeRef("dev.kettle.runtime", Name("CoroutineSuspended"))
 
         /** `kotlin.coroutines.Continuation[T]`, referenced directly rather than via `kettle-runtime`'s own
          *  bare alias -- a Scala consumer needs no `kettle-runtime` on its classpath just to declare/call
          *  a derived suspend signature. */
         fun continuation(result: Scala3TypeRef): Scala3TypeRef =
-            Scala3TypeRef("kotlin.coroutines", "Continuation", typeArguments = [result])
+            Scala3TypeRef("kotlin.coroutines", Name("Continuation"), typeArguments = [result])
 
-        fun array(element: Scala3TypeRef): Scala3TypeRef = Scala3TypeRef("scala", "Array", typeArguments = [element])
+        fun array(element: Scala3TypeRef): Scala3TypeRef = Scala3TypeRef("scala", Name("Array"), typeArguments = [element])
 
         /** Scala 3's repeated-parameter type, `scala.<repeated>[T]` — the ONE type `T*` call syntax is
          *  gated on. Signature-only: it must never reach a JVM descriptor. */
         fun repeated(element: Scala3TypeRef): Scala3TypeRef =
-            Scala3TypeRef("scala", "<repeated>", typeArguments = [element])
+            Scala3TypeRef("scala", Name("<repeated>"), typeArguments = [element])
 
         /** What dotc's own erasure turns a `scala.<repeated>[T]` parameter into at a call site — measured,
          *  not assumed. The module-facade forwarder's own descriptor must use this at the repeated
          *  position. */
-        val SCALA_IMMUTABLE_SEQ: Scala3TypeRef = Scala3TypeRef("scala.collection.immutable", "Seq")
+        val SCALA_IMMUTABLE_SEQ: Scala3TypeRef = Scala3TypeRef("scala.collection.immutable", Name("Seq"))
 
         fun typeParam(name: String): Scala3TypeRef =
-            Scala3TypeRef(packageName = "", simpleName = name, isTypeParamRef = true)
+            Scala3TypeRef(packageName = "", simpleName = Name(name), isTypeParamRef = true)
 
         fun comparable(element: Scala3TypeRef): Scala3TypeRef =
-            Scala3TypeRef("java.lang", "Comparable", typeArguments = [element])
+            Scala3TypeRef("java.lang", Name("Comparable"), typeArguments = [element])
     }
 }
 
