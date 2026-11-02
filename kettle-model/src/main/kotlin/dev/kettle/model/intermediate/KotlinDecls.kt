@@ -33,7 +33,7 @@ enum class KVisibility { PUBLIC, PROTECTED, INTERNAL, PRIVATE }
  */
 data class KTypeRef(
     val packageName: String,
-    val simpleName: String,
+    val simpleName: Name,
     val typeArguments: List<KTypeRef> = [],
     val isTypeParameterRef: Boolean = false,
     val isNullable: Boolean = false,
@@ -84,7 +84,6 @@ data class KTypeRef(
     val abbreviation: KTypeAbbreviation? = null,
 ) {
     init {
-        require(simpleName.isNotBlank()) { "KTypeRef needs a simple name" }
         require(isTypeParameterRef == packageName.isEmpty()) {
             "a type-parameter ref must have an empty package and a named type must have one; got " +
                 "packageName='$packageName', isTypeParameterRef=$isTypeParameterRef"
@@ -92,27 +91,26 @@ data class KTypeRef(
     }
 
     /** `kotlin.String`, or just `T` for a type-parameter reference. */
-    val dottedName: String get() = if (packageName.isEmpty()) simpleName else "$packageName.$simpleName"
+    val dottedName: Name get() = if (packageName.isEmpty()) simpleName else Name("$packageName.$simpleName")
 
     override fun toString(): String =
-        dottedName + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "<", ">")
+        dottedName.toString() + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "<", ">")
 
     companion object {
-        val INT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Int")
-        val LONG: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Long")
-        val SHORT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Short")
-        val BYTE: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Byte")
-        val FLOAT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Float")
-        val DOUBLE: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Double")
-        val BOOLEAN: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Boolean")
-        val CHAR: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Char")
-        val STRING: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "String")
-        val CHAR_SEQUENCE: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "CharSequence")
-        val UNIT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Unit")
-        val ANY: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Any")
+        val INT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Int"))
+        val LONG: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Long"))
+        val SHORT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Short"))
+        val BYTE: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Byte"))
+        val FLOAT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Float"))
+        val DOUBLE: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Double"))
+        val BOOLEAN: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Boolean"))
+        val CHAR: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Char"))
+        val STRING: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("String"))
+        val UNIT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Unit"))
+        val ANY: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Any"))
 
         /** Reference to the type parameter named [name] of an enclosing declaration. */
-        fun typeParameter(name: String): KTypeRef =
+        fun typeParameter(name: Name): KTypeRef =
             KTypeRef(packageName = "", simpleName = name, isTypeParameterRef = true)
 
         /**
@@ -122,12 +120,12 @@ data class KTypeRef(
          * for every `kotlin`/`kotlin.*` target, whose Scala-side mapping does not carry the declared variance.
          */
         fun starProjectionSubstitute(
-            targetPackageName: String,
+            targetPackageName: Name,
             variance: KVariance,
             boundedOnlyByAny: Boolean,
         ): KTypeRef? = when {
-            targetPackageName == "kotlin" || targetPackageName.startsWith("kotlin.") -> null
-            variance == KVariance.IN -> KTypeRef(packageName = "kotlin", simpleName = "Nothing")
+            targetPackageName == Name("kotlin") || targetPackageName.startsWith("kotlin.") -> null
+            variance == KVariance.IN -> KTypeRef(packageName = "kotlin", simpleName = Name("Nothing"))
             variance == KVariance.OUT && boundedOnlyByAny -> ANY
             else -> null
         }
@@ -218,7 +216,7 @@ data class KFunctionDecl(
      * facade for a top-level/extension function, or the owning class/object otherwise. `null` when
      * unknown; a runtime-backing forwarder is then skipped rather than guessed.
      */
-    val jvmOwnerInternalName: String? = null,
+    val jvmOwnerInternalName: Name? = null,
     /**
      * True when this function carries Kotlin's `operator` modifier (`IrSimpleFunction.isOperator`). The
      * compiled JVM method name is unchanged by this modifier — `operator fun plus(...)` still compiles to
@@ -240,7 +238,7 @@ data class KFunctionDecl(
      * whenever the two agree, and always null on the IR extraction path, so every `?: <source name>`
      * fallback preserves prior behaviour by construction.
      */
-    val jvmMethodName: String? = null,
+    val jvmMethodName: Name? = null,
     /**
      * True when this function has a real instance-dispatchable form on the compiled class. Defaults
      * `true` for every ordinary function; only a `@JvmInline value class`'s own declared member without
@@ -291,16 +289,16 @@ data class KPropertyDecl(
      * facade for a top-level/extension function, or the owning class/object otherwise. `null` when
      * unknown; a runtime-backing forwarder is then skipped rather than guessed.
      */
-    val jvmOwnerInternalName: String? = null,
+    val jvmOwnerInternalName: Name? = null,
     /**
      * The real compiled getter-method name, or null when kotlinc compiled NO getter at all — the
      * `@JvmField` shape, where the property is a hoisted static field instead.
      */
-    val jvmGetterName: String? = null,
+    val jvmGetterName: Name? = null,
     /** The real compiled backing-field name (`KmProperty.fieldSignature?.name`), or null when the property
      *  has no backing field. An ORDINARY `val` has BOTH this and [jvmGetterName]; only a `@JvmField`-hoisted
      *  one has this WITHOUT [jvmGetterName]. */
-    val jvmFieldName: String? = null,
+    val jvmFieldName: Name? = null,
     /** True when the real compiled getter on [jvmOwnerInternalName] is `static` with no instance twin -- a
      *  Kotlin `@JvmStatic` property of a plain `object` (a companion's `@JvmStatic` keeps an instance getter
      *  on the companion class, so it stays false). */
@@ -546,7 +544,7 @@ data class KClassDecl(
         }
     val enumEntries: List<KEnumEntry> get() = shape.asInstanceOf<KEnumClass>()?.entries.orEmpty()
 
-    val fullName: String get() = if (packageName.isEmpty()) simpleName.value else "$packageName.$simpleName"
+    val fullName: Name get() = if (packageName.isEmpty()) simpleName else Name("$packageName.$simpleName")
 
     /** The companion object declared inside this class, if any. */
     val companion: KClassDecl? get() = nested.firstOrNull { it.isCompanion }
@@ -585,7 +583,7 @@ data class KFileDecl(
      * because `@file:JvmName` and `@file:JvmMultifileClass` both change it. `null` when the file declares
      * no top-level functions or properties.
      */
-    val jvmFacadeInternalName: String? = null,
+    val jvmFacadeInternalName: Name? = null,
     /** Public top-level `typealias` declarations. */
     val topLevelTypeAliases: List<KTypeAliasDecl> = [],
 ) {
@@ -601,13 +599,16 @@ data class KFileDecl(
      * class is written under the literal name, so the compiled caller links against a class that does not
      * exist.
      */
-    val facadeBaseName: String
-        get() = fileName.value
-            .substringAfterLast('/')
-            .substringBeforeLast('.')
-            .replace('.', '_')
-            .replace('-', '_')
-            .replaceFirstChar { it.uppercaseChar() }
+    val facadeBaseName: Name
+        get() = Name(
+            fileName
+                .toString()
+                .substringAfterLast('/')
+                .substringBeforeLast('.')
+                .replace('.', '_')
+                .replace('-', '_')
+                .replaceFirstChar { it.uppercaseChar() },
+        )
 
     val hasTopLevelDeclarations: Boolean
         get() = topLevelFunctions.isNotEmpty() || topLevelProperties.isNotEmpty() || topLevelTypeAliases.isNotEmpty()

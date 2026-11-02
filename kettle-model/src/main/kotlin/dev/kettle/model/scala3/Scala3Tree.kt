@@ -65,9 +65,11 @@ data class Scala3TypeRef(
         }
     }
 
-    val dottedName: String
-        get() = owner?.let { "${it.dottedName}.$simpleName" }
-            ?: (if (packageName.isEmpty()) simpleName.value else "$packageName.$simpleName")
+    val dottedName: Name
+        get() = Name(
+            owner?.let { "${it.dottedName}.$simpleName" }
+                ?: (if (packageName.isEmpty()) simpleName.toString() else "$packageName.$simpleName"),
+        )
 
     /** True when this ref is owner-qualified — a member type of another type, not a top-level type. */
     val isNested: Boolean get() = owner != null
@@ -76,7 +78,7 @@ data class Scala3TypeRef(
     val isApplied: Boolean get() = typeArguments.isNotEmpty()
 
     override fun toString(): String =
-        dottedName + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "[", "]")
+        dottedName.toString() + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "[", "]")
 
     companion object {
         val NOTHING: Scala3TypeRef = Scala3TypeRef("scala", Name("Nothing"))
@@ -123,7 +125,8 @@ data class Scala3TypeRef(
         fun continuation(result: Scala3TypeRef): Scala3TypeRef =
             Scala3TypeRef("kotlin.coroutines", Name("Continuation"), typeArguments = [result])
 
-        fun array(element: Scala3TypeRef): Scala3TypeRef = Scala3TypeRef("scala", Name("Array"), typeArguments = [element])
+        fun array(element: Scala3TypeRef): Scala3TypeRef =
+            Scala3TypeRef("scala", Name("Array"), typeArguments = [element])
 
         /** Scala 3's repeated-parameter type, `scala.<repeated>[T]` — the ONE type `T*` call syntax is
          *  gated on. Signature-only: it must never reach a JVM descriptor. */
@@ -135,8 +138,8 @@ data class Scala3TypeRef(
          *  position. */
         val SCALA_IMMUTABLE_SEQ: Scala3TypeRef = Scala3TypeRef("scala.collection.immutable", Name("Seq"))
 
-        fun typeParam(name: String): Scala3TypeRef =
-            Scala3TypeRef(packageName = "", simpleName = Name(name), isTypeParamRef = true)
+        fun typeParam(name: Name): Scala3TypeRef =
+            Scala3TypeRef(packageName = "", simpleName = name, isTypeParamRef = true)
 
         fun comparable(element: Scala3TypeRef): Scala3TypeRef =
             Scala3TypeRef("java.lang", Name("Comparable"), typeArguments = [element])
@@ -313,7 +316,7 @@ data class Scala3DefDef(
     val params: List<Scala3Param> = [],
     val hasParamClause: Boolean = true,
     /** JVM internal name of the real Kotlin class this method forwards to at runtime, or `null` when unknown. */
-    val jvmOwnerInternalName: String? = null,
+    val jvmOwnerInternalName: Name? = null,
     /** True when [jvmOwnerInternalName]'s member is a JVM STATIC (a file facade) rather than an instance
      *  method on a Kotlin `object` singleton reached through its `INSTANCE` field. */
     val jvmOwnerIsStatic: Boolean = true,
@@ -413,7 +416,7 @@ data class Scala3DefDef(
         require(hasParamClause || params.isEmpty()) {
             "$name declares ${params.size} parameters but hasParamClause=false"
         }
-        require(synthesis !is Scala3CopyOverload || name.value == "copy") {
+        require(synthesis !is Scala3CopyOverload || name == Name("copy")) {
             "$name carries a copyOverload but is not named copy; only CaseClassSynthesis synthesizes these"
         }
         require(synthesis !is Scala3CopyOverload || synthesis.suppliedIndices.size == params.size) {
@@ -463,7 +466,7 @@ data class Scala3ValDef(
      * `accessors`/`Accessor` mechanism already backs by reading the real field directly — this field is only
      * consulted for a `Scala3ObjectDef.values` entry, i.e. a module/companion-level property).
      */
-    val jvmOwnerInternalName: String? = null,
+    val jvmOwnerInternalName: Name? = null,
     /** True when [jvmOwnerInternalName]'s member is a JVM STATIC (a file facade) rather than an instance
      *  method on a Kotlin `object` singleton reached through its `INSTANCE` field (mirrors
      *  [Scala3DefDef.jvmOwnerIsStatic]). */
@@ -674,7 +677,7 @@ data class Scala3ClassDef(
     /** This case class's accessors, matching [ctorParams] one-to-one; empty when [kind] is not [Scala3CaseClass]. */
     val caseAccessors: List<Scala3ValDef> get() = kind.asInstanceOf<Scala3CaseClass>()?.caseAccessors.orEmpty()
 
-    val fullName: String get() = if (packageName.isEmpty()) simpleName.value else "$packageName.$simpleName"
+    val fullName: Name get() = if (packageName.isEmpty()) simpleName else Name("$packageName.$simpleName")
 
     /** Number of constructor parameters / case accessors — Scala's `ProductN` arity. */
     val arity: Int get() = ctorParams.size
@@ -721,7 +724,7 @@ data class Scala3ObjectDef(
      * [Scala3DefDef.jvmOwnerInternalName] is `null`. `null` when unknown (e.g. a companion's real JVM
      * host, an unmeasured shape).
      */
-    val jvmFacadeInternalName: String? = null,
+    val jvmFacadeInternalName: Name? = null,
     /**
      * Classes declared inside the Kotlin OUTER class's body (`Either.Left`, `Ior.Both`), emitted as
      * TYPEDEF members of THIS object's module-class TEMPLATE — chosen over literal class-body nesting
@@ -764,14 +767,14 @@ data class Scala3ObjectDef(
         require(enumCases.map { it.ordinal } == enumCases.indices.toList()) {
             "$simpleName's enum case ordinals must be 0..n-1 in order; got ${enumCases.map { it.ordinal }}"
         }
-        require(nestedClasses.none { '.' in it.simpleName.value }) {
+        require(nestedClasses.none { '.' in it.simpleName }) {
             "$simpleName's nestedClasses must carry bare inner names, never a dotted 'Outer.Inner' name: " +
                 "${nestedClasses.map { it.simpleName }}"
         }
         require(nestedClasses.map { it.simpleName }.toSet().size == nestedClasses.size) {
             "$simpleName has duplicate nestedClasses names: ${nestedClasses.map { it.simpleName }}"
         }
-        require(nestedObjects.none { '.' in it.simpleName.value }) {
+        require(nestedObjects.none { '.' in it.simpleName }) {
             "$simpleName's nestedObjects must carry bare inner names, never a dotted 'Outer.Inner' name: " +
                 "${nestedObjects.map { it.simpleName }}"
         }
@@ -785,7 +788,7 @@ data class Scala3ObjectDef(
         val nestedClassNames = nestedClasses.map { it.simpleName }.toSet()
         val unpaired = nestedObjects.filterNot { it.simpleName in nestedClassNames }
         val unpairedLooksLikeOrphanedCompanion = unpaired.filter {
-            it.methods.any { m -> m.name.value == "apply" && m.synthesis !is Scala3OperatorAlias }
+            it.methods.any { m -> m.name == Name("apply") && m.synthesis !is Scala3OperatorAlias }
         }
         require(unpairedLooksLikeOrphanedCompanion.isEmpty()) {
             "$simpleName has a nestedObjects entry with no matching nestedClasses entry, but it carries a " +
@@ -800,9 +803,9 @@ data class Scala3ObjectDef(
     }
 
     /** The module class name, e.g. `Solo$` — an OBJECTCLASS name-table entry over [simpleName]. */
-    val moduleClassName: String get() = "$simpleName$"
+    val moduleClassName: Name get() = Name("$simpleName$")
 
-    val fullName: String get() = if (packageName.isEmpty()) simpleName.value else "$packageName.$simpleName"
+    val fullName: Name get() = if (packageName.isEmpty()) simpleName else Name("$packageName.$simpleName")
 }
 
 /**
@@ -848,5 +851,5 @@ data class Scala3SourceUnit(
     /** The module class file, e.g. `kettle/emitted/Pair$.class`. Null when there is no object. */
     val moduleClassPath: String? get() = objectDef?.let { "$dir${it.moduleClassName}.class" }
 
-    val fullName: String get() = if (packageName.isEmpty()) rootName.value else "$packageName.$rootName"
+    val fullName: Name get() = if (packageName.isEmpty()) rootName else Name("$packageName.$rootName")
 }
