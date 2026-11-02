@@ -134,7 +134,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
 
     private fun facadeUnit(vararg methods: Scala3DefDef): Scala3SourceUnit = Scala3SourceUnit(
         pkg,
-        $$"Bridge$package",
+        Name($$"Bridge$package"),
         objectDef = Scala3ObjectDef(
             packageName = pkg,
             simpleName = Name($$"Bridge$package"),

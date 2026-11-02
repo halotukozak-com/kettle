@@ -151,7 +151,7 @@ class IntersectionBoundShapeAcceptanceTest {
 
         private fun trait(name: String) = Scala3SourceUnit(
             PKG,
-            name,
+            Name(name),
             classDef = Scala3ClassDef(PKG, Name(name), kind = Scala3Trait, traitParents = [Scala3TypeRef.OBJECT]),
         )
 
@@ -167,7 +167,7 @@ class IntersectionBoundShapeAcceptanceTest {
         // object Ops { def pick[T <: A & B](x: T): T }
         val OPS_UNIT = Scala3SourceUnit(
             PKG,
-            "Ops",
+            Name("Ops"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = Name("Ops"),
@@ -185,7 +185,7 @@ class IntersectionBoundShapeAcceptanceTest {
         // class Holder[T <: A & B](value: T)
         val HOLDER_UNIT = Scala3SourceUnit(
             PKG,
-            "Holder",
+            Name("Holder"),
             classDef = Scala3ClassDef(
                 packageName = PKG,
                 simpleName = Name("Holder"),

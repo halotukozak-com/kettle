@@ -238,7 +238,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
 
         val SORTER_UNIT = Scala3SourceUnit(
             PKG,
-            "Sorter",
+            Name("Sorter"),
             classDef = Scala3ClassDef(
                 packageName = PKG,
                 simpleName = Name("Sorter"),
@@ -259,7 +259,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
         // HEAD, not just its argument, self-references the enclosing class.
         val BUILDER_UNIT = Scala3SourceUnit(
             PKG,
-            "Builder",
+            Name("Builder"),
             classDef = Scala3ClassDef(
                 packageName = PKG,
                 simpleName = Name("Builder"),
@@ -289,7 +289,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
         // scoping control: an applied class-level bound that does NOT self-reference T.
         val LABELED_UNIT = Scala3SourceUnit(
             PKG,
-            "Labeled",
+            Name("Labeled"),
             classDef = Scala3ClassDef(
                 packageName = PKG,
                 simpleName = Name("Labeled"),

@@ -362,7 +362,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 Scala3Annotation(argument = TypeArg(OTHER_CHILD)),
             ],
         )
-        val NESTED_UNIT = Scala3SourceUnit(PKG, "Nested", classDef = NESTED_CLASS)
+        val NESTED_UNIT = Scala3SourceUnit(PKG, Name("Nested"), classDef = NESTED_CLASS)
 
         // NestedChild is BOTH a child of Nested AND itself sealed with its own direct-children-only
         // @Child list (LeafA, LeafB) -- exactly as 05-01 measured on real scalac. Nothing in Nested
@@ -379,7 +379,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 Scala3Annotation(argument = TypeArg(LEAF_B)),
             ],
         )
-        val NESTED_CHILD_UNIT = Scala3SourceUnit(PKG, "NestedChild", classDef = NESTED_CHILD_CLASS)
+        val NESTED_CHILD_UNIT = Scala3SourceUnit(PKG, Name("NestedChild"), classDef = NESTED_CHILD_CLASS)
 
         val OTHER_CHILD_CLASS = Scala3ClassDef(
             packageName = PKG,
@@ -397,7 +397,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 Scala3DefDef(Name("unapply"), OTHER_CHILD, params = [Scala3Param(Name($$"x$1"), OTHER_CHILD)]),
             ],
         )
-        val OTHER_CHILD_UNIT = Scala3SourceUnit(PKG, "OtherChild", OTHER_CHILD_CLASS, OTHER_CHILD_OBJECT)
+        val OTHER_CHILD_UNIT = Scala3SourceUnit(PKG, Name("OtherChild"), OTHER_CHILD_CLASS, OTHER_CHILD_OBJECT)
 
         val LEAF_A_CLASS = Scala3ClassDef(
             packageName = PKG,
@@ -415,7 +415,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 Scala3DefDef(Name("unapply"), LEAF_A, params = [Scala3Param(Name($$"x$1"), LEAF_A)]),
             ],
         )
-        val LEAF_A_UNIT = Scala3SourceUnit(PKG, "LeafA", LEAF_A_CLASS, LEAF_A_OBJECT)
+        val LEAF_A_UNIT = Scala3SourceUnit(PKG, Name("LeafA"), LEAF_A_CLASS, LEAF_A_OBJECT)
 
         val LEAF_B_CLASS = Scala3ClassDef(
             packageName = PKG,
@@ -433,7 +433,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 Scala3DefDef(Name("unapply"), LEAF_B, params = [Scala3Param(Name($$"x$1"), LEAF_B)]),
             ],
         )
-        val LEAF_B_UNIT = Scala3SourceUnit(PKG, "LeafB", LEAF_B_CLASS, LEAF_B_OBJECT)
+        val LEAF_B_UNIT = Scala3SourceUnit(PKG, Name("LeafB"), LEAF_B_CLASS, LEAF_B_OBJECT)
 
         // ---- deep hierarchy: L1 (root) / L2 (intermediate) / L3 (deepest intermediate) / XLeaf, -------
         // ---- YLeaf, ZLeaf (leaves), three levels of sealed nesting -----------------------------------
@@ -458,7 +458,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 Scala3Annotation(argument = TypeArg(X_LEAF)),
             ],
         )
-        val L1_UNIT = Scala3SourceUnit(DEEP_PKG, "L1", classDef = L1_CLASS)
+        val L1_UNIT = Scala3SourceUnit(DEEP_PKG, Name("L1"), classDef = L1_CLASS)
 
         val L2_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
@@ -471,7 +471,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 Scala3Annotation(argument = TypeArg(Y_LEAF)),
             ],
         )
-        val L2_UNIT = Scala3SourceUnit(DEEP_PKG, "L2", classDef = L2_CLASS)
+        val L2_UNIT = Scala3SourceUnit(DEEP_PKG, Name("L2"), classDef = L2_CLASS)
 
         val L3_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
@@ -481,7 +481,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
             isSealed = true,
             annotations = [Scala3Annotation(argument = TypeArg(Z_LEAF))],
         )
-        val L3_UNIT = Scala3SourceUnit(DEEP_PKG, "L3", classDef = L3_CLASS)
+        val L3_UNIT = Scala3SourceUnit(DEEP_PKG, Name("L3"), classDef = L3_CLASS)
 
         val X_LEAF_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
@@ -499,7 +499,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 Scala3DefDef(Name("unapply"), X_LEAF, params = [Scala3Param(Name($$"x$1"), X_LEAF)]),
             ],
         )
-        val X_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, "XLeaf", X_LEAF_CLASS, X_LEAF_OBJECT)
+        val X_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, Name("XLeaf"), X_LEAF_CLASS, X_LEAF_OBJECT)
 
         val Y_LEAF_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
@@ -517,7 +517,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 Scala3DefDef(Name("unapply"), Y_LEAF, params = [Scala3Param(Name($$"x$1"), Y_LEAF)]),
             ],
         )
-        val Y_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, "YLeaf", Y_LEAF_CLASS, Y_LEAF_OBJECT)
+        val Y_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, Name("YLeaf"), Y_LEAF_CLASS, Y_LEAF_OBJECT)
 
         val Z_LEAF_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
@@ -535,6 +535,6 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 Scala3DefDef(Name("unapply"), Z_LEAF, params = [Scala3Param(Name($$"x$1"), Z_LEAF)]),
             ],
         )
-        val Z_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, "ZLeaf", Z_LEAF_CLASS, Z_LEAF_OBJECT)
+        val Z_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, Name("ZLeaf"), Z_LEAF_CLASS, Z_LEAF_OBJECT)
     }
 }

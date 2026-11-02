@@ -173,7 +173,7 @@ class GenericTypeAliasShapeAcceptanceTest {
 
         val ATOMICS_UNIT = Scala3SourceUnit(
             packageName = PKG,
-            rootName = $$"Atomics$package",
+            rootName = Name($$"Atomics$package"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = Name($$"Atomics$package"),
@@ -222,7 +222,7 @@ class GenericTypeAliasShapeAcceptanceTest {
 
         val USE_UNIT = Scala3SourceUnit(
             packageName = PKG,
-            rootName = $$"Use$package",
+            rootName = Name($$"Use$package"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = Name($$"Use$package"),
@@ -240,7 +240,7 @@ class GenericTypeAliasShapeAcceptanceTest {
 
         val OTHER_UNIT = Scala3SourceUnit(
             packageName = "$PKG.other",
-            rootName = $$"Other$package",
+            rootName = Name($$"Other$package"),
             objectDef = Scala3ObjectDef(
                 packageName = "$PKG.other",
                 simpleName = Name($$"Other$package"),

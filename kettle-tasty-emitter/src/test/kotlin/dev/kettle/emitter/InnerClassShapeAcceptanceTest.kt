@@ -132,6 +132,6 @@ class InnerClassShapeAcceptanceTest {
             nestedClasses = [INNER_CLASS],
         )
 
-        val OUTER_UNIT = Scala3SourceUnit(PKG, "Outer", classDef = OUTER_CLASS, objectDef = OUTER_OBJECT)
+        val OUTER_UNIT = Scala3SourceUnit(PKG, Name("Outer"), classDef = OUTER_CLASS, objectDef = OUTER_OBJECT)
     }
 }

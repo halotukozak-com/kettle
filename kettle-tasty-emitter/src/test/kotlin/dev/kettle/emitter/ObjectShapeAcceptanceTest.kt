@@ -146,7 +146,7 @@ class ObjectShapeAcceptanceTest {
 
         val SOLO = Scala3SourceUnit(
             packageName = PKG,
-            rootName = "Solo",
+            rootName = Name("Solo"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = Name("Solo"),
@@ -157,7 +157,7 @@ class ObjectShapeAcceptanceTest {
         // A class and its companion share ONE .tasty (03-01 Shape 5).
         val PAIR = Scala3SourceUnit(
             packageName = PKG,
-            rootName = "Pair",
+            rootName = Name("Pair"),
             classDef = Scala3ClassDef(PKG, Name("Pair"), classParent = Scala3TypeRef.OBJECT),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
@@ -168,7 +168,7 @@ class ObjectShapeAcceptanceTest {
 
         val TOPS = Scala3SourceUnit(
             packageName = PKG,
-            rootName = $$"Tops$package",
+            rootName = Name($$"Tops$package"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = Name($$"Tops$package"),

@@ -311,7 +311,7 @@ class SealedShapeAcceptanceTest {
                 Scala3Annotation(argument = TypeArg(SQUARE)),
             ],
         )
-        val SHAPE_UNIT = Scala3SourceUnit(PKG, "Shape", classDef = SHAPE_CLASS)
+        val SHAPE_UNIT = Scala3SourceUnit(PKG, Name("Shape"), classDef = SHAPE_CLASS)
 
         val CIRCLE_CLASS = Scala3ClassDef(
             packageName = PKG,
@@ -329,7 +329,7 @@ class SealedShapeAcceptanceTest {
                 Scala3DefDef(Name("unapply"), CIRCLE, params = [Scala3Param(Name($$"x$1"), CIRCLE)]),
             ],
         )
-        val CIRCLE_UNIT = Scala3SourceUnit(PKG, "Circle", CIRCLE_CLASS, CIRCLE_OBJECT)
+        val CIRCLE_UNIT = Scala3SourceUnit(PKG, Name("Circle"), CIRCLE_CLASS, CIRCLE_OBJECT)
 
         val SQUARE_CLASS = Scala3ClassDef(
             packageName = PKG,
@@ -347,7 +347,7 @@ class SealedShapeAcceptanceTest {
                 Scala3DefDef(Name("unapply"), SQUARE, params = [Scala3Param(Name($$"x$1"), SQUARE)]),
             ],
         )
-        val SQUARE_UNIT = Scala3SourceUnit(PKG, "Square", SQUARE_CLASS, SQUARE_OBJECT)
+        val SQUARE_UNIT = Scala3SourceUnit(PKG, Name("Square"), SQUARE_CLASS, SQUARE_OBJECT)
 
         // ---- hierarchy 2: Result (sealed trait) / Loaded (case class), Loading (object) --------
 
@@ -365,7 +365,7 @@ class SealedShapeAcceptanceTest {
                 Scala3Annotation(argument = TermPackageArg("kettle.emitted", Name("Loading"))),
             ],
         )
-        val RESULT_UNIT = Scala3SourceUnit(PKG, "Result", classDef = RESULT_CLASS)
+        val RESULT_UNIT = Scala3SourceUnit(PKG, Name("Result"), classDef = RESULT_CLASS)
 
         val LOADED_CLASS = Scala3ClassDef(
             packageName = PKG,
@@ -383,14 +383,14 @@ class SealedShapeAcceptanceTest {
                 Scala3DefDef(Name("unapply"), LOADED, params = [Scala3Param(Name($$"x$1"), LOADED)]),
             ],
         )
-        val LOADED_UNIT = Scala3SourceUnit(PKG, "Loaded", LOADED_CLASS, LOADED_OBJECT)
+        val LOADED_UNIT = Scala3SourceUnit(PKG, Name("Loaded"), LOADED_CLASS, LOADED_OBJECT)
 
         val LOADING_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = Name("Loading"),
             traitParents = [RESULT],
         )
-        val LOADING_UNIT = Scala3SourceUnit(PKG, "Loading", objectDef = LOADING_OBJECT)
+        val LOADING_UNIT = Scala3SourceUnit(PKG, Name("Loading"), objectDef = LOADING_OBJECT)
 
         // ---- hierarchy 3: Expr (sealed ABSTRACT CLASS) / Num (case class extending Expr) -------
 
@@ -413,7 +413,7 @@ class SealedShapeAcceptanceTest {
                 Scala3Annotation(argument = TypeArg(NEG)),
             ],
         )
-        val EXPR_UNIT = Scala3SourceUnit(PKG, "Expr", classDef = EXPR_CLASS)
+        val EXPR_UNIT = Scala3SourceUnit(PKG, Name("Expr"), classDef = EXPR_CLASS)
 
         val NUM_CLASS = Scala3ClassDef(
             packageName = PKG,
@@ -433,7 +433,7 @@ class SealedShapeAcceptanceTest {
                 Scala3DefDef(Name("unapply"), NUM, params = [Scala3Param(Name($$"x$1"), NUM)]),
             ],
         )
-        val NUM_UNIT = Scala3SourceUnit(PKG, "Num", NUM_CLASS, NUM_OBJECT)
+        val NUM_UNIT = Scala3SourceUnit(PKG, Name("Num"), NUM_CLASS, NUM_OBJECT)
 
         val NEG_CLASS = Scala3ClassDef(
             packageName = PKG,
@@ -451,6 +451,6 @@ class SealedShapeAcceptanceTest {
                 Scala3DefDef(Name("unapply"), NEG, params = [Scala3Param(Name($$"x$1"), NEG)]),
             ],
         )
-        val NEG_UNIT = Scala3SourceUnit(PKG, "Neg", NEG_CLASS, NEG_OBJECT)
+        val NEG_UNIT = Scala3SourceUnit(PKG, Name("Neg"), NEG_CLASS, NEG_OBJECT)
     }
 }

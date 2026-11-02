@@ -441,7 +441,7 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
                 )
                 val unit = Scala3SourceUnit(
                     packageName = packageName,
-                    rootName = facadeName,
+                    rootName = Name(facadeName),
                     objectDef = objectDef,
                 )
                 MappedUnit(unit, kettleMustCreateRootClassFile = true)

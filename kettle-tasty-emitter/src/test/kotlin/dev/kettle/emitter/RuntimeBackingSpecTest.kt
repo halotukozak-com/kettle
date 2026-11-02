@@ -58,7 +58,7 @@ class RuntimeBackingSpecTest {
 
     private val caseObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Point"))
 
-    private val caseUnit = Scala3SourceUnit(pkg, "Point", caseClassDef, caseObjectDef)
+    private val caseUnit = Scala3SourceUnit(pkg, Name("Point"), caseClassDef, caseObjectDef)
 
     private val enumClassDef = Scala3ClassDef(
         packageName = pkg,
@@ -76,19 +76,19 @@ class RuntimeBackingSpecTest {
         enumCases = ["RED", "GREEN", "BLUE"].mapIndexed { i, n -> Scala3EnumCase(Name(n), i, color) },
     )
 
-    private val enumUnit = Scala3SourceUnit(pkg, "Color", enumClassDef, enumObjectDef)
+    private val enumUnit = Scala3SourceUnit(pkg, Name("Color"), enumClassDef, enumObjectDef)
 
     private val plainClassDef =
         Scala3ClassDef(packageName = pkg, simpleName = Name("Widget"), classParent = Scala3TypeRef.OBJECT)
     private val plainObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Widget"))
-    private val plainClassUnit = Scala3SourceUnit(pkg, "Widget", plainClassDef, plainObjectDef)
+    private val plainClassUnit = Scala3SourceUnit(pkg, Name("Widget"), plainClassDef, plainObjectDef)
 
     private val plainObjectOnlyUnit =
-        Scala3SourceUnit(pkg, "Solo", objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Solo")))
+        Scala3SourceUnit(pkg, Name("Solo"), objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Solo")))
 
     private val facadeUnit = Scala3SourceUnit(
         pkg,
-        $$"Tops$package",
+        Name($$"Tops$package"),
         objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name($$"Tops$package"), isSynthetic = true),
     )
 
@@ -362,7 +362,7 @@ class RuntimeBackingSpecTest {
         )
         val classDef = Scala3ClassDef(pkg, Name("Cfg"), classParent = Scala3TypeRef.OBJECT, isAbstract = true)
         val objectDef = Scala3ObjectDef(pkg, Name("Cfg"), methods = [full, reduced])
-        val unit = Scala3SourceUnit(pkg, "Cfg", classDef, objectDef)
+        val unit = Scala3SourceUnit(pkg, Name("Cfg"), classDef, objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -493,7 +493,7 @@ class RuntimeBackingSpecTest {
         )
         val classDef = Scala3ClassDef(pkg, Name("Cfg"), classParent = Scala3TypeRef.OBJECT, isAbstract = true)
         val objectDef = Scala3ObjectDef(pkg, Name("Cfg"), methods = [full, reduced])
-        val unit = Scala3SourceUnit(pkg, "Cfg", classDef, objectDef)
+        val unit = Scala3SourceUnit(pkg, Name("Cfg"), classDef, objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -520,7 +520,7 @@ class RuntimeBackingSpecTest {
             jvmFacadeInternalName = "kettle/sample/TopsKt",
             methods = listOf(reduced),
         )
-        val unit = Scala3SourceUnit(pkg, $$"Tops$package", objectDef = facade)
+        val unit = Scala3SourceUnit(pkg, Name($$"Tops$package"), objectDef = facade)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -633,7 +633,7 @@ class RuntimeBackingSpecTest {
     )
     private val eitherClassDef =
         Scala3ClassDef(packageName = pkg, simpleName = Name("Either"), classParent = Scala3TypeRef.OBJECT, isSealed = false)
-    private val eitherUnit = Scala3SourceUnit(pkg, "Either", eitherClassDef, eitherObjectDef)
+    private val eitherUnit = Scala3SourceUnit(pkg, Name("Either"), eitherClassDef, eitherObjectDef)
 
     @Test
     fun `allFor returns one CASE spec per nested case class, dollar-joined JVM names, plus the outer companion's own MODULE_FACADE spec`() {
@@ -703,7 +703,7 @@ class RuntimeBackingSpecTest {
     )
     private val outerClassDef =
         Scala3ClassDef(packageName = pkg, simpleName = Name("Outer"), classParent = Scala3TypeRef.OBJECT)
-    private val outerUnit = Scala3SourceUnit(pkg, "Outer", outerClassDef, outerObjectDefWithPlainInner)
+    private val outerUnit = Scala3SourceUnit(pkg, Name("Outer"), outerClassDef, outerObjectDefWithPlainInner)
 
     @Test
     fun `allFor gives a nested plain class a PLAIN_ACCESSORS spec, dollar-joined JVM name`() {
@@ -730,7 +730,7 @@ class RuntimeBackingSpecTest {
             owner = Scala3TypeRef(pkg, "Outer"),
         )
         val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Outer"), nestedClasses = [emptyInner])
-        val unit = Scala3SourceUnit(pkg, "Outer", outerClassDef, objectDef)
+        val unit = Scala3SourceUnit(pkg, Name("Outer"), outerClassDef, objectDef)
         assertTrue(RuntimeBackingSpec.allFor(unit).none { it is RuntimeBackingSpec.PlainAccessors })
     }
 
@@ -744,7 +744,7 @@ class RuntimeBackingSpecTest {
             owner = Scala3TypeRef(pkg, "Outer"),
         )
         val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Outer"), nestedClasses = [traitWithValues])
-        val unit = Scala3SourceUnit(pkg, "Outer", outerClassDef, objectDef)
+        val unit = Scala3SourceUnit(pkg, Name("Outer"), outerClassDef, objectDef)
         assertTrue(RuntimeBackingSpec.allFor(unit).none { it is RuntimeBackingSpec.PlainAccessors })
     }
 
@@ -778,7 +778,7 @@ class RuntimeBackingSpecTest {
             ),
             jvmFacadeInternalName = "kettle/sample/TopsKt",
         )
-        val unit = Scala3SourceUnit(pkg, $$"Tops$package", objectDef = objectDef)
+        val unit = Scala3SourceUnit(pkg, Name($$"Tops$package"), objectDef = objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -808,7 +808,7 @@ class RuntimeBackingSpecTest {
             ),
             jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
         )
-        val unit = Scala3SourceUnit(pkg, "Point", caseClassDef, companionWithOrigin)
+        val unit = Scala3SourceUnit(pkg, Name("Point"), caseClassDef, companionWithOrigin)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.CaseClass::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -864,7 +864,7 @@ class RuntimeBackingSpecTest {
             classParent = Scala3TypeRef.OBJECT,
             values = listOf(Scala3ValDef(Name("value"), Scala3TypeRef.INT)),
         )
-        val unit = Scala3SourceUnit(pkg, "Box", boxClassDef, objectDef = null)
+        val unit = Scala3SourceUnit(pkg, Name("Box"), boxClassDef, objectDef = null)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.PlainAccessors::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -876,7 +876,7 @@ class RuntimeBackingSpecTest {
     fun `FIDELITY-11 -- a plain class with no properties at all still returns null, not a PLAIN_ACCESSORS spec`() {
         val emptyPlainClassDef =
             Scala3ClassDef(packageName = pkg, simpleName = Name("Empty"), classParent = Scala3TypeRef.OBJECT)
-        val unit = Scala3SourceUnit(pkg, "Empty", emptyPlainClassDef, objectDef = null)
+        val unit = Scala3SourceUnit(pkg, Name("Empty"), emptyPlainClassDef, objectDef = null)
         assertNull(RuntimeBackingSpec.of(unit))
     }
 
@@ -896,7 +896,7 @@ class RuntimeBackingSpecTest {
             isAbstract = true,
             values = listOf(Scala3ValDef(Name("size"), Scala3TypeRef.INT, isAbstract = true)),
         )
-        val unit = Scala3SourceUnit(pkg, "AbstractList", abstractListClassDef, objectDef = null)
+        val unit = Scala3SourceUnit(pkg, Name("AbstractList"), abstractListClassDef, objectDef = null)
         assertNull(RuntimeBackingSpec.of(unit), "an abstract-only property must not produce a PLAIN_ACCESSORS spec")
     }
 
@@ -912,7 +912,7 @@ class RuntimeBackingSpecTest {
                 Scala3ValDef(Name("value"), Scala3TypeRef.INT),
             ),
         )
-        val unit = Scala3SourceUnit(pkg, "Mixed", classDef, objectDef = null)
+        val unit = Scala3SourceUnit(pkg, Name("Mixed"), classDef, objectDef = null)
         val spec =
             assertInstanceOf(RuntimeBackingSpec.PlainAccessors::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
         assertEquals(listOf(RuntimeBackingSpec.Accessor("value", "I")), spec.accessors)
@@ -933,7 +933,7 @@ class RuntimeBackingSpecTest {
                 Scala3ValDef(Name("context"), Scala3TypeRef.OBJECT, isAbstract = true, jvmGetterName = Name("getContext")),
             ),
         )
-        val unit = Scala3SourceUnit(pkg, "Continuation", continuationLike, objectDef = null)
+        val unit = Scala3SourceUnit(pkg, Name("Continuation"), continuationLike, objectDef = null)
         val spec =
             assertInstanceOf(
                 RuntimeBackingSpec.DirectBoxBridgeRoot::class.java,
@@ -968,7 +968,7 @@ class RuntimeBackingSpecTest {
                 ),
             ),
         )
-        val unit = Scala3SourceUnit(pkg, "AbstractList", abstractListLike, objectDef = null)
+        val unit = Scala3SourceUnit(pkg, Name("AbstractList"), abstractListLike, objectDef = null)
         assertNull(
             RuntimeBackingSpec.of(unit),
             "an abstract class's abstract override must not get a propertyNameBridges DIRECT_BOX_BRIDGE spec",
@@ -989,7 +989,7 @@ class RuntimeBackingSpecTest {
                 Scala3ValDef(Name("kindLike"), Scala3TypeRef.STRING, isAbstract = true, jvmGetterName = Name("getKindLike")),
             ],
         )
-        val unit = Scala3SourceUnit(pkg, "AbstractBody", abstractBodyLike, objectDef = null)
+        val unit = Scala3SourceUnit(pkg, Name("AbstractBody"), abstractBodyLike, objectDef = null)
         val spec =
             assertInstanceOf(
                 RuntimeBackingSpec.DirectBoxBridgeRoot::class.java,
@@ -1029,7 +1029,7 @@ class RuntimeBackingSpecTest {
             methods = [method],
             jvmFacadeInternalName = "kettle/sample/CtxKt",
         )
-        return Scala3SourceUnit(pkg, $$"Ctx$package", objectDef = objectDef)
+        return Scala3SourceUnit(pkg, Name($$"Ctx$package"), objectDef = objectDef)
     }
 
     @Test
@@ -1157,7 +1157,7 @@ class RuntimeBackingSpecTest {
             methods = listOf(primary, overload),
             jvmFacadeInternalName = "kettle/sample/TopsKt",
         )
-        val unit = Scala3SourceUnit(pkg, $$"Tops$package", objectDef = objectDef)
+        val unit = Scala3SourceUnit(pkg, Name($$"Tops$package"), objectDef = objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -1214,7 +1214,7 @@ class RuntimeBackingSpecTest {
             methods = listOf(primary, dropBlock, dropBoth),
             jvmFacadeInternalName = "kettle/sample/TagsKt",
         )
-        val unit = Scala3SourceUnit(pkg, $$"Tags$package", objectDef = objectDef)
+        val unit = Scala3SourceUnit(pkg, Name($$"Tags$package"), objectDef = objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -1258,7 +1258,7 @@ class RuntimeBackingSpecTest {
             methods = listOf(primary, overload),
             jvmFacadeInternalName = "kettle/sample/KeysKt",
         )
-        val unit = Scala3SourceUnit(pkg, $$"Keys$package", objectDef = objectDef)
+        val unit = Scala3SourceUnit(pkg, Name($$"Keys$package"), objectDef = objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -1299,7 +1299,7 @@ class RuntimeBackingSpecTest {
             methods = listOf(primary, overload),
             jvmFacadeInternalName = "kettle/sample/TaggedKt",
         )
-        val unit = Scala3SourceUnit(pkg, $$"Tagged$package", objectDef = objectDef)
+        val unit = Scala3SourceUnit(pkg, Name($$"Tagged$package"), objectDef = objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -1327,7 +1327,7 @@ class RuntimeBackingSpecTest {
             ),
         )
         val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Foo"), methods = [primary, overload])
-        val unit = Scala3SourceUnit(pkg, "Foo", objectDef = objectDef)
+        val unit = Scala3SourceUnit(pkg, Name("Foo"), objectDef = objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -1359,7 +1359,7 @@ class RuntimeBackingSpecTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(primary, overload),
         )
-        val unit = Scala3SourceUnit(pkg, "Box", classDef)
+        val unit = Scala3SourceUnit(pkg, Name("Box"), classDef)
 
         val specs = RuntimeBackingSpec.allFor(unit)
         val defaultSpec = specs.filterIsInstance<RuntimeBackingSpec.DefaultForward>().single()
@@ -1395,7 +1395,7 @@ class RuntimeBackingSpecTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(primary, overload),
         )
-        val unit = Scala3SourceUnit(pkg, "Widget", classDef)
+        val unit = Scala3SourceUnit(pkg, Name("Widget"), classDef)
 
         // Pre-existing behaviour (no defaultForward methods): allFor(unit) would be emptyList() here (this
         // is exactly the "plain class with no properties, no companion-worthy shape" null case). The
@@ -1419,7 +1419,7 @@ class RuntimeBackingSpecTest {
             methods = listOf(primary, overload),
             jvmFacadeInternalName = "kettle/sample/MixedKt",
         )
-        val unit = Scala3SourceUnit(pkg, $$"Mixed$package", objectDef = objectDef)
+        val unit = Scala3SourceUnit(pkg, Name($$"Mixed$package"), objectDef = objectDef)
         return assertInstanceOf(
             RuntimeBackingSpec.ModuleFacade::class.java,
             requireNotNull(RuntimeBackingSpec.of(unit)),
@@ -1499,7 +1499,7 @@ class RuntimeBackingSpecTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(primary, overload),
         )
-        val unit = Scala3SourceUnit(pkg, "Box", classDef)
+        val unit = Scala3SourceUnit(pkg, Name("Box"), classDef)
 
         val defaultSpec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.DefaultForward>().single()
         val forwarder = defaultSpec.defaultForwarders.single()
@@ -1676,7 +1676,7 @@ class RuntimeBackingSpecTest {
         )
         val alias = plus.copy(name = Name("+"), synthesis = Scala3OperatorAlias(Name("plus")))
         val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Origin"), methods = [plus, alias])
-        val unit = Scala3SourceUnit(pkg, "Origin", objectDef = objectDef)
+        val unit = Scala3SourceUnit(pkg, Name("Origin"), objectDef = objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -1708,7 +1708,7 @@ class RuntimeBackingSpecTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = [plus, alias],
         )
-        val unit = Scala3SourceUnit(pkg, "Vec", classDef)
+        val unit = Scala3SourceUnit(pkg, Name("Vec"), classDef)
 
         val specs = RuntimeBackingSpec.allFor(unit)
         val opSpec = specs.filterIsInstance<RuntimeBackingSpec.OperatorAliasRoot>().single()
@@ -1745,7 +1745,7 @@ class RuntimeBackingSpecTest {
             methods = [invoke, alias],
             jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
         )
-        val unit = Scala3SourceUnit(pkg, "Point", caseClassDef, companionWithInvoke)
+        val unit = Scala3SourceUnit(pkg, Name("Point"), caseClassDef, companionWithInvoke)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.CaseClass::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -1780,7 +1780,7 @@ class RuntimeBackingSpecTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = [unaryMinus, alias],
         )
-        val unit = Scala3SourceUnit(pkg, "Vec", classDef)
+        val unit = Scala3SourceUnit(pkg, Name("Vec"), classDef)
 
         val opSpec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.OperatorAliasRoot>().single()
         assertEquals("unary_\$minus", opSpec.operatorAliases.single().name)
@@ -1848,7 +1848,7 @@ class RuntimeBackingSpecTest {
             values = [Scala3ValDef(Name("width"), Scala3TypeRef.INT), Scala3ValDef(Name("height"), Scala3TypeRef.INT)],
             methods = [primary, overload],
         )
-        val unit = Scala3SourceUnit(pkg, "Box", boxClassDef, objectDef = null)
+        val unit = Scala3SourceUnit(pkg, Name("Box"), boxClassDef, objectDef = null)
 
         // Confirms the fixture actually exercises both specs, independent of writeTo's own file naming.
         val specs = RuntimeBackingSpec.allFor(unit)
@@ -1937,7 +1937,7 @@ class RuntimeBackingSpecTest {
         )
         val classDef =
             Scala3ClassDef(packageName = "kettle.companion", simpleName = Name("Signal"), classParent = Scala3TypeRef.OBJECT)
-        val unit = Scala3SourceUnit("kettle.companion", "Signal", classDef, companionObjectDef)
+        val unit = Scala3SourceUnit("kettle.companion", Name("Signal"), classDef, companionObjectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -1973,7 +1973,7 @@ class RuntimeBackingSpecTest {
         )
         val classDef =
             Scala3ClassDef(packageName = "kettle.companion", simpleName = Name("Signal"), classParent = Scala3TypeRef.OBJECT)
-        val unit = Scala3SourceUnit("kettle.companion", "Signal", classDef, companionObjectDef)
+        val unit = Scala3SourceUnit("kettle.companion", Name("Signal"), classDef, companionObjectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -2003,7 +2003,7 @@ class RuntimeBackingSpecTest {
             methods = listOf(invoke),
             jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
         )
-        val unit = Scala3SourceUnit(pkg, "Point", caseClassDef, companionWithInvoke)
+        val unit = Scala3SourceUnit(pkg, Name("Point"), caseClassDef, companionWithInvoke)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.CaseClass::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -2029,7 +2029,7 @@ class RuntimeBackingSpecTest {
             methods = [create],
             jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
         )
-        val unit = Scala3SourceUnit(pkg, "Point", caseClassDef, companionWithCreate)
+        val unit = Scala3SourceUnit(pkg, Name("Point"), caseClassDef, companionWithCreate)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.CaseClass::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -2060,7 +2060,7 @@ class RuntimeBackingSpecTest {
             methods = [invoke, alias],
             jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
         )
-        val unit = Scala3SourceUnit(pkg, "Point", caseClassDef, companionWithInvoke)
+        val unit = Scala3SourceUnit(pkg, Name("Point"), caseClassDef, companionWithInvoke)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.CaseClass::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -2090,7 +2090,7 @@ class RuntimeBackingSpecTest {
             methods = [plainFactory],
             jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
         )
-        val unit = Scala3SourceUnit(pkg, "Point", caseClassDef, companionWithPlainFactory)
+        val unit = Scala3SourceUnit(pkg, Name("Point"), caseClassDef, companionWithPlainFactory)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.CaseClass::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -2111,7 +2111,7 @@ class RuntimeBackingSpecTest {
             methods = methods,
             jvmFacadeInternalName = "kettle/sample/VarargKt",
         )
-        return Scala3SourceUnit(pkg, $$"Vararg$package", objectDef = objectDef)
+        return Scala3SourceUnit(pkg, Name($$"Vararg$package"), objectDef = objectDef)
     }
 
     @Test

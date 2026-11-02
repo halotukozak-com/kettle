@@ -93,7 +93,7 @@ class OperatorAliasMappingTest {
         assertEquals(
             listOf("get", "apply"),
             units
-                .getValue("Box")
+                .getValue(Name("Box"))
                 .unit.classDef!!
                 .methods
                 .map { it.name.value },
@@ -101,7 +101,7 @@ class OperatorAliasMappingTest {
         assertEquals(
             listOf("invoke", "apply"),
             units
-                .getValue("Fn")
+                .getValue(Name("Fn"))
                 .unit.classDef!!
                 .methods
                 .map { it.name.value },

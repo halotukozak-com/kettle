@@ -129,7 +129,7 @@ class NestedTypeReferenceRefusalAcceptanceTest {
 
         val result = fileWith(a, b).mapped()
         val bClassDef = result.units
-            .single { it.unit.rootName == "B" }
+            .single { it.unit.rootName == Name("B") }
             .unit.classDef!!
 
         assertTrue(

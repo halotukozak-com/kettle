@@ -171,7 +171,7 @@ class SealedRefusalTest {
         )
 
         assertFalse(
-            mapped.units.any { it.unit.rootName == "Square" || it.unit.classDef?.simpleName == Name("Square") },
+            mapped.units.any { it.unit.rootName == Name("Square") || it.unit.classDef?.simpleName == Name("Square") },
             "no mapped unit may reference the missing Square -- it was never extracted into the module at all",
         )
     }

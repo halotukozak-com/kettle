@@ -254,6 +254,6 @@ class NestedClassShapeAcceptanceTest {
         )
 
         // ONE Scala3SourceUnit -- Inner/Other have no unit of their own. See the class KDoc.
-        val ROOT_UNIT = Scala3SourceUnit(PKG, "Root", ROOT_CLASS, ROOT_OBJECT)
+        val ROOT_UNIT = Scala3SourceUnit(PKG, Name("Root"), ROOT_CLASS, ROOT_OBJECT)
     }
 }

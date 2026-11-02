@@ -95,7 +95,7 @@ class ClassMemberSuspendRuntimeBackingTest {
                 classParent = Scala3TypeRef.OBJECT,
                 methods = [answerDef(), plainDef],
             )
-        val unit = Scala3SourceUnit(pkg, "Counter", classDef)
+        val unit = Scala3SourceUnit(pkg, Name("Counter"), classDef)
 
         val specs = RuntimeBackingSpec.allFor(unit)
         val spec = assertInstanceOf(RuntimeBackingSpec.SuspendForward::class.java, specs.single())
@@ -136,7 +136,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             kind = Scala3Trait,
             methods = listOf(countDef, greetDef),
         )
-        val unit = Scala3SourceUnit(pkg, "UserDao", classDef)
+        val unit = Scala3SourceUnit(pkg, Name("UserDao"), classDef)
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.SuspendForward>().single()
         assertEquals(listOf("count", "greet"), spec.suspendForwarders.map { it.name })
@@ -159,7 +159,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(plainDef),
         )
-        val unit = Scala3SourceUnit(pkg, "Widget", classDef)
+        val unit = Scala3SourceUnit(pkg, Name("Widget"), classDef)
 
         assertTrue(RuntimeBackingSpec.allFor(unit).none { it is RuntimeBackingSpec.SuspendForward })
     }
@@ -175,7 +175,7 @@ class ClassMemberSuspendRuntimeBackingTest {
                 classParent = Scala3TypeRef.OBJECT,
                 methods = listOf(answerDef()),
             )
-        val unit = Scala3SourceUnit(pkg, "Counter", classDef)
+        val unit = Scala3SourceUnit(pkg, Name("Counter"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val classBytes = counterBytes()
@@ -205,7 +205,7 @@ class ClassMemberSuspendRuntimeBackingTest {
                 classParent = Scala3TypeRef.OBJECT,
                 methods = listOf(answerDef()),
             )
-        val unit = Scala3SourceUnit(pkg, "Counter", classDef)
+        val unit = Scala3SourceUnit(pkg, Name("Counter"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
@@ -256,7 +256,7 @@ class ClassMemberSuspendRuntimeBackingTest {
                 classParent = Scala3TypeRef.OBJECT,
                 methods = listOf(answerDef()),
             )
-        val unit = Scala3SourceUnit(pkg, "Counter", classDef)
+        val unit = Scala3SourceUnit(pkg, Name("Counter"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
@@ -310,7 +310,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         )
         val classDef =
             Scala3ClassDef(packageName = pkg, simpleName = Name("UserDao"), kind = Scala3Trait, methods = listOf(countDef))
-        val unit = Scala3SourceUnit(pkg, "UserDao", classDef)
+        val unit = Scala3SourceUnit(pkg, Name("UserDao"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.SuspendForward>().single()
 
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
@@ -355,7 +355,7 @@ class ClassMemberSuspendRuntimeBackingTest {
                 classParent = Scala3TypeRef.OBJECT,
                 methods = listOf(answerDef()),
             )
-        val unit = Scala3SourceUnit(pkg, "Counter", classDef)
+        val unit = Scala3SourceUnit(pkg, Name("Counter"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val parsed = RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec))

@@ -173,7 +173,7 @@ class TastyAttributionPassTest {
     private companion object {
         val SOLO = Scala3SourceUnit(
             packageName = "kettle.emitted",
-            rootName = "Solo",
+            rootName = Name("Solo"),
             objectDef = Scala3ObjectDef(
                 packageName = "kettle.emitted",
                 simpleName = Name("Solo"),

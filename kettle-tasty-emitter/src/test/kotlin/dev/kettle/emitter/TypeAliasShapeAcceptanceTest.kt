@@ -116,13 +116,13 @@ class TypeAliasShapeAcceptanceTest {
         /** The alias target — an ordinary emitted class. */
         val TARGET = Scala3SourceUnit(
             packageName = PKG,
-            rootName = "Target",
+            rootName = Name("Target"),
             classDef = Scala3ClassDef(PKG, Name("Target"), classParent = Scala3TypeRef.OBJECT),
         )
 
         private fun aliasesPackage(aliases: List<Scala3TypeAlias>) = Scala3SourceUnit(
             packageName = PKG,
-            rootName = $$"Aliases$package",
+            rootName = Name($$"Aliases$package"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = Name($$"Aliases$package"),

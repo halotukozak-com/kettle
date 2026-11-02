@@ -134,13 +134,13 @@ class Scala3TastyEmitterTest {
 
         val CLASS_UNIT = Scala3SourceUnit(
             packageName = PKG,
-            rootName = "Widget",
+            rootName = Name("Widget"),
             classDef = Scala3ClassDef(PKG, Name("Widget"), classParent = Scala3TypeRef.OBJECT),
         )
 
         val SOLO = Scala3SourceUnit(
             packageName = PKG,
-            rootName = "Solo",
+            rootName = Name("Solo"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = Name("Solo"),
@@ -150,7 +150,7 @@ class Scala3TastyEmitterTest {
 
         val TOPS = Scala3SourceUnit(
             packageName = PKG,
-            rootName = $$"Tops$package",
+            rootName = Name($$"Tops$package"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = Name($$"Tops$package"),

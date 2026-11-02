@@ -133,7 +133,7 @@ class PermittedSubclassesPrecedenceTest {
         assertEquals(Name("kettle.sample.Shape"), refusals.single().declarationName)
 
         val shapeClassDef = result.units
-            .first { it.unit.rootName == "Shape" }
+            .first { it.unit.rootName == Name("Shape") }
             .unit.classDef!!
         assertFalse(shapeClassDef.isSealed)
     }

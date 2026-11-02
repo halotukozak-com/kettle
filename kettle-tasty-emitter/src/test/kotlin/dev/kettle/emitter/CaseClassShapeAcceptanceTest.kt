@@ -266,6 +266,6 @@ class CaseClassShapeAcceptanceTest {
             ],
         )
 
-        val UNIT = Scala3SourceUnit("kettle.emitted", "Point", CLASS_DEF, OBJECT_DEF)
+        val UNIT = Scala3SourceUnit("kettle.emitted", Name("Point"), CLASS_DEF, OBJECT_DEF)
     }
 }

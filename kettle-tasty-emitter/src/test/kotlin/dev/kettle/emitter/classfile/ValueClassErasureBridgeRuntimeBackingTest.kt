@@ -46,7 +46,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                 ),
             ],
         )
-        return Scala3SourceUnit(PKG, "Ruler", classDef)
+        return Scala3SourceUnit(PKG, Name("Ruler"), classDef)
     }
 
     @Test
@@ -477,7 +477,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             isAbstract = isAbstract,
             isSealed = isSealed,
         )
-        return Scala3SourceUnit(PKG, "Box", classDef)
+        return Scala3SourceUnit(PKG, Name("Box"), classDef)
     }
 
     @Test

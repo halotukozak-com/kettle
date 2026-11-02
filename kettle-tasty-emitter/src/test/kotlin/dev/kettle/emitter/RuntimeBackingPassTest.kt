@@ -43,7 +43,7 @@ class RuntimeBackingPassTest {
         ctorParams = [Scala3Param(Name("x"), Scala3TypeRef.INT), Scala3Param(Name("y"), Scala3TypeRef.INT)],
     )
     private val caseObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Point"))
-    private val caseUnit = Scala3SourceUnit(pkg, "Point", caseClassDef, caseObjectDef)
+    private val caseUnit = Scala3SourceUnit(pkg, Name("Point"), caseClassDef, caseObjectDef)
 
     /** kotlinc-shaped stub `Point`: private final int x, y; public <init>(II)V; public getX()I/getY()I. */
     private fun stubPointBytes(): ByteArray =

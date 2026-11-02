@@ -219,10 +219,10 @@ class ExtensionShapeAcceptanceTest {
         // ---- receiver types (no members needed — bodies are emitted separately) ----------------------------
 
         val BOX_CLASS = Scala3ClassDef(packageName = PKG, simpleName = Name("Box"), classParent = Scala3TypeRef.OBJECT)
-        val BOX_UNIT = Scala3SourceUnit(PKG, "Box", classDef = BOX_CLASS)
+        val BOX_UNIT = Scala3SourceUnit(PKG, Name("Box"), classDef = BOX_CLASS)
 
         val MONEY_CLASS = Scala3ClassDef(packageName = PKG, simpleName = Name("Money"), classParent = Scala3TypeRef.OBJECT)
-        val MONEY_UNIT = Scala3SourceUnit(PKG, "Money", classDef = MONEY_CLASS)
+        val MONEY_UNIT = Scala3SourceUnit(PKG, Name("Money"), classDef = MONEY_CLASS)
 
         // ---- BoxExt: the extension methods this plan proves resolve via dot-syntax --------------
 
@@ -240,7 +240,7 @@ class ExtensionShapeAcceptanceTest {
                 Scala3DefDef(Name("describe"), Scala3TypeRef.STRING, receiverParam = Scala3Param(Name("self"), BOX)),
             ],
         )
-        val EXT_UNIT = Scala3SourceUnit(PKG, "BoxExt", objectDef = EXT_OBJECT)
+        val EXT_UNIT = Scala3SourceUnit(PKG, Name("BoxExt"), objectDef = EXT_OBJECT)
 
         // ---- MoneyExt: the same method NAME ("describe") on a DIFFERENT receiver type -----------
 
@@ -251,7 +251,7 @@ class ExtensionShapeAcceptanceTest {
                 Scala3DefDef(Name("describe"), Scala3TypeRef.STRING, receiverParam = Scala3Param(Name("self"), MONEY)),
             ],
         )
-        val MONEY_EXT_UNIT = Scala3SourceUnit(PKG, "MoneyExt", objectDef = MONEY_EXT_OBJECT)
+        val MONEY_EXT_UNIT = Scala3SourceUnit(PKG, Name("MoneyExt"), objectDef = MONEY_EXT_OBJECT)
 
         // ---- BoxPlain: the NEGATIVE CONTROL — same receiver-as-first-parameter shape, but no ----
         // ---- receiverParam and therefore no EXTENSION byte ---------------------------------------
@@ -267,6 +267,6 @@ class ExtensionShapeAcceptanceTest {
                 ),
             ],
         )
-        val PLAIN_UNIT = Scala3SourceUnit(PKG, "BoxPlain", objectDef = PLAIN_OBJECT)
+        val PLAIN_UNIT = Scala3SourceUnit(PKG, Name("BoxPlain"), objectDef = PLAIN_OBJECT)
     }
 }

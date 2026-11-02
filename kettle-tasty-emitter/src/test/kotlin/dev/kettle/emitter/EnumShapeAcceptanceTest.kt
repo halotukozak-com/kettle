@@ -234,6 +234,6 @@ class EnumShapeAcceptanceTest {
             typeAliases = [Scala3TypeAlias(Name("MirroredMonoType"), COLOR)],
         )
 
-        val UNIT = Scala3SourceUnit("kettle.emitted", "Color", CLASS_DEF, OBJECT_DEF)
+        val UNIT = Scala3SourceUnit("kettle.emitted", Name("Color"), CLASS_DEF, OBJECT_DEF)
     }
 }

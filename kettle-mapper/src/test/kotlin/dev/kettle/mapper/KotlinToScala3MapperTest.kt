@@ -306,7 +306,7 @@ class KotlinToScala3MapperTest {
                 .nestedClasses
                 .any { it.simpleName == Name("Inner") },
         )
-        assertTrue(result.units.none { it.unit.rootName == "Inner" })
+        assertTrue(result.units.none { it.unit.rootName == Name("Inner") })
     }
 
     // nestedCaseCompanion mirrors mapDataClassCompanion's own isGeneric gating exactly -- the Mirror.Product
@@ -388,8 +388,8 @@ class KotlinToScala3MapperTest {
         )
         val result = module.mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val facadeUnits = result.units.filter { it.unit.rootName.endsWith($$"$package") }
-        val nonFacadeUnits = result.units.filter { !it.unit.rootName.endsWith($$"$package") }
+        val facadeUnits = result.units.filter { it.unit.rootName.value.endsWith($$"$package") }
+        val nonFacadeUnits = result.units.filter { !it.unit.rootName.value.endsWith($$"$package") }
         assertTrue(facadeUnits.isNotEmpty())
         facadeUnits.forEach { assertTrue(it.kettleMustCreateRootClassFile) }
         nonFacadeUnits.forEach { assertFalse(it.kettleMustCreateRootClassFile) }

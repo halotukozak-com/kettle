@@ -59,7 +59,7 @@ class NestedClassMappingTest {
         assertTrue(unit.classDef!!.methods.none { it.name.value.contains("Inner") })
         // No separate unit/tasty for Inner -- exactly one .tasty for the outer plus every nested class
         // and nested companion.
-        assertTrue(result.units.none { it.unit.rootName == "Inner" })
+        assertTrue(result.units.none { it.unit.rootName == Name("Inner") })
         assertEquals(1, result.units.size)
     }
 
@@ -282,6 +282,6 @@ class NestedClassMappingTest {
                     .none { it.simpleName == Name("Suit") },
         )
         assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
-        assertNull(result.units.singleOrNull { it.unit.rootName == "Suit" })
+        assertNull(result.units.singleOrNull { it.unit.rootName == Name("Suit") })
     }
 }

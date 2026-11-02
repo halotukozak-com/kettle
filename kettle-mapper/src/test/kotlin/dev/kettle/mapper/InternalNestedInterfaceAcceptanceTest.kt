@@ -59,7 +59,7 @@ class InternalNestedInterfaceAcceptanceTest {
     fun `an internal-visibility nested interface implemented by a public sibling class is excluded from mapping, leaving the sibling's superinterface reference dangling`() {
         val result = deriveOpModule()
 
-        val opUnit = result.units.single { it.unit.rootName == "Op" }.unit
+        val opUnit = result.units.single { it.unit.rootName == Name("Op") }.unit
         assertTrue(
             opUnit.objectDef?.nestedClasses?.any { it.simpleName == Name("OpBoolean") } == true,
             "OpBoolean never became a companion nestedClasses entry on Op: " +
@@ -67,7 +67,7 @@ class InternalNestedInterfaceAcceptanceTest {
         )
 
         val comparisonOpClassDef = result.units
-            .single { it.unit.rootName == "ComparisonOp" }
+            .single { it.unit.rootName == Name("ComparisonOp") }
             .unit.classDef!!
         assertTrue(
             comparisonOpClassDef.traitParents.any { it.simpleName == "OpBoolean" },
@@ -81,7 +81,7 @@ class InternalNestedInterfaceAcceptanceTest {
     fun `an internal-visibility nested object stays excluded`() {
         val result = deriveOpModule()
 
-        val opUnit = result.units.single { it.unit.rootName == "Op" }.unit
+        val opUnit = result.units.single { it.unit.rootName == Name("Op") }.unit
         assertTrue(
             opUnit.objectDef?.nestedClasses?.none { it.simpleName == Name("NullMarker") } != false &&
                 opUnit.objectDef?.nestedObjects?.none { it.simpleName == Name("NullMarker") } != false,
@@ -116,7 +116,7 @@ class InternalNestedInterfaceAcceptanceTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         assertTrue(
             result.units
-                .single { it.unit.rootName == "Owner" }
+                .single { it.unit.rootName == Name("Owner") }
                 .unit.objectDef
                 ?.nestedClasses
                 ?.any { it.simpleName == Name("PublicMarker") } == true,

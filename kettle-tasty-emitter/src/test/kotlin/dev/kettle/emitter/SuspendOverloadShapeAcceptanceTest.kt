@@ -180,7 +180,7 @@ class SuspendOverloadShapeAcceptanceTest {
         /** Same hand-emitted stand-in [UnionReturnTypeShapeAcceptanceTest] uses -- see its own KDoc for why. */
         val COROUTINE_SUSPENDED_UNIT = Scala3SourceUnit(
             Scala3TypeRef.COROUTINE_SUSPENDED.packageName,
-            Scala3TypeRef.COROUTINE_SUSPENDED.simpleName,
+            Name(Scala3TypeRef.COROUTINE_SUSPENDED.simpleName),
             classDef = Scala3ClassDef(
                 Scala3TypeRef.COROUTINE_SUSPENDED.packageName,
                 Name(Scala3TypeRef.COROUTINE_SUSPENDED.simpleName),
@@ -201,7 +201,7 @@ class SuspendOverloadShapeAcceptanceTest {
 
         val PAIR_FACADE_UNIT = Scala3SourceUnit(
             PKG,
-            "PairFacade",
+            Name("PairFacade"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = Name("PairFacade"),
