@@ -222,7 +222,7 @@ class MetadataClassExtractor(
             val isInner = kmClass.isInner
             val outerParam = ifOrNull(isInner && ownerInternalName != null) {
                 KValueParam(
-                    name = outerParamName(declaredCtorParams.map { it.name }),
+                    name = Name(outerParamName(declaredCtorParams.map { it.name.value })),
                     type = outerTypeRefOf(ownerInternalName),
                 )
             }
@@ -327,7 +327,7 @@ class MetadataClassExtractor(
                     .mapNotNull { fn ->
                         members.extractFunction(fn, classInternalName, owner = ownerFacts)
                     }.map { decl ->
-                        if ((decl.name to decl.valueParameters.size) in primitiveBoundOverridePositions) {
+                        if ((decl.name.value to decl.valueParameters.size) in primitiveBoundOverridePositions) {
                             decl.copy(
                                 returnType = decl.returnType.copy(overridesPrimitiveGenericSupertypeMember = true),
                             )
@@ -357,7 +357,7 @@ class MetadataClassExtractor(
                         if (kmClass.isValue || kind == KDeclKind.OBJECT) {
                             val realName = decl.jvmMethodName
                             decl.copy(
-                                hasDispatchableTwin = classFile.hasRealDispatchableTwin(decl.name) ||
+                                hasDispatchableTwin = classFile.hasRealDispatchableTwin(decl.name.value) ||
                                     (realName != null && classFile.hasRealDispatchableTwin(realName)),
                             )
                         } else {
@@ -484,11 +484,7 @@ class MetadataClassExtractor(
         val slash = ownerInternalName.lastIndexOf('/')
         val packageName = if (slash < 0) "" else ownerInternalName.substring(0, slash).replace('/', '.')
         val simpleName = (
-            if (slash < 0) {
-                ownerInternalName
-            } else {
-                ownerInternalName.substring(slash + 1)
-            }
+            (if (slash < 0) ownerInternalName else ownerInternalName.substring(slash + 1))
         ).replace('$', '.')
         return KTypeRef(packageName = packageName, simpleName = simpleName)
     }

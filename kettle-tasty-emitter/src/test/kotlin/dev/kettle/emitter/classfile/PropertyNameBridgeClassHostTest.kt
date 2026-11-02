@@ -13,6 +13,7 @@ import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.MethodInsnNode
+import dev.kettle.util.Name
 
 /**
  * The property-name bridge on an abstract CLASS host (not an interface): `kindLike()` forwards to the real
@@ -86,7 +87,7 @@ class PropertyNameBridgeClassHostTest {
             simpleName = "AbstractBody",
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
-            values = [Scala3ValDef("kindLike", Scala3TypeRef.STRING, isAbstract = true, jvmGetterName = "getKindLike")],
+            values = [Scala3ValDef(Name("kindLike"), Scala3TypeRef.STRING, isAbstract = true, jvmGetterName = Name("getKindLike"))],
         )
         val spec = assertInstanceOf(
             RuntimeBackingSpec.DirectBoxBridgeRoot::class.java,

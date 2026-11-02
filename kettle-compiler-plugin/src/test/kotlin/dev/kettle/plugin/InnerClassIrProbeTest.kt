@@ -18,6 +18,7 @@ import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.name
+import dev.kettle.util.Name
 
 /**
  * MEASUREMENT ONLY — this file carries NO requirement ID; INNER-01 is ticked only by 13-03. It changes no
@@ -509,7 +510,7 @@ class InnerClassIrProbeTest {
         )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
         val ginner2 = allClasses(result.extractedModules).first { it.fullName == "kettle.sample.GInner2" }
-        val outerValue = ginner2.functions.single { it.name == "outerValue" }
+        val outerValue = ginner2.functions.single { it.name == Name("outerValue") }
         println("GInner2.outerValue().returnType = " + outerValue.returnType)
         println("GInner2.typeParameters = " + ginner2.typeParameters.map { it.name })
         assertTrue(

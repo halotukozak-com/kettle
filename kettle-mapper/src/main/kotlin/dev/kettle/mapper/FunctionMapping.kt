@@ -377,7 +377,7 @@ internal fun KFunctionDecl.toScala3(
             contextParams = contextParams,
             params = params,
             hasParamClause = true,
-            jvmOwnerInternalName = jvmOwnerInternalName?.let(::Name),
+            jvmOwnerInternalName = jvmOwnerInternalName,
             jvmOwnerIsStatic = jvmOwnerIsStatic,
             valueClassMangledHost = realHostNameMangled,
             isAbstract = isAbstract,
@@ -471,10 +471,10 @@ internal fun KFunctionDecl.toScala3(
             val lastParam = valueParameters.lastOrNull()
             if (trailingDefaultRun >= 2 && lastParam != null && lastParam.type.isKotlinFunctionType()) {
                 val blockIndex = params.size - 1
-                val occupied = (listOf(primary) + forwarders).mapTo(mutableSetOf()) { jvmOverloadKey(it) }
+                val occupied = (listOf(primary) + forwarders).mapTo(mutableSetOf()) { it.jvmOverloadKey }
                 for (k in 1 until trailingDefaultRun) {
                     val candidate = forwarderDropping((blockIndex - k until blockIndex).toSet())
-                    if (occupied.add(jvmOverloadKey(candidate))) forwarders += candidate
+                    if (occupied.add(candidate.jvmOverloadKey)) forwarders += candidate
                 }
             }
         }
@@ -578,7 +578,7 @@ internal fun KPropertyDecl.toScala3(
         Scala3ValDef(
             Name(name.value),
             erased ?: type.toScala3(),
-            jvmOwnerInternalName = jvmOwnerInternalName?.let(::Name),
+            jvmOwnerInternalName = jvmOwnerInternalName,
             jvmOwnerIsStatic = jvmOwnerIsStatic,
             isMutable = isMutable,
             // `prop.isAbstract` was NOT read anywhere in this mapper before this
@@ -600,7 +600,9 @@ internal fun KPropertyDecl.toScala3(
             // patches a two-way name bridge onto the class instead (RuntimeBackingSpec's
             // propertyNameBridges). An abstract OVERRIDE keeps the alias -- bridging it could shadow
             // a final accessor kotlinc already generated higher up (AbstractList.size).
-            targetName = ifOrNull((isAbstract && !abstractAccessorBridged) || isOverride) { jvmGetterName }?.let(::Name),
+            targetName = ifOrNull(
+                (isAbstract && !abstractAccessorBridged) || isOverride,
+            ) { jvmGetterName }?.let(::Name),
             valueClassMemberBridge = ownerIsValueClass && !hasDispatchableTwin,
         )
     }

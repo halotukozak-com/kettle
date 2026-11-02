@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * Regression fixture generalizing koin-core's `KoinJavaComponent` static-only-object runtime-backing bug
@@ -33,8 +34,8 @@ class StaticOnlyObjectExtractionTest {
     @Test
     fun `StaticOnlyObject's greet and answer both extract with hasDispatchableTwin false -- generality`() {
         val decl = extract("kettle/staticonly/StaticOnlyObject")
-        val greet = decl.functions.single { it.name == "greet" }
-        val answer = decl.functions.single { it.name == "answer" }
+        val greet = decl.functions.single { it.name == Name("greet") }
+        val answer = decl.functions.single { it.name == Name("answer") }
 
         assertFalse(
             greet.hasDispatchableTwin,
@@ -49,8 +50,8 @@ class StaticOnlyObjectExtractionTest {
     @Test
     fun `MixedStaticAndInstanceObject's staticOnly is false while ordinary stays true on the SAME object -- per-member granularity`() {
         val decl = extract("kettle/staticonly/MixedStaticAndInstanceObject")
-        val staticOnly = decl.functions.single { it.name == "staticOnly" }
-        val ordinary = decl.functions.single { it.name == "ordinary" }
+        val staticOnly = decl.functions.single { it.name == Name("staticOnly") }
+        val ordinary = decl.functions.single { it.name == Name("ordinary") }
 
         assertFalse(
             staticOnly.hasDispatchableTwin,
@@ -65,7 +66,7 @@ class StaticOnlyObjectExtractionTest {
     @Test
     fun `a companion's own JvmStatic fun member stays hasDispatchableTwin true -- stability control`() {
         val decl = extract("kettle/staticonly/CompanionJvmStaticHost\$Companion")
-        val create = decl.functions.single { it.name == "create" }
+        val create = decl.functions.single { it.name == Name("create") }
 
         assertTrue(
             create.hasDispatchableTwin,
@@ -77,7 +78,7 @@ class StaticOnlyObjectExtractionTest {
     @Test
     fun `a companion's own JvmName-renamed function keeps hasDispatchableTwin true -- real compiled name must be checked`() {
         val decl = extract("kettle/staticonly/JvmNameDivergentCompanionHost\$Companion")
-        val apiName = decl.functions.single { it.name == "apiName" }
+        val apiName = decl.functions.single { it.name == Name("apiName") }
 
         assertTrue(
             apiName.jvmMethodName == "realCompiledName",

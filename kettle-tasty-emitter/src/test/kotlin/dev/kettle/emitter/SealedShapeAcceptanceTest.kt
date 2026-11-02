@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * Proves the sealed-hierarchy TASTY shape through a real Scala 3 compiler over hand-built
@@ -317,15 +318,15 @@ class SealedShapeAcceptanceTest {
             simpleName = "Circle",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, SHAPE],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("radius", Scala3TypeRef.DOUBLE)]),
-            ctorParams = [Scala3Param("radius", Scala3TypeRef.DOUBLE)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("radius"), Scala3TypeRef.DOUBLE)]),
+            ctorParams = [Scala3Param(Name("radius"), Scala3TypeRef.DOUBLE)],
         )
         val CIRCLE_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Circle",
             methods = [
-                Scala3DefDef("apply", CIRCLE, params = [Scala3Param("radius", Scala3TypeRef.DOUBLE)]),
-                Scala3DefDef("unapply", CIRCLE, params = [Scala3Param($$"x$1", CIRCLE)]),
+                Scala3DefDef(Name("apply"), CIRCLE, params = [Scala3Param(Name("radius"), Scala3TypeRef.DOUBLE)]),
+                Scala3DefDef(Name("unapply"), CIRCLE, params = [Scala3Param(Name($$"x$1"), CIRCLE)]),
             ],
         )
         val CIRCLE_UNIT = Scala3SourceUnit(PKG, "Circle", CIRCLE_CLASS, CIRCLE_OBJECT)
@@ -335,15 +336,15 @@ class SealedShapeAcceptanceTest {
             simpleName = "Square",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, SHAPE],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("side", Scala3TypeRef.DOUBLE)]),
-            ctorParams = [Scala3Param("side", Scala3TypeRef.DOUBLE)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("side"), Scala3TypeRef.DOUBLE)]),
+            ctorParams = [Scala3Param(Name("side"), Scala3TypeRef.DOUBLE)],
         )
         val SQUARE_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Square",
             methods = [
-                Scala3DefDef("apply", SQUARE, params = [Scala3Param("side", Scala3TypeRef.DOUBLE)]),
-                Scala3DefDef("unapply", SQUARE, params = [Scala3Param($$"x$1", SQUARE)]),
+                Scala3DefDef(Name("apply"), SQUARE, params = [Scala3Param(Name("side"), Scala3TypeRef.DOUBLE)]),
+                Scala3DefDef(Name("unapply"), SQUARE, params = [Scala3Param(Name($$"x$1"), SQUARE)]),
             ],
         )
         val SQUARE_UNIT = Scala3SourceUnit(PKG, "Square", SQUARE_CLASS, SQUARE_OBJECT)
@@ -361,7 +362,7 @@ class SealedShapeAcceptanceTest {
             isSealed = true,
             annotations = [
                 Scala3Annotation(argument = TypeArg(LOADED)),
-                Scala3Annotation(argument = TermPackageArg("kettle.emitted", "Loading")),
+                Scala3Annotation(argument = TermPackageArg("kettle.emitted", Name("Loading"))),
             ],
         )
         val RESULT_UNIT = Scala3SourceUnit(PKG, "Result", classDef = RESULT_CLASS)
@@ -371,15 +372,15 @@ class SealedShapeAcceptanceTest {
             simpleName = "Loaded",
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, RESULT],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("value", Scala3TypeRef.INT)]),
-            ctorParams = [Scala3Param("value", Scala3TypeRef.INT)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.INT)],
         )
         val LOADED_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Loaded",
             methods = [
-                Scala3DefDef("apply", LOADED, params = [Scala3Param("value", Scala3TypeRef.INT)]),
-                Scala3DefDef("unapply", LOADED, params = [Scala3Param($$"x$1", LOADED)]),
+                Scala3DefDef(Name("apply"), LOADED, params = [Scala3Param(Name("value"), Scala3TypeRef.INT)]),
+                Scala3DefDef(Name("unapply"), LOADED, params = [Scala3Param(Name($$"x$1"), LOADED)]),
             ],
         )
         val LOADED_UNIT = Scala3SourceUnit(PKG, "Loaded", LOADED_CLASS, LOADED_OBJECT)
@@ -421,15 +422,15 @@ class SealedShapeAcceptanceTest {
             // itself, not java.lang.Object (05-03's own load-bearing distinction from Circle/Square).
             classParent = EXPR,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("value", Scala3TypeRef.INT)]),
-            ctorParams = [Scala3Param("value", Scala3TypeRef.INT)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.INT)],
         )
         val NUM_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Num",
             methods = [
-                Scala3DefDef("apply", NUM, params = [Scala3Param("value", Scala3TypeRef.INT)]),
-                Scala3DefDef("unapply", NUM, params = [Scala3Param($$"x$1", NUM)]),
+                Scala3DefDef(Name("apply"), NUM, params = [Scala3Param(Name("value"), Scala3TypeRef.INT)]),
+                Scala3DefDef(Name("unapply"), NUM, params = [Scala3Param(Name($$"x$1"), NUM)]),
             ],
         )
         val NUM_UNIT = Scala3SourceUnit(PKG, "Num", NUM_CLASS, NUM_OBJECT)
@@ -439,15 +440,15 @@ class SealedShapeAcceptanceTest {
             simpleName = "Neg",
             classParent = EXPR,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("value", Scala3TypeRef.INT)]),
-            ctorParams = [Scala3Param("value", Scala3TypeRef.INT)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.INT)],
         )
         val NEG_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = "Neg",
             methods = [
-                Scala3DefDef("apply", NEG, params = [Scala3Param("value", Scala3TypeRef.INT)]),
-                Scala3DefDef("unapply", NEG, params = [Scala3Param($$"x$1", NEG)]),
+                Scala3DefDef(Name("apply"), NEG, params = [Scala3Param(Name("value"), Scala3TypeRef.INT)]),
+                Scala3DefDef(Name("unapply"), NEG, params = [Scala3Param(Name($$"x$1"), NEG)]),
             ],
         )
         val NEG_UNIT = Scala3SourceUnit(PKG, "Neg", NEG_CLASS, NEG_OBJECT)

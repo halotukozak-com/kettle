@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * Proves DATA-01's TASTY shape through a real Scala 3 compiler over a hand-built `Scala3SourceUnit`:
@@ -186,7 +187,7 @@ class CaseClassShapeAcceptanceTest {
         assertFalse(
             UNIT.objectDef!!
                 .methods
-                .single { it.name == "unapply" }
+                .single { it.name == Name("unapply") }
                 .returnType
                 .toString()
                 .contains("Option"),
@@ -209,38 +210,38 @@ class CaseClassShapeAcceptanceTest {
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE],
             kind = Scala3CaseClass(
                 caseAccessors = [
-                    Scala3ValDef("x", Scala3TypeRef.INT), Scala3ValDef(
-                        "y",
+                    Scala3ValDef(Name("x"), Scala3TypeRef.INT), Scala3ValDef(
+                        Name("y"),
                         Scala3TypeRef.INT,
                     ),
                 ],
             ),
-            ctorParams = [Scala3Param("x", Scala3TypeRef.INT), Scala3Param("y", Scala3TypeRef.INT)],
+            ctorParams = [Scala3Param(Name("x"), Scala3TypeRef.INT), Scala3Param(Name("y"), Scala3TypeRef.INT)],
             methods = [
                 Scala3DefDef(
-                    "copy",
+                    Name("copy"),
                     POINT,
                     params = [
-                        Scala3Param("x", Scala3TypeRef.INT), Scala3Param(
-                            "y",
+                        Scala3Param(Name("x"), Scala3TypeRef.INT), Scala3Param(
+                            Name("y"),
                             Scala3TypeRef.INT,
                         ),
                     ],
                 ),
-                Scala3DefDef("equals", Scala3TypeRef.BOOLEAN, params = [Scala3Param("that", Scala3TypeRef.ANY)]),
-                Scala3DefDef("hashCode", Scala3TypeRef.INT, hasParamClause = false),
-                Scala3DefDef("toString", Scala3TypeRef.STRING, hasParamClause = false),
-                Scala3DefDef("canEqual", Scala3TypeRef.BOOLEAN, params = [Scala3Param("that", Scala3TypeRef.ANY)]),
-                Scala3DefDef("productArity", Scala3TypeRef.INT, hasParamClause = false),
-                Scala3DefDef("productPrefix", Scala3TypeRef.STRING, hasParamClause = false),
-                Scala3DefDef("productElement", Scala3TypeRef.ANY, params = [Scala3Param("n", Scala3TypeRef.INT)]),
+                Scala3DefDef(Name("equals"), Scala3TypeRef.BOOLEAN, params = [Scala3Param(Name("that"), Scala3TypeRef.ANY)]),
+                Scala3DefDef(Name("hashCode"), Scala3TypeRef.INT, hasParamClause = false),
+                Scala3DefDef(Name("toString"), Scala3TypeRef.STRING, hasParamClause = false),
+                Scala3DefDef(Name("canEqual"), Scala3TypeRef.BOOLEAN, params = [Scala3Param(Name("that"), Scala3TypeRef.ANY)]),
+                Scala3DefDef(Name("productArity"), Scala3TypeRef.INT, hasParamClause = false),
+                Scala3DefDef(Name("productPrefix"), Scala3TypeRef.STRING, hasParamClause = false),
+                Scala3DefDef(Name("productElement"), Scala3TypeRef.ANY, params = [Scala3Param(Name("n"), Scala3TypeRef.INT)]),
                 Scala3DefDef(
-                    "productElementName",
+                    Name("productElementName"),
                     Scala3TypeRef.STRING,
-                    params = [Scala3Param("n", Scala3TypeRef.INT)],
+                    params = [Scala3Param(Name("n"), Scala3TypeRef.INT)],
                 ),
-                Scala3DefDef("_1", Scala3TypeRef.INT, hasParamClause = false),
-                Scala3DefDef("_2", Scala3TypeRef.INT, hasParamClause = false),
+                Scala3DefDef(Name("_1"), Scala3TypeRef.INT, hasParamClause = false),
+                Scala3DefDef(Name("_2"), Scala3TypeRef.INT, hasParamClause = false),
             ],
         )
 
@@ -249,11 +250,11 @@ class CaseClassShapeAcceptanceTest {
             simpleName = "Point",
             methods = [
                 Scala3DefDef(
-                    "apply",
+                    Name("apply"),
                     POINT,
                     params = [
-                        Scala3Param("x", Scala3TypeRef.INT), Scala3Param(
-                            "y",
+                        Scala3Param(Name("x"), Scala3TypeRef.INT), Scala3Param(
+                            Name("y"),
                             Scala3TypeRef.INT,
                         ),
                     ],
@@ -261,7 +262,7 @@ class CaseClassShapeAcceptanceTest {
                 // Scala 3's default case-class unapply is the identity function (T => T), relying
                 // on the irrefutable product-match protocol — NOT Option[Point]. See the KDoc above
                 // and the negative assertion in "the companion declares apply and unapply".
-                Scala3DefDef("unapply", POINT, params = [Scala3Param($$"x$1", POINT)]),
+                Scala3DefDef(Name("unapply"), POINT, params = [Scala3Param(Name($$"x$1"), POINT)]),
             ],
         )
 

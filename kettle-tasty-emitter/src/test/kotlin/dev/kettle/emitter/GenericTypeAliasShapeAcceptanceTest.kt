@@ -208,14 +208,14 @@ class GenericTypeAliasShapeAcceptanceTest {
         )
 
         val NEW_REF_DEF = Scala3DefDef(
-            name = "newRef",
+            name = Name("newRef"),
             returnType = GENERIC_ALIAS_REF,
             typeParams = [Scala3TypeParam("T")],
-            params = [Scala3Param("initial", Scala3TypeRef.typeParam("T"))],
+            params = [Scala3Param(Name("initial"), Scala3TypeRef.typeParam("T"))],
         )
 
         val NEW_LOCK_DEF = Scala3DefDef(
-            name = "newLock",
+            name = Name("newLock"),
             returnType = MONO_ALIAS_REF,
             params = [],
         )
@@ -232,10 +232,10 @@ class GenericTypeAliasShapeAcceptanceTest {
         )
 
         val OTHER_REF_DEF = Scala3DefDef(
-            name = "otherRef",
+            name = Name("otherRef"),
             returnType = CROSS_PACKAGE_ALIAS_REF,
             typeParams = [Scala3TypeParam("T")],
-            params = [Scala3Param("initial", Scala3TypeRef.typeParam("T"))],
+            params = [Scala3Param(Name("initial"), Scala3TypeRef.typeParam("T"))],
         )
 
         val OTHER_UNIT = Scala3SourceUnit(

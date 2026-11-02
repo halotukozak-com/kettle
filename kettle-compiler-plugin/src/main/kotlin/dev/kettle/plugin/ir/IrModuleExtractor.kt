@@ -237,7 +237,7 @@ class IrModuleExtractor {
                 ?.dispatchReceiver()
                 ?.let { dispatch ->
                     KValueParam(
-                        name = outerParamName(declaredCtorParams.map { it.name }),
+                        name = Name(outerParamName(declaredCtorParams.map { it.name.value })),
                         type = dispatch.type.toKotlin(),
                     )
                 }
@@ -394,15 +394,17 @@ class IrModuleExtractor {
             rawReturnType
         }
         return KFunctionDecl(
-            name = function.name.asString(),
+            name = Name(function.name.asString()),
             returnType = returnType,
             typeParameters = function.typeParameters.map { it.toKTypeParam() },
             valueParameters = regular.map { it.toKotlin() },
             extensionReceiver = receiver?.let {
                 KValueParam(
-                    name = receiverName(
-                        it,
-                        regular.map { p -> p.name.asString() } + contextParams.map { p -> p.name.asString() },
+                    name = Name(
+                        receiverName(
+                            it,
+                            regular.map { p -> p.name.asString() } + contextParams.map { p -> p.name.asString() },
+                        ),
                     ),
                     type = it.type.toKotlin(),
                 )
@@ -594,7 +596,7 @@ class IrModuleExtractor {
     )
 
     private fun IrValueParameter.toKotlin(): KValueParam = KValueParam(
-        name = name.asString(),
+        name = Name(name.asString()),
         type = type.toKotlin(),
         // kotlinc always compiles a default-valued parameter to a real, separate
         // `<name>$default(..., int mask, Object marker)` synthetic static method alongside the real one --

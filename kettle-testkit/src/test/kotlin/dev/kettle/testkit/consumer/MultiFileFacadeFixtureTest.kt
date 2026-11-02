@@ -272,7 +272,7 @@ class MultiFileFacadeFixtureTest {
         assertEquals("Merged", merged.facadeBaseName, "$failureContext\n\n$content")
         assertEquals(
             listOf("render", "render"),
-            merged.topLevelFunctions.map { it.name }.sorted(),
+            merged.topLevelFunctions.map { it.name.value }.sorted(),
             "$failureContext\n\n$content",
         )
         assertEquals(

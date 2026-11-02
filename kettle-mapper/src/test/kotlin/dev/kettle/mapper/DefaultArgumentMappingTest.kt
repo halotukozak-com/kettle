@@ -88,7 +88,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("sum3" )}
+        val overloads = result.methods().filter { it.name == Name("sum3") }
         assertEquals(
             listOf(listOf("a", "b", "c"), listOf("a", "b"), listOf("a")),
             overloads.map { m -> m.params.map { it.name.value } },
@@ -110,7 +110,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("middleDefault" )}
+        val overloads = result.methods().filter { it.name == Name("middleDefault") }
         assertEquals(
             listOf(listOf("a", "b", "c"), listOf("a", "c")),
             overloads.map { m -> m.params.map { it.name.value } },
@@ -159,7 +159,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("two" )}
+        val overloads = result.methods().filter { it.name == Name("two") }
         assertEquals(
             listOf(
                 listOf("a", "b", "c", "d"),
@@ -171,7 +171,10 @@ class DefaultArgumentMappingTest {
         )
         assertEquals(listOf(null, 2, 4, 6), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
         val dropBoth = overloads.single { it.params.map { p -> p.name.value } == listOf("a", "d") }
-        assertEquals(listOf("b", "c"), (dropBoth.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.value })
+        assertEquals(
+            listOf("b", "c"),
+            (dropBoth.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.value },
+        )
     }
 
     @Test
@@ -194,7 +197,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("three" )}
+        val overloads = result.methods().filter { it.name == Name("three") }
         val allNames = listOf("a", "b", "c", "d", "e", "f", "g")
         assertEquals(
             listOf(
@@ -242,7 +245,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("mixed" )}
+        val overloads = result.methods().filter { it.name == Name("mixed") }
         assertEquals(
             listOf(
                 listOf("a", "b", "c", "d", "e"),
@@ -276,7 +279,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.facadeMethods().filter { it.name == Name("bridged" )}
+        val overloads = result.facadeMethods().filter { it.name == Name("bridged") }
         val full = overloads.single { it.params.map { p -> p.name.value } == listOf("a", "b", "c", "r", "e") }
         assertEquals(setOf(3), full.directBridgeParamIndices)
         overloads.forEach { overload ->
@@ -320,7 +323,7 @@ class DefaultArgumentMappingTest {
         val rendered = refusal.render()
         assertTrue(rendered.contains("kettle.sample.Holder.pick"), "render was: $rendered")
 
-        val overloads = result.methods().filter { it.name == Name("pick" )}
+        val overloads = result.methods().filter { it.name == Name("pick") }
         assertEquals(
             listOf(
                 listOf("x", "y"),
@@ -361,7 +364,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("wide" )}
+        val overloads = result.methods().filter { it.name == Name("wide") }
         assertEquals(8, overloads.size, "over budget: only the suffix drop plus the six singletons may be emitted")
         overloads.mapNotNull { (it.synthesis as? Scala3DefaultForward)?.mask }.forEach { mask ->
             assertEquals(1, Integer.bitCount(mask), "every synthesized mask must be a single bit over budget: $mask")
@@ -392,7 +395,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("atBudget" )}
+        val overloads = result.methods().filter { it.name == Name("atBudget") }
         assertEquals(
             64,
             overloads.size,
@@ -430,7 +433,7 @@ class DefaultArgumentMappingTest {
         assertTrue(rendered.contains("[default argument; tracked as FIDELITY-01]"), "render was: $rendered")
         assertTrue(rendered.contains("Clash.kt:3"), "render was: $rendered")
 
-        val overloads = result.methods().filter { it.name == Name("clash" )}
+        val overloads = result.methods().filter { it.name == Name("clash") }
         assertEquals(
             listOf(listOf("a", "b", "c", "d"), listOf("a", "b", "c"), listOf("a", "c")),
             overloads.map { m -> m.params.map { it.name.value } },
@@ -457,7 +460,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        assertEquals(1, result.methods().count { it.name == Name("ext" )})
+        assertEquals(1, result.methods().count { it.name == Name("ext") })
     }
 
     @Test
@@ -473,7 +476,7 @@ class DefaultArgumentMappingTest {
             holderName = "Svc",
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("bar" )}
+        val overloads = result.methods().filter { it.name == Name("bar") }
         assertEquals(
             listOf(["x"], []),
             overloads.map { m -> m.params.map { it.name.value } },
@@ -500,7 +503,7 @@ class DefaultArgumentMappingTest {
             holderName = "Base",
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("baz" )}
+        val overloads = result.methods().filter { it.name == Name("baz") }
         assertEquals(
             listOf(["x"], []),
             overloads.map { m -> m.params.map { it.name.value } },
@@ -528,7 +531,7 @@ class DefaultArgumentMappingTest {
             holderName = "CtxSvc",
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        assertEquals(1, result.methods().count { it.name == Name("ctxDefault" )})
+        assertEquals(1, result.methods().count { it.name == Name("ctxDefault") })
     }
 
     @Test
@@ -548,14 +551,17 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.facadeMethods().filter { it.name == Name("describe" )}
+        val overloads = result.facadeMethods().filter { it.name == Name("describe") }
         assertEquals(
             listOf(["prefix", "marker"], ["prefix"]),
             overloads.map { m -> m.params.map { it.name.value } },
         )
         val reduced = overloads.single { it.params.map { p -> p.name.value } == ["prefix"] }
         assertEquals(2, (reduced.synthesis as? Scala3DefaultForward)?.mask)
-        assertEquals(listOf("marker"), (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.value })
+        assertEquals(
+            listOf("marker"),
+            (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.value },
+        )
     }
 
     @Test
@@ -571,7 +577,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("tag" )}
+        val overloads = result.methods().filter { it.name == Name("tag") }
         // Kotlin's trailing-lambda call passes a positional prefix plus the block.
         assertEquals(
             listOf(["classes", "block"], ["classes"], [], ["block"]),
@@ -579,7 +585,10 @@ class DefaultArgumentMappingTest {
         )
         val blockOnly = overloads.single { it.params.map { p -> p.name.value } == ["block"] }
         assertEquals(1, (blockOnly.synthesis as? Scala3DefaultForward)?.mask)
-        assertEquals(listOf("classes"), (blockOnly.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.value })
+        assertEquals(
+            listOf("classes"),
+            (blockOnly.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.value },
+        )
     }
 
     @Test
@@ -596,7 +605,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("build" )}
+        val overloads = result.methods().filter { it.name == Name("build") }
         assertEquals(
             listOf(
                 ["prefix", "count", "block"],
@@ -611,7 +620,10 @@ class DefaultArgumentMappingTest {
         val prefixBlock = overloads.single { it.params.map { p -> p.name.value } == ["prefix", "block"] }
         val blockOnly = overloads.single { it.params.map { p -> p.name.value } == ["block"] }
         assertEquals(2, (prefixBlock.synthesis as? Scala3DefaultForward)?.mask)
-        assertEquals(listOf("count"), (prefixBlock.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.value })
+        assertEquals(
+            listOf("count"),
+            (prefixBlock.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.value },
+        )
         assertEquals(3, (blockOnly.synthesis as? Scala3DefaultForward)?.mask)
         assertEquals(
             listOf("prefix", "count"),
@@ -633,7 +645,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("f" )}
+        val overloads = result.methods().filter { it.name == Name("f") }
         assertEquals(
             listOf(
                 ["x", "classes", "block"],
@@ -665,7 +677,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.facadeMethods().filter { it.name == Name("tag" )}
+        val overloads = result.facadeMethods().filter { it.name == Name("tag") }
         val blockOnly = overloads.single { it.params.map { p -> p.name.value } == ["block"] }
         assertTrue(blockOnly.receiverParam != null, "the receiver must survive the trailing-block overload")
         assertEquals(1, (blockOnly.synthesis as? Scala3DefaultForward)?.mask)
@@ -684,7 +696,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("g" )}
+        val overloads = result.methods().filter { it.name == Name("g") }
         assertEquals(
             listOf(["onError", "block"], ["onError"], []),
             overloads.map { m -> m.params.map { it.name.value } },
@@ -709,7 +721,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("h" )}
+        val overloads = result.methods().filter { it.name == Name("h") }
         assertEquals(
             listOf(listOf("x", "block"), listOf("x")),
             overloads.map { m -> m.params.map { it.name.value } },
@@ -730,7 +742,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("k" )}
+        val overloads = result.methods().filter { it.name == Name("k") }
         assertEquals(
             listOf(listOf("a", "b", "c"), listOf("a", "b"), listOf("a")),
             overloads.map { m -> m.params.map { it.name.value } },
@@ -766,7 +778,7 @@ class DefaultArgumentMappingTest {
         )
         val sameErasure = result
             .methods()
-            .filter { it.name == Name("run") && jvmOverloadKey(it) == "run(Ljava/lang/String;)" }
+            .filter { it.name == Name("run") && it.jvmOverloadKey == "run(Ljava/lang/String;)" }
         assertEquals(1, sameErasure.size, "exactly one run def must erase to (String): $sameErasure")
         val survivor = sameErasure.single()
         assertEquals(listOf("other"), survivor.params.map { it.name.value })
@@ -803,7 +815,7 @@ class DefaultArgumentMappingTest {
         )
         val sameErasure2 = result2
             .methods()
-            .filter { it.name == Name("run2") && jvmOverloadKey(it) == "run2(Lkotlin/jvm/functions/Function0;)" }
+            .filter { it.name == Name("run2") && it.jvmOverloadKey == "run2(Lkotlin/jvm/functions/Function0;)" }
         assertEquals(1, sameErasure2.size, "exactly one run2 def must erase to (Function0): $sameErasure2")
         assertEquals(
             null,

@@ -170,17 +170,13 @@ data class Scala3TypeParam(
 
 /** One value parameter: `PARAM <name> <type tpt>`. */
 data class Scala3Param(
-    val name: String,
+    val name: Name,
     val type: Scala3TypeRef,
     /** True when this is a Kotlin `vararg` / Scala repeated parameter. [type] stays the ARRAY shape the
      *  real kotlinc host method's descriptor is computed from; only the PICKLED type tree becomes
      *  `scala.<repeated>[T]`, and only the module-facade forwarder's OWN descriptor becomes Seq-shaped. */
     val isVararg: Boolean = false,
-) {
-    init {
-        require(name.isNotBlank()) { "Scala3Param needs a name" }
-    }
-}
+)
 
 /**
  * A method: `DEFDEF <name> <typeParams> (<params> | EMPTYCLAUSE | nothing) <returnType>`.
@@ -304,7 +300,7 @@ data class Scala3CopyOverload(val suppliedIndices: List<Int>) : Scala3DefDefSynt
 data class SuspendClause(val param: Scala3Param)
 
 data class Scala3DefDef(
-    val name: String,
+    val name: Name,
     val returnType: Scala3TypeRef,
     val typeParams: List<Scala3TypeParam> = [],
     val receiverParam: Scala3Param? = null,
@@ -367,7 +363,7 @@ data class Scala3DefDef(
     val isAbstract: Boolean = false,
     /** Mirrors [dev.kettle.model.intermediate.KFunctionDecl.jvmMethodName] — the real compiled JVM method
      *  name when `@JvmName` made it diverge from the Kotlin source name, else null. */
-    val jvmMethodName: String? = null,
+    val jvmMethodName: Name? = null,
     /**
      * Non-null ONLY on a suspend-derived DEFDEF; `suspendClause != null` IS the suspend signal, replacing
      * a separately-paired boolean. Drives two special cases nowhere else touches:
@@ -416,14 +412,13 @@ data class Scala3DefDef(
     val valueClassMemberBridge: Boolean = false,
 ) {
     init {
-        require(name.isNotBlank()) { "Scala3DefDef needs a name" }
         require(!valueClassMangledHost || synthesis !is Scala3OperatorAlias) {
             "$name carries valueClassMangledHost alongside an operatorAlias -- a synthesized forwarder is exactly one kind"
         }
         require(hasParamClause || params.isEmpty()) {
             "$name declares ${params.size} parameters but hasParamClause=false"
         }
-        require(synthesis !is Scala3CopyOverload || name == "copy") {
+        require(synthesis !is Scala3CopyOverload || name.value == "copy") {
             "$name carries a copyOverload but is not named copy; only CaseClassSynthesis synthesizes these"
         }
         require(synthesis !is Scala3CopyOverload || synthesis.suppliedIndices.size == params.size) {
@@ -465,7 +460,7 @@ data class Scala3DefDef(
 
 /** A value: `VALDEF <name> <type tpt>`. No initialiser — see [Scala3DefDef]. */
 data class Scala3ValDef(
-    val name: String,
+    val name: Name,
     val type: Scala3TypeRef,
     /**
      * JVM internal name of the real Kotlin class this property's getter forwards to at runtime, or `null`
@@ -504,11 +499,11 @@ data class Scala3ValDef(
     /** Mirrors [dev.kettle.model.intermediate.KPropertyDecl.jvmGetterName] — null means kotlinc compiled NO
      *  getter (the `@JvmField`-hoisted shape). Read by `RuntimeBackingSpec` to decide whether this value's
      *  facade forwarder reads a real static FIELD or calls a real getter METHOD. */
-    val jvmGetterName: String? = null,
+    val jvmGetterName: Name? = null,
     /** Mirrors [dev.kettle.model.intermediate.KPropertyDecl.jvmFieldName]. */
-    val jvmFieldName: String? = null,
+    val jvmFieldName: Name? = null,
     /** Real JVM accessor name when it differs from [name] (e.g. `getContext`); emitted as `@targetName`. */
-    val targetName: String? = null,
+    val targetName: Name? = null,
     /**
      * True for a `@JvmInline value class` property whose real compiled getter does not exist as a real
      * instance-dispatchable form on the root class: static-only (`kotlin.Result.isFailure`, compiled
@@ -518,11 +513,7 @@ data class Scala3ValDef(
      * fact. The emitter patches a real instance method under this name that forwards to the real one.
      */
     val valueClassMemberBridge: Boolean = false,
-) {
-    init {
-        require(name.isNotBlank()) { "Scala3ValDef needs a name" }
-    }
-}
+)
 
 /** One Scala 3 enum case, emitted as a `val` in the enum's companion. */
 data class Scala3EnumCase(
@@ -548,11 +539,11 @@ sealed interface Scala3AnnotationArgument
 
 /** A member term of another declaration, e.g. an enum case `val` in the enum's companion.
  *  Pickles as `TERMREF <name> -> THIS -> TYPEREF <owner>$`. */
-data class TermOwnerArg(val owner: Scala3TypeRef, val name: String) : Scala3AnnotationArgument
+data class TermOwnerArg(val owner: Scala3TypeRef, val name: Name) : Scala3AnnotationArgument
 
 /** A TOP-LEVEL term, e.g. a Kotlin `object` sealed subtype.
  *  Pickles as `TERMREF <name> -> TERMREFpkg <package>`. */
-data class TermPackageArg(val packageName: String, val name: String) : Scala3AnnotationArgument
+data class TermPackageArg(val packageName: String, val name: Name) : Scala3AnnotationArgument
 
 /** A TYPE child, e.g. a case-class sealed subtype.
  *  Pickles as the ordinary `TYPEREF <simple> -> TERMREFpkg <package>` pair. */
@@ -801,7 +792,7 @@ data class Scala3ObjectDef(
         val nestedClassNames = nestedClasses.map { it.simpleName }.toSet()
         val unpaired = nestedObjects.filterNot { it.simpleName in nestedClassNames }
         val unpairedLooksLikeOrphanedCompanion = unpaired.filter {
-            it.methods.any { m -> m.name == "apply" && m.synthesis !is Scala3OperatorAlias }
+            it.methods.any { m -> m.name.value == "apply" && m.synthesis !is Scala3OperatorAlias }
         }
         require(unpairedLooksLikeOrphanedCompanion.isEmpty()) {
             "$simpleName has a nestedObjects entry with no matching nestedClasses entry, but it carries a " +

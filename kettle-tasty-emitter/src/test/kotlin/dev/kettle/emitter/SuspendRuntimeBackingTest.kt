@@ -30,6 +30,7 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.util.CheckClassAdapter
 import java.io.PrintWriter
 import java.io.StringWriter
+import dev.kettle.util.Name
 
 /**
  * MEASUREMENT (51-03 Task 1): does the pre-existing, ordinary `Forwarder`/[ModuleFacadeRuntimeBacking]
@@ -96,10 +97,10 @@ class SuspendRuntimeBackingTest {
     @Test
     fun `measurement -- the ordinary Forwarder mechanism, unmodified, already emits a correct suspend forwarder body`() {
         val def = Scala3DefDef(
-            name = "answer",
+            name = Name("answer"),
             returnType = Scala3TypeRef.INT,
-            params = [Scala3Param("x", Scala3TypeRef.INT)],
-            suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
+            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
+            suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT))),
             jvmOwnerInternalName = "kettle/sample/SuspKt",
         )
         val objectDef = Scala3ObjectDef(
@@ -467,10 +468,10 @@ class SuspendRuntimeBackingTest {
     @Test
     fun `allFor marks a suspend forwarder's own directBridgeReturn for a direct, non-nullable Result return -- no descriptor divergence at the return position`() {
         val f = Scala3DefDef(
-            name = "resultOkSync",
+            name = Name("resultOkSync"),
             returnType = resultOfInt,
-            params = [Scala3Param("x", Scala3TypeRef.INT)],
-            suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(resultOfInt))),
+            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
+            suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(resultOfInt))),
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             directBridgeReturn = true,
         )
@@ -495,10 +496,10 @@ class SuspendRuntimeBackingTest {
     @Test
     fun `allFor marks a suspend forwarder's own directBridgeParamIndices and diverges its hostDescriptor at exactly that position`() {
         val g = Scala3DefDef(
-            name = "resultParam",
+            name = Name("resultParam"),
             returnType = Scala3TypeRef.BOOLEAN,
-            params = [Scala3Param("r", resultOfInt)],
-            suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.BOOLEAN))),
+            params = [Scala3Param(Name("r"), resultOfInt)],
+            suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.BOOLEAN))),
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             directBridgeParamIndices = [0],
         )
@@ -526,10 +527,10 @@ class SuspendRuntimeBackingTest {
     @Test
     fun `ModuleFacadeRuntimeBacking emits the exact COROUTINE_SUSPENDED-check-then-box-impl sequence for a suspend forwarder's own directBridgeReturn`() {
         val f = Scala3DefDef(
-            name = "resultOkSync",
+            name = Name("resultOkSync"),
             returnType = resultOfInt,
-            params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
-            suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(resultOfInt))),
+            params = listOf(Scala3Param(Name("x"), Scala3TypeRef.INT)),
+            suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(resultOfInt))),
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             directBridgeReturn = true,
         )
@@ -578,10 +579,10 @@ class SuspendRuntimeBackingTest {
     @Test
     fun `ModuleFacadeRuntimeBacking emits the exact unbox-impl sequence for a suspend forwarder's own directBridgeParamIndices`() {
         val g = Scala3DefDef(
-            name = "resultParam",
+            name = Name("resultParam"),
             returnType = Scala3TypeRef.BOOLEAN,
-            params = [Scala3Param("r", resultOfInt)],
-            suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.BOOLEAN))),
+            params = [Scala3Param(Name("r"), resultOfInt)],
+            suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.BOOLEAN))),
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             directBridgeParamIndices = [0],
         )
@@ -661,10 +662,10 @@ class SuspendRuntimeBackingTest {
     @Test
     fun `a real reflective round trip -- the synchronous fast path genuinely boxes a raw success value into a real kotlin Result, and genuinely passes a real suspension sentinel through unchanged`() {
         val f = Scala3DefDef(
-            name = "resultOkSync",
+            name = Name("resultOkSync"),
             returnType = resultOfInt,
-            params = [Scala3Param("x", Scala3TypeRef.INT)],
-            suspendClause = SuspendClause(Scala3Param("c", Scala3TypeRef.continuation(resultOfInt))),
+            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
+            suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(resultOfInt))),
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             directBridgeReturn = true,
         )

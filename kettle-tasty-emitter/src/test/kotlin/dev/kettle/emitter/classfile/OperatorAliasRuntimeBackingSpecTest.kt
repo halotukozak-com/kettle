@@ -248,7 +248,7 @@ class OperatorAliasRuntimeBackingSpecTest {
         // was before this fix -- confirmed by asserting the resulting OperatorAlias's own shape, not by
         // re-deriving it from a git-stash byte diff.
         val plusInt = KTypeRef.INT
-        val plus = KFunctionDecl("plus", plusInt, valueParameters = [KValueParam("other", plusInt)], isOperator = true)
+        val plus = KFunctionDecl(Name("plus"), plusInt, valueParameters = [KValueParam(Name("other"), plusInt)], isOperator = true)
         val origin = KClassDecl(
             packageName = "kettle.sample",
             simpleName = "Origin",

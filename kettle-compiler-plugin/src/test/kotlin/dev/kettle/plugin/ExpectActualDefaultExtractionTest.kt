@@ -16,6 +16,7 @@ import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * Differential regression: does real `-Xmulti-platform`/`-Xcommon-sources` `hasDefault` extraction for an
@@ -112,12 +113,12 @@ class ExpectActualDefaultExtractionTest {
     private fun KModule.function(name: String): KFunctionDecl = files
         .asSequence()
         .flatMap { it.topLevelFunctions.asSequence() }
-        .first { it.name == name }
+        .first { it.name == Name(name) }
 
     private fun KModule.classDecl(name: String): KClassDecl =
         files.asSequence().flatMap { it.classes.asSequence() }.first { it.simpleName == name }
 
-    private fun List<KValueParam>.flags(): List<Pair<String, Boolean>> = map { it.name to it.hasDefault }
+    private fun List<KValueParam>.flags(): List<Pair<String, Boolean>> = map { it.name.value to it.hasDefault }
 
     /** Method names declared directly on one real compiled `.class`, read back via ASM (no code/debug/frames). */
     private fun classMethodNames(outputDir: Path, internalClassPath: String): List<String> {
@@ -167,13 +168,13 @@ class ExpectActualDefaultExtractionTest {
                 mpp
                     .classDecl("Greeter")
                     .functions
-                    .single { it.name == "hello" }
+                    .single { it.name == Name("hello") }
                     .valueParameters
                     .flags() to
                     plain
                         .classDecl("Greeter")
                         .functions
-                        .single { it.name == "hello" }
+                        .single { it.name == Name("hello") }
                         .valueParameters
                         .flags()
             ),
@@ -235,51 +236,51 @@ class ExpectActualDefaultExtractionTest {
             module
                 .function("greet")
                 .valueParameters
-                .single { it.name == "name" }
+                .single { it.name == Name("name") }
                 .hasDefault,
         )
         assertTrue(
             module
                 .classDecl("Greeter")
                 .functions
-                .single { it.name == "hello" }
+                .single { it.name == Name("hello") }
                 .valueParameters
-                .single { it.name == "name" }
+                .single { it.name == Name("name") }
                 .hasDefault,
         )
         assertTrue(
             module
                 .classDecl("Greeter")
                 .primaryConstructorParams
-                .single { it.name == "prefix" }
+                .single { it.name == Name("prefix") }
                 .hasDefault,
         )
         assertTrue(
             module
                 .function("sum3")
                 .valueParameters
-                .single { it.name == "b" }
+                .single { it.name == Name("b") }
                 .hasDefault,
         )
         assertTrue(
             module
                 .function("sum3")
                 .valueParameters
-                .single { it.name == "c" }
+                .single { it.name == Name("c") }
                 .hasDefault,
         )
         assertTrue(
             module
                 .function("middle")
                 .valueParameters
-                .single { it.name == "b" }
+                .single { it.name == Name("b") }
                 .hasDefault,
         )
         assertTrue(
             module
                 .function("greetFallback")
                 .valueParameters
-                .single { it.name == "name" }
+                .single { it.name == Name("name") }
                 .hasDefault,
         )
     }

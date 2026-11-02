@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * The emitter-layer proof for http4k's real `class LensInjector<IN, OUT> { fun <R : OUT> invoke(...) }`
@@ -107,14 +108,14 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
         val OUT_REF = Scala3TypeRef("", "OUT", isTypeParamRef = true)
 
         val INJECT_METHOD = Scala3DefDef(
-            "inject",
+            Name("inject"),
             returnType = Scala3TypeRef.typeParam("R"),
             typeParams = listOf(Scala3TypeParam("R", upperBound = OUT_REF)),
-            params = listOf(Scala3Param("x", Scala3TypeRef.typeParam("R"))),
+            params = listOf(Scala3Param(Name("x"), Scala3TypeRef.typeParam("R"))),
         )
 
         val INJECT_LIST_METHOD = Scala3DefDef(
-            "injectList",
+            Name("injectList"),
             returnType = Scala3TypeRef.typeParam("R"),
             typeParams = listOf(
                 Scala3TypeParam(
@@ -126,7 +127,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
                     ),
                 ),
             ),
-            params = listOf(Scala3Param("x", Scala3TypeRef.typeParam("R"))),
+            params = listOf(Scala3Param(Name("x"), Scala3TypeRef.typeParam("R"))),
         )
 
         val LENS_INJECTOR_UNIT = Scala3SourceUnit(

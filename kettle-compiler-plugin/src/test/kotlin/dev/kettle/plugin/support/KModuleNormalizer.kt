@@ -57,7 +57,7 @@ object KModuleNormalizer {
         topLevelFunctions = file.topLevelFunctions.map(::normalizeFunction).sortedWith(
             compareBy(
                 {
-                    it.name
+                    it.name.value
                 },
                 { it.valueParameters.size },
             ),
@@ -73,7 +73,7 @@ object KModuleNormalizer {
         functions = decl.functions.map(::normalizeFunction).sortedWith(
             compareBy(
                 {
-                    it.name
+                    it.name.value
                 },
                 { it.valueParameters.size },
             ),
@@ -280,7 +280,7 @@ class KModuleNormalizerTest {
         superClass = KTypeRef(packageName = "kotlin", simpleName = "Any"),
         functions = [
             KFunctionDecl(
-                name = "sum",
+                name = Name("sum"),
                 returnType = KTypeRef(packageName = "kotlin", simpleName = "Int"),
                 location = KSourceLocation(Name("Shapes.kt"), line),
             ),

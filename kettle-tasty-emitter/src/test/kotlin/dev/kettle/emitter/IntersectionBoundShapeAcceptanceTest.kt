@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * Proves real scalac 3.8.4 unpickles Kettle's emitted `ANDtype` (tag 165) intersection upper bound
@@ -172,10 +173,10 @@ class IntersectionBoundShapeAcceptanceTest {
                 simpleName = "Ops",
                 methods = [
                     Scala3DefDef(
-                        "pick",
+                        Name("pick"),
                         Scala3TypeRef.typeParam("T"),
                         typeParams = [T_INTERSECTION],
-                        params = [Scala3Param("x", Scala3TypeRef.typeParam("T"))],
+                        params = [Scala3Param(Name("x"), Scala3TypeRef.typeParam("T"))],
                     ),
                 ],
             ),
@@ -190,7 +191,7 @@ class IntersectionBoundShapeAcceptanceTest {
                 simpleName = "Holder",
                 typeParams = [T_INTERSECTION],
                 classParent = Scala3TypeRef.OBJECT,
-                ctorParams = [Scala3Param("value", Scala3TypeRef.typeParam("T"))],
+                ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.typeParam("T"))],
             ),
         )
     }

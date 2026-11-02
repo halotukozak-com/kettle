@@ -162,7 +162,7 @@ internal fun Scala3ObjectDef.withCompanionHandle(
             values = values + Scala3ValDef(
                 Name(name),
                 handle,
-                jvmOwnerInternalName = Name($$"$$ownerPath$$$name"),
+                jvmOwnerInternalName = $$"$$ownerPath$$$name",
                 jvmGetterName = null,
                 jvmFieldName = Name(name),
             ),

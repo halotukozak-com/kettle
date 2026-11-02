@@ -459,7 +459,7 @@ class MetadataTypeMapperImpl(
 
     context(location: KSourceLocation, scope: TypeParameterScope)
     override fun KmValueParameter.toKotlin(): KValueParam = KValueParam(
-        name = name,
+        name = Name(name),
         type = type.toKotlin(),
         hasDefault = declaresDefaultValue,
         varargElementType = varargElementType?.toKotlin(),

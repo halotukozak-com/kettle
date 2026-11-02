@@ -4,6 +4,7 @@ import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleEmittedClasspath
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -231,7 +232,7 @@ class InterfaceDelegationProbeTest {
         val store = allClasses(modules).first { it.fullName == "kettle.sample.Store" }
 
         assertTrue(
-            store.functions.any { it.name == "find" },
+            store.functions.any { it.name == Name("find") },
             "extracted Store.functions: " + store.functions.map { it.name },
         )
         val count = store.properties.firstOrNull { it.name.value == "count" }
@@ -245,7 +246,7 @@ class InterfaceDelegationProbeTest {
             "extracted Store.superInterfaces: " + store.superInterfaces.map { it.dottedName },
         )
 
-        val extractedNames = store.functions.map { it.name } + store.properties.map { it.name.value }
+        val extractedNames = store.functions.map { it.name.value } + store.properties.map { it.name.value }
         assertFalse(
             extractedNames.any { it.contains("delegate") },
             "the \$\$delegate_0 IrField must be dropped by the extractor; extracted members: $extractedNames",
@@ -296,7 +297,7 @@ class InterfaceDelegationProbeTest {
         )
 
         val extractedGStore = allClasses(modules).first { it.fullName == "kettle.sample.GStore" }
-        val pick = extractedGStore.functions.first { it.name == "pick" }
+        val pick = extractedGStore.functions.first { it.name == Name("pick") }
         val rendered = "${pick.returnType.packageName}.${pick.returnType.simpleName}"
         assertEquals(
             GSTORE_PICK_EXTRACTED_RETURN_TYPE,

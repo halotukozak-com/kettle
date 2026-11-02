@@ -340,7 +340,7 @@ class JvmDescriptorsTest {
                             shape = KPlainClass(),
                             functions = [
                                 KFunctionDecl(
-                                    name = "sortedOf",
+                                    name = Name("sortedOf"),
                                     returnType = KTypeRef(
                                         "kotlin.collections",
                                         "List",
@@ -360,7 +360,7 @@ class JvmDescriptorsTest {
                                     ],
                                     valueParameters = [
                                         KValueParam(
-                                            "xs",
+                                            Name("xs"),
                                             KTypeRef(
                                                 "kotlin",
                                                 "Array",
@@ -381,7 +381,7 @@ class JvmDescriptorsTest {
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == "sortedOf" }
+            .single { it.name == Name("sortedOf") }
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
         assertEquals("([Ljava/lang/Comparable;)Ljava/util/List;", descriptors?.host)
         assertEquals("java/lang/Comparable", descriptors?.varargElementInternalName)
@@ -426,7 +426,7 @@ class JvmDescriptorsTest {
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == "pick" }
+            .single { it.name == Name("pick") }
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
         assertEquals(expected, descriptors?.host, shapeName)
         assertEquals(descriptors?.host, descriptors?.facade, "no vararg in this shape -- facade must equal host")
@@ -505,10 +505,10 @@ class JvmDescriptorsTest {
                             shape = KPlainClass(),
                             functions = listOf(
                                 KFunctionDecl(
-                                    name = "pick",
+                                    name = Name("pick"),
                                     returnType = KTypeRef.typeParameter("T"),
                                     typeParameters = listOf(KTypeParam(Name("T"), upperBounds = bounds)),
-                                    valueParameters = listOf(KValueParam("t", KTypeRef.typeParameter("T"))),
+                                    valueParameters = listOf(KValueParam(Name("t"), KTypeRef.typeParameter("T"))),
                                 ),
                             ),
                         ),

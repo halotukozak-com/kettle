@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * Proves `Scala3TypeMapping`/pickler shapes (applied generic types, method-level type
@@ -149,7 +150,7 @@ class AppliedGenericShapeAcceptanceTest {
             simpleName = "Box",
             typeParams = [Scala3TypeParam("A", variance = Scala3Variance.COVARIANT)],
             classParent = Scala3TypeRef.OBJECT,
-            ctorParams = [Scala3Param("value", Scala3TypeRef.typeParam("A"))],
+            ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.typeParam("A"))],
         )
         val BOX_UNIT = Scala3SourceUnit(PKG, "Box", classDef = BOX_CLASS)
 
@@ -161,12 +162,12 @@ class AppliedGenericShapeAcceptanceTest {
             packageName = PKG,
             simpleName = "Ops",
             methods = [
-                Scala3DefDef("unwrap", Scala3TypeRef.STRING, params = [Scala3Param("b", BOX_STRING)]),
+                Scala3DefDef(Name("unwrap"), Scala3TypeRef.STRING, params = [Scala3Param(Name("b"), BOX_STRING)]),
                 Scala3DefDef(
-                    "identity",
+                    Name("identity"),
                     Scala3TypeRef.typeParam("A"),
                     typeParams = [Scala3TypeParam("A")],
-                    params = [Scala3Param("a", Scala3TypeRef.typeParam("A"))],
+                    params = [Scala3Param(Name("a"), Scala3TypeRef.typeParam("A"))],
                 ),
             ],
         )

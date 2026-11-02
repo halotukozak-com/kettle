@@ -44,13 +44,25 @@ internal object CaseClassSynthesis {
         }
         val fullArityCopy = Scala3DefDef(Name("copy"), selfType, params = ctorParams)
         val protocol = [
-            Scala3DefDef(Name("equals"), Scala3TypeRef.BOOLEAN, params = [Scala3Param(Name("that"), Scala3TypeRef.ANY)]),
+            Scala3DefDef(
+                Name("equals"),
+                Scala3TypeRef.BOOLEAN,
+                params = [Scala3Param(Name("that"), Scala3TypeRef.ANY)],
+            ),
             Scala3DefDef(Name("hashCode"), Scala3TypeRef.INT, hasParamClause = false),
             Scala3DefDef(Name("toString"), Scala3TypeRef.STRING, hasParamClause = false),
-            Scala3DefDef(Name("canEqual"), Scala3TypeRef.BOOLEAN, params = [Scala3Param(Name("that"), Scala3TypeRef.ANY)]),
+            Scala3DefDef(
+                Name("canEqual"),
+                Scala3TypeRef.BOOLEAN,
+                params = [Scala3Param(Name("that"), Scala3TypeRef.ANY)],
+            ),
             Scala3DefDef(Name("productArity"), Scala3TypeRef.INT, hasParamClause = false),
             Scala3DefDef(Name("productPrefix"), Scala3TypeRef.STRING, hasParamClause = false),
-            Scala3DefDef(Name("productElement"), Scala3TypeRef.ANY, params = [Scala3Param(Name("n"), Scala3TypeRef.INT)]),
+            Scala3DefDef(
+                Name("productElement"),
+                Scala3TypeRef.ANY,
+                params = [Scala3Param(Name("n"), Scala3TypeRef.INT)],
+            ),
             Scala3DefDef(
                 Name("productElementName"),
                 Scala3TypeRef.STRING,
@@ -70,7 +82,7 @@ internal object CaseClassSynthesis {
      *
      * An arbitrary subset omission beyond these needs real Scala default-getters and isn't supported yet.
      *
-     * Collision rule (deliberate, and deliberately silent): a candidate whose [jvmOverloadKey]
+     * Collision rule (deliberate, and deliberately silent): a candidate whose [getJvmOverloadKey]
      * duplicates an earlier candidate's -- including the full-arity `copy`'s -- is dropped with no
      * diagnostic. `copy` is entirely Kettle-synthesized, so there is no user-written declaration to refuse;
      * warning here would be noise on the extremely common `data class Point(val x: Int, val y: Int)`
@@ -87,7 +99,7 @@ internal object CaseClassSynthesis {
         val candidateIndexSets = trailingDrops + singleNonFinalDrops
 
         val fullArityCopy = Scala3DefDef(Name("copy"), selfType, params = ctorParams)
-        val seen = mutableSetOf(jvmOverloadKey(fullArityCopy))
+        val seen = mutableSetOf(fullArityCopy.jvmOverloadKey)
         return candidateIndexSets.mapNotNull { suppliedIndices ->
             val candidate = Scala3DefDef(
                 name = Name("copy"),
@@ -95,7 +107,7 @@ internal object CaseClassSynthesis {
                 params = suppliedIndices.map { ctorParams[it] },
                 synthesis = Scala3CopyOverload(suppliedIndices),
             )
-            candidate.takeIf { seen.add(jvmOverloadKey(it)) }
+            candidate.takeIf { seen.add(it.jvmOverloadKey) }
         }
     }
 
@@ -117,7 +129,12 @@ internal object CaseClassSynthesis {
         typeParams: List<Scala3TypeParam> = [],
     ): List<Scala3DefDef> = [
         Scala3DefDef(Name("apply"), selfType, typeParams = typeParams, params = ctorParams),
-        Scala3DefDef(Name("unapply"), selfType, typeParams = typeParams, params = [Scala3Param(Name($$"x$1"), selfType)]),
+        Scala3DefDef(
+            Name("unapply"),
+            selfType,
+            typeParams = typeParams,
+            params = [Scala3Param(Name($$"x$1"), selfType)],
+        ),
     ]
 
     /**

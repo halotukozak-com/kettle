@@ -80,7 +80,7 @@ class CompanionFactoryRelocationTest {
         val objectDef = result.units
             .single { it.unit.fullName == "$PKG.Cfg" }
             .unit.objectDef!!
-        val applies = objectDef.methods.filter { it.name == Name("apply" )}
+        val applies = objectDef.methods.filter { it.name == Name("apply") }
         assertEquals(2, applies.size)
 
         val fullArity = applies.single { it.synthesis !is Scala3DefaultForward }
@@ -94,7 +94,7 @@ class CompanionFactoryRelocationTest {
             assertTrue(apply.jvmOwnerIsStatic)
         }
 
-        assertTrue(objectDef.values.any { it.name == Name("Default" )})
+        assertTrue(objectDef.values.any { it.name == Name("Default") })
     }
 
     @Test
@@ -149,7 +149,7 @@ class CompanionFactoryRelocationTest {
         val objectDef = result.units
             .single { it.unit.fullName == "$PKG.Cfg" }
             .unit.objectDef!!
-        val apply = objectDef.methods.single { it.name == Name("apply" )}
+        val apply = objectDef.methods.single { it.name == Name("apply") }
         assertEquals("makeCfg", apply.jvmMethodName)
     }
 
@@ -205,7 +205,7 @@ class CompanionFactoryRelocationTest {
         assertTrue(
             facadeUnit.unit.objectDef!!
                 .methods
-                .any { it.name == Name("Mode" )},
+                .any { it.name == Name("Mode") },
         )
 
         val enumUnit = result.units.single { it.unit.rootName == "Mode" }
@@ -225,7 +225,8 @@ class CompanionFactoryRelocationTest {
                 KClassDecl(packageName = PKG, simpleName = "Plain", shape = KPlainClass(), superClass = KTypeRef.ANY),
             ],
         )
-        val factory = KFunctionDecl(Name("Plain"), PLAIN_REF, valueParameters = [KValueParam(Name("s"), KTypeRef.STRING)])
+        val factory =
+            KFunctionDecl(Name("Plain"), PLAIN_REF, valueParameters = [KValueParam(Name("s"), KTypeRef.STRING)])
         val factoryFile = KFileDecl(
             PKG,
             Name("PlainFactory.kt"),
@@ -243,14 +244,15 @@ class CompanionFactoryRelocationTest {
         assertTrue(
             facadeUnit.unit.objectDef!!
                 .methods
-                .any { it.name == Name("Plain" )},
+                .any { it.name == Name("Plain") },
         )
     }
 
     @Test
     fun `an extension function named like the class stays and is reported`() {
         val cfgFile = KFileDecl(PKG, Name("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
-        val extensionFactory = KFunctionDecl(Name("Cfg"), CFG_REF, extensionReceiver = KValueParam(Name("self"), KTypeRef.STRING))
+        val extensionFactory =
+            KFunctionDecl(Name("Cfg"), CFG_REF, extensionReceiver = KValueParam(Name("self"), KTypeRef.STRING))
         val factoryFile = KFileDecl(
             PKG,
             Name("CfgFactory.kt"),
@@ -297,7 +299,7 @@ class CompanionFactoryRelocationTest {
         val objectDef = result.units
             .single { it.unit.fullName == "$PKG.Cfg" }
             .unit.objectDef!!
-        val applies = objectDef.methods.filter { it.name == Name("apply" )}
+        val applies = objectDef.methods.filter { it.name == Name("apply") }
         assertEquals(1, applies.size)
         assertEquals("kettle/sample/AKt", applies.single().jvmOwnerInternalName)
 
@@ -322,7 +324,8 @@ class CompanionFactoryRelocationTest {
                 ),
             ),
         )
-        val factory = KFunctionDecl(Name("Point"), POINT_REF, valueParameters = listOf(KValueParam(Name("x"), KTypeRef.INT)))
+        val factory =
+            KFunctionDecl(Name("Point"), POINT_REF, valueParameters = listOf(KValueParam(Name("x"), KTypeRef.INT)))
         val factoryFile = KFileDecl(
             PKG,
             Name("PointFactory.kt"),
@@ -336,7 +339,7 @@ class CompanionFactoryRelocationTest {
             .single { it.unit.fullName == "$PKG.Point" }
             .unit.objectDef!!
         val collidingApplies = objectDef.methods.filter {
-            it.name == Name("apply") && jvmOverloadKey(it) == "apply(I)"
+            it.name == Name("apply") && it.jvmOverloadKey == "apply(I)"
         }
         assertEquals(1, collidingApplies.size)
         assertNull(collidingApplies.single().jvmMethodName)
@@ -363,13 +366,13 @@ class CompanionFactoryRelocationTest {
         val cfgObjectDef = result.units
             .single { it.unit.fullName == "$PKG.Cfg" }
             .unit.objectDef!!
-        assertFalse(cfgObjectDef.methods.any { it.name == Name("apply" )})
+        assertFalse(cfgObjectDef.methods.any { it.name == Name("apply") })
 
         val facadeUnit = result.units.single { it.unit.rootName == "OtherCfg\$package" }
         assertTrue(
             facadeUnit.unit.objectDef!!
                 .methods
-                .any { it.name == Name("Cfg" )},
+                .any { it.name == Name("Cfg") },
         )
     }
 }

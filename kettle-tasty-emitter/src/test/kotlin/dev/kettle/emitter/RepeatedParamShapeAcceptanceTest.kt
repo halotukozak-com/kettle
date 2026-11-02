@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * Proves — through a real scalac, over hand-built `Scala3SourceUnit`s only — that a `Scala3Param` marked
@@ -151,22 +152,22 @@ class RepeatedParamShapeAcceptanceTest {
             simpleName = "Echo",
             methods = [
                 Scala3DefDef(
-                    "echo",
+                    Name("echo"),
                     Scala3TypeRef.INT,
-                    params = [Scala3Param("parts", Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true)],
+                    params = [Scala3Param(Name("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true)],
                 ),
                 Scala3DefDef(
-                    "echoLists",
+                    Name("echoLists"),
                     Scala3TypeRef.INT,
                     params = [
-                        Scala3Param("xs", Scala3TypeRef.array(JAVA_LIST_OF_STRING), isVararg = true),
+                        Scala3Param(Name("xs"), Scala3TypeRef.array(JAVA_LIST_OF_STRING), isVararg = true),
                     ],
                 ),
                 // The negative control: same array-of-String shape as echo, but NOT marked repeated.
                 Scala3DefDef(
-                    "countArray",
+                    Name("countArray"),
                     Scala3TypeRef.INT,
-                    params = [Scala3Param("parts", Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = false)],
+                    params = [Scala3Param(Name("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = false)],
                 ),
             ],
         )

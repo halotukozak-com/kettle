@@ -216,7 +216,7 @@ class EnumShapeAcceptanceTest {
             isSealed = true,
             isAbstract = true,
             annotations = ["RED", "GREEN", "BLUE"].map {
-                Scala3Annotation(argument = TermOwnerArg(COLOR, it))
+                Scala3Annotation(argument = TermOwnerArg(COLOR, Name(it)))
             },
         )
 
@@ -225,10 +225,10 @@ class EnumShapeAcceptanceTest {
             simpleName = "Color",
             traitParents = [Scala3TypeRef.MIRROR_SUM],
             methods = [
-                Scala3DefDef("values", Scala3TypeRef.array(COLOR), hasParamClause = false),
-                Scala3DefDef("valueOf", COLOR, params = [Scala3Param($$"$name", Scala3TypeRef.STRING)]),
-                Scala3DefDef("fromOrdinal", COLOR, params = [Scala3Param("ordinal", Scala3TypeRef.INT)]),
-                Scala3DefDef("ordinal", Scala3TypeRef.INT, params = [Scala3Param($$"x$0", COLOR)]),
+                Scala3DefDef(Name("values"), Scala3TypeRef.array(COLOR), hasParamClause = false),
+                Scala3DefDef(Name("valueOf"), COLOR, params = [Scala3Param(Name($$"$name"), Scala3TypeRef.STRING)]),
+                Scala3DefDef(Name("fromOrdinal"), COLOR, params = [Scala3Param(Name("ordinal"), Scala3TypeRef.INT)]),
+                Scala3DefDef(Name("ordinal"), Scala3TypeRef.INT, params = [Scala3Param(Name($$"x$0"), COLOR)]),
             ],
             enumCases = ["RED", "GREEN", "BLUE"].mapIndexed { i, n -> Scala3EnumCase(Name(n), i, COLOR) },
             typeAliases = [Scala3TypeAlias(Name("MirroredMonoType"), COLOR)],

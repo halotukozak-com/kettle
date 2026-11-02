@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * `InnerClassIrProbeTest`/`InnerClassGroundTruthTest` measured what kotlinc and real scalac each WRITE for
@@ -113,7 +114,7 @@ class InnerClassShapeAcceptanceTest {
             packageName = PKG,
             simpleName = "Outer",
             classParent = Scala3TypeRef.OBJECT,
-            ctorParams = [Scala3Param("label", Scala3TypeRef.STRING)],
+            ctorParams = [Scala3Param(Name("label"), Scala3TypeRef.STRING)],
         )
 
         // The leading-outer shape Task 1's extractor now produces: [outer: kettle.emitted.Outer, n: Int].
@@ -121,7 +122,7 @@ class InnerClassShapeAcceptanceTest {
             packageName = PKG,
             simpleName = "Inner",
             classParent = Scala3TypeRef.OBJECT,
-            ctorParams = [Scala3Param("outer", OUTER_REF), Scala3Param("n", Scala3TypeRef.INT)],
+            ctorParams = [Scala3Param(Name("outer"), OUTER_REF), Scala3Param(Name("n"), Scala3TypeRef.INT)],
             owner = OUTER_REF,
         )
 

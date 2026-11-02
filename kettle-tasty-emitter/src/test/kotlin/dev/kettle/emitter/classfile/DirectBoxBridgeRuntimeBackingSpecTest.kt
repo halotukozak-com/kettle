@@ -16,6 +16,7 @@ import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
+import dev.kettle.util.Name
 
 /**
  * `RuntimeBackingSpec.allFor` builds a real [RuntimeBackingSpec.DirectBoxBridge] for a top-level function
@@ -148,9 +149,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `allFor builds a return-bridged DirectBoxBridge for a top-level function returning Result directly`() {
         val f = Scala3DefDef(
-            name = "f",
+            name = Name("f"),
             returnType = resultOfInt,
-            params = [Scala3Param("x", Scala3TypeRef.INT)],
+            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeReturn = true,
         )
@@ -166,9 +167,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `allFor builds a param-bridged DirectBoxBridge for a direct-position Result parameter`() {
         val g = Scala3DefDef(
-            name = "g",
+            name = Name("g"),
             returnType = Scala3TypeRef.BOOLEAN,
-            params = [Scala3Param("r", resultOfInt)],
+            params = [Scala3Param(Name("r"), resultOfInt)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeParamIndices = [0],
         )
@@ -184,9 +185,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `an ordinary function untouched by Result gets no DirectBoxBridge at all`() {
         val plain = Scala3DefDef(
-            name = "plain",
+            name = Name("plain"),
             returnType = Scala3TypeRef.INT,
-            params = [Scala3Param("x", Scala3TypeRef.INT)],
+            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
             jvmOwnerInternalName = hostInternalName,
         )
         val spec = RuntimeBackingSpec
@@ -202,9 +203,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `ModuleFacadeRuntimeBacking emits the exact box-impl instruction sequence for the return-only case`() {
         val f = Scala3DefDef(
-            name = "f",
+            name = Name("f"),
             returnType = resultOfInt,
-            params = [Scala3Param("x", Scala3TypeRef.INT)],
+            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeReturn = true,
         )
@@ -232,9 +233,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `ModuleFacadeRuntimeBacking emits the exact unbox-impl instruction sequence for the parameter-only case`() {
         val g = Scala3DefDef(
-            name = "g",
+            name = Name("g"),
             returnType = Scala3TypeRef.BOOLEAN,
-            params = [Scala3Param("r", resultOfInt)],
+            params = [Scala3Param(Name("r"), resultOfInt)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeParamIndices = [0],
         )
@@ -402,10 +403,10 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `a Result receiver is part of the bridge descriptor and is unboxed`() {
         val flatMapR = Scala3DefDef(
-            name = "flatMapR",
+            name = Name("flatMapR"),
             returnType = resultOfInt,
-            receiverParam = Scala3Param("receiver", resultOfInt),
-            params = [Scala3Param("transform", function1Ref)],
+            receiverParam = Scala3Param(Name("receiver"), resultOfInt),
+            params = [Scala3Param(Name("transform"), function1Ref)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeReturn = true,
             directBridgeReceiver = true,
@@ -428,9 +429,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         // happens to be the real host of a DIFFERENT, zero-arg overload -- a silent miswire, not just a
         // missing bridge.
         val toResultFn = Scala3DefDef(
-            name = "toResult",
+            name = Name("toResult"),
             returnType = resultOfInt,
-            receiverParam = Scala3Param("receiver", function1Ref),
+            receiverParam = Scala3Param(Name("receiver"), function1Ref),
             jvmOwnerInternalName = hostInternalName,
             directBridgeReturn = true,
         )
@@ -449,10 +450,10 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         // The bind shape: context(_: ResultRaise) fun Result.bind(): A -- kotlinc places the context
         // parameter BEFORE the receiver, so the receiver's own bridged index is 1, never 0.
         val bind = Scala3DefDef(
-            name = "bind",
+            name = Name("bind"),
             returnType = Scala3TypeRef.INT,
-            contextParams = [Scala3Param("raise", resultRaiseRef)],
-            receiverParam = Scala3Param("receiver", resultOfInt),
+            contextParams = [Scala3Param(Name("raise"), resultRaiseRef)],
+            receiverParam = Scala3Param(Name("receiver"), resultOfInt),
             jvmOwnerInternalName = hostInternalName,
             directBridgeReceiver = true,
         )
@@ -470,10 +471,10 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `a context parameter shifts a bridged value-parameter index`() {
         val def = Scala3DefDef(
-            name = "r",
+            name = Name("r"),
             returnType = Scala3TypeRef.BOOLEAN,
-            contextParams = [Scala3Param("raise", resultRaiseRef)],
-            params = [Scala3Param("r", resultOfInt)],
+            contextParams = [Scala3Param(Name("raise"), resultRaiseRef)],
+            params = [Scala3Param(Name("r"), resultOfInt)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeParamIndices = [0],
         )
@@ -491,10 +492,10 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `ModuleFacadeRuntimeBacking unboxes the receiver slot before the static host call`() {
         val flatMapR = Scala3DefDef(
-            name = "flatMapR",
+            name = Name("flatMapR"),
             returnType = resultOfInt,
-            receiverParam = Scala3Param("receiver", resultOfInt),
-            params = [Scala3Param("transform", function1Ref)],
+            receiverParam = Scala3Param(Name("receiver"), resultOfInt),
+            params = [Scala3Param(Name("transform"), function1Ref)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeReturn = true,
             directBridgeReceiver = true,
@@ -531,9 +532,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `a successfully bridged def gets no duplicate ordinary forwarder`() {
         val f = Scala3DefDef(
-            name = "f",
+            name = Name("f"),
             returnType = resultOfInt,
-            params = [Scala3Param("x", Scala3TypeRef.INT)],
+            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeReturn = true,
         )
@@ -548,9 +549,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `an unbridged ordinary function still gets its forwarder`() {
         val plain = Scala3DefDef(
-            name = "plain",
+            name = Name("plain"),
             returnType = Scala3TypeRef.INT,
-            params = [Scala3Param("x", Scala3TypeRef.INT)],
+            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
             jvmOwnerInternalName = hostInternalName,
         )
         val spec = RuntimeBackingSpec
@@ -567,16 +568,16 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `suppression is keyed per def -- a sibling with no bridge marker keeps its own forwarder in the same facade`() {
         val f = Scala3DefDef(
-            name = "f",
+            name = Name("f"),
             returnType = resultOfInt,
-            params = [Scala3Param("x", Scala3TypeRef.INT)],
+            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeReturn = true,
         )
         val plain = Scala3DefDef(
-            name = "plain",
+            name = Name("plain"),
             returnType = Scala3TypeRef.INT,
-            params = [Scala3Param("x", Scala3TypeRef.INT)],
+            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
             jvmOwnerInternalName = hostInternalName,
         )
         val spec = RuntimeBackingSpec
@@ -609,16 +610,16 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             typeArguments = [Scala3TypeRef.INT, Scala3TypeRef.INT],
         )
         val broken = Scala3DefDef(
-            name = "broken",
+            name = Name("broken"),
             returnType = malformedArray,
-            params = [Scala3Param("r", resultOfInt)],
+            params = [Scala3Param(Name("r"), resultOfInt)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeParamIndices = [0],
         )
         val sibling = Scala3DefDef(
-            name = "sibling",
+            name = Name("sibling"),
             returnType = Scala3TypeRef.INT,
-            params = [Scala3Param("x", Scala3TypeRef.INT)],
+            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
             jvmOwnerInternalName = hostInternalName,
         )
         val spec = RuntimeBackingSpec

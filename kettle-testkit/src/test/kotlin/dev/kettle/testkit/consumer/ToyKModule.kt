@@ -35,15 +35,15 @@ object ToyKModule {
         simpleName = "Point",
         shape = KPlainClass(),
         primaryConstructorParams = [
-            KValueParam("x", INT),
-            KValueParam("y", INT),
+            KValueParam(Name("x"), INT),
+            KValueParam(Name("y"), INT),
         ],
         properties = [
             KPropertyDecl(Name("x"), INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
             KPropertyDecl(Name("y"), INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
         ],
         functions = [
-            KFunctionDecl("sum", returnType = INT),
+            KFunctionDecl(Name("sum"), returnType = INT),
         ],
     )
 
@@ -54,7 +54,7 @@ object ToyKModule {
         shape = KPlainClass(),
         typeParameters = [KTypeParam(Name("T"))],
         primaryConstructorParams = [
-            KValueParam("value", KTypeRef.typeParameter("T")),
+            KValueParam(Name("value"), KTypeRef.typeParameter("T")),
         ],
         properties = [
             KPropertyDecl(Name("value"), KTypeRef.typeParameter("T"), jvmOwnerInternalName = BOX_INTERNAL_NAME),

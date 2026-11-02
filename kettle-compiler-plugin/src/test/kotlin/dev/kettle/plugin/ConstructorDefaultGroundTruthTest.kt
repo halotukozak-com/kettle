@@ -21,6 +21,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.name
+import dev.kettle.util.Name
 
 /**
  * MEASUREMENT ONLY — this file carries NO requirement ID; DEFARG-01/02/03 are ticked only by 14-05. It
@@ -417,7 +418,7 @@ class ConstructorDefaultGroundTruthTest {
                 labeled.primaryConstructorParams.map { it.name },
         )
         assertTrue(
-            labeled.functions.none { it.name == "<init>" || it.name == "constructor" },
+            labeled.functions.none { it.name == Name("<init>") || it.name == Name("constructor") },
             "MEASURED: no function-shaped representation of the secondary constructor exists either; got: " +
                 labeled.functions.map { it.name },
         )

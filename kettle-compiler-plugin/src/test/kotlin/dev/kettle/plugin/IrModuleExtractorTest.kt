@@ -145,7 +145,7 @@ class IrModuleExtractorTest {
         return file.classes
             .single { it.simpleName == "StarProbe" }
             .functions
-            .single { it.name == fn }
+            .single { it.name == Name(fn) }
             .valueParameters
             .single()
             .type
@@ -236,7 +236,7 @@ class IrModuleExtractorTest {
         )
         val point = file.classes.single { it.simpleName == "Point" }
         val companion = requireNotNull(point.companion)
-        val origin = companion.functions.single { it.name == "origin" }
+        val origin = companion.functions.single { it.name == Name("origin") }
         assertEquals(
             $$"kettle/sample/Point$Companion",
             origin.jvmOwnerInternalName,
@@ -282,12 +282,12 @@ class IrModuleExtractorTest {
         val member = file.classes
             .single()
             .functions
-            .single { it.name == "member" }
+            .single { it.name == Name("member") }
         assertEquals(listOf("a", "b"), member.valueParameters.map { it.name })
         assertTrue(member.skippedParameterKinds.isEmpty())
         assertTrue(!member.isOutOfScope)
 
-        val ext = file.topLevelFunctions.single { it.name == "ext" }
+        val ext = file.topLevelFunctions.single { it.name == Name("ext") }
         assertTrue(ext.skippedParameterKinds.isEmpty())
         assertTrue(!ext.isOutOfScope)
         assertTrue(ext.valueParameters.isEmpty())
@@ -309,7 +309,7 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         val person = file.classes.single()
-        val greet = person.functions.single { it.name == "greet" }
+        val greet = person.functions.single { it.name == Name("greet") }
         assertTrue(greet.hasParameterClause)
         assertTrue(greet.valueParameters.isEmpty())
 
@@ -365,7 +365,7 @@ class IrModuleExtractorTest {
     fun `a data class's synthesized equals, hashCode, toString, copy and componentN never reach functions`() {
         val file = extract("Point.kt", "package kettle.sample\ndata class Point(val x: Int, val y: Int)")
         val point = file.classes.single()
-        val functionNames = point.functions.map { it.name }
+        val functionNames = point.functions.map { it.name.value }
         for (synthesized in ["equals", "hashCode", "toString", "copy", "component1", "component2"]) {
             assertFalse(
                 functionNames.contains(synthesized),
@@ -387,7 +387,7 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         val named = file.classes.single()
-        val functionNames = named.functions.map { it.name }
+        val functionNames = named.functions.map { it.name.value }
         assertTrue(
             functionNames.contains("toString"),
             "expected user-authored toString to be preserved: $functionNames",
@@ -467,7 +467,7 @@ class IrModuleExtractorTest {
     fun `a bare enum class has no values, valueOf or entries in functions -- Kotlin's own enum statics are excluded`() {
         val file = extract("Color.kt", "package kettle.sample\nenum class Color { RED }")
         val color = file.classes.single()
-        val functionNames = color.functions.map { it.name }
+        val functionNames = color.functions.map { it.name.value }
         for (synthetic in listOf("values", "valueOf", "entries")) {
             assertFalse(
                 functionNames.contains(synthetic),
@@ -651,7 +651,7 @@ class IrModuleExtractorTest {
     @Test
     fun `a zero-arg extension function extracts a populated extensionReceiver with no valueParameters and no skipped kinds`() {
         val file = extract("Ext2.kt", extensionFixture)
-        val double = file.topLevelFunctions.single { it.name == "double" }
+        val double = file.topLevelFunctions.single { it.name == Name("double") }
         assertTrue(double.extensionReceiver != null)
         assertEquals("kettle.sample.Box", double.extensionReceiver?.type?.dottedName)
         assertTrue(double.valueParameters.isEmpty())
@@ -663,7 +663,7 @@ class IrModuleExtractorTest {
     @Test
     fun `an extension function with its own value parameters keeps both the receiver and the regular parameter`() {
         val file = extract("Ext2.kt", extensionFixture)
-        val plus = file.topLevelFunctions.single { it.name == "plus" }
+        val plus = file.topLevelFunctions.single { it.name == Name("plus") }
         assertTrue(plus.extensionReceiver != null)
         assertEquals("kettle.sample.Box", plus.extensionReceiver?.type?.dottedName)
         assertEquals(listOf("n"), plus.valueParameters.map { it.name })
@@ -672,7 +672,7 @@ class IrModuleExtractorTest {
     @Test
     fun `a non-extension function has no extensionReceiver and isExtension is false`() {
         val file = extract("Ext2.kt", extensionFixture)
-        val plain = file.topLevelFunctions.single { it.name == "plain" }
+        val plain = file.topLevelFunctions.single { it.name == Name("plain") }
         assertTrue(plain.extensionReceiver == null)
         assertFalse(plain.isExtension)
     }
@@ -681,7 +681,7 @@ class IrModuleExtractorTest {
     fun `the receiver's emitted name is always a legal Scala identifier`() {
         val file = extract("Ext2.kt", extensionFixture)
         for (fn in file.topLevelFunctions.filter { it.isExtension }) {
-            val name = fn.extensionReceiver!!.name
+            val name = fn.extensionReceiver!!.name.value
             assertTrue(legalIdentifier.matches(name), "receiver name '$name' on ${fn.name} is not a legal identifier")
         }
     }
@@ -689,7 +689,7 @@ class IrModuleExtractorTest {
     @Test
     fun `a receiver-name collision with an own parameter is avoided, so construction never throws`() {
         val file = extract("Ext2.kt", extensionFixture)
-        val shadow = file.topLevelFunctions.single { it.name == "shadow" }
+        val shadow = file.topLevelFunctions.single { it.name == Name("shadow") }
         val receiverName = shadow.extensionReceiver!!.name
         assertTrue(shadow.valueParameters.none { it.name == receiverName })
         assertEquals(listOf("self"), shadow.valueParameters.map { it.name })
@@ -701,7 +701,7 @@ class IrModuleExtractorTest {
         val tripled = file.classes
             .single { it.simpleName == "Helpers" }
             .functions
-            .single { it.name == "tripled" }
+            .single { it.name == Name("tripled") }
         assertTrue(tripled.extensionReceiver != null)
         assertEquals("kettle.sample.Box", tripled.extensionReceiver?.type?.dottedName)
         assertTrue(tripled.skippedParameterKinds.isEmpty())
@@ -714,7 +714,7 @@ class IrModuleExtractorTest {
         val described = file.classes
             .single { it.simpleName == "Holder" }
             .functions
-            .single { it.name == "described" }
+            .single { it.name == Name("described") }
         assertTrue(described.extensionReceiver != null)
         assertEquals("kettle.sample.Box", described.extensionReceiver?.type?.dottedName)
         assertTrue(described.skippedParameterKinds.isEmpty())
@@ -730,7 +730,7 @@ class IrModuleExtractorTest {
     @Test
     fun `a hand-built declaration with a skipped parameter kind still forces isOutOfScope`() {
         val fn = dev.kettle.model.intermediate.KFunctionDecl(
-            name = "withCtx",
+            name = Name("withCtx"),
             returnType = dev.kettle.model.intermediate
                 .KTypeRef(packageName = "kotlin", simpleName = "Int"),
             skippedParameterKinds = ["SomeFutureUnrepresentableKind"],
@@ -772,7 +772,7 @@ class IrModuleExtractorTest {
     @Test
     fun `a real Kotlin context parameter extracts into contextParameters with the real IR name, in scope`() {
         val file = extract("Context1.kt", CONTEXT_SOURCE)
-        val greet = file.topLevelFunctions.single { it.name == "greet" }
+        val greet = file.topLevelFunctions.single { it.name == Name("greet") }
         assertEquals(listOf("logger"), greet.contextParameters.map { it.name })
         assertEquals(
             "kettle.sample.Logger",
@@ -789,14 +789,14 @@ class IrModuleExtractorTest {
     @Test
     fun `two context parameters extract in Kotlin source order`() {
         val file = extract("Context2.kt", CONTEXT_SOURCE)
-        val greetTwo = file.topLevelFunctions.single { it.name == "greetTwo" }
+        val greetTwo = file.topLevelFunctions.single { it.name == Name("greetTwo") }
         assertEquals(listOf("logger", "extra"), greetTwo.contextParameters.map { it.name })
     }
 
     @Test
     fun `a context parameter and an extension receiver both extract, without misclassification`() {
         val file = extract("Context3.kt", CONTEXT_SOURCE)
-        val described = file.topLevelFunctions.single { it.name == "described" }
+        val described = file.topLevelFunctions.single { it.name == Name("described") }
         assertEquals(listOf("logger"), described.contextParameters.map { it.name })
         assertTrue(described.extensionReceiver != null)
         assertEquals("kettle.sample.Box", described.extensionReceiver?.type?.dottedName)
@@ -806,7 +806,7 @@ class IrModuleExtractorTest {
     @Test
     fun `a context parameter with no own value parameters still extracts with hasParameterClause true`() {
         val file = extract("Context4.kt", CONTEXT_SOURCE)
-        val noOwnParams = file.topLevelFunctions.single { it.name == "noOwnParams" }
+        val noOwnParams = file.topLevelFunctions.single { it.name == Name("noOwnParams") }
         assertEquals(listOf("logger"), noOwnParams.contextParameters.map { it.name })
         assertTrue(noOwnParams.valueParameters.isEmpty())
         assertTrue(noOwnParams.hasParameterClause)
@@ -815,7 +815,7 @@ class IrModuleExtractorTest {
     @Test
     fun `a plain function with a same-typed leading parameter extracts zero context parameters -- negative control`() {
         val file = extract("Context5.kt", CONTEXT_SOURCE)
-        val plain = file.topLevelFunctions.single { it.name == "plain" }
+        val plain = file.topLevelFunctions.single { it.name == Name("plain") }
         assertTrue(plain.contextParameters.isEmpty())
         assertEquals(listOf("logger", "name"), plain.valueParameters.map { it.name })
     }
@@ -854,7 +854,7 @@ class IrModuleExtractorTest {
             FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME,
             file.topLevelFunctions
                 .single {
-                    it.name == "greet"
+                    it.name == Name("greet")
                 }.jvmOwnerInternalName,
         )
     }
@@ -915,7 +915,7 @@ class IrModuleExtractorTest {
         assertEquals(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME, betaFile.jvmFacadeInternalName)
         assertEquals(
             FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME,
-            alphaFile.topLevelFunctions.single { it.name == "alpha" }.jvmOwnerInternalName,
+            alphaFile.topLevelFunctions.single { it.name == Name("alpha") }.jvmOwnerInternalName,
         )
     }
 
@@ -939,7 +939,7 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         val solo = file.classes.single { it.simpleName == "Solo" }
-        assertEquals("kettle/sample/Solo", solo.functions.single { it.name == "hi" }.jvmOwnerInternalName)
+        assertEquals("kettle/sample/Solo", solo.functions.single { it.name == Name("hi") }.jvmOwnerInternalName)
     }
 
     @Test
@@ -959,6 +959,6 @@ class IrModuleExtractorTest {
         assertEquals(emptyList<String>(), fn.skippedParameterKinds)
         assertFalse(fn.isOutOfScope)
         assertEquals("kettle.sample.Box", fn.extensionReceiver?.type?.dottedName)
-        assertTrue(legalIdentifier.matches(fn.extensionReceiver!!.name))
+        assertTrue(legalIdentifier.matches(fn.extensionReceiver!!.name.value))
     }
 }
