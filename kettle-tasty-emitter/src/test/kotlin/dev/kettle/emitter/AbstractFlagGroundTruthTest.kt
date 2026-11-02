@@ -76,7 +76,7 @@ class AbstractFlagGroundTruthTest {
     private companion object {
         fun memberFixture(): Scala3ClassDef = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "AbstractFlagFixture",
+            simpleName = Name("AbstractFlagFixture"),
             classParent = OBJECT,
             methods = [
                 Scala3DefDef(name = Name("abstractMethod"), returnType = INT, isAbstract = true),
@@ -206,7 +206,7 @@ class AbstractFlagGroundTruthTest {
     fun `primaryConstructor stays byte-unchanged -- clause, typeRef(Unit), STABLE, no UNITconst, no ABSTRACT`() {
         val cls = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Point",
+            simpleName = Name("Point"),
             classParent = OBJECT,
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("x"), INT)]),
             ctorParams = [Scala3Param(Name("x"), INT)],
@@ -223,7 +223,7 @@ class AbstractFlagGroundTruthTest {
     fun `caseAccessor stays byte-unchanged -- a PARAM node carrying only CASEaccessor, no UNITconst, no ABSTRACT`() {
         val cls = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Point2",
+            simpleName = Name("Point2"),
             classParent = OBJECT,
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("x"), INT)]),
             ctorParams = [Scala3Param(Name("x"), INT)],

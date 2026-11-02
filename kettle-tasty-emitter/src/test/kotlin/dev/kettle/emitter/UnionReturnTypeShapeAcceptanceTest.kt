@@ -169,7 +169,7 @@ class UnionReturnTypeShapeAcceptanceTest {
             Scala3TypeRef.COROUTINE_SUSPENDED.simpleName,
             classDef = Scala3ClassDef(
                 Scala3TypeRef.COROUTINE_SUSPENDED.packageName,
-                Scala3TypeRef.COROUTINE_SUSPENDED.simpleName,
+                Name(Scala3TypeRef.COROUTINE_SUSPENDED.simpleName),
                 kind = Scala3Trait,
                 traitParents = [Scala3TypeRef.OBJECT],
             ),

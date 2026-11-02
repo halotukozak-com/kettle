@@ -53,7 +53,7 @@ class CompanionHandleMappingTest {
             .unit.objectDef!!
         val owner = Scala3TypeRef(PKG, "Widget")
 
-        val handleClass = objectDef.nestedClasses.single { it.simpleName == "Companion" }
+        val handleClass = objectDef.nestedClasses.single { it.simpleName == Name("Companion") }
         assertEquals(owner, handleClass.owner)
         assertTrue(handleClass.methods.isEmpty())
         assertTrue(handleClass.values.isEmpty())
@@ -79,7 +79,7 @@ class CompanionHandleMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertTrue(objectDef.nestedClasses.any { it.simpleName == "Companion" })
+        assertTrue(objectDef.nestedClasses.any { it.simpleName == Name("Companion") })
         assertTrue(objectDef.values.any { it.name == Name("Companion" )})
     }
 
@@ -100,7 +100,7 @@ class CompanionHandleMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertTrue(objectDef.nestedClasses.any { it.simpleName == "Companion" })
+        assertTrue(objectDef.nestedClasses.any { it.simpleName == Name("Companion") })
         assertTrue(objectDef.values.any { it.name == Name("Companion" )})
         assertTrue(objectDef.methods.any { it.name == Name("apply" )})
         assertTrue(objectDef.methods.any { it.name == Name("unapply" )})
@@ -147,7 +147,7 @@ class CompanionHandleMappingTest {
             .unit.objectDef!!
         val owner = Scala3TypeRef(PKG, "Widget")
 
-        assertTrue(objectDef.nestedClasses.any { it.simpleName == "Factory" })
+        assertTrue(objectDef.nestedClasses.any { it.simpleName == Name("Factory") })
         val handleVal = objectDef.values.single { it.name == Name("Factory" )}
         assertEquals(Scala3TypeRef("", "Factory", owner = owner), handleVal.type)
         assertEquals("Factory", handleVal.jvmFieldName)
@@ -179,7 +179,7 @@ class CompanionHandleMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        val handleClass = objectDef.nestedClasses.single { it.simpleName == "Default" }
+        val handleClass = objectDef.nestedClasses.single { it.simpleName == Name("Default") }
         assertEquals(Scala3TypeRef(PKG, "Widget"), handleClass.classParent)
     }
 

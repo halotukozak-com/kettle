@@ -241,7 +241,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
             "Sorter",
             classDef = Scala3ClassDef(
                 packageName = PKG,
-                simpleName = "Sorter",
+                simpleName = Name("Sorter"),
                 typeParams = listOf(T_SELF_BOUND),
                 classParent = Scala3TypeRef.OBJECT,
                 ctorParams = listOf(Scala3Param(Name("value"), Scala3TypeRef.typeParam("T"))),
@@ -262,7 +262,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
             "Builder",
             classDef = Scala3ClassDef(
                 packageName = PKG,
-                simpleName = "Builder",
+                simpleName = Name("Builder"),
                 typeParams = listOf(
                     Scala3TypeParam(
                         Name("T"),
@@ -292,7 +292,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
             "Labeled",
             classDef = Scala3ClassDef(
                 packageName = PKG,
-                simpleName = "Labeled",
+                simpleName = Name("Labeled"),
                 typeParams = listOf(
                     Scala3TypeParam(
                         Name("T"),

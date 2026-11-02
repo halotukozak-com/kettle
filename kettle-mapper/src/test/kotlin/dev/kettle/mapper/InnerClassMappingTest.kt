@@ -57,7 +57,7 @@ class InnerClassMappingTest {
             .single()
             .unit.objectDef!!
             .nestedClasses
-            .single { it.simpleName == "Inner" }
+            .single { it.simpleName == Name("Inner") }
         val outerParam = nestedInner.ctorParams.first()
         assertEquals("outer", outerParam.name.value)
         assertEquals("Outer", outerParam.type.simpleName)
@@ -92,7 +92,7 @@ class InnerClassMappingTest {
             .single()
             .unit.objectDef!!
             .nestedClasses
-            .single { it.simpleName == "GInner" }
+            .single { it.simpleName == Name("GInner") }
 
         assertEquals(
             listOf("P", "Q"),
@@ -140,7 +140,7 @@ class InnerClassMappingTest {
             .single()
             .unit.objectDef!!
             .nestedClasses
-            .single { it.simpleName == "SInner" }
+            .single { it.simpleName == Name("SInner") }
 
         val typeParamNames = mappedInner.typeParams.map { it.name }
         assertEquals(2, typeParamNames.size, "renaming must never collapse two distinct parameters into one")
@@ -191,7 +191,7 @@ class InnerClassMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef
-        assertTrue(objectDef == null || objectDef.nestedClasses.none { it.simpleName == "InnerData" })
+        assertTrue(objectDef == null || objectDef.nestedClasses.none { it.simpleName == Name("InnerData") })
     }
 
     @Test
@@ -226,7 +226,7 @@ class InnerClassMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef
-        assertTrue(objectDef == null || objectDef.nestedClasses.none { it.simpleName == "Middle" })
+        assertTrue(objectDef == null || objectDef.nestedClasses.none { it.simpleName == Name("Middle") })
     }
 
     @Test
@@ -252,7 +252,7 @@ class InnerClassMappingTest {
                 .single()
                 .unit.objectDef!!
                 .nestedClasses
-                .any { it.simpleName == "Plain" },
+                .any { it.simpleName == Name("Plain") },
         )
     }
 
@@ -284,7 +284,7 @@ class InnerClassMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertTrue(objectDef.nestedClasses.any { it.simpleName == "SiblingPlain" })
-        assertTrue(objectDef.nestedClasses.none { it.simpleName == "BadInner" })
+        assertTrue(objectDef.nestedClasses.any { it.simpleName == Name("SiblingPlain") })
+        assertTrue(objectDef.nestedClasses.none { it.simpleName == Name("BadInner") })
     }
 }

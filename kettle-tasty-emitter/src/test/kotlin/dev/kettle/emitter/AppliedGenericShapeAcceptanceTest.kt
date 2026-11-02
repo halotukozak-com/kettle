@@ -147,7 +147,7 @@ class AppliedGenericShapeAcceptanceTest {
 
         val BOX_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             typeParams = [Scala3TypeParam(Name("A"), variance = Scala3Variance.COVARIANT)],
             classParent = Scala3TypeRef.OBJECT,
             ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.typeParam("A"))],

@@ -427,7 +427,7 @@ class InnerClassIrProbeTest {
             .map { it.unit }
             .mapNotNull { it.objectDef }
             .single { it.simpleName == Name("GOuter") }
-        val ginner = gouterObject.nestedClasses.single { it.simpleName == "GInner" }
+        val ginner = gouterObject.nestedClasses.single { it.simpleName == Name("GInner") }
         assertEquals(
             listOf("P", "Q"),
             ginner.typeParams.map { it.name },

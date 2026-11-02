@@ -162,7 +162,7 @@ class InnerClassDifferentialTest {
             .map { it.unit }
             .mapNotNull { it.objectDef }
             .single { it.simpleName == Name(outerSimpleName) }
-        return objectDef.nestedClasses.single { it.simpleName == nestedSimpleName }
+        return objectDef.nestedClasses.single { it.simpleName == Name(nestedSimpleName) }
     }
 
     private fun classIn(module: KModule, simpleName: String): KClassDecl {

@@ -197,7 +197,7 @@ class NestedClassShapeAcceptanceTest {
 
         val ROOT_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Root",
+            simpleName = Name("Root"),
             kind = Scala3Trait,
             // Mandatory: 03-08 measured a trait needs java.lang.Object explicit in its own parents.
             traitParents = [Scala3TypeRef.OBJECT],
@@ -210,7 +210,7 @@ class NestedClassShapeAcceptanceTest {
 
         val INNER_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Inner",
+            simpleName = Name("Inner"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, ROOT],
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.STRING)]),
@@ -229,7 +229,7 @@ class NestedClassShapeAcceptanceTest {
 
         val OTHER_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Other",
+            simpleName = Name("Other"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, ROOT],
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.STRING)]),

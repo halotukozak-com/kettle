@@ -353,7 +353,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
 
         val NESTED_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Nested",
+            simpleName = Name("Nested"),
             kind = Scala3Trait,
             traitParents = [Scala3TypeRef.OBJECT],
             isSealed = true,
@@ -370,7 +370,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
         // annotations.
         val NESTED_CHILD_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "NestedChild",
+            simpleName = Name("NestedChild"),
             kind = Scala3Trait,
             traitParents = [Scala3TypeRef.OBJECT, NESTED],
             isSealed = true,
@@ -383,7 +383,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
 
         val OTHER_CHILD_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "OtherChild",
+            simpleName = Name("OtherChild"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, NESTED],
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("y"), Scala3TypeRef.INT)]),
@@ -401,7 +401,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
 
         val LEAF_A_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "LeafA",
+            simpleName = Name("LeafA"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, NESTED_CHILD],
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("a"), Scala3TypeRef.INT)]),
@@ -419,7 +419,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
 
         val LEAF_B_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "LeafB",
+            simpleName = Name("LeafB"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, NESTED_CHILD],
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("b"), Scala3TypeRef.INT)]),
@@ -449,7 +449,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
 
         val L1_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
-            simpleName = "L1",
+            simpleName = Name("L1"),
             kind = Scala3Trait,
             traitParents = [Scala3TypeRef.OBJECT],
             isSealed = true,
@@ -462,7 +462,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
 
         val L2_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
-            simpleName = "L2",
+            simpleName = Name("L2"),
             kind = Scala3Trait,
             traitParents = [Scala3TypeRef.OBJECT, L1],
             isSealed = true,
@@ -475,7 +475,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
 
         val L3_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
-            simpleName = "L3",
+            simpleName = Name("L3"),
             kind = Scala3Trait,
             traitParents = [Scala3TypeRef.OBJECT, L2],
             isSealed = true,
@@ -485,7 +485,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
 
         val X_LEAF_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
-            simpleName = "XLeaf",
+            simpleName = Name("XLeaf"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, L1],
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("x"), Scala3TypeRef.INT)]),
@@ -503,7 +503,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
 
         val Y_LEAF_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
-            simpleName = "YLeaf",
+            simpleName = Name("YLeaf"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, L2],
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("y"), Scala3TypeRef.INT)]),
@@ -521,7 +521,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
 
         val Z_LEAF_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
-            simpleName = "ZLeaf",
+            simpleName = Name("ZLeaf"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, L3],
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("z"), Scala3TypeRef.INT)]),

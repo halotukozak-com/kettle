@@ -180,14 +180,14 @@ class CompanionHandleShapeAcceptanceTest {
 
         val WITNESS_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Witness",
+            simpleName = Name("Witness"),
             classParent = Scala3TypeRef.OBJECT,
             ctorParams = [Scala3Param(Name("id"), Scala3TypeRef.INT)],
         )
 
         val HANDLE_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Companion",
+            simpleName = Name("Companion"),
             classParent = Scala3TypeRef.OBJECT,
             owner = WITNESS,
         )
@@ -209,7 +209,7 @@ class CompanionHandleShapeAcceptanceTest {
 
         val USER_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "WitnessUser",
+            simpleName = Name("WitnessUser"),
             classParent = Scala3TypeRef.OBJECT,
             methods = [
                 Scala3DefDef(Name("take"), Scala3TypeRef.STRING, params = [Scala3Param(Name("c"), HANDLE)]),

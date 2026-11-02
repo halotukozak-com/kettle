@@ -296,7 +296,7 @@ class SuspendMappingTest {
         assertEquals(UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING, unsupported.construct)
         assertTrue(unsupported.render().contains("lengthSuspend"))
         val methods = result.units
-            .single { it.unit.classDef?.simpleName == "Track" }
+            .single { it.unit.classDef?.simpleName == Name("Track") }
             .unit.classDef!!
             .methods
         assertEquals(listOf("ok"), methods.map { it.name.value })
@@ -319,7 +319,7 @@ class SuspendMappingTest {
         assertEquals(UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING, unsupported.construct)
         assertTrue(unsupported.render().contains("lengthSuspend"))
         val methods = result.units
-            .single { it.unit.classDef?.simpleName == "Track" }
+            .single { it.unit.classDef?.simpleName == Name("Track") }
             .unit.classDef!!
             .methods
         assertEquals(listOf("ok"), methods.map { it.name.value })
@@ -429,7 +429,7 @@ class SuspendMappingTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
         val methods = result.units
-            .single { it.unit.classDef?.simpleName == "Svc" }
+            .single { it.unit.classDef?.simpleName == Name("Svc") }
             .unit.classDef!!
             .methods
         pairNamed(methods, "get")
@@ -452,7 +452,7 @@ class SuspendMappingTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
         val methods = result.units
-            .single { it.unit.classDef?.simpleName == "Svc" }
+            .single { it.unit.classDef?.simpleName == Name("Svc") }
             .unit.classDef!!
             .methods
         pairNamed(methods, "get")

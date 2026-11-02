@@ -327,7 +327,7 @@ class SuspendOverloadRuntimeRoundTripTest {
         fun mappedClassMethods(module: KModule, simpleName: String): List<Scala3DefDef> = module
             .mapped()
             .units
-            .single { it.unit.classDef?.simpleName == simpleName }
+            .single { it.unit.classDef?.simpleName == Name(simpleName) }
             .unit.classDef!!
             .methods
     }

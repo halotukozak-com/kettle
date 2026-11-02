@@ -502,7 +502,7 @@ fun RuntimeBackingSpec.Companion.of(unit: Scala3SourceUnit): RuntimeBackingSpec?
 private fun standaloneNestedModuleSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> {
     val pairedNames = objectDef.nestedClasses.map { it.simpleName }.toSet()
     val ownerRef = Scala3TypeRef(objectDef.packageName, objectDef.simpleName.value)
-    return objectDef.nestedObjects.filterNot { it.simpleName.value in pairedNames }.flatMap { nested ->
+    return objectDef.nestedObjects.filterNot { it.simpleName in pairedNames }.flatMap { nested ->
         val nestedRef = Scala3TypeRef("", nested.simpleName.value, owner = ownerRef)
         val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
         val facade = RuntimeBackingSpec.facadeForwarders(nested)
@@ -571,7 +571,7 @@ private fun plainAccessorsSpec(
  */
 private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> =
     objectDef.nestedClasses.flatMap { cls ->
-        val nestedRef = Scala3TypeRef("", cls.simpleName, owner = requireNotNull(cls.owner))
+        val nestedRef = Scala3TypeRef("", cls.simpleName.value, owner = requireNotNull(cls.owner))
         val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
         val ownSpecs = when {
             cls.isCase -> {
@@ -579,7 +579,7 @@ private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec>
                     CaseClass(
                         rootInternalName = nestedRootInternalName,
                         moduleInternalName = "$nestedRootInternalName$",
-                        simpleName = cls.simpleName,
+                        simpleName = cls.simpleName.value,
                         accessors = cls.caseAccessors.map {
                             Accessor(it.name.value, JvmDescriptors.descriptorOf(it.type))
                         },
@@ -595,14 +595,14 @@ private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec>
             }
 
             !cls.isEnum && !cls.isTrait && cls.values.any { !it.isAbstract && !it.valueClassMemberBridge } -> {
-                [plainAccessorsSpec(nestedRootInternalName, cls.simpleName, cls.values)]
+                [plainAccessorsSpec(nestedRootInternalName, cls.simpleName.value, cls.values)]
             }
 
             else -> {
                 []
             }
         }
-        val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName.value == cls.simpleName }
+        val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
         ownSpecs + (nestedCompanion?.let { nestedSpecsFor(it) }.orEmpty())
     } + standaloneNestedModuleSpecsFor(objectDef)
 

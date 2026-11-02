@@ -604,7 +604,7 @@ object Scala3ValueClassRoot : Scala3ClassKind
  */
 data class Scala3ClassDef(
     val packageName: String,
-    val simpleName: String,
+    val simpleName: Name,
     val kind: Scala3ClassKind = Scala3PlainClass,
     val typeParams: List<Scala3TypeParam> = [],
     val classParent: Scala3TypeRef? = null,
@@ -637,7 +637,6 @@ data class Scala3ClassDef(
     val owner: Scala3TypeRef? = null,
 ) {
     init {
-        require(simpleName.isNotBlank()) { "Scala3ClassDef needs a simple name" }
         require(owner == null || packageName.isNotEmpty()) {
             "$simpleName is owner-qualified but has a blank packageName; a nested class still needs its " +
                 "own package for JVM naming"
@@ -676,7 +675,7 @@ data class Scala3ClassDef(
     /** This case class's accessors, matching [ctorParams] one-to-one; empty when [kind] is not [Scala3CaseClass]. */
     val caseAccessors: List<Scala3ValDef> get() = kind.asInstanceOf<Scala3CaseClass>()?.caseAccessors.orEmpty()
 
-    val fullName: String get() = if (packageName.isEmpty()) simpleName else "$packageName.$simpleName"
+    val fullName: String get() = if (packageName.isEmpty()) simpleName.value else "$packageName.$simpleName"
 
     /** Number of constructor parameters / case accessors — Scala's `ProductN` arity. */
     val arity: Int get() = ctorParams.size
@@ -766,7 +765,7 @@ data class Scala3ObjectDef(
         require(enumCases.map { it.ordinal } == enumCases.indices.toList()) {
             "$simpleName's enum case ordinals must be 0..n-1 in order; got ${enumCases.map { it.ordinal }}"
         }
-        require(nestedClasses.none { '.' in it.simpleName }) {
+        require(nestedClasses.none { '.' in it.simpleName.value }) {
             "$simpleName's nestedClasses must carry bare inner names, never a dotted 'Outer.Inner' name: " +
                 "${nestedClasses.map { it.simpleName }}"
         }
@@ -785,7 +784,7 @@ data class Scala3ObjectDef(
         // (NEVER carrying a GENUINE `apply` — see [nestedObjects]'s own KDoc above for why
         // "synthesis is not a Scala3OperatorAlias" rather than mere method-name is the safe discriminator).
         val nestedClassNames = nestedClasses.map { it.simpleName }.toSet()
-        val unpaired = nestedObjects.filterNot { it.simpleName.value in nestedClassNames }
+        val unpaired = nestedObjects.filterNot { it.simpleName in nestedClassNames }
         val unpairedLooksLikeOrphanedCompanion = unpaired.filter {
             it.methods.any { m -> m.name.value == "apply" && m.synthesis !is Scala3OperatorAlias }
         }
@@ -829,7 +828,7 @@ data class Scala3SourceUnit(
             "$packageName.$rootName has neither a class nor an object to emit"
         }
         classDef?.let {
-            require(it.simpleName == rootName && it.packageName == packageName) {
+            require(it.simpleName.value == rootName && it.packageName == packageName) {
                 "classDef ${it.fullName} does not match source unit $packageName.$rootName"
             }
         }

@@ -175,7 +175,7 @@ class ContextClauseShapeAcceptanceTest {
 
         val LOGGER_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Logger",
+            simpleName = Name("Logger"),
             kind = Scala3Trait,
             classParent = null,
             // Mandatory: 03-08 measured a trait needs java.lang.Object explicit in its own parents.

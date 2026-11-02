@@ -16,7 +16,7 @@ class Scala3TreeTest {
 
     private fun classDef(name: String) = Scala3ClassDef(
         packageName = pkg,
-        simpleName = name,
+        simpleName = Name(name),
         classParent = Scala3TypeRef.OBJECT,
     )
 
@@ -82,7 +82,7 @@ class Scala3TreeTest {
         assertThrows(IllegalArgumentException::class.java) {
             Scala3ClassDef(
                 packageName = pkg,
-                simpleName = "Tr",
+                simpleName = Name("Tr"),
                 kind = Scala3Trait,
                 classParent = Scala3TypeRef.OBJECT,
             )
@@ -94,7 +94,7 @@ class Scala3TreeTest {
         assertThrows(IllegalArgumentException::class.java) {
             Scala3ClassDef(
                 packageName = pkg,
-                simpleName = "Cls",
+                simpleName = Name("Cls"),
                 kind = Scala3PlainClass,
                 classParent = null,
             )
@@ -103,7 +103,7 @@ class Scala3TreeTest {
 
     @Test
     fun `a valid trait has no classParent`() {
-        val trait = Scala3ClassDef(packageName = pkg, simpleName = "Tr", kind = Scala3Trait, classParent = null)
+        val trait = Scala3ClassDef(packageName = pkg, simpleName = Name("Tr"), kind = Scala3Trait, classParent = null)
         assertNull(trait.classParent)
     }
 
@@ -251,7 +251,7 @@ class Scala3TreeTest {
     fun `a case class with matching ctorParams and caseAccessors constructs and reports its arity`() {
         val cls = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "Point",
+            simpleName = Name("Point"),
             classParent = Scala3TypeRef.OBJECT,
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("x"), Scala3TypeRef.INT)]),
             ctorParams = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
@@ -264,7 +264,7 @@ class Scala3TreeTest {
         assertThrows(IllegalArgumentException::class.java) {
             Scala3ClassDef(
                 packageName = pkg,
-                simpleName = "Point",
+                simpleName = Name("Point"),
                 classParent = Scala3TypeRef.OBJECT,
                 kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("x"), Scala3TypeRef.INT)]),
                 ctorParams = [],
@@ -281,7 +281,7 @@ class Scala3TreeTest {
     fun `an enum root carries ENUM SEALED ABSTRACT flags and the scala-reflect-Enum parent`() {
         val root = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "Color",
+            simpleName = Name("Color"),
             classParent = Scala3TypeRef.REFLECT_ENUM,
             kind = Scala3EnumRoot,
             isSealed = true,
@@ -337,7 +337,7 @@ class Scala3TreeTest {
         )
         val root = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "Color",
+            simpleName = Name("Color"),
             classParent = Scala3TypeRef.REFLECT_ENUM,
             kind = Scala3EnumRoot,
             isSealed = true,
@@ -372,7 +372,7 @@ class Scala3TreeTest {
     fun `a sealed trait root carries a class-shaped child annotation`() {
         val root = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "Shape",
+            simpleName = Name("Shape"),
             kind = Scala3Trait,
             isSealed = true,
             annotations = [Scala3Annotation(argument = TypeArg(circleRef))],
@@ -506,7 +506,7 @@ class Scala3TreeTest {
 
     private fun nestedClassDef(name: String, owner: Scala3TypeRef) = Scala3ClassDef(
         packageName = pkg,
-        simpleName = name,
+        simpleName = Name(name),
         classParent = Scala3TypeRef.OBJECT,
         owner = owner,
     )
@@ -613,7 +613,7 @@ class Scala3TreeTest {
         assertThrows(IllegalArgumentException::class.java) {
             Scala3ClassDef(
                 packageName = "",
-                simpleName = "Left",
+                simpleName = Name("Left"),
                 classParent = Scala3TypeRef.OBJECT,
                 owner = Scala3TypeRef(pkg, "Either"),
             )

@@ -48,7 +48,7 @@ class RuntimeBackingSpecTest {
 
     private val caseClassDef = Scala3ClassDef(
         packageName = pkg,
-        simpleName = "Point",
+        simpleName = Name("Point"),
         classParent = Scala3TypeRef.OBJECT,
         kind = Scala3CaseClass(
             caseAccessors = [Scala3ValDef(Name("x"), Scala3TypeRef.INT), Scala3ValDef(Name("y"), Scala3TypeRef.INT)],
@@ -62,7 +62,7 @@ class RuntimeBackingSpecTest {
 
     private val enumClassDef = Scala3ClassDef(
         packageName = pkg,
-        simpleName = "Color",
+        simpleName = Name("Color"),
         classParent = Scala3TypeRef.OBJECT,
         traitParents = [Scala3TypeRef.REFLECT_ENUM],
         kind = Scala3EnumRoot,
@@ -79,7 +79,7 @@ class RuntimeBackingSpecTest {
     private val enumUnit = Scala3SourceUnit(pkg, "Color", enumClassDef, enumObjectDef)
 
     private val plainClassDef =
-        Scala3ClassDef(packageName = pkg, simpleName = "Widget", classParent = Scala3TypeRef.OBJECT)
+        Scala3ClassDef(packageName = pkg, simpleName = Name("Widget"), classParent = Scala3TypeRef.OBJECT)
     private val plainObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Widget"))
     private val plainClassUnit = Scala3SourceUnit(pkg, "Widget", plainClassDef, plainObjectDef)
 
@@ -360,7 +360,7 @@ class RuntimeBackingSpecTest {
             params = [Scala3Param(Name("width"), Scala3TypeRef.INT)],
             synthesis = Scala3DefaultForward(droppedParams = nonEmptyListOf(Scala3Param(Name("from"), cfg)), mask = 1),
         )
-        val classDef = Scala3ClassDef(pkg, "Cfg", classParent = Scala3TypeRef.OBJECT, isAbstract = true)
+        val classDef = Scala3ClassDef(pkg, Name("Cfg"), classParent = Scala3TypeRef.OBJECT, isAbstract = true)
         val objectDef = Scala3ObjectDef(pkg, Name("Cfg"), methods = [full, reduced])
         val unit = Scala3SourceUnit(pkg, "Cfg", classDef, objectDef)
 
@@ -491,7 +491,7 @@ class RuntimeBackingSpecTest {
             params = [Scala3Param(Name("width"), Scala3TypeRef.INT)],
             synthesis = Scala3DefaultForward(droppedParams = nonEmptyListOf(Scala3Param(Name("from"), cfg)), mask = 1),
         )
-        val classDef = Scala3ClassDef(pkg, "Cfg", classParent = Scala3TypeRef.OBJECT, isAbstract = true)
+        val classDef = Scala3ClassDef(pkg, Name("Cfg"), classParent = Scala3TypeRef.OBJECT, isAbstract = true)
         val objectDef = Scala3ObjectDef(pkg, Name("Cfg"), methods = [full, reduced])
         val unit = Scala3SourceUnit(pkg, "Cfg", classDef, objectDef)
 
@@ -618,7 +618,7 @@ class RuntimeBackingSpecTest {
 
     private val nestedLeft = Scala3ClassDef(
         packageName = pkg,
-        simpleName = "Left",
+        simpleName = Name("Left"),
         classParent = Scala3TypeRef.OBJECT,
         kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.INT)]),
         ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.INT)],
@@ -632,7 +632,7 @@ class RuntimeBackingSpecTest {
         nestedObjects = [nestedLeftCompanion],
     )
     private val eitherClassDef =
-        Scala3ClassDef(packageName = pkg, simpleName = "Either", classParent = Scala3TypeRef.OBJECT, isSealed = false)
+        Scala3ClassDef(packageName = pkg, simpleName = Name("Either"), classParent = Scala3TypeRef.OBJECT, isSealed = false)
     private val eitherUnit = Scala3SourceUnit(pkg, "Either", eitherClassDef, eitherObjectDef)
 
     @Test
@@ -688,7 +688,7 @@ class RuntimeBackingSpecTest {
 
     private val nestedInner = Scala3ClassDef(
         packageName = pkg,
-        simpleName = "Inner",
+        simpleName = Name("Inner"),
         classParent = Scala3TypeRef.OBJECT,
         values = [
             Scala3ValDef(Name("count"), Scala3TypeRef.INT),
@@ -702,7 +702,7 @@ class RuntimeBackingSpecTest {
         nestedClasses = [nestedInner],
     )
     private val outerClassDef =
-        Scala3ClassDef(packageName = pkg, simpleName = "Outer", classParent = Scala3TypeRef.OBJECT)
+        Scala3ClassDef(packageName = pkg, simpleName = Name("Outer"), classParent = Scala3TypeRef.OBJECT)
     private val outerUnit = Scala3SourceUnit(pkg, "Outer", outerClassDef, outerObjectDefWithPlainInner)
 
     @Test
@@ -725,7 +725,7 @@ class RuntimeBackingSpecTest {
     fun `allFor gives a nested plain class with no properties no spec at all`() {
         val emptyInner = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "Empty",
+            simpleName = Name("Empty"),
             classParent = Scala3TypeRef.OBJECT,
             owner = Scala3TypeRef(pkg, "Outer"),
         )
@@ -738,7 +738,7 @@ class RuntimeBackingSpecTest {
     fun `allFor gives a nested trait with values no PLAIN_ACCESSORS spec`() {
         val traitWithValues = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "Traity",
+            simpleName = Name("Traity"),
             kind = Scala3Trait,
             values = [Scala3ValDef(Name("x"), Scala3TypeRef.INT)],
             owner = Scala3TypeRef(pkg, "Outer"),
@@ -860,7 +860,7 @@ class RuntimeBackingSpecTest {
         // own shape for a plain class with no source companion (objectDef stays null).
         val boxClassDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             classParent = Scala3TypeRef.OBJECT,
             values = listOf(Scala3ValDef(Name("value"), Scala3TypeRef.INT)),
         )
@@ -875,7 +875,7 @@ class RuntimeBackingSpecTest {
     @Test
     fun `FIDELITY-11 -- a plain class with no properties at all still returns null, not a PLAIN_ACCESSORS spec`() {
         val emptyPlainClassDef =
-            Scala3ClassDef(packageName = pkg, simpleName = "Empty", classParent = Scala3TypeRef.OBJECT)
+            Scala3ClassDef(packageName = pkg, simpleName = Name("Empty"), classParent = Scala3TypeRef.OBJECT)
         val unit = Scala3SourceUnit(pkg, "Empty", emptyPlainClassDef, objectDef = null)
         assertNull(RuntimeBackingSpec.of(unit))
     }
@@ -891,7 +891,7 @@ class RuntimeBackingSpecTest {
         // java.lang.IncompatibleClassChangeError the moment anything loads the class.
         val abstractListClassDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "AbstractList",
+            simpleName = Name("AbstractList"),
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
             values = listOf(Scala3ValDef(Name("size"), Scala3TypeRef.INT, isAbstract = true)),
@@ -904,7 +904,7 @@ class RuntimeBackingSpecTest {
     fun `a mix of abstract and concrete properties backs only the concrete one`() {
         val classDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "Mixed",
+            simpleName = Name("Mixed"),
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
             values = listOf(
@@ -927,7 +927,7 @@ class RuntimeBackingSpecTest {
         // unsatisfiable by a Scala subclass overriding only the Kotlin-idiomatic `context` name.
         val continuationLike = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "Continuation",
+            simpleName = Name("Continuation"),
             kind = Scala3Trait,
             values = listOf(
                 Scala3ValDef(Name("context"), Scala3TypeRef.OBJECT, isAbstract = true, jvmGetterName = Name("getContext")),
@@ -955,7 +955,7 @@ class RuntimeBackingSpecTest {
         // mapper, and a class-owned property carrying one is never bridged.
         val abstractListLike = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "AbstractList",
+            simpleName = Name("AbstractList"),
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
             values = listOf(
@@ -982,7 +982,7 @@ class RuntimeBackingSpecTest {
         // `getKindLike()` back to it.
         val abstractBodyLike = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "AbstractBody",
+            simpleName = Name("AbstractBody"),
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
             values = [
@@ -1355,7 +1355,7 @@ class RuntimeBackingSpecTest {
         )
         val classDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(primary, overload),
         )
@@ -1391,7 +1391,7 @@ class RuntimeBackingSpecTest {
         )
         val classDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "Widget",
+            simpleName = Name("Widget"),
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(primary, overload),
         )
@@ -1495,7 +1495,7 @@ class RuntimeBackingSpecTest {
         )
         val classDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(primary, overload),
         )
@@ -1704,7 +1704,7 @@ class RuntimeBackingSpecTest {
         val alias = plus.copy(name = Name("+"), synthesis = Scala3OperatorAlias(Name("plus")))
         val classDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "Vec",
+            simpleName = Name("Vec"),
             classParent = Scala3TypeRef.OBJECT,
             methods = [plus, alias],
         )
@@ -1776,7 +1776,7 @@ class RuntimeBackingSpecTest {
         val alias = unaryMinus.copy(name = Name("unary_-"), synthesis = Scala3OperatorAlias(Name("unaryMinus")))
         val classDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "Vec",
+            simpleName = Name("Vec"),
             classParent = Scala3TypeRef.OBJECT,
             methods = [unaryMinus, alias],
         )
@@ -1843,7 +1843,7 @@ class RuntimeBackingSpecTest {
         )
         val boxClassDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             classParent = Scala3TypeRef.OBJECT,
             values = [Scala3ValDef(Name("width"), Scala3TypeRef.INT), Scala3ValDef(Name("height"), Scala3TypeRef.INT)],
             methods = [primary, overload],
@@ -1936,7 +1936,7 @@ class RuntimeBackingSpecTest {
             jvmFacadeInternalName = $$"kettle/companion/Signal$Companion",
         )
         val classDef =
-            Scala3ClassDef(packageName = "kettle.companion", simpleName = "Signal", classParent = Scala3TypeRef.OBJECT)
+            Scala3ClassDef(packageName = "kettle.companion", simpleName = Name("Signal"), classParent = Scala3TypeRef.OBJECT)
         val unit = Scala3SourceUnit("kettle.companion", "Signal", classDef, companionObjectDef)
 
         val spec =
@@ -1972,7 +1972,7 @@ class RuntimeBackingSpecTest {
             jvmFacadeInternalName = $$"kettle/companion/Signal$Companion",
         )
         val classDef =
-            Scala3ClassDef(packageName = "kettle.companion", simpleName = "Signal", classParent = Scala3TypeRef.OBJECT)
+            Scala3ClassDef(packageName = "kettle.companion", simpleName = Name("Signal"), classParent = Scala3TypeRef.OBJECT)
         val unit = Scala3SourceUnit("kettle.companion", "Signal", classDef, companionObjectDef)
 
         val spec =

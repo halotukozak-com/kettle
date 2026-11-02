@@ -300,7 +300,7 @@ class SealedShapeAcceptanceTest {
 
         val SHAPE_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Shape",
+            simpleName = Name("Shape"),
             kind = Scala3Trait,
             // Mandatory: 03-08 measured that a trait needs java.lang.Object explicit in its own
             // parents or real scalac's Erasure phase rejects it with "bad parents".
@@ -315,7 +315,7 @@ class SealedShapeAcceptanceTest {
 
         val CIRCLE_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Circle",
+            simpleName = Name("Circle"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, SHAPE],
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("radius"), Scala3TypeRef.DOUBLE)]),
@@ -333,7 +333,7 @@ class SealedShapeAcceptanceTest {
 
         val SQUARE_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Square",
+            simpleName = Name("Square"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, SHAPE],
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("side"), Scala3TypeRef.DOUBLE)]),
@@ -356,7 +356,7 @@ class SealedShapeAcceptanceTest {
 
         val RESULT_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Result",
+            simpleName = Name("Result"),
             kind = Scala3Trait,
             traitParents = [Scala3TypeRef.OBJECT],
             isSealed = true,
@@ -369,7 +369,7 @@ class SealedShapeAcceptanceTest {
 
         val LOADED_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Loaded",
+            simpleName = Name("Loaded"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, RESULT],
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.INT)]),
@@ -404,7 +404,7 @@ class SealedShapeAcceptanceTest {
         // match (covering Num but not Neg) can exist to be diagnosed.
         val EXPR_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Expr",
+            simpleName = Name("Expr"),
             classParent = Scala3TypeRef.OBJECT,
             isSealed = true,
             isAbstract = true,
@@ -417,7 +417,7 @@ class SealedShapeAcceptanceTest {
 
         val NUM_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Num",
+            simpleName = Name("Num"),
             // Parents through the CLASS slot, not a trait mixin — Num's real superclass is Expr
             // itself, not java.lang.Object (05-03's own load-bearing distinction from Circle/Square).
             classParent = EXPR,
@@ -437,7 +437,7 @@ class SealedShapeAcceptanceTest {
 
         val NEG_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Neg",
+            simpleName = Name("Neg"),
             classParent = EXPR,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE],
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.INT)]),

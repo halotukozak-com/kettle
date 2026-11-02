@@ -117,7 +117,7 @@ class TypeAliasShapeAcceptanceTest {
         val TARGET = Scala3SourceUnit(
             packageName = PKG,
             rootName = "Target",
-            classDef = Scala3ClassDef(PKG, "Target", classParent = Scala3TypeRef.OBJECT),
+            classDef = Scala3ClassDef(PKG, Name("Target"), classParent = Scala3TypeRef.OBJECT),
         )
 
         private fun aliasesPackage(aliases: List<Scala3TypeAlias>) = Scala3SourceUnit(
