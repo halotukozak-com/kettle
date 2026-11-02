@@ -86,7 +86,7 @@ class TargetNameAcceptanceTest {
             rootName = $$"Merge$package",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = $$"Merge$package",
+                simpleName = Name($$"Merge$package"),
                 isSynthetic = true,
                 methods = [
                     Scala3DefDef(

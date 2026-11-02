@@ -239,7 +239,7 @@ class AbstractFlagGroundTruthTest {
 
     @Test
     fun `moduleValue stays byte-unchanged -- a real constructorApply initializer, no UNITconst inserted`() {
-        val obj = Scala3ObjectDef(packageName = PKG, simpleName = "Solo")
+        val obj = Scala3ObjectDef(packageName = PKG, simpleName = Name("Solo"))
         val unit = Scala3SourceUnit(PKG, "Solo", classDef = null, objectDef = obj)
         val (asts, names) = pickled(unit)
         val root = AstDecoder.decode(asts, names).single()
@@ -252,7 +252,7 @@ class AbstractFlagGroundTruthTest {
 
     @Test
     fun `moduleConstructor stays byte-unchanged -- EMPTYCLAUSE, typeRef(Unit), STABLE, no UNITconst`() {
-        val obj = Scala3ObjectDef(packageName = PKG, simpleName = "Solo2")
+        val obj = Scala3ObjectDef(packageName = PKG, simpleName = Name("Solo2"))
         val unit = Scala3SourceUnit(PKG, "Solo2", classDef = null, objectDef = obj)
         val (asts, names) = pickled(unit)
         val moduleCtor = moduleClassTemplateOf(asts, names).childrenWith(TastyFormat.DEFDEF()).single {
@@ -266,7 +266,7 @@ class AbstractFlagGroundTruthTest {
     fun `enumCaseValDef stays byte-unchanged -- exactly CASE STATIC ENUM, no UNITconst, no isAbstract fact exists for it`() {
         val obj = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "Color",
+            simpleName = Name("Color"),
             enumCases = [
                 Scala3EnumCase(Name("Red"), 0, Scala3TypeRef(PKG, "Color")),
             ],

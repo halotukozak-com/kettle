@@ -194,7 +194,7 @@ class CompanionHandleShapeAcceptanceTest {
 
         val WITNESS_OBJECT_WITH_HANDLE = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "Witness",
+            simpleName = Name("Witness"),
             methods = [Scala3DefDef(Name("tag"), Scala3TypeRef.STRING, params = [])],
             values = [Scala3ValDef(Name("Companion"), HANDLE)],
             nestedClasses = [HANDLE_CLASS],
@@ -203,7 +203,7 @@ class CompanionHandleShapeAcceptanceTest {
         // Today's real mapper output shape: no handle declaration at all.
         val WITNESS_OBJECT_TODAY = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "Witness",
+            simpleName = Name("Witness"),
             methods = [Scala3DefDef(Name("tag"), Scala3TypeRef.STRING, params = [])],
         )
 

@@ -105,7 +105,7 @@ class SuspendRuntimeBackingTest {
         )
         val objectDef = Scala3ObjectDef(
             packageName = "kettle.sample",
-            simpleName = $$"Susp$package",
+            simpleName = Name($$"Susp$package"),
             isSynthetic = true,
             methods = [def],
             jvmFacadeInternalName = "kettle/sample/SuspKt",
@@ -477,7 +477,7 @@ class SuspendRuntimeBackingTest {
         )
         val objectDef = Scala3ObjectDef(
             packageName = "kettle.sample",
-            simpleName = $$"SuspResult$package",
+            simpleName = Name($$"SuspResult$package"),
             isSynthetic = true,
             methods = [f],
             jvmFacadeInternalName = "kettle/sample/SuspResultKt",
@@ -505,7 +505,7 @@ class SuspendRuntimeBackingTest {
         )
         val objectDef = Scala3ObjectDef(
             packageName = "kettle.sample",
-            simpleName = $$"SuspResult$package",
+            simpleName = Name($$"SuspResult$package"),
             isSynthetic = true,
             methods = [g],
             jvmFacadeInternalName = "kettle/sample/SuspResultKt",
@@ -536,7 +536,7 @@ class SuspendRuntimeBackingTest {
         )
         val objectDef = Scala3ObjectDef(
             packageName = "kettle.sample",
-            simpleName = $$"SuspResult$package",
+            simpleName = Name($$"SuspResult$package"),
             isSynthetic = true,
             methods = listOf(f),
             jvmFacadeInternalName = "kettle/sample/SuspResultKt",
@@ -588,7 +588,7 @@ class SuspendRuntimeBackingTest {
         )
         val objectDef = Scala3ObjectDef(
             packageName = "kettle.sample",
-            simpleName = $$"SuspResult$package",
+            simpleName = Name($$"SuspResult$package"),
             isSynthetic = true,
             methods = [g],
             jvmFacadeInternalName = "kettle/sample/SuspResultKt",
@@ -671,7 +671,7 @@ class SuspendRuntimeBackingTest {
         )
         val objectDef = Scala3ObjectDef(
             packageName = "kettle.sample",
-            simpleName = $$"SuspResult$package",
+            simpleName = Name($$"SuspResult$package"),
             isSynthetic = true,
             methods = [f],
             jvmFacadeInternalName = "kettle/sample/SuspResultKt",

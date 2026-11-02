@@ -35,7 +35,7 @@ class ExtensionMappingTest {
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val unit = result.units.single().unit
-        assertTrue(unit.objectDef!!.simpleName.endsWith("\$package"))
+        assertTrue(unit.objectDef!!.simpleName.value.endsWith("\$package"))
         val method = unit.objectDef!!.methods.single()
         assertEquals("self", method.receiverParam?.name?.value)
         assertEquals(Scala3TypeRef(PKG, "Box"), method.receiverParam?.type)

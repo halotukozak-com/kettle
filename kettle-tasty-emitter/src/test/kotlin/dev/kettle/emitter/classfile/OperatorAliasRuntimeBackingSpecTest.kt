@@ -79,7 +79,7 @@ class OperatorAliasRuntimeBackingSpecTest {
     private fun mapPointPackageUnit(): dev.kettle.model.scala3.Scala3SourceUnit {
         val extracted = MetadataModuleExtractor.extractFrom(extContextFixtureJar, [kotlinStdlibJar])
         val mapped = extracted.module.mapped()
-        return mapped.units.map { it.unit }.single { it.objectDef?.simpleName == "Point\$package" }
+        return mapped.units.map { it.unit }.single { it.objectDef?.simpleName?.value == "Point\$package" }
     }
 
     /** Records the exact instruction stream a method visit produces, as printable strings. */

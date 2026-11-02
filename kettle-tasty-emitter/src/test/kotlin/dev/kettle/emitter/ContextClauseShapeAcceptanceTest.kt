@@ -187,7 +187,7 @@ class ContextClauseShapeAcceptanceTest {
 
         val CTX_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = "Ctx",
+            simpleName = Name("Ctx"),
             methods = [
                 Scala3DefDef(
                     Name("greet"),

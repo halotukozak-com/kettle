@@ -204,7 +204,7 @@ class SuspendOverloadShapeAcceptanceTest {
             "PairFacade",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = "PairFacade",
+                simpleName = Name("PairFacade"),
                 methods = listOf(
                     forwarder(
                         Scala3DefDef(

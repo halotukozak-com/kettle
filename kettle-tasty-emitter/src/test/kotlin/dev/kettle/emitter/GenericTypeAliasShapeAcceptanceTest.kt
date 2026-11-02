@@ -176,7 +176,7 @@ class GenericTypeAliasShapeAcceptanceTest {
             rootName = $$"Atomics$package",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = $$"Atomics$package",
+                simpleName = Name($$"Atomics$package"),
                 isSynthetic = true,
                 typeAliases = [ATOMIC_REF_ALIAS, LOCK_ALIAS],
             ),
@@ -225,7 +225,7 @@ class GenericTypeAliasShapeAcceptanceTest {
             rootName = $$"Use$package",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = $$"Use$package",
+                simpleName = Name($$"Use$package"),
                 isSynthetic = true,
                 methods = [NEW_REF_DEF, NEW_LOCK_DEF],
             ),
@@ -243,7 +243,7 @@ class GenericTypeAliasShapeAcceptanceTest {
             rootName = $$"Other$package",
             objectDef = Scala3ObjectDef(
                 packageName = "$PKG.other",
-                simpleName = $$"Other$package",
+                simpleName = Name($$"Other$package"),
                 isSynthetic = true,
                 methods = [OTHER_REF_DEF],
             ),

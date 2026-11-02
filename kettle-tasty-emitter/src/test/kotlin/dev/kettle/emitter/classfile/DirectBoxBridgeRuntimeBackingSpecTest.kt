@@ -137,7 +137,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         $$"Bridge$package",
         objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = $$"Bridge$package",
+            simpleName = Name($$"Bridge$package"),
             isSynthetic = true,
             methods = methods.toList(),
             jvmFacadeInternalName = hostInternalName,

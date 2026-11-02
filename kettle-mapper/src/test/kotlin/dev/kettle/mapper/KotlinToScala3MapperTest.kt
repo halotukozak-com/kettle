@@ -337,7 +337,7 @@ class KotlinToScala3MapperTest {
         val nestedClass = unit.objectDef!!.nestedClasses.single { it.simpleName == "Box" }
         assertEquals(1, nestedClass.typeParams.size)
 
-        val nestedCompanion = unit.objectDef!!.nestedObjects.single { it.simpleName == "Box" }
+        val nestedCompanion = unit.objectDef!!.nestedObjects.single { it.simpleName == Name("Box") }
         assertTrue(nestedCompanion.traitParents.isEmpty(), "a generic nested companion must not extend Mirror.Product")
         assertTrue(
             nestedCompanion.typeAliases.isEmpty(),

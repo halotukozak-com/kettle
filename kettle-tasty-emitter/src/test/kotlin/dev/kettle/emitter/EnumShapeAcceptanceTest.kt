@@ -222,7 +222,7 @@ class EnumShapeAcceptanceTest {
 
         val OBJECT_DEF = Scala3ObjectDef(
             packageName = "kettle.emitted",
-            simpleName = "Color",
+            simpleName = Name("Color"),
             traitParents = [Scala3TypeRef.MIRROR_SUM],
             methods = [
                 Scala3DefDef(Name("values"), Scala3TypeRef.array(COLOR), hasParamClause = false),

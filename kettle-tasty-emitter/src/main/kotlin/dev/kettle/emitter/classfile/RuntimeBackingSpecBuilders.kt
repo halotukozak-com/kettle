@@ -501,15 +501,15 @@ fun RuntimeBackingSpec.Companion.of(unit: Scala3SourceUnit): RuntimeBackingSpec?
  */
 private fun standaloneNestedModuleSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> {
     val pairedNames = objectDef.nestedClasses.map { it.simpleName }.toSet()
-    val ownerRef = Scala3TypeRef(objectDef.packageName, objectDef.simpleName)
-    return objectDef.nestedObjects.filterNot { it.simpleName in pairedNames }.flatMap { nested ->
-        val nestedRef = Scala3TypeRef("", nested.simpleName, owner = ownerRef)
+    val ownerRef = Scala3TypeRef(objectDef.packageName, objectDef.simpleName.value)
+    return objectDef.nestedObjects.filterNot { it.simpleName.value in pairedNames }.flatMap { nested ->
+        val nestedRef = Scala3TypeRef("", nested.simpleName.value, owner = ownerRef)
         val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
         val facade = RuntimeBackingSpec.facadeForwarders(nested)
         val ownSpec = ModuleFacade(
             rootInternalName = nestedRootInternalName,
             moduleInternalName = "$nestedRootInternalName$",
-            simpleName = nested.simpleName,
+            simpleName = nested.simpleName.value,
             facade = facade,
             parentInternalName = nested.classParent
                 .takeIf { it != Scala3TypeRef.OBJECT }
@@ -602,7 +602,7 @@ private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec>
                 []
             }
         }
-        val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
+        val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName.value == cls.simpleName }
         ownSpecs + (nestedCompanion?.let { nestedSpecsFor(it) }.orEmpty())
     } + standaloneNestedModuleSpecsFor(objectDef)
 
@@ -941,7 +941,7 @@ fun RuntimeBackingSpec.Companion.facadeForwarders(
     }
     val collisionsResolved = resolveVarargDescriptorCollisions(
         methodForwarders + valueForwarders + setterForwarders + extensionOperatorAliasForwarders,
-        objectDef.jvmFacadeInternalName ?: objectDef.simpleName,
+        objectDef.jvmFacadeInternalName ?: objectDef.simpleName.value,
     )
     return FacadeForwarders(
         forwarders = collisionsResolved.forwarders,

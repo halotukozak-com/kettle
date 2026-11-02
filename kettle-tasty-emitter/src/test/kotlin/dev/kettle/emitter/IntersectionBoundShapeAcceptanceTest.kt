@@ -170,7 +170,7 @@ class IntersectionBoundShapeAcceptanceTest {
             "Ops",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = "Ops",
+                simpleName = Name("Ops"),
                 methods = [
                     Scala3DefDef(
                         Name("pick"),

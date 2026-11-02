@@ -125,7 +125,7 @@ class TypeAliasShapeAcceptanceTest {
             rootName = $$"Aliases$package",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = $$"Aliases$package",
+                simpleName = Name($$"Aliases$package"),
                 isSynthetic = true,
                 typeAliases = aliases,
             ),

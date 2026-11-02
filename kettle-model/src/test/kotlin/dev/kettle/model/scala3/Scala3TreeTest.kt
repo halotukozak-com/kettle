@@ -22,7 +22,7 @@ class Scala3TreeTest {
 
     private fun objectDef(name: String) = Scala3ObjectDef(
         packageName = pkg,
-        simpleName = name,
+        simpleName = Name(name),
     )
 
     // --- Scala3SourceUnit path derivation ---
@@ -188,7 +188,7 @@ class Scala3TreeTest {
 
     @Test
     fun `layout row - top-level defs in Tops-kt yield Tops dollar package tasty`() {
-        val facade = Scala3ObjectDef(packageName = pkg, simpleName = $$"Tops$package", isSynthetic = true)
+        val facade = Scala3ObjectDef(packageName = pkg, simpleName = Name($$"Tops$package"), isSynthetic = true)
         val unit = Scala3SourceUnit(pkg, $$"Tops$package", null, facade)
         assertEquals($$"kettle/emitted/Tops$package.tasty", unit.tastyPath)
         assertEquals($$"kettle/emitted/Tops$package$.class", unit.moduleClassPath)
@@ -299,7 +299,7 @@ class Scala3TreeTest {
     fun `an object with distinct contiguous enum case ordinals constructs`() {
         val obj = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = "Color",
+            simpleName = Name("Color"),
             enumCases = [Scala3EnumCase(Name("Red"), 0, colorRef), Scala3EnumCase(Name("Green"), 1, colorRef)],
         )
         assertEquals(2, obj.enumCases.size)
@@ -310,7 +310,7 @@ class Scala3TreeTest {
         assertThrows(IllegalArgumentException::class.java) {
             Scala3ObjectDef(
                 packageName = pkg,
-                simpleName = "Color",
+                simpleName = Name("Color"),
                 enumCases = [Scala3EnumCase(Name("Red"), 0, colorRef), Scala3EnumCase(Name("Red"), 1, colorRef)],
             )
         }
@@ -321,7 +321,7 @@ class Scala3TreeTest {
         assertThrows(IllegalArgumentException::class.java) {
             Scala3ObjectDef(
                 packageName = pkg,
-                simpleName = "Color",
+                simpleName = Name("Color"),
                 enumCases = [Scala3EnumCase(Name("Red"), 0, colorRef), Scala3EnumCase(Name("Green"), 2, colorRef)],
             )
         }

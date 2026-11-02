@@ -161,7 +161,7 @@ class InnerClassDifferentialTest {
         val objectDef = mapped.units
             .map { it.unit }
             .mapNotNull { it.objectDef }
-            .single { it.simpleName == outerSimpleName }
+            .single { it.simpleName == Name(outerSimpleName) }
         return objectDef.nestedClasses.single { it.simpleName == nestedSimpleName }
     }
 

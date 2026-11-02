@@ -89,7 +89,7 @@ class NestedClassMappingTest {
         assertTrue(nestedLeft.methods.any { it.name == Name("copy" )})
         assertTrue(nestedLeft.methods.any { it.name == Name("productArity" )})
 
-        val nestedLeftCompanion = unit.objectDef!!.nestedObjects.single { it.simpleName == "Left" }
+        val nestedLeftCompanion = unit.objectDef!!.nestedObjects.single { it.simpleName == Name("Left") }
         assertTrue(nestedLeftCompanion.methods.any { it.name == Name("apply" )})
         assertTrue(nestedLeftCompanion.methods.any { it.name == Name("unapply" )})
     }

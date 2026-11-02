@@ -321,7 +321,7 @@ class VarargOverloadDisambiguationTest {
     private fun facadeUnit(methods: List<Scala3DefDef>): Scala3SourceUnit {
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = $$"Target$package",
+            simpleName = Name($$"Target$package"),
             isSynthetic = true,
             methods = methods,
             jvmFacadeInternalName = "kettle/sample/TargetKt",

@@ -708,7 +708,7 @@ data class Scala3TypeAlias(
  */
 data class Scala3ObjectDef(
     val packageName: String,
-    val simpleName: String,
+    val simpleName: Name,
     val classParent: Scala3TypeRef = Scala3TypeRef.OBJECT,
     val traitParents: List<Scala3TypeRef> = [],
     val methods: List<Scala3DefDef> = [],
@@ -760,7 +760,6 @@ data class Scala3ObjectDef(
     val nestedObjects: List<Scala3ObjectDef> = [],
 ) {
     init {
-        require(simpleName.isNotBlank()) { "Scala3ObjectDef needs a simple name" }
         require(enumCases.map { it.name }.toSet().size == enumCases.size) {
             "$simpleName has duplicate enum case names: ${enumCases.map { it.name }}"
         }
@@ -774,7 +773,7 @@ data class Scala3ObjectDef(
         require(nestedClasses.map { it.simpleName }.toSet().size == nestedClasses.size) {
             "$simpleName has duplicate nestedClasses names: ${nestedClasses.map { it.simpleName }}"
         }
-        require(nestedObjects.none { '.' in it.simpleName }) {
+        require(nestedObjects.none { '.' in it.simpleName.value }) {
             "$simpleName's nestedObjects must carry bare inner names, never a dotted 'Outer.Inner' name: " +
                 "${nestedObjects.map { it.simpleName }}"
         }
@@ -786,7 +785,7 @@ data class Scala3ObjectDef(
         // (NEVER carrying a GENUINE `apply` — see [nestedObjects]'s own KDoc above for why
         // "synthesis is not a Scala3OperatorAlias" rather than mere method-name is the safe discriminator).
         val nestedClassNames = nestedClasses.map { it.simpleName }.toSet()
-        val unpaired = nestedObjects.filterNot { it.simpleName in nestedClassNames }
+        val unpaired = nestedObjects.filterNot { it.simpleName.value in nestedClassNames }
         val unpairedLooksLikeOrphanedCompanion = unpaired.filter {
             it.methods.any { m -> m.name.value == "apply" && m.synthesis !is Scala3OperatorAlias }
         }
@@ -805,7 +804,7 @@ data class Scala3ObjectDef(
     /** The module class name, e.g. `Solo$` — an OBJECTCLASS name-table entry over [simpleName]. */
     val moduleClassName: String get() = "$simpleName$"
 
-    val fullName: String get() = if (packageName.isEmpty()) simpleName else "$packageName.$simpleName"
+    val fullName: String get() = if (packageName.isEmpty()) simpleName.value else "$packageName.$simpleName"
 }
 
 /**
@@ -835,7 +834,7 @@ data class Scala3SourceUnit(
             }
         }
         objectDef?.let {
-            require(it.simpleName == rootName && it.packageName == packageName) {
+            require(it.simpleName.value == rootName && it.packageName == packageName) {
                 "objectDef ${it.fullName} does not match source unit $packageName.$rootName"
             }
         }
