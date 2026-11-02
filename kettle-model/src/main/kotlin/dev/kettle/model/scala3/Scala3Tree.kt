@@ -80,7 +80,7 @@ data class Scala3TypeRef(
     override fun toString(): String =
         dottedName.toString() + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "[", "]")
 
-    companion {
+    companion object {
         val NOTHING: Scala3TypeRef = Scala3TypeRef("scala", Name("Nothing"))
         val ANY: Scala3TypeRef = Scala3TypeRef("scala", Name("Any"))
         val UNIT: Scala3TypeRef = Scala3TypeRef("scala", Name("Unit"))
