@@ -43,7 +43,7 @@ class AbstractPropertyTargetNameTest {
         nested: List<KClassDecl> = []
     ) = KClassDecl(
         packageName = pkg,
-        simpleName = name,
+        simpleName = Name(name),
         shape = KPlainClass(),
         isAbstract = true,
         superClass = KTypeRef.ANY,
@@ -79,7 +79,7 @@ class AbstractPropertyTargetNameTest {
     fun `an interface's abstract property keeps its targetName`() {
         val decl = KClassDecl(
             packageName = pkg,
-            simpleName = "Continuation",
+            simpleName = Name("Continuation"),
             shape = KInterface(),
             isAbstract = true,
             properties = listOf(abstractProp("context")),
@@ -100,7 +100,7 @@ class AbstractPropertyTargetNameTest {
         val unit = mapOne(
             KClassDecl(
                 packageName = pkg,
-                simpleName = "Outer",
+                simpleName = Name("Outer"),
                 shape = KPlainClass(),
                 superClass = KTypeRef.ANY,
                 nested = [inner],

@@ -26,7 +26,7 @@ class JvmAbiFactMappingTest {
     @Test
     fun `a JvmField-hoisted property keeps its null getter and its real field name through mapProperty`() {
         val ready = KPropertyDecl(name = Name("READY"), type = SIGNAL_REF, jvmGetterName = null, jvmFieldName = "READY")
-        val holder = KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = [ready])
+        val holder = KClassDecl(packageName = PKG, simpleName = Name("Signal"), shape = KPlainClass(), properties = [ready])
         val file = KFileDecl(PKG, Name("Signal.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
@@ -44,7 +44,7 @@ class JvmAbiFactMappingTest {
     fun `an ordinary property carries both its real getter and its real field name through mapProperty`() {
         val plain =
             KPropertyDecl(name = Name("plain"), type = SIGNAL_REF, jvmGetterName = "getPlain", jvmFieldName = "plain")
-        val holder = KClassDecl(packageName = PKG, simpleName = "Signal", shape = KPlainClass(), properties = [plain])
+        val holder = KClassDecl(packageName = PKG, simpleName = Name("Signal"), shape = KPlainClass(), properties = [plain])
         val file = KFileDecl(PKG, Name("Signal.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
@@ -66,7 +66,7 @@ class JvmAbiFactMappingTest {
             isOperator = true,
             jvmMethodName = "create",
         )
-        val holder = KClassDecl(packageName = PKG, simpleName = "Envelope", shape = KPlainClass(), functions = [invoke])
+        val holder = KClassDecl(packageName = PKG, simpleName = Name("Envelope"), shape = KPlainClass(), functions = [invoke])
         val file = KFileDecl(PKG, Name("Envelope.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
@@ -87,7 +87,7 @@ class JvmAbiFactMappingTest {
         val plainFactory = KFunctionDecl(Name("plainFactory"), SIGNAL_REF, jvmMethodName = null)
         val holder = KClassDecl(
             packageName = PKG,
-            simpleName = "Envelope",
+            simpleName = Name("Envelope"),
             shape = KPlainClass(),
             functions = [plainFactory],
         )

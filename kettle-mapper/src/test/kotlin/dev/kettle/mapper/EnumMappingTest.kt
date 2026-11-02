@@ -38,7 +38,7 @@ class EnumMappingTest {
         properties: List<KPropertyDecl> = [],
     ): KClassDecl = KClassDecl(
         packageName = PKG,
-        simpleName = "Color",
+        simpleName = Name("Color"),
         shape = KEnumClass(entries = entries),
         primaryConstructorParams = primaryConstructorParams,
         properties = properties,

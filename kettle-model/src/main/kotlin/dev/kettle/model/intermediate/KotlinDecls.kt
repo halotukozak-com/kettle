@@ -464,7 +464,7 @@ data class KEnumClass(val entries: List<KEnumEntry> = []) : KClassShape
  */
 data class KClassDecl(
     val packageName: String,
-    val simpleName: String,
+    val simpleName: Name,
     val shape: KClassShape,
     val typeParameters: List<KTypeParam> = [],
     val superClass: KTypeRef? = null,
@@ -487,7 +487,6 @@ data class KClassDecl(
     val secondaryConstructors: List<KSecondaryConstructor> = [],
 ) {
     init {
-        require(simpleName.isNotBlank()) { "KClassDecl needs a simple name" }
         require(shape !is KInterface || superClass == null) {
             "$simpleName is an interface but declares a super CLASS ${superClass?.dottedName}"
         }
@@ -547,7 +546,7 @@ data class KClassDecl(
         }
     val enumEntries: List<KEnumEntry> get() = shape.asInstanceOf<KEnumClass>()?.entries.orEmpty()
 
-    val fullName: String get() = if (packageName.isEmpty()) simpleName else "$packageName.$simpleName"
+    val fullName: String get() = if (packageName.isEmpty()) simpleName.value else "$packageName.$simpleName"
 
     /** The companion object declared inside this class, if any. */
     val companion: KClassDecl? get() = nested.firstOrNull { it.isCompanion }

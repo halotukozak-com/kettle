@@ -317,7 +317,7 @@ class MetadataClassExtractor(
             }
             return KClassDecl(
                 packageName = packageName,
-                simpleName = simpleName,
+                simpleName = Name(simpleName),
                 shape = shape,
                 typeParameters = kmClass.typeParameters.map { it.toKotlin() },
                 superClass = superClass,

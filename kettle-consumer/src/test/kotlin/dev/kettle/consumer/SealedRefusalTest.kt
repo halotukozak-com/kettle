@@ -105,13 +105,13 @@ class SealedRefusalTest {
             .flatMap { it.classes }
             .map { it.simpleName }
             .toSet()
-        val expectedSurvivors = ["Money", "Palette", "Suit", "Shape", "Circle", "Polygon", "Triangle"]
+        val expectedSurvivors = ["Money", "Palette", "Suit", "Shape", "Circle", "Polygon", "Triangle"].map { Name(it) }
         assertTrue(
             extractedSimpleNames.containsAll(expectedSurvivors),
             "expected every other class to still extract, got: $extractedSimpleNames",
         )
         assertFalse(
-            "Square" in extractedSimpleNames,
+            Name("Square") in extractedSimpleNames,
             "Square's own top-level declaration must be absent -- its .class entry was never in the jar at all",
         )
     }

@@ -152,7 +152,7 @@ class ContextParameterMappingTest {
     @Test
     fun `a class-member function with a context parameter maps identically to the top-level case`() {
         val fn = KFunctionDecl(Name("greet"), KTypeRef.STRING, contextParameters = [KValueParam(Name("logger"), LOGGER_REF)])
-        val holder = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = [fn])
+        val holder = KClassDecl(packageName = PKG, simpleName = Name("Holder"), shape = KPlainClass(), functions = [fn])
         val file = KFileDecl(PKG, Name("Ctx.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 

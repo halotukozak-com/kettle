@@ -86,7 +86,7 @@ class PermittedSubclassesDisagreementTest {
         val result = MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, [kotlinStdlibJar])
         val shapeDecl = result.module.files
             .flatMap { it.classes }
-            .single { it.simpleName == "Shape" }
+            .single { it.simpleName == Name("Shape") }
         assertTrue(
             shapeDecl.permittedSubclasses.isNotEmpty(),
             "expected the real fixture's Shape to carry a non-empty PermittedSubclasses",

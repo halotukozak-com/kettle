@@ -182,7 +182,7 @@ class DifferentialEquivalenceTest {
     private fun classIn(module: KModule, simpleName: String): KClassDecl {
         fun search(classes: List<KClassDecl>): KClassDecl? {
             for (c in classes) {
-                if (c.simpleName == simpleName) return c
+                if (c.simpleName == Name(simpleName)) return c
                 search(c.nested)?.let { return it }
             }
             return null
@@ -220,7 +220,7 @@ class DifferentialEquivalenceTest {
             if (f.packageName == packageName && f.fileName == Name(fileName)) {
                 f.copy(
                     classes = f.classes.map { c ->
-                        if (c.simpleName == className) {
+                        if (c.simpleName == Name(className)) {
                             c.copy(
                                 functions = c.functions.map { fn ->
                                     if (fn.name == Name(oldName)) {

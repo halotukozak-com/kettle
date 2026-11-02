@@ -116,7 +116,7 @@ class ExpectActualDefaultExtractionTest {
         .first { it.name == Name(name) }
 
     private fun KModule.classDecl(name: String): KClassDecl =
-        files.asSequence().flatMap { it.classes.asSequence() }.first { it.simpleName == name }
+        files.asSequence().flatMap { it.classes.asSequence() }.first { it.simpleName == Name(name) }
 
     private fun List<KValueParam>.flags(): List<Pair<String, Boolean>> = map { it.name.value to it.hasDefault }
 

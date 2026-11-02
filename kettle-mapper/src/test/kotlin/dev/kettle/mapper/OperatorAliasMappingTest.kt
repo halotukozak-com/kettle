@@ -31,7 +31,7 @@ class OperatorAliasMappingTest {
             valueParameters = [KValueParam(Name("other"), KTypeRef.INT)],
             isOperator = true,
         )
-        val holder = KClassDecl(packageName = PKG, simpleName = "Vec", shape = KPlainClass(), functions = [plus])
+        val holder = KClassDecl(packageName = PKG, simpleName = Name("Vec"), shape = KPlainClass(), functions = [plus])
         val file = KFileDecl(PKG, Name("Vec.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
@@ -54,7 +54,7 @@ class OperatorAliasMappingTest {
         // `unary_-` rejects bare prefix syntax (`-v`), forcing an explicit `v.unary_-()` call instead --
         // Scala 3's prefix-unary convention requires NO parameter clause at all, unlike every other alias.
         val unaryMinus = KFunctionDecl(Name("unaryMinus"), KTypeRef.INT, isOperator = true)
-        val holder = KClassDecl(packageName = PKG, simpleName = "Vec", shape = KPlainClass(), functions = [unaryMinus])
+        val holder = KClassDecl(packageName = PKG, simpleName = Name("Vec"), shape = KPlainClass(), functions = [unaryMinus])
         val file = KFileDecl(PKG, Name("Vec.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
@@ -77,14 +77,14 @@ class OperatorAliasMappingTest {
     fun `get and invoke each alias to apply on their own owner`() {
         val get =
             KFunctionDecl(Name("get"), KTypeRef.INT, valueParameters = [KValueParam(Name("i"), KTypeRef.INT)], isOperator = true)
-        val boxHolder = KClassDecl(packageName = PKG, simpleName = "Box", shape = KPlainClass(), functions = [get])
+        val boxHolder = KClassDecl(packageName = PKG, simpleName = Name("Box"), shape = KPlainClass(), functions = [get])
         val invoke = KFunctionDecl(
             Name("invoke"),
             KTypeRef.INT,
             valueParameters = [KValueParam(Name("x"), KTypeRef.INT)],
             isOperator = true,
         )
-        val fnHolder = KClassDecl(packageName = PKG, simpleName = "Fn", shape = KPlainClass(), functions = [invoke])
+        val fnHolder = KClassDecl(packageName = PKG, simpleName = Name("Fn"), shape = KPlainClass(), functions = [invoke])
         val file = KFileDecl(PKG, Name("Ops.kt"), classes = [boxHolder, fnHolder])
         val result = KModule([file]).mapped()
 
@@ -112,7 +112,7 @@ class OperatorAliasMappingTest {
     fun `a non-operator function coincidentally named get gets no apply alias`() {
         val get =
             KFunctionDecl(Name("get"), KTypeRef.INT, valueParameters = [KValueParam(Name("i"), KTypeRef.INT)], isOperator = false)
-        val holder = KClassDecl(packageName = PKG, simpleName = "Box", shape = KPlainClass(), functions = [get])
+        val holder = KClassDecl(packageName = PKG, simpleName = Name("Box"), shape = KPlainClass(), functions = [get])
         val file = KFileDecl(PKG, Name("Box.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
@@ -137,7 +137,7 @@ class OperatorAliasMappingTest {
         val plain = KFunctionDecl(Name("plain"), KTypeRef.INT)
         val holder = KClassDecl(
             packageName = PKG,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             shape = KPlainClass(),
             functions = [get, invoke, plain],
         )

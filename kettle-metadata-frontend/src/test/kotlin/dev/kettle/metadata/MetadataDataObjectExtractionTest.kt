@@ -1,6 +1,7 @@
 package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.util.Name
 import dev.kettle.util.asInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -66,11 +67,11 @@ class MetadataDataObjectExtractionTest {
         val result = MetadataModuleExtractor.extractFrom(dataObjectFixtureJar, [kotlinStdlibJar])
 
         val topLevel = result.module.files.flatMap { it.classes }
-        val bareSingleton = topLevel.single { it.simpleName == "BareSingleton" }
-        val dot = topLevel.single { it.simpleName == "Dot" }
-        val body2 = topLevel.single { it.simpleName == "Body2" }
-        val mem = body2.nested.single { it.simpleName == "Mem" }
-        val str = body2.nested.single { it.simpleName == "Str" }
+        val bareSingleton = topLevel.single { it.simpleName == Name("BareSingleton") }
+        val dot = topLevel.single { it.simpleName == Name("Dot") }
+        val body2 = topLevel.single { it.simpleName == Name("Body2") }
+        val mem = body2.nested.single { it.simpleName == Name("Mem") }
+        val str = body2.nested.single { it.simpleName == Name("Str") }
 
         for (decl in [bareSingleton, dot, mem, str]) {
             assertTrue(decl.isData, "expected ${decl.simpleName}.isData == true")

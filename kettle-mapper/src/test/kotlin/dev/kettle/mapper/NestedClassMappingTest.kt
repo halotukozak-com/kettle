@@ -40,10 +40,10 @@ class NestedClassMappingTest {
     @Test
     fun `a nested public class becomes a companion nestedClasses entry`() {
         val inner =
-            KClassDecl(packageName = PKG, simpleName = "Inner", shape = KPlainClass(), superClass = KTypeRef.ANY)
+            KClassDecl(packageName = PKG, simpleName = Name("Inner"), shape = KPlainClass(), superClass = KTypeRef.ANY)
         val outer = KClassDecl(
             packageName = PKG,
-            simpleName = "Outer",
+            simpleName = Name("Outer"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [inner],
@@ -67,13 +67,13 @@ class NestedClassMappingTest {
     fun `a nested data class keeps its case-class synthesis and gets its own companion`() {
         val left = KClassDecl(
             packageName = PKG,
-            simpleName = "Left",
+            simpleName = Name("Left"),
             shape = KPlainClass(isData = true),
             primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
         )
         val either = KClassDecl(
             packageName = PKG,
-            simpleName = "Either",
+            simpleName = Name("Either"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [left],
@@ -96,10 +96,10 @@ class NestedClassMappingTest {
 
     @Test
     fun `a companion is still routed to objectDef itself, not nestedClasses`() {
-        val companion = KClassDecl(packageName = PKG, simpleName = "Companion", shape = KObject(isCompanion = true))
+        val companion = KClassDecl(packageName = PKG, simpleName = Name("Companion"), shape = KObject(isCompanion = true))
         val widget = KClassDecl(
             packageName = PKG,
-            simpleName = "Widget",
+            simpleName = Name("Widget"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [companion],
@@ -124,7 +124,7 @@ class NestedClassMappingTest {
         val fn = KFunctionDecl(Name("thing"), eitherLeft)
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = "Widget",
+            simpleName = Name("Widget"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             functions = [fn],
@@ -150,19 +150,19 @@ class NestedClassMappingTest {
     fun `a sealed class with nested subclasses is now emitted SEALED with owner-qualified Child arguments`() {
         val left = KClassDecl(
             packageName = PKG,
-            simpleName = "Left",
+            simpleName = Name("Left"),
             shape = KPlainClass(isData = true),
             primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
         )
         val right = KClassDecl(
             packageName = PKG,
-            simpleName = "Right",
+            simpleName = Name("Right"),
             shape = KPlainClass(isData = true),
             primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
         )
         val either = KClassDecl(
             packageName = PKG,
-            simpleName = "Either",
+            simpleName = Name("Either"),
             shape = KPlainClass(
                 isSealed = true,
                 sealedSubclasses = [
@@ -193,13 +193,13 @@ class NestedClassMappingTest {
     fun `a sealed class with no Kotlin companion still gets one synthesized to host its nested subclasses`() {
         val left = KClassDecl(
             packageName = PKG,
-            simpleName = "Left",
+            simpleName = Name("Left"),
             shape = KPlainClass(isData = true),
             primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
         )
         val outcome = KClassDecl(
             packageName = PKG,
-            simpleName = "Outcome",
+            simpleName = Name("Outcome"),
             shape = KPlainClass(
                 isSealed = true,
                 sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Outcome.Left"), isTopLevel = false)],
@@ -225,14 +225,14 @@ class NestedClassMappingTest {
             KTypeRef(packageName = "", simpleName = "F", typeArguments = [KTypeRef.ANY], isTypeParameterRef = true)
         val badLeft = KClassDecl(
             packageName = PKG,
-            simpleName = "Left",
+            simpleName = Name("Left"),
             shape = KPlainClass(isData = true),
             primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.ANY)],
             typeParameters = [KTypeParam(Name("A"), upperBounds = [higherKindedBound])],
         )
         val either = KClassDecl(
             packageName = PKG,
-            simpleName = "Either",
+            simpleName = Name("Either"),
             shape = KPlainClass(
                 isSealed = true,
                 sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, "Either.Left"), isTopLevel = false)],
@@ -257,12 +257,12 @@ class NestedClassMappingTest {
     fun `a nested ENUM class is still refused with a registry diagnostic`() {
         val suit = KClassDecl(
             packageName = PKG,
-            simpleName = "Suit",
+            simpleName = Name("Suit"),
             shape = KEnumClass(entries = [KEnumEntry(Name("HEARTS"))]),
         )
         val card = KClassDecl(
             packageName = PKG,
-            simpleName = "Card",
+            simpleName = Name("Card"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [suit],

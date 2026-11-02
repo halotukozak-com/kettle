@@ -73,10 +73,10 @@ class CrossFileToplevelMergeTest {
     )
 
     private fun companionClass(ownerName: String, companionName: String): KClassDecl {
-        val companion = KClassDecl(packageName = PKG, simpleName = companionName, shape = KObject(isCompanion = true))
+        val companion = KClassDecl(packageName = PKG, simpleName = Name(companionName), shape = KObject(isCompanion = true))
         return KClassDecl(
             packageName = PKG,
-            simpleName = ownerName,
+            simpleName = Name(ownerName),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [companion],

@@ -1,6 +1,7 @@
 package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KSourceLocation
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -30,7 +31,7 @@ class ClassifierRefNormalizationTest {
                 classes: List<dev.kettle.model.intermediate.KClassDecl>,
             ): dev.kettle.model.intermediate.KClassDecl? {
                 for (c in classes) {
-                    if (c.simpleName == simpleName) return c
+                    if (c.simpleName == Name(simpleName)) return c
                     search(c.nested)?.let { return it }
                 }
                 return null

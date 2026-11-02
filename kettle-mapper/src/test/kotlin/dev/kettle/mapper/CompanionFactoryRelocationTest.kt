@@ -45,10 +45,10 @@ class CompanionFactoryRelocationTest {
         companionName: String,
         shape: KClassShape = KPlainClass(),
     ): KClassDecl {
-        val companion = KClassDecl(packageName = PKG, simpleName = companionName, shape = KObject(isCompanion = true))
+        val companion = KClassDecl(packageName = PKG, simpleName = Name(companionName), shape = KObject(isCompanion = true))
         return KClassDecl(
             PKG,
-            ownerName,
+            Name(ownerName),
             shape,
             superClass = ifOrNull(shape is KPlainClass) { KTypeRef.ANY },
             nested = [companion],
@@ -185,7 +185,7 @@ class CompanionFactoryRelocationTest {
             classes = [
                 KClassDecl(
                     packageName = PKG,
-                    simpleName = "Mode",
+                    simpleName = Name("Mode"),
                     shape = KEnumClass(entries = [KEnumEntry(Name("A")), KEnumEntry(Name("B"))]),
                 ),
             ],
@@ -222,7 +222,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             Name("Plain.kt"),
             classes = [
-                KClassDecl(packageName = PKG, simpleName = "Plain", shape = KPlainClass(), superClass = KTypeRef.ANY),
+                KClassDecl(packageName = PKG, simpleName = Name("Plain"), shape = KPlainClass(), superClass = KTypeRef.ANY),
             ],
         )
         val factory =
@@ -318,7 +318,7 @@ class CompanionFactoryRelocationTest {
             classes = listOf(
                 KClassDecl(
                     packageName = PKG,
-                    simpleName = "Point",
+                    simpleName = Name("Point"),
                     shape = KPlainClass(isData = true),
                     primaryConstructorParams = listOf(KValueParam(Name("x"), KTypeRef.INT)),
                 ),

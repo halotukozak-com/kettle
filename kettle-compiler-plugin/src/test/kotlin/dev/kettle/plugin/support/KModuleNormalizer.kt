@@ -53,7 +53,7 @@ object KModuleNormalizer {
     )
 
     private fun normalizeFile(file: KFileDecl): KFileDecl = file.copy(
-        classes = file.classes.map(::normalizeClass).sortedBy { it.simpleName },
+        classes = file.classes.map(::normalizeClass).sortedBy { it.simpleName.value },
         topLevelFunctions = file.topLevelFunctions.map(::normalizeFunction).sortedWith(
             compareBy(
                 {
@@ -80,7 +80,7 @@ object KModuleNormalizer {
         ),
         properties = decl.properties.map(::normalizeProperty).sortedBy { it.name.value },
         // `primaryConstructorParams`/`enumEntries` are NOT touched here -- see this object's own KDoc.
-        nested = decl.nested.map(::normalizeClass).sortedBy { it.simpleName },
+        nested = decl.nested.map(::normalizeClass).sortedBy { it.simpleName.value },
         secondaryConstructors = decl.secondaryConstructors
             .map {
                 it.copy(location = it.location.zeroLine())
@@ -275,7 +275,7 @@ object KModuleNormalizer {
 class KModuleNormalizerTest {
     private fun point(line: Int = 1) = KClassDecl(
         packageName = "kettle.core",
-        simpleName = "Point",
+        simpleName = Name("Point"),
         shape = KPlainClass(),
         superClass = KTypeRef(packageName = "kotlin", simpleName = "Any"),
         functions = [
@@ -304,7 +304,7 @@ class KModuleNormalizerTest {
 
     @Test
     fun `two KModules differing only in declaration order normalize to equal values`() {
-        val greeter = KClassDecl(packageName = "kettle.core", simpleName = "Greeter", shape = KInterface())
+        val greeter = KClassDecl(packageName = "kettle.core", simpleName = Name("Greeter"), shape = KInterface())
         val a = moduleOf(point(), greeter)
         val b = moduleOf(greeter, point().copy(properties = point().properties.reversed()))
         assertEquals(KModuleNormalizer.normalize(a), KModuleNormalizer.normalize(b))

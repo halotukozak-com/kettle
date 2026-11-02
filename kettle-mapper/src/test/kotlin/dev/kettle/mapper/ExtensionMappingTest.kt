@@ -67,7 +67,7 @@ class ExtensionMappingTest {
     @Test
     fun `an object-member extension function maps with the same receiver shape`() {
         val fn = KFunctionDecl(Name("double"), KTypeRef.INT, extensionReceiver = KValueParam(Name("self"), BOX_REF))
-        val helpers = KClassDecl(packageName = PKG, simpleName = "Helpers", shape = KObject(), functions = [fn])
+        val helpers = KClassDecl(packageName = PKG, simpleName = Name("Helpers"), shape = KObject(), functions = [fn])
         val file = KFileDecl(PKG, Name("Ext.kt"), classes = [helpers])
         val result = KModule([file]).mapped()
 
@@ -88,7 +88,7 @@ class ExtensionMappingTest {
     @Test
     fun `a class-member extension function maps with the same receiver shape and no marker for the enclosing class`() {
         val fn = KFunctionDecl(Name("double"), KTypeRef.INT, extensionReceiver = KValueParam(Name("self"), BOX_REF))
-        val holder = KClassDecl(packageName = PKG, simpleName = "Holder", shape = KPlainClass(), functions = [fn])
+        val holder = KClassDecl(packageName = PKG, simpleName = Name("Holder"), shape = KPlainClass(), functions = [fn])
         val file = KFileDecl(PKG, Name("Ext.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 

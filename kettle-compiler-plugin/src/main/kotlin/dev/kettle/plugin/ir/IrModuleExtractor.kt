@@ -312,7 +312,7 @@ class IrModuleExtractor {
         }
         KClassDecl(
             packageName = pkg,
-            simpleName = irClass.name.asString(),
+            simpleName = Name(irClass.name.asString()),
             shape = shape,
             typeParameters = irClass.typeParameters.map { it.toKTypeParam() },
             superClass = superClass,

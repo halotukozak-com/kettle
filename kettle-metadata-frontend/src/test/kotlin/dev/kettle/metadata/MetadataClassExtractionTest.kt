@@ -39,7 +39,7 @@ class MetadataClassExtractionTest {
         val decl = extractor.extractClass(classFile, kmClass)!!
 
         assertEquals("kettle.core", decl.packageName)
-        assertEquals("Point", decl.simpleName)
+        assertEquals("Point", decl.simpleName.value)
         assertEquals(KDeclKind.CLASS, decl.kind)
         assertEquals(
             listOf(
@@ -49,7 +49,7 @@ class MetadataClassExtractionTest {
             decl.primaryConstructorParams,
         )
         assertEquals(setOf("x", "y"), decl.properties.map { it.name.value }.toSet())
-        assertEquals(setOf("sum"), decl.functions.map { it.name }.toSet())
+        assertEquals(setOf("sum"), decl.functions.map { it.name.value }.toSet())
         assertEquals(KTypeRef(packageName = "kotlin", simpleName = "Any"), decl.superClass)
         assertTrue(decl.superInterfaces.isEmpty())
     }
@@ -63,7 +63,7 @@ class MetadataClassExtractionTest {
         assertEquals(KDeclKind.INTERFACE, decl.kind)
         assertNull(decl.superClass)
         assertTrue(decl.isAbstract)
-        assertEquals(setOf("greet"), decl.functions.map { it.name }.toSet())
+        assertEquals(setOf("greet"), decl.functions.map { it.name.value }.toSet())
     }
 
     @Test
@@ -91,7 +91,7 @@ class MetadataClassExtractionTest {
         // IrModuleExtractor's own `irClass.name.asString()` convention -- confirmed by the differential
         // test, which caught the pre-fix dot-qualified "Widget.Companion" value as a genuine divergence
         // from the IR oracle.
-        assertEquals("Companion", companion.simpleName)
+        assertEquals("Companion", companion.simpleName.value)
         assertEquals(KDeclKind.OBJECT, companion.kind)
         val create = companion.functions.single { it.name == Name("create") }
         assertEquals("kettle/core/Widget\$Companion", create.jvmOwnerInternalName)
@@ -105,7 +105,7 @@ class MetadataClassExtractionTest {
 
         assertEquals(KDeclKind.OBJECT, decl.kind)
         assertEquals(setOf("size"), decl.properties.map { it.name.value }.toSet())
-        assertEquals(setOf("greet"), decl.functions.map { it.name }.toSet())
+        assertEquals(setOf("greet"), decl.functions.map { it.name.value }.toSet())
     }
 
     @Test
