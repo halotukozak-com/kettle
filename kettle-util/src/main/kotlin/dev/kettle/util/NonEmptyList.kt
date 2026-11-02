@@ -14,6 +14,8 @@ class NonEmptyList<out T>(val head: T, val tail: List<T>) : AbstractList<T>() {
 inline fun <T, R> NonEmptyList<T>.map(transform: (T) -> R): NonEmptyList<R> =
     NonEmptyList(transform(head), tail.map(transform))
 
+fun <T> nonEmptyListOf(head: T, vararg tail: T): NonEmptyList<T> = NonEmptyList(head, tail.toList())
+
 fun <T> List<T>.toNonEmptyOrNull(): NonEmptyList<T>? = firstOrNull()?.let { NonEmptyList(it, drop(1)) }
 
 fun <T> List<T>.toNonEmpty(): NonEmptyList<T> =
