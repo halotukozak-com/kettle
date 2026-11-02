@@ -15,8 +15,8 @@ import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
-import dev.kettle.model.scala3.Scala3TypeRef.Companion.INT
-import dev.kettle.model.scala3.Scala3TypeRef.Companion.OBJECT
+import dev.kettle.model.scala3.Scala3TypeRef.INT
+import dev.kettle.model.scala3.Scala3TypeRef.OBJECT
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.util.Name
 import dotty.tools.tasty.TastyFormat
@@ -73,7 +73,7 @@ class AbstractFlagGroundTruthTest {
 
     // ---- fixture: one class carrying every member kind this fix touches -----------------------
 
-    private companion object {
+    companion {
         fun memberFixture(): Scala3ClassDef = Scala3ClassDef(
             packageName = PKG,
             simpleName = Name("AbstractFlagFixture"),

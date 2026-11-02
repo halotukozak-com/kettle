@@ -1,6 +1,6 @@
 package dev.kettle.plugin
 
-import dev.kettle.plugin.DataClassRuntimeRoundTripTest.Companion.CONSUMER_SOURCE
+import dev.kettle.plugin.DataClassRuntimeRoundTripTest.CONSUMER_SOURCE
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.RuntimeContract
 import dev.kettle.testkit.ScalaOracle
@@ -76,7 +76,7 @@ class DataClassRuntimeRoundTripTest {
     fun `a real Scala 3 consumer of a Kettle-emitted case class compiles and executes correctly`(
         @TempDir tmp: Path,
     ) {
-        val (_, output) = compileAndRun(tmp)
+        val [_, output] = compileAndRun(tmp)
         assertTrue(output.isNotBlank(), "expected a non-blank result string")
 
         val fields = parseFields(output)
@@ -98,8 +98,8 @@ class DataClassRuntimeRoundTripTest {
         @TempDir tmp1: Path,
         @TempDir tmp2: Path,
     ) {
-        val (classesDir1, output1) = compileAndRun(tmp1)
-        val (classesDir2, output2) = compileAndRun(tmp2)
+        val [classesDir1, output1] = compileAndRun(tmp1)
+        val [classesDir2, output2] = compileAndRun(tmp2)
 
         assertEquals(output1, output2, "the executed result string must be identical across independent runs")
 
@@ -119,7 +119,7 @@ class DataClassRuntimeRoundTripTest {
     fun `RuntimeContract missingFrom is empty for the Point-owned contract after this round trip`(
         @TempDir tmp: Path,
     ) {
-        val (classesDir, _) = compileAndRun(tmp)
+        val [classesDir, _] = compileAndRun(tmp)
 
         val missing = RuntimeContract
             .missingFrom(

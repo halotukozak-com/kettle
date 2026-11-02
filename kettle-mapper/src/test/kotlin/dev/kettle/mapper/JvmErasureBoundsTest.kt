@@ -189,7 +189,6 @@ class JvmErasureBoundsTest {
             return module.mapped()
         }
 
-        @JvmStatic
         fun boundTable(): List<Array<Any?>> = [
             arrayOf("MethodAB", Scala3TypeRef("bounds", Name("A")), "(Lbounds/A;)Lbounds/A;"),
             arrayOf("MethodBA", Scala3TypeRef("bounds", Name("B")), "(Lbounds/B;)Lbounds/B;"),
@@ -204,7 +203,6 @@ class JvmErasureBoundsTest {
             arrayOf("ControlSingleBound", Scala3TypeRef("bounds", Name("A")), "(Lbounds/A;)Lbounds/A;"),
         ]
 
-        @JvmStatic
         fun pipelineTable(): List<Array<Any?>> = [
             arrayOf("MethodAB", [A, B], "(Lbounds/A;)Lbounds/A;"),
             arrayOf("MethodBA", [B, A], "(Lbounds/B;)Lbounds/B;"),

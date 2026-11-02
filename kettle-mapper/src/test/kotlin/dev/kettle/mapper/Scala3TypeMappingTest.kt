@@ -816,8 +816,7 @@ class Scala3TypeMappingTest {
         assertFalse(Scala3TypeMapping.unrepresentableReason(ref) == null)
     }
 
-    companion object {
-        @JvmStatic
+    companion {
         fun primitiveArrayTable(): List<Array<Any>> = listOf(
             arrayOf("ByteArray", "Byte", "[B"),
             arrayOf("IntArray", "Int", "[I"),

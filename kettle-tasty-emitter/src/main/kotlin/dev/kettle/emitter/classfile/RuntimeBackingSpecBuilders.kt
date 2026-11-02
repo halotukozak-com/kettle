@@ -74,7 +74,7 @@ private const val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = "Lkotlin/jvm/internal/
  * verbatim); [RuntimeBackingSpec.of] delegates to `allFor(unit).firstOrNull()` so no pre-existing caller's
  * behaviour changes.
  */
-fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBackingSpec> {
+companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBackingSpec> {
     val objectDef = unit.objectDef
     val classDef = unit.classDef
     if (classDef == null && objectDef == null) return []
@@ -487,7 +487,7 @@ fun RuntimeBackingSpec.Companion.allFor(unit: Scala3SourceUnit): List<RuntimeBac
  * (a spec with an empty forwarders list still gets a real `MODULE$`, which is strictly better
  * than [KettleClassFileWriter.emptyClass]'s zero-member stub).
  */
-fun RuntimeBackingSpec.Companion.of(unit: Scala3SourceUnit): RuntimeBackingSpec? = allFor(unit).firstOrNull()
+companion fun RuntimeBackingSpec.of(unit: Scala3SourceUnit): RuntimeBackingSpec? = allFor(unit).firstOrNull()
 
 /**
  * One [RuntimeBackingSpec] per STANDALONE nested singleton in [objectDef] — a `nestedObjects`
@@ -632,7 +632,7 @@ private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec>
  *   singleton actually needs, in place of the plain-object `GETSTATIC host.INSTANCE` shape. Null
  *   for the `$package` facade and plain top-level `object` callers, which really do use `INSTANCE`.
  */
-fun RuntimeBackingSpec.Companion.facadeForwarders(
+companion fun RuntimeBackingSpec.facadeForwarders(
     objectDef: Scala3ObjectDef,
     companionOuterInternalName: String? = null,
 ): FacadeForwarders {

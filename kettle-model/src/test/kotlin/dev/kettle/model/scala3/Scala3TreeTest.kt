@@ -29,7 +29,7 @@ class Scala3TreeTest {
 
     @Test
     fun `tastyPath classPath and moduleClassPath for a companion pair`() {
-        val unit = Scala3SourceUnit(pkg, Name("Pair"), classDef("Pair"), objectDef("Pair"))
+        val unit = Scala3SourceUnit(Name(pkg), Name("Pair"), classDef("Pair"), objectDef("Pair"))
         assertEquals("kettle/emitted/Pair.tasty", unit.tastyPath)
         assertEquals("kettle/emitted/Pair.class", unit.classPath)
         assertEquals("kettle/emitted/Pair$.class", unit.moduleClassPath)
@@ -37,31 +37,31 @@ class Scala3TreeTest {
 
     @Test
     fun `moduleClassPath is null without an objectDef and non-null with one`() {
-        val classOnly = Scala3SourceUnit(pkg, Name("Solo"), classDef("Solo"), null)
+        val classOnly = Scala3SourceUnit(Name(pkg), Name("Solo"), classDef("Solo"), null)
         assertNull(classOnly.moduleClassPath)
 
-        val withObject = Scala3SourceUnit(pkg, Name("Solo2"), classDef("Solo2"), objectDef("Solo2"))
+        val withObject = Scala3SourceUnit(Name(pkg), Name("Solo2"), classDef("Solo2"), objectDef("Solo2"))
         assertNotNull(withObject.moduleClassPath)
     }
 
     @Test
     fun `unit with neither classDef nor objectDef is rejected`() {
         assertThrows(IllegalArgumentException::class.java) {
-            Scala3SourceUnit(pkg, Name("Empty"), null, null)
+            Scala3SourceUnit(Name(pkg), Name("Empty"), null, null)
         }
     }
 
     @Test
     fun `unit whose classDef rootName disagrees is rejected`() {
         assertThrows(IllegalArgumentException::class.java) {
-            Scala3SourceUnit(pkg, Name("Foo"), classDef("Bar"), null)
+            Scala3SourceUnit(Name(pkg), Name("Foo"), classDef("Bar"), null)
         }
     }
 
     @Test
     fun `unit whose objectDef package disagrees is rejected`() {
         assertThrows(IllegalArgumentException::class.java) {
-            Scala3SourceUnit(pkg, Name("Foo"), null, objectDef("Foo").copy(packageName = "other.pkg"))
+            Scala3SourceUnit(Name(pkg), Name("Foo"), null, objectDef("Foo").copy(packageName = "other.pkg"))
         }
     }
 
@@ -165,7 +165,7 @@ class Scala3TreeTest {
 
     @Test
     fun `layout row - class Foo yields Foo tasty and Foo class only`() {
-        val unit = Scala3SourceUnit(pkg, Name("Foo"), classDef("Foo"), null)
+        val unit = Scala3SourceUnit(Name(pkg), Name("Foo"), classDef("Foo"), null)
         assertEquals("kettle/emitted/Foo.tasty", unit.tastyPath)
         assertEquals("kettle/emitted/Foo.class", unit.classPath)
         assertNull(unit.moduleClassPath)
@@ -173,14 +173,14 @@ class Scala3TreeTest {
 
     @Test
     fun `layout row - object Foo yields Foo tasty plus Foo class and Foo dollar class`() {
-        val unit = Scala3SourceUnit(pkg, Name("Foo"), null, objectDef("Foo"))
+        val unit = Scala3SourceUnit(Name(pkg), Name("Foo"), null, objectDef("Foo"))
         assertEquals("kettle/emitted/Foo.tasty", unit.tastyPath)
         assertEquals("kettle/emitted/Foo$.class", unit.moduleClassPath)
     }
 
     @Test
     fun `layout row - class Foo plus object Foo share one tasty file`() {
-        val unit = Scala3SourceUnit(pkg, Name("Foo"), classDef("Foo"), objectDef("Foo"))
+        val unit = Scala3SourceUnit(Name(pkg), Name("Foo"), classDef("Foo"), objectDef("Foo"))
         assertEquals("kettle/emitted/Foo.tasty", unit.tastyPath)
         assertEquals("kettle/emitted/Foo.class", unit.classPath)
         assertEquals("kettle/emitted/Foo$.class", unit.moduleClassPath)
@@ -189,7 +189,7 @@ class Scala3TreeTest {
     @Test
     fun `layout row - top-level defs in Tops-kt yield Tops dollar package tasty`() {
         val facade = Scala3ObjectDef(packageName = pkg, simpleName = Name($$"Tops$package"), isSynthetic = true)
-        val unit = Scala3SourceUnit(pkg, Name($$"Tops$package"), null, facade)
+        val unit = Scala3SourceUnit(Name(pkg), Name($$"Tops$package"), null, facade)
         assertEquals($$"kettle/emitted/Tops$package.tasty", unit.tastyPath)
         assertEquals($$"kettle/emitted/Tops$package$.class", unit.moduleClassPath)
     }
