@@ -80,7 +80,7 @@ data class Scala3TypeRef(
     override fun toString(): String =
         dottedName.toString() + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "[", "]")
 
-    companion object {
+    companion {
         val NOTHING: Scala3TypeRef = Scala3TypeRef("scala", Name("Nothing"))
         val ANY: Scala3TypeRef = Scala3TypeRef("scala", Name("Any"))
         val UNIT: Scala3TypeRef = Scala3TypeRef("scala", Name("Unit"))
@@ -819,7 +819,7 @@ data class Scala3ObjectDef(
  * synthetic facade module, with no [classDef].
  */
 data class Scala3SourceUnit(
-    val packageName: String,
+    val packageName: Name,
     val rootName: Name,
     val classDef: Scala3ClassDef? = null,
     val objectDef: Scala3ObjectDef? = null,
@@ -829,18 +829,23 @@ data class Scala3SourceUnit(
             "$packageName.$rootName has neither a class nor an object to emit"
         }
         classDef?.let {
-            require(it.simpleName == rootName && it.packageName == packageName) {
+            require(it.simpleName == rootName && it.packageName == packageName.toString()) {
                 "classDef ${it.fullName} does not match source unit $packageName.$rootName"
             }
         }
         objectDef?.let {
-            require(it.simpleName == rootName && it.packageName == packageName) {
+            require(it.simpleName == rootName && it.packageName == packageName.toString()) {
                 "objectDef ${it.fullName} does not match source unit $packageName.$rootName"
             }
         }
     }
 
-    private val dir: String get() = if (packageName.isEmpty()) "" else packageName.replace('.', '/') + "/"
+    private val dir: String
+        get() = if (packageName.isEmpty()) {
+            ""
+        } else {
+            packageName.toString().replace('.', '/') + "/"
+        }
 
     /** e.g. `kettle/emitted/Pair.tasty`. */
     val tastyPath: String get() = "$dir$rootName.tasty"
