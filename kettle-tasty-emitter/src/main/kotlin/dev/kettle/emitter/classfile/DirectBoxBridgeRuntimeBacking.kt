@@ -2,8 +2,9 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.BOX_IMPL_DESCRIPTOR
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.RESULT_INTERNAL_NAME
+import dev.kettle.util.Name
 import dev.kettle.util.assume
-import dev.kettle.util.onFalse
+
 import dev.kettle.util.reason
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Label
@@ -161,7 +162,7 @@ internal object DirectBoxBridgeRuntimeBacking {
         if (bridge.returnBridged) {
             visitMethodInsn(Opcodes.INVOKESTATIC, RESULT_INTERNAL_NAME, "box-impl", BOX_IMPL_DESCRIPTOR, false)
         }
-        visitInsn(Type.getReturnType(bridge.descriptor).getOpcode(Opcodes.IRETURN))
+        visitInsn(Type.getReturnType(bridge.descriptor.toString()).getOpcode(Opcodes.IRETURN))
     }
 
     /**
@@ -185,7 +186,7 @@ internal object DirectBoxBridgeRuntimeBacking {
             DefaultReceiverSource.GETSTATIC_INSTANCE -> {
                 visitFieldInsn(
                     Opcodes.GETSTATIC,
-                    bridge.hostInternalName,
+                    bridge.hostInternalName.toString(),
                     "INSTANCE",
                     "L${bridge.hostInternalName};",
                 )
@@ -193,9 +194,9 @@ internal object DirectBoxBridgeRuntimeBacking {
 
             DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
                 visitCompanionFieldGetStatic(
-                    bridge.name,
-                    bridge.companionOuterInternalName,
-                    bridge.companionFieldName,
+                    bridge.name.toString(),
+                    bridge.companionOuterInternalName?.toString(),
+                    bridge.companionFieldName?.toString(),
                     "L${bridge.hostInternalName};",
                 )
             }
@@ -212,7 +213,7 @@ internal object DirectBoxBridgeRuntimeBacking {
         }
 
         var slot = 1
-        for ((index, argType) in Type.getArgumentTypes(bridge.descriptor).withIndex()) {
+        for ([index, argType] in Type.getArgumentTypes(bridge.descriptor.toString()).withIndex()) {
             visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
             if (index in bridge.paramBridgedIndices) {
                 visitMethodInsn(
@@ -240,16 +241,16 @@ internal object DirectBoxBridgeRuntimeBacking {
         }
         visitMethodInsn(
             invokeOpcode,
-            bridge.hostInternalName,
-            bridge.hostName,
-            bridge.hostDescriptor,
+            bridge.hostInternalName.toString(),
+            bridge.hostName.toString(),
+            bridge.hostDescriptor.toString(),
             targetIsInterfaceMethod,
         )
 
         if (bridge.returnBridged) {
             visitMethodInsn(Opcodes.INVOKESTATIC, RESULT_INTERNAL_NAME, "box-impl", BOX_IMPL_DESCRIPTOR, false)
         }
-        visitInsn(Type.getReturnType(bridge.descriptor).getOpcode(Opcodes.IRETURN))
+        visitInsn(Type.getReturnType(bridge.descriptor.toString()).getOpcode(Opcodes.IRETURN))
     }
 
     /**
@@ -271,7 +272,7 @@ internal object DirectBoxBridgeRuntimeBacking {
     ) {
         visitVarInsn(Opcodes.ALOAD, 0)
         var slot = 1
-        for ((index, argType) in Type.getArgumentTypes(bridge.hostDescriptor).withIndex()) {
+        for ([index, argType] in Type.getArgumentTypes(bridge.hostDescriptor.toString()).withIndex()) {
             visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
             if (index in bridge.paramBridgedIndices) {
                 visitMethodInsn(Opcodes.INVOKESTATIC, RESULT_INTERNAL_NAME, "box-impl", BOX_IMPL_DESCRIPTOR, false)
@@ -281,28 +282,28 @@ internal object DirectBoxBridgeRuntimeBacking {
         visitMethodInsn(
             if (ownerIsInterface) Opcodes.INVOKEINTERFACE else Opcodes.INVOKEVIRTUAL,
             ownerInternalName,
-            bridge.name,
-            bridge.descriptor,
+            bridge.name.toString(),
+            bridge.descriptor.toString(),
             ownerIsInterface,
         )
         if (bridge.returnBridged) {
             visitMethodInsn(Opcodes.INVOKEVIRTUAL, RESULT_INTERNAL_NAME, "unbox-impl", UNBOX_IMPL_DESCRIPTOR, false)
         }
-        visitInsn(Type.getReturnType(bridge.hostDescriptor).getOpcode(Opcodes.IRETURN))
+        visitInsn(Type.getReturnType(bridge.hostDescriptor.toString()).getOpcode(Opcodes.IRETURN))
     }
 
     /** True when [name]+[descriptor] is declared `ACC_ABSTRACT` on [classBytes], built via the shared
      *  [readDeclaredMembers] walker. */
     private fun isAbstractMember(
         classBytes: ByteArray,
-        name: String,
-        descriptor: String,
+        name: Name,
+        descriptor: Name,
     ): Boolean {
         var found = false
         readDeclaredMembers(
             ClassReader(classBytes),
             onMethod = { access, n, d ->
-                if (n == name && d == descriptor && access and Opcodes.ACC_ABSTRACT != 0) found = true
+                if (n == name.toString() && d == descriptor.toString() && access and Opcodes.ACC_ABSTRACT != 0) found = true
             },
         )
         return found
@@ -333,9 +334,10 @@ internal object DirectBoxBridgeRuntimeBacking {
         val skipped = mutableListOf<String>()
         val ok = spec.directBoxBridges.filter { bridge ->
             val reason = verify(bridge, rootClassBytes)
-            (reason == null).onFalse {
+            if (reason != null) {
                 skipped += reason
             }
+            reason == null
         }
         if (ok.isEmpty()) {
             return BackingResult.Skipped(
@@ -362,7 +364,7 @@ internal object DirectBoxBridgeRuntimeBacking {
             }
             for (bridge in reverseTargets) {
                 method(bridge.hostName, bridge.hostDescriptor) {
-                    emitReverseBody(bridge, spec.rootInternalName.value, hostIsInterface)
+                    emitReverseBody(bridge, spec.rootInternalName.toString(), hostIsInterface)
                 }
             }
         }
