@@ -2,6 +2,7 @@ package dev.kettle.model.scala3
 
 import dev.kettle.model.scala3.JvmErasure.PRIMITIVES
 import dev.kettle.model.scala3.JvmErasure.REFERENCE_ALIASES
+import dev.kettle.util.Name
 import dev.kettle.util.callRecursive
 
 /**
@@ -27,10 +28,10 @@ import dev.kettle.util.callRecursive
  * pass a map).
  */
 object JvmErasure {
-    const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"
+    val OBJECT_DESCRIPTOR = Name("Ljava/lang/Object;")
 
     /** `Scala3TypeRef.dottedName` -> one-letter primitive descriptor. Written literally, not derived. */
-    private val PRIMITIVES: Map<String, String> = mapOf(
+    private val PRIMITIVES: Map<Name, Name> = listOf(
         "scala.Int" to "I",
         "scala.Long" to "J",
         "scala.Short" to "S",
@@ -40,24 +41,24 @@ object JvmErasure {
         "scala.Float" to "F",
         "scala.Double" to "D",
         "scala.Unit" to "V",
-    )
+    ).associate { (key, value) -> Name(key) to Name(value) }
 
     /** `Scala3TypeRef.dottedName` -> reference-descriptor alias, for names that are not their own class. */
-    private val REFERENCE_ALIASES: Map<String, String> = mapOf(
+    private val REFERENCE_ALIASES: Map<Name, Name> = mapOf(
         "scala.Any" to OBJECT_DESCRIPTOR,
         "scala.AnyRef" to OBJECT_DESCRIPTOR,
         "java.lang.Object" to OBJECT_DESCRIPTOR,
-        "scala.Nothing" to "Lscala/runtime/Nothing$;",
-        "scala.Null" to "Lscala/runtime/Null$;",
-    )
+        "scala.Nothing" to Name("Lscala/runtime/Nothing$;"),
+        "scala.Null" to Name("Lscala/runtime/Null$;"),
+    ).mapKeys { Name(it.key) }
 
     /** The JVM internal name of [ref], recursing through the [Scala3TypeRef.owner] chain and `$`-joining. */
-    val internalNameOf = DeepRecursiveFunction<Scala3TypeRef, String> { ref ->
+    val internalNameOf = DeepRecursiveFunction<Scala3TypeRef, Name> { ref ->
         when {
             ref.aliasExpansion != null -> callRecursive(ref.aliasExpansion)
-            ref.owner != null -> callRecursive(ref.owner) + "$" + ref.simpleName.value
-            ref.packageName.isEmpty() -> ref.simpleName.value
-            else -> ref.packageName.replace('.', '/') + "/" + ref.simpleName.value
+            ref.owner != null -> Name(callRecursive(ref.owner).toString() + "$" + ref.simpleName)
+            ref.packageName.isEmpty() -> ref.simpleName
+            else -> Name(ref.packageName.replace('.', '/') + "/" + ref.simpleName)
         }
     }
 
@@ -77,8 +78,8 @@ object JvmErasure {
      * through it instead of carrying a second, separate copy of this whole table.
      */
     val descriptorOf = DeepRecursiveFunction<
-        Triple<Scala3TypeRef, Map<String, Scala3TypeRef>, Map<String, String>>,
-        String,
+        Triple<Scala3TypeRef, Map<Name, Scala3TypeRef>, Map<Name, Name>>,
+        Name,
     > { (ref, typeParamBounds, hostAliases) ->
         when {
             ref.aliasExpansion != null -> {
@@ -86,23 +87,23 @@ object JvmErasure {
             }
 
             ref.isTypeParamRef -> {
-                typeParamBounds[ref.simpleName.value]?.let { callRecursive(it, emptyMap(), hostAliases) }
+                typeParamBounds[ref.simpleName]?.let { callRecursive(it, emptyMap(), hostAliases) }
                     ?: OBJECT_DESCRIPTOR
             }
 
             ref.isNested -> {
-                "L${internalNameOf.callRecursive(ref)};"
+                Name("L${internalNameOf.callRecursive(ref)};")
             }
 
             else -> {
                 hostAliases[ref.dottedName] ?: PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]
                     ?: when {
-                        ref.isApplied && ref.simpleName.value == "Array" -> {
+                        ref.isApplied && ref.simpleName == Name("Array") -> {
                             require(ref.typeArguments.size == 1) {
                                 "JvmErasure.descriptorOf: scala.Array must carry exactly one type " +
                                     "argument, got ${ref.typeArguments.size} for ${ref.dottedName}"
                             }
-                            "[" + callRecursive(ref.typeArguments[0], typeParamBounds, hostAliases)
+                            Name("[" + callRecursive(ref.typeArguments[0], typeParamBounds, hostAliases))
                         }
 
                         ref.isApplied -> {
@@ -115,7 +116,7 @@ object JvmErasure {
                             } else {
                                 ref.packageName.replace('.', '/') + "/"
                             }
-                            "L$internalPackage${ref.simpleName};"
+                            Name("L$internalPackage${ref.simpleName};")
                         }
                     }
             }

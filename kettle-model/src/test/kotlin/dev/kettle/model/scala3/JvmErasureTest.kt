@@ -18,12 +18,12 @@ class JvmErasureTest {
     fun `hostAliases overrides the ordinary reference-alias table`() {
         val nothing = Scala3TypeRef.NOTHING
         assertEquals(
-            "Lscala/runtime/Nothing$;",
+            Name("Lscala/runtime/Nothing$;"),
             descriptorOf(nothing, emptyMap(), emptyMap()),
         )
         assertEquals(
-            "Ljava/lang/Void;",
-            descriptorOf(nothing, emptyMap(), mapOf("scala.Nothing" to "Ljava/lang/Void;")),
+            Name("Ljava/lang/Void;"),
+            descriptorOf(nothing, emptyMap(), mapOf(Name("scala.Nothing") to Name("Ljava/lang/Void;"))),
         )
     }
 
@@ -31,19 +31,19 @@ class JvmErasureTest {
     fun `hostAliases is forwarded through alias expansion`() {
         val aliasToNothing = Scala3TypeRef("p", Name("Never"), aliasExpansion = Scala3TypeRef.NOTHING)
         assertEquals(
-            "Ljava/lang/Void;",
-            descriptorOf(aliasToNothing, emptyMap(), mapOf("scala.Nothing" to "Ljava/lang/Void;")),
+            Name("Ljava/lang/Void;"),
+            descriptorOf(aliasToNothing, emptyMap(), mapOf(Name("scala.Nothing") to Name("Ljava/lang/Void;"))),
         )
     }
 
     @Test
     fun `a row hostAliases does not name falls through to the ordinary tables unchanged`() {
         assertEquals(
-            "Lscala/runtime/Null$;",
+            Name("Lscala/runtime/Null$;"),
             descriptorOf(
                 Scala3TypeRef.NULL,
                 emptyMap(),
-                mapOf("scala.Nothing" to "Ljava/lang/Void;"),
+                mapOf(Name("scala.Nothing") to Name("Ljava/lang/Void;")),
             ),
         )
     }

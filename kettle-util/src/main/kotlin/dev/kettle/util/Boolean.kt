@@ -20,6 +20,7 @@ import kotlin.contracts.contract
  *
  * @see onFalse
  */
+@IgnorableReturnValue
 inline fun Boolean.onTrue(action: () -> Unit): Boolean {
     contract {
         callsInPlace(action, InvocationKind.AT_MOST_ONCE)
@@ -44,6 +45,7 @@ inline fun Boolean.onTrue(action: () -> Unit): Boolean {
  *
  * @see onTrue
  */
+@IgnorableReturnValue
 inline fun Boolean.onFalse(action: () -> Unit): Boolean {
     contract {
         callsInPlace(action, InvocationKind.AT_MOST_ONCE)

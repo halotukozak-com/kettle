@@ -117,12 +117,12 @@ class Scala3TreeTest {
 
     @Test
     fun `dottedName for a packaged ref is java-lang-Object`() {
-        assertEquals("java.lang.Object", Scala3TypeRef.OBJECT.dottedName)
+        assertEquals(Name("java.lang.Object"), Scala3TypeRef.OBJECT.dottedName)
     }
 
     @Test
     fun `dottedName for a type-parameter ref is the bare name`() {
-        assertEquals("T", Scala3TypeRef.typeParam("T").dottedName)
+        assertEquals(Name("T"), Scala3TypeRef.typeParam(Name("T")).dottedName)
     }
 
     // --- Scala3DefDef parameter clause distinction ---
@@ -158,7 +158,7 @@ class Scala3TreeTest {
     @Test
     fun `moduleClassName has a dollar suffix over the simple name`() {
         val obj = objectDef("Solo")
-        assertEquals("Solo$", obj.moduleClassName)
+        assertEquals(Name("Solo$"), obj.moduleClassName)
     }
 
     // --- file layout, one test per row ---
@@ -202,7 +202,7 @@ class Scala3TreeTest {
     fun `owner-qualified ref has a dotted name through the owner chain and is nested`() {
         val ref =
             Scala3TypeRef(packageName = "", simpleName = Name("Product"), owner = Scala3TypeRef.MIRROR)
-        assertEquals("scala.deriving.Mirror.Product", ref.dottedName)
+        assertEquals(Name("scala.deriving.Mirror.Product"), ref.dottedName)
         assertTrue(ref.isNested)
     }
 
