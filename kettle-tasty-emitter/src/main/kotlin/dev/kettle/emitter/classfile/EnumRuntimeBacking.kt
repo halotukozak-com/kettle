@@ -2,6 +2,7 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.classfile.EnumRuntimeBacking.pushInt
 import dev.kettle.emitter.classfile.EnumRuntimeBacking.throwIndexOutOfBounds
+import dev.kettle.util.Name
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
@@ -74,11 +75,11 @@ internal object EnumRuntimeBacking {
         val arrayDescriptor = "[$rootDescriptor"
 
         return ClassFileEditor.moduleClass(
-            module.value,
+            module.toString(),
             [MIRROR_SUM_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             for (name in entryNames) {
-                field(name, rootDescriptor, Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL)
+                field(Name(name), Name(rootDescriptor), Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL)
             }
 
             // Aliases MODULE$'s case fields onto kotlinc's OWN real, already-constructed enum constants —
@@ -86,17 +87,17 @@ internal object EnumRuntimeBacking {
             appendToClinit {
                 for (name in entryNames) {
                     visitFieldInsn(Opcodes.GETSTATIC, root, name, rootDescriptor)
-                    visitFieldInsn(Opcodes.PUTSTATIC, module.value, name, rootDescriptor)
+                    visitFieldInsn(Opcodes.PUTSTATIC, module.toString(), name, rootDescriptor)
                 }
             }
 
-            method("values", "()$arrayDescriptor") {
+            method(Name("values"), Name("()$arrayDescriptor")) {
                 pushInt(entryNames.size)
                 visitTypeInsn(Opcodes.ANEWARRAY, root)
                 entryNames.forEachIndexed { index, name ->
                     visitInsn(Opcodes.DUP)
                     pushInt(index)
-                    visitFieldInsn(Opcodes.GETSTATIC, module.value, name, rootDescriptor)
+                    visitFieldInsn(Opcodes.GETSTATIC, module.toString(), name, rootDescriptor)
                     visitInsn(Opcodes.AASTORE)
                 }
                 visitInsn(Opcodes.ARETURN)
@@ -104,7 +105,7 @@ internal object EnumRuntimeBacking {
 
             // Delegates straight to kotlinc's OWN Enum.valueOf-backed static, which already throws the
             // right IllegalArgumentException for an unknown name — no Kettle-added catch.
-            method("valueOf", "(Ljava/lang/String;)$rootDescriptor") {
+            method(Name("valueOf"), Name("(Ljava/lang/String;)$rootDescriptor")) {
                 visitVarInsn(Opcodes.ALOAD, 1)
                 visitMethodInsn(Opcodes.INVOKESTATIC, root, "valueOf", "(Ljava/lang/String;)$rootDescriptor", false)
                 visitInsn(Opcodes.ARETURN)
@@ -112,15 +113,15 @@ internal object EnumRuntimeBacking {
 
             // Array index-out-of-bounds from AALOAD is exactly IndexOutOfBoundsException (a superclass of
             // ArrayIndexOutOfBoundsException) — no manual bounds check needed.
-            method("fromOrdinal", "(I)$rootDescriptor") {
+            method(Name("fromOrdinal"), Name("(I)$rootDescriptor")) {
                 visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKEVIRTUAL, module.value, "values", "()$arrayDescriptor", false)
+                visitMethodInsn(Opcodes.INVOKEVIRTUAL, module.toString(), "values", "()$arrayDescriptor", false)
                 visitVarInsn(Opcodes.ILOAD, 1)
                 visitInsn(Opcodes.AALOAD)
                 visitInsn(Opcodes.ARETURN)
             }
 
-            method("ordinal", "($rootDescriptor)I") {
+            method(Name("ordinal"), Name("($rootDescriptor)I")) {
                 visitVarInsn(Opcodes.ALOAD, 1)
                 visitMethodInsn(Opcodes.INVOKEVIRTUAL, root, "ordinal", "()I", false)
                 visitInsn(Opcodes.IRETURN)
@@ -129,14 +130,14 @@ internal object EnumRuntimeBacking {
             // The bridge is not optional — same reasoning as CaseClassRuntimeBacking's fromProduct bridge:
             // a Mirror.Sum-typed consumer resolves against the erased scala/deriving/Mirror$Sum method.
             method(
-                "ordinal",
-                "(Ljava/lang/Object;)I",
+                Name("ordinal"),
+                Name("(Ljava/lang/Object;)I"),
                 access = Opcodes.ACC_PUBLIC or Opcodes.ACC_BRIDGE or Opcodes.ACC_SYNTHETIC,
             ) {
                 visitVarInsn(Opcodes.ALOAD, 0)
                 visitVarInsn(Opcodes.ALOAD, 1)
                 visitTypeInsn(Opcodes.CHECKCAST, root)
-                visitMethodInsn(Opcodes.INVOKEVIRTUAL, module.value, "ordinal", "($rootDescriptor)I", false)
+                visitMethodInsn(Opcodes.INVOKEVIRTUAL, module.toString(), "ordinal", "($rootDescriptor)I", false)
                 visitInsn(Opcodes.IRETURN)
             }
         }
@@ -178,24 +179,24 @@ internal object EnumRuntimeBacking {
             rootClassBytes,
             addInterfaces = [PRODUCT_INTERNAL_NAME, SCALA_ENUM_INTERNAL_NAME],
         ) {
-            method("canEqual", "(Ljava/lang/Object;)Z") {
+            method(Name("canEqual"), Name("(Ljava/lang/Object;)Z")) {
                 visitVarInsn(Opcodes.ALOAD, 1)
-                visitTypeInsn(Opcodes.INSTANCEOF, root.value)
+                visitTypeInsn(Opcodes.INSTANCEOF, root.toString())
                 visitInsn(Opcodes.IRETURN)
             }
 
-            method("productArity", "()I") {
+            method(Name("productArity"), Name("()I")) {
                 pushInt(0)
                 visitInsn(Opcodes.IRETURN)
             }
 
             // Every call throws — arity is always 0 for the parameterless enums this covers (see file
             // KDoc).
-            method("productElement", "(I)Ljava/lang/Object;") {
+            method(Name("productElement"), Name("(I)Ljava/lang/Object;")) {
                 throwIndexOutOfBounds(indexSlot = 1)
             }
 
-            method("productPrefix", "()Ljava/lang/String;") {
+            method(Name("productPrefix"), Name("()Ljava/lang/String;")) {
                 visitVarInsn(Opcodes.ALOAD, 0)
                 visitMethodInsn(
                     Opcodes.INVOKEVIRTUAL,
