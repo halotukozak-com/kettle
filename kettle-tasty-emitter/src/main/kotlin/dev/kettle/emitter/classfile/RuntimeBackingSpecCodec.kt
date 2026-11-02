@@ -328,7 +328,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 require(parts.size == 2 || (parts.size == 3 && parts[2] == "mutable")) {
                     "malformed accessor line '$line'"
                 }
-                accessors += Accessor(parts[0], parts[1], isMutable = parts.size == 3)
+                accessors += Accessor(Name(parts[0]), parts[1], isMutable = parts.size == 3)
             }
 
             line.startsWith("entry ") -> {
@@ -385,18 +385,18 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 val droppedParamDescriptors = if (parts[6].isEmpty()) [] else parts[6].split(",")
                 val (companionOuter, companionField) = suffixes[SidecarSuffixTag.COMPANION]
                     ?.let { it[0] to it[1] } ?: (null to null)
-                val name = parts[0]
+                val name = Name(parts[0])
                 defaultForwarders += DefaultForwarder(
                     name = name,
-                    descriptor = parts[1],
-                    hostInternalName = parts[2],
-                    defaultMethodDescriptor = parts[3],
+                    descriptor = Name(parts[1]),
+                    hostInternalName = Name(parts[2]),
+                    defaultMethodDescriptor = Name(parts[3]),
                     receiverSource = receiverSource,
                     mask = parts[4].toInt(),
                     droppedParamDescriptors = droppedParamDescriptors,
-                    companionOuterInternalName = companionOuter,
-                    companionFieldName = companionField,
-                    hostName = suffixes[SidecarSuffixTag.HOST]?.single() ?: name,
+                    companionOuterInternalName = companionOuter?.let { Name(it) },
+                    companionFieldName = companionField?.let { Name(it) },
+                    hostName = suffixes[SidecarSuffixTag.HOST]?.single()?.let { Name(it) } ?: name,
                 )
             }
 
@@ -431,10 +431,10 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 val (companionOuter, companionField) = suffixes[SidecarSuffixTag.COMPANION]
                     ?.let { it[0] to it[1] } ?: (null to null)
                 operatorAliases += OperatorAlias(
-                    name = parts[0],
-                    descriptor = parts[1],
-                    hostInternalName = parts[2],
-                    realMethodName = parts[3],
+                    name = Name(parts[0]),
+                    descriptor = Name(parts[1]),
+                    hostInternalName = Name(parts[2]),
+                    realMethodName = Name(parts[3]),
                     receiverSource = receiverSource,
                     companionOuterInternalName = companionOuter,
                     companionFieldName = companionField,
@@ -464,16 +464,16 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     parts[6].split(",").map { it.toInt() }.toSet()
                 }
                 directBoxBridges += DirectBoxBridge(
-                    name = parts[0],
-                    descriptor = parts[1],
-                    hostInternalName = parts[2],
-                    hostName = parts[3],
-                    hostDescriptor = parts[4],
+                    name = Name(parts[0]),
+                    descriptor = Name(parts[1]),
+                    hostInternalName = Name(parts[2]),
+                    hostName = Name(parts[3]),
+                    hostDescriptor = Name(parts[4]),
                     returnBridged = parts[5] == "1",
                     paramBridgedIndices = paramBridgedIndices,
                     receiverSource = receiverSource,
-                    companionOuterInternalName = companionOuter,
-                    companionFieldName = companionField,
+                    companionOuterInternalName = companionOuter?.let { Name(it) },
+                    companionFieldName = companionField?.let { Name(it) },
                 )
             }
 
@@ -481,11 +481,11 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 val parts = line.removePrefix("valueclassmemberbridge ").split(" ")
                 require(parts.size == 5) { "malformed valueclassmemberbridge line '$line'" }
                 valueClassMemberBridges += ValueClassMemberBridge(
-                    name = parts[0],
-                    descriptor = parts[1],
-                    hostInternalName = parts[2],
-                    hostName = parts[3],
-                    underlyingFieldName = parts[4],
+                    name = Name(parts[0]),
+                    descriptor = Name(parts[1]),
+                    hostInternalName = Name(parts[2]),
+                    hostName = Name(parts[3]),
+                    underlyingFieldName = Name(parts[4]),
                 )
             }
 
@@ -493,10 +493,10 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 val parts = line.removePrefix("valueclasserasureforwarder ").split(" ")
                 require(parts.size == 4) { "malformed valueclasserasureforwarder line '$line'" }
                 valueClassErasureForwarders += ValueClassErasureForwarder(
-                    name = parts[0],
-                    descriptor = parts[1],
-                    hostInternalName = parts[2],
-                    hostName = parts[3],
+                    name = Name(parts[0]),
+                    descriptor = Name(parts[1]),
+                    hostInternalName = Name(parts[2]),
+                    hostName = Name(parts[3]),
                 )
             }
 
@@ -518,10 +518,11 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
             line.startsWith("ctordefaultforward ") -> {
                 val parts = line.removePrefix("ctordefaultforward ").split(" ")
                 require(parts.size == 4) { "malformed ctordefaultforward line '$line'" }
-                val droppedParamDescriptors = if (parts[3] == "-") [] else parts[3].split(",")
+                val droppedParamDescriptors =
+                    if (parts[3] == "-") [] else parts[3].split(",").map { Name(it) }
                 ctorDefaultForwarders += CtorDefaultForwarder(
-                    descriptor = parts[0],
-                    defaultCtorDescriptor = parts[1],
+                    descriptor = Name(parts[0]),
+                    defaultCtorDescriptor = Name(parts[1]),
                     mask = parts[2].toInt(),
                     droppedParamDescriptors = droppedParamDescriptors,
                 )
