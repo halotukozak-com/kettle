@@ -3,6 +3,7 @@ package dev.kettle.consumer
 import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -150,7 +151,7 @@ class SealedRefusalTest {
         val module = MetadataModuleExtractor.extractFrom(mutilated, [kotlinStdlibJar]).module
         val mapped = module.mapped()
 
-        val polygonUnit = mapped.units.singleOrNull { it.unit.classDef?.simpleName == "Polygon" }
+        val polygonUnit = mapped.units.singleOrNull { it.unit.classDef?.simpleName == Name("Polygon") }
         assertTrue(
             polygonUnit != null,
             "expected a mapped unit for Polygon, got units: ${
@@ -170,7 +171,7 @@ class SealedRefusalTest {
         )
 
         assertFalse(
-            mapped.units.any { it.unit.rootName == "Square" || it.unit.classDef?.simpleName == "Square" },
+            mapped.units.any { it.unit.rootName == "Square" || it.unit.classDef?.simpleName == Name("Square") },
             "no mapped unit may reference the missing Square -- it was never extracted into the module at all",
         )
     }
@@ -192,7 +193,7 @@ class SealedRefusalTest {
         val module = MetadataModuleExtractor.extractFrom(mutilated, [kotlinStdlibJar]).module
         val mapped = module.mapped()
 
-        val shapeUnit = mapped.units.singleOrNull { it.unit.classDef?.simpleName == "Shape" }
+        val shapeUnit = mapped.units.singleOrNull { it.unit.classDef?.simpleName == Name("Shape") }
         assertTrue(
             shapeUnit != null,
             "expected a mapped unit for Shape, got units: ${

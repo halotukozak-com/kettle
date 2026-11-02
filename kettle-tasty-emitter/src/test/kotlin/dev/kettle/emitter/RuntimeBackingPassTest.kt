@@ -35,7 +35,7 @@ class RuntimeBackingPassTest {
 
     private val caseClassDef = Scala3ClassDef(
         packageName = pkg,
-        simpleName = "Point",
+        simpleName = Name("Point"),
         classParent = Scala3TypeRef.OBJECT,
         kind = Scala3CaseClass(
             caseAccessors = [Scala3ValDef(Name("x"), Scala3TypeRef.INT), Scala3ValDef(Name("y"), Scala3TypeRef.INT)],

@@ -74,7 +74,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     // ---- declarations -------------------------------------------------------------------------
 
     private fun pickleClass(cls: Scala3ClassDef): Picked {
-        val nameRef = names.utf8(cls.simpleName)
+        val nameRef = names.utf8(cls.simpleName.value)
         // A scope for this class's own TYPEDEF/TYPEPARAM labels, so a self-referencing class-level bound
         // (Sorter<T : Comparable<T>>, Builder<T : Builder<T>>) can address them -- see classLevelTypeParam.
         val scopeId = patchScopeCounter++
@@ -816,7 +816,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             listOf(pickleClass(cls)) +
                 (
                     obj.nestedObjects
-                        .firstOrNull { it.simpleName.value == cls.simpleName }
+                        .firstOrNull { it.simpleName == cls.simpleName }
                         ?.let {
                             [plain(moduleValue(it, owner = cls.owner)), moduleClass(it, owner = cls.owner)]
                         }.orEmpty()
@@ -833,7 +833,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // path). Appended AFTER the paired entries so an object carrying both keeps the frozen
         // ordering, and an object with NO standalone entries pickles byte-identically to before this change.
         val pairedNestedObjectNames = obj.nestedClasses.map { it.simpleName }.toSet()
-        val standaloneNestedObjects = obj.nestedObjects.filterNot { it.simpleName.value in pairedNestedObjectNames }
+        val standaloneNestedObjects = obj.nestedObjects.filterNot { it.simpleName in pairedNestedObjectNames }
         val standaloneOwner = Scala3TypeRef(obj.packageName, obj.simpleName.value)
         val standaloneNested = standaloneNestedObjects.flatMap {
             [plain(moduleValue(it, owner = standaloneOwner)), moduleClass(it, owner = standaloneOwner)]
@@ -1162,7 +1162,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
     /** True when [ref] names [owner] itself — same package, simple name and owner qualifier. */
     private fun namesOwnerClass(ref: Scala3TypeRef, owner: Scala3ClassDef): Boolean =
-        !ref.isTypeParamRef && ref.packageName == owner.packageName && ref.simpleName == owner.simpleName &&
+        !ref.isTypeParamRef && ref.packageName == owner.packageName && ref.simpleName == owner.simpleName.value &&
             ref.owner == owner.owner
 
     /**
@@ -1330,9 +1330,9 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // than a hardcoded package-rooted pair, so a NESTED enclosing class (Either.Left) resolves too:
         // `TYPEREF A -> THIS -> TYPEREF Left -> THIS -> TYPEREF Either$ -> TERMREFpkg arrow.core`.
         val enclosingRef = if (enclosing.owner != null) {
-            Scala3TypeRef("", enclosing.simpleName, owner = enclosing.owner)
+            Scala3TypeRef("", enclosing.simpleName.value, owner = enclosing.owner)
         } else {
-            Scala3TypeRef(enclosing.packageName, enclosing.simpleName)
+            Scala3TypeRef(enclosing.packageName, enclosing.simpleName.value)
         }
         return buffer {
             writeByte(TastyFormat.TYPEREF())

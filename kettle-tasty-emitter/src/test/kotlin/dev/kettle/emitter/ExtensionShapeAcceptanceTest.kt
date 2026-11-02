@@ -218,10 +218,10 @@ class ExtensionShapeAcceptanceTest {
 
         // ---- receiver types (no members needed — bodies are emitted separately) ----------------------------
 
-        val BOX_CLASS = Scala3ClassDef(packageName = PKG, simpleName = "Box", classParent = Scala3TypeRef.OBJECT)
+        val BOX_CLASS = Scala3ClassDef(packageName = PKG, simpleName = Name("Box"), classParent = Scala3TypeRef.OBJECT)
         val BOX_UNIT = Scala3SourceUnit(PKG, "Box", classDef = BOX_CLASS)
 
-        val MONEY_CLASS = Scala3ClassDef(packageName = PKG, simpleName = "Money", classParent = Scala3TypeRef.OBJECT)
+        val MONEY_CLASS = Scala3ClassDef(packageName = PKG, simpleName = Name("Money"), classParent = Scala3TypeRef.OBJECT)
         val MONEY_UNIT = Scala3SourceUnit(PKG, "Money", classDef = MONEY_CLASS)
 
         // ---- BoxExt: the extension methods this plan proves resolve via dot-syntax --------------

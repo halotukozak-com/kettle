@@ -145,7 +145,7 @@ internal fun Scala3ObjectDef.withCompanionHandle(
     val name = companion.simpleName.substringAfterLast('.')
     val owner = Scala3TypeRef(pkg, ownerSimpleName)
     val handle = Scala3TypeRef("", name, owner = owner)
-    return if (nestedClasses.any { it.simpleName == name } || values.any { it.name.value == name }) {
+    return if (nestedClasses.any { it.simpleName == Name(name) } || values.any { it.name.value == name }) {
         this
     } else {
         val ownerPath = if (pkg.isEmpty()) ownerSimpleName else "${pkg.replace('.', '/')}/$ownerSimpleName"
@@ -155,7 +155,7 @@ internal fun Scala3ObjectDef.withCompanionHandle(
         copy(
             nestedClasses = nestedClasses + Scala3ClassDef(
                 pkg,
-                name,
+                Name(name),
                 classParent = handleParent,
                 owner = owner,
             ),
@@ -291,7 +291,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
                     )
                 }
             }
-            val nestedSimpleNames = nestedClasses.map { it.simpleName }.toSet()
+            val nestedSimpleNames = nestedClasses.map { it.simpleName.value }.toSet()
             val nestedSealedChildNames = nestedSealedChildMapped.map { it.simpleName.value }.toSet()
             val childIsEmittable: (KSealedSubclass) -> Boolean = { sub ->
                 val prefix = "$simpleName."
@@ -403,7 +403,7 @@ internal fun KClassDecl.mapEnumClass(pkg: String): MappedUnit? = nullable {
 
         val classDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = simpleName,
+            simpleName = Name(simpleName),
             typeParams = typeParams,
             classParent = Scala3TypeRef.OBJECT,
             traitParents = listOf(Scala3TypeRef.REFLECT_ENUM) + mappedInterfaces,
@@ -626,7 +626,7 @@ internal fun Scala3ClassDef.nestedCaseCompanion(pkg: String): Scala3ObjectDef {
     val isGeneric = typeParams.isNotEmpty()
     val selfType = Scala3TypeRef(
         "",
-        simpleName,
+        simpleName.value,
         typeArguments = typeParams.map { Scala3TypeRef.typeParam(it.name.value) },
         owner = owner,
     )
@@ -640,7 +640,7 @@ internal fun Scala3ClassDef.nestedCaseCompanion(pkg: String): Scala3ObjectDef {
     val mirrorTypeAliases = if (isGeneric) [] else [CaseClassSynthesis.mirrorTypeAlias(selfType)]
     return Scala3ObjectDef(
         pkg,
-        Name(simpleName),
+        simpleName,
         traitParents = mirrorTraitParents,
         methods = synthesized,
         typeAliases = mirrorTypeAliases,
@@ -882,7 +882,7 @@ internal fun KClassDecl.mapClassDef(
 
         return Scala3ClassDef(
             packageName = pkg,
-            simpleName = simpleName,
+            simpleName = Name(simpleName),
             kind = kind,
             typeParams = typeParams,
             classParent = classParent,

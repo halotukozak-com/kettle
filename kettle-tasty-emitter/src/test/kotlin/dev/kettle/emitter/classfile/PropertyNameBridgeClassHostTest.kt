@@ -84,7 +84,7 @@ class PropertyNameBridgeClassHostTest {
     private fun patchedHost(): ByteArray {
         val classDef = Scala3ClassDef(
             packageName = "kettle.sample",
-            simpleName = "AbstractBody",
+            simpleName = Name("AbstractBody"),
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
             values = [Scala3ValDef(Name("kindLike"), Scala3TypeRef.STRING, isAbstract = true, jvmGetterName = Name("getKindLike"))],

@@ -135,7 +135,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
             "LensInjector",
             classDef = Scala3ClassDef(
                 packageName = PKG,
-                simpleName = "LensInjector",
+                simpleName = Name("LensInjector"),
                 typeParams = listOf(Scala3TypeParam(Name("IN")), Scala3TypeParam(Name("OUT"))),
                 classParent = Scala3TypeRef.OBJECT,
                 methods = listOf(INJECT_METHOD, INJECT_LIST_METHOD),
@@ -150,7 +150,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
             "DanglingBoundHolder",
             classDef = Scala3ClassDef(
                 packageName = PKG,
-                simpleName = "DanglingBoundHolder",
+                simpleName = Name("DanglingBoundHolder"),
                 typeParams = listOf(
                     Scala3TypeParam(Name("IN"), upperBound = Scala3TypeRef("", "T999", isTypeParamRef = true)),
                 ),

@@ -135,7 +135,7 @@ class Scala3TastyEmitterTest {
         val CLASS_UNIT = Scala3SourceUnit(
             packageName = PKG,
             rootName = "Widget",
-            classDef = Scala3ClassDef(PKG, "Widget", classParent = Scala3TypeRef.OBJECT),
+            classDef = Scala3ClassDef(PKG, Name("Widget"), classParent = Scala3TypeRef.OBJECT),
         )
 
         val SOLO = Scala3SourceUnit(

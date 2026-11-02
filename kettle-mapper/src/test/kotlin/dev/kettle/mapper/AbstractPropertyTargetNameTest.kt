@@ -108,7 +108,7 @@ class AbstractPropertyTargetNameTest {
         )
         val nestedValues = unit.objectDef!!
             .nestedClasses
-            .single { it.simpleName == "Inner" }
+            .single { it.simpleName == Name("Inner") }
             .values
         assertEquals("getLabel", nestedValues.single().targetName)
     }

@@ -112,7 +112,7 @@ class InnerClassShapeAcceptanceTest {
 
         val OUTER_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Outer",
+            simpleName = Name("Outer"),
             classParent = Scala3TypeRef.OBJECT,
             ctorParams = [Scala3Param(Name("label"), Scala3TypeRef.STRING)],
         )
@@ -120,7 +120,7 @@ class InnerClassShapeAcceptanceTest {
         // The leading-outer shape Task 1's extractor now produces: [outer: kettle.emitted.Outer, n: Int].
         val INNER_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Inner",
+            simpleName = Name("Inner"),
             classParent = Scala3TypeRef.OBJECT,
             ctorParams = [Scala3Param(Name("outer"), OUTER_REF), Scala3Param(Name("n"), Scala3TypeRef.INT)],
             owner = OUTER_REF,

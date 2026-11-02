@@ -91,7 +91,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         val classDef =
             Scala3ClassDef(
                 packageName = pkg,
-                simpleName = "Counter",
+                simpleName = Name("Counter"),
                 classParent = Scala3TypeRef.OBJECT,
                 methods = [answerDef(), plainDef],
             )
@@ -132,7 +132,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         )
         val classDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "UserDao",
+            simpleName = Name("UserDao"),
             kind = Scala3Trait,
             methods = listOf(countDef, greetDef),
         )
@@ -155,7 +155,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         val plainDef = Scala3DefDef(name = Name("size"), returnType = Scala3TypeRef.INT, jvmOwnerIsStatic = false)
         val classDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = "Widget",
+            simpleName = Name("Widget"),
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(plainDef),
         )
@@ -171,7 +171,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         val classDef =
             Scala3ClassDef(
                 packageName = pkg,
-                simpleName = "Counter",
+                simpleName = Name("Counter"),
                 classParent = Scala3TypeRef.OBJECT,
                 methods = listOf(answerDef()),
             )
@@ -201,7 +201,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         val classDef =
             Scala3ClassDef(
                 packageName = pkg,
-                simpleName = "Counter",
+                simpleName = Name("Counter"),
                 classParent = Scala3TypeRef.OBJECT,
                 methods = listOf(answerDef()),
             )
@@ -252,7 +252,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         val classDef =
             Scala3ClassDef(
                 packageName = pkg,
-                simpleName = "Counter",
+                simpleName = Name("Counter"),
                 classParent = Scala3TypeRef.OBJECT,
                 methods = listOf(answerDef()),
             )
@@ -309,7 +309,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             jvmOwnerIsStatic = false,
         )
         val classDef =
-            Scala3ClassDef(packageName = pkg, simpleName = "UserDao", kind = Scala3Trait, methods = listOf(countDef))
+            Scala3ClassDef(packageName = pkg, simpleName = Name("UserDao"), kind = Scala3Trait, methods = listOf(countDef))
         val unit = Scala3SourceUnit(pkg, "UserDao", classDef)
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.SuspendForward>().single()
 
@@ -351,7 +351,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         val classDef =
             Scala3ClassDef(
                 packageName = pkg,
-                simpleName = "Counter",
+                simpleName = Name("Counter"),
                 classParent = Scala3TypeRef.OBJECT,
                 methods = listOf(answerDef()),
             )

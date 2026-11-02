@@ -3,6 +3,7 @@ package dev.kettle.consumer
 import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -97,10 +98,10 @@ class PermittedSubclassesDisagreementTest {
             "expected no PermittedSubclasses-related refusal on the clean fixture, got: ${mapped.unsupported}",
         )
         val shapeClassDef = mapped.units
-            .first { it.unit.classDef?.simpleName == "Shape" }
+            .first { it.unit.classDef?.simpleName == Name("Shape") }
             .unit.classDef!!
         val polygonClassDef = mapped.units
-            .first { it.unit.classDef?.simpleName == "Polygon" }
+            .first { it.unit.classDef?.simpleName == Name("Polygon") }
             .unit.classDef!!
         assertTrue(shapeClassDef.isSealed, "expected Shape to stay sealed")
         assertTrue(polygonClassDef.isSealed, "expected Polygon to stay sealed")
@@ -134,7 +135,7 @@ class PermittedSubclassesDisagreementTest {
         assertTrue(reason.contains(removed), "expected reason to name the removed entry '$removed', got: $reason")
 
         val shapeClassDef = mapped.units
-            .first { it.unit.classDef?.simpleName == "Shape" }
+            .first { it.unit.classDef?.simpleName == Name("Shape") }
             .unit.classDef!!
         assertFalse(shapeClassDef.isSealed, "expected Shape to be emitted unsealed")
 
@@ -165,7 +166,7 @@ class PermittedSubclassesDisagreementTest {
         assertTrue(reason.contains("kettle/dataenum/Phantom"), "got: $reason")
 
         val shapeClassDef = mapped.units
-            .first { it.unit.classDef?.simpleName == "Shape" }
+            .first { it.unit.classDef?.simpleName == Name("Shape") }
             .unit.classDef!!
         assertFalse(shapeClassDef.isSealed, "expected Shape to be emitted unsealed")
 

@@ -33,7 +33,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     private fun rulerUnit(mangled: Boolean, isValueClass: Boolean = false): Scala3SourceUnit {
         val classDef = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Ruler",
+            simpleName = Name("Ruler"),
             classParent = Scala3TypeRef.OBJECT,
             kind = if (isValueClass) Scala3ValueClassRoot else Scala3PlainClass,
             ctorParams = if (isValueClass) [Scala3Param(Name("v"), Scala3TypeRef.DOUBLE)] else [],
@@ -470,7 +470,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     ): Scala3SourceUnit {
         val classDef = Scala3ClassDef(
             packageName = PKG,
-            simpleName = "Box",
+            simpleName = Name("Box"),
             classParent = Scala3TypeRef.OBJECT,
             ctorParams = listOf(Scala3Param(Name("m"), Scala3TypeRef.DOUBLE)),
             valueClassErasedCtor = valueClassErasedCtor,

@@ -205,7 +205,7 @@ class CaseClassShapeAcceptanceTest {
 
         val CLASS_DEF = Scala3ClassDef(
             packageName = "kettle.emitted",
-            simpleName = "Point",
+            simpleName = Name("Point"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE],
             kind = Scala3CaseClass(

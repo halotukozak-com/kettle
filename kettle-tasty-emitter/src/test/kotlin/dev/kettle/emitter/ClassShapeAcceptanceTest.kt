@@ -182,7 +182,7 @@ class ClassShapeAcceptanceTest {
         private val SHAPE = Scala3SourceUnit(
             packageName = PKG,
             rootName = "Shape",
-            classDef = Scala3ClassDef(PKG, "Shape", kind = Scala3Trait, traitParents = [Scala3TypeRef.OBJECT]),
+            classDef = Scala3ClassDef(PKG, Name("Shape"), kind = Scala3Trait, traitParents = [Scala3TypeRef.OBJECT]),
         )
 
         private val CIRCLE = Scala3SourceUnit(
@@ -190,7 +190,7 @@ class ClassShapeAcceptanceTest {
             rootName = "Circle",
             classDef = Scala3ClassDef(
                 PKG,
-                "Circle",
+                Name("Circle"),
                 classParent = Scala3TypeRef.OBJECT,
                 traitParents = [Scala3TypeRef(PKG, "Shape")],
             ),
@@ -201,7 +201,7 @@ class ClassShapeAcceptanceTest {
             rootName = name,
             classDef = Scala3ClassDef(
                 PKG,
-                name,
+                Name(name),
                 typeParams = [Scala3TypeParam(Name("A"), variance)],
                 classParent = Scala3TypeRef.OBJECT,
                 methods = [Scala3DefDef(Name("get"), Scala3TypeRef.typeParam("A"))],

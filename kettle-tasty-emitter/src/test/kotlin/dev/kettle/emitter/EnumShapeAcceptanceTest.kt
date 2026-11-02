@@ -209,7 +209,7 @@ class EnumShapeAcceptanceTest {
         // so a later "tidy-up" cannot silently change it.
         val CLASS_DEF = Scala3ClassDef(
             packageName = "kettle.emitted",
-            simpleName = "Color",
+            simpleName = Name("Color"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.REFLECT_ENUM],
             kind = Scala3EnumRoot,

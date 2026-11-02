@@ -304,7 +304,7 @@ class KotlinToScala3MapperTest {
                 .single()
                 .unit.objectDef!!
                 .nestedClasses
-                .any { it.simpleName == "Inner" },
+                .any { it.simpleName == Name("Inner") },
         )
         assertTrue(result.units.none { it.unit.rootName == "Inner" })
     }
@@ -334,7 +334,7 @@ class KotlinToScala3MapperTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val unit = result.units.single().unit
 
-        val nestedClass = unit.objectDef!!.nestedClasses.single { it.simpleName == "Box" }
+        val nestedClass = unit.objectDef!!.nestedClasses.single { it.simpleName == Name("Box") }
         assertEquals(1, nestedClass.typeParams.size)
 
         val nestedCompanion = unit.objectDef!!.nestedObjects.single { it.simpleName == Name("Box") }

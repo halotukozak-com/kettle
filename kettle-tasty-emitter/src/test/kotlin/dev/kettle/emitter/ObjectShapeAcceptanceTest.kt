@@ -158,7 +158,7 @@ class ObjectShapeAcceptanceTest {
         val PAIR = Scala3SourceUnit(
             packageName = PKG,
             rootName = "Pair",
-            classDef = Scala3ClassDef(PKG, "Pair", classParent = Scala3TypeRef.OBJECT),
+            classDef = Scala3ClassDef(PKG, Name("Pair"), classParent = Scala3TypeRef.OBJECT),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = Name("Pair"),

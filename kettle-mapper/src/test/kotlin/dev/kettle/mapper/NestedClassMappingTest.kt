@@ -55,7 +55,7 @@ class NestedClassMappingTest {
         val unit = result.units.single().unit
         // The placement assertion: Inner lives in the COMPANION OBJECT's nestedClasses, never as a
         // class-body-nested member of classDef itself.
-        assertTrue(unit.objectDef!!.nestedClasses.any { it.simpleName == "Inner" })
+        assertTrue(unit.objectDef!!.nestedClasses.any { it.simpleName == Name("Inner") })
         assertTrue(unit.classDef!!.methods.none { it.name.value.contains("Inner") })
         // No separate unit/tasty for Inner -- exactly one .tasty for the outer plus every nested class
         // and nested companion.
@@ -83,7 +83,7 @@ class NestedClassMappingTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val unit = result.units.single().unit
-        val nestedLeft = unit.objectDef!!.nestedClasses.single { it.simpleName == "Left" }
+        val nestedLeft = unit.objectDef!!.nestedClasses.single { it.simpleName == Name("Left") }
         assertTrue(nestedLeft.isCase)
         assertTrue(nestedLeft.caseAccessors.isNotEmpty())
         assertTrue(nestedLeft.methods.any { it.name == Name("copy" )})
@@ -213,7 +213,7 @@ class NestedClassMappingTest {
 
         val unit = result.units.single().unit
         requireNotNull(unit.objectDef)
-        assertTrue(unit.objectDef!!.nestedClasses.any { it.simpleName == "Left" })
+        assertTrue(unit.objectDef!!.nestedClasses.any { it.simpleName == Name("Left") })
         assertTrue(unit.classDef!!.isSealed)
     }
 
@@ -279,7 +279,7 @@ class NestedClassMappingTest {
                     .single()
                     .unit.objectDef!!
                     .nestedClasses
-                    .none { it.simpleName == "Suit" },
+                    .none { it.simpleName == Name("Suit") },
         )
         assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
         assertNull(result.units.singleOrNull { it.unit.rootName == "Suit" })
