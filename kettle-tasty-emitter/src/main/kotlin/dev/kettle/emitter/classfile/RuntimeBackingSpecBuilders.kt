@@ -1012,7 +1012,7 @@ private fun buildDefaultForwarder(
     val forward = def.synthesis as? Scala3DefaultForward ?: return null
     // kotlinc erases a bounded type parameter to its bound, so the real `$default` host's
     // slots carry the bound, not Object -- an unbounded one still erases to Object.
-    val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
+    val typeParamBounds = def.typeParams.associate { it.name.value to it.upperBound }
     return catchToNull {
         val descriptor = JvmDescriptors.methodDescriptor(
             listOfNotNull(def.receiverParam?.type) + def.params.map { it.type },

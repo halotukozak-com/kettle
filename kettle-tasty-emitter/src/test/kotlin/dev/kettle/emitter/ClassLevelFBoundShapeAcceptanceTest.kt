@@ -228,7 +228,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
         // class Sorter<T : Comparable<T>>(value: T) -- CLASS_LEVEL_APPLIED_FBOUND's own canonical shape,
         // matching real scalac's own `class Sorter[T <: Comparable[T]](val value: T)`.
         private val T_SELF_BOUND = Scala3TypeParam(
-            "T",
+            Name("T"),
             upperBound = Scala3TypeRef(
                 packageName = "java.lang",
                 simpleName = "Comparable",
@@ -265,7 +265,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
                 simpleName = "Builder",
                 typeParams = listOf(
                     Scala3TypeParam(
-                        "T",
+                        Name("T"),
                         upperBound = Scala3TypeRef(
                             PKG,
                             "Builder",
@@ -295,7 +295,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
                 simpleName = "Labeled",
                 typeParams = listOf(
                     Scala3TypeParam(
-                        "T",
+                        Name("T"),
                         upperBound = Scala3TypeRef(
                             "java.lang",
                             "Comparable",

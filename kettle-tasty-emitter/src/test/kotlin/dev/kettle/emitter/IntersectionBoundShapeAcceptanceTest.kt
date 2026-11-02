@@ -159,7 +159,7 @@ class IntersectionBoundShapeAcceptanceTest {
         val B_UNIT = trait("B")
 
         private val T_INTERSECTION = Scala3TypeParam(
-            "T",
+            Name("T"),
             upperBound = Scala3TypeRef(PKG, "A"),
             additionalUpperBounds = [Scala3TypeRef(PKG, "B")],
         )

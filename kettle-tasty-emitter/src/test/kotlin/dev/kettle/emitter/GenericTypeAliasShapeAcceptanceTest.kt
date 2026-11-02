@@ -210,7 +210,7 @@ class GenericTypeAliasShapeAcceptanceTest {
         val NEW_REF_DEF = Scala3DefDef(
             name = Name("newRef"),
             returnType = GENERIC_ALIAS_REF,
-            typeParams = [Scala3TypeParam("T")],
+            typeParams = [Scala3TypeParam(Name("T"))],
             params = [Scala3Param(Name("initial"), Scala3TypeRef.typeParam("T"))],
         )
 
@@ -234,7 +234,7 @@ class GenericTypeAliasShapeAcceptanceTest {
         val OTHER_REF_DEF = Scala3DefDef(
             name = Name("otherRef"),
             returnType = CROSS_PACKAGE_ALIAS_REF,
-            typeParams = [Scala3TypeParam("T")],
+            typeParams = [Scala3TypeParam(Name("T"))],
             params = [Scala3Param(Name("initial"), Scala3TypeRef.typeParam("T"))],
         )
 

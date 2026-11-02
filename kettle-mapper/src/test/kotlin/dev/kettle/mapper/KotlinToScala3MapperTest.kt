@@ -114,9 +114,9 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(decl)
         val params = unit.classDef!!.typeParams
-        assertEquals(Scala3Variance.COVARIANT, params.single { it.name == "A" }.variance)
-        assertEquals(Scala3Variance.CONTRAVARIANT, params.single { it.name == "B" }.variance)
-        assertEquals(Scala3Variance.INVARIANT, params.single { it.name == "C" }.variance)
+        assertEquals(Scala3Variance.COVARIANT, params.single { it.name == Name("A") }.variance)
+        assertEquals(Scala3Variance.CONTRAVARIANT, params.single { it.name == Name("B") }.variance)
+        assertEquals(Scala3Variance.INVARIANT, params.single { it.name == Name("C") }.variance)
     }
 
     @Test

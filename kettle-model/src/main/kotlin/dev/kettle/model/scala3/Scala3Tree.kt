@@ -157,16 +157,12 @@ data class Scala3TypeRef(
  * encoding.
  */
 data class Scala3TypeParam(
-    val name: String,
+    val name: Name,
     val variance: Scala3Variance = Scala3Variance.INVARIANT,
     val lowerBound: Scala3TypeRef = Scala3TypeRef.NOTHING,
     val upperBound: Scala3TypeRef = Scala3TypeRef.ANY,
     val additionalUpperBounds: List<Scala3TypeRef> = [],
-) {
-    init {
-        require(name.isNotBlank()) { "Scala3TypeParam needs a name" }
-    }
-}
+)
 
 /** One value parameter: `PARAM <name> <type tpt>`. */
 data class Scala3Param(

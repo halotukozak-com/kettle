@@ -66,7 +66,7 @@ class VarargOverloadDisambiguationTest {
             returnType = Scala3TypeRef("java.util", "List", typeArguments = listOf(Scala3TypeRef.typeParam("A"))),
             typeParams = listOf(
                 Scala3TypeParam(
-                    "A",
+                    Name("A"),
                     upperBound = Scala3TypeRef(
                         "java.lang",
                         "Comparable",
@@ -87,7 +87,7 @@ class VarargOverloadDisambiguationTest {
         val unbounded = Scala3DefDef(
             name = Name("sort"),
             returnType = Scala3TypeRef("java.util", "List", typeArguments = listOf(Scala3TypeRef.typeParam("A"))),
-            typeParams = listOf(Scala3TypeParam("A")),
+            typeParams = listOf(Scala3TypeParam(Name("A"))),
             params = listOf(
                 Scala3Param(Name("a"), Scala3TypeRef.typeParam("A")),
                 Scala3Param(Name("aas"), Scala3TypeRef.array(Scala3TypeRef.typeParam("A")), isVararg = true),
@@ -121,7 +121,7 @@ class VarargOverloadDisambiguationTest {
         val raise = Scala3DefDef(
             name = Name("raise"),
             returnType = Scala3TypeRef.NOTHING,
-            typeParams = listOf(Scala3TypeParam("Error")),
+            typeParams = listOf(Scala3TypeParam(Name("Error"))),
             contextParams = listOf(
                 Scala3Param(
                     Name("raise"),
