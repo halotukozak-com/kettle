@@ -1,5 +1,6 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.util.Name
 import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.reason
@@ -74,7 +75,7 @@ internal object DefaultForwarderRuntimeBacking {
      * silently wrong result whenever the permuted parameters share a JVM type, a `VerifyError` otherwise.
      */
     fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.DefaultForwarder, hostIsInterface: Boolean = false) {
-        val defaultArgTypes = Type.getArgumentTypes(forwarder.defaultMethodDescriptor)
+        val defaultArgTypes = Type.getArgumentTypes(forwarder.defaultMethodDescriptor.toString())
 
         when (forwarder.receiverSource) {
             DefaultReceiverSource.NONE -> {}
@@ -86,7 +87,7 @@ internal object DefaultForwarderRuntimeBacking {
             DefaultReceiverSource.GETSTATIC_INSTANCE -> {
                 visitFieldInsn(
                     Opcodes.GETSTATIC,
-                    forwarder.hostInternalName,
+                    forwarder.hostInternalName.toString(),
                     "INSTANCE",
                     "L${forwarder.hostInternalName};",
                 )
@@ -94,9 +95,9 @@ internal object DefaultForwarderRuntimeBacking {
 
             DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
                 visitCompanionFieldGetStatic(
-                    forwarder.name,
-                    forwarder.companionOuterInternalName,
-                    forwarder.companionFieldName,
+                    forwarder.name.toString(),
+                    forwarder.companionOuterInternalName?.toString(),
+                    forwarder.companionFieldName?.toString(),
                     "L${forwarder.hostInternalName};",
                 )
             }
@@ -136,12 +137,12 @@ internal object DefaultForwarderRuntimeBacking {
         visitInsn(Opcodes.ACONST_NULL)
         visitMethodInsn(
             Opcodes.INVOKESTATIC,
-            forwarder.hostInternalName,
+            forwarder.hostInternalName.toString(),
             $$"$${forwarder.hostName}$default",
-            forwarder.defaultMethodDescriptor,
+            forwarder.defaultMethodDescriptor.toString(),
             hostIsInterface,
         )
-        visitInsn(Type.getReturnType(forwarder.defaultMethodDescriptor).getOpcode(Opcodes.IRETURN))
+        visitInsn(Type.getReturnType(forwarder.defaultMethodDescriptor.toString()).getOpcode(Opcodes.IRETURN))
     }
 
     /**
@@ -170,9 +171,9 @@ internal object DefaultForwarderRuntimeBacking {
         val ok = spec.defaultForwarders.mapNotNull { forwarder ->
             val rootReason = verify(forwarder, rootClassBytes)
                 ?: return@mapNotNull forwarder to
-                    (rootIsInterface && forwarder.hostInternalName == spec.rootInternalName.value)
+                    (rootIsInterface && forwarder.hostInternalName == spec.rootInternalName)
             val defaultImplsHost = $$"$${spec.rootInternalName}$DefaultImpls"
-            val fallback = forwarder.copy(hostInternalName = defaultImplsHost)
+            val fallback = forwarder.copy(hostInternalName = Name(defaultImplsHost))
             val fallbackReason = verify(fallback, hostClassBytes(defaultImplsHost))
             if (fallbackReason == null) {
                 fallback to false
