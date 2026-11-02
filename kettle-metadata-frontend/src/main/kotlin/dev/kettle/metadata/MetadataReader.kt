@@ -1,5 +1,6 @@
 package dev.kettle.metadata
 
+import dev.kettle.util.catchToNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import org.objectweb.asm.ClassReader
@@ -48,10 +49,8 @@ object MetadataReader {
      */
     fun readMetadataLenient(node: ClassNode): KotlinClassMetadata? = nullable {
         val metadata = node.metadataAnnotation()?.toKotlinMetadata().nn()
-        try {
+        catchToNull {
             KotlinClassMetadata.readLenient(metadata)
-        } catch (_: Exception) {
-            null
         }
     }
 }

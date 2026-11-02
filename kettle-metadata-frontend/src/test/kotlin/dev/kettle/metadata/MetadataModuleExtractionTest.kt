@@ -73,7 +73,7 @@ class MetadataModuleExtractionTest {
         val result = extractCoreFixture()
 
         val utils = result.module.files.single { it.fileName == Name("Utils.kt") }
-        assertEquals(listOf("alpha", "beta"), utils.topLevelFunctions.map { it.name }.sorted())
+        assertEquals(listOf("alpha", "beta"), utils.topLevelFunctions.map { it.name.value }.sorted())
         assertEquals(listOf("alphaTag", "betaTag"), utils.topLevelProperties.map { it.name.value }.sorted())
         assertEquals("kettle/core/Utils", utils.jvmFacadeInternalName)
         assertEquals("Utils", utils.facadeBaseName)
@@ -86,8 +86,8 @@ class MetadataModuleExtractionTest {
 
         // Per-member source locations are PRESERVED across the merge -- grouping changed, diagnostic
         // location quality did not.
-        val alpha = utils.topLevelFunctions.single { it.name == "alpha" }
-        val beta = utils.topLevelFunctions.single { it.name == "beta" }
+        val alpha = utils.topLevelFunctions.single { it.name == Name("alpha") }
+        val beta = utils.topLevelFunctions.single { it.name == Name("beta") }
         assertEquals(Name("UtilsA.kt"), alpha.location.fileName)
         assertEquals(Name("UtilsB.kt"), beta.location.fileName)
     }

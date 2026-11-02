@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * The SUSPEND-01 differential test. Compiles ONE fixture ONCE through the shipped IR-plugin path (the IR
@@ -156,8 +157,8 @@ class SuspendDetectionDifferentialTest {
         val found = mutableListOf<String>()
         for (file in module.files) {
             for (fn in file.topLevelFunctions) {
-                found += fn.name
-                if (fn.name == name) return fn
+                found += fn.name.value
+                if (fn.name == Name(name)) return fn
             }
             for (c in file.classes) {
                 search(c, name, found)?.let { return it }
@@ -168,8 +169,8 @@ class SuspendDetectionDifferentialTest {
 
     private fun search(c: KClassDecl, name: String, found: MutableList<String>): KFunctionDecl? {
         for (fn in c.functions) {
-            found += fn.name
-            if (fn.name == name) return fn
+            found += fn.name.value
+            if (fn.name == Name(name)) return fn
         }
         for (nested in c.nested) {
             search(nested, name, found)?.let { return it }

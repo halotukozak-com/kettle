@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.nio.file.Paths
+import dev.kettle.util.Name
 
 /**
  * Byte-level proof, below the mapper, that Kettle's own pickler keeps a same-named suspend/non-suspend
@@ -94,7 +95,7 @@ class SuspendOverloadShapeAcceptanceTest {
         val methods = PAIR_FACADE_UNIT.objectDef!!.methods
 
         fun hostOf(name: String, suspend: Boolean): String {
-            val def = methods.single { it.name == name && (it.suspendClause != null) == suspend }
+            val def = methods.single { it.name == Name(name) && (it.suspendClause != null) == suspend }
             return requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def)).host
         }
 
@@ -207,56 +208,56 @@ class SuspendOverloadShapeAcceptanceTest {
                 methods = listOf(
                     forwarder(
                         Scala3DefDef(
-                            name = "load",
+                            name = Name("load"),
                             returnType = Scala3TypeRef.STRING,
-                            params = listOf(Scala3Param("id", Scala3TypeRef.INT)),
+                            params = listOf(Scala3Param(Name("id"), Scala3TypeRef.INT)),
                         ),
                     ),
                     forwarder(
                         Scala3DefDef(
-                            name = "load",
+                            name = Name("load"),
                             returnType = Scala3TypeRef.STRING,
                             params = listOf(
-                                Scala3Param("id", Scala3TypeRef.INT),
-                                Scala3Param("tag", Scala3TypeRef.STRING),
+                                Scala3Param(Name("id"), Scala3TypeRef.INT),
+                                Scala3Param(Name("tag"), Scala3TypeRef.STRING),
                             ),
                             suspendClause = SuspendClause(
-                                Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
+                                Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
                             ),
                         ),
                     ),
                     forwarder(
                         Scala3DefDef(
-                            name = "edge",
+                            name = Name("edge"),
                             returnType = Scala3TypeRef.STRING,
-                            params = listOf(Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
+                            params = listOf(Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT))),
                         ),
                     ),
                     forwarder(
                         Scala3DefDef(
-                            name = "edge",
+                            name = Name("edge"),
                             returnType = Scala3TypeRef.INT,
                             params = emptyList(),
                             hasParamClause = true,
                             suspendClause = SuspendClause(
-                                Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT)),
+                                Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT)),
                             ),
                         ),
                     ),
                     forwarder(
                         Scala3DefDef(
-                            name = "tally",
+                            name = Name("tally"),
                             returnType = Scala3TypeRef.INT,
-                            params = listOf(Scala3Param("xs", JAVA_UTIL_LIST_OF_STRING)),
+                            params = listOf(Scala3Param(Name("xs"), JAVA_UTIL_LIST_OF_STRING)),
                         ),
                     ),
                     forwarder(
                         Scala3DefDef(
-                            name = "tally",
+                            name = Name("tally"),
                             returnType = Scala3TypeRef.INT,
-                            params = listOf(Scala3Param("xs", JAVA_UTIL_LIST_OF_INTEGER)),
+                            params = listOf(Scala3Param(Name("xs"), JAVA_UTIL_LIST_OF_INTEGER)),
                             suspendClause = SuspendClause(
-                                Scala3Param("c", Scala3TypeRef.continuation(Scala3TypeRef.INT)),
+                                Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT)),
                             ),
                         ),
                     ),

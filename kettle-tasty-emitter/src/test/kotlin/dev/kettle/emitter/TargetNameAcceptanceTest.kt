@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * Proves the TASTY half of VARARG-01's `@targetName` gap closure, real-`dotc`-round-trip, over
@@ -89,17 +90,17 @@ class TargetNameAcceptanceTest {
                 isSynthetic = true,
                 methods = [
                     Scala3DefDef(
-                        name = "merge",
+                        name = Name("merge"),
                         returnType = Scala3TypeRef.INT,
                         params = [
-                            Scala3Param("parts", Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true),
+                            Scala3Param(Name("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true),
                         ],
                     ),
                     Scala3DefDef(
-                        name = "merge",
+                        name = Name("merge"),
                         returnType = Scala3TypeRef.INT,
                         params = [
-                            Scala3Param("parts", Scala3TypeRef.array(Scala3TypeRef.INTEGER), isVararg = true),
+                            Scala3Param(Name("parts"), Scala3TypeRef.array(Scala3TypeRef.INTEGER), isVararg = true),
                         ],
                     ),
                 ],

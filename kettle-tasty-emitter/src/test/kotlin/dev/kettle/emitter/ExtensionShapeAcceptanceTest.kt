@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * Proves the TASTY shape `Scala3TreePickler.defDef()` emits for extension functions — through a REAL scalac,
@@ -229,14 +230,14 @@ class ExtensionShapeAcceptanceTest {
             packageName = PKG,
             simpleName = "BoxExt",
             methods = [
-                Scala3DefDef("double", Scala3TypeRef.INT, receiverParam = Scala3Param("self", BOX)),
+                Scala3DefDef(Name("double"), Scala3TypeRef.INT, receiverParam = Scala3Param(Name("self"), BOX)),
                 Scala3DefDef(
-                    "plus",
+                    Name("plus"),
                     Scala3TypeRef.INT,
-                    receiverParam = Scala3Param("self", BOX),
-                    params = [Scala3Param("n", Scala3TypeRef.INT)],
+                    receiverParam = Scala3Param(Name("self"), BOX),
+                    params = [Scala3Param(Name("n"), Scala3TypeRef.INT)],
                 ),
-                Scala3DefDef("describe", Scala3TypeRef.STRING, receiverParam = Scala3Param("self", BOX)),
+                Scala3DefDef(Name("describe"), Scala3TypeRef.STRING, receiverParam = Scala3Param(Name("self"), BOX)),
             ],
         )
         val EXT_UNIT = Scala3SourceUnit(PKG, "BoxExt", objectDef = EXT_OBJECT)
@@ -247,7 +248,7 @@ class ExtensionShapeAcceptanceTest {
             packageName = PKG,
             simpleName = "MoneyExt",
             methods = [
-                Scala3DefDef("describe", Scala3TypeRef.STRING, receiverParam = Scala3Param("self", MONEY)),
+                Scala3DefDef(Name("describe"), Scala3TypeRef.STRING, receiverParam = Scala3Param(Name("self"), MONEY)),
             ],
         )
         val MONEY_EXT_UNIT = Scala3SourceUnit(PKG, "MoneyExt", objectDef = MONEY_EXT_OBJECT)
@@ -260,9 +261,9 @@ class ExtensionShapeAcceptanceTest {
             simpleName = "BoxPlain",
             methods = [
                 Scala3DefDef(
-                    "doubled",
+                    Name("doubled"),
                     Scala3TypeRef.INT,
-                    params = [Scala3Param("self", BOX)],
+                    params = [Scala3Param(Name("self"), BOX)],
                 ),
             ],
         )

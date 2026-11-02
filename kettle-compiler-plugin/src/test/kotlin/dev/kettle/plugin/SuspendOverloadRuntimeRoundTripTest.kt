@@ -25,6 +25,7 @@ import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
+import dev.kettle.util.Name
 
 /**
  * Real-pipeline proof for SUSPEND-05: a same-named suspend/non-suspend pair, compiled through the real
@@ -295,7 +296,7 @@ class SuspendOverloadRuntimeRoundTripTest {
 
         /** Asserts exactly one suspend/one non-suspend [Scala3DefDef] named [name] survived mapping. */
         fun assertMappedPair(methods: List<Scala3DefDef>, name: String) {
-            val matches = methods.filter { it.name == name }
+            val matches = methods.filter { it.name == Name(name) }
             assertEquals(2, matches.size, "expected exactly two mapped members named '$name', got: $matches")
             assertEquals(
                 1,
@@ -305,7 +306,7 @@ class SuspendOverloadRuntimeRoundTripTest {
         }
 
         fun topLevelFunctionsNamed(module: KModule, name: String): List<KFunctionDecl> =
-            module.files.flatMap { it.topLevelFunctions }.filter { it.name == name }
+            module.files.flatMap { it.topLevelFunctions }.filter { it.name == Name(name) }
 
         fun classFunctionsNamed(
             module: KModule,
@@ -313,7 +314,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             name: String
         ): List<KFunctionDecl> {
             val cls: KClassDecl = module.files.flatMap { it.classes }.single { it.simpleName == className }
-            return cls.functions.filter { it.name == name }
+            return cls.functions.filter { it.name == Name(name) }
         }
 
         fun mappedFacadeMethods(module: KModule): List<Scala3DefDef> = module

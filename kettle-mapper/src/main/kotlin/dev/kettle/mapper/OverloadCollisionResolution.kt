@@ -50,7 +50,7 @@ internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: St
  * overloads whose JVM-erased
  * parameter lists are identical cannot both exist on one class; emitting both produces ambiguous or
  * outright invalid bytecode. Removes any SYNTHESIZED default overload (`synthesis is Scala3DefaultForward`)
- * whose [jvmOverloadKey] duplicates an earlier entry's, and refuses it with a located
+ * whose [getJvmOverloadKey] duplicates an earlier entry's, and refuses it with a located
  * diagnostic -- skip with warning, never abort. A declared overload always wins over a synthesized
  * one with the same erasure, regardless of declaration order; two declared overloads are both kept,
  * as before.
@@ -62,12 +62,12 @@ internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: St
  */
 context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
 internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: String): List<Scala3DefDef> {
-    val declaredKeys = filter { it.synthesis !is Scala3DefaultForward }.mapTo(mutableSetOf()) { jvmOverloadKey(it) }
+    val declaredKeys = filter { it.synthesis !is Scala3DefaultForward }.mapTo(mutableSetOf()) { it.jvmOverloadKey }
 
     val seen = mutableSetOf<String>()
     val kept = mutableListOf<Scala3DefDef>()
     for (def in this) {
-        val key = jvmOverloadKey(def)
+        val key = def.jvmOverloadKey
         when {
             def.synthesis !is Scala3DefaultForward -> {
                 seen += key

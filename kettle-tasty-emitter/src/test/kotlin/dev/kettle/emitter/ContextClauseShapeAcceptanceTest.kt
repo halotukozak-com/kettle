@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * Proves the TASTY shape `Scala3TreePickler.defDef()` learned for a leading `using`
@@ -189,22 +190,22 @@ class ContextClauseShapeAcceptanceTest {
             simpleName = "Ctx",
             methods = [
                 Scala3DefDef(
-                    "greet",
+                    Name("greet"),
                     STRING,
-                    contextParams = [Scala3Param("logger", LOGGER)],
+                    contextParams = [Scala3Param(Name("logger"), LOGGER)],
                     params = [],
                     hasParamClause = true,
                 ),
                 Scala3DefDef(
-                    "greetMixed",
+                    Name("greetMixed"),
                     STRING,
-                    contextParams = [Scala3Param("logger", LOGGER)],
-                    params = [Scala3Param("name", STRING)],
+                    contextParams = [Scala3Param(Name("logger"), LOGGER)],
+                    params = [Scala3Param(Name("name"), STRING)],
                 ),
                 Scala3DefDef(
-                    "greetTwo",
+                    Name("greetTwo"),
                     STRING,
-                    contextParams = [Scala3Param("logger", LOGGER), Scala3Param("extra", STRING)],
+                    contextParams = [Scala3Param(Name("logger"), LOGGER), Scala3Param(Name("extra"), STRING)],
                     params = [],
                 ),
             ],

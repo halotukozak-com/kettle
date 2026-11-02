@@ -28,15 +28,13 @@ internal object CtorDefaultForwarderRuntimeBacking {
     /** `<init>` descriptor -> true when declared NON-static (an `<init>` is never static; kept for symmetry
      *  with [DefaultForwarderRuntimeBacking.readStaticMembers]'s own shape), built via the shared
      *  [readDeclaredMembers] walker. */
-    private fun readInstanceInitDescriptors(classBytes: ByteArray): Map<String, Boolean> {
-        val members = mutableMapOf<String, Boolean>()
+    private fun readInstanceInitDescriptors(classBytes: ByteArray): Map<String, Boolean> = buildMap {
         readDeclaredMembers(
             ClassReader(classBytes),
             onMethod = { access, name, descriptor ->
-                if (name == "<init>") members[descriptor] = access and Opcodes.ACC_STATIC == 0
+                if (name == "<init>") this[descriptor] = access and Opcodes.ACC_STATIC == 0
             },
         )
-        return members
     }
 
     /**
@@ -70,7 +68,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
     }
 
     /**
-     * Emits [forwarder]'s whole `<init>` body into [mv]: `ALOAD 0` (this new constructor's own receiver,
+     * Emits [forwarder]'s whole `<init>` body into [this@emitBody]: `ALOAD 0` (this new constructor's own receiver,
      * being built), then reconstruct kotlinc's real marker+mask argument list by walking the ORIGINAL
      * constructor-parameter positions — at each dropped (mask-bit-set) position push a correctly-shaped
      * dummy, at each kept position load the next supplied local slot (advancing the slot counter by the
@@ -81,47 +79,41 @@ internal object CtorDefaultForwarderRuntimeBacking {
      * structurally, only the final invoke differs: `INVOKESPECIAL` into a real second `<init>`, never
      * `INVOKESTATIC` into a static `$default` — no such method ever exists for a constructor).
      */
-    fun emitBody(
-        mv: MethodVisitor,
-        forwarder: RuntimeBackingSpec.CtorDefaultForwarder,
-        rootInternalName: String,
-    ) {
-        with(mv) {
-            visitVarInsn(Opcodes.ALOAD, 0)
+    fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.CtorDefaultForwarder, rootInternalName: String) {
+        visitVarInsn(Opcodes.ALOAD, 0)
 
-            val originalArgTypes = Type.getArgumentTypes(forwarder.defaultCtorDescriptor)
-            // The real marker+mask <init>'s trailing two arguments are always (int mask, DefaultConstructorMarker).
-            val originalParamCount = originalArgTypes.size - 2
-            require(
-                originalParamCount >= 0 &&
-                    Integer.bitCount(forwarder.mask) == forwarder.droppedParamDescriptors.size,
-            ) {
-                "ctor-default forwarder: mask ${forwarder.mask} sets ${Integer.bitCount(forwarder.mask)} bits but " +
-                    "droppedParamDescriptors has ${forwarder.droppedParamDescriptors.size} entries"
-            }
-            var slot = 1
-            var droppedIndex = 0
-            for (i in 0 until originalParamCount) {
-                if (forwarder.mask and (1 shl i) != 0) {
-                    pushDummy(forwarder.droppedParamDescriptors[droppedIndex])
-                    droppedIndex++
-                } else {
-                    val argType = originalArgTypes[i]
-                    visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
-                    slot += argType.size
-                }
-            }
-            visitLdcInsn(forwarder.mask)
-            visitInsn(Opcodes.ACONST_NULL)
-            visitMethodInsn(
-                Opcodes.INVOKESPECIAL,
-                rootInternalName,
-                "<init>",
-                forwarder.defaultCtorDescriptor,
-                false,
-            )
-            visitInsn(Opcodes.RETURN)
+        val originalArgTypes = Type.getArgumentTypes(forwarder.defaultCtorDescriptor)
+        // The real marker+mask <init>'s trailing two arguments are always (int mask, DefaultConstructorMarker).
+        val originalParamCount = originalArgTypes.size - 2
+        require(
+            originalParamCount >= 0 &&
+                Integer.bitCount(forwarder.mask) == forwarder.droppedParamDescriptors.size,
+        ) {
+            "ctor-default forwarder: mask ${forwarder.mask} sets ${Integer.bitCount(forwarder.mask)} bits but " +
+                "droppedParamDescriptors has ${forwarder.droppedParamDescriptors.size} entries"
         }
+        var slot = 1
+        var droppedIndex = 0
+        for (i in 0 until originalParamCount) {
+            if (forwarder.mask and (1 shl i) != 0) {
+                pushDummy(forwarder.droppedParamDescriptors[droppedIndex])
+                droppedIndex++
+            } else {
+                val argType = originalArgTypes[i]
+                visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
+                slot += argType.size
+            }
+        }
+        visitLdcInsn(forwarder.mask)
+        visitInsn(Opcodes.ACONST_NULL)
+        visitMethodInsn(
+            Opcodes.INVOKESPECIAL,
+            rootInternalName,
+            "<init>",
+            forwarder.defaultCtorDescriptor,
+            false,
+        )
+        visitInsn(Opcodes.RETURN)
     }
 
     /**
@@ -132,7 +124,10 @@ internal object CtorDefaultForwarderRuntimeBacking {
      * before being emitted; a failing one is SKIPPED with a reason, never emitted as bytecode that lies,
      * and never aborts the others.
      */
-    fun apply(spec: RuntimeBackingSpec.CtorDefaultForward, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
+    fun apply(
+        spec: RuntimeBackingSpec.CtorDefaultForward,
+        rootClassBytes: ByteArray,
+    ): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
         val ok = spec.ctorDefaultForwarders.filter { forwarder ->
             verify(forwarder, rootClassBytes)?.let { skipped += it } == null
@@ -149,7 +144,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
                 val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
                     for (forwarder in ok) {
                         method("<init>", forwarder.descriptor) {
-                            emitBody(this, forwarder, spec.rootInternalName)
+                            emitBody(forwarder, spec.rootInternalName)
                         }
                     }
                 }

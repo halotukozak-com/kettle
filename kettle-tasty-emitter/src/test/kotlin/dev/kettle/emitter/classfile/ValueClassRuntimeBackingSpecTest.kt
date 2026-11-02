@@ -35,7 +35,7 @@ class ValueClassRuntimeBackingSpecTest {
             simpleName = "Meters",
             shape = KPlainClass(isValueClass = true),
             primaryConstructorVisibility = visibility,
-            primaryConstructorParams = [KValueParam("v", KTypeRef.DOUBLE)],
+            primaryConstructorParams = [KValueParam(Name("v"), KTypeRef.DOUBLE)],
         )
         val file = KFileDecl(PKG, Name("Meters.kt"), classes = [meters])
         val mapped = KModule([file]).mapped()
@@ -139,7 +139,7 @@ class ValueClassRuntimeBackingSpecTest {
             packageName = PKG,
             simpleName = "Outer",
             shape = KPlainClass(isValueClass = true),
-            primaryConstructorParams = [KValueParam("i", inner)],
+            primaryConstructorParams = [KValueParam(Name("i"), inner)],
         )
         return KModule([KFileDecl(PKG, Name("Outer.kt"), classes = [outer])])
             .mapped()

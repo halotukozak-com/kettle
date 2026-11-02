@@ -43,8 +43,8 @@ class MetadataClassExtractionTest {
         assertEquals(KDeclKind.CLASS, decl.kind)
         assertEquals(
             listOf(
-                KValueParam("x", KTypeRef(packageName = "kotlin", simpleName = "Int")),
-                KValueParam("y", KTypeRef(packageName = "kotlin", simpleName = "Int")),
+                KValueParam(Name("x"), KTypeRef(packageName = "kotlin", simpleName = "Int")),
+                KValueParam(Name("y"), KTypeRef(packageName = "kotlin", simpleName = "Int")),
             ),
             decl.primaryConstructorParams,
         )
@@ -93,7 +93,7 @@ class MetadataClassExtractionTest {
         // from the IR oracle.
         assertEquals("Companion", companion.simpleName)
         assertEquals(KDeclKind.OBJECT, companion.kind)
-        val create = companion.functions.single { it.name == "create" }
+        val create = companion.functions.single { it.name == Name("create") }
         assertEquals("kettle/core/Widget\$Companion", create.jvmOwnerInternalName)
     }
 

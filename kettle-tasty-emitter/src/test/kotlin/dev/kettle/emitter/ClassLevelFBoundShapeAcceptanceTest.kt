@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * Kettle-emitted class-level F-bounded type parameters, read back by real scalac. The self-referencing
@@ -243,7 +244,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
                 simpleName = "Sorter",
                 typeParams = listOf(T_SELF_BOUND),
                 classParent = Scala3TypeRef.OBJECT,
-                ctorParams = listOf(Scala3Param("value", Scala3TypeRef.typeParam("T"))),
+                ctorParams = listOf(Scala3Param(Name("value"), Scala3TypeRef.typeParam("T"))),
             ),
         )
 
@@ -273,12 +274,12 @@ class ClassLevelFBoundShapeAcceptanceTest {
                     ),
                 ),
                 classParent = Scala3TypeRef.OBJECT,
-                ctorParams = listOf(Scala3Param("count", Scala3TypeRef.INT)),
+                ctorParams = listOf(Scala3Param(Name("count"), Scala3TypeRef.INT)),
                 methods = listOf(
                     Scala3DefDef(
-                        "total",
+                        Name("total"),
                         returnType = Scala3TypeRef.INT,
-                        params = listOf(Scala3Param("other", Scala3TypeRef.typeParam("T"))),
+                        params = listOf(Scala3Param(Name("other"), Scala3TypeRef.typeParam("T"))),
                     ),
                 ),
             ),
@@ -303,12 +304,12 @@ class ClassLevelFBoundShapeAcceptanceTest {
                     ),
                 ),
                 classParent = Scala3TypeRef.OBJECT,
-                ctorParams = listOf(Scala3Param("value", Scala3TypeRef.typeParam("T"))),
+                ctorParams = listOf(Scala3Param(Name("value"), Scala3TypeRef.typeParam("T"))),
                 methods = listOf(
                     Scala3DefDef(
-                        "rank",
+                        Name("rank"),
                         returnType = Scala3TypeRef.INT,
-                        params = listOf(Scala3Param("other", Scala3TypeRef.typeParam("T"))),
+                        params = listOf(Scala3Param(Name("other"), Scala3TypeRef.typeParam("T"))),
                     ),
                 ),
             ),

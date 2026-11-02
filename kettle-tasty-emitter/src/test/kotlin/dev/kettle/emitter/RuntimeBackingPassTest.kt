@@ -24,6 +24,7 @@ import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * Pins [RuntimeBackingPass] — the sidecar-driven post-compile step wired into [TastyAttributionPass] —
@@ -37,9 +38,9 @@ class RuntimeBackingPassTest {
         simpleName = "Point",
         classParent = Scala3TypeRef.OBJECT,
         kind = Scala3CaseClass(
-            caseAccessors = [Scala3ValDef("x", Scala3TypeRef.INT), Scala3ValDef("y", Scala3TypeRef.INT)],
+            caseAccessors = [Scala3ValDef(Name("x"), Scala3TypeRef.INT), Scala3ValDef(Name("y"), Scala3TypeRef.INT)],
         ),
-        ctorParams = [Scala3Param("x", Scala3TypeRef.INT), Scala3Param("y", Scala3TypeRef.INT)],
+        ctorParams = [Scala3Param(Name("x"), Scala3TypeRef.INT), Scala3Param(Name("y"), Scala3TypeRef.INT)],
     )
     private val caseObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Point")
     private val caseUnit = Scala3SourceUnit(pkg, "Point", caseClassDef, caseObjectDef)

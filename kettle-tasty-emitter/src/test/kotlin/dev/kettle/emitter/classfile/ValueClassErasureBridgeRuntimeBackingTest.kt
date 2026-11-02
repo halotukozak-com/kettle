@@ -19,6 +19,7 @@ import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
+import dev.kettle.util.Name
 
 /**
  * [RuntimeBackingSpec.allFor] builds one root-direct [RuntimeBackingSpec.ValueClassErasureBridge] spec
@@ -35,12 +36,12 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             simpleName = "Ruler",
             classParent = Scala3TypeRef.OBJECT,
             kind = if (isValueClass) Scala3ValueClassRoot else Scala3PlainClass,
-            ctorParams = if (isValueClass) [Scala3Param("v", Scala3TypeRef.DOUBLE)] else [],
+            ctorParams = if (isValueClass) [Scala3Param(Name("v"), Scala3TypeRef.DOUBLE)] else [],
             methods = [
                 Scala3DefDef(
-                    name = "lengthPlusOne",
+                    name = Name("lengthPlusOne"),
                     returnType = Scala3TypeRef.DOUBLE,
-                    params = [Scala3Param("x", Scala3TypeRef.DOUBLE)],
+                    params = [Scala3Param(Name("x"), Scala3TypeRef.DOUBLE)],
                     valueClassMangledHost = mangled,
                 ),
             ],
@@ -471,7 +472,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             packageName = PKG,
             simpleName = "Box",
             classParent = Scala3TypeRef.OBJECT,
-            ctorParams = listOf(Scala3Param("m", Scala3TypeRef.DOUBLE)),
+            ctorParams = listOf(Scala3Param(Name("m"), Scala3TypeRef.DOUBLE)),
             valueClassErasedCtor = valueClassErasedCtor,
             isAbstract = isAbstract,
             isSealed = isSealed,

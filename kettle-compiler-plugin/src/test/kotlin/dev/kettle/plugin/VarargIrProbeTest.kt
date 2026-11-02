@@ -144,13 +144,13 @@ class VarargIrProbeTest {
             .files
             .single { it.fileName == Name("Vararg.kt") }
 
-        val echo = file.topLevelFunctions.single { it.name == "echo" }
+        val echo = file.topLevelFunctions.single { it.name == Name("echo") }
         assertEquals(KTypeRef.STRING, echo.valueParameters.single().varargElementType)
 
-        val countArray = file.topLevelFunctions.single { it.name == "countArray" }
+        val countArray = file.topLevelFunctions.single { it.name == Name("countArray") }
         assertNull(countArray.valueParameters.single().varargElementType)
 
-        val plain = file.topLevelFunctions.single { it.name == "plain" }
+        val plain = file.topLevelFunctions.single { it.name == Name("plain") }
         assertNull(plain.valueParameters.single().varargElementType)
     }
 }

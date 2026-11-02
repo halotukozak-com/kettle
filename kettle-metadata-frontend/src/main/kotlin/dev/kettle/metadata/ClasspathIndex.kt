@@ -83,11 +83,9 @@ class ClasspathIndex private constructor(
         val bytes = bytesOf(internalName) ?: bootstrapBytesOf(internalName)
         assumeNotNull(bytes)
         val classFile = MetadataReader.read(bytes)
-        val metadata = classFile.metadata
-        return if (metadata is KotlinClassMetadata.Class) {
-            ResolvedClassifier.KotlinAuthored(internalName, metadata.kmClass, classFile)
-        } else {
-            ResolvedClassifier.JavaOrMetadataless(internalName, classFile)
+        return when (val metadata = classFile.metadata) {
+            is KotlinClassMetadata.Class -> ResolvedClassifier.KotlinAuthored(internalName, metadata.kmClass, classFile)
+            else -> ResolvedClassifier.JavaOrMetadataless(internalName, classFile)
         }
     }
 

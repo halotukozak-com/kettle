@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * Proves TYPE-02 and TYPE-03 through a real Scala 3 compiler: [dev.kettle.emitter.pickle.Scala3TreePickler]
@@ -203,7 +204,7 @@ class ClassShapeAcceptanceTest {
                 name,
                 typeParams = [Scala3TypeParam("A", variance)],
                 classParent = Scala3TypeRef.OBJECT,
-                methods = [Scala3DefDef("get", Scala3TypeRef.typeParam("A"))],
+                methods = [Scala3DefDef(Name("get"), Scala3TypeRef.typeParam("A"))],
             ),
         )
     }

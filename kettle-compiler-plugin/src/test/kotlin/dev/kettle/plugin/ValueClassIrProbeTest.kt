@@ -31,6 +31,7 @@ import kotlin.io.path.name
 import kotlin.metadata.isSecondary
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.visibility
+import dev.kettle.util.Name
 
 /**
  * **MEASUREMENT ONLY.** This file carries NO requirement ID — VALCLASS-01/02 are ticked only by 17-04. It
@@ -501,7 +502,7 @@ class ValueClassIrProbeTest {
     ) {
         val (_, _, modules) = compileFixtures(tmp)
         val fns = allTopLevelFunctions(modules)
-        val stretch = fns.first { it.name == "stretch" }
+        val stretch = fns.first { it.name == Name("stretch") }
         assertTrue(
             stretch.returnType.isValueClass,
             "expected stretch's extracted returnType.isValueClass == true",
@@ -543,8 +544,8 @@ class ValueClassIrProbeTest {
                 "measured extracted classes: ${allClasses.map { it.fullName }}",
         )
         val fns = allTopLevelFunctions(modules)
-        val stretch = fns.first { it.name == "stretch" }
-        val raw = fns.first { it.name == "raw" }
+        val stretch = fns.first { it.name == Name("stretch") }
+        val raw = fns.first { it.name == Name("raw") }
         assertTrue(
             stretch.returnType.isValueClass && stretch.valueParameters
                 .single()
@@ -580,7 +581,7 @@ class ValueClassIrProbeTest {
             "raw's Meters param -> kotlin.Double",
         )
 
-        val greet = fns.first { it.name == "greet" }
+        val greet = fns.first { it.name == Name("greet") }
         assertEquals(
             "kotlin.String",
             greet.valueParameters
@@ -592,7 +593,7 @@ class ValueClassIrProbeTest {
 
         // kotlin.UInt reality (17-01 recorded UINT_IR_MATCHES_SOURCE_VC = true): the extractor reads the
         // stdlib unsigned class's own primary constructor the same way it reads a source value class.
-        val addU = fns.first { it.name == "addU" }
+        val addU = fns.first { it.name == Name("addU") }
         assertTrue(
             addU.valueParameters
                 .first()
@@ -1024,8 +1025,8 @@ class ValueClassIrProbeTest {
             "Speed's implicit public primary constructor must carry KVisibility.PUBLIC",
         )
 
-        val compareTo = speedDecl.functions.single { it.name == "compareTo" }
-        val plus = speedDecl.functions.single { it.name == "plus" }
+        val compareTo = speedDecl.functions.single { it.name == Name("compareTo") }
+        val plus = speedDecl.functions.single { it.name == Name("plus") }
         assertTrue(
             compareTo.hasDispatchableTwin,
             "compareTo (a real declared interface override) must carry hasDispatchableTwin=true",
@@ -1036,7 +1037,7 @@ class ValueClassIrProbeTest {
         )
 
         for (anyMember in listOf("equals", "hashCode", "toString")) {
-            val fn = speedDecl.functions.single { it.name == anyMember }
+            val fn = speedDecl.functions.single { it.name == Name(anyMember) }
             assertTrue(
                 fn.hasDispatchableTwin,
                 "$anyMember must carry hasDispatchableTwin=true (an Any override is free)",

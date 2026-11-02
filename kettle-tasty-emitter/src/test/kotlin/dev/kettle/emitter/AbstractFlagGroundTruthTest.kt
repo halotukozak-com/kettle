@@ -79,13 +79,13 @@ class AbstractFlagGroundTruthTest {
             simpleName = "AbstractFlagFixture",
             classParent = OBJECT,
             methods = [
-                Scala3DefDef(name = "abstractMethod", returnType = INT, isAbstract = true),
-                Scala3DefDef(name = "concreteMethod", returnType = INT, isAbstract = false),
+                Scala3DefDef(name = Name("abstractMethod"), returnType = INT, isAbstract = true),
+                Scala3DefDef(name = Name("concreteMethod"), returnType = INT, isAbstract = false),
             ],
             values = [
-                Scala3ValDef("abstractVal", INT, isAbstract = true),
-                Scala3ValDef("concreteVal", INT, isAbstract = false),
-                Scala3ValDef("mutableVar", INT, isAbstract = false, isMutable = true),
+                Scala3ValDef(Name("abstractVal"), INT, isAbstract = true),
+                Scala3ValDef(Name("concreteVal"), INT, isAbstract = false),
+                Scala3ValDef(Name("mutableVar"), INT, isAbstract = false, isMutable = true),
             ],
         )
     }
@@ -208,8 +208,8 @@ class AbstractFlagGroundTruthTest {
             packageName = PKG,
             simpleName = "Point",
             classParent = OBJECT,
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("x", INT)]),
-            ctorParams = [Scala3Param("x", INT)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("x"), INT)]),
+            ctorParams = [Scala3Param(Name("x"), INT)],
         )
         val unit = Scala3SourceUnit(PKG, "Point", cls)
         val (asts, names) = pickled(unit)
@@ -225,8 +225,8 @@ class AbstractFlagGroundTruthTest {
             packageName = PKG,
             simpleName = "Point2",
             classParent = OBJECT,
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("x", INT)]),
-            ctorParams = [Scala3Param("x", INT)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("x"), INT)]),
+            ctorParams = [Scala3Param(Name("x"), INT)],
         )
         val unit = Scala3SourceUnit(PKG, "Point2", cls)
         val (asts, names) = pickled(unit)

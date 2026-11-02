@@ -202,14 +202,14 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             is TermOwnerArg -> {
                 buffer {
                     writeByte(TastyFormat.TERMREF())
-                    writeNat(names.utf8(argument.name))
+                    writeNat(names.utf8(argument.name.value))
                 } + ownerReference(argument.owner)
             }
 
             is TermPackageArg -> {
                 buffer {
                     writeByte(TastyFormat.TERMREF())
-                    writeNat(names.utf8(argument.name))
+                    writeNat(names.utf8(argument.name.value))
                 } + buffer {
                     writeByte(TastyFormat.TERMREFpkg())
                     writeNat(names.qualified(argument.packageName))
@@ -302,7 +302,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                         TastyFormat.PARAM(),
                         concatPicked(
                             [
-                                plain(buffer { writeNat(names.utf8(param.name)) }),
+                                plain(buffer { writeNat(names.utf8(param.name.value)) }),
                                 selfAwareCtorParamTpt(param.type, cls, ctorTypeParamLabels),
                             ],
                         ),
@@ -328,7 +328,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * the [caseAccessorFlags] flag set — real scalac's own shape.
      */
     private fun caseAccessor(value: Scala3ValDef, owner: Scala3ClassDef): ByteArray {
-        val nameRef = names.utf8(value.name)
+        val nameRef = names.utf8(value.name.value)
         return lengthFramed(
             TastyFormat.PARAM(),
             buffer { writeNat(nameRef) } + typeRef(value.type, owner) + caseAccessorFlags(),
@@ -444,7 +444,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val annotations = plain(targetName?.let { targetNameAnnotation(it) } ?: ByteArray(0))
 
         val content = concatPicked(
-            listOf(plain(buffer { writeNat(names.utf8(def.name)) })) +
+            listOf(plain(buffer { writeNat(names.utf8(def.name.value)) })) +
                 typeParams +
                 listOf(
                     contextClause,
@@ -489,7 +489,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             params.map { param ->
                 val inner = concatPicked(
                     [
-                        plain(buffer { writeNat(names.utf8(param.name)) }),
+                        plain(buffer { writeNat(names.utf8(param.name.value)) }),
                         selfAwareTpt(param.type, owner, methodTypeParamLabels),
                         plain(buffer { writeByte(TastyFormat.GIVEN()) }),
                     ],
@@ -524,7 +524,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                 [
                     plain(
                         buffer {
-                            writeNat(names.utf8(rp.name))
+                            writeNat(names.utf8(rp.name.value))
                         },
                     ),
                     selfAwareTpt(rp.type, owner, methodTypeParamLabels),
@@ -569,7 +569,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                         }
                         val inner = concatPicked(
                             [
-                                plain(buffer { writeNat(names.utf8(param.name)) }),
+                                plain(buffer { writeNat(names.utf8(param.name.value)) }),
                                 selfAwareTpt(paramType, owner, methodTypeParamLabels),
                             ],
                         )
@@ -693,7 +693,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      */
     private fun valDef(value: Scala3ValDef, owner: Scala3ClassDef?): ByteArray = lengthFramed(
         TastyFormat.VALDEF(),
-        buffer { writeNat(names.utf8(value.name)) } + tpt(value.type, owner) +
+        buffer { writeNat(names.utf8(value.name.value)) } + tpt(value.type, owner) +
             buffer {
                 if (!value.isAbstract) writeByte(TastyFormat.UNITconst())
             } +
@@ -701,7 +701,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                 if (value.isAbstract) writeByte(TastyFormat.ABSTRACT())
                 if (value.isMutable) writeByte(TastyFormat.MUTABLE())
             } +
-            (value.targetName?.let { targetNameAnnotation(it) } ?: ByteArray(0)),
+            (value.targetName?.let { targetNameAnnotation(it.value) } ?: ByteArray(0)),
     )
 
     /**

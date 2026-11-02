@@ -238,12 +238,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
      * when [facadeInternalName] is empty/malformed). Shared by the main extraction pass above and
      * [localAliasesOf] below so this synthetic-name derivation lives in exactly one place. */
     private fun multiFileClassPartGroupKey(facadeInternalName: String, fallbackFileName: String): String =
-        if (facadeInternalName.isEmpty()) {
-            fallbackFileName
-        } else {
-            facadeInternalName.substringAfterLast('/') +
-                ".kt"
-        }
+        if (facadeInternalName.isEmpty()) fallbackFileName else facadeInternalName.substringAfterLast('/') + ".kt"
 
     /**
      * The jar-locality pre-pass: every PUBLIC, emittable top-level `typealias` [target] itself declares,
@@ -349,7 +344,7 @@ private fun MetadataTypeMapper.publicTypeAliases(aliases: List<KmTypeAlias>): Li
     .asSequence()
     .filter { it.visibility.toKotlin() == KVisibility.PUBLIC }
     .map { alias ->
-        with(TypeParameterScope.EMPTY.push(alias.typeParameters)) {
+        context(TypeParameterScope.EMPTY.push(alias.typeParameters)) {
             KTypeAliasDecl(
                 name = Name(alias.name),
                 target = alias.expandedType.toKotlin(),

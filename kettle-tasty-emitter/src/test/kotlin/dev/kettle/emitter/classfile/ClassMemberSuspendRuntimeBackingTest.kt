@@ -17,6 +17,7 @@ import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * A class/interface's own suspend member, abstract or concrete, gets a verify-only
@@ -78,15 +79,15 @@ class ClassMemberSuspendRuntimeBackingTest {
     }
 
     private fun answerDef(): Scala3DefDef = Scala3DefDef(
-        name = "answer",
+        name = Name("answer"),
         returnType = Scala3TypeRef.INT,
-        suspendClause = SuspendClause(Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
+        suspendClause = SuspendClause(Scala3Param(Name("\$completion"), Scala3TypeRef.continuation(Scala3TypeRef.INT))),
         jvmOwnerIsStatic = false,
     )
 
     @Test
     fun `allFor gives a plain class with a concrete suspend member one SUSPEND_FORWARD spec on its own root`() {
-        val plainDef = Scala3DefDef(name = "size", returnType = Scala3TypeRef.INT, jvmOwnerIsStatic = false)
+        val plainDef = Scala3DefDef(name = Name("size"), returnType = Scala3TypeRef.INT, jvmOwnerIsStatic = false)
         val classDef =
             Scala3ClassDef(
                 packageName = pkg,
@@ -114,18 +115,18 @@ class ClassMemberSuspendRuntimeBackingTest {
     @Test
     fun `a trait's abstract and default suspend members are BOTH included`() {
         val countDef = Scala3DefDef(
-            name = "count",
+            name = Name("count"),
             returnType = Scala3TypeRef.INT,
-            suspendClause = SuspendClause(Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
+            suspendClause = SuspendClause(Scala3Param(Name("\$completion"), Scala3TypeRef.continuation(Scala3TypeRef.INT))),
             isAbstract = true,
             jvmOwnerIsStatic = false,
         )
         val greetDef = Scala3DefDef(
-            name = "greet",
+            name = Name("greet"),
             returnType = Scala3TypeRef.STRING,
-            params = listOf(Scala3Param("name", Scala3TypeRef.STRING)),
+            params = listOf(Scala3Param(Name("name"), Scala3TypeRef.STRING)),
             suspendClause = SuspendClause(
-                Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
+                Scala3Param(Name("\$completion"), Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
             ),
             jvmOwnerIsStatic = false,
         )
@@ -151,7 +152,7 @@ class ClassMemberSuspendRuntimeBackingTest {
 
     @Test
     fun `a class with no suspend member gets no SUSPEND_FORWARD spec`() {
-        val plainDef = Scala3DefDef(name = "size", returnType = Scala3TypeRef.INT, jvmOwnerIsStatic = false)
+        val plainDef = Scala3DefDef(name = Name("size"), returnType = Scala3TypeRef.INT, jvmOwnerIsStatic = false)
         val classDef = Scala3ClassDef(
             packageName = pkg,
             simpleName = "Widget",
@@ -301,9 +302,9 @@ class ClassMemberSuspendRuntimeBackingTest {
         @TempDir tmp: Path
     ) {
         val countDef = Scala3DefDef(
-            name = "count",
+            name = Name("count"),
             returnType = Scala3TypeRef.INT,
-            suspendClause = SuspendClause(Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.INT))),
+            suspendClause = SuspendClause(Scala3Param(Name("\$completion"), Scala3TypeRef.continuation(Scala3TypeRef.INT))),
             isAbstract = true,
             jvmOwnerIsStatic = false,
         )

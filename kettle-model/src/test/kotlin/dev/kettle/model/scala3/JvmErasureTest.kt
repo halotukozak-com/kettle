@@ -1,5 +1,6 @@
 package dev.kettle.model.scala3
 
+import dev.kettle.model.scala3.JvmErasure.descriptorOf
 import dev.kettle.util.invoke
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -17,11 +18,11 @@ class JvmErasureTest {
         val nothing = Scala3TypeRef.NOTHING
         assertEquals(
             "Lscala/runtime/Nothing$;",
-            JvmErasure.descriptorOf(nothing, emptyMap(), emptyMap()),
+            descriptorOf(nothing, emptyMap(), emptyMap()),
         )
         assertEquals(
             "Ljava/lang/Void;",
-            JvmErasure.descriptorOf(nothing, emptyMap(), mapOf("scala.Nothing" to "Ljava/lang/Void;")),
+            descriptorOf(nothing, emptyMap(), mapOf("scala.Nothing" to "Ljava/lang/Void;")),
         )
     }
 
@@ -30,7 +31,7 @@ class JvmErasureTest {
         val aliasToNothing = Scala3TypeRef("p", "Never", aliasExpansion = Scala3TypeRef.NOTHING)
         assertEquals(
             "Ljava/lang/Void;",
-            JvmErasure.descriptorOf(aliasToNothing, emptyMap(), mapOf("scala.Nothing" to "Ljava/lang/Void;")),
+            descriptorOf(aliasToNothing, emptyMap(), mapOf("scala.Nothing" to "Ljava/lang/Void;")),
         )
     }
 
@@ -38,7 +39,7 @@ class JvmErasureTest {
     fun `a row hostAliases does not name falls through to the ordinary tables unchanged`() {
         assertEquals(
             "Lscala/runtime/Null$;",
-            JvmErasure.descriptorOf(
+            descriptorOf(
                 Scala3TypeRef.NULL,
                 emptyMap(),
                 mapOf("scala.Nothing" to "Ljava/lang/Void;"),

@@ -181,8 +181,8 @@ class NestedClassifierDifferentialTest {
                         if (c.simpleName == className) {
                             c.copy(
                                 functions = c.functions.map { fn ->
-                                    if (fn.name == oldName) {
-                                        fn.copy(name = newName)
+                                    if (fn.name == Name(oldName)) {
+                                        fn.copy(name = Name(newName))
                                     } else {
                                         fn
                                     }

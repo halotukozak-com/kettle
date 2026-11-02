@@ -195,7 +195,7 @@ class InnerClassDifferentialTest {
         fun rewrite(c: KClassDecl): KClassDecl = c.copy(
             functions = if (c.simpleName == nestedSimpleName) {
                 c.functions.map {
-                    if (it.name == oldName) it.copy(name = newName) else it
+                    if (it.name == Name(oldName)) it.copy(name = Name(newName)) else it
                 }
             } else {
                 c.functions

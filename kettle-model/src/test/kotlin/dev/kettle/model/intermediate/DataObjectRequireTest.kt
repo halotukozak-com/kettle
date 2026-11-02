@@ -1,5 +1,6 @@
 package dev.kettle.model.intermediate
 
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -20,10 +21,7 @@ class DataObjectRequireTest {
      * OTHER guard in the `init` block (read in full for this task): a non-blank [simpleName] and no
      * duplicate parameter names.
      */
-    private fun decl(
-        shape: KClassShape,
-        params: List<KValueParam> = [],
-    ): KClassDecl = KClassDecl(
+    private fun decl(shape: KClassShape, params: List<KValueParam> = [],): KClassDecl = KClassDecl(
         packageName = "kettle.dataobj",
         simpleName = "Fixture",
         shape = shape,
@@ -58,10 +56,10 @@ class DataObjectRequireTest {
         // require a specific outcome: both throwing and succeeding are accepted below; only a different
         // exception type would be a genuine failure.
         val outcome = runCatching {
-            decl(KObject(isData = true), params = [KValueParam("x", KTypeRef.INT)])
+            decl(KObject(isData = true), params = [KValueParam(Name("x"), KTypeRef.INT)])
         }
         outcome.fold(
-            onSuccess = { d -> assertEquals(listOf("x"), d.primaryConstructorParams.map { it.name }) },
+            onSuccess = { d -> assertEquals(listOf(Name("x")), d.primaryConstructorParams.map { it.name }) },
             onFailure = { e -> assertTrue(e is IllegalArgumentException, "expected IllegalArgumentException, got $e") },
         )
     }

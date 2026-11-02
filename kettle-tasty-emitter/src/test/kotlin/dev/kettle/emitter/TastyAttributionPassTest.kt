@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 class TastyAttributionPassTest {
     @Test
@@ -176,7 +177,7 @@ class TastyAttributionPassTest {
             objectDef = Scala3ObjectDef(
                 packageName = "kettle.emitted",
                 simpleName = "Solo",
-                methods = [Scala3DefDef("greet", Scala3TypeRef.STRING)],
+                methods = [Scala3DefDef(Name("greet"), Scala3TypeRef.STRING)],
             ),
         )
     }

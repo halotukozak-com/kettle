@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * [Scala3TastyEmitter] is the production counterpart of `EmittedDependency` (03-05's test helper): every
@@ -143,7 +144,7 @@ class Scala3TastyEmitterTest {
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = "Solo",
-                methods = [Scala3DefDef("greet", Scala3TypeRef.STRING)],
+                methods = [Scala3DefDef(Name("greet"), Scala3TypeRef.STRING)],
             ),
         )
 
@@ -154,7 +155,7 @@ class Scala3TastyEmitterTest {
                 packageName = PKG,
                 simpleName = $$"Tops$package",
                 isSynthetic = true,
-                methods = [Scala3DefDef("topFun", Scala3TypeRef.INT)],
+                methods = [Scala3DefDef(Name("topFun"), Scala3TypeRef.INT)],
             ),
         )
     }

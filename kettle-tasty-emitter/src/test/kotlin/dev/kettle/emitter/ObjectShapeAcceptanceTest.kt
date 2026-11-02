@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
+import dev.kettle.util.Name
 
 /**
  * Proves TYPE-04 and TYPE-05 through a real Scala 3 compiler over hand-built [Scala3SourceUnit] values:
@@ -149,7 +150,7 @@ class ObjectShapeAcceptanceTest {
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = "Solo",
-                methods = [Scala3DefDef("greet", Scala3TypeRef.STRING)],
+                methods = [Scala3DefDef(Name("greet"), Scala3TypeRef.STRING)],
             ),
         )
 
@@ -161,7 +162,7 @@ class ObjectShapeAcceptanceTest {
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
                 simpleName = "Pair",
-                methods = [Scala3DefDef("make", Scala3TypeRef(PKG, "Pair"))],
+                methods = [Scala3DefDef(Name("make"), Scala3TypeRef(PKG, "Pair"))],
             ),
         )
 
@@ -173,9 +174,9 @@ class ObjectShapeAcceptanceTest {
                 simpleName = $$"Tops$package",
                 isSynthetic = true,
                 methods = [
-                    Scala3DefDef("topFun", Scala3TypeRef.INT, params = [Scala3Param("x", Scala3TypeRef.INT)]),
+                    Scala3DefDef(Name("topFun"), Scala3TypeRef.INT, params = [Scala3Param(Name("x"), Scala3TypeRef.INT)]),
                 ],
-                values = [Scala3ValDef("topVal", Scala3TypeRef.INT)],
+                values = [Scala3ValDef(Name("topVal"), Scala3TypeRef.INT)],
             ),
         )
     }

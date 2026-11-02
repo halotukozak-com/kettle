@@ -4,6 +4,7 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.CtorDefaultForwarderRuntimeBacking
+import dev.kettle.emitter.classfile.CtorDefaultForwarderRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -52,10 +53,9 @@ class CtorDefaultForwarderRuntimeBackingTest {
     private fun emit(
         forwarder: RuntimeBackingSpec.CtorDefaultForwarder,
         rootInternalName: String = "kettle/sample/Sized",
-    ): List<String> {
-        val recorder = Recorder()
-        CtorDefaultForwarderRuntimeBacking.emitBody(recorder, forwarder, rootInternalName)
-        return recorder.insns
+    ): List<String> = with(Recorder()) {
+        emitBody(forwarder, rootInternalName)
+        insns
     }
 
     companion object {
@@ -74,10 +74,16 @@ class CtorDefaultForwarderRuntimeBackingTest {
         }
 
         /** A minimal, real ASM-built class declaring only the FULL-ARITY `<init>` -- no marker+mask overload. */
-        private fun classWithOnlyFullArityInit(): ByteArray {
-            val writer = ClassWriter(0)
-            writer.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/Sized", null, "java/lang/Object", null)
-            with(writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(II)V", null, null)) {
+        private fun classWithOnlyFullArityInit(): ByteArray = with(ClassWriter(0)) {
+            visit(
+                Opcodes.V1_8,
+                Opcodes.ACC_PUBLIC,
+                "kettle/sample/Sized",
+                null,
+                "java/lang/Object",
+                null,
+            )
+            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(II)V", null, null)) {
                 visitCode()
                 visitVarInsn(Opcodes.ALOAD, 0)
                 visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
@@ -85,8 +91,8 @@ class CtorDefaultForwarderRuntimeBackingTest {
                 visitMaxs(0, 0)
                 visitEnd()
             }
-            writer.visitEnd()
-            return writer.toByteArray()
+            visitEnd()
+            toByteArray()
         }
     }
 

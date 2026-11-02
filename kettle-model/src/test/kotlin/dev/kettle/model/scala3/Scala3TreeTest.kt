@@ -129,14 +129,14 @@ class Scala3TreeTest {
 
     @Test
     fun `no parameter clause means hasParamClause is false`() {
-        val defDef = Scala3DefDef(name = "name", returnType = Scala3TypeRef.OBJECT, hasParamClause = false)
+        val defDef = Scala3DefDef(name = Name("name"), returnType = Scala3TypeRef.OBJECT, hasParamClause = false)
         assertFalse(defDef.hasParamClause)
         assertTrue(defDef.params.isEmpty())
     }
 
     @Test
     fun `empty parameter clause means hasParamClause is true with no params`() {
-        val defDef = Scala3DefDef(name = "greet", returnType = Scala3TypeRef.OBJECT, hasParamClause = true)
+        val defDef = Scala3DefDef(name = Name("greet"), returnType = Scala3TypeRef.OBJECT, hasParamClause = true)
         assertTrue(defDef.hasParamClause)
         assertTrue(defDef.params.isEmpty())
     }
@@ -145,9 +145,9 @@ class Scala3TreeTest {
     fun `params without hasParamClause is rejected`() {
         assertThrows(IllegalArgumentException::class.java) {
             Scala3DefDef(
-                name = "bad",
+                name = Name("bad"),
                 returnType = Scala3TypeRef.OBJECT,
-                params = [Scala3Param("x", Scala3TypeRef.OBJECT)],
+                params = [Scala3Param(Name("x"), Scala3TypeRef.OBJECT)],
                 hasParamClause = false,
             )
         }
@@ -235,13 +235,13 @@ class Scala3TreeTest {
 
     @Test
     fun `Scala3Param isVararg defaults to false`() {
-        val param = Scala3Param("parts", Scala3TypeRef.array(colorRef))
+        val param = Scala3Param(Name("parts"), Scala3TypeRef.array(colorRef))
         assertFalse(param.isVararg)
     }
 
     @Test
     fun `Scala3Param isVararg true when explicitly marked`() {
-        val param = Scala3Param("parts", Scala3TypeRef.array(colorRef), isVararg = true)
+        val param = Scala3Param(Name("parts"), Scala3TypeRef.array(colorRef), isVararg = true)
         assertTrue(param.isVararg)
     }
 
@@ -253,8 +253,8 @@ class Scala3TreeTest {
             packageName = pkg,
             simpleName = "Point",
             classParent = Scala3TypeRef.OBJECT,
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("x", Scala3TypeRef.INT)]),
-            ctorParams = [Scala3Param("x", Scala3TypeRef.INT)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("x"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
         )
         assertEquals(1, cls.arity)
     }
@@ -266,7 +266,7 @@ class Scala3TreeTest {
                 packageName = pkg,
                 simpleName = "Point",
                 classParent = Scala3TypeRef.OBJECT,
-                kind = Scala3CaseClass(caseAccessors = [Scala3ValDef("x", Scala3TypeRef.INT)]),
+                kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("x"), Scala3TypeRef.INT)]),
                 ctorParams = [],
             )
         }
@@ -333,7 +333,7 @@ class Scala3TreeTest {
     fun `an annotation with a term argument is attachable to an enum root`() {
         val annotation = Scala3Annotation(
             type = Scala3TypeRef.CHILD_ANNOTATION,
-            argument = TermOwnerArg(colorRef, "Red"),
+            argument = TermOwnerArg(colorRef, Name("Red")),
         )
         val root = Scala3ClassDef(
             packageName = pkg,
@@ -358,14 +358,14 @@ class Scala3TreeTest {
 
     @Test
     fun `an annotation with a top-level term argument constructs`() {
-        val annotation = Scala3Annotation(argument = TermPackageArg("kettle.emitted", "Loading"))
-        assertEquals(TermPackageArg("kettle.emitted", "Loading"), annotation.argument)
+        val annotation = Scala3Annotation(argument = TermPackageArg("kettle.emitted", Name("Loading")))
+        assertEquals(TermPackageArg("kettle.emitted", Name("Loading")), annotation.argument)
     }
 
     @Test
     fun `an annotation with a companion-owned term argument still constructs exactly as it did in Phase 4`() {
-        val annotation = Scala3Annotation(argument = TermOwnerArg(colorRef, "RED"))
-        assertEquals(TermOwnerArg(colorRef, "RED"), annotation.argument)
+        val annotation = Scala3Annotation(argument = TermOwnerArg(colorRef, Name("RED")))
+        assertEquals(TermOwnerArg(colorRef, Name("RED")), annotation.argument)
     }
 
     @Test
@@ -397,9 +397,9 @@ class Scala3TreeTest {
     @Test
     fun `a Scala3DefDef with a receiverParam constructs and reports isExtension true`() {
         val defDef = Scala3DefDef(
-            name = "double",
+            name = Name("double"),
             returnType = Scala3TypeRef.INT,
-            receiverParam = Scala3Param("self", colorRef),
+            receiverParam = Scala3Param(Name("self"), colorRef),
         )
         assertTrue(defDef.isExtension)
         assertTrue(defDef.hasParamClause)
@@ -407,7 +407,7 @@ class Scala3TreeTest {
 
     @Test
     fun `a Scala3DefDef with no receiverParam reports isExtension false`() {
-        val defDef = Scala3DefDef(name = "greet", returnType = Scala3TypeRef.OBJECT)
+        val defDef = Scala3DefDef(name = Name("greet"), returnType = Scala3TypeRef.OBJECT)
         assertFalse(defDef.isExtension)
     }
 
@@ -415,9 +415,9 @@ class Scala3TreeTest {
     fun `a receiverParam with hasParamClause false is rejected -- extension functions are always fully parenthesized`() {
         assertThrows(IllegalArgumentException::class.java) {
             Scala3DefDef(
-                name = "bad",
+                name = Name("bad"),
                 returnType = Scala3TypeRef.INT,
-                receiverParam = Scala3Param("self", colorRef),
+                receiverParam = Scala3Param(Name("self"), colorRef),
                 hasParamClause = false,
             )
         }
@@ -427,14 +427,14 @@ class Scala3TreeTest {
     fun `a receiverParam whose name collides with an own param is rejected`() {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             Scala3DefDef(
-                name = "bad2",
+                name = Name("bad2"),
                 returnType = Scala3TypeRef.INT,
-                receiverParam = Scala3Param("self", colorRef),
-                params = [Scala3Param("self", Scala3TypeRef.INT)],
+                receiverParam = Scala3Param(Name("self"), colorRef),
+                params = [Scala3Param(Name("self"), Scala3TypeRef.INT)],
             )
         }
-        assertTrue(exception.message!!.contains("bad2"))
-        assertTrue(exception.message!!.contains("self"))
+        assertTrue("bad2" in exception.message!!)
+        assertTrue("self" in exception.message!!)
     }
 
     // --- Scala3DefDef.contextParams ---
@@ -442,9 +442,9 @@ class Scala3TreeTest {
     @Test
     fun `a Scala3DefDef with a contextParams entry has a parenthesized param clause`() {
         val defDef = Scala3DefDef(
-            name = "greet",
+            name = Name("greet"),
             returnType = Scala3TypeRef.STRING,
-            contextParams = [Scala3Param("logger", colorRef)],
+            contextParams = [Scala3Param(Name("logger"), colorRef)],
         )
         assertTrue(defDef.hasParamClause)
     }
@@ -453,9 +453,9 @@ class Scala3TreeTest {
     fun `contextParams with hasParamClause false is rejected -- a contextual function is always fully parenthesized`() {
         assertThrows(IllegalArgumentException::class.java) {
             Scala3DefDef(
-                name = "bad3",
+                name = Name("bad3"),
                 returnType = Scala3TypeRef.STRING,
-                contextParams = [Scala3Param("logger", colorRef)],
+                contextParams = [Scala3Param(Name("logger"), colorRef)],
                 hasParamClause = false,
             )
         }
@@ -465,27 +465,27 @@ class Scala3TreeTest {
     fun `a contextParams entry whose name collides with an own param is rejected`() {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             Scala3DefDef(
-                name = "bad4",
+                name = Name("bad4"),
                 returnType = Scala3TypeRef.STRING,
-                contextParams = [Scala3Param("logger", colorRef)],
-                params = [Scala3Param("logger", Scala3TypeRef.STRING)],
+                contextParams = [Scala3Param(Name("logger"), colorRef)],
+                params = [Scala3Param(Name("logger"), Scala3TypeRef.STRING)],
             )
         }
-        assertTrue(exception.message!!.contains("bad4"))
-        assertTrue(exception.message!!.contains("logger"))
+        assertTrue("bad4" in exception.message!!)
+        assertTrue("logger" in exception.message!!)
     }
 
     @Test
     fun `a contextParams entry whose name collides with the receiverParam is rejected`() {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             Scala3DefDef(
-                name = "bad5",
+                name = Name("bad5"),
                 returnType = Scala3TypeRef.STRING,
-                receiverParam = Scala3Param("logger", colorRef),
-                contextParams = [Scala3Param("logger", colorRef)],
+                receiverParam = Scala3Param(Name("logger"), colorRef),
+                contextParams = [Scala3Param(Name("logger"), colorRef)],
             )
         }
-        assertTrue(exception.message!!.contains("bad5"))
+        assertTrue("bad5" in exception.message!!)
         assertTrue(exception.message!!.contains("logger"))
     }
 
@@ -493,12 +493,12 @@ class Scala3TreeTest {
     fun `two contextParams entries sharing the same name are rejected`() {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             Scala3DefDef(
-                name = "bad6",
+                name = Name("bad6"),
                 returnType = Scala3TypeRef.STRING,
-                contextParams = [Scala3Param("logger", colorRef), Scala3Param("logger", colorRef)],
+                contextParams = [Scala3Param(Name("logger"), colorRef), Scala3Param(Name("logger"), colorRef)],
             )
         }
-        assertTrue(exception.message!!.contains("bad6"))
+        assertTrue("bad6" in exception.message!!)
         assertTrue(exception.message!!.contains("logger"))
     }
 
@@ -552,7 +552,7 @@ class Scala3TreeTest {
         // The discriminator is [Scala3ObjectDef.methods] carrying a synthesised `apply` -- a nested
         // case-class companion ALWAYS carries one (CaseClassSynthesis.companionMembers), so an unpaired
         // entry with `apply` is a real bug: an orphaned companion, not a standalone singleton.
-        val applyMethod = Scala3DefDef(name = "apply", returnType = Scala3TypeRef(pkg, "Left"))
+        val applyMethod = Scala3DefDef(name = Name("apply"), returnType = Scala3TypeRef(pkg, "Left"))
         assertThrows(IllegalArgumentException::class.java) {
             objectDef("Either").copy(nestedObjects = [objectDef("Left").copy(methods = [applyMethod])])
         }
@@ -565,7 +565,7 @@ class Scala3TreeTest {
         // The discriminator must key off `synthesis is Scala3OperatorAlias`, not mere method name, or every
         // such singleton would be wrongly rejected as an "orphaned companion".
         val aliasedApply = Scala3DefDef(
-            name = "apply",
+            name = Name("apply"),
             returnType = Scala3TypeRef(pkg, "Body"),
             synthesis = Scala3OperatorAlias(Name("invoke")),
         )
@@ -630,13 +630,13 @@ class Scala3TreeTest {
 
     @Test
     fun `Scala3DefDef without isAbstract defaults to false, preserving every existing construction site`() {
-        val defDef = Scala3DefDef(name = "f", returnType = Scala3TypeRef.OBJECT)
+        val defDef = Scala3DefDef(name = Name("f"), returnType = Scala3TypeRef.OBJECT)
         assertFalse(defDef.isAbstract)
     }
 
     @Test
     fun `Scala3DefDef copy with isAbstract true reports isAbstract true and is not equal to the original`() {
-        val defDef = Scala3DefDef(name = "f", returnType = Scala3TypeRef.OBJECT)
+        val defDef = Scala3DefDef(name = Name("f"), returnType = Scala3TypeRef.OBJECT)
         val abstractCopy = defDef.copy(isAbstract = true)
         assertTrue(abstractCopy.isAbstract)
         assertFalse(defDef == abstractCopy)
@@ -644,13 +644,13 @@ class Scala3TreeTest {
 
     @Test
     fun `Scala3ValDef without isAbstract defaults to false, preserving every existing construction site`() {
-        val valDef = Scala3ValDef("x", Scala3TypeRef.INT)
+        val valDef = Scala3ValDef(Name("x"), Scala3TypeRef.INT)
         assertFalse(valDef.isAbstract)
     }
 
     @Test
     fun `Scala3ValDef copy with isAbstract true reports isAbstract true and is not equal to the original`() {
-        val valDef = Scala3ValDef("x", Scala3TypeRef.INT)
+        val valDef = Scala3ValDef(Name("x"), Scala3TypeRef.INT)
         val abstractCopy = valDef.copy(isAbstract = true)
         assertTrue(abstractCopy.isAbstract)
         assertFalse(valDef == abstractCopy)

@@ -1,6 +1,7 @@
 package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.util.asInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -16,10 +17,9 @@ import java.nio.file.Path
  */
 class PropertyOverrideExtractionTest {
     private val overrideFixtureJar: Path = Path.of(
-        System.getProperty("kettle.overrideFixture.jar")
-            ?: error(
-                "system property kettle.overrideFixture.jar is not set -- see kettle-metadata-frontend/build.gradle.kts",
-            ),
+        System.getProperty("kettle.overrideFixture.jar") ?: error(
+            "system property kettle.overrideFixture.jar is not set -- see kettle-metadata-frontend/build.gradle.kts",
+        ),
     )
 
     private fun extract(internalName: String, classpath: List<Path>): KClassDecl {
@@ -57,9 +57,8 @@ class PropertyOverrideExtractionTest {
             false,
             extract("kettle/overridefixture/StillAbstract", classpath)
                 .properties
-                .single {
-                    it.name.value == "note"
-                }.isOverride,
+                .single { it.name.value == "note" }
+                .isOverride,
         )
     }
 
@@ -90,13 +89,13 @@ class PropertyOverrideExtractionTest {
     @Test
     fun `an unreadable supertype leaves the answer unknown and an abstract property counts as an override`() {
         val withoutStdlib = [overrideFixtureJar]
-        val km = (
+        val km =
             ClasspathIndex
-                .of(
-                    withoutStdlib,
-                ).resolve("kettle/overridefixture/SizedList") as ResolvedClassifier.KotlinAuthored
-        ).kmClass
-        val inherited = InheritedPropertyNames.of(km, ClasspathIndex.of(withoutStdlib))
+                .of(withoutStdlib)
+                .resolve("kettle/overridefixture/SizedList")
+                .asInstanceOf<ResolvedClassifier.KotlinAuthored>()
+                ?.kmClass
+        val inherited = InheritedPropertyNames.of(requireNotNull(km), ClasspathIndex.of(withoutStdlib))
         assertNull(inherited.overrides("size", "getSize"))
         assertNull(inherited.overrides("own", "getOwn"))
 

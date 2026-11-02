@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import dev.kettle.util.Name
 
 /**
  * Proves the metadata-path `@JvmInline value class` exclusion is lifted against the REAL, pinned
@@ -32,19 +33,19 @@ class ValueClassMetadataExtractionTest {
             "Duration's real primary constructor is internal",
         )
 
-        val compareTo = decl.functions.single { it.name == "compareTo" }
+        val compareTo = decl.functions.single { it.name == Name("compareTo") }
         assertTrue(
             compareTo.hasDispatchableTwin,
             "compareTo (a real declared Comparable override) must carry hasDispatchableTwin=true",
         )
 
-        val plus = decl.functions.single { it.name == "plus" }
+        val plus = decl.functions.single { it.name == Name("plus") }
         assertFalse(
             plus.hasDispatchableTwin,
             "plus (an ordinary arithmetic member) must carry hasDispatchableTwin=false",
         )
 
-        val equals = decl.functions.single { it.name == "equals" }
+        val equals = decl.functions.single { it.name == Name("equals") }
         assertTrue(
             equals.hasDispatchableTwin,
             "equals' real jvmMethodName points at its own unrelated static \"-impl\" companion " +

@@ -124,7 +124,7 @@ data class KTypeRef(
         fun starProjectionSubstitute(
             targetPackageName: String,
             variance: KVariance,
-            boundedOnlyByAny: Boolean
+            boundedOnlyByAny: Boolean,
         ): KTypeRef? = when {
             targetPackageName == "kotlin" || targetPackageName.startsWith("kotlin.") -> null
             variance == KVariance.IN -> KTypeRef(packageName = "kotlin", simpleName = "Nothing")
@@ -172,17 +172,13 @@ data class KTypeParam(
  * themselves carry a Kotlin default, are unaffected.
  */
 data class KValueParam(
-    val name: String,
+    val name: Name,
     val type: KTypeRef,
     val hasDefault: Boolean = false,
     /** The ELEMENT type of a Kotlin `vararg` parameter; null for every ordinary parameter. [type] itself
      *  stays the ARRAY shape (`Array<out X>`/`IntArray`) the JVM descriptor is computed from. */
     val varargElementType: KTypeRef? = null,
 ) {
-    init {
-        require(name.isNotBlank()) { "KValueParam needs a name" }
-    }
-
     /** True exactly when this parameter is declared `vararg`. */
     val isVararg: Boolean get() = varargElementType != null
 }
@@ -197,7 +193,7 @@ data class KValueParam(
  * reachable only from a hand-built declaration.
  */
 data class KFunctionDecl(
-    val name: String,
+    val name: Name,
     val returnType: KTypeRef,
     val typeParameters: List<KTypeParam> = [],
     val valueParameters: List<KValueParam> = [],
@@ -253,7 +249,6 @@ data class KFunctionDecl(
     val hasDispatchableTwin: Boolean = true,
 ) {
     init {
-        require(name.isNotBlank()) { "KFunctionDecl needs a name" }
         require(extensionReceiver == null || valueParameters.none { it.name == extensionReceiver.name }) {
             "$name's extension receiver is named '${extensionReceiver?.name}', which collides with one of " +
                 "its own value parameters"
@@ -507,18 +502,20 @@ data class KClassDecl(
         }
     }
 
-    val kind: KDeclKind get() = when (shape) {
-        is KPlainClass -> KDeclKind.CLASS
-        is KInterface -> KDeclKind.INTERFACE
-        is KObject -> KDeclKind.OBJECT
-        is KEnumClass -> KDeclKind.ENUM_CLASS
-    }
+    val kind: KDeclKind
+        get() = when (shape) {
+            is KPlainClass -> KDeclKind.CLASS
+            is KInterface -> KDeclKind.INTERFACE
+            is KObject -> KDeclKind.OBJECT
+            is KEnumClass -> KDeclKind.ENUM_CLASS
+        }
 
-    val isData: Boolean get() = when (val s = shape) {
-        is KPlainClass -> s.isData
-        is KObject -> s.isData
-        else -> false
-    }
+    val isData: Boolean
+        get() = when (val s = shape) {
+            is KPlainClass -> s.isData
+            is KObject -> s.isData
+            else -> false
+        }
 
     /** True for a Kotlin `@JvmInline value class` — see [KTypeRef.isValueClass]'s own KDoc for why this
      *  refuses the WHOLE class declaration rather than attempting to represent it. */
@@ -527,24 +524,27 @@ data class KClassDecl(
     val isOuterGeneric: Boolean get() = (shape as? KPlainClass)?.isOuterGeneric ?: false
     val isCompanion: Boolean get() = (shape as? KObject)?.isCompanion ?: false
 
-    val isSealed: Boolean get() = when (val s = shape) {
-        is KPlainClass -> s.isSealed
-        is KInterface -> s.isSealed
-        else -> false
-    }
-    val sealedSubclasses: List<KSealedSubclass> get() = when (val s = shape) {
-        is KPlainClass -> s.sealedSubclasses
-        is KInterface -> s.sealedSubclasses
-        else -> []
-    }
+    val isSealed: Boolean
+        get() = when (val s = shape) {
+            is KPlainClass -> s.isSealed
+            is KInterface -> s.isSealed
+            else -> false
+        }
+    val sealedSubclasses: List<KSealedSubclass>
+        get() = when (val s = shape) {
+            is KPlainClass -> s.sealedSubclasses
+            is KInterface -> s.sealedSubclasses
+            else -> []
+        }
 
     /** JVM internal names from the class file's `PermittedSubclasses` attribute (JEP 409, Java 17+). Empty
      *  when the attribute is absent (pre-17 bytecode) or on the IR path. */
-    val permittedSubclasses: List<String> get() = when (val s = shape) {
-        is KPlainClass -> s.permittedSubclasses
-        is KInterface -> s.permittedSubclasses
-        else -> []
-    }
+    val permittedSubclasses: List<String>
+        get() = when (val s = shape) {
+            is KPlainClass -> s.permittedSubclasses
+            is KInterface -> s.permittedSubclasses
+            else -> []
+        }
     val enumEntries: List<KEnumEntry> get() = shape.asInstanceOf<KEnumClass>()?.entries.orEmpty()
 
     val fullName: String get() = if (packageName.isEmpty()) simpleName else "$packageName.$simpleName"

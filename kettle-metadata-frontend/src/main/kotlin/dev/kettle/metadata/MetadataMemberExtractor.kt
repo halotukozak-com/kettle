@@ -102,12 +102,12 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                     }
                 }
                 KFunctionDecl(
-                    name = fn.name,
+                    name = Name(fn.name),
                     returnType = returnType,
                     typeParameters = fn.typeParameters.map { it.toKotlin() },
                     valueParameters = fn.valueParameters.map { it.toKotlin() },
                     extensionReceiver = fn.receiverParameterType?.let { receiverType ->
-                        KValueParam(name = receiverName(takenNames), type = receiverType.toKotlin())
+                        KValueParam(name = Name(receiverName(takenNames)), type = receiverType.toKotlin())
                     },
                     // Named, Kotlin 2.2+ metadata (`KmFunction.contextParameters`) -- unlike the receiver, these are
                     // named at the metadata level already, matching IR's own behavior exactly, so no synthesis is

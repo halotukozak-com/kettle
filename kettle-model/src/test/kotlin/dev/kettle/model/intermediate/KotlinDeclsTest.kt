@@ -89,7 +89,7 @@ class KotlinDeclsTest {
         val file = KFileDecl(
             "com.x",
             Name("Tops.kt"),
-            topLevelFunctions = [KFunctionDecl("greet", KTypeRef.UNIT)],
+            topLevelFunctions = [KFunctionDecl(Name("greet"), KTypeRef.UNIT)],
         )
         assertTrue(file.hasTopLevelDeclarations)
     }
@@ -173,7 +173,7 @@ class KotlinDeclsTest {
     @Test
     fun `KFunctionDecl marks out-of-scope parameter kinds`() {
         val fn = KFunctionDecl(
-            name = "extFn",
+            name = Name("extFn"),
             returnType = KTypeRef.UNIT,
             skippedParameterKinds = ["ExtensionReceiver"],
         )
@@ -182,7 +182,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `KFunctionDecl with only regular params is in scope`() {
-        val fn = KFunctionDecl(name = "greet", returnType = KTypeRef.UNIT)
+        val fn = KFunctionDecl(name = Name("greet"), returnType = KTypeRef.UNIT)
         assertFalse(fn.isOutOfScope)
     }
 
@@ -198,8 +198,8 @@ class KotlinDeclsTest {
                 primaryConstructorParams = [],
             )
         }
-        assertTrue(exception.message!!.contains("data class"))
-        assertTrue(exception.message!!.contains("at least one"))
+        assertTrue("data class" in exception.message!!)
+        assertTrue("at least one" in exception.message!!)
     }
 
     // enumEntries on a non-ENUM_CLASS shape can no longer be constructed -- the entries parameter
@@ -302,16 +302,16 @@ class KotlinDeclsTest {
     @Test
     fun `a KFunctionDecl with an extensionReceiver constructs and reports isExtension true`() {
         val fn = KFunctionDecl(
-            name = "double",
+            name = Name("double"),
             returnType = KTypeRef.INT,
-            extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
+            extensionReceiver = KValueParam(Name("self"), KTypeRef("kettle.sample", "Box")),
         )
         assertTrue(fn.isExtension)
     }
 
     @Test
     fun `a KFunctionDecl with no extensionReceiver reports isExtension false`() {
-        val fn = KFunctionDecl(name = "greet", returnType = KTypeRef.UNIT)
+        val fn = KFunctionDecl(name = Name("greet"), returnType = KTypeRef.UNIT)
         assertFalse(fn.isExtension)
     }
 
@@ -319,22 +319,22 @@ class KotlinDeclsTest {
     fun `an extensionReceiver whose name collides with a value parameter is rejected`() {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             KFunctionDecl(
-                name = "double",
+                name = Name("double"),
                 returnType = KTypeRef.INT,
-                valueParameters = [KValueParam("self", KTypeRef.INT)],
-                extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
+                valueParameters = [KValueParam(Name("self"), KTypeRef.INT)],
+                extensionReceiver = KValueParam(Name("self"), KTypeRef("kettle.sample", "Box")),
             )
         }
-        assertTrue(exception.message!!.contains("double"))
-        assertTrue(exception.message!!.contains("self"))
+        assertTrue("double" in exception.message!!)
+        assertTrue("self" in exception.message!!)
     }
 
     @Test
     fun `an extension function with a represented receiver and no skipped kinds is not out of scope`() {
         val fn = KFunctionDecl(
-            name = "double",
+            name = Name("double"),
             returnType = KTypeRef.INT,
-            extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
+            extensionReceiver = KValueParam(Name("self"), KTypeRef("kettle.sample", "Box")),
         )
         assertTrue(fn.isExtension)
         assertFalse(fn.isOutOfScope)
@@ -343,9 +343,9 @@ class KotlinDeclsTest {
     @Test
     fun `an extension function that also carries a Context parameter is both extension and out of scope`() {
         val fn = KFunctionDecl(
-            name = "double",
+            name = Name("double"),
             returnType = KTypeRef.INT,
-            extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
+            extensionReceiver = KValueParam(Name("self"), KTypeRef("kettle.sample", "Box")),
             skippedParameterKinds = ["Context"],
         )
         assertTrue(fn.isExtension)
@@ -358,57 +358,57 @@ class KotlinDeclsTest {
     fun `a context parameter whose name collides with a value parameter is rejected`() {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             KFunctionDecl(
-                name = "greet",
+                name = Name("greet"),
                 returnType = KTypeRef.STRING,
-                valueParameters = [KValueParam("logger", KTypeRef.STRING)],
-                contextParameters = [KValueParam("logger", KTypeRef("kettle.sample", "Logger"))],
+                valueParameters = [KValueParam(Name("logger"), KTypeRef.STRING)],
+                contextParameters = [KValueParam(Name("logger"), KTypeRef("kettle.sample", "logger"))],
             )
         }
-        assertTrue(exception.message!!.contains("greet"))
-        assertTrue(exception.message!!.contains("logger"))
+        assertTrue("greet" in exception.message!!)
+        assertTrue("logger" in exception.message!!)
     }
 
     @Test
     fun `a context parameter whose name collides with the extension receiver is rejected`() {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             KFunctionDecl(
-                name = "greet",
+                name = Name("greet"),
                 returnType = KTypeRef.STRING,
-                extensionReceiver = KValueParam("logger", KTypeRef("kettle.sample", "Box")),
-                contextParameters = [KValueParam("logger", KTypeRef("kettle.sample", "Logger"))],
+                extensionReceiver = KValueParam(Name("logger"), KTypeRef("kettle.sample", "Box")),
+                contextParameters = [KValueParam(Name("logger"), KTypeRef("kettle.sample", "logger"))],
             )
         }
-        assertTrue(exception.message!!.contains("greet"))
-        assertTrue(exception.message!!.contains("logger"))
+        assertTrue("greet" in exception.message!!)
+        assertTrue("logger" in exception.message!!)
     }
 
     @Test
     fun `two context parameters sharing the same name are rejected`() {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             KFunctionDecl(
-                name = "greet",
+                name = Name("greet"),
                 returnType = KTypeRef.STRING,
                 contextParameters = [
-                    KValueParam("logger", KTypeRef("kettle.sample", "Logger")),
-                    KValueParam("logger", KTypeRef("kettle.sample", "Logger")),
+                    KValueParam(Name("logger"), KTypeRef("kettle.sample", "logger")),
+                    KValueParam(Name("logger"), KTypeRef("kettle.sample", "logger")),
                 ],
             )
         }
-        assertTrue(exception.message!!.contains("greet"))
-        assertTrue(exception.message!!.contains("logger"))
+        assertTrue("greet" in exception.message!!)
+        assertTrue("logger" in exception.message!!)
     }
 
     // --- value-class ABI fields ---
 
     @Test
     fun `KFunctionDecl defaults hasDispatchableTwin to true`() {
-        val fn = KFunctionDecl(name = "plus", returnType = KTypeRef.UNIT)
+        val fn = KFunctionDecl(name = Name("plus"), returnType = KTypeRef.UNIT)
         assertTrue(fn.hasDispatchableTwin)
     }
 
     @Test
     fun `KFunctionDecl carries an explicit false hasDispatchableTwin`() {
-        val fn = KFunctionDecl(name = "plus", returnType = KTypeRef.UNIT, hasDispatchableTwin = false)
+        val fn = KFunctionDecl(name = Name("plus"), returnType = KTypeRef.UNIT, hasDispatchableTwin = false)
         assertFalse(fn.hasDispatchableTwin)
     }
 

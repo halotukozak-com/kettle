@@ -4,6 +4,7 @@ import dev.kettle.emitter.classfile.JvmDescriptors
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.catchToNull
+import dev.kettle.util.ifOrNull
 
 /**
  * The one place BOTH the pickler and the runtime-backing forwarder consult to decide which same-named
@@ -59,19 +60,21 @@ internal object VarargOverloadDisambiguation {
         val facadeOwn = JvmDescriptors.methodDescriptor(leading + own + trailing, effectiveReturn, typeParamBounds)
         val varargParam = def.params.lastOrNull()?.takeIf { it.isVararg }
             ?: return ForwarderDescriptors(facadeOwn, host, null)
+
         val arrayDescriptor = JvmDescriptors.descriptorOf(varargParam.type, typeParamBounds)
-        if (!(arrayDescriptor.startsWith("[L") && arrayDescriptor.endsWith(";"))) return null
-        val facade = JvmDescriptors.methodDescriptor(
-            leading + own.dropLast(1) + Scala3TypeRef.SCALA_IMMUTABLE_SEQ + trailing,
-            effectiveReturn,
-            typeParamBounds,
-        )
-        return ForwarderDescriptors(facade, host, arrayDescriptor.removePrefix("[L").removeSuffix(";"))
+        return ifOrNull(arrayDescriptor.startsWith("[L") && arrayDescriptor.endsWith(";")) {
+            val facade = JvmDescriptors.methodDescriptor(
+                leading + own.dropLast(1) + Scala3TypeRef.SCALA_IMMUTABLE_SEQ + trailing,
+                effectiveReturn,
+                typeParamBounds,
+            )
+            ForwarderDescriptors(facade, host, arrayDescriptor.removePrefix("[L").removeSuffix(";"))
+        }
     }
 
     /** A key stable across two structurally identical [def]s, and distinct for two overloads that differ
      *  only in their vararg element type -- name plus the real host descriptor already captures that. */
-    fun keyOf(def: Scala3DefDef): String = def.name + "|" + (descriptorsOf(def)?.host ?: "")
+    fun keyOf(def: Scala3DefDef): String = def.name.value + "|" + (descriptorsOf(def)?.host ?: "")
 
     /**
      * The collision decision: [methods] whose real facade descriptors collide (same name, same Seq-shaped
@@ -89,7 +92,7 @@ internal object VarargOverloadDisambiguation {
         val withDescriptors = methods.mapNotNull { def ->
             catchToNull { descriptorsOf(def) }?.let { def to it }
         }
-        val existingNames = methods.map { it.name }.toSet()
+        val existingNames = methods.map { it.name.value }.toSet()
         val result = mutableMapOf<String, String>()
         withDescriptors
             .groupBy { (def, d) -> def.name to d.facade }
@@ -98,7 +101,7 @@ internal object VarargOverloadDisambiguation {
             .forEach { group ->
                 val varargs = group.filter { it.second.varargElementInternalName != null }
                 val proposed = varargs.associate { (def, d) ->
-                    keyOf(def) to "${def.name}\$vararg\$${simpleElementName(d.varargElementInternalName!!)}"
+                    keyOf(def) to $$"$${def.name}$vararg$$${simpleElementName(d.varargElementInternalName!!)}"
                 }
                 val values = proposed.values.toList()
                 val safe = values.size == values.toSet().size &&

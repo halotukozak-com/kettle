@@ -26,7 +26,7 @@ class AbbreviatedTypeAliasTest {
     fun `jvmRef return type stays expanded to AtomicReference and carries the AtomicRef abbreviation`() {
         val result = extractFixture()
         val jvmFile = result.module.files.single { it.fileName == Name("AtomicsJvm.kt") }
-        val jvmRef = jvmFile.topLevelFunctions.single { it.name == "jvmRef" }
+        val jvmRef = jvmFile.topLevelFunctions.single { it.name == Name("jvmRef") }
 
         assertEquals("java.util.concurrent.atomic", jvmRef.returnType.packageName)
         assertEquals("AtomicReference", jvmRef.returnType.simpleName)
@@ -40,7 +40,7 @@ class AbbreviatedTypeAliasTest {
     fun `newRef return type at the common use site also carries the AtomicRef abbreviation`() {
         val result = extractFixture()
         val commonFile = result.module.files.single { it.fileName == Name("Atomics.kt") }
-        val newRef = commonFile.topLevelFunctions.single { it.name == "newRef" }
+        val newRef = commonFile.topLevelFunctions.single { it.name == Name("newRef") }
 
         assertEquals("java.util.concurrent.atomic", newRef.returnType.packageName)
         assertEquals("AtomicReference", newRef.returnType.simpleName)
@@ -59,7 +59,7 @@ class AbbreviatedTypeAliasTest {
     fun `readRef parameter type at the common use site also carries the AtomicRef abbreviation`() {
         val result = extractFixture()
         val commonFile = result.module.files.single { it.fileName == Name("Atomics.kt") }
-        val readRef = commonFile.topLevelFunctions.single { it.name == "readRef" }
+        val readRef = commonFile.topLevelFunctions.single { it.name == Name("readRef") }
         val paramType = readRef.valueParameters.single().type
 
         assertEquals("java.util.concurrent.atomic", paramType.packageName)
@@ -79,7 +79,7 @@ class AbbreviatedTypeAliasTest {
     fun `newLock return type stays expanded to ReentrantLock and carries the Lock abbreviation`() {
         val result = extractFixture()
         val jvmFile = result.module.files.single { it.fileName == Name("AtomicsJvm.kt") }
-        val newLock = jvmFile.topLevelFunctions.single { it.name == "newLock" }
+        val newLock = jvmFile.topLevelFunctions.single { it.name == Name("newLock") }
 
         assertEquals("java.util.concurrent.locks", newLock.returnType.packageName)
         assertEquals("ReentrantLock", newLock.returnType.simpleName)
@@ -98,7 +98,7 @@ class AbbreviatedTypeAliasTest {
     fun `labelOf return type stays expanded to String and carries no abbreviation -- an ordinary Kotlin alias`() {
         val result = extractFixture()
         val commonFile = result.module.files.single { it.fileName == Name("Atomics.kt") }
-        val labelOf = commonFile.topLevelFunctions.single { it.name == "labelOf" }
+        val labelOf = commonFile.topLevelFunctions.single { it.name == Name("labelOf") }
 
         assertEquals("kotlin", labelOf.returnType.packageName)
         assertEquals("String", labelOf.returnType.simpleName)
@@ -109,7 +109,7 @@ class AbbreviatedTypeAliasTest {
     fun `names return type carries no abbreviation -- the stdlib ArrayList alias is declared outside this jar`() {
         val result = extractFixture()
         val commonFile = result.module.files.single { it.fileName == Name("Atomics.kt") }
-        val names = commonFile.topLevelFunctions.single { it.name == "names" }
+        val names = commonFile.topLevelFunctions.single { it.name == Name("names") }
 
         // Pre-change value, recorded here per this task's own behavior spec: `ArrayList<String>`'s expanded
         // identity is untouched by this plan either way -- only `abbreviation` is new, and it stays null for

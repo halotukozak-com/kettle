@@ -32,7 +32,7 @@ private val CONTINUATION_OF_INT_REF = KTypeRef("kotlin.coroutines", "Continuatio
 
 /** Asserts exactly one suspend/one non-suspend member named [name] survived mapping, returns (suspend, plain). */
 private fun pairNamed(methods: List<Scala3DefDef>, name: String): Pair<Scala3DefDef, Scala3DefDef> {
-    val matches = methods.filter { it.name == Name(name )}
+    val matches = methods.filter { it.name == Name(name) }
     assertEquals(2, matches.size, "expected exactly two members named $name, got: $matches")
     assertEquals(1, matches.count { it.suspendClause != null }, "expected exactly one suspend member named $name")
     val suspendDef = matches.single { it.suspendClause != null }
@@ -64,7 +64,13 @@ class SuspendMappingTest {
         assertTrue(method.suspendClause != null)
         assertEquals(Scala3TypeRef.INT, method.returnType)
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.suspendClause?.param?.type)
-        assertEquals("\$completion", method.suspendClause?.param?.name?.value)
+        assertEquals(
+            "\$completion",
+            method.suspendClause
+                ?.param
+                ?.name
+                ?.value,
+        )
     }
 
     @Test
@@ -224,7 +230,13 @@ class SuspendMappingTest {
         assertEquals("self", method.receiverParam?.name?.value)
         assertEquals(Scala3TypeRef.INT, method.receiverParam?.type)
         assertTrue(method.params.isEmpty())
-        assertEquals("\$completion", method.suspendClause?.param?.name?.value)
+        assertEquals(
+            "\$completion",
+            method.suspendClause
+                ?.param
+                ?.name
+                ?.value,
+        )
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.suspendClause?.param?.type)
         assertEquals(Scala3TypeRef.INT, method.returnType)
     }
@@ -315,7 +327,8 @@ class SuspendMappingTest {
 
     @Test
     fun `a same-named suspend and non-suspend top-level pair with differing own params both survive mapping`() {
-        val plain = KFunctionDecl(Name("load"), KTypeRef.STRING, valueParameters = [KValueParam(Name("id"), KTypeRef.INT)])
+        val plain =
+            KFunctionDecl(Name("load"), KTypeRef.STRING, valueParameters = [KValueParam(Name("id"), KTypeRef.INT)])
         val suspend = KFunctionDecl(
             Name("load"),
             KTypeRef.STRING,
@@ -343,7 +356,8 @@ class SuspendMappingTest {
 
     @Test
     fun `a suspend and non-suspend pair whose own params erase identically get distinct overloadKeys and both are kept`() {
-        val plain = KFunctionDecl(Name("tally"), KTypeRef.INT, valueParameters = [KValueParam(Name("xs"), LIST_OF_STRING_REF)])
+        val plain =
+            KFunctionDecl(Name("tally"), KTypeRef.INT, valueParameters = [KValueParam(Name("xs"), LIST_OF_STRING_REF)])
         val suspend = KFunctionDecl(
             Name("tally"),
             KTypeRef.INT,
@@ -362,8 +376,8 @@ class SuspendMappingTest {
                 .methods,
             "tally",
         )
-        val suspendKey = jvmOverloadKey(suspendDef)
-        val plainKey = jvmOverloadKey(plainDef)
+        val suspendKey = suspendDef.jvmOverloadKey
+        val plainKey = plainDef.jvmOverloadKey
         assertNotEquals(plainKey, suspendKey, "the trailing Continuation must distinguish the suspend twin")
         assertEquals(plainKey.dropLast(1) + "Lkotlin/coroutines/Continuation;)", suspendKey)
         assertTrue(plainDef.synthesis !is Scala3DefaultForward)
@@ -395,8 +409,8 @@ class SuspendMappingTest {
         assertNull(plainDef.suspendClause?.param)
         assertTrue(suspendDef.params.isEmpty())
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), suspendDef.suspendClause?.param?.type)
-        assertEquals("edge(Lkotlin/coroutines/Continuation;)", jvmOverloadKey(plainDef))
-        assertEquals(jvmOverloadKey(plainDef), jvmOverloadKey(suspendDef))
+        assertEquals("edge(Lkotlin/coroutines/Continuation;)", plainDef.jvmOverloadKey)
+        assertEquals(plainDef.jvmOverloadKey, suspendDef.jvmOverloadKey)
     }
 
     @Test
