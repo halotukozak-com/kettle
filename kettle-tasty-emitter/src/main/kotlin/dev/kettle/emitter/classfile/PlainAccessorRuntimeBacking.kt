@@ -2,6 +2,7 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinGetterName
 import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinSetterName
+import dev.kettle.util.Name
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -128,17 +129,17 @@ internal object PlainAccessorRuntimeBacking {
         val fieldDescriptors = table.instanceFields
 
         val realAccessors = spec.accessors.mapNotNull { accessor ->
-            fieldDescriptors[accessor.name]?.let { real ->
-                return@mapNotNull ResolvedAccessor.Field(accessor.name, real)
+            fieldDescriptors[accessor.name.toString()]?.let { real ->
+                return@mapNotNull ResolvedAccessor.Field(accessor.name.toString(), real)
             }
-            val getterName = kotlinGetterName(accessor.name)
+            val getterName = kotlinGetterName(accessor.name.toString())
             val getterDescriptor = "()${accessor.descriptor}"
             if (table.methods["$getterName$getterDescriptor"] == false) {
-                return@mapNotNull ResolvedAccessor.Getter(accessor.name, accessor.descriptor, getterName)
+                return@mapNotNull ResolvedAccessor.Getter(accessor.name.toString(), accessor.descriptor.toString(), getterName)
             }
             // kotlinc mangles a value-class-typed getter (`getLm-OiqZhf4`); take it only when unambiguous.
             table.mangledCandidates(getterName, getterDescriptor, static = false).singleOrNull()?.let { real ->
-                return@mapNotNull ResolvedAccessor.Getter(accessor.name, accessor.descriptor, real)
+                return@mapNotNull ResolvedAccessor.Getter(accessor.name.toString(), accessor.descriptor.toString(), real)
             }
             null
         }
@@ -146,16 +147,16 @@ internal object PlainAccessorRuntimeBacking {
         // accessor -- a same-named field first (PUTFIELD, matching the getter's own GETFIELD fast path),
         // falling back to the real JavaBean-style setter method, then its own mangled fallback.
         val realSetters = spec.accessors.filter { it.isMutable }.mapNotNull { accessor ->
-            fieldDescriptors[accessor.name]?.let { real ->
-                return@mapNotNull ResolvedSetter.Field(accessor.name, real)
+            fieldDescriptors[accessor.name.toString()]?.let { real ->
+                return@mapNotNull ResolvedSetter.Field(accessor.name.toString(), real)
             }
-            val setterName = kotlinSetterName(accessor.name)
+            val setterName = kotlinSetterName(accessor.name.toString())
             val setterDescriptor = "(${accessor.descriptor})V"
             if (table.methods["$setterName$setterDescriptor"] == false) {
-                return@mapNotNull ResolvedSetter.Setter(accessor.name, accessor.descriptor, setterName)
+                return@mapNotNull ResolvedSetter.Setter(accessor.name.toString(), accessor.descriptor.toString(), setterName)
             }
             table.mangledCandidates(setterName, setterDescriptor, static = false).singleOrNull()?.let { real ->
-                return@mapNotNull ResolvedSetter.Setter(accessor.name, accessor.descriptor, real)
+                return@mapNotNull ResolvedSetter.Setter(accessor.name.toString(), accessor.descriptor.toString(), real)
             }
             null
         }
@@ -173,17 +174,17 @@ internal object PlainAccessorRuntimeBacking {
 
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
             for (accessor in accessorsToWrite) {
-                method(accessor.name, "()${accessor.descriptor}") {
+                method(Name(accessor.name), Name("()${accessor.descriptor}")) {
                     visitVarInsn(Opcodes.ALOAD, 0)
                     when (accessor) {
                         is ResolvedAccessor.Field -> {
-                            visitFieldInsn(Opcodes.GETFIELD, root.value, accessor.name, accessor.descriptor)
+                            visitFieldInsn(Opcodes.GETFIELD, root.toString(), accessor.name, accessor.descriptor)
                         }
 
                         is ResolvedAccessor.Getter -> {
                             visitMethodInsn(
                                 Opcodes.INVOKEVIRTUAL,
-                                root.value,
+                                root.toString(),
                                 accessor.getterMethodName,
                                 "()${accessor.descriptor}",
                                 false,
@@ -203,18 +204,18 @@ internal object PlainAccessorRuntimeBacking {
                 // The suffix is always exactly "_=" (never a general operator name), so a fixed
                 // substitution suffices -- no need for RuntimeBackingSpec's own general per-character
                 // scalaJvmOperatorName encoder.
-                method($$"$${setter.name}_$eq", "(${setter.descriptor})V") {
+                method(Name($$"$${setter.name}_$eq"), Name("(${setter.descriptor})V")) {
                     visitVarInsn(Opcodes.ALOAD, 0)
                     visitVarInsn(Type.getType(setter.descriptor).getOpcode(Opcodes.ILOAD), 1)
                     when (setter) {
                         is ResolvedSetter.Field -> {
-                            visitFieldInsn(Opcodes.PUTFIELD, root.value, setter.name, setter.descriptor)
+                            visitFieldInsn(Opcodes.PUTFIELD, root.toString(), setter.name, setter.descriptor)
                         }
 
                         is ResolvedSetter.Setter -> {
                             visitMethodInsn(
                                 Opcodes.INVOKEVIRTUAL,
-                                root.value,
+                                root.toString(),
                                 setter.setterMethodName,
                                 "(${setter.descriptor})V",
                                 false,
