@@ -282,12 +282,13 @@ class AllLibrariesCollisionTest {
 
             object KxJsonCombinedProbe:
               def run: String =
-                            val defaultJson =
-      kotlinx.serialization.json.Json((jb: kotlinx.serialization.json.JsonBuilder) => kotlin.Unit.INSTANCE)
-    val ints = kotlinx.serialization.builtins.BuiltinSerializersKt.serializer(
-      kotlin.jvm.internal.IntCompanionObject.INSTANCE,
+                val defaultJson = kotlinx.serialization.json.Json(
+                  (jb: kotlinx.serialization.json.JsonBuilder) => kotlin.Unit.INSTANCE,
                 )
-                                                    val listOfInts = kotlinx.serialization.builtins.BuiltinSerializersKt.ListSerializer(ints)
+                val ints = kotlinx.serialization.builtins.BuiltinSerializersKt.serializer(
+                  kotlin.jvm.internal.IntCompanionObject.INSTANCE,
+                )
+                val listOfInts = kotlinx.serialization.builtins.BuiltinSerializersKt.ListSerializer(ints)
                 defaultJson.encodeToString(listOfInts, java.util.List.of(1, 2, 3))
 
             object JacksonCombinedProbe:

@@ -228,7 +228,6 @@ class MirrorFormalValidationTest {
             "kettle-mapper/src/main/kotlin/dev/kettle/mapper/ClassDefMapping.kt",
             "kettle-mapper/src/main/kotlin/dev/kettle/mapper/EnumSynthesis.kt",
             "kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt",
-            "kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt",
             "kettle-mapper/src/main/kotlin/dev/kettle/mapper/SealedHierarchySynthesis.kt",
             "kettle-model/src/main/kotlin/dev/kettle/model/scala3/JvmErasure.kt",
             "kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt",
