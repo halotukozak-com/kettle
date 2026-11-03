@@ -1,7 +1,8 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.emitter.classfile
 
-import dev.kettle.util.ifOrNull
-import dev.kettle.util.onTrue
+import dev.kettle.util.Name
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
@@ -26,7 +27,7 @@ import org.objectweb.asm.Type
  */
 object ClassFileEditor {
     private const val CLASS_VERSION = Opcodes.V1_8
-    private const val OBJECT_INTERNAL_NAME = "java/lang/Object"
+    private val OBJECT_INTERNAL_NAME = Name("java/lang/Object")
 
     /** Builder handed to callers so no other file needs ASM types in its signature. */
     class Emitter internal constructor(private val cv: ClassVisitor, private val declared: MutableSet<String>) {
@@ -34,7 +35,7 @@ object ClassFileEditor {
             field = mutableListOf<MethodVisitor.() -> Unit>()
 
         /** True when a member named [name] with [descriptor] is already declared on the class being built. */
-        fun alreadyDeclares(name: String, descriptor: String): Boolean = memberKey(name, descriptor) in declared
+        fun alreadyDeclares(name: Name, descriptor: Name): Boolean = memberKey(name, descriptor) in declared
 
         /**
          * Emits a public method unless [name]+[descriptor] is already declared. Returns true when emitted.
@@ -43,28 +44,32 @@ object ClassFileEditor {
          */
         @IgnorableReturnValue
         fun method(
-            name: String,
-            descriptor: String,
+            name: Name,
+            descriptor: Name,
             access: Int = Opcodes.ACC_PUBLIC,
             body: MethodVisitor.() -> Unit,
-        ): Boolean = (!alreadyDeclares(name, descriptor)).onTrue {
-            with(cv.visitMethod(access, name, descriptor, null, null)) {
-                visitCode()
-                body()
-                visitMaxs(0, 0)
-                visitEnd()
+        ): Boolean {
+            val canEmit = !alreadyDeclares(name, descriptor)
+            if (canEmit) {
+                with(cv.visitMethod(access, name.toString(), descriptor.toString(), null, null)) {
+                    visitCode()
+                    body()
+                    visitMaxs(0, 0)
+                    visitEnd()
+                }
+                declared += memberKey(name, descriptor)
             }
-            declared += memberKey(name, descriptor)
+            return canEmit
         }
 
         /** Emits a field unless [name]+[descriptor] is already declared. */
         fun field(
-            name: String,
-            descriptor: String,
+            name: Name,
+            descriptor: Name,
             access: Int,
         ) {
             if (!alreadyDeclares(name, descriptor)) {
-                cv.visitField(access, name, descriptor, null, null)
+                cv.visitField(access, name.toString(), descriptor.toString(), null, null)
                 declared += memberKey(name, descriptor)
             }
         }
@@ -77,7 +82,7 @@ object ClassFileEditor {
             clinitAppends += body
         }
 
-        private fun memberKey(name: String, descriptor: String): String = "$name$descriptor"
+        private fun memberKey(name: Name, descriptor: Name): String = "$name$descriptor"
     }
 
     /**
@@ -88,13 +93,8 @@ object ClassFileEditor {
         constructor(reader: ClassReader, flags: Int) : super(reader, flags)
         constructor(flags: Int) : super(flags)
 
-        override fun getCommonSuperClass(type1: String, type2: String): String = if (type1 ==
-            type2
-        ) {
-            type1
-        } else {
-            OBJECT_INTERNAL_NAME
-        }
+        override fun getCommonSuperClass(type1: String, type2: String): String =
+            if (type1 == type2) type1 else OBJECT_INTERNAL_NAME.toString()
     }
 
     /** name+descriptor pairs already declared on [reader]'s class, via the shared [readDeclaredMembers] walker. */
@@ -116,7 +116,7 @@ object ClassFileEditor {
      */
     fun augment(
         classBytes: ByteArray,
-        addInterfaces: List<String> = [],
+        addInterfaces: List<Name> = [],
         build: Emitter.() -> Unit,
     ): ByteArray {
         val reader = ClassReader(classBytes)
@@ -136,6 +136,7 @@ object ClassFileEditor {
                     ?.toList()
                     .orEmpty()
                     .plus(addInterfaces)
+                    .map { it.toString() }
                     .distinct()
                     .toTypedArray()
                 super.visit(version, access, name, signature, superName, merged)
@@ -271,14 +272,14 @@ object ClassFileEditor {
      * degrading to plain `Object` whenever no accessible constructor shape can be confirmed.
      */
     fun moduleClass(
-        internalName: String,
-        interfaces: List<String>,
-        superInternalName: String = OBJECT_INTERNAL_NAME,
-        superInitDescriptor: String = "()V",
+        internalName: Name,
+        interfaces: List<Name>,
+        superInternalName: Name = OBJECT_INTERNAL_NAME,
+        superInitDescriptor: Name = Name("()V"),
         superInitArgs: List<SuperCtorArg> = [],
         build: Emitter.() -> Unit,
     ): ByteArray {
-        val superInitParams = Type.getMethodType(superInitDescriptor).argumentTypes.map { it.descriptor }
+        val superInitParams = Type.getMethodType(superInitDescriptor.toString()).argumentTypes.map { it.descriptor }
         require(superInitParams == superInitArgs.map { it.descriptor }) {
             "moduleClass's super-init argument plan must match $superInternalName.<init>$superInitDescriptor " +
                 "exactly: expected $superInitParams, got ${superInitArgs.map { it.descriptor }}"
@@ -288,10 +289,10 @@ object ClassFileEditor {
             visit(
                 CLASS_VERSION,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-                internalName,
+                internalName.toString(),
                 null,
-                superInternalName,
-                interfaces.toTypedArray(),
+                superInternalName.toString(),
+                interfaces.map { it.toString() }.toTypedArray(),
             )
 
             visitField(
@@ -379,7 +380,13 @@ object ClassFileEditor {
                         }
                     }
                 }
-                visitMethodInsn(Opcodes.INVOKESPECIAL, superInternalName, "<init>", superInitDescriptor, false)
+                visitMethodInsn(
+                    Opcodes.INVOKESPECIAL,
+                    superInternalName.toString(),
+                    "<init>",
+                    superInitDescriptor.toString(),
+                    false,
+                )
                 visitInsn(Opcodes.RETURN)
                 visitMaxs(0, 0)
                 visitEnd()
@@ -394,10 +401,10 @@ object ClassFileEditor {
 
             with(visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)) {
                 visitCode()
-                visitTypeInsn(Opcodes.NEW, internalName)
+                visitTypeInsn(Opcodes.NEW, internalName.toString())
                 visitInsn(Opcodes.DUP)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, internalName, "<init>", "()V", false)
-                visitFieldInsn(Opcodes.PUTSTATIC, internalName, "MODULE$", selfDescriptor)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, internalName.toString(), "<init>", "()V", false)
+                visitFieldInsn(Opcodes.PUTSTATIC, internalName.toString(), "MODULE$", selfDescriptor)
                 for (append in emitter.clinitAppends) {
                     append()
                 }

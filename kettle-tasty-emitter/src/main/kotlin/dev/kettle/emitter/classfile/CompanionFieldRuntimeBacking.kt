@@ -1,5 +1,6 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.util.Name
 import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.reason
@@ -17,14 +18,14 @@ import org.objectweb.asm.Type
  * field is confirmed with the exact expected name, descriptor, and `ACC_STATIC`-ness.
  */
 internal object CompanionFieldRuntimeBacking {
-    data class Field(val descriptor: String, val isStatic: Boolean)
+    data class Field(val descriptor: Name, val isStatic: Boolean)
 
     /** field-name -> (descriptor, isStatic), built via the shared [readDeclaredMembers] walker. */
-    private fun readFields(classBytes: ByteArray): Map<String, Field> = buildMap {
+    private fun readFields(classBytes: ByteArray): Map<Name, Field> = buildMap {
         readDeclaredMembers(
             ClassReader(classBytes),
             onField = { access, name, descriptor ->
-                this[name] = Field(descriptor, access and Opcodes.ACC_STATIC != 0)
+                this[Name(name)] = Field(Name(descriptor), access and Opcodes.ACC_STATIC != 0)
             },
         )
     }
@@ -71,10 +72,10 @@ internal object CompanionFieldRuntimeBacking {
     fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.FieldForwarder) {
         visitFieldInsn(
             Opcodes.GETSTATIC,
-            forwarder.fieldOwnerInternalName,
-            forwarder.fieldName,
-            forwarder.fieldDescriptor,
+            forwarder.fieldOwnerInternalName.toString(),
+            forwarder.fieldName.toString(),
+            forwarder.fieldDescriptor.toString(),
         )
-        visitInsn(Type.getType(forwarder.fieldDescriptor).getOpcode(Opcodes.IRETURN))
+        visitInsn(Type.getType(forwarder.fieldDescriptor.toString()).getOpcode(Opcodes.IRETURN))
     }
 }

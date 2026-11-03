@@ -39,6 +39,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
 import dev.kettle.util.Name
+import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assume
 import dev.kettle.util.assumeNotNull
 import dev.kettle.util.catchToNull
@@ -47,6 +48,7 @@ import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.runCatchingNotNullOrAbort
 import dev.kettle.util.runCatchingOrAbort
+import dev.kettle.util.substringAfterLast
 
 /**
  * Builds a [RuntimeBackingSpec] from the Scala 3 model -- [RuntimeBackingSpec.allFor]/[RuntimeBackingSpec.of]
@@ -95,8 +97,8 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
                 facade = facade,
                 parentInternalName = obj.classParent
                     .takeIf { it != Scala3TypeRef.OBJECT }
-                    ?.let { JvmDescriptors.internalNameOf(it).toString() },
-                interfaceInternalNames = obj.traitParents.map { JvmDescriptors.internalNameOf(it).toString() },
+                    ?.let { JvmDescriptors.internalNameOf(it) },
+                interfaceInternalNames = obj.traitParents.map { JvmDescriptors.internalNameOf(it) },
             )
         }
 
@@ -110,7 +112,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             // declared with none) or it declares nothing beyond apply/unapply.
             val facade = objectDef
                 ?.let {
-                    facadeForwarders(it, companionOuterInternalName = rootInternalName.toString())
+                    facadeForwarders(it, companionOuterInternalName = rootInternalName)
                 }?.takeUnless { it.isEmpty() }
             CaseClass(
                 rootInternalName = rootInternalName,
@@ -181,7 +183,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
     // though [ctorDefaultForwardSpec] below already builds its correct `INVOKESPECIAL` forwarder.
     val defaultForwardSpec = classDef
         ?.methods
-        ?.filter { it.name.toString() != CONSTRUCTOR_NAME }
+        ?.filter { it.name != CONSTRUCTOR_NAME }
         ?.mapNotNull { def ->
             buildDefaultForwarder(
                 def,
@@ -333,7 +335,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ?.asSequence()
         ?.filter { d ->
             d.valueClassMangledHost && !d.valueClassMemberBridge && !d.isAbstract && d.suspendClause == null &&
-                d.name.toString() != CONSTRUCTOR_NAME && d.synthesis !is Scala3DefaultForward &&
+                d.name != CONSTRUCTOR_NAME && d.synthesis !is Scala3DefaultForward &&
                 d.synthesis !is Scala3OperatorAlias &&
                 d.receiverParam == null && d.contextParams.isEmpty()
         }?.mapNotNull { d ->
@@ -367,7 +369,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
                 moduleInternalName = null,
                 simpleName = unit.rootName,
                 valueClassErasureForwarders = valueClassErasureForwarderEntries,
-                erasedCtorDescriptor = erasedCtorDescriptor?.toString(),
+                erasedCtorDescriptor = erasedCtorDescriptor,
             )
         }
 
@@ -377,7 +379,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
     // facade indirection, exactly parallel to [defaultForwardSpec]/[operatorAliasSpec] above.
     val ctorDefaultForwardSpec = classDef
         ?.methods
-        ?.filter { it.name.toString() == CONSTRUCTOR_NAME }
+        ?.filter { it.name == CONSTRUCTOR_NAME }
         ?.mapNotNull { def -> buildCtorDefaultForwarder(def, classDef) }
         ?.takeIf { it.isNotEmpty() }
         ?.let { entries ->
@@ -424,13 +426,13 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         classDef != null && !classDef.isCase && !classDef.isEnum &&
             objectDef != null,
     ) {
-        val facade = facadeForwarders(objectDef, companionOuterInternalName = rootInternalName.toString())
+        val facade = facadeForwarders(objectDef, companionOuterInternalName = rootInternalName)
         ModuleFacade(
             rootInternalName = rootInternalName,
             moduleInternalName = moduleInternalName,
             simpleName = unit.rootName,
             facade = facade,
-            interfaceInternalNames = objectDef.traitParents.map { JvmDescriptors.internalNameOf(it).toString() },
+            interfaceInternalNames = objectDef.traitParents.map { JvmDescriptors.internalNameOf(it) },
         )
     }
 
@@ -505,7 +507,7 @@ private fun standaloneNestedModuleSpecsFor(objectDef: Scala3ObjectDef): List<Run
     val pairedNames = objectDef.nestedClasses.map { it.simpleName }.toSet()
     val ownerRef = Scala3TypeRef(objectDef.packageName, objectDef.simpleName)
     return objectDef.nestedObjects.filterNot { it.simpleName in pairedNames }.flatMap { nested ->
-        val nestedRef = Scala3TypeRef("", nested.simpleName, owner = ownerRef)
+        val nestedRef = Scala3TypeRef(null, nested.simpleName, owner = ownerRef)
         val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
         val facade = RuntimeBackingSpec.facadeForwarders(nested)
         val ownSpec = ModuleFacade(
@@ -515,8 +517,8 @@ private fun standaloneNestedModuleSpecsFor(objectDef: Scala3ObjectDef): List<Run
             facade = facade,
             parentInternalName = nested.classParent
                 .takeIf { it != Scala3TypeRef.OBJECT }
-                ?.let { JvmDescriptors.internalNameOf(it).toString() },
-            interfaceInternalNames = nested.traitParents.map { JvmDescriptors.internalNameOf(it).toString() },
+                ?.let { JvmDescriptors.internalNameOf(it) },
+            interfaceInternalNames = nested.traitParents.map { JvmDescriptors.internalNameOf(it) },
         )
         listOf(ownSpec) + nestedSpecsFor(nested)
     }
@@ -574,7 +576,7 @@ private fun plainAccessorsSpec(
  */
 private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> =
     objectDef.nestedClasses.flatMap { cls ->
-        val nestedRef = Scala3TypeRef("", cls.simpleName, owner = requireNotNull(cls.owner))
+        val nestedRef = Scala3TypeRef(null, cls.simpleName, owner = requireNotNull(cls.owner))
         val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
         val ownSpecs = when {
             cls.isCase -> {
@@ -634,12 +636,12 @@ private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec>
  */
 companion fun RuntimeBackingSpec.facadeForwarders(
     objectDef: Scala3ObjectDef,
-    companionOuterInternalName: String? = null,
+    companionOuterInternalName: Name? = null,
 ): FacadeForwarders {
     // A companion class's own simple Kotlin name (the Kotlin-real, `$`-joined internal name's last
     // segment, e.g. "Companion" from "kettle/sample/Point$Companion") IS the outer class's static
     // field name holding it — Kotlin's own, measured convention.
-    fun companionFieldNameFor(hostInternalName: String): String? =
+    fun companionFieldNameFor(hostInternalName: Name): Name? =
         companionOuterInternalName?.let { hostInternalName.substringAfterLast('$') }
 
     // Computed ONCE from the full, unfiltered member list -- Scala3TreePickler's own
@@ -682,8 +684,8 @@ companion fun RuntimeBackingSpec.facadeForwarders(
                     def,
                     host = host,
                     receiverSource = bridgeReceiverSource,
-                    companionOuterInternalName = companionOuterInternalName?.let(::Name),
-                    companionFieldName = companionFieldNameFor(host.toString())?.let(::Name),
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldNameFor(host),
                 ) == null,
             )
         }
@@ -709,8 +711,8 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             // from its Kotlin source name (http4k's `@JvmName("create") operator fun invoke`) --
             // target the real name, falling back to `def.name` for every non-diverging member.
             hostName = def.jvmMethodName ?: def.name,
-            companionOuterInternalName = companionOuterInternalName?.let(::Name),
-            companionFieldName = companionFieldNameFor(host.toString())?.let(::Name),
+            companionOuterInternalName = companionOuterInternalName,
+            companionFieldName = companionFieldNameFor(host),
             // A value-class-erased `fun` forwards to kotlinc's name-mangled method.
             hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
         )
@@ -739,7 +741,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         val leadingCount = def.contextParams.size + (if (def.receiverParam != null) 1 else 0)
         val bridgedParamIndices = def.directBridgeParamIndices.map { it + leadingCount }.toSet()
         val hostDescriptor = DirectBoxBridgeRuntimeBacking.substituteObjectAt(
-            descriptors.host.toString(),
+            descriptors.host,
             bridgedParamIndices,
         )
         Forwarder(
@@ -750,8 +752,8 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             hostInternalName = host,
             hostIsStatic = def.jvmOwnerIsStatic,
             hostName = def.jvmMethodName ?: def.name,
-            companionOuterInternalName = companionOuterInternalName?.let(::Name),
-            companionFieldName = companionFieldNameFor(host.toString())?.let(::Name),
+            companionOuterInternalName = companionOuterInternalName,
+            companionFieldName = companionFieldNameFor(host),
             hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
             directBridgeReturn = def.directBridgeReturn,
             directBridgeParamIndices = bridgedParamIndices,
@@ -780,9 +782,9 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             // metadata -- INCLUDING kotlinc's own mangle hash for a value-class-typed property
             // (`Duration.Companion.ZERO`'s real `getZERO-UwyO8pc`, measured) -- preferred over
             // the unmangled naming-convention guess, which only matches when no mangle applies.
-            hostName = value.jvmGetterName ?: Name(kotlinGetterName(value.name.toString())),
-            companionOuterInternalName = companionOuterInternalName?.let(::Name),
-            companionFieldName = companionFieldNameFor(host.toString())?.let(::Name),
+            hostName = value.jvmGetterName ?: kotlinGetterName(value.name),
+            companionOuterInternalName = companionOuterInternalName,
+            companionFieldName = companionFieldNameFor(host),
         )
     }
     // A module/object/companion's own MUTABLE value gets a setter forwarder too -- mirrors
@@ -805,13 +807,13 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             // compiled call site for an assignment invokes the ENCODED name (measured via the
             // same mechanism scalaJvmOperatorName's own KDoc documents for an operator alias;
             // mutableSetterDefDef's own TASTY DEFDEF name stays unencoded, matching dotc).
-            name = Name(scalaJvmOperatorName("${value.name}_=")),
+            name = scalaJvmOperatorName(Name("${value.name}_=")),
             descriptor = descriptor,
             hostInternalName = host,
             hostIsStatic = value.jvmOwnerIsStatic,
             hostName = Name(kotlinSetterName(value.name.toString())),
-            companionOuterInternalName = companionOuterInternalName?.let(::Name),
-            companionFieldName = companionFieldNameFor(host.toString())?.let(::Name),
+            companionOuterInternalName = companionOuterInternalName,
+            companionFieldName = companionFieldNameFor(host),
         )
     }
     // A getter-less, @JvmField-hoisted companion val (KmProperty.getterSignature == null,
@@ -827,10 +829,10 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         assume(host != null)
         val descriptor = runCatchingOrAbort { JvmDescriptors.methodDescriptor([], value.type) }
         FieldForwarder(
-            name = value.name.toString(),
-            descriptor = descriptor.toString(),
-            fieldOwnerInternalName = companionOuterInternalName ?: host.toString(),
-            fieldName = value.jvmFieldName.nn().toString(),
+            name = value.name,
+            descriptor = descriptor,
+            fieldOwnerInternalName = companionOuterInternalName ?: host,
+            fieldName = value.jvmFieldName.nn(),
         )
     }
     // One DefaultForwarder per trailing-default-suffix overload
@@ -851,8 +853,8 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             def,
             host = host,
             receiverSource = receiverSource,
-            companionOuterInternalName = companionOuterInternalName?.let(::Name),
-            companionFieldName = companionFieldNameFor(host.toString())?.let(::Name),
+            companionOuterInternalName = companionOuterInternalName,
+            companionFieldName = companionFieldNameFor(host),
         )
     }
     // One OperatorAlias per operator-alias forwarder among objectDef.methods -- a plain
@@ -880,7 +882,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             host = host,
             receiverSource = receiverSource,
             companionOuterInternalName = companionOuterInternalName,
-            companionFieldName = companionFieldNameFor(host.toString()),
+            companionFieldName = companionFieldNameFor(host),
         )
     }
     // One DirectBoxBridge per top-level/object/companion function carrying any of the three marker
@@ -907,8 +909,8 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             def,
             host = host,
             receiverSource = receiverSource,
-            companionOuterInternalName = companionOuterInternalName?.let(::Name),
-            companionFieldName = companionFieldNameFor(host.toString())?.let(::Name),
+            companionOuterInternalName = companionOuterInternalName,
+            companionFieldName = companionFieldNameFor(host),
         )
     }
     // The extension-operator gap: an EXTENSION operator's alias
@@ -931,20 +933,20 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         assume(host != null)
         val descriptors = runCatchingNotNullOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) }
         Forwarder(
-            name = Name(scalaJvmOperatorName(def.name.toString())),
+            name = scalaJvmOperatorName(def.name),
             descriptor = descriptors.facade,
             hostDescriptor = descriptors.host,
             varargElementInternalName = descriptors.varargElementInternalName,
             hostInternalName = host,
             hostIsStatic = def.jvmOwnerIsStatic,
             hostName = realName,
-            companionOuterInternalName = companionOuterInternalName?.let(::Name),
-            companionFieldName = companionFieldNameFor(host.toString())?.let(::Name),
+            companionOuterInternalName = companionOuterInternalName,
+            companionFieldName = companionFieldNameFor(host),
         )
     }
     val collisionsResolved = resolveVarargDescriptorCollisions(
         methodForwarders + valueForwarders + setterForwarders + extensionOperatorAliasForwarders,
-        (objectDef.jvmFacadeInternalName ?: objectDef.simpleName).toString(),
+        (objectDef.jvmFacadeInternalName ?: objectDef.simpleName),
     )
     return FacadeForwarders(
         forwarders = collisionsResolved.forwarders,
@@ -968,7 +970,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
  * their array-shaped descriptors instead, reproducing exactly today's already-working behaviour, at
  * the cost of `T*` syntax not linking for them -- never a silent guess.
  */
-private fun resolveVarargDescriptorCollisions(forwarders: List<Forwarder>, facadeName: String,): FacadeForwarders {
+private fun resolveVarargDescriptorCollisions(forwarders: List<Forwarder>, facadeName: Name,): FacadeForwarders {
     val groups = forwarders.groupBy { it.name to it.descriptor }
     val collidingGroups = groups.filterValues { group ->
         group.size > 1 && group.any { it.varargElementInternalName != null }
@@ -981,8 +983,8 @@ private fun resolveVarargDescriptorCollisions(forwarders: List<Forwarder>, facad
             fwd
         }
     }
-    val diagnostics = collidingGroups.map { (key, group) ->
-        val (name, facadeDescriptor) = key
+    val diagnostics = collidingGroups.map { [key, group] ->
+        val [name, facadeDescriptor] = key
         "kettle: $facadeName.$name has ${group.size} overloads whose repeated parameters both erase to " +
             "$facadeDescriptor (${group.joinToString(", ") { it.hostDescriptor }}) and could not be given " +
             "distinct JVM names -- all reverted to their array descriptors; Scala T* call syntax will " +
@@ -1088,14 +1090,14 @@ private fun buildOperatorAlias(
     def: Scala3DefDef,
     host: Name,
     receiverSource: DefaultReceiverSource,
-    companionOuterInternalName: String? = null,
-    companionFieldName: String? = null,
-): OperatorAlias? {
-    val realName = (def.synthesis as? Scala3OperatorAlias)?.realMethodName ?: return null
+    companionOuterInternalName: Name? = null,
+    companionFieldName: Name? = null,
+): OperatorAlias? = nullable{
+    val realName = def.synthesis .asInstanceOf<Scala3OperatorAlias>()?.realMethodName .nn()
     return catchToNull {
         val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
         OperatorAlias(
-            name = Name(scalaJvmOperatorName(def.name.toString())),
+            name = scalaJvmOperatorName(def.name),
             descriptor = descriptor,
             hostInternalName = host,
             // Target the real @JvmName-compiled method name, falling back to the
@@ -1166,7 +1168,7 @@ private fun buildValueClassMemberBridge(
             name = value.name,
             descriptor = JvmDescriptors.methodDescriptor([], value.type),
             hostInternalName = host,
-            hostName = Name(kotlinGetterName(value.name.toString())),
+            hostName = kotlinGetterName(value.name),
             underlyingFieldName = underlyingFieldName,
         )
     }
@@ -1200,12 +1202,12 @@ private fun buildDirectBoxBridge(
             def.directBridgeParamIndices.map { it + leading.size }
         val descriptor = JvmDescriptors.methodDescriptor(all, def.returnType)
         val hostParamDescriptors = all.mapIndexed { index, type ->
-            if (index in bridged) "Ljava/lang/Object;" else JvmDescriptors.descriptorOf(type).toString()
+            if (index in bridged) "Ljava/lang/Object;" else JvmDescriptors.descriptorOf(type)
         }
         val hostReturnDescriptor = if (def.directBridgeReturn) {
             "Ljava/lang/Object;"
         } else {
-            JvmDescriptors.descriptorOf(def.returnType).toString()
+            JvmDescriptors.descriptorOf(def.returnType)
         }
         val hostDescriptor = "(${hostParamDescriptors.joinToString("")})$hostReturnDescriptor"
         DirectBoxBridge(
@@ -1275,13 +1277,13 @@ private fun buildCtorDefaultForwarder(def: Scala3DefDef, classDef: Scala3ClassDe
 /** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName]. A
  *  name already shaped like `isValid` (its 3rd char not lowercase) keeps its own name verbatim --
  *  kotlinc never double-prefixes it to `getIsValid`. */
-private fun kotlinGetterName(propertyName: String): String = if (startsWithIsPrefix(propertyName)) {
+private fun kotlinGetterName(propertyName: Name): Name = if (startsWithIsPrefix(propertyName)) {
     propertyName
 } else {
-    "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
+    Name("get" + propertyName.toString().replaceFirstChar { it.uppercaseChar() })
 }
 
-private fun startsWithIsPrefix(name: String): Boolean = name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
+private fun startsWithIsPrefix(name: Name): Boolean = name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
 
 /** Kotlin's own JavaBean-style setter-method convention for a property named [propertyName]. */
 private fun kotlinSetterName(propertyName: String): String =
@@ -1324,8 +1326,8 @@ private val OPERATOR_CHAR_ENCODINGS: Map<Char, String> = mapOf(
 
 /** Encodes [name] (a TASTY-visible Scala method name, e.g. `+` or `unary_-`) into the real JVM-legal
  *  method name real scalac itself would emit/expect for it -- see [OPERATOR_CHAR_ENCODINGS]'s own KDoc. */
-private fun scalaJvmOperatorName(name: String): String = name
-    .map { ch ->
-        OPERATOR_CHAR_ENCODINGS[ch]
-            ?: ch.toString()
-    }.joinToString("")
+private fun scalaJvmOperatorName(name: Name): Name = Name(
+    name
+        .map { ch -> OPERATOR_CHAR_ENCODINGS[ch] ?: ch }
+        .joinToString(""),
+)

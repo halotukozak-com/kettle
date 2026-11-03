@@ -90,8 +90,8 @@ internal object OperatorAliasRuntimeBacking {
             DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
                 visitCompanionFieldGetStatic(
                     alias.name.toString(),
-                    alias.companionOuterInternalName,
-                    alias.companionFieldName,
+                    alias.companionOuterInternalName?.toString(),
+                    alias.companionFieldName?.toString(),
                     "L${alias.hostInternalName};",
                 )
             }

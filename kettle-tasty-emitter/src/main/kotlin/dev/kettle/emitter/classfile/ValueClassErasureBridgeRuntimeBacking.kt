@@ -93,7 +93,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
         val ctorDesc = spec.erasedCtorDescriptor ?: return BackingResult.Backed(null)
         val ctorKey = "<init>$ctorDesc"
         val twinDescriptor = "(" +
-            Type.getArgumentTypes(ctorDesc).joinToString("") { it.descriptor } +
+            Type.getArgumentTypes(ctorDesc.toString()).joinToString("") { it.descriptor } +
             "Lkotlin/jvm/internal/DefaultConstructorMarker;)V"
         val twinKey = "<init>$twinDescriptor"
         val flags = methodAccessFlags(bytes, [ctorKey, twinKey])

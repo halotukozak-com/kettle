@@ -7,6 +7,7 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.Name
 import dev.kettle.util.catchToNull
+import dev.kettle.util.substringAfterLast
 
 /**
  * The one place BOTH the pickler and the runtime-backing forwarder consult to decide which same-named
@@ -97,14 +98,13 @@ internal object VarargOverloadDisambiguation {
         val existingNames = methods.map { it.name.toString() }.toSet()
         val result = mutableMapOf<String, String>()
         withDescriptors
-            .groupBy { (def, d) -> def.name to d.facade }
+            .groupBy { [def, d] -> def.name to d.facade }
             .values
             .filter { group -> group.size > 1 && group.any { it.second.varargElementInternalName != null } }
             .forEach { group ->
                 val varargs = group.filter { it.second.varargElementInternalName != null }
-                val proposed = varargs.associate { (def, d) ->
-                    keyOf(def) to
-                        $$"$${def.name}$vararg$$${simpleElementName(d.varargElementInternalName!!.toString())}"
+                val proposed = varargs.associate { [def, d] ->
+                    keyOf(def) to $$"$${def.name}$vararg$$${simpleElementName(d.varargElementInternalName!!)}"
                 }
                 val values = proposed.values.toList()
                 val safe = values.size == values.toSet().size &&
@@ -115,6 +115,6 @@ internal object VarargOverloadDisambiguation {
         return result
     }
 
-    private fun simpleElementName(internalName: String): String =
+    private fun simpleElementName(internalName: Name): Name =
         internalName.substringAfterLast('/').substringAfterLast('$')
 }

@@ -1,5 +1,6 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.classfile.JvmDescriptors.KOTLINC_HOST_ALIASES
 import dev.kettle.model.scala3.JvmErasure
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.Name
@@ -35,8 +36,8 @@ object JvmDescriptors {
     /** kotlinc's own erasure where it differs from scalac's: a real compiled host method declares
      *  `java.lang.Void` for a `Nothing`-typed parameter or return, never `scala.runtime.Nothing$`. Passed
      *  as [JvmErasure.descriptorOf]'s `hostAliases` -- the only row kotlinc and scalac disagree on. */
-    private val KOTLINC_HOST_ALIASES: Map<String, String> = mapOf(
-        "scala.Nothing" to "Ljava/lang/Void;",
+    private val KOTLINC_HOST_ALIASES: Map<Name, Name> = mapOf(
+        Name("scala.Nothing") to Name("Ljava/lang/Void;"),
     )
 
     private val UNBOX_METHODS: Map<String, String> = mapOf(
@@ -68,7 +69,7 @@ object JvmDescriptors {
      * `arrow/core/Either$Left` for `Either.Left`, or `arrow/core/Either$Left$Deeper` for a two-level chain
      * — byte-identical to kotlinc's own real nested-class JVM naming (see the file KDoc).
      */
-    fun internalNameOf(ref: Scala3TypeRef): String = JvmErasure.internalNameOf(ref)
+    fun internalNameOf(ref: Scala3TypeRef): Name = JvmErasure.internalNameOf(ref)
 
     /**
      * The exact JVM descriptor [ref] erases to. See the file KDoc for the guard rails.
@@ -94,10 +95,10 @@ object JvmDescriptors {
      */
     fun descriptorOf(
         ref: Scala3TypeRef,
-        typeParamBounds: Map<String, Scala3TypeRef> = emptyMap(),
+        typeParamBounds: Map<Name, Scala3TypeRef> = emptyMap(),
         kotlincHost: Boolean = false,
-    ): String {
-        require(!(ref.packageName == "scala" && ref.simpleName == Name("<repeated>"))) {
+    ): Name {
+        require(!(ref.packageName == Name("scala") && ref.simpleName == Name("<repeated>"))) {
             "JvmDescriptors.descriptorOf: scala.<repeated> is a signature-only type and has no JVM descriptor; " +
                 "use the parameter's own scala.Array mapping (real host) or Scala3TypeRef.SCALA_IMMUTABLE_SEQ " +
                 "(facade forwarder) instead, got $ref"
@@ -114,10 +115,12 @@ object JvmDescriptors {
     fun methodDescriptor(
         params: List<Scala3TypeRef>,
         returnType: Scala3TypeRef,
-        typeParamBounds: Map<String, Scala3TypeRef> = emptyMap(),
+        typeParamBounds: Map<Name, Scala3TypeRef> = emptyMap(),
         kotlincHost: Boolean = false,
-    ): String = params.joinToString("", "(", ")") { descriptorOf(it, typeParamBounds, kotlincHost) } +
-        descriptorOf(returnType, typeParamBounds, kotlincHost)
+    ): Name = Name(
+        params.joinToString("", "(", ")") { descriptorOf(it, typeParamBounds, kotlincHost).toString() } +
+            descriptorOf(returnType, typeParamBounds, kotlincHost),
+    )
 
     /** `"I"` -> `"java/lang/Integer"`; null when [descriptor] is not primitive. */
     fun boxedInternalName(descriptor: String): String? = BOXED_INTERNAL_NAMES[descriptor]

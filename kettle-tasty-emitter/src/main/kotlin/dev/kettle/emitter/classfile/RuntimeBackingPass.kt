@@ -42,7 +42,7 @@ object RuntimeBackingPass {
         for (sidecar in sidecars) {
             try {
                 val spec = RuntimeBackingSpec.parse(Files.readString(sidecar))
-                val rootClassFile = rootDir.resolve(spec.rootInternalName.value + ".class")
+                val rootClassFile = rootDir.resolve(spec.rootInternalName.toString() + ".class")
                 // A ModuleFacade spec has NO root class of its own to require -- a $package facade's
                 // "root" is Kettle's own synthetic name (e.g. Tops$package), which kotlinc never writes; a
                 // plain object's root class DOES exist but carries none of the module class's own members,
@@ -357,7 +357,7 @@ object RuntimeBackingPass {
                                         if (Files.exists(parentClassFile)) {
                                             val patch = ClassFileEditor.addPermittedSubclass(
                                                 Files.readAllBytes(parentClassFile),
-                                                module.value,
+                                                module.toString(),
                                             )
                                             if (patch is ClassFileEditor.PermittedSubclassPatch.Patched) {
                                                 Files.write(parentClassFile, patch.classBytes)
