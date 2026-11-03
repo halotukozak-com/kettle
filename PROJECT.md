@@ -101,16 +101,31 @@ facade-name sanitization — 12/12 requirements satisfied, milestone audit `tech
 disclosed Arrow ratchet-baseline staleness plus five already-scoped-out kotlinx-html residuals carried
 forward).
 
-## Current State
+## Current Milestone: v2.9 Kotlin Version Matrix Extension
 
-v2.8 "kotlinx-html/kotlinx-datetime Residual Gap Fixes" shipped 2026-10-27: 5/5 requirements, 5/5 phases,
-milestone audit `passed` (zero unsatisfied requirements, zero cross-phase integration gaps, 5/5 phases
-Nyquist-compliant — one non-blocking tech-debt item: no test exercises the specific intersection of Phase
-106's trailing-block overload shape and Phase 105's cross-file merge). Full detail: `.planning/MILESTONES.md`
-and [`.planning/milestones/v2.8-ROADMAP.md`](milestones/v2.8-ROADMAP.md). No next engine-gap milestone
-scoped yet — the user's own standing priority is a full repo-wide refactor/cleanup audit (decompose
-oversized files such as `KotlinToScala3Mapper.kt`, remove duplication, minimize comments) before scoping new
-fidelity work; run `/gsd:new-milestone` when ready to scope what's next on the engine side.
+**Goal:** Extend Kettle's tested Kotlin version matrix to cover every minor line from 1.9 through 2.5 —
+representative lines for 2.1.x, 2.2.x and 2.3.x (currently listed as "not covered" in
+`docs/COMPATIBILITY.md`), plus freezing 2.4.x as its own representative line now that the "current line"
+slot has moved to 2.5.0-Beta2 (bumped earlier this same session) — matching the consumer-side and
+author-side rigor v2.2's Kotlin Version Matrix milestone (Phases 74-77) established for the
+1.9.25/2.0.21/current-line set.
+
+**Target features:**
+- Research confirms (via Maven Central, not assumption) whether a compatible `kctfork` release exists for
+  each of 2.1.x/2.2.x/2.3.x — a line with no usable pairing is reported as a real finding, not forced
+- A representative final-patch pin per confirmed line, following the existing "final patch of the minor
+  line" convention (`1.9.25`, `2.0.21`)
+- New Gradle properties/test tasks per confirmed line (`testKt21`/`testKt22`/`testKt23`, `testKt24` for the
+  frozen 2.4 line), mirroring `testKt19`/`testKt20`
+- Real, measured (not estimated) consumer-side and author-side pass/exclude counts feeding
+  `docs/COMPATIBILITY.md`'s table
+- `docs/COMPATIBILITY.md` and `docs/version-configuration.md` corrected for the pre-this-session `2.4.20`
+  `kettleKotlinVersion` reference and, in `version-configuration.md`'s case, Gradle property names
+  (`kettleKotlinGradlePluginStdlib`/`kettleKotlinMatrix`) that no longer exist in `gradle.properties`
+
+Previous state: v2.8 "kotlinx-html/kotlinx-datetime Residual Gap Fixes" shipped 2026-10-27: 5/5 requirements,
+5/5 phases, milestone audit `passed`. Full detail: `.planning/MILESTONES.md` and
+[`.planning/milestones/v2.8-ROADMAP.md`](milestones/v2.8-ROADMAP.md).
 
 ## Core Value
 
@@ -1281,6 +1296,16 @@ detail: `.planning/milestones/v2.8-MILESTONE-AUDIT.md`):
   through existing machinery with no special-casing — but it is unverified by any real test. Low-risk,
   recommended as a regression test in a future phase
 
+**Reserved for v2.10** — user-confirmed next milestone after v2.9 ships (explicit choice via
+AskUserQuestion on 2026-11-03: kept as its own milestone rather than folded into v2.9's Kotlin-matrix
+scope): a repo-wide production-code readability/maintainability audit and refactor. Idiomatic Kotlin over
+clever/convoluted constructs; break large functions/methods and oversized files into smaller ones; cut
+comment volume (state the why, not the phase/change history — already a standing rule, extend repo-wide);
+eliminate duplication; add semantic extension helpers in place of raw string/structural checks (for example
+`isConstructor` instead of comparing a name against `"<init>"`) — same spirit as `kotlin-kotlin-idiom-helpers`
+skill's existing `if/else-null`/`as?` rewrites, generalized across the codebase. Scope with `/gsd:new-milestone`
+once v2.9 is archived.
+
 ### Deferred beyond v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights; v2.0 resolved most of
 this section, see each item)
 
@@ -1792,7 +1817,11 @@ this section, see each item)
 | v2.8's milestone archival performed entirely via hand-edit for Key Decisions/Context/Active/Validated (ROADMAP/REQUIREMENTS/AUDIT archived via `gsd-tools milestone complete`, but PROJECT.md's own evolution review and STATE.md verification done by hand), reconfirming the v1.5/v2.4/v2.5/v2.6-established precedent | Same standing corruption risk for anything the CLI doesn't fully delegate — PROJECT.md's narrative evolution genuinely requires AI interpretation, not mechanical archival | ✓ Good — `git diff --stat` confirmed only intended files changed at every checkpoint, zero corrupted content committed |
 
 ---
-*Last updated: 2026-10-27 — v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes shipped: 5/5 requirements
+*Last updated: 2026-11-03 — v2.9 Kotlin Version Matrix Extension started: scope confirmed with the user after
+a session that bumped `kettleKotlinVersion` to 2.5.0-Beta2 and fixed a real `jvmOwnerInternalName`/
+`jvmFacadeInternalName` regression it exposed; "Current State" replaced with "Current Milestone: v2.9 Kotlin
+Version Matrix Extension".
+Previously: 2026-10-27 — v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes shipped: 5/5 requirements
 satisfied, milestone audit `passed` (zero cross-phase integration gaps, 5/5 phases independently
 goal-backward verified — this milestone's first-ever independent `gsd-verifier` pass on every phase,
 Nyquist-compliant), archived to `.planning/milestones/v2.8-*`. "Core Value" extended with the v2.8

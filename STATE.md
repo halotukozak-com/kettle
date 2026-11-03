@@ -1,20 +1,18 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.8
-milestone_name: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes -- started 2026-10-24 immediately
-  after v2.7's archival, per the user's own standing full-autonomy instruction and their explicit choice
-  (via AskUserQuestion) to scope a new milestone from v2.7's own disclosed residuals rather than stop or go
-  straight to code cleanup. Fix 5 real engine gap residuals Phase 102 itself disclosed as explicit Scope
-  Decisions (not folded into HTMLDSL-01/02): kotlinx-html's generic-receiver default-bridge erasure
-  (html/body/div/p/htmlObject/htmlVar, HTMLDSL-03), the html block overload (FIDELITY-01) + curried-call-
-  shape mechanism that generalizes it (HTMLDSL-04, higher-risk/research-gated -- touches the mapper's own
-  default-argument-overload derivation shape engine-wide), the property/function name-split refusal
-  (HTMLDSL-05), the HTML-receiver-constructor body-reachability mismatch (HTMLDSL-06), and
-  kotlinx-datetime's UtcOffset / ktor-client-core's HttpClient co-located-name reachability, genuinely
-  unmeasured by any prior phase (DATETIME-01). Explicitly excludes (user-confirmed 2026-10-24): BOUNDS-02
-  (waiting on upstream scala/scala3#27176), KMP-08/09 (new front-end architecture, not bug fixes), and 2
-  stale docs wording items (cosmetic, unrelated).
-status: "MILESTONE v2.8 COMPLETE 2026-10-27 -- kotlinx-html/kotlinx-datetime Residual Gap Fixes shipped:
+milestone: v2.9
+milestone_name: v2.9 Kotlin Version Matrix Extension -- started 2026-11-03 immediately after fixing a
+  version-skew regression cascade in the same session (kettleKotlinVersion bumped to 2.5.0-Beta2,
+  kotlin-metadata-jvm bumped to match, a jvmOwnerInternalName/jvmFacadeInternalName Name-vs-String
+  regression reverted, ~35 silent assertEquals(String, Name) sites fixed). User explicitly chose, via
+  AskUserQuestion, a full GSD milestone (not a quick property-only change) to extend the tested Kotlin
+  version matrix (v2.2, Phases 74-77) with representative lines for 2.1.x/2.2.x/2.3.x and a frozen 2.4.x
+  line, after confirming via kettle-milestone-prelude that the working tree was clean and tests passed.
+status: "MILESTONE v2.9 STARTED 2026-11-03 -- Kotlin Version Matrix Extension. PROJECT.md updated (Current
+  Milestone section replacing Current State). Next: research kctfork version pairing availability for
+  2.1.x/2.2.x/2.3.x on Maven Central, then requirements -> roadmap.
+
+  Previously: MILESTONE v2.8 COMPLETE 2026-10-27 -- kotlinx-html/kotlinx-datetime Residual Gap Fixes shipped:
   5/5 requirements (HTMLDSL-03/04/05/06, DATETIME-01), 5 phases (103-107), 15 plans, 88 commits. Milestone
   audit PASSED (.planning/milestones/v2.8-MILESTONE-AUDIT.md -- 5/5 requirements, 5/5 phases, zero
   cross-phase integration gaps, 5/5 Nyquist-compliant; one non-blocking tech-debt item: no test exercises
@@ -2576,15 +2574,15 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-10-27, "Current Milestone: v2.8" replaced with "Current State" —
-  v2.8 shipped, no next engine-gap milestone scoped yet)
+See: .planning/PROJECT.md (updated 2026-11-03, "Current State" replaced with "Current Milestone: v2.9
+  Kotlin Version Matrix Extension")
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** No milestone in progress. v2.8 archived 2026-10-27; the user's standing priority is a
-  full repo-wide refactor/cleanup audit (decompose oversized files such as `KotlinToScala3Mapper.kt`,
-  remove duplication, minimize comments) already underway this session before scoping new engine-gap work
-  via `/gsd:new-milestone`.
+**Current focus:** v2.9 Kotlin Version Matrix Extension — extend the tested Kotlin version matrix
+  (1.9.25/2.0.21/current-line from v2.2) to representative 2.1.x/2.2.x/2.3.x lines plus a frozen 2.4.x
+  line, and fix the stale `docs/COMPATIBILITY.md`/`docs/version-configuration.md` version references
+  found along the way. Defining requirements now.
 
 **v2.8 (kotlinx-html/kotlinx-datetime Residual Gap Fixes) shipped 2026-10-27** — all 5 phases CLOSED
   (103-107), 15/15 plans, 5/5 requirements satisfied. Closed all 5 real engine gap residuals Phase 102
