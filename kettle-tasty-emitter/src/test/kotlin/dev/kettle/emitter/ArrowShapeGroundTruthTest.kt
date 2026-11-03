@@ -206,7 +206,7 @@ class ArrowShapeGroundTruthTest {
 
     private fun AstNode.hasFlag(tag: Int): Boolean = children.any { it.tag == tag }
 
-    companion object {
+    companion {
         //language=Scala
         private val POLY_SOURCE = """
             package kettle.ref

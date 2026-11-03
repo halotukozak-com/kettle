@@ -200,7 +200,7 @@ class EnumShapeAcceptanceTest {
         return outDir
     }
 
-    private companion object {
+    companion {
         val COLOR = Scala3TypeRef("kettle.emitted", Name("Color"))
 
         // Case names are Kotlin's RED/GREEN/BLUE (SCREAMING_SNAKE), not Scala's conventional Red/Green/Blue.

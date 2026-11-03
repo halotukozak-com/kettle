@@ -22,7 +22,7 @@ import dev.kettle.util.Name
  * [dev.kettle.emitter.pickle.Scala3TreePickler]'s own byte-level `@targetName` pickling driven by it.
  */
 class VarargOverloadDisambiguationTest {
-    private val pkg = "kettle.sample"
+    private val pkg = Name("kettle.sample")
 
     private fun Scala3DefDef.withStaticOwner() = copy(
         jvmOwnerInternalName = "kettle/sample/VarargKt",

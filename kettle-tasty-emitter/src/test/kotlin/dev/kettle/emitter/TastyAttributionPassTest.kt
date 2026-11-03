@@ -170,7 +170,7 @@ class TastyAttributionPassTest {
         assertTrue(result.success, "scalac rejected the attributed, production-emitted Solo:\n" + result.output)
     }
 
-    private companion object {
+    companion {
         val SOLO = Scala3SourceUnit(
             packageName = "kettle.emitted",
             rootName = Name("Solo"),

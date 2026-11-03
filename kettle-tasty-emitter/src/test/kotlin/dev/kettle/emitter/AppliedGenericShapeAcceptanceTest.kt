@@ -140,8 +140,8 @@ class AppliedGenericShapeAcceptanceTest {
         return outDir
     }
 
-    private companion object {
-        const val PKG = "kettle.emitted"
+    companion {
+        val PKG = Name("kettle.emitted")
 
         // ---- Box[+A](value: A) -- the applied-generic-with-variance receiver ----------------------
 

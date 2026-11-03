@@ -11,7 +11,6 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.util.Name
-import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -20,7 +19,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.ClassWriter
+import dev.kettle.emitter.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -35,7 +34,7 @@ import java.nio.file.Path
  */
 class ValueClassMemberBridgeRuntimeBackingTest {
     private val metersRef =
-        KTypeRef(PKG, "Meters", isValueClass = true, valueClassUnderlying = KTypeRef.DOUBLE)
+        KTypeRef(PKG, Name("Meters"), isValueClass = true, valueClassUnderlying = KTypeRef.DOUBLE)
 
     /** Builds a value class named Meters, with a Comparable<Meters> supertype when [withComparable]. */
     private fun mapMeters(
@@ -51,7 +50,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             primaryConstructorVisibility = visibility,
             primaryConstructorParams = [KValueParam(Name("v"), KTypeRef.DOUBLE)],
             superInterfaces = if (withComparable) {
-                [KTypeRef("kotlin", "Comparable", typeArguments = [metersSelfRef])]
+                [KTypeRef("kotlin", Name("Comparable"), typeArguments = [metersSelfRef])]
             } else {
                 []
             },
@@ -132,7 +131,12 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                     KFunctionDecl(
                         Name("equals"),
                         KTypeRef.BOOLEAN,
-                        valueParameters = [KValueParam(Name("other"), KTypeRef("kotlin", "Any", isNullable = true))],
+                        valueParameters = [
+                            KValueParam(
+                                Name("other"),
+                                KTypeRef("kotlin", Name("Any"), isNullable = true),
+                            ),
+                        ],
                         hasDispatchableTwin = true,
                     ),
                 ]
@@ -781,7 +785,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     }
 
     companion {
-        private const val PKG = "kettle.sample"
-        private const val ROOT = "kettle/sample/Meters"
+        private val PKG = Name("kettle.sample")
+        private val ROOT = Name("kettle/sample/Meters")
     }
 }

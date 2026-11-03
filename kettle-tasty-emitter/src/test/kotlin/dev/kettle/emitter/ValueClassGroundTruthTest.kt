@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test
  * execution fixture `opaque-type-exec` (`kettle-tasty-emitter/src/test/resources/scalaExecFixtures/`).
  */
 class ValueClassGroundTruthTest {
-    companion object {
+    companion {
         /** The flag byte (`TastyFormat.OPAQUE`) real scalac writes to mark the alias opaque. Kettle emits it nowhere. */
         val OPAQUE_FLAG_TAG: Int = TastyFormat.OPAQUE()
 

@@ -340,8 +340,8 @@ class NestedSealedExhaustivenessAcceptanceTest {
         return outDir
     }
 
-    private companion object {
-        const val PKG = "kettle.emitted"
+    companion {
+        val PKG = Name("kettle.emitted")
 
         val NESTED = Scala3TypeRef(PKG, Name("Nested"))
         val NESTED_CHILD = Scala3TypeRef(PKG, Name("NestedChild"))

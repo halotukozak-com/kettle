@@ -210,8 +210,8 @@ class ExtensionShapeAcceptanceTest {
         return outDir
     }
 
-    private companion object {
-        const val PKG = "kettle.emitted"
+    companion {
+        val PKG = Name("kettle.emitted")
 
         val BOX = Scala3TypeRef(PKG, Name("Box"))
         val MONEY = Scala3TypeRef(PKG, Name("Money"))

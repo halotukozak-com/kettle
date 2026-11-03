@@ -1,5 +1,6 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.ClassWriter
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
@@ -14,7 +15,7 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.testkit.ClassFileFacts
-import dev.kettle.util.ifOrNull
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -23,14 +24,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.util.CheckClassAdapter
 import java.io.PrintWriter
 import java.io.StringWriter
-import dev.kettle.util.Name
 
 /**
  * MEASUREMENT (51-03 Task 1): does the pre-existing, ordinary `Forwarder`/[ModuleFacadeRuntimeBacking]
@@ -483,7 +482,11 @@ class SuspendRuntimeBackingTest {
             jvmFacadeInternalName = "kettle/sample/SuspResultKt",
         )
         val unit =
-            Scala3SourceUnit(packageName = "kettle.sample", rootName = Name($$"SuspResult$package"), objectDef = objectDef)
+            Scala3SourceUnit(
+                packageName = "kettle.sample",
+                rootName = Name($$"SuspResult$package"),
+                objectDef = objectDef,
+            )
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val forwarder = spec.facade.suspendForwarders.single { it.name == "resultOkSync" }
@@ -511,7 +514,11 @@ class SuspendRuntimeBackingTest {
             jvmFacadeInternalName = "kettle/sample/SuspResultKt",
         )
         val unit =
-            Scala3SourceUnit(packageName = "kettle.sample", rootName = Name($$"SuspResult$package"), objectDef = objectDef)
+            Scala3SourceUnit(
+                packageName = "kettle.sample",
+                rootName = Name($$"SuspResult$package"),
+                objectDef = objectDef,
+            )
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val forwarder = spec.facade.suspendForwarders.single { it.name == "resultParam" }
@@ -542,7 +549,11 @@ class SuspendRuntimeBackingTest {
             jvmFacadeInternalName = "kettle/sample/SuspResultKt",
         )
         val unit =
-            Scala3SourceUnit(packageName = "kettle.sample", rootName = Name($$"SuspResult$package"), objectDef = objectDef)
+            Scala3SourceUnit(
+                packageName = "kettle.sample",
+                rootName = Name($$"SuspResult$package"),
+                objectDef = objectDef,
+            )
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val forwarder = spec.facade.suspendForwarders.single { it.name == "resultOkSync" }
 
@@ -594,7 +605,11 @@ class SuspendRuntimeBackingTest {
             jvmFacadeInternalName = "kettle/sample/SuspResultKt",
         )
         val unit =
-            Scala3SourceUnit(packageName = "kettle.sample", rootName = Name($$"SuspResult$package"), objectDef = objectDef)
+            Scala3SourceUnit(
+                packageName = "kettle.sample",
+                rootName = Name($$"SuspResult$package"),
+                objectDef = objectDef,
+            )
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val forwarder = spec.facade.suspendForwarders.single { it.name == "resultParam" }
 
@@ -677,7 +692,11 @@ class SuspendRuntimeBackingTest {
             jvmFacadeInternalName = "kettle/sample/SuspResultKt",
         )
         val unit =
-            Scala3SourceUnit(packageName = "kettle.sample", rootName = Name($$"SuspResult$package"), objectDef = objectDef)
+            Scala3SourceUnit(
+                packageName = "kettle.sample",
+                rootName = Name($$"SuspResult$package"),
+                objectDef = objectDef,
+            )
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val forwarder = spec.facade.suspendForwarders.single { it.name == "resultOkSync" }
 

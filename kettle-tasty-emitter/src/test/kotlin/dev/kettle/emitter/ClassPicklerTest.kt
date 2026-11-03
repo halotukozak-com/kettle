@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
 class ClassPicklerTest {
-    companion object {
+    companion {
         private lateinit var stdlib: StdlibSymbols
 
         @JvmStatic

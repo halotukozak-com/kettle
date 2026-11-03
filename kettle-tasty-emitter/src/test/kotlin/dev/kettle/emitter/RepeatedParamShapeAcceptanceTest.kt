@@ -139,8 +139,8 @@ class RepeatedParamShapeAcceptanceTest {
         return outDir
     }
 
-    private companion object {
-        const val PKG = "kettle.emitted"
+    companion {
+        val PKG = Name("kettle.emitted")
 
         // A JDK type, not kotlin.Pair -- spike Arm C's kotlin.Pair probe failed with "could not resolve
         // reference kotlin.Pair ... might be missing from the classpath" because kotlin-stdlib was absent

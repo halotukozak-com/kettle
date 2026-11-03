@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.objectweb.asm.ClassWriter
+import dev.kettle.emitter.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 
@@ -59,7 +59,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
         insns
     }
 
-    companion object {
+    companion {
         private fun opcodeName(op: Int): String = when (op) {
             Opcodes.ALOAD -> "ALOAD"
             Opcodes.ILOAD -> "ILOAD"

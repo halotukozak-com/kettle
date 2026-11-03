@@ -24,7 +24,7 @@ import java.nio.file.Files
  * dumped TASTY and one that must be rejected) -- not a single golden dump or value.
  */
 class IntersectionBoundGroundTruthTest {
-    companion object {
+    companion {
         //language=Scala
         private val DEP_SOURCE = """
             package kettle.ref

@@ -141,8 +141,8 @@ class ObjectShapeAcceptanceTest {
         assertTrue(Files.exists(dep.resolve($$"kettle/emitted/Tops$package.tasty")))
     }
 
-    private companion object {
-        const val PKG = "kettle.emitted"
+    companion {
+        val PKG = Name("kettle.emitted")
 
         val SOLO = Scala3SourceUnit(
             packageName = PKG,

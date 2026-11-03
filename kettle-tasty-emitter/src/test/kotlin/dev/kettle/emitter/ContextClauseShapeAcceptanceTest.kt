@@ -165,8 +165,8 @@ class ContextClauseShapeAcceptanceTest {
         return outDir
     }
 
-    private companion object {
-        const val PKG = "kettle.emitted"
+    companion {
+        val PKG = Name("kettle.emitted")
 
         val LOGGER = Scala3TypeRef(PKG, Name("Logger"))
         val STRING = Scala3TypeRef.STRING

@@ -8,6 +8,7 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -17,7 +18,6 @@ import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.MethodInsnNode
 import java.nio.file.Files
 import java.nio.file.Path
-import dev.kettle.util.Name
 
 /**
  * Hand-built-model-through-real-dotc proof that a Kotlin companion referenced by its own `Companion` name
@@ -173,7 +173,7 @@ class CompanionHandleShapeAcceptanceTest {
     }
 
     companion {
-        const val PKG = "kettle.emitted.companionref"
+        val PKG = Name("kettle.emitted.companionref")
 
         val WITNESS = Scala3TypeRef(PKG, Name("Witness"))
         val HANDLE = Scala3TypeRef("", Name("Companion"), owner = WITNESS)
@@ -213,7 +213,11 @@ class CompanionHandleShapeAcceptanceTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = [
                 Scala3DefDef(Name("take"), Scala3TypeRef.STRING, params = [Scala3Param(Name("c"), HANDLE)]),
-                Scala3DefDef(Name("take"), Scala3TypeRef.STRING, params = [Scala3Param(Name("s"), Scala3TypeRef.STRING)]),
+                Scala3DefDef(
+                    Name("take"),
+                    Scala3TypeRef.STRING,
+                    params = [Scala3Param(Name("s"), Scala3TypeRef.STRING)],
+                ),
             ],
         )
 

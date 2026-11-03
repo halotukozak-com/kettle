@@ -1,5 +1,6 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.ClassWriter
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3Param
@@ -7,17 +8,16 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.SuspendClause
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
-import dev.kettle.util.Name
 
 /**
  * A class/interface's own suspend member, abstract or concrete, gets a verify-only
@@ -25,7 +25,7 @@ import dev.kettle.util.Name
  * write. See [RuntimeBackingSpec.SuspendForward.suspendForwarders] and [SuspendRuntimeBacking].
  */
 class ClassMemberSuspendRuntimeBackingTest {
-    private val pkg = "kettle.sample"
+    private val pkg = Name("kettle.sample")
 
     private fun writeClass(
         tmp: Path,
@@ -117,7 +117,9 @@ class ClassMemberSuspendRuntimeBackingTest {
         val countDef = Scala3DefDef(
             name = Name("count"),
             returnType = Scala3TypeRef.INT,
-            suspendClause = SuspendClause(Scala3Param(Name("\$completion"), Scala3TypeRef.continuation(Scala3TypeRef.INT))),
+            suspendClause = SuspendClause(
+                Scala3Param(Name("\$completion"), Scala3TypeRef.continuation(Scala3TypeRef.INT)),
+            ),
             isAbstract = true,
             jvmOwnerIsStatic = false,
         )
@@ -304,12 +306,19 @@ class ClassMemberSuspendRuntimeBackingTest {
         val countDef = Scala3DefDef(
             name = Name("count"),
             returnType = Scala3TypeRef.INT,
-            suspendClause = SuspendClause(Scala3Param(Name("\$completion"), Scala3TypeRef.continuation(Scala3TypeRef.INT))),
+            suspendClause = SuspendClause(
+                Scala3Param(Name("\$completion"), Scala3TypeRef.continuation(Scala3TypeRef.INT)),
+            ),
             isAbstract = true,
             jvmOwnerIsStatic = false,
         )
         val classDef =
-            Scala3ClassDef(packageName = pkg, simpleName = Name("UserDao"), kind = Scala3Trait, methods = listOf(countDef))
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = Name("UserDao"),
+                kind = Scala3Trait,
+                methods = listOf(countDef),
+            )
         val unit = Scala3SourceUnit(pkg, Name("UserDao"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.SuspendForward>().single()
 

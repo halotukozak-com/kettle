@@ -7,7 +7,7 @@ import dev.kettle.model.scala3.Scala3PlainClass
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValueClassRoot
-import dev.kettle.util.ifOrNull
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -15,11 +15,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.ClassWriter
+import dev.kettle.emitter.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
-import dev.kettle.util.Name
 
 /**
  * [RuntimeBackingSpec.allFor] builds one root-direct [RuntimeBackingSpec.ValueClassErasureBridge] spec
@@ -664,8 +663,8 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     }
 
     companion {
-        private const val PKG = "kettle.sample"
-        private const val ROOT = "kettle/sample/Ruler"
+        private val PKG = Name("kettle.sample")
+        private val ROOT = Name("kettle/sample/Ruler")
         private const val MARKER_DESC = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
     }
 }

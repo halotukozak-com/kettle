@@ -1,19 +1,19 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.ClassWriter
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.MethodInsnNode
-import dev.kettle.util.Name
 
 /**
  * The property-name bridge on an abstract CLASS host (not an interface): `kindLike()` forwards to the real
@@ -24,7 +24,7 @@ import dev.kettle.util.Name
  * (`getKindLike`) would.
  */
 class PropertyNameBridgeClassHostTest {
-    private val host = "kettle/sample/AbstractBody"
+    private val host = Name("kettle/sample/AbstractBody")
     private val stringDescriptor = "()Ljava/lang/String;"
 
     private fun abstractHostBytes(): ByteArray =
@@ -87,12 +87,21 @@ class PropertyNameBridgeClassHostTest {
             simpleName = Name("AbstractBody"),
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
-            values = [Scala3ValDef(Name("kindLike"), Scala3TypeRef.STRING, isAbstract = true, jvmGetterName = Name("getKindLike"))],
+            values = [
+                Scala3ValDef(
+                    Name("kindLike"),
+                    Scala3TypeRef.STRING,
+                    isAbstract = true,
+                    jvmGetterName = Name("getKindLike"),
+                ),
+            ],
         )
         val spec = assertInstanceOf(
             RuntimeBackingSpec.DirectBoxBridgeRoot::class.java,
             requireNotNull(
-                RuntimeBackingSpec.of(Scala3SourceUnit("kettle.sample", Name("AbstractBody"), classDef, objectDef = null)),
+                RuntimeBackingSpec.of(
+                    Scala3SourceUnit("kettle.sample", Name("AbstractBody"), classDef, objectDef = null),
+                ),
             ),
         )
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, abstractHostBytes())

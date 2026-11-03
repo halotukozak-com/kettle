@@ -44,7 +44,7 @@ import dotty.tools.tasty.TastyFormat
  * than a flat qualified reference — the same shape the pickler must reproduce for `Mirror.Product`.
  */
 class EnumGroundTruthTest {
-    companion object {
+    companion {
         /**
          * Measured flag tags on the `Color` sealed-root TYPEDEF, in declaration order. Every Kotlin enum
          * class's Scala 3 root class must carry this exact set for the pickler to pickle against.

@@ -103,8 +103,8 @@ class TypeAliasShapeAcceptanceTest {
         assertTrue(bad.errorCount >= 1)
     }
 
-    private companion object {
-        const val PKG = "kettle.emitted"
+    companion {
+        val PKG = Name("kettle.emitted")
 
         val kotlinStdlibJar: Path = Paths.get(
             Class

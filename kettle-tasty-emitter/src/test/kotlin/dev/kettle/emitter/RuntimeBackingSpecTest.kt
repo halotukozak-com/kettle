@@ -21,7 +21,6 @@ import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.util.Name
-import dev.kettle.util.NonEmptyList
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -40,7 +39,7 @@ import java.nio.file.Path
  * `.kettle-backing` sidecar for a case-class/enum unit, and writing nothing extra for anything else.
  */
 class RuntimeBackingSpecTest {
-    private val pkg = "kettle.sample"
+    private val pkg = Name("kettle.sample")
     private val point = Scala3TypeRef(pkg, Name("Point"))
     private val color = Scala3TypeRef(pkg, Name("Color"))
     private val function1 = Scala3TypeRef("kotlin.jvm.functions", Name("Function1"))
@@ -358,7 +357,7 @@ class RuntimeBackingSpecTest {
         )
         val reduced = full.copy(
             params = [Scala3Param(Name("width"), Scala3TypeRef.INT)],
-            synthesis = Scala3DefaultForward(droppedParams = NonEmptyList.of(Scala3Param(Name("from"), cfg)), mask = 1),
+            synthesis = Scala3DefaultForward(droppedParams = [Scala3Param(Name("from"), cfg)], mask = 1),
         )
         val classDef = Scala3ClassDef(pkg, Name("Cfg"), classParent = Scala3TypeRef.OBJECT, isAbstract = true)
         val objectDef = Scala3ObjectDef(pkg, Name("Cfg"), methods = [full, reduced])
@@ -489,7 +488,7 @@ class RuntimeBackingSpecTest {
         )
         val reduced = full.copy(
             params = [Scala3Param(Name("width"), Scala3TypeRef.INT)],
-            synthesis = Scala3DefaultForward(droppedParams = NonEmptyList.of(Scala3Param(Name("from"), cfg)), mask = 1),
+            synthesis = Scala3DefaultForward(droppedParams = [Scala3Param(Name("from"), cfg)], mask = 1),
         )
         val classDef = Scala3ClassDef(pkg, Name("Cfg"), classParent = Scala3TypeRef.OBJECT, isAbstract = true)
         val objectDef = Scala3ObjectDef(pkg, Name("Cfg"), methods = [full, reduced])
@@ -509,7 +508,7 @@ class RuntimeBackingSpecTest {
             returnType = Scala3TypeRef.UNIT,
             jvmMethodName = Name("hello"),
             synthesis = Scala3DefaultForward(
-                droppedParams = NonEmptyList.of(Scala3Param(Name("title"), Scala3TypeRef.STRING)),
+                droppedParams = [Scala3Param(Name("title"), Scala3TypeRef.STRING)],
                 mask = 1,
             ),
         )
@@ -1162,7 +1161,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = listOf(Scala3Param(Name("name"), Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = NonEmptyList.of(Scala3Param(Name("greeting"), Scala3TypeRef.STRING)),
+                droppedParams = [Scala3Param(Name("greeting"), Scala3TypeRef.STRING)],
                 mask = 2,
             ),
         )
@@ -1216,10 +1215,10 @@ class RuntimeBackingSpecTest {
         val dropBoth = primary.copy(
             params = emptyList(),
             synthesis = Scala3DefaultForward(
-                droppedParams = NonEmptyList.of(
+                droppedParams = [
                     Scala3Param(Name("classes"), Scala3TypeRef.STRING),
                     Scala3Param(Name("block"), function1),
-                ),
+                ],
                 mask = 3,
             ),
         )
@@ -1263,7 +1262,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = listOf(Scala3Param(Name("label"), Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = NonEmptyList.of(Scala3Param(Name("key"), kRef)),
+                droppedParams = [Scala3Param(Name("key"), kRef)],
                 mask = 1,
             ),
         )
@@ -1307,7 +1306,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = listOf(Scala3Param(Name("label"), Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = NonEmptyList.of(Scala3Param(Name("count"), Scala3TypeRef.INT)),
+                droppedParams = [Scala3Param(Name("count"), Scala3TypeRef.INT)],
                 mask = 2,
             ),
         )
@@ -1341,7 +1340,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
             synthesis = Scala3DefaultForward(
-                droppedParams = NonEmptyList.of(Scala3Param(Name("y"), Scala3TypeRef.INT)),
+                droppedParams = [Scala3Param(Name("y"), Scala3TypeRef.INT)],
                 mask = 2,
             ),
         )
@@ -1368,7 +1367,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = listOf(Scala3Param(Name("newW"), Scala3TypeRef.INT)),
             synthesis = Scala3DefaultForward(
-                droppedParams = NonEmptyList.of(Scala3Param(Name("newH"), Scala3TypeRef.INT)),
+                droppedParams = [Scala3Param(Name("newH"), Scala3TypeRef.INT)],
                 mask = 2,
             ),
         )
@@ -1404,7 +1403,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = emptyList(),
             synthesis = Scala3DefaultForward(
-                droppedParams = NonEmptyList.of(Scala3Param(Name("name"), Scala3TypeRef.STRING)),
+                droppedParams = [Scala3Param(Name("name"), Scala3TypeRef.STRING)],
                 mask = 1,
             ),
         )
@@ -1459,7 +1458,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = listOf(Scala3Param(Name("block"), function3)),
             synthesis = Scala3DefaultForward(
-                droppedParams = NonEmptyList.of(Scala3Param(Name("cache"), cache)),
+                droppedParams = [Scala3Param(Name("cache"), cache)],
                 mask = 1,
             ),
         )
@@ -1485,7 +1484,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = listOf(Scala3Param(Name("x"), Scala3TypeRef.INT)),
             synthesis = Scala3DefaultForward(
-                droppedParams = NonEmptyList.of(Scala3Param(Name("f"), function1)),
+                droppedParams = [Scala3Param(Name("f"), function1)],
                 mask = 1,
             ),
         )
@@ -1514,7 +1513,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = listOf(Scala3Param(Name("count"), Scala3TypeRef.INT), Scala3Param(Name("render"), function1)),
             synthesis = Scala3DefaultForward(
-                droppedParams = NonEmptyList.of(Scala3Param(Name("sep"), Scala3TypeRef.STRING)),
+                droppedParams = [Scala3Param(Name("sep"), Scala3TypeRef.STRING)],
                 mask = 2,
             ),
         )
@@ -1552,10 +1551,10 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = listOf(Scala3Param(Name("s"), Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = NonEmptyList.of(
+                droppedParams = [
                     Scala3Param(Name("width"), Scala3TypeRef.INT),
                     Scala3Param(Name("label"), Scala3TypeRef.STRING),
-                ),
+                ],
                 mask = 6,
             ),
         )
@@ -1862,7 +1861,7 @@ class RuntimeBackingSpecTest {
         val overload = primary.copy(
             params = [Scala3Param(Name("n"), Scala3TypeRef.INT)],
             synthesis = Scala3DefaultForward(
-                droppedParams = NonEmptyList.of(Scala3Param(Name("x"), Scala3TypeRef.INT)),
+                droppedParams = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
                 mask = 2,
             ),
         )

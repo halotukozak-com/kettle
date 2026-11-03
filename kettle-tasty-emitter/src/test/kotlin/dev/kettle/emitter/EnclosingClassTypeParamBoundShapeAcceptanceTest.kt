@@ -98,8 +98,8 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
         return outDir
     }
 
-    private companion object {
-        const val PKG = "kettle.emitted"
+    companion {
+        val PKG = Name("kettle.emitted")
 
         // class LensInjector[IN, OUT] {
         //   def inject[R <: OUT](x: R): R
