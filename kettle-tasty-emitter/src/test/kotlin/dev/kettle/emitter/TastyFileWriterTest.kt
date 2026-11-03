@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
 class TastyFileWriterTest {
-    companion object {
+    companion {
         private lateinit var referenceTasty: ByteArray
 
         @JvmStatic

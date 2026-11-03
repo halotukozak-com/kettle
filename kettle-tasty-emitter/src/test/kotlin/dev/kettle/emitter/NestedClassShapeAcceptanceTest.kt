@@ -160,8 +160,8 @@ class NestedClassShapeAcceptanceTest {
         return outDir
     }
 
-    private companion object {
-        const val PKG = "kettle.emitted"
+    companion {
+        val PKG = Name("kettle.emitted")
 
         val ROOT = Scala3TypeRef(PKG, Name("Root"))
 

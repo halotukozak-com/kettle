@@ -289,8 +289,8 @@ class SealedShapeAcceptanceTest {
         return outDir
     }
 
-    private companion object {
-        const val PKG = "kettle.emitted"
+    companion {
+        val PKG = Name("kettle.emitted")
 
         // ---- hierarchy 1: Shape (sealed trait) / Circle, Square (case-class children) ----------
 

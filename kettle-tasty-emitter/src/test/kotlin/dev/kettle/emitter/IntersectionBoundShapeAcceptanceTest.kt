@@ -146,8 +146,8 @@ class IntersectionBoundShapeAcceptanceTest {
         return outDir
     }
 
-    private companion object {
-        const val PKG = "kettle.emitted"
+    companion {
+        val PKG = Name("kettle.emitted")
 
         private fun trait(name: String) = Scala3SourceUnit(
             PKG,

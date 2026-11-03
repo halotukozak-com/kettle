@@ -56,7 +56,7 @@ class GenericTypeAliasGroundTruthTest {
         return Compiled(layout.names, layout.section("ASTs")!!.bytes, out)
     }
 
-    companion object {
+    companion {
         //language=Scala
         private val ALIAS_DECL_SOURCE = """
             package kettle.ref

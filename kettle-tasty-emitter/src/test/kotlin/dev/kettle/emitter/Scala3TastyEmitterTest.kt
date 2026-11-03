@@ -129,8 +129,8 @@ class Scala3TastyEmitterTest {
         assertTrue(Files.exists(outDir.resolve("kettle/emitted/Widget.tasty")))
     }
 
-    private companion object {
-        const val PKG = "kettle.emitted"
+    companion {
+        val PKG = Name("kettle.emitted")
 
         val CLASS_UNIT = Scala3SourceUnit(
             packageName = PKG,

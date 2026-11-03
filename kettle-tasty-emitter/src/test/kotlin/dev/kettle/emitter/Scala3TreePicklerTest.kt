@@ -1380,7 +1380,7 @@ class Scala3TreePicklerTest {
     }
 
     companion {
-        private const val PKG = "kettle.emitted"
+        private val PKG = Name("kettle.emitted")
 
         /** `TastyFormat.GIVEN()` -- the ONE new flag byte the `using`-clause encoding needs (tag 37). */
         val GIVEN_FLAG_TAG: Int = TastyFormat.GIVEN()

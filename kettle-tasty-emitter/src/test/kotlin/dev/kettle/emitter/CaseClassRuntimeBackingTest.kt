@@ -1,5 +1,6 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.ClassWriter
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.CaseClassRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
@@ -7,14 +8,12 @@ import dev.kettle.emitter.support.InMemoryClassLoader
 import dev.kettle.emitter.support.scalaRuntimeClasspath
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.util.Name
-import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.InvocationTargetException

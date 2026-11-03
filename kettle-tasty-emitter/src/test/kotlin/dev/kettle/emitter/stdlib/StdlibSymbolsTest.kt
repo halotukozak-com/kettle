@@ -11,7 +11,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 
 class StdlibSymbolsTest {
-    companion object {
+    companion {
         private lateinit var stdlib: StdlibSymbols
 
         @JvmStatic

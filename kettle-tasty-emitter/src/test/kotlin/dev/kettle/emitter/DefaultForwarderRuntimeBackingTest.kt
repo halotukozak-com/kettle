@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.ClassWriter
+import dev.kettle.emitter.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 
@@ -364,7 +364,7 @@ class DefaultForwarderRuntimeBackingTest {
 
     @Test
     fun `a DEFAULT_FORWARD spec applied to an interface root emits a non-abstract method whose INVOKESTATIC is interface-flagged`() {
-        val root = "kettle/sample/Svc"
+        val root = Name("kettle/sample/Svc")
         val spec = defaultForwarderSpec(root)
         val result = DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = true, internalName = root))
         val backed = result.asInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
@@ -381,7 +381,7 @@ class DefaultForwarderRuntimeBackingTest {
 
     @Test
     fun `the same DEFAULT_FORWARD spec applied to a CLASS root still emits itf = false -- regression guard`() {
-        val root = "kettle/sample/Box"
+        val root = Name("kettle/sample/Box")
         val spec = defaultForwarderSpec(root)
         val result = DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = false, internalName = root))
         val backed = result.asInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
@@ -461,7 +461,7 @@ class DefaultForwarderRuntimeBackingTest {
         // The relocated-apply shape: the emitted method must stay named "apply" (the Scala-visible identity
         // the mapper gave it), while its body must INVOKESTATIC the REAL host's "Cfg$default", never an
         // "apply$default" that kotlinc never compiles.
-        val root = "kettle/sample/CfgFactoryKt"
+        val root = Name("kettle/sample/CfgFactoryKt")
         val spec = RuntimeBackingSpec.DefaultForward(
             rootInternalName = Name(root),
             moduleInternalName = null,

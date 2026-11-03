@@ -15,7 +15,7 @@ import dotty.tools.tasty.TastyFormat
  * reference externally.
  */
 class SealedGroundTruthTest {
-    companion object {
+    companion {
         /** Measured flag tags on a plain `sealed trait` root TYPEDEF (isTrait + isSealed, no ENUM, no CASE), in
          *  written order. Used externally by `Scala3TreePicklerTest`. */
         val SEALED_TRAIT_ROOT_FLAG_TAGS: List<Int> = [TastyFormat.SEALED(), TastyFormat.TRAIT()]

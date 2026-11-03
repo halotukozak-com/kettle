@@ -166,8 +166,8 @@ class SuspendOverloadShapeAcceptanceTest {
         return outDir
     }
 
-    private companion object {
-        const val PKG = "kettle.emitted"
+    companion {
+        val PKG = Name("kettle.emitted")
         const val JVM_OWNER = "kettle/emitted/PairFacadeKt"
 
         val kotlinStdlibJar: Path = Paths.get(

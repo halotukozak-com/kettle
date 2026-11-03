@@ -105,8 +105,8 @@ class InnerClassShapeAcceptanceTest {
         )
     }
 
-    private companion object {
-        const val PKG = "kettle.emitted"
+    companion {
+        val PKG = Name("kettle.emitted")
 
         val OUTER_REF = Scala3TypeRef(PKG, Name("Outer"))
 

@@ -6,7 +6,6 @@ import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.util.Name
-import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -14,7 +13,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.ClassWriter
+import dev.kettle.emitter.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 
@@ -41,21 +40,19 @@ class CompanionFieldRuntimeBackingTest {
         fieldName: String = "READY",
         fieldDescriptor: String = signalDescriptor,
         isStatic: Boolean = true,
-    ): ByteArray {
-        return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-            visit(
-                Opcodes.V1_8,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
-                signalInternalName,
-                null,
-                "java/lang/Object",
-                null,
-            )
-            val access = Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or (if (isStatic) Opcodes.ACC_STATIC else 0)
-            visitField(access, fieldName, fieldDescriptor, null, null)
-            visitEnd()
-            toByteArray()
-        }
+    ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+            signalInternalName,
+            null,
+            "java/lang/Object",
+            null,
+        )
+        val access = Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or (if (isStatic) Opcodes.ACC_STATIC else 0)
+        visitField(access, fieldName, fieldDescriptor, null, null)
+        visitEnd()
+        toByteArray()
     }
 
     /** Records the exact instruction stream [CompanionFieldRuntimeBacking.emitBody] writes, as printable strings. */
@@ -75,7 +72,7 @@ class CompanionFieldRuntimeBackingTest {
             insns += opcodeName(opcode)
         }
 
-        companion object {
+        companion {
             private fun opcodeName(op: Int): String = when (op) {
                 Opcodes.GETSTATIC -> "GETSTATIC"
                 Opcodes.ARETURN -> "ARETURN"

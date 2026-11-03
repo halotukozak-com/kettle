@@ -17,7 +17,7 @@ import java.nio.file.Path
 
 /** EMIT-03: the emitted TASTY version is a Kettle decision, not a property of the local toolchain. */
 class TastyHeaderVersionTest {
-    companion object {
+    companion {
         private lateinit var emitter: TastyEmitter
 
         @JvmStatic

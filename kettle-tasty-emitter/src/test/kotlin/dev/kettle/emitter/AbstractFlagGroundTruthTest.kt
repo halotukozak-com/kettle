@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.ref"
+private val PKG = Name("kettle.ref")
 
 /**
  * Shape bar for abstract-member emission: `defDef`/`valDef`/`mutableSetterDefDef` carry a minimal

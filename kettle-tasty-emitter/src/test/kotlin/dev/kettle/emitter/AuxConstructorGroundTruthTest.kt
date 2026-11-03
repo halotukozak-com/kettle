@@ -115,7 +115,7 @@ class AuxConstructorGroundTruthTest {
         return typeDef.child(TastyFormat.TEMPLATE())!!
     }
 
-    companion object {
+    companion {
         //language=Scala
         val AUX_SOURCE = """
             package kettle.ref

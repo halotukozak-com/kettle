@@ -212,8 +212,8 @@ class ClassLevelFBoundShapeAcceptanceTest {
         return outDir
     }
 
-    private companion object {
-        const val PKG = "kettle.fbound"
+    companion {
+        val PKG = Name("kettle.fbound")
 
         /** Real scalac's native class-level `TYPEPARAM T` preorder tag sequence for
          *  `class Sorter[T <: Comparable[T]]`. */

@@ -1,22 +1,21 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.ClassWriter
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
-import dev.kettle.util.ifOrNull
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
-import dev.kettle.util.Name
 
 /**
  * `RuntimeBackingSpec.allFor` builds a real [RuntimeBackingSpec.DirectBoxBridge] for a top-level function
@@ -29,7 +28,7 @@ import dev.kettle.util.Name
  * `KotlinToScala3Mapper.mapFile` produces.
  */
 class DirectBoxBridgeRuntimeBackingSpecTest {
-    private val pkg = "kettle.sample"
+    private val pkg = Name("kettle.sample")
     private val resultOfInt = Scala3TypeRef("kotlin", Name("Result"), typeArguments = [Scala3TypeRef.INT])
     private val hostInternalName = "kettle/sample/BridgeKt"
     private val function1Ref = Scala3TypeRef(

@@ -78,8 +78,8 @@ class TargetNameAcceptanceTest {
         )
     }
 
-    private companion object {
-        const val PKG = "kettle.emitted"
+    companion {
+        val PKG = Name("kettle.emitted")
 
         val MERGE = Scala3SourceUnit(
             packageName = PKG,

@@ -343,7 +343,7 @@ class JvmDescriptorsTest {
                                     name = Name("sortedOf"),
                                     returnType = KTypeRef(
                                         "kotlin.collections",
-                                        "List",
+                                        Name("List"),
                                         typeArguments = [KTypeRef.typeParameter("T")],
                                     ),
                                     typeParameters = [
@@ -352,7 +352,7 @@ class JvmDescriptorsTest {
                                             upperBounds = [
                                                 KTypeRef(
                                                     "kotlin",
-                                                    "Comparable",
+                                                    Name("Comparable"),
                                                     typeArguments = [KTypeRef.typeParameter("T")],
                                                 ),
                                             ],
@@ -363,7 +363,7 @@ class JvmDescriptorsTest {
                                             Name("xs"),
                                             KTypeRef(
                                                 "kotlin",
-                                                "Array",
+                                                Name("Array"),
                                                 typeArguments = [KTypeRef.typeParameter("T")],
                                             ),
                                             varargElementType = KTypeRef.typeParameter("T"),
@@ -488,10 +488,10 @@ class JvmDescriptorsTest {
         )
     }
 
-    companion object {
-        private val A = KTypeRef("bounds", "A", isInterface = true)
-        private val B = KTypeRef("bounds", "B", isInterface = true)
-        private val BASE = KTypeRef("bounds", "Base", isInterface = false)
+    companion {
+        private val A = KTypeRef("bounds", Name("A"), isInterface = true)
+        private val B = KTypeRef("bounds", Name("B"), isInterface = true)
+        private val BASE = KTypeRef("bounds", Name("Base"), isInterface = false)
 
         private fun mapPickShape(shapeName: String, bounds: List<KTypeRef>) = KModule(
             listOf(

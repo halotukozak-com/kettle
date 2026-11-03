@@ -12,7 +12,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 class TastyGroundTruthTest {
-    companion object {
+    companion {
         //language=Scala
         val REFERENCE_SOURCE: String = """
             package kettle.ref

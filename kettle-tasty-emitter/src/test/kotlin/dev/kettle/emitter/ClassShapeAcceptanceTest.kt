@@ -176,8 +176,8 @@ class ClassShapeAcceptanceTest {
         assertTrue(narrowed.errorCount >= 1)
     }
 
-    companion object {
-        private const val PKG = "kettle.emitted"
+    companion {
+        private val PKG = Name("kettle.emitted")
 
         private val SHAPE = Scala3SourceUnit(
             packageName = PKG,

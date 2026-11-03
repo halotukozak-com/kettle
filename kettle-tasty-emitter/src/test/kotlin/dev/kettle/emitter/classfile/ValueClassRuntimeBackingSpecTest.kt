@@ -10,7 +10,6 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.util.Name
-import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -133,7 +132,7 @@ class ValueClassRuntimeBackingSpecTest {
     }
 
     private fun mapNestedOuter(): Scala3SourceUnit {
-        val inner = KTypeRef(PKG, "Inner", isValueClass = true, valueClassUnderlying = KTypeRef.INT)
+        val inner = KTypeRef(PKG, Name("Inner"), isValueClass = true, valueClassUnderlying = KTypeRef.INT)
         val outer = KClassDecl(
             packageName = PKG,
             simpleName = Name("Outer"),
@@ -181,6 +180,6 @@ class ValueClassRuntimeBackingSpecTest {
     }
 
     companion {
-        private const val PKG = "kettle.sample"
+        private val PKG = Name("kettle.sample")
     }
 }
