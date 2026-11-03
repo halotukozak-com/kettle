@@ -470,8 +470,8 @@ drift guard can only be satisfied by already-observed, not projected, results.
 - [x] **Phase 108: Stale-Docs Correctness Fix** - `docs/COMPATIBILITY.md`'s "current line" row and
   `docs/version-configuration.md`'s property references are corrected to the real, current `gradle.properties`
   state. CLOSED 2026-11-03.
-- [ ] **Phase 109: Kotlin 2.4.x Freeze** - 2.4.x becomes its own permanently frozen representative line
-  (`testKt24`), independent of wherever the "current line" moves next.
+- [x] **Phase 109: Kotlin 2.4.x Freeze** - 2.4.x becomes its own permanently frozen representative line
+  (`testKt24`), independent of wherever the "current line" moves next. CLOSED 2026-11-04.
 - [ ] **Phase 110: Kotlin 2.1.x Line + Gradle-Wiring Parametrization** - 2.1.x is tested as a new
   representative line, added through one shared parametrized Gradle mechanism instead of hand-duplicated
   copy-paste.
@@ -521,8 +521,11 @@ version the "current line" slot moves to next.
 **Plans**: 1 plan
 
 Plans:
-- [ ] 109-01-PLAN.md — kettleKotlinLine24Version/kctfork-core-kt24 pins, header-only kt24.txt, mainKt24/testKt24
-  wiring (both opt-ins on testKt24), and a real measured `testKt24 --rerun` run populating kt24.txt
+- [x] 109-01-PLAN.md — kettleKotlinLine24Version/kctfork-core-kt24 pins, header-only kt24.txt, mainKt24/testKt24
+  wiring (both opt-ins on testKt24), and a real measured `testKt24 --rerun` run populating kt24.txt. COMPLETE
+  2026-11-04: `BUILD SUCCESSFUL in 11m 30s`, JUnit XML 666 tests/0 failures/0 errors, kt24.txt stays
+  header-only (zero new exclusions, reproducing the already-green 2.4.20 configuration at 2.4.21). See
+  `109-01-SUMMARY.md`.
 
 ### Phase 110: Kotlin 2.1.x Line + Gradle-Wiring Parametrization
 
@@ -602,7 +605,7 @@ kctfork/Kotlin version skew honestly disclosed rather than silently left undocum
 | 106. kotlinx-html — html/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated) | 4/4 | Complete | 2026-10-26 |
 | 107. kotlinx-datetime/ktor-client-core — UtcOffset/HttpClient Reachability (Research-First) | 2/2 | Complete | 2026-10-26 |
 | 108. Stale-Docs Correctness Fix | 1/1 | Complete | 2026-11-03 |
-| 109. Kotlin 2.4.x Freeze | 0/TBD | Not started | - |
+| 109. Kotlin 2.4.x Freeze | 1/1 | Complete | 2026-11-04 |
 | 110. Kotlin 2.1.x Line + Gradle-Wiring Parametrization | 0/TBD | Not started | - |
 | 111. Kotlin 2.2.x Line + Opt-In-Flag Decision | 0/TBD | Not started | - |
 | 112. Kotlin 2.3.x Line | 0/TBD | Not started | - |

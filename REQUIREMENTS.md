@@ -12,9 +12,15 @@ kctfork pairing — no "no usable pairing" case materialized).
 
 ### Kotlin Version Matrix
 
-- [ ] **KTMATRIX-01**: Kettle tests Kotlin 2.4.x as its own frozen representative line (distinct from the
+- [x] **KTMATRIX-01**: Kettle tests Kotlin 2.4.x as its own frozen representative line (distinct from the
   "current line" slot, now on 2.5.0-Beta2), reusing the already-measured, already-green 2.4.20/kctfork-0.14.0
-  configuration — a `testKt24` Gradle task, a `kt24.txt` exclusion ledger, zero expected new exclusions
+  configuration — a `testKt24` Gradle task, a `kt24.txt` exclusion ledger, zero expected new exclusions.
+  Validated 2026-11-04 by Phase 109 plan 109-01: `kettleKotlinLine24Version=2.4.21` and the literal
+  `kctfork-core-kt24 = 0.14.0` alias added, a fourth hand-duplicated `mainKt24`/`testKt24` Gradle block wired
+  (configuration-cache-clean, selected by task name alone, confirmed independent of `-PkotlinVersion`), and a
+  real fresh `./gradlew :kettle-compiler-plugin:testKt24 --rerun` run measured `BUILD SUCCESSFUL in 11m 30s`
+  with JUnit XML `tests=666, failures=0, errors=0, skipped=0` — `kt24.txt` stays header-only, zero new
+  exclusions, exactly as expected.
 - [ ] **KTMATRIX-02**: Kettle tests Kotlin 2.1.x as a new representative line (final patch `2.1.21`, kctfork
   `0.7.0`), producing a real, measured consumer-side (all seven fixture construct categories) and author-side
   (`testKt21`) pass/exclude count, with a named exclusion ledger (`kt21.txt`) for any genuine incompatibility
@@ -79,7 +85,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | KTMATRIX-08 | Phase 108 | Validated |
-| KTMATRIX-01 | Phase 109 | Pending |
+| KTMATRIX-01 | Phase 109 | Validated |
 | KTMATRIX-02 | Phase 110 | Pending |
 | KTMATRIX-05 | Phase 110 | Pending |
 | KTMATRIX-03 | Phase 111 | Pending |
@@ -92,9 +98,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 - v1 requirements: 9 total
 - Mapped to phases: 9/9 ✓
 - Unmapped: 0
-- Validated: 1 (KTMATRIX-08)
-- Pending: 8
+- Validated: 2 (KTMATRIX-08, KTMATRIX-01)
+- Pending: 7
 
 ---
 *Requirements defined: 2026-11-03*
-*Last updated: 2026-11-03 after Phase 108 plan 108-01 closed (KTMATRIX-08 Validated) — 0/9 -> 9/9 mapped, 1/9 validated*
+*Last updated: 2026-11-04 after Phase 109 plan 109-01 closed (KTMATRIX-01 Validated) — 1/9 -> 2/9 validated*
