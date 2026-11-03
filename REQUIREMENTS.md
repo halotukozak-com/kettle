@@ -36,9 +36,10 @@ kctfork pairing — no "no usable pairing" case materialized).
   four new/frozen lines (never estimated), in the same format as the existing 1.9.25/2.0.21/current-line rows
 - [ ] **KTMATRIX-08**: Stale version references are corrected: `docs/COMPATIBILITY.md`'s "current line" row
   (still reads `2.4.20`/kctfork `0.14.0`, superseded by the `2.5.0-Beta2` bump earlier this session) and
-  `docs/version-configuration.md` (the stale `2.4.20` property values and the renamed Gradle properties —
-  `kettleKotlinGradlePluginStdlib`/`kettleKotlinMatrix` no longer exist in `gradle.properties`, replaced by
-  `kettleKotlinLine19Version`/`kettleKotlinLine20Version`/`kettleKotlinVersion`)
+  `docs/version-configuration.md`'s stale `2.4.20` values (default-value cell and the `printResolvedVersions`
+  worked example). Corrected during Phase 108 planning: `kettleKotlinGradlePluginStdlib`/`kettleKotlinMatrix`
+  are NOT `gradle.properties` keys and were never renamed — they are current, unchanged output-label strings
+  of the `printResolvedVersions` Gradle task (`build.gradle.kts`) and must not be touched
 - [ ] **KTMATRIX-09**: The current-line kctfork/Kotlin version skew — kctfork `0.14.0` (the newest release that
   exists) bundles `kotlin-compiler-embeddable:2.4.20`, not the just-bumped `kettleKotlinVersion=2.5.0-Beta2` —
   is measured (confirm the actual resolved test classpath) and disclosed in `docs/COMPATIBILITY.md` as a known,
