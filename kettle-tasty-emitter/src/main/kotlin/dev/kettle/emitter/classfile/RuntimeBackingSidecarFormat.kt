@@ -189,7 +189,7 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
         afterHostDesc[afterHostDesc.size - 3] == FORWARDER_VARARG
     val parts = if (hasVararg) afterHostDesc.dropLast(3) else afterHostDesc
     val varargHostDescriptor = ifOrNull(hasVararg) { afterHostDesc[afterHostDesc.size - 2] }
-    val varargElement = ifOrNull(hasVararg) { afterHostDesc[afterHostDesc.size - 1] }
+    val varargElement = ifOrNull(hasVararg) { Name(afterHostDesc[afterHostDesc.size - 1]) }
     require(parts.size == 5 || parts.size == 8) { "malformed forwarder line '$originalLine'" }
     val hostIsStatic = when (parts[4]) {
         HOST_STATIC -> true
@@ -199,9 +199,9 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     // An optional "companion <outer> <field>" suffix -- a companion's
     // singleton is reached via a named static field on its OUTER class, never via an
     // INSTANCE field on the companion class itself.
-    val (companionOuter, companionField) = if (parts.size == 8) {
+    val [companionOuter, companionField] = if (parts.size == 8) {
         require(parts[5] == "companion") { "malformed forwarder line '$originalLine'" }
-        parts[6] to parts[7]
+        Name(parts[6]) to Name(parts[7])
     } else {
         null to null
     }
@@ -211,11 +211,11 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
         Name(parts[3]),
         hostIsStatic,
         hostName = Name(parts[1]),
-        companionOuterInternalName = companionOuter?.let(::Name),
-        companionFieldName = companionField?.let(::Name),
+        companionOuterInternalName = companionOuter,
+        companionFieldName = companionField,
         hostNameResolution = if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
         hostDescriptor = Name(directBridgeHostDescriptor ?: varargHostDescriptor ?: hostDescOnly ?: parts[2]),
-        varargElementInternalName = varargElement?.let(::Name),
+        varargElementInternalName = varargElement,
         directBridgeReturn = directBridgeReturn,
         directBridgeParamIndices = directBridgeParamIndices,
     )

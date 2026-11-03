@@ -2,6 +2,7 @@ package dev.kettle.emitter.pickle
 
 import dev.kettle.emitter.model.MinimalClassDef
 import dev.kettle.emitter.stdlib.ResolvedStdlibRef
+import dev.kettle.util.Name
 import dotty.tools.tasty.TastyBuffer
 import dotty.tools.tasty.TastyFormat
 
@@ -54,14 +55,14 @@ class ClassPickler(private val names: NameTableWriter) {
         }
 
         // Intern in exactly this order — the golden name-table indices depend on it.
-        val packageRef = names.qualified(classDef.packageName)
+        val packageRef = names.qualified(Name(classDef.packageName))
         val classNameRef = names.utf8(classDef.simpleName)
-        val parentCtorRef = names.signed("<init>", parent.dottedName)
+        val parentCtorRef = names.signed("<init>", Name(parent.dottedName))
         val initRef = names.utf8(CONSTRUCTOR_NAME)
         val unitRef = names.utf8(UNIT_SIMPLE_NAME)
         val scalaPackageRef = names.utf8(SCALA_PACKAGE_NAME)
         val parentSimpleRef = names.utf8(parent.simpleName)
-        val parentPackageRef = names.qualified(parent.packageName)
+        val parentPackageRef = names.qualified(Name(parent.packageName))
 
         val parentTypeRef = buffer {
             writeByte(TastyFormat.TYPEREF())
@@ -115,7 +116,7 @@ class ClassPickler(private val names: NameTableWriter) {
         return buf.bytes().copyOf(buf.length())
     }
 
-    private companion object {
+    companion {
         const val CONSTRUCTOR_NAME = "<init>"
         const val UNIT_SIMPLE_NAME = "Unit"
         const val SCALA_PACKAGE_NAME = "scala"

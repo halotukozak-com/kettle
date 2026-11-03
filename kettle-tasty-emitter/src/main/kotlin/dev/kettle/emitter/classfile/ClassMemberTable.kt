@@ -32,11 +32,11 @@ internal class ClassMemberTable(
         static: Boolean,
     ): List<String> = methods.entries
         .asSequence()
-        .filter { (key, isStatic) -> isStatic == static && key.startsWith("$hostName-") && key.endsWith(descriptor) }
+        .filter { [key, isStatic] -> isStatic == static && key.startsWith("$hostName-") && key.endsWith(descriptor) }
         .map { it.key.removeSuffix(descriptor) }
         .toList()
 
-    companion object {
+    companion {
         fun read(classBytes: ByteArray): ClassMemberTable {
             val methods = mutableMapOf<String, Boolean>()
             val instanceFields = mutableMapOf<String, String>()

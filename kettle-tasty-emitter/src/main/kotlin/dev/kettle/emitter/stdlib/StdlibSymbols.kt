@@ -58,7 +58,7 @@ class StdlibSymbols private constructor(private val context: Contexts.Context, p
         else -> context.findTopLevelClass(dottedName)
     }
 
-    companion object {
+    companion {
         /** The JDK's own `java.base` module, required to resolve `java.lang.*`. */
         fun javaBaseModulePath(): Path = FileSystems.getFileSystem(URI.create("jrt:/")).getPath("modules", "java.base")
 

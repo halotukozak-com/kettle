@@ -272,9 +272,9 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
     val valueClassMemberBridges = mutableListOf<ValueClassMemberBridge>()
     val valueClassErasureForwarders = mutableListOf<ValueClassErasureForwarder>()
     val varargCollisionDiagnostics = mutableListOf<String>()
-    val interfaceInternalNames = mutableListOf<String>()
-    var parent: String? = null
-    var erasedCtorDescriptor: String? = null
+    val interfaceInternalNames = mutableListOf<Name>()
+    var parent: Name? = null
+    var erasedCtorDescriptor: Name? = null
 
     for (line in lines.drop(1)) {
         when {
@@ -295,7 +295,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
             }
 
             line.startsWith("accessor ") -> {
-                val parts = line.removePrefix("accessor ").split(" ").map(::Name)
+                val parts = line.removePrefix("accessor ").split(" ").map(Name::invoke)
                 require(parts.size == 2 || (parts.size == 3 && parts[2] == Name("mutable"))) {
                     "malformed accessor line '$line'"
                 }
@@ -307,11 +307,11 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
             }
 
             line.startsWith("parent ") -> {
-                parent = line.removePrefix("parent ")
+                parent = Name(line.removePrefix("parent "))
             }
 
             line.startsWith("interface ") -> {
-                interfaceInternalNames += line.removePrefix("interface ")
+                interfaceInternalNames += Name(line.removePrefix("interface "))
             }
 
             line.startsWith("forwarder ") -> {
@@ -407,8 +407,8 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     hostInternalName = Name(parts[2]),
                     realMethodName = Name(parts[3]),
                     receiverSource = receiverSource,
-                    companionOuterInternalName = companionOuter,
-                    companionFieldName = companionField,
+                    companionOuterInternalName = companionOuter?.let(Name::invoke),
+                    companionFieldName = companionField?.let(Name::invoke),
                 )
             }
 
@@ -472,17 +472,17 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
             }
 
             line.startsWith("erasedctor ") -> {
-                erasedCtorDescriptor = line.removePrefix("erasedctor ")
+                erasedCtorDescriptor = Name(line.removePrefix("erasedctor "))
             }
 
             line.startsWith("fieldforwarder ") -> {
                 val parts = line.removePrefix("fieldforwarder ").split(" ")
                 require(parts.size == 4) { "malformed fieldforwarder line '$line'" }
                 fieldForwarders += FieldForwarder(
-                    name = parts[0],
-                    descriptor = parts[1],
-                    fieldOwnerInternalName = parts[2],
-                    fieldName = parts[3],
+                    name = Name(parts[0]),
+                    descriptor = Name(parts[1]),
+                    fieldOwnerInternalName = Name(parts[2]),
+                    fieldName = Name(parts[3]),
                 )
             }
 

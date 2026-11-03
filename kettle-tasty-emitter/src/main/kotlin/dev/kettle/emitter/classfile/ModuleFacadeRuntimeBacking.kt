@@ -524,13 +524,14 @@ internal object ModuleFacadeRuntimeBacking {
             abort()
         }
 
-        val superInit = resolveSuperInit(spec.parentInternalName, spec.rootInternalName.toString(), hostClassBytes)
+        val superInit =
+            resolveSuperInit(spec.parentInternalName?.toString(), spec.rootInternalName.toString(), hostClassBytes)
 
         val moduleBytes = ClassFileEditor.moduleClass(
-            moduleInternalName.toString(),
+            moduleInternalName,
             interfaces = spec.interfaceInternalNames,
-            superInternalName = superInit.internalName,
-            superInitDescriptor = superInit.descriptor,
+            superInternalName = Name(superInit.internalName),
+            superInitDescriptor = Name(superInit.descriptor),
             superInitArgs = superInit.args,
         ) {
             // hostName: the REAL Kotlin method name on the host -- equal to `name` for a Kotlin `fun`,
@@ -907,12 +908,12 @@ internal object ModuleFacadeRuntimeBacking {
             for (forwarder in spec.facade.fieldForwarders) {
                 val reason = CompanionFieldRuntimeBacking.verify(
                     forwarder,
-                    hostClassBytes(forwarder.fieldOwnerInternalName),
+                    hostClassBytes(forwarder.fieldOwnerInternalName.toString()),
                 )
                 if (reason != null) {
                     skippedMembers += (reason)
                 } else {
-                    method(Name(forwarder.name), Name(forwarder.descriptor)) {
+                    method(forwarder.name, forwarder.descriptor) {
                         emitBody(forwarder)
                     }
                 }

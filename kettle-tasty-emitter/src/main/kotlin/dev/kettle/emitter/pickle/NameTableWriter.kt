@@ -1,5 +1,6 @@
 package dev.kettle.emitter.pickle
 
+import dev.kettle.util.Name
 import dotty.tools.tasty.TastyBuffer
 
 /**
@@ -34,14 +35,15 @@ class NameTableWriter {
      * Interns a dotted name, recursively. `"a.b.c"` becomes QUALIFIED(QUALIFIED(a, b), c).
      * A name with no dot degrades to [utf8].
      */
-    fun qualified(dottedName: String): Int {
-        require(dottedName.isNotBlank()) { "dotted name must not be blank" }
-        if (!dottedName.contains('.')) return utf8(dottedName)
-        val qualifierRef = qualified(dottedName.substringBeforeLast('.'))
-        val selectorRef = utf8(dottedName.substringAfterLast('.'))
-        return intern(Key.Qualified(dottedName), QUALIFIED) {
-            it.writeNat(qualifierRef)
-            it.writeNat(selectorRef)
+    val qualified = DeepRecursiveFunction<Name, Int> { dottedName ->
+        if ('.' !in dottedName) utf8(dottedName.toString())
+        else {
+            val qualifierRef = callRecursive(Name(dottedName.toString().substringBeforeLast('.')))
+            val selectorRef = utf8(dottedName.toString().substringAfterLast('.'))
+            intern(Key.Qualified(dottedName), QUALIFIED) {
+                it.writeNat(qualifierRef)
+                it.writeNat(selectorRef)
+            }
         }
     }
 
@@ -53,8 +55,8 @@ class NameTableWriter {
      */
     fun signed(
         original: String,
-        resultTypeDottedName: String,
-        paramTypeDottedNames: List<String> = [],
+        resultTypeDottedName: Name,
+        paramTypeDottedNames: List<Name> = [],
     ): Int {
         val originalRef = utf8(original)
         val resultRef = qualified(resultTypeDottedName)
@@ -130,12 +132,12 @@ class NameTableWriter {
     private sealed interface Key {
         data class Utf8(val text: String) : Key
 
-        data class Qualified(val dottedName: String) : Key
+        data class Qualified(val dottedName: Name) : Key
 
         data class Signed(
             val original: String,
-            val result: String,
-            val params: List<String>,
+            val result: Name,
+            val params: List<Name>,
         ) : Key
 
         data class ObjectClass(val baseNameRef: Int) : Key
@@ -147,7 +149,7 @@ class NameTableWriter {
         ) : Key
     }
 
-    companion object {
+    companion {
         const val ASTS_SECTION_NAME: String = "ASTs"
 
         /**

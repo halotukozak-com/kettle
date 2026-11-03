@@ -22,7 +22,7 @@ data class QualifiedRef(val dottedName: String) {
 
     override fun toString(): String = dottedName
 
-    companion object {
+    companion {
         val ANY: QualifiedRef = QualifiedRef("scala.Any")
         val ANY_REF: QualifiedRef = QualifiedRef("scala.AnyRef")
         val OBJECT: QualifiedRef = QualifiedRef("java.lang.Object")

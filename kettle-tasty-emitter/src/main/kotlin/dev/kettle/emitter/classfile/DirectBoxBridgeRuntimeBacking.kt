@@ -56,9 +56,9 @@ internal object DirectBoxBridgeRuntimeBacking {
      * [paramIndices] is empty, so every non-bridged forwarder's `hostDescriptor` stays byte-identical to
      * before.
      */
-    fun substituteObjectAt(descriptor: String, paramIndices: Set<Int>): String {
-        if (paramIndices.isEmpty()) return descriptor
-        val methodType = Type.getMethodType(descriptor)
+    fun substituteObjectAt(descriptor: Name, paramIndices: Set<Int>): String {
+        if (paramIndices.isEmpty()) return descriptor.toString()
+        val methodType = Type.getMethodType(descriptor.toString())
         val params = methodType.argumentTypes.mapIndexed { index, type ->
             if (index in paramIndices) "Ljava/lang/Object;" else type.descriptor
         }
@@ -371,3 +371,6 @@ internal object DirectBoxBridgeRuntimeBacking {
         return BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped))
     }
 }
+
+
+companion fun Type.getMethodType(name: Name) = Type.getMethodType(name.toString())

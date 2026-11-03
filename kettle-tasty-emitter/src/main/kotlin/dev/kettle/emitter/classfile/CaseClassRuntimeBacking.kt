@@ -26,10 +26,10 @@ import org.objectweb.asm.Type
  * `Point$.MODULE$`.
  */
 internal object CaseClassRuntimeBacking {
-    private const val PRODUCT_INTERNAL_NAME = "scala/Product"
-    private const val MIRROR_PRODUCT_INTERNAL_NAME = $$"scala/deriving/Mirror$Product"
-    private const val SERIALIZABLE_INTERNAL_NAME = "java/io/Serializable"
-    private const val BOXES_RUNTIME_INTERNAL_NAME = "scala/runtime/BoxesRunTime"
+    private val PRODUCT_INTERNAL_NAME = Name("scala/Product")
+    private val MIRROR_PRODUCT_INTERNAL_NAME = Name($$"scala/deriving/Mirror$Product")
+    private val SERIALIZABLE_INTERNAL_NAME = Name("java/io/Serializable")
+    private val BOXES_RUNTIME_INTERNAL_NAME = Name("scala/runtime/BoxesRunTime")
 
     /**
      * [apply]'s payload. [rootBytes] is the augmented root class; [moduleBytes] is the freshly built module
@@ -70,7 +70,7 @@ internal object CaseClassRuntimeBacking {
         else -> {
             visitMethodInsn(
                 Opcodes.INVOKESTATIC,
-                BOXES_RUNTIME_INTERNAL_NAME,
+                BOXES_RUNTIME_INTERNAL_NAME.toString(),
                 unboxMethod,
                 "(Ljava/lang/Object;)$descriptor",
                 false,
@@ -186,7 +186,7 @@ internal object CaseClassRuntimeBacking {
         }
 
         return ClassFileEditor.moduleClass(
-            module.toString(),
+            module,
             [MIRROR_PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             method(Name("apply"), Name(applyDescriptor)) {
@@ -206,12 +206,12 @@ internal object CaseClassRuntimeBacking {
             method(Name("fromProduct"), Name("(L$PRODUCT_INTERNAL_NAME;)$rootDesc")) {
                 visitTypeInsn(Opcodes.NEW, root.toString())
                 visitInsn(Opcodes.DUP)
-                for ((index, accessor) in spec.accessors.withIndex()) {
+                for ([index, accessor] in spec.accessors.withIndex()) {
                     visitVarInsn(Opcodes.ALOAD, 1)
                     pushInt(index)
                     visitMethodInsn(
                         Opcodes.INVOKEINTERFACE,
-                        PRODUCT_INTERNAL_NAME,
+                        PRODUCT_INTERNAL_NAME.toString(),
                         "productElement",
                         "(I)Ljava/lang/Object;",
                         true,
@@ -352,7 +352,8 @@ internal object CaseClassRuntimeBacking {
             // identical shape to ModuleFacadeRuntimeBacking's own use of OperatorAliasRuntimeBacking, just
             // landing on THIS (case-class companion) module class.
             for (alias in spec.facade?.operatorAliases.orEmpty()) {
-                val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName.toString()))
+                val reason =
+                    OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName.toString()))
                 if (reason != null) {
                     skippedForwarders += reason
                 } else {
@@ -368,12 +369,12 @@ internal object CaseClassRuntimeBacking {
             for (forwarder in spec.facade?.fieldForwarders.orEmpty()) {
                 val reason = CompanionFieldRuntimeBacking.verify(
                     forwarder,
-                    hostClassBytes(forwarder.fieldOwnerInternalName),
+                    hostClassBytes(forwarder.fieldOwnerInternalName.toString()),
                 )
                 if (reason != null) {
                     skippedForwarders += reason
                 } else {
-                    method(Name(forwarder.name), Name(forwarder.descriptor)) {
+                    method(forwarder.name, forwarder.descriptor) {
                         emitBody(forwarder)
                     }
                 }
@@ -492,7 +493,10 @@ internal object CaseClassRuntimeBacking {
                 }
             }
 
-            method(Name("copy"), Name("(" + realAccessors.joinToString("") { it.descriptor.toString() } + ")$rootDesc")) {
+            method(
+                Name("copy"),
+                Name("(" + realAccessors.joinToString("") { it.descriptor.toString() } + ")$rootDesc"),
+            ) {
                 constructAndReturn(root.toString(), ctorDescriptor, realAccessors.map { it.descriptor.toString() })
             }
 
@@ -537,7 +541,7 @@ internal object CaseClassRuntimeBacking {
                 visitVarInsn(Opcodes.ALOAD, 0)
                 visitMethodInsn(
                     Opcodes.INVOKESTATIC,
-                    PRODUCT_INTERNAL_NAME,
+                    PRODUCT_INTERNAL_NAME.toString(),
                     "productIterator$",
                     "(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;",
                     true,
@@ -549,7 +553,7 @@ internal object CaseClassRuntimeBacking {
                 visitVarInsn(Opcodes.ALOAD, 0)
                 visitMethodInsn(
                     Opcodes.INVOKESTATIC,
-                    PRODUCT_INTERNAL_NAME,
+                    PRODUCT_INTERNAL_NAME.toString(),
                     "productElementNames$",
                     "(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;",
                     true,

@@ -25,11 +25,11 @@ import org.objectweb.asm.Type
  * `""`, not the case name.
  */
 internal object EnumRuntimeBacking {
-    private const val MIRROR_SUM_INTERNAL_NAME = $$"scala/deriving/Mirror$Sum"
-    private const val SERIALIZABLE_INTERNAL_NAME = "java/io/Serializable"
-    private const val PRODUCT_INTERNAL_NAME = "scala/Product"
-    private const val SCALA_ENUM_INTERNAL_NAME = "scala/reflect/Enum"
-    private const val JAVA_LANG_ENUM_INTERNAL_NAME = "java/lang/Enum"
+    private val MIRROR_SUM_INTERNAL_NAME = Name($$"scala/deriving/Mirror$Sum")
+    private val SERIALIZABLE_INTERNAL_NAME = Name("java/io/Serializable")
+    private val PRODUCT_INTERNAL_NAME = Name("scala/Product")
+    private val SCALA_ENUM_INTERNAL_NAME = Name("scala/reflect/Enum")
+    private val JAVA_LANG_ENUM_INTERNAL_NAME = Name("java/lang/Enum")
 
     /** [apply]'s payload. [rootBytes] is the augmented root class; [moduleBytes] is the freshly built
      *  module class. */
@@ -75,7 +75,7 @@ internal object EnumRuntimeBacking {
         val arrayDescriptor = "[$rootDescriptor"
 
         return ClassFileEditor.moduleClass(
-            module.toString(),
+            module,
             [MIRROR_SUM_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             for (name in entryNames) {
@@ -200,7 +200,7 @@ internal object EnumRuntimeBacking {
                 visitVarInsn(Opcodes.ALOAD, 0)
                 visitMethodInsn(
                     Opcodes.INVOKEVIRTUAL,
-                    JAVA_LANG_ENUM_INTERNAL_NAME,
+                    JAVA_LANG_ENUM_INTERNAL_NAME.toString(),
                     "name",
                     "()Ljava/lang/String;",
                     false,
