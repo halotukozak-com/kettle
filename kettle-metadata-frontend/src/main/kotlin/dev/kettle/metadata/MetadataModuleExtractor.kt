@@ -221,7 +221,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     classes = group.classes.toList(),
                     topLevelFunctions = group.functions.toList(),
                     topLevelProperties = group.properties.toList(),
-                    jvmFacadeInternalName = ifOrNull(hasTopLevelMembers) { Name(group.facadeInternalName) },
+                    jvmFacadeInternalName = ifOrNull(hasTopLevelMembers) { group.facadeInternalName },
                     topLevelTypeAliases = group.typeAliases.toList(),
                 )
             }.sortedWith(compareBy({ it.packageName }, { it.fileName }))

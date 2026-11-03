@@ -62,7 +62,7 @@ class MetadataMemberExtractionTest {
         assertEquals(Name("sum"), decl.name)
         assertEquals(KTypeRef(packageName = Name("kotlin"), simpleName = Name("Int")), decl.returnType)
         assertTrue(decl.valueParameters.isEmpty())
-        assertEquals(Name("kettle/core/Point"), decl.jvmOwnerInternalName)
+        assertEquals("kettle/core/Point", decl.jvmOwnerInternalName)
         assertEquals(KVisibility.PUBLIC, decl.visibility)
         assertFalse(decl.isAbstract)
     }
@@ -112,7 +112,7 @@ class MetadataMemberExtractionTest {
         assertEquals(Name("x"), decl.name)
         assertEquals(KTypeRef(packageName = Name("kotlin"), simpleName = Name("Int")), decl.type)
         assertFalse(decl.isMutable)
-        assertEquals(Name("kettle/core/Point"), decl.jvmOwnerInternalName)
+        assertEquals("kettle/core/Point", decl.jvmOwnerInternalName)
 
         // Registry.size is also a `val` (KmProperty.isVar == false) — the mutable (`var`) case is not in
         // this fixture set; it is covered by the differential test's IR-oracle comparison instead.

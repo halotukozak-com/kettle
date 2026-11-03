@@ -102,14 +102,14 @@ class SuspendRuntimeBackingTest {
             returnType = Scala3TypeRef.INT,
             params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
             suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT))),
-            jvmOwnerInternalName = Name("kettle/sample/SuspKt"),
+            jvmOwnerInternalName = "kettle/sample/SuspKt",
         )
         val objectDef = Scala3ObjectDef(
             packageName = Name("kettle.sample"),
             simpleName = Name($$"Susp$package"),
             isSynthetic = true,
             methods = [def],
-            jvmFacadeInternalName = Name("kettle/sample/SuspKt"),
+            jvmFacadeInternalName = "kettle/sample/SuspKt",
         )
         val unit = Scala3SourceUnit(
             packageName = Name("kettle.sample"),
@@ -473,7 +473,7 @@ class SuspendRuntimeBackingTest {
             returnType = resultOfInt,
             params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
             suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(resultOfInt))),
-            jvmOwnerInternalName = Name("kettle/sample/SuspResultKt"),
+            jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             directBridgeReturn = true,
         )
         val objectDef = Scala3ObjectDef(
@@ -481,7 +481,7 @@ class SuspendRuntimeBackingTest {
             simpleName = Name($$"SuspResult$package"),
             isSynthetic = true,
             methods = [f],
-            jvmFacadeInternalName = Name("kettle/sample/SuspResultKt"),
+            jvmFacadeInternalName = "kettle/sample/SuspResultKt",
         )
         val unit =
             Scala3SourceUnit(
@@ -505,7 +505,7 @@ class SuspendRuntimeBackingTest {
             returnType = Scala3TypeRef.BOOLEAN,
             params = [Scala3Param(Name("r"), resultOfInt)],
             suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.BOOLEAN))),
-            jvmOwnerInternalName = Name("kettle/sample/SuspResultKt"),
+            jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             directBridgeParamIndices = [0],
         )
         val objectDef = Scala3ObjectDef(
@@ -513,7 +513,7 @@ class SuspendRuntimeBackingTest {
             simpleName = Name($$"SuspResult$package"),
             isSynthetic = true,
             methods = [g],
-            jvmFacadeInternalName = Name("kettle/sample/SuspResultKt"),
+            jvmFacadeInternalName = "kettle/sample/SuspResultKt",
         )
         val unit =
             Scala3SourceUnit(
@@ -540,7 +540,7 @@ class SuspendRuntimeBackingTest {
             returnType = resultOfInt,
             params = listOf(Scala3Param(Name("x"), Scala3TypeRef.INT)),
             suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(resultOfInt))),
-            jvmOwnerInternalName = Name("kettle/sample/SuspResultKt"),
+            jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             directBridgeReturn = true,
         )
         val objectDef = Scala3ObjectDef(
@@ -548,7 +548,7 @@ class SuspendRuntimeBackingTest {
             simpleName = Name($$"SuspResult$package"),
             isSynthetic = true,
             methods = listOf(f),
-            jvmFacadeInternalName = Name("kettle/sample/SuspResultKt"),
+            jvmFacadeInternalName = "kettle/sample/SuspResultKt",
         )
         val unit =
             Scala3SourceUnit(
@@ -596,7 +596,7 @@ class SuspendRuntimeBackingTest {
             returnType = Scala3TypeRef.BOOLEAN,
             params = [Scala3Param(Name("r"), resultOfInt)],
             suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.BOOLEAN))),
-            jvmOwnerInternalName = Name("kettle/sample/SuspResultKt"),
+            jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             directBridgeParamIndices = [0],
         )
         val objectDef = Scala3ObjectDef(
@@ -604,7 +604,7 @@ class SuspendRuntimeBackingTest {
             simpleName = Name($$"SuspResult$package"),
             isSynthetic = true,
             methods = [g],
-            jvmFacadeInternalName = Name("kettle/sample/SuspResultKt"),
+            jvmFacadeInternalName = "kettle/sample/SuspResultKt",
         )
         val unit =
             Scala3SourceUnit(
@@ -683,7 +683,7 @@ class SuspendRuntimeBackingTest {
             returnType = resultOfInt,
             params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
             suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(resultOfInt))),
-            jvmOwnerInternalName = Name("kettle/sample/SuspResultKt"),
+            jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             directBridgeReturn = true,
         )
         val objectDef = Scala3ObjectDef(
@@ -691,7 +691,7 @@ class SuspendRuntimeBackingTest {
             simpleName = Name($$"SuspResult$package"),
             isSynthetic = true,
             methods = [f],
-            jvmFacadeInternalName = Name("kettle/sample/SuspResultKt"),
+            jvmFacadeInternalName = "kettle/sample/SuspResultKt",
         )
         val unit =
             Scala3SourceUnit(

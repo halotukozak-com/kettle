@@ -38,7 +38,7 @@ class MetadataClassExtractionTest {
 
         val decl = extractor.extractClass(classFile, kmClass)!!
 
-        assertEquals("kettle.core", decl.packageName)
+        assertEquals(Name("kettle.core"), decl.packageName)
         assertEquals("Point", decl.simpleName.toString())
         assertEquals(KDeclKind.CLASS, decl.kind)
         assertEquals(
@@ -94,7 +94,7 @@ class MetadataClassExtractionTest {
         assertEquals("Companion", companion.simpleName.toString())
         assertEquals(KDeclKind.OBJECT, companion.kind)
         val create = companion.functions.single { it.name == Name("create") }
-        assertEquals(Name("kettle/core/Widget\$Companion"), create.jvmOwnerInternalName)
+        assertEquals("kettle/core/Widget\$Companion", create.jvmOwnerInternalName)
     }
 
     @Test

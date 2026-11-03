@@ -238,7 +238,7 @@ class IrModuleExtractorTest {
         val companion = requireNotNull(point.companion)
         val origin = companion.functions.single { it.name == Name("origin") }
         assertEquals(
-            Name($$"kettle/sample/Point$Companion"),
+            $$"kettle/sample/Point$Companion",
             origin.jvmOwnerInternalName,
             "a companion's own function must record the real, nested, dollar-joined host name",
         )
@@ -849,9 +849,9 @@ class IrModuleExtractorTest {
             fun greet(name: String): String = "hi $name"
             """.trimIndent(),
         )
-        assertEquals(Name(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME), file.jvmFacadeInternalName)
+        assertEquals(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME, file.jvmFacadeInternalName)
         assertEquals(
-            Name(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME),
+            FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME,
             file.topLevelFunctions
                 .single {
                     it.name == Name("greet")
@@ -874,7 +874,7 @@ class IrModuleExtractorTest {
             fun greet(name: String): String = "hi $name"
             """.trimIndent(),
         )
-        assertEquals(Name(FacadeJvmGroundTruthTest.JVMNAME_FACADE_CLASS_NAME), file.jvmFacadeInternalName)
+        assertEquals(FacadeJvmGroundTruthTest.JVMNAME_FACADE_CLASS_NAME, file.jvmFacadeInternalName)
     }
 
     @Test
@@ -911,10 +911,10 @@ class IrModuleExtractorTest {
         val files = result.extractedModules.single().files
         val alphaFile = files.single { it.fileName == Name("EitherA.kt") }
         val betaFile = files.single { it.fileName == Name("EitherB.kt") }
-        assertEquals(Name(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME), alphaFile.jvmFacadeInternalName)
-        assertEquals(Name(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME), betaFile.jvmFacadeInternalName)
+        assertEquals(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME, alphaFile.jvmFacadeInternalName)
+        assertEquals(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME, betaFile.jvmFacadeInternalName)
         assertEquals(
-            Name(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME),
+            FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME,
             alphaFile.topLevelFunctions.single { it.name == Name("alpha") }.jvmOwnerInternalName,
         )
     }
@@ -939,7 +939,7 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         val solo = file.classes.single { it.simpleName == Name("Solo") }
-        assertEquals(Name("kettle/sample/Solo"), solo.functions.single { it.name == Name("hi") }.jvmOwnerInternalName)
+        assertEquals("kettle/sample/Solo", solo.functions.single { it.name == Name("hi") }.jvmOwnerInternalName)
     }
 
     @Test

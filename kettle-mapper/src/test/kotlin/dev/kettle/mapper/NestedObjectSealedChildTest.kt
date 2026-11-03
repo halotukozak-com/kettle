@@ -74,8 +74,8 @@ class NestedObjectSealedChildTest {
         val str = objectDef.nestedObjects.single { it.simpleName == Name("Str") }
         assertFalse(mem.simpleName.toString().contains('.'), "simpleName must be bare, got ${mem.simpleName}")
         assertEquals(Name("Body2"), mem.classParent.simpleName)
-        assertEquals(Name("kettle/dataobj/Body2\$Mem"), mem.jvmFacadeInternalName)
-        assertEquals(Name("kettle/dataobj/Body2\$Str"), str.jvmFacadeInternalName)
+        assertEquals("kettle/dataobj/Body2\$Mem", mem.jvmFacadeInternalName)
+        assertEquals("kettle/dataobj/Body2\$Str", str.jvmFacadeInternalName)
     }
 
     @Test
@@ -88,7 +88,7 @@ class NestedObjectSealedChildTest {
             .unit.objectDef
         requireNotNull(objectDef)
         val mem = objectDef.nestedObjects.single { it.simpleName == Name("Mem") }
-        assertEquals(Name("kettle/dataobj/Body2\$Mem"), mem.jvmFacadeInternalName)
+        assertEquals("kettle/dataobj/Body2\$Mem", mem.jvmFacadeInternalName)
         assertEquals(Name("Body2"), mem.classParent.simpleName)
     }
 

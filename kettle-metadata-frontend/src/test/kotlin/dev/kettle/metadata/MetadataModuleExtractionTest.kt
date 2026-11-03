@@ -75,13 +75,13 @@ class MetadataModuleExtractionTest {
         val utils = result.module.files.single { it.fileName == Name("Utils.kt") }
         assertEquals(listOf("alpha", "beta"), utils.topLevelFunctions.map { it.name.toString() }.sorted())
         assertEquals(listOf("alphaTag", "betaTag"), utils.topLevelProperties.map { it.name.toString() }.sorted())
-        assertEquals(Name("kettle/core/Utils"), utils.jvmFacadeInternalName)
+        assertEquals("kettle/core/Utils", utils.jvmFacadeInternalName)
         assertEquals(Name("Utils"), utils.facadeBaseName)
         for (function in utils.topLevelFunctions) {
-            assertEquals(Name("kettle/core/Utils"), function.jvmOwnerInternalName)
+            assertEquals("kettle/core/Utils", function.jvmOwnerInternalName)
         }
         for (property in utils.topLevelProperties) {
-            assertEquals(Name("kettle/core/Utils"), property.jvmOwnerInternalName)
+            assertEquals("kettle/core/Utils", property.jvmOwnerInternalName)
         }
 
         // Per-member source locations are PRESERVED across the merge -- grouping changed, diagnostic

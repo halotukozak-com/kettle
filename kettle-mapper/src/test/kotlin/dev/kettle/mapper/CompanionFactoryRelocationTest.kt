@@ -72,7 +72,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             Name("CfgFactory.kt"),
             topLevelFunctions = [factory],
-            jvmFacadeInternalName = Name("kettle/sample/CfgFactoryKt"),
+            jvmFacadeInternalName = "kettle/sample/CfgFactoryKt",
         )
 
         val result = KModule([cfgFile, factoryFile]).mapped()
@@ -92,7 +92,7 @@ class CompanionFactoryRelocationTest {
 
         for (apply in applies) {
             assertEquals(Name("Cfg"), apply.jvmMethodName)
-            assertEquals(Name("kettle/sample/CfgFactoryKt"), apply.jvmOwnerInternalName)
+            assertEquals("kettle/sample/CfgFactoryKt", apply.jvmOwnerInternalName)
             assertTrue(apply.jvmOwnerIsStatic)
         }
 
@@ -108,7 +108,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             Name("CfgFactory.kt"),
             topLevelFunctions = [factory, other],
-            jvmFacadeInternalName = Name("kettle/sample/CfgFactoryKt"),
+            jvmFacadeInternalName = "kettle/sample/CfgFactoryKt",
         )
 
         val result = KModule([cfgFile, factoryFile]).mapped()
@@ -142,7 +142,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             Name("CfgFactory.kt"),
             topLevelFunctions = [factory],
-            jvmFacadeInternalName = Name("kettle/sample/CfgFactoryKt"),
+            jvmFacadeInternalName = "kettle/sample/CfgFactoryKt",
         )
 
         val result = KModule([cfgFile, factoryFile]).mapped()
@@ -167,7 +167,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             Name("JobFactory.kt"),
             topLevelFunctions = [factory],
-            jvmFacadeInternalName = Name("kettle/sample/JobFactoryKt"),
+            jvmFacadeInternalName = "kettle/sample/JobFactoryKt",
         )
 
         val result = KModule([jobFile, factoryFile]).mapped()
@@ -197,7 +197,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             Name("ModeFactory.kt"),
             topLevelFunctions = [factory],
-            jvmFacadeInternalName = Name("kettle/sample/ModeFactoryKt"),
+            jvmFacadeInternalName = "kettle/sample/ModeFactoryKt",
         )
 
         val result = KModule([modeFile, factoryFile]).mapped()
@@ -238,7 +238,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             Name("PlainFactory.kt"),
             topLevelFunctions = [factory],
-            jvmFacadeInternalName = Name("kettle/sample/PlainFactoryKt"),
+            jvmFacadeInternalName = "kettle/sample/PlainFactoryKt",
         )
 
         val result = KModule([plainFile, factoryFile]).mapped()
@@ -264,7 +264,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             Name("CfgFactory.kt"),
             topLevelFunctions = [extensionFactory],
-            jvmFacadeInternalName = Name("kettle/sample/CfgFactoryKt"),
+            jvmFacadeInternalName = "kettle/sample/CfgFactoryKt",
         )
 
         val result = KModule([cfgFile, factoryFile]).mapped()
@@ -291,14 +291,14 @@ class CompanionFactoryRelocationTest {
             PKG,
             Name("A.kt"),
             topLevelFunctions = [factoryA],
-            jvmFacadeInternalName = Name("kettle/sample/AKt"),
+            jvmFacadeInternalName = "kettle/sample/AKt",
         )
         val factoryB = KFunctionDecl(Name("Cfg"), CFG_REF)
         val bFile = KFileDecl(
             PKG,
             Name("B.kt"),
             topLevelFunctions = [factoryB],
-            jvmFacadeInternalName = Name("kettle/sample/BKt"),
+            jvmFacadeInternalName = "kettle/sample/BKt",
         )
 
         val result = KModule([cfgFile, aFile, bFile]).mapped()
@@ -308,7 +308,7 @@ class CompanionFactoryRelocationTest {
             .unit.objectDef!!
         val applies = objectDef.methods.filter { it.name == Name("apply") }
         assertEquals(1, applies.size)
-        assertEquals(Name("kettle/sample/AKt"), applies.single().jvmOwnerInternalName)
+        assertEquals("kettle/sample/AKt", applies.single().jvmOwnerInternalName)
 
         assertTrue(result.units.none { it.unit.rootName == Name("A\$package") })
         assertTrue(result.units.none { it.unit.rootName == Name("B\$package") })
@@ -337,7 +337,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             Name("PointFactory.kt"),
             topLevelFunctions = listOf(factory),
-            jvmFacadeInternalName = Name("kettle/sample/PointFactoryKt"),
+            jvmFacadeInternalName = "kettle/sample/PointFactoryKt",
         )
 
         val result = KModule(listOf(pointFile, factoryFile)).mapped()
@@ -364,7 +364,7 @@ class CompanionFactoryRelocationTest {
             OTHER_PKG,
             Name("OtherCfg.kt"),
             topLevelFunctions = listOf(factory),
-            jvmFacadeInternalName = Name("kettle/other/OtherCfgKt"),
+            jvmFacadeInternalName = "kettle/other/OtherCfgKt",
         )
 
         val result = KModule(listOf(cfgFile, otherFile)).mapped()

@@ -26,7 +26,7 @@ class JvmStaticObjectMemberMappingTest {
         val answer = KPropertyDecl(
             name = Name("answer"),
             type = KTypeRef.INT,
-            jvmOwnerInternalName = Name("kettle/jvmstatic/Registry"),
+            jvmOwnerInternalName = "kettle/jvmstatic/Registry",
             jvmGetterName = Name("getAnswer"),
             jvmGetterIsStatic = true,
         )
@@ -49,7 +49,7 @@ class JvmStaticObjectMemberMappingTest {
         val plain = KPropertyDecl(
             name = Name("plain"),
             type = KTypeRef.INT,
-            jvmOwnerInternalName = Name("kettle/jvmstatic/Registry"),
+            jvmOwnerInternalName = "kettle/jvmstatic/Registry",
             jvmGetterName = Name("getPlain"),
         )
         val registry =
@@ -71,7 +71,7 @@ class JvmStaticObjectMemberMappingTest {
         val shared = KPropertyDecl(
             name = Name("shared"),
             type = KTypeRef.INT,
-            jvmOwnerInternalName = Name("kettle/jvmstatic/Holder\$Companion"),
+            jvmOwnerInternalName = "kettle/jvmstatic/Holder\$Companion",
             jvmGetterName = Name("getShared"),
         )
         val companion = KClassDecl(
@@ -108,7 +108,7 @@ class JvmStaticObjectMemberMappingTest {
                 KValueParam(Name("clazz"), KTypeRef.ANY),
                 KValueParam(Name("qualifier"), KTypeRef.ANY.copy(isNullable = true), hasDefault = true),
             ],
-            jvmOwnerInternalName = Name("kettle/jvmstatic/Registry"),
+            jvmOwnerInternalName = "kettle/jvmstatic/Registry",
             hasDispatchableTwin = false,
         )
         val registry =

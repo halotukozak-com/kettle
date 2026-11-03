@@ -161,7 +161,7 @@ internal fun Scala3ObjectDef.withCompanionHandle(
             values = values + Scala3ValDef(
                 name,
                 handle,
-                jvmOwnerInternalName = Name($$"$$ownerPath$$$name"),
+                jvmOwnerInternalName = $$"$$ownerPath$$$name",
                 jvmGetterName = null,
                 jvmFieldName = name,
             ),
@@ -289,7 +289,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: Name?): List<MappedUnit> = nullabl
                     mapped.copy(
                         jvmFacadeInternalName = JvmErasure.internalNameOf(
                             Scala3TypeRef(null, childDecl.simpleName, owner = ownerRef),
-                        ),
+                        ).toString(),
                     )
                 }
             }
@@ -1019,8 +1019,8 @@ internal fun mapObjectDef(
             // member rather than guessing a host that is not actually correct.
             jvmFacadeInternalName = when {
                 decl.isCompanion -> null
-                pkg == null -> simpleName
-                else -> Name("${pkg.replace('.', '/')}/$simpleName")
+                pkg == null -> simpleName.toString()
+                else -> "${pkg.replace('.', '/')}/$simpleName"
             },
         )
     }

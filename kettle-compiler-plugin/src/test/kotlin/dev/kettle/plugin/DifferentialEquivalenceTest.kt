@@ -134,14 +134,14 @@ class DifferentialEquivalenceTest {
     fun `MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file`() {
         val oracleUtilsFiles = oracle.files
             .filter {
-                it.jvmFacadeInternalName == Name("kettle/core/Utils")
+                it.jvmFacadeInternalName == "kettle/core/Utils"
             }.map { it.fileName }
             .toSet()
         assertEquals(setOf(Name("UtilsA.kt"), Name("UtilsB.kt")), oracleUtilsFiles)
 
         val metadataUtilsFiles = metadata.module.files
             .filter {
-                it.jvmFacadeInternalName == Name("kettle/core/Utils")
+                it.jvmFacadeInternalName == "kettle/core/Utils"
             }.map { it.fileName }
             .toSet()
         assertEquals(setOf(Name("Utils.kt")), metadataUtilsFiles)
@@ -262,7 +262,7 @@ private fun mergeMultifileFacades(module: KModule): KModule {
             val [packageName, facade] = key
             KFileDecl(
                 packageName = packageName,
-                fileName = facade.substringAfterLast('/') + ".kt",
+                fileName = Name(facade.substringAfterLast('/') + ".kt"),
                 classes = parts.flatMap { it.classes },
                 topLevelFunctions = parts.flatMap { it.topLevelFunctions },
                 topLevelProperties = parts.flatMap { it.topLevelProperties },

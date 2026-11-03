@@ -32,7 +32,7 @@ import org.objectweb.asm.Type
 class DirectBoxBridgeRuntimeBackingSpecTest {
     private val pkg = Name("kettle.sample")
     private val resultOfInt = Scala3TypeRef(Name("kotlin"), Name("Result"), typeArguments = [Scala3TypeRef.INT])
-    private val hostInternalName = Name("kettle/sample/BridgeKt")
+    private val hostInternalName = "kettle/sample/BridgeKt"
     private val function1Ref = Scala3TypeRef(
         Name("kotlin.jvm.functions"),
         Name("Function1"),

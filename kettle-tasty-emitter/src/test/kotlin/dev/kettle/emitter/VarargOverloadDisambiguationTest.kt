@@ -25,7 +25,7 @@ class VarargOverloadDisambiguationTest {
     private val pkg = Name("kettle.sample")
 
     private fun Scala3DefDef.withStaticOwner() = copy(
-        jvmOwnerInternalName = Name("kettle/sample/VarargKt"),
+        jvmOwnerInternalName = "kettle/sample/VarargKt",
         jvmOwnerIsStatic = true,
     )
 
@@ -324,7 +324,7 @@ class VarargOverloadDisambiguationTest {
             simpleName = Name($$"Target$package"),
             isSynthetic = true,
             methods = methods,
-            jvmFacadeInternalName = Name("kettle/sample/TargetKt"),
+            jvmFacadeInternalName = "kettle/sample/TargetKt",
         )
         return Scala3SourceUnit(pkg, Name($$"Target$package"), objectDef = objectDef)
     }
