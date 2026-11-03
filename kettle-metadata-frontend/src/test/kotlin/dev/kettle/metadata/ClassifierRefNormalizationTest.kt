@@ -43,10 +43,10 @@ class ClassifierRefNormalizationTest {
     fun `toAsmInternalName is package-visible (internal) and still a lossless dot-to-dollar replace`() {
         // Package-visible from this test's own package (dev.kettle.metadata) -- would not compile at all if
         // MetadataClassExtractor.kt's toAsmInternalName were still `private`.
-        assertEquals("kettle/nested/Tree\$Leaf", "kettle/nested/Tree.Leaf".toAsmInternalName())
-        assertEquals("kettle/nested/Node\$Impl", "kettle/nested/Node.Impl".toAsmInternalName())
+        assertEquals(Name("kettle/nested/Tree\$Leaf"), "kettle/nested/Tree.Leaf".toAsmInternalName())
+        assertEquals(Name("kettle/nested/Node\$Impl"), "kettle/nested/Node.Impl".toAsmInternalName())
         // A top-level name (no dot) is unaffected.
-        assertEquals("kettle/nested/Wrapper", "kettle/nested/Wrapper".toAsmInternalName())
+        assertEquals(Name("kettle/nested/Wrapper"), "kettle/nested/Wrapper".toAsmInternalName())
     }
 
     @Test
@@ -66,7 +66,7 @@ class ClassifierRefNormalizationTest {
 
         val superClass = wrapper.superClass
         assertTrue(superClass != null, "expected Wrapper.superClass to resolve, got null")
-        assertEquals("kettle.nested", superClass!!.packageName)
+        assertEquals(Name("kettle.nested"), superClass!!.packageName)
         assertEquals(Name("Node.Impl"), superClass.simpleName)
         // isValueClass would be silently wrong (always false) if this KTypeRef came from an UNRESOLVED
         // classifier -- Node.Impl is not a value class, so false is the correct answer here either way, but
@@ -104,7 +104,7 @@ class ClassifierRefNormalizationTest {
         val ref = types.run { context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { missingType.toKotlin() } }
 
         // Still a legal, best-effort KTypeRef -- never a crash ("skip with warning, never abort").
-        assertEquals("kettle.nested", ref.packageName)
+        assertEquals(Name("kettle.nested"), ref.packageName)
         assertEquals(Name("DoesNotExist"), ref.simpleName)
         assertFalse(ref.isValueClass)
 
@@ -127,7 +127,7 @@ class ClassifierRefNormalizationTest {
 
         val ref = types.run { context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { kFunction1Type.toKotlin() } }
 
-        assertEquals("kotlin.reflect", ref.packageName)
+        assertEquals(Name("kotlin.reflect"), ref.packageName)
         assertEquals(Name("KFunction1"), ref.simpleName)
         assertTrue(ref.isInterface, "kotlin.reflect.KFunctionN is an interface")
         assertTrue(diagnostics.all.isEmpty(), "expected zero diagnostics, got: ${diagnostics.all}")

@@ -1,5 +1,6 @@
 package dev.kettle.metadata
 
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -39,12 +40,12 @@ class AsmFactTest {
         val kmClass = (point.metadata as KotlinClassMetadata.Class).kmClass
 
         val sum = kmClass.functions.first { it.name == "sum" }
-        assertEquals("sum", sum.jvmName())
-        assertEquals("()I", sum.erasedDescriptor())
+        assertEquals(Name("sum"), sum.jvmName())
+        assertEquals(Name("()I"), sum.erasedDescriptor())
 
         val x = kmClass.properties.first { it.name == "x" }
-        assertEquals("getX", x.getterName())
-        assertEquals("I", x.fieldDescriptor())
+        assertEquals(Name("getX"), x.getterName())
+        assertEquals(Name("I"), x.fieldDescriptor())
     }
 
     @Test
