@@ -15,10 +15,10 @@ import org.junit.jupiter.api.Test
 class InnerClassDeclTest {
     @Test
     fun `isInner round-trips and defaults to false so no pre-existing call site shifts`() {
-        val plain = KClassDecl("kettle.sample", Name("Plain"), KPlainClass())
+        val plain = KClassDecl(Name("kettle.sample"), Name("Plain"), KPlainClass())
         assertFalse(plain.isInner)
 
-        val inner = KClassDecl("kettle.sample", Name("Inner"), KPlainClass(isInner = true))
+        val inner = KClassDecl(Name("kettle.sample"), Name("Inner"), KPlainClass(isInner = true))
         assertTrue(inner.isInner)
     }
 
