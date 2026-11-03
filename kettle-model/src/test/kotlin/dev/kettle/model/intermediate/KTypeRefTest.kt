@@ -17,7 +17,7 @@ class KTypeRefTest {
     @Test
     fun `a value-class ref carries its underlying primitive type`() {
         val meters = KTypeRef(
-            packageName = "kettle.sample",
+            packageName = Name("kettle.sample"),
             simpleName = Name("Meters"),
             isValueClass = true,
             valueClassUnderlying = KTypeRef.DOUBLE,
@@ -28,7 +28,7 @@ class KTypeRefTest {
     @Test
     fun `a value-class ref carries a String underlying type`() {
         val name = KTypeRef(
-            packageName = "kettle.sample",
+            packageName = Name("kettle.sample"),
             simpleName = Name("Name"),
             isValueClass = true,
             valueClassUnderlying = KTypeRef.STRING,
@@ -45,19 +45,19 @@ class KTypeRefTest {
     @Test
     fun `valueClassUnderlying does not participate in equality surprises - it is a normal data-class field`() {
         val a = KTypeRef(
-            "kettle.sample",
+            Name("kettle.sample"),
             Name("Meters"),
             isValueClass = true,
             valueClassUnderlying = KTypeRef.DOUBLE,
         )
         val b = KTypeRef(
-            "kettle.sample",
+            Name("kettle.sample"),
             Name("Meters"),
             isValueClass = true,
             valueClassUnderlying = KTypeRef.DOUBLE,
         )
         val c = KTypeRef(
-            "kettle.sample",
+            Name("kettle.sample"),
             Name("Meters"),
             isValueClass = true,
             valueClassUnderlying = KTypeRef.STRING,
@@ -70,7 +70,7 @@ class KTypeRefTest {
     fun `a covariant star bounded only by Any stands for Any`() {
         assertEquals(
             starProjectionSubstitute(Name("kotlinx.html"), KVariance.OUT, boundedOnlyByAny = true),
-            KTypeRef(packageName = "kotlin", simpleName = Name("Any")),
+            KTypeRef(packageName = Name("kotlin"), simpleName = Name("Any")),
         )
     }
 
@@ -78,7 +78,7 @@ class KTypeRefTest {
     fun `a contravariant star stands for Nothing regardless of its bound`() {
         assertEquals(
             starProjectionSubstitute(Name("kettle.core"), KVariance.IN, boundedOnlyByAny = false),
-            KTypeRef(packageName = "kotlin", simpleName = Name("Nothing")),
+            KTypeRef(packageName = Name("kotlin"), simpleName = Name("Nothing")),
         )
     }
 
@@ -102,7 +102,7 @@ class KTypeRefTest {
     fun `the kotlin dot prefix check does not exclude a package that merely starts with the letters kotlin`() {
         assertEquals(
             starProjectionSubstitute(Name("kotlinx.html"), KVariance.OUT, boundedOnlyByAny = true),
-            KTypeRef(packageName = "kotlin", simpleName = Name("Any")),
+            KTypeRef(packageName = Name("kotlin"), simpleName = Name("Any")),
         )
     }
 }

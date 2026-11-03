@@ -22,7 +22,7 @@ class DataObjectRequireTest {
      * duplicate parameter names.
      */
     private fun decl(shape: KClassShape, params: List<KValueParam> = [],): KClassDecl = KClassDecl(
-        packageName = "kettle.dataobj",
+        packageName = Name("kettle.dataobj"),
         simpleName = Name("Fixture"),
         shape = shape,
         primaryConstructorParams = params,
