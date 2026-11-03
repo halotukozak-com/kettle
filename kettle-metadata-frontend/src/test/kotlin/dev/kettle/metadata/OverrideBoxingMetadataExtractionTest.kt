@@ -35,7 +35,7 @@ class OverrideBoxingMetadataExtractionTest {
 
     @Test
     fun `real classpath-resolved AppliedIntRepo of() overriding GRepo's bare T bound to Int is flagged`() {
-        val resolved = index.resolve("kettle/reach/AppliedIntRepo") as ResolvedClassifier.KotlinAuthored
+        val resolved = index.resolve(Name("kettle/reach/AppliedIntRepo")) as ResolvedClassifier.KotlinAuthored
         val decl = extractor.extractClass(resolved.classFile, resolved.kmClass)!!
 
         val of = decl.functions.single { it.name == Name("of") }

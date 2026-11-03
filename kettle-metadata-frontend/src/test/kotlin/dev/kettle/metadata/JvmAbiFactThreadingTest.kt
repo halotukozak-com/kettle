@@ -17,8 +17,8 @@ class JvmAbiFactThreadingTest {
     private val types = MetadataTypeMapperImpl(index, diagnostics)
     private val extractor = MetadataMemberExtractor(types, diagnostics)
 
-    private val signalCompanion = index.kmClassOf($$"kettle/companion/Signal$Companion")!!
-    private val envelopeCompanion = index.kmClassOf($$"kettle/companion/Envelope$Companion")!!
+    private val signalCompanion = index.kmClassOf(Name($$"kettle/companion/Signal$Companion"))!!
+    private val envelopeCompanion = index.kmClassOf(Name($$"kettle/companion/Envelope$Companion"))!!
 
     @Test
     fun `Signal Companion READY is JvmField-hoisted -- no getter, a real field named READY`() {

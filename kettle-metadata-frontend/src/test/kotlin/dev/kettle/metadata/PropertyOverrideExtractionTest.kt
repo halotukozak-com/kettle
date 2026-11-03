@@ -1,6 +1,7 @@
 package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.util.Name
 import dev.kettle.util.asInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -27,7 +28,7 @@ class PropertyOverrideExtractionTest {
         val diagnostics = MetadataDiagnostics()
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataClassExtractor(index, types, MetadataMemberExtractor(types, diagnostics), diagnostics)
-        val resolved = index.resolve(internalName) as ResolvedClassifier.KotlinAuthored
+        val resolved = index.resolve(Name(internalName)) as ResolvedClassifier.KotlinAuthored
         return requireNotNull(extractor.extractClass(resolved.classFile, resolved.kmClass))
     }
 
@@ -51,7 +52,7 @@ class PropertyOverrideExtractionTest {
     fun `a concrete override is detected but only an abstract property's flag is set from it`() {
         val classpath = listOf(overrideFixtureJar, kotlinStdlibJar)
         val index = ClasspathIndex.of(classpath)
-        val km = (index.resolve("kettle/overridefixture/StillAbstract") as ResolvedClassifier.KotlinAuthored).kmClass
+        val km = (index.resolve(Name("kettle/overridefixture/StillAbstract")) as ResolvedClassifier.KotlinAuthored).kmClass
         assertEquals(true, InheritedPropertyNames.of(km, index).overrides("note", "getNote"))
         assertEquals(
             false,
@@ -92,7 +93,7 @@ class PropertyOverrideExtractionTest {
         val km =
             ClasspathIndex
                 .of(withoutStdlib)
-                .resolve("kettle/overridefixture/SizedList")
+                .resolve(Name("kettle/overridefixture/SizedList"))
                 .asInstanceOf<ResolvedClassifier.KotlinAuthored>()
                 ?.kmClass
         val inherited = InheritedPropertyNames.of(requireNotNull(km), ClasspathIndex.of(withoutStdlib))

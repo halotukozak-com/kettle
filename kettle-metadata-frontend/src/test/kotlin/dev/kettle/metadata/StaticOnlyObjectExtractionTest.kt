@@ -27,7 +27,7 @@ class StaticOnlyObjectExtractionTest {
         val diagnostics = MetadataDiagnostics()
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataClassExtractor(index, types, MetadataMemberExtractor(types, diagnostics), diagnostics)
-        val resolved = index.resolve(internalName) as ResolvedClassifier.KotlinAuthored
+        val resolved = index.resolve(Name(internalName)) as ResolvedClassifier.KotlinAuthored
         return requireNotNull(extractor.extractClass(resolved.classFile, resolved.kmClass))
     }
 

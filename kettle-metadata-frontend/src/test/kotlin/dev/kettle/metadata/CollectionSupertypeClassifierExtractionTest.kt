@@ -28,7 +28,7 @@ class CollectionSupertypeClassifierExtractionTest {
         val diagnostics = MetadataDiagnostics()
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataClassExtractor(index, types, MetadataMemberExtractor(types, diagnostics), diagnostics)
-        val resolved = index.resolve(internalName) as ResolvedClassifier.KotlinAuthored
+        val resolved = index.resolve(Name(internalName)) as ResolvedClassifier.KotlinAuthored
         val decl = requireNotNull(extractor.extractClass(resolved.classFile, resolved.kmClass))
         return decl to diagnostics
     }
@@ -40,7 +40,7 @@ class CollectionSupertypeClassifierExtractionTest {
         assertEquals(
             listOf(
                 KTypeRef(
-                    packageName = "kotlin.collections",
+                    packageName = Name("kotlin.collections"),
                     simpleName = Name("List"),
                     isInterface = true,
                     typeArguments = listOf(KTypeRef.typeParameter(Name("E"))),
@@ -61,7 +61,7 @@ class CollectionSupertypeClassifierExtractionTest {
         assertEquals(
             listOf(
                 KTypeRef(
-                    packageName = "kotlin.collections",
+                    packageName = Name("kotlin.collections"),
                     simpleName = Name("Set"),
                     isInterface = true,
                     typeArguments = [KTypeRef.typeParameter(Name("E"))],

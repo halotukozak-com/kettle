@@ -21,7 +21,7 @@ class ValueClassMetadataExtractionTest {
 
     @Test
     fun `real kotlin time Duration is extracted as a genuine value-class KClassDecl`() {
-        val resolved = index.resolve("kotlin/time/Duration") as ResolvedClassifier.KotlinAuthored
+        val resolved = index.resolve(Name("kotlin/time/Duration")) as ResolvedClassifier.KotlinAuthored
 
         val decl = extractor.extractClass(resolved.classFile, resolved.kmClass)
 

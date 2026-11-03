@@ -77,7 +77,7 @@ class PermittedSubclassesExtractionTest {
     fun `constructing a non-sealed KClassDecl with a non-empty permittedSubclasses throws`() {
         assertThrows(IllegalArgumentException::class.java) {
             KClassDecl(
-                packageName = "kettle.sample",
+                packageName = Name("kettle.sample"),
                 simpleName = Name("NotSealed"),
                 shape = KPlainClass(isSealed = false, permittedSubclasses = ["a/B"]),
             )
@@ -87,5 +87,6 @@ class PermittedSubclassesExtractionTest {
     /** `packageName.replace('.', '/') + "/" + simpleName.replace('.', '$')`, matching the JVM internal name
      * a dot-nested `KTypeRef.simpleName` (e.g. `"Tree.Leaf"`) refers to. */
     private fun dev.kettle.model.intermediate.KTypeRef.internalName(): String =
-        (if (packageName.isEmpty()) "" else packageName.replace('.', '/') + "/") + simpleName.toString().replace('.', '$')
+        (packageName?.toString()?.let { "${it.replace('.', '/')}/" } ?: "") +
+            simpleName.toString().replace('.', '$')
 }

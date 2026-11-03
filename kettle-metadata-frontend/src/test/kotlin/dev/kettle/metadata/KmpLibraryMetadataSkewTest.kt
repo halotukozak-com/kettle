@@ -178,7 +178,7 @@ class KmpLibraryMetadataSkewTest {
 
     @Test
     fun `stripping @Metadata from a real atomicfu class proves the harness distinguishes a metadata-bearing class from one without`() {
-        val (entryName, bytes) = atomicfuMetadataEntry
+        val [entryName, bytes] = atomicfuMetadataEntry
             ?: error("no @Metadata-bearing class observed in the atomicfu jar during measurement")
         assertNotNull(
             MetadataReader.read(bytes).metadata,
@@ -209,7 +209,7 @@ class KmpLibraryMetadataSkewTest {
             println("SKEW-${spec.label}-USABLE-CLASS-SAMPLE: ${s.usableClassSample}")
         }
         println("SKEW-READER-CEILING: $ceiling")
-        val (entryName, bytes) = atomicfuMetadataEntry
+        val [entryName, bytes] = atomicfuMetadataEntry
             ?: error("no @Metadata-bearing class observed in the atomicfu jar during measurement")
         val distinguishes = MetadataReader.read(bytes).metadata != null &&
             MetadataReader.read(stripMetadata(bytes)).metadata == null
