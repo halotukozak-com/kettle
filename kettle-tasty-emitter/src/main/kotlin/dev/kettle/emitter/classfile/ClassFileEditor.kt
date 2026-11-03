@@ -2,10 +2,10 @@
 
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.ClassWriter
 import dev.kettle.util.Name
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -279,7 +279,7 @@ object ClassFileEditor {
         superInitArgs: List<SuperCtorArg> = [],
         build: Emitter.() -> Unit,
     ): ByteArray {
-        val superInitParams = Type.getMethodType(superInitDescriptor.toString()).argumentTypes.map { it.descriptor }
+        val superInitParams = Type.getMethodType(superInitDescriptor).argumentTypes.map { it.descriptor }
         require(superInitParams == superInitArgs.map { it.descriptor }) {
             "moduleClass's super-init argument plan must match $superInternalName.<init>$superInitDescriptor " +
                 "exactly: expected $superInitParams, got ${superInitArgs.map { it.descriptor }}"
@@ -289,10 +289,10 @@ object ClassFileEditor {
             visit(
                 CLASS_VERSION,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-                internalName.toString(),
+                internalName,
                 null,
-                superInternalName.toString(),
-                interfaces.map { it.toString() }.toTypedArray(),
+                superInternalName,
+                interfaces,
             )
 
             visitField(
