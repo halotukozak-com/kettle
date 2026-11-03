@@ -254,7 +254,7 @@ Class-level applied bounds the writer/guard still refuse, per this phase's own m
 2. **A class-level bound naming a SIBLING type parameter** (`class Paired<A, B : Comparable<A>>`-shaped;
    real, measured examples: http4k's `org.http4k.routing.RoutingHandler.Self`/`TemplatedRoute.F`, both
    confirmed still refused on both legs by this gate's own real-library check above). No TASTY form has been
-   measured for this shape either — `boundReferencesOtherTypeParam` (60-03) refuses it by construction,
+   measured for this shape either — `referencesOtherTypeParam` (60-03) refuses it by construction,
    deliberately, not by omission.
 3. **A self-referencing bound on a NESTED class.** The writer handles the OUTER class's own self-reference
    prefix (`classSymbolRef`/`classTypeParamSymbolRef`, both address a TYPEDEF via `TERMREFpkg`-only or

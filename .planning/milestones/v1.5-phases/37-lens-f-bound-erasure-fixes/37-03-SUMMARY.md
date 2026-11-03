@@ -121,7 +121,7 @@ Each task was committed atomically:
 - `kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt` - the
   `ENCLOSING_CLASS_TYPE_PARAM_BOUND` refuse block and its rationale comment replaced by a short historical
   note; the entire `enclosingClassTypeParamNames` threading (parameters, helper function, locals, call-site
-  arguments) deleted as dead code. `ownerIsMethod` and `boundReferencesTypeParam`
+  arguments) deleted as dead code. `ownerIsMethod` and `referencesTypeParam`
   (FBOUNDED_METHOD_TYPE_PARAMETER's own guard, owned by plan 37-06) are untouched.
 - `kettle-mapper/src/test/kotlin/dev/kettle/mapper/EnclosingClassTypeParamBoundRefusalTest.kt` - class KDoc
   rewritten to describe the Phase-31-stopgap-now-fixed history; four POSITIVE tests flipped to assert

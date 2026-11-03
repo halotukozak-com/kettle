@@ -20,43 +20,42 @@ allprojects {
 // up a freshly republished jar instead of one cached from an earlier run of this same test.
 val kettleTestRepoDir = layout.buildDirectory.dir("kettle-test-repo")
 
-val publishableModules =
-    setOf(
-        "kettle-model",
-        // Load-bearing transitive dependency: kettle-mapper/kettle-metadata-frontend/kettle-tasty-emitter
-        // each have implementation(project(":kettle-util")), which becomes a real Maven <dependency> in
-        // their published POMs -- unpublished, that dependency fails to resolve the first time a consumer
-        // (e.g. kettle-gradle-plugin's functional tests) resolves the full graph by Maven coordinate.
-        "kettle-util",
-        "kettle-mapper",
-        "kettle-tasty-emitter",
-        "kettle-compiler-plugin",
-        // withPluginClasspath() injection makes KGP's own KotlinCompilerPluginSupportPlugin invisible to
-        // the injected dev.kettle plugin classloader (NoClassDefFoundError, since kotlin-gradle-plugin-api is
-        // compileOnly on kettle-gradle-plugin). The fully published route — resolving id("dev.kettle") by
-        // Maven coordinate the same way a real consumer would — sidesteps that isolation entirely.
-        "kettle-gradle-plugin",
-        // kettle-consumer's transform-tool classpath is resolved by Maven coordinate
-        // (a detachedConfiguration on "dev.kettle:kettle-consumer:$KETTLE_VERSION", mirroring
-        // registerAttributionTask) — it must be published to kettleTestRepo like every other tool artifact.
-        "kettle-consumer",
-        // Load-bearing transitive dependency of kettle-consumer's own POM: kettle-consumer's
-        // implementation(project(":kettle-metadata-frontend")) becomes a real Maven <dependency> once
-        // kettle-consumer is published via maven-publish's from(components["java"]) — if this module were
-        // never itself published to kettleTestRepo, resolving kettle-consumer's POM would fail with an
-        // unresolved dependency the first time the transform's detachedConfiguration is resolved.
-        "kettle-metadata-frontend",
-        // kettle-consumer-support is a dependency of kettle-gradle-plugin, whose
-        // own published POM must then be able to resolve it; also published so the sbt/Mill plugins
-        // can depend on it by Maven coordinate the same way kettle-consumer's tool classpath already does.
-        "kettle-consumer-support",
-        // examples/coroutines-showcase: every derived suspend-function signature's return type references
-        // dev.kettle.runtime.CoroutineSuspended (the T | CoroutineSuspended union), so an external consumer
-        // calling ANY derived suspend member (not just Future.fromSuspend/suspend[T,R]) needs kettle-runtime
-        // resolvable by Maven coordinate, the same way kettle-coroutines-runtime already depends on it as a
-        // project dependency inside this build.
-        "kettle-runtime",
-    )
+val publishableModules = setOf(
+    "kettle-model",
+    // Load-bearing transitive dependency: kettle-mapper/kettle-metadata-frontend/kettle-tasty-emitter
+    // each have implementation(project(":kettle-util")), which becomes a real Maven <dependency> in
+    // their published POMs -- unpublished, that dependency fails to resolve the first time a consumer
+    // (e.g. kettle-gradle-plugin's functional tests) resolves the full graph by Maven coordinate.
+    "kettle-util",
+    "kettle-mapper",
+    "kettle-tasty-emitter",
+    "kettle-compiler-plugin",
+    // withPluginClasspath() injection makes KGP's own KotlinCompilerPluginSupportPlugin invisible to
+    // the injected dev.kettle plugin classloader (NoClassDefFoundError, since kotlin-gradle-plugin-api is
+    // compileOnly on kettle-gradle-plugin). The fully published route — resolving id("dev.kettle") by
+    // Maven coordinate the same way a real consumer would — sidesteps that isolation entirely.
+    "kettle-gradle-plugin",
+    // kettle-consumer's transform-tool classpath is resolved by Maven coordinate
+    // (a detachedConfiguration on "dev.kettle:kettle-consumer:$KETTLE_VERSION", mirroring
+    // registerAttributionTask) — it must be published to kettleTestRepo like every other tool artifact.
+    "kettle-consumer",
+    // Load-bearing transitive dependency of kettle-consumer's own POM: kettle-consumer's
+    // implementation(project(":kettle-metadata-frontend")) becomes a real Maven <dependency> once
+    // kettle-consumer is published via maven-publish's from(components["java"]) — if this module were
+    // never itself published to kettleTestRepo, resolving kettle-consumer's POM would fail with an
+    // unresolved dependency the first time the transform's detachedConfiguration is resolved.
+    "kettle-metadata-frontend",
+    // kettle-consumer-support is a dependency of kettle-gradle-plugin, whose
+    // own published POM must then be able to resolve it; also published so the sbt/Mill plugins
+    // can depend on it by Maven coordinate the same way kettle-consumer's tool classpath already does.
+    "kettle-consumer-support",
+    // examples/coroutines-showcase: every derived suspend-function signature's return type references
+    // dev.kettle.runtime.CoroutineSuspended (the T | CoroutineSuspended union), so an external consumer
+    // calling ANY derived suspend member (not just Future.fromSuspend/suspend[T,R]) needs kettle-runtime
+    // resolvable by Maven coordinate, the same way kettle-coroutines-runtime already depends on it as a
+    // project dependency inside this build.
+    "kettle-runtime",
+)
 
 // kettle-gradle-plugin also applies java-gradle-plugin, which — once maven-publish is present — generates
 // its own "pluginMaven" publication and the dev.kettle marker publication automatically. Creating a second
@@ -141,8 +140,8 @@ val resolveKettleModelKotlinStdlibVersion =
         group = "help"
         description =
             "Resolves the kotlin-stdlib version on :kettle-model's own compileClasspath " +
-                "(the observable proof that the applied Kotlin Gradle Plugin's version override took effect) " +
-                "and writes it to a file printResolvedVersions reads."
+            "(the observable proof that the applied Kotlin Gradle Plugin's version override took effect) " +
+            "and writes it to a file printResolvedVersions reads."
         // Wired at CONFIGURATION time into a Provider, so the action neither reaches for Task.project (which
         // Gradle reports as an execution-time configuration-cache failure) nor captures a live Configuration
         // (which the configuration cache cannot serialize at all). Both forms were measured and rejected.
@@ -151,7 +150,8 @@ val resolveKettleModelKotlinStdlibVersion =
         // still happens inside this task, under :kettle-model's own project lock. The breadth-first walk
         // from the root component covers the same component set the previous `allComponents` read did.
         val stdlibVersion =
-            project(":kettle-model").configurations
+            project(":kettle-model")
+                .configurations
                 .named("compileClasspath")
                 .flatMap { it.incoming.resolutionResult.rootComponent }
                 .map { root ->
@@ -195,7 +195,11 @@ tasks.register("printResolvedVersions") {
     val kotlinLine20 = kettleKotlinLine20Version
     val kotlinCurrentConfigured = kettleKotlinCurrentConfiguredVersion
     doLast {
-        val stdlibVersion = stdlibVersionFile.get().asFile.readText().trim()
+        val stdlibVersion = stdlibVersionFile
+            .get()
+            .asFile
+            .readText()
+            .trim()
         println("kettleKotlinVersion=$kotlinVersion")
         println("kettleKotlinGradlePluginStdlib=$stdlibVersion")
         println("kettleScalaTestVersion=$scalaTestVersion")

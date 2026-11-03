@@ -191,7 +191,7 @@ None - no external service configuration required.
   descriptor.
 - `descriptorOf(bound, emptyMap())`'s non-recursion rule is now load-bearing for 37-06's own narrowing --
   the multi-bound self-referencing case that must STAY refused relies on the mapper's OWN
-  `boundReferencesTypeParam` check, not on this plan's non-recursion rule, but 37-06 should be aware the
+  `referencesTypeParam` check, not on this plan's non-recursion rule, but 37-06 should be aware the
   rule exists and is structural (see `key-decisions`).
 - FBOUND-01 is NOT ticked in REQUIREMENTS.md by this plan -- only plan 37-07 (the phase's closing plan)
   does that, per this project's own multi-plan-requirements bookkeeping discipline.
