@@ -426,7 +426,7 @@ the refuse KEEPS firing for the multi-bound self-referencing case** while allowi
 through. Confirm this exact scoping decision during planning — it is the single most important nuance in
 this phase's mapper-side change.
 
-Also note: `boundReferencesTypeParam` only refuses SELF-referencing bounds. A method type parameter bounded
+Also note: `referencesTypeParam` only refuses SELF-referencing bounds. A method type parameter bounded
 by an ordinary NON-self-referencing type (e.g. `fun <T : Named> greet(t: T): String`) is NOT refused today
 and would ALSO hit `descriptorOf`'s unconditional `Object` erasure if it reaches a module-facade forwarder —
 this is a pre-existing, currently-unguarded latent gap outside FBOUND-01's named example, but the general

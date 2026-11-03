@@ -16,7 +16,7 @@ import java.nio.file.Paths
  * .planning/phases/63-unsigned-arithmetic-semantics/63-RESEARCH.md.
  */
 class UnsignedArithmeticResearchSpikeTest {
-    private companion object {
+    companion object {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class
@@ -95,7 +95,10 @@ class UnsignedArithmeticResearchSpikeTest {
             .directory(out.classesDir.toFile())
             .redirectErrorStream(true)
             .start()
-            .let { it.waitFor(); it.inputStream.readBytes().decodeToString() }
+            .let {
+                it.waitFor()
+                it.inputStream.readBytes().decodeToString()
+            }
         record("shape1.javap.$shape1HostClass=\n$shape1Javap")
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
@@ -130,9 +133,17 @@ class UnsignedArithmeticResearchSpikeTest {
 
         val classpath = listOf(consumerOut, out.classesDir, kotlinStdlibJar)
         val methods = listOf(
-            "uintLessBoundary", "uintCompareBoundary", "uintDivBoundary", "uintRemBoundary",
-            "uintPlusRegression", "uintMinusRegression", "ulongLessBoundary", "ulongCompareBoundary",
-            "ulongDivBoundary", "ubyteLessBoundary", "ushortLessBoundary",
+            "uintLessBoundary",
+            "uintCompareBoundary",
+            "uintDivBoundary",
+            "uintRemBoundary",
+            "uintPlusRegression",
+            "uintMinusRegression",
+            "ulongLessBoundary",
+            "ulongCompareBoundary",
+            "ulongDivBoundary",
+            "ubyteLessBoundary",
+            "ushortLessBoundary",
         )
         for (m in methods) {
             val result = ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.unsigned63shape1.Consumer", m)
@@ -194,7 +205,10 @@ class UnsignedArithmeticResearchSpikeTest {
                 .directory(out.classesDir.toFile())
                 .redirectErrorStream(true)
                 .start()
-                .let { it.waitFor(); it.inputStream.readBytes().decodeToString() }
+                .let {
+                    it.waitFor()
+                    it.inputStream.readBytes().decodeToString()
+                }
             record("shape2b.javap.$uintClass=\n$javap")
         }
 

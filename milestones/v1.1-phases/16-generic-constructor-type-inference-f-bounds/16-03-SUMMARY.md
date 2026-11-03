@@ -85,7 +85,7 @@ completed: 2026-09-03
   (`"kettle/sample/MaxOf$.maxOf expected kettle/sample/MaxOf.maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;, but that host declares under 'maxOf': [maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;]"`),
   and a real Scala consumer's `maxOf[Int](3, 7)` independently failed to typecheck against the emitted bound.
   Branch B confirmed → refused, not shipped. A new `mapTypeParam(..., ownerIsMethod = true)` guard plus a
-  `boundReferencesTypeParam` recursive helper detects a type parameter whose own upper bound transitively
+  `referencesTypeParam` recursive helper detects a type parameter whose own upper bound transitively
   references itself and refuses it with a located `FBOUNDED_METHOD_TYPE_PARAMETER` diagnostic.
   `JvmErasure` was NOT touched.
 - **Sibling-typed bounds unaffected.** `ArrowExtensionFunctionAcceptanceTest` (which exercises Arrow's
@@ -121,7 +121,7 @@ code existed._
   (Phase-15-shaped plain multi-bound) unaffected; `MaxOf.maxOf` method-level refusal + genuinely absent from
   emitted TASTY (not merely warned about).
 - `kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt` — `mapTypeParam` gained
-  `ownerIsClass`/`ownerIsMethod` parameters and two refuse guards; new `boundReferencesTypeParam` private
+  `ownerIsClass`/`ownerIsMethod` parameters and two refuse guards; new `referencesTypeParam` private
   helper; `KTypeRef` import added; the two class-shaped call sites (`mapEnumClass` ~:382, `mapClassDef`
   ~:632) now pass `ownerIsClass = true`; the function/method call site (`mapFunction` ~:1139) now passes
   `ownerIsMethod = true`.

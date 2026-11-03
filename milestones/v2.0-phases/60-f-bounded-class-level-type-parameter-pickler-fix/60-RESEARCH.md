@@ -317,7 +317,7 @@ non-self-referential class-level applied bound (e.g. `class Box<T : List<String>
 E046 at all (it never needs to resolve a not-yet-complete symbol), so it does not strictly need this phase's
 new writer — yet it is refused today anyway. Narrowing this guard to fire only when the bound is genuinely
 self-referential (mirroring Phase 37's own `FBOUNDED_METHOD_TYPE_PARAMETER` narrowing, which used the
-existing `boundReferencesTypeParam` helper already in this same file) is a natural, low-risk scope extension
+existing `referencesTypeParam` helper already in this same file) is a natural, low-risk scope extension
 that materially widens what "closing BOUNDS-02 in full" delivers — flagged as a strong recommendation for
 Claude's Discretion, not a mandate (CONTEXT.md doesn't explicitly ask for it, but nothing in CONTEXT.md
 forbids it either, and it reuses an already-proven pattern from the same requirement family).
