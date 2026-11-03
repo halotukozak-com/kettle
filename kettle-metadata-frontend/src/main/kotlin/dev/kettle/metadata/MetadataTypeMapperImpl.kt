@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KSourceLocation
@@ -10,9 +12,10 @@ import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.Name
 import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assume
-import dev.kettle.util.ifOrNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
+import dev.kettle.util.replace
+import dev.kettle.util.substring
 import org.objectweb.asm.Opcodes
 import kotlin.metadata.ClassName
 import kotlin.metadata.KmClass
@@ -234,7 +237,7 @@ interface MetadataTypeMapper {
 class MetadataTypeMapperImpl(
     private val index: ClasspathIndex,
     private val diagnostics: MetadataDiagnostics,
-    private val localAliases: Map<ClassName, String> = emptyMap(),
+    private val localAliases: Map<ClassName, Name> = emptyMap(),
 ) : MetadataTypeMapper {
     /**
      * `type.classifier` is already fully expanded by the Kotlin compiler at every use site — reading
@@ -270,10 +273,11 @@ class MetadataTypeMapperImpl(
     }
 
     context(location: KSourceLocation, scope: TypeParameterScope)
-    private fun typeParameterRef(id: Int): KTypeRef = scope.nameOf(id)?.let { KTypeRef.typeParameter(Name(it)) } ?: run {
-        diagnostics.skip("type-parameter id $id", "no enclosing scope frame declares this id")
-        KTypeRef.typeParameter(Name("T$id"))
-    }
+    private fun typeParameterRef(id: Int): KTypeRef =
+        scope.nameOf(id)?.let { KTypeRef.typeParameter(Name(it)) } ?: run {
+            diagnostics.skip("type-parameter id $id", "no enclosing scope frame declares this id")
+            KTypeRef.typeParameter(Name("T$id"))
+        }
 
     /**
      * A type's own argument list, with every star projection (`KmTypeProjection.STAR`, a null `.type`)
@@ -285,18 +289,20 @@ class MetadataTypeMapperImpl(
      */
     context(location: KSourceLocation, scope: TypeParameterScope)
     private fun typeArgumentsOf(
-        packageName: String,
+        packageName: Name?,
         type: KmType,
         target: KmClass?,
     ): List<KTypeRef> {
         val substitutes = type.arguments.mapIndexed { index, projection ->
             ifOrNull(projection.type == null) {
                 target?.typeParameters?.getOrNull(index)?.let { parameter ->
-                    KTypeRef.starProjectionSubstitute(
-                        Name(packageName),
-                        parameter.variance.toKotlin(),
-                        boundedOnlyByAny = parameter.upperBounds.all { it.isKotlinAny() },
-                    )
+                    packageName?.let { pkg ->
+                        KTypeRef.starProjectionSubstitute(
+                            pkg,
+                            parameter.variance.toKotlin(),
+                            boundedOnlyByAny = parameter.upperBounds.all { it.isKotlinAny() },
+                        )
+                    }
                 }
             }
         }
@@ -349,7 +355,7 @@ class MetadataTypeMapperImpl(
         }
         return KTypeRef(
             packageName = packageName,
-            simpleName = Name(simpleName),
+            simpleName = simpleName,
             typeArguments = typeArguments,
             isTypeParameterRef = false,
             isNullable = type.isNullable,
@@ -395,7 +401,7 @@ class MetadataTypeMapperImpl(
         assume(type.expandsToPlatformClass())
         val (packageName, simpleName) = splitClassName(aliasClassifier.name)
         return KTypeAbbreviation(
-            packageName = packageName,
+            packageName = packageName.nn(),
             simpleName = simpleName,
             // Same star-projection-drop rule as classifierRef's own typeArguments.
             typeArguments = abbreviated.arguments.mapNotNull { it.type?.toKotlin() },
@@ -426,12 +432,13 @@ class MetadataTypeMapperImpl(
      * matching IR's own `classId.packageFqName`/`classId.relativeClassName` split exactly — a nested class's
      * simple name stays dot-joined (`"Widget.Companion"`), never further split. A name with no `/` at all is
      * in the default package. */
-    private data class SplitClassName(val packageName: String, val simpleName: String)
+    private data class SplitClassName(val packageName: Name?, val simpleName: Name)
 
     private fun splitClassName(name: ClassName): SplitClassName {
+        val name = Name(name)
         val slash = name.lastIndexOf('/')
         return if (slash < 0) {
-            SplitClassName("", name)
+            SplitClassName(null, name)
         } else {
             SplitClassName(name.substring(0, slash).replace('/', '.'), name.substring(slash + 1))
         }
@@ -453,7 +460,7 @@ class MetadataTypeMapperImpl(
             // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (nullable),
             // per the language spec -- confirmed here by direct equality against the IR oracle's own
             // synthesized bound.
-            ?: [KTypeRef(packageName = "kotlin", simpleName = Name("Any"), isNullable = true)],
+            ?: [KTypeRef(packageName =Name( "kotlin"), simpleName = Name("Any"), isNullable = true)],
         isReified = isReified,
     )
 

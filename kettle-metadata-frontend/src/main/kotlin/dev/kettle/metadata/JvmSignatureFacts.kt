@@ -1,5 +1,6 @@
 package dev.kettle.metadata
 
+import dev.kettle.util.Name
 import kotlin.metadata.KmFunction
 import kotlin.metadata.KmProperty
 import kotlin.metadata.jvm.fieldSignature
@@ -13,14 +14,14 @@ import kotlin.metadata.jvm.signature
  * `KmProperty.getterSignature`/`setterSignature`/`fieldSignature` -- do not ASM-scan for these; zero ASM
  * involvement in this file.
  */
-fun KmFunction.jvmName(): String? = signature?.name
+fun KmFunction.jvmName(): Name? = signature?.name?.let { Name(it) }
 
-fun KmFunction.erasedDescriptor(): String? = signature?.descriptor
+fun KmFunction.erasedDescriptor(): Name? = signature?.descriptor?.let { Name(it) }
 
-fun KmProperty.getterName(): String? = getterSignature?.name
+fun KmProperty.getterName(): Name? = getterSignature?.name?.let { Name(it) }
 
-fun KmProperty.setterName(): String? = setterSignature?.name
+fun KmProperty.setterName(): Name? = setterSignature?.name?.let { Name(it) }
 
-fun KmProperty.fieldName(): String? = fieldSignature?.name
+fun KmProperty.fieldName(): Name? = fieldSignature?.name?.let { Name(it) }
 
-fun KmProperty.fieldDescriptor(): String? = fieldSignature?.descriptor
+fun KmProperty.fieldDescriptor(): Name? = fieldSignature?.descriptor?.let { Name(it) }
