@@ -39,10 +39,9 @@ kotlin.target.compilations.named("test") {
     compileTaskProvider.configure {
         compilerOptions.optIn.add("org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI")
         // KettleTastyPipelineTest.kt instantiates CompilerConfiguration() directly, whose no-arg
-        // constructor is gated by this marker on kettleKotlinVersion's current line only --
-        // CompilerConfiguration.Internals does not exist at all on kettleKotlinLine19Version/
-        // kettleKotlinLine20Version (confirmed via jar listing), so this opt-in must stay scoped to the
-        // default `test` compilation alone.
+        // constructor is gated by this marker from the 2.4 line on -- CompilerConfiguration.Internals does not
+        // exist at all on kettleKotlinLine19Version/kettleKotlinLine20Version (confirmed via jar listing), so
+        // this opt-in is added per compilation (default test and testKt24), never to testKt19/testKt20.
         compilerOptions.optIn.add("org.jetbrains.kotlin.config.CompilerConfiguration.Internals")
     }
 }
@@ -54,7 +53,7 @@ val kotlinVersion: String = findTypedProperty<String>("kotlinVersion")
     ?: findTypedProperty<String>("kettleKotlinVersion")
     ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
 
-// The two older real-kotlinc lines (gradle.properties) this plugin's own bytecode must also
+// The other real-kotlinc lines (gradle.properties) this plugin's own bytecode must also
 // run inside, since its compiled classes load into whichever live compiler invokes them. Read exactly
 // like kotlinVersion above, but never selected with -PkotlinVersion -- that flag only ever changes
 // kotlinVersion's own single build-time pin.
@@ -62,6 +61,8 @@ val kettleKotlinLine19Version: String = findTypedProperty<String>("kettleKotlinL
     ?: error("kettleKotlinLine19Version (gradle.properties) is not set")
 val kettleKotlinLine20Version: String = findTypedProperty<String>("kettleKotlinLine20Version")
     ?: error("kettleKotlinLine20Version (gradle.properties) is not set")
+val kettleKotlinLine24Version: String = findTypedProperty<String>("kettleKotlinLine24Version")
+    ?: error("kettleKotlinLine24Version (gradle.properties) is not set")
 
 // Which Scala 3 version the acceptance oracle runs with (ScalaOracle, mirrored verbatim from
 // kettle-tasty-emitter). The default and both matrix legs live in gradle.properties
@@ -82,6 +83,7 @@ val scalaOracle = resolvableProbe("scalaOracle")
 // (non-transitive: only the single jar itself, no transitive stdlib-common/annotations pull-in).
 val kctforkFixtureKt19 = detachedJarProbe("kctforkFixtureKt19")
 val kctforkFixtureKt20 = detachedJarProbe("kctforkFixtureKt20")
+val kctforkFixtureKt24 = detachedJarProbe("kctforkFixtureKt24")
 
 // The consumer-side kotlin-reflect.jar at this build's own Kotlin pin, for tests that run a Scala consumer
 // with and without it. kotlin-compiler drags in an unrelated, much older kotlin-reflect transitively.
@@ -92,6 +94,7 @@ val kotlinReflectProbe = detachedJarProbe("kotlinReflectProbe")
 // extractor -- is what makes the plugin's bytecode tolerate all three live-compiler API shapes.
 val mainKt19 = sourceSets.create("mainKt19")
 val mainKt20 = sourceSets.create("mainKt20")
+val mainKt24 = sourceSets.create("mainKt24")
 
 kotlin.sourceSets.named("mainKt19") {
     kotlin.setSrcDirs(listOf("src/main/kotlin", "src/compatPre22/kotlin", "src/compatKt19/kotlin"))
@@ -99,12 +102,21 @@ kotlin.sourceSets.named("mainKt19") {
 kotlin.sourceSets.named("mainKt20") {
     kotlin.setSrcDirs(listOf("src/main/kotlin", "src/compatPre22/kotlin", "src/compatKt20/kotlin"))
 }
+kotlin.sourceSets.named("mainKt24") {
+    kotlin.setSrcDirs(listOf("src/main/kotlin", "src/compatKt24/kotlin"))
+}
 mainKt19.resources.setSrcDirs(listOf("src/main/resources"))
 mainKt20.resources.setSrcDirs(listOf("src/main/resources"))
+mainKt24.resources.setSrcDirs(listOf("src/main/resources"))
 
 // mainKt20 (kettleKotlinLine20Version) still has `UnsafeDuringIrConstructionAPI`, unlike mainKt19
 // (kettleKotlinLine19Version) -- see IrModuleExtractor.kt's own per-compilation opt-in comment above.
 kotlin.target.compilations.named("mainKt20") {
+    compileTaskProvider.configure {
+        compilerOptions.optIn.add("org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI")
+    }
+}
+kotlin.target.compilations.named("mainKt24") {
     compileTaskProvider.configure {
         compilerOptions.optIn.add("org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI")
     }
@@ -137,17 +149,29 @@ configurations.configureEach {
             }
         }
     }
+    if (name.startsWith("mainKt24") || name.startsWith("testKt24")) {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.jetbrains.kotlin" && (requested.name.startsWith("kotlin-compiler") || requested.name.startsWith(
+                    "kotlin-annotation-processing",
+                ))
+            ) {
+                useVersion(kettleKotlinLine24Version)
+                because("kettle-compiler-plugin mainKt24/testKt24 line pin")
+            }
+        }
+    }
 }
 
-// The four production-module dependencies every main-shaped source set needs, declared once since all
-// three (default main, mainKt19, mainKt20) compile the identical shared src/main/kotlin against them.
+// The four production-module dependencies every main-shaped source set needs, declared once since
+// every main-shaped source set (default main, mainKt19, mainKt20, mainKt24) compiles the identical shared
+// src/main/kotlin against them.
 fun DependencyHandler.kettlePluginMainDeps(configurationName: String) {
     for (it in listOf(":kettle-util", ":kettle-model", ":kettle-mapper", ":kettle-tasty-emitter")) {
         add(configurationName, project(it))
     }
 }
 
-// Every test dependency every test-shaped source set (default test, testKt19, testKt20)
+// Every test dependency every test-shaped source set (default test, testKt19, testKt20, testKt24)
 // needs, EXCEPT the two version-bearing lines (the kotlin-compiler coordinate and the kctfork.core
 // alias), which each caller adds itself with its own line-matched coordinate.
 fun DependencyHandler.kettlePluginTestDeps(impl: String, runtimeOnly: String) {
@@ -200,15 +224,19 @@ fun readKotlinLineLedger(line: String): List<LedgerEntry> {
 
 val ledgerKt19 = readKotlinLineLedger("kt19")
 val ledgerKt20 = readKotlinLineLedger("kt20")
+val ledgerKt24 = readKotlinLineLedger("kt24")
 val apiAbsentKt19 = ledgerKt19.filter { it.category == "API-ABSENT" }.map { it.target }
 val apiAbsentKt20 = ledgerKt20.filter { it.category == "API-ABSENT" }.map { it.target }
+val apiAbsentKt24 = ledgerKt24.filter { it.category == "API-ABSENT" }.map { it.target }
 val runtimeExcludedKt19 = ledgerKt19.filter { it.category != "API-ABSENT" }.map { it.target }
 val runtimeExcludedKt20 = ledgerKt20.filter { it.category != "API-ABSENT" }.map { it.target }
+val runtimeExcludedKt24 = ledgerKt24.filter { it.category != "API-ABSENT" }.map { it.target }
 
 // Per-line test source sets running the SHARED src/test/kotlin suite against the matching
-// mainKtNN variant -- distinct TASK NAMES (testKt19/testKt20) are the only selector, never -PkotlinVersion.
+// mainKtNN variant -- distinct TASK NAMES (testKt19/testKt20/testKt24) are the only selector, never -PkotlinVersion.
 val testKt19 = sourceSets.create("testKt19")
 val testKt20 = sourceSets.create("testKt20")
+val testKt24 = sourceSets.create("testKt24")
 
 kotlin.sourceSets.named("testKt19") {
     kotlin.setSrcDirs(listOf("src/test/kotlin"))
@@ -222,8 +250,15 @@ kotlin.sourceSets.named("testKt20") {
         kotlin.exclude("**/$it.kt")
     }
 }
+kotlin.sourceSets.named("testKt24") {
+    kotlin.setSrcDirs(listOf("src/test/kotlin"))
+    for (it in apiAbsentKt24) {
+        kotlin.exclude("**/$it.kt")
+    }
+}
 testKt19.resources.setSrcDirs(listOf("src/test/resources"))
 testKt20.resources.setSrcDirs(listOf("src/test/resources"))
+testKt24.resources.setSrcDirs(listOf("src/test/resources"))
 
 // The shared src/test/kotlin suite uses `internal` members of main (the compat seam, resolveOutputDir())
 // through associateWith, exactly like mainKt19/mainKt20 use the shared src/main/kotlin.
@@ -233,12 +268,23 @@ kotlin.target.compilations.named("testKt19") {
 kotlin.target.compilations.named("testKt20") {
     associateWith(kotlin.target.compilations.getByName("mainKt20"))
 }
+kotlin.target.compilations.named("testKt24") {
+    associateWith(kotlin.target.compilations.getByName("mainKt24"))
+}
 
 // testKt20 (kettleKotlinLine20Version) still has `UnsafeDuringIrConstructionAPI`, unlike testKt19
 // (kettleKotlinLine19Version) -- mirrors the main/mainKt20 per-compilation opt-in above.
 kotlin.target.compilations.named("testKt20") {
     compileTaskProvider.configure {
         compilerOptions.optIn.add("org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI")
+    }
+}
+
+// testKt24 (kettleKotlinLine24Version) carries both markers, like the default test compilation.
+kotlin.target.compilations.named("testKt24") {
+    compileTaskProvider.configure {
+        compilerOptions.optIn.add("org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI")
+        compilerOptions.optIn.add("org.jetbrains.kotlin.config.CompilerConfiguration.Internals")
     }
 }
 
@@ -252,6 +298,9 @@ dependencies {
     "mainKt20CompileOnly"("org.jetbrains.kotlin:kotlin-compiler:$kettleKotlinLine20Version")
     kettlePluginMainDeps("mainKt20Implementation")
 
+    "mainKt24CompileOnly"("org.jetbrains.kotlin:kotlin-compiler:$kettleKotlinLine24Version")
+    kettlePluginMainDeps("mainKt24Implementation")
+
     testImplementation("org.jetbrains.kotlin:kotlin-compiler:$kotlinVersion") // tests need the compiler on the runtime classpath
     testImplementation(libs.kctfork.core)
     kettlePluginTestDeps("testImplementation", "testRuntimeOnly")
@@ -264,6 +313,10 @@ dependencies {
     "testKt20Implementation"(libs.kctfork.core.kt20)
     kettlePluginTestDeps("testKt20Implementation", "testKt20RuntimeOnly")
 
+    "testKt24Implementation"("org.jetbrains.kotlin:kotlin-compiler:$kettleKotlinLine24Version")
+    "testKt24Implementation"(libs.kctfork.core.kt24)
+    kettlePluginTestDeps("testKt24Implementation", "testKt24RuntimeOnly")
+
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 
@@ -271,6 +324,8 @@ dependencies {
     "kctforkFixtureKt19"("org.jetbrains.kotlin:kotlin-reflect:$kettleKotlinLine19Version")
     "kctforkFixtureKt20"("org.jetbrains.kotlin:kotlin-stdlib:$kettleKotlinLine20Version")
     "kctforkFixtureKt20"("org.jetbrains.kotlin:kotlin-reflect:$kettleKotlinLine20Version")
+    "kctforkFixtureKt24"("org.jetbrains.kotlin:kotlin-stdlib:$kettleKotlinLine24Version")
+    "kctforkFixtureKt24"("org.jetbrains.kotlin:kotlin-reflect:$kettleKotlinLine24Version")
 
     "kotlinReflectProbe"("org.jetbrains.kotlin:kotlin-reflect:$kotlinVersion")
 }
@@ -293,9 +348,9 @@ val nestedClassifierFixtureSrcDir =
 // IR oracle over the same kettle.reach.* .kt files the fixture jar was built from.
 val reachFixtureSrcDir = rootProject.layout.projectDirectory.dir("kettle-testkit/src/reachFixture/kotlin")
 
-// Shared by the default `test` task and the per-line `testKt19`/`testKt20` tasks: the
+// Shared by the default `test` task and the per-line `testKt19`/`testKt20`/`testKt24` tasks: the
 // Scala oracle, fixture source dirs, and derived-stdlib classpath reordering are identical across all
-// three legs -- only testClassesDirs/classpath (set by each caller BEFORE invoking this function, since
+// legs -- only testClassesDirs/classpath (set by each caller BEFORE invoking this function, since
 // it reorders `classpath`) and the test filter differ.
 fun Test.configureKettlePluginTest() {
     useJUnitPlatform()
@@ -399,6 +454,33 @@ tasks.register<Test>("testKt20") {
         CommandLineArgumentProvider {
             val stdlibJar = kctforkFixtureKt20Files.single { it.name.startsWith("kotlin-stdlib-") }
             val reflectJar = kctforkFixtureKt20Files.single { it.name.startsWith("kotlin-reflect-") }
+            listOf(
+                "-Dkettle.kctfork.stdlibJar=${stdlibJar.absolutePath}",
+                "-Dkettle.kctfork.reflectJar=${reflectJar.absolutePath}",
+            )
+        },
+    )
+}
+
+// Runs the shared src/test/kotlin suite against kettleKotlinLine24Version
+// (gradle.properties). No -PkotlinVersion selector is involved -- the task NAME is the only selector.
+tasks.register<Test>("testKt24") {
+    description = "Runs the compiler-plugin test suite against kettleKotlinLine24Version (gradle.properties)."
+    testClassesDirs = sourceSets["testKt24"].output.classesDirs
+    classpath = sourceSets["testKt24"].runtimeClasspath
+    configureKettlePluginTest()
+    filter {
+        for (it in runtimeExcludedKt24) {
+            excludeTestsMatching("dev.kettle.plugin." + it.replace('#', '.'))
+        }
+    }
+    // Same mechanism as testKt19 above, scoped to kettleKotlinLine24Version's own jars.
+    val kctforkFixtureKt24Files = files(kctforkFixtureKt24)
+    inputs.files(kctforkFixtureKt24).withPropertyName("kctforkFixtureKt24Classpath")
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            val stdlibJar = kctforkFixtureKt24Files.single { it.name.startsWith("kotlin-stdlib-") }
+            val reflectJar = kctforkFixtureKt24Files.single { it.name.startsWith("kotlin-reflect-") }
             listOf(
                 "-Dkettle.kctfork.stdlibJar=${stdlibJar.absolutePath}",
                 "-Dkettle.kctfork.reflectJar=${reflectJar.absolutePath}",
