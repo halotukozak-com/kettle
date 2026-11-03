@@ -11,7 +11,7 @@ which line it is testing against.
 |---|---|---|---|---|
 | `1.9.25` | representative line (1.9.x) | `3.9.0` | tested: all seven fixture construct categories | tested in this repository via kctfork `0.4.1`: 514 tests run, 74 excluded (57 use language/stdlib features absent in 1.9, 17 depend on the K1 front end's different behaviour), 2 test files not compiled; not yet published, see below |
 | `2.0.21` | representative line (2.0.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.6.0`: 528 run, 60 excluded (57 + 3), 2 files not compiled; not yet published |
-| `2.4.20` | current line (Kettle's own build version) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.14.0`: full suite (601), nothing excluded; published |
+| `2.5.0-Beta2` | current line (Kettle's own build version) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.14.0`: full suite (601), nothing excluded; published |
 
 The Scala 3 LTS floor and latest version are the same release today, so every Kotlin line is tested against
 that one Scala 3 version.
