@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.sample"
+private val PKG = Name("kettle.sample")
 private val BOX_REF = KTypeRef(PKG, Name("Box"))
 private val MONEY_REF = KTypeRef(PKG, Name("Money"))
 
@@ -35,7 +35,12 @@ class ExtensionMappingTest {
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val unit = result.units.single().unit
-        assertTrue(unit.objectDef!!.simpleName.toString().endsWith("\$package"))
+        assertTrue(
+            unit.objectDef!!
+                .simpleName
+                .toString()
+                .endsWith("\$package"),
+        )
         val method = unit.objectDef!!.methods.single()
         assertEquals("self", method.receiverParam?.name?.toString())
         assertEquals(Scala3TypeRef(PKG, Name("Box")), method.receiverParam?.type)
@@ -104,7 +109,8 @@ class ExtensionMappingTest {
 
     @Test
     fun `two extension functions with the same name and different receiver types map to two independent DefDefs with distinct receiver types`() {
-        val describeOnBox = KFunctionDecl(Name("describe"), KTypeRef.STRING, extensionReceiver = KValueParam(Name("self"), BOX_REF))
+        val describeOnBox =
+            KFunctionDecl(Name("describe"), KTypeRef.STRING, extensionReceiver = KValueParam(Name("self"), BOX_REF))
         val describeOnMoney = KFunctionDecl(
             Name("describe"),
             KTypeRef.STRING,
@@ -119,7 +125,7 @@ class ExtensionMappingTest {
             .unit.objectDef!!
             .methods
         assertEquals(2, methods.size)
-        assertTrue(methods.all { it.name == Name("describe" )})
+        assertTrue(methods.all { it.name == Name("describe") })
         assertEquals(
             setOf(Scala3TypeRef(PKG, Name("Box")), Scala3TypeRef(PKG, Name("Money"))),
             methods.map { it.receiverParam?.type }.toSet(),
@@ -132,7 +138,12 @@ class ExtensionMappingTest {
         // are both representable -- use a nested reference with a non-identifier path segment instead,
         // which stays genuinely unrepresentable.
         val nestedReceiverType = KTypeRef(PKG, Name("Outer.9Inner"))
-        val fn = KFunctionDecl(Name("double"), KTypeRef.INT, extensionReceiver = KValueParam(Name("self"), nestedReceiverType))
+        val fn =
+            KFunctionDecl(
+                Name("double"),
+                KTypeRef.INT,
+                extensionReceiver = KValueParam(Name("self"), nestedReceiverType),
+            )
         val file = KFileDecl(PKG, Name("Ext.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
 

@@ -21,7 +21,6 @@ import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.breakable
 import dev.kettle.util.nullable
-import jdk.javadoc.internal.doclets.formats.html.markup.HtmlStyle
 
 context(mapper: KotlinToScala3Mapper)
 internal fun KModule.mapModule(): MappedModule {
@@ -50,7 +49,7 @@ internal fun mergeCrossFileToplevelCollisions(
         val fileIndex: Int,
         val unitIndex: Int,
         val file: KFileDecl,
-        val packageName: String,
+        val packageName: Name?,
     )
 
     fun isFacadeUnit(unit: Scala3SourceUnit): Boolean {
@@ -59,7 +58,7 @@ internal fun mergeCrossFileToplevelCollisions(
             facade.simpleName.endsWith($$"$package")
     }
 
-    val facadeRefs = perFile.flatMapIndexed { fileIndex, (file, units) ->
+    val facadeRefs = perFile.flatMapIndexed { fileIndex, [file, units] ->
         units.mapIndexedNotNull { unitIndex, (unit) ->
             val facade = unit.objectDef
             ifOrNull(isFacadeUnit(unit) && facade != null) {
@@ -87,7 +86,7 @@ internal fun mergeCrossFileToplevelCollisions(
     }
 
     fun resolveNameCollision(
-        pkg: String,
+        pkg: Name?,
         refs: List<FacadeRef>,
         name: Name,
         initialByRef: Map<FacadeRef, Scala3ObjectDef>,
@@ -129,12 +128,12 @@ internal fun mergeCrossFileToplevelCollisions(
                     it.name == name && it.jvmOverloadKey == propertyKey
                 }
                 if (clashing.isNotEmpty()) {
-                    for ((name1) in clashing) {
+                    for ((name) in clashing) {
                         context(KSourceLocation(ref.file.fileName, 0)) {
                             mapper.refuse(
                                 UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                 "function",
-                                Name("$pkg.${facade.simpleName}.$name1"),
+                                Name("$pkg.${facade.simpleName}.$name"),
                                 "takes no arguments, so it has the same erased JVM signature $propertyKey as the getter " +
                                     "of the top-level property $name in package $pkg; one Scala object cannot hold two " +
                                     "members with one erased signature, so this overload is skipped and the property is kept",
@@ -174,7 +173,7 @@ internal fun mergeCrossFileToplevelCollisions(
         }
 
         var hostFacade = objectDefAt(hostRef)
-        val seen = hostFacade.methods.filter { it.name == name }.mapTo(mutableSetOf(),) { it.jvmOverloadKey }
+        val seen = hostFacade.methods.filter { it.name == name }.mapTo(mutableSetOf()) { it.jvmOverloadKey }
 
         for (ref in nonHostRefs) {
             val originFacade = objectDefAt(ref)
@@ -217,7 +216,7 @@ internal fun mergeCrossFileToplevelCollisions(
         }
     }
 
-    fun resolveCollisionsInPackage(pkg: String, refs: List<FacadeRef>) {
+    fun resolveCollisionsInPackage(pkg: Name?, refs: List<FacadeRef>) {
         if (refs.size < 2) return
 
         val initialByRef = refs.associateWith { objectDefAt(it) }
@@ -242,7 +241,7 @@ internal fun mergeCrossFileToplevelCollisions(
         }
     }
 
-    for ((pkg, refs) in byPackage) {
+    for ([pkg, refs] in byPackage) {
         resolveCollisionsInPackage(pkg, refs)
     }
 
@@ -396,7 +395,7 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
         // pickles a named `TERMREFpkg`, and `NameTableWriter.qualified` rejects a blank dotted name outright.
         // Skip with a diagnostic rather than let the pickler crash and take the whole Kotlin build down with
         // it; a real Kotlin/Scala interop target is expected to declare a package in practice.
-        if (packageName.isBlank()) {
+        if (packageName== null) {
             mapper.refuseAndAbort(
                 UnsupportedConstruct.UNNAMED_PACKAGE,
                 "file",
@@ -430,10 +429,10 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
 
             val typeAliases = topLevelTypeAliases.mapNotNull { it.toScala3(packageName) }
             ifOrNull(methods.isNotEmpty() || values.isNotEmpty() || typeAliases.isNotEmpty()) {
-                val facadeName = $$"$${facadeBaseName}$package"
+                val facadeName = Name($$"$${facadeBaseName}$package")
                 val objectDef = Scala3ObjectDef(
                     packageName = packageName,
-                    simpleName = Name(facadeName),
+                    simpleName = facadeName,
                     isSynthetic = true,
                     methods = methods,
                     values = values,
@@ -441,8 +440,8 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
                     jvmFacadeInternalName = jvmFacadeInternalName,
                 )
                 val unit = Scala3SourceUnit(
-                    packageName = Name(packageName),
-                    rootName = Name(facadeName),
+                    packageName = packageName,
+                    rootName = facadeName,
                     objectDef = objectDef,
                 )
                 MappedUnit(unit, kettleMustCreateRootClassFile = true)
@@ -475,7 +474,7 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
  * generic alias to a Kotlin-compiled target stays refused exactly as before.
  */
 context(mapper: KotlinToScala3Mapper)
-internal fun KTypeAliasDecl.toScala3(pkg: String): Scala3TypeAlias? = nullable {
+internal fun KTypeAliasDecl.toScala3(pkg: Name?): Scala3TypeAlias? = nullable {
     context(location) {
         val fullName = Name("$pkg.$name")
         if (typeParameterNames.isNotEmpty() && !expandsToPlatformClass) {

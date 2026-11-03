@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.jvmstatic"
+private val PKG = Name("kettle.jvmstatic")
 
 /** Mapper level only: proves `KPropertyDecl.jvmGetterIsStatic` drives `mapObjectDef`'s own `jvmOwnerIsStatic`
  *  for a plain object's value, and that `KFunctionDecl.hasDispatchableTwin = false` drives the same
@@ -40,7 +40,7 @@ class JvmStaticObjectMemberMappingTest {
             .single()
             .unit.objectDef!!
             .values
-            .single { it.name == Name("answer" )}
+            .single { it.name == Name("answer") }
         assertTrue(value.jvmOwnerIsStatic, "expected a static-getter object property to map jvmOwnerIsStatic = true")
     }
 
@@ -52,7 +52,8 @@ class JvmStaticObjectMemberMappingTest {
             jvmOwnerInternalName = Name("kettle/jvmstatic/Registry"),
             jvmGetterName = Name("getPlain"),
         )
-        val registry = KClassDecl(packageName = PKG, simpleName = Name("Registry"), shape = KObject(), properties = [plain])
+        val registry =
+            KClassDecl(packageName = PKG, simpleName = Name("Registry"), shape = KObject(), properties = [plain])
         val file = KFileDecl(PKG, Name("Registry.kt"), classes = [registry])
         val result = KModule([file]).mapped()
 
@@ -61,7 +62,7 @@ class JvmStaticObjectMemberMappingTest {
             .single()
             .unit.objectDef!!
             .values
-            .single { it.name == Name("plain" )}
+            .single { it.name == Name("plain") }
         assertFalse(value.jvmOwnerIsStatic, "an ordinary object property must stay instance-dispatched")
     }
 
@@ -94,7 +95,7 @@ class JvmStaticObjectMemberMappingTest {
             .single()
             .unit.objectDef!!
             .values
-            .single { it.name == Name("shared" )}
+            .single { it.name == Name("shared") }
         assertFalse(value.jvmOwnerIsStatic, "a companion property must stay instance-dispatched")
     }
 
@@ -110,7 +111,8 @@ class JvmStaticObjectMemberMappingTest {
             jvmOwnerInternalName = Name("kettle/jvmstatic/Registry"),
             hasDispatchableTwin = false,
         )
-        val registry = KClassDecl(packageName = PKG, simpleName = Name("Registry"), shape = KObject(), functions = [get])
+        val registry =
+            KClassDecl(packageName = PKG, simpleName = Name("Registry"), shape = KObject(), functions = [get])
         val file = KFileDecl(PKG, Name("Registry.kt"), classes = [registry])
         val result = KModule([file]).mapped()
 
@@ -119,7 +121,7 @@ class JvmStaticObjectMemberMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .filter { it.name == Name("get" )}
+            .filter { it.name == Name("get") }
         assertTrue(
             methods.size >= 2,
             "expected the full-arity method plus a synthesized reduced-arity default overload, got: $methods",

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.enclosingbound"
+private val PKG = Name("kettle.enclosingbound")
 
 /** Reference to the type parameter named [name] of an enclosing declaration. */
 private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(Name(name))
@@ -148,7 +148,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
     @Test
     fun `a bound referencing the enclosing class type parameter NESTED in a type argument is also SUPPORTED`() {
         // class C<OUT> { fun <R : List<OUT>> f(x: R): R }
-        val listOfOut = KTypeRef("kotlin.collections", Name("List"), typeArguments = listOf(tp("OUT")))
+        val listOfOut = KTypeRef(Name("kotlin.collections"), Name("List"), typeArguments = listOf(tp("OUT")))
         val fn = KFunctionDecl(
             name = Name("f"),
             returnType = tp("R"),

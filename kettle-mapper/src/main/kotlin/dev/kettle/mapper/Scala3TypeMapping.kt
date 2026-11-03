@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.mapper
 
 import dev.kettle.mapper.Scala3TypeMapping.BUILTINS
@@ -8,7 +10,6 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.Name
 import dev.kettle.util.assume
-import dev.kettle.util.ifOrNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 
@@ -42,6 +43,8 @@ object Scala3TypeMapping {
      * previously-hidden mismatch (`RuntimeBackingSpec` expected `Lkotlin/collections/List;`, kotlinc's real
      * compiled descriptor said `Ljava/util/List;`) — proof this was a real, live gap, not a hypothetical one.
      */
+    private val javaLangPkg = Name("java.lang")
+
     private val BUILTINS: Map<Name, Scala3TypeRef> = mapOf(
         "kotlin.Any" to Scala3TypeRef.OBJECT,
         "kotlin.Unit" to Scala3TypeRef.UNIT,
@@ -56,14 +59,14 @@ object Scala3TypeMapping {
         "kotlin.Double" to Scala3TypeRef.DOUBLE,
         "kotlin.String" to Scala3TypeRef.STRING,
         "kotlin.CharSequence" to Scala3TypeRef.CHAR_SEQUENCE,
-        "kotlin.Comparable" to Scala3TypeRef("java.lang", Name("Comparable")),
-        "kotlin.Enum" to Scala3TypeRef("java.lang", Name("Enum")),
-        "kotlin.Throwable" to Scala3TypeRef("java.lang", Name("Throwable")),
-        "kotlin.Cloneable" to Scala3TypeRef("java.lang", Name("Cloneable")),
-        "kotlin.Number" to Scala3TypeRef("java.lang", Name("Number")),
-        "kotlin.Annotation" to Scala3TypeRef("java.lang.annotation", Name("Annotation")),
-        "kotlin.collections.Iterable" to Scala3TypeRef("java.lang", Name("Iterable")),
-        "kotlin.collections.MutableIterable" to Scala3TypeRef("java.lang", Name("Iterable")),
+        "kotlin.Comparable" to Scala3TypeRef(javaLangPkg, Name("Comparable")),
+        "kotlin.Enum" to Scala3TypeRef(javaLangPkg, Name("Enum")),
+        "kotlin.Throwable" to Scala3TypeRef(javaLangPkg, Name("Throwable")),
+        "kotlin.Cloneable" to Scala3TypeRef(javaLangPkg, Name("Cloneable")),
+        "kotlin.Number" to Scala3TypeRef(javaLangPkg, Name("Number")),
+        "kotlin.Annotation" to Scala3TypeRef(Name("java.lang.annotation"), Name("Annotation")),
+        "kotlin.collections.Iterable" to Scala3TypeRef(javaLangPkg, Name("Iterable")),
+        "kotlin.collections.MutableIterable" to Scala3TypeRef(javaLangPkg, Name("Iterable")),
         "kotlin.collections.Iterator" to Scala3TypeRef.ITERATOR,
         "kotlin.collections.MutableIterator" to Scala3TypeRef.ITERATOR,
         "kotlin.collections.Collection" to Scala3TypeRef.COLLECTION,
@@ -76,9 +79,9 @@ object Scala3TypeMapping {
         "kotlin.collections.MutableMap" to Scala3TypeRef.MAP,
         "kotlin.collections.ListIterator" to Scala3TypeRef.LIST_ITERATOR,
         "kotlin.collections.MutableListIterator" to Scala3TypeRef.LIST_ITERATOR,
-        "kotlin.collections.Map.Entry" to Scala3TypeRef("", Name("Entry"), owner = Scala3TypeRef.MAP),
+        "kotlin.collections.Map.Entry" to Scala3TypeRef(null, Name("Entry"), owner = Scala3TypeRef.MAP),
         "kotlin.collections.MutableMap.MutableEntry" to
-            Scala3TypeRef("", Name("Entry"), owner = Scala3TypeRef.MAP),
+            Scala3TypeRef(null, Name("Entry"), owner = Scala3TypeRef.MAP),
     ).mapKeys { Name(it.key) }
 
     /**
@@ -93,13 +96,13 @@ object Scala3TypeMapping {
      */
     private val NULLABLE_PRIMITIVE_BOXES: Map<Name, Scala3TypeRef> = mapOf(
         "kotlin.Int" to Scala3TypeRef.INTEGER,
-        "kotlin.Long" to Scala3TypeRef("java.lang", Name("Long")),
-        "kotlin.Short" to Scala3TypeRef("java.lang", Name("Short")),
-        "kotlin.Byte" to Scala3TypeRef("java.lang", Name("Byte")),
+        "kotlin.Long" to Scala3TypeRef(javaLangPkg, Name("Long")),
+        "kotlin.Short" to Scala3TypeRef(javaLangPkg, Name("Short")),
+        "kotlin.Byte" to Scala3TypeRef(javaLangPkg, Name("Byte")),
         "kotlin.Boolean" to Scala3TypeRef.BOOLEAN_BOXED,
         "kotlin.Char" to Scala3TypeRef.CHARACTER,
-        "kotlin.Float" to Scala3TypeRef("java.lang", Name("Float")),
-        "kotlin.Double" to Scala3TypeRef("java.lang", Name("Double")),
+        "kotlin.Float" to Scala3TypeRef(javaLangPkg, Name("Float")),
+        "kotlin.Double" to Scala3TypeRef(javaLangPkg, Name("Double")),
     ).mapKeys { Name(it.key) }
 
     /**
@@ -171,10 +174,10 @@ object Scala3TypeMapping {
      * Scala's generic erasure boxes identically, so the erased JVM shapes already line up.
      */
     internal fun KTypeRef.isKotlinFunctionType(): Boolean =
-        packageName == "kotlin" && KOTLIN_FUNCTION_TYPE_NAME.matches(simpleName)
+        packageName == Name("kotlin") && KOTLIN_FUNCTION_TYPE_NAME.matches(simpleName)
 
     /** The real, `.class`-backed package [isKotlinFunctionType] renames a Kotlin function type reference into. */
-    private const val KOTLIN_REAL_FUNCTION_PACKAGE: String = "kotlin.jvm.functions"
+    private val KOTLIN_REAL_FUNCTION_PACKAGE: Name = Name("kotlin.jvm.functions")
 
     /** Matches `kotlin.reflect.KFunctionN`: `KFunction0`, `KFunction1`, ... `KFunction22`. */
     private val KOTLIN_REFLECT_FUNCTION_TYPE_NAME: Regex = Regex("^KFunction[0-9]+$")
@@ -184,7 +187,7 @@ object Scala3TypeMapping {
      * for any arity: kotlinc erases every arity to the single `kotlin.reflect.KFunction<R>`.
      */
     private fun KTypeRef.isKotlinReflectFunctionType(): Boolean =
-        packageName == "kotlin.reflect" && KOTLIN_REFLECT_FUNCTION_TYPE_NAME.matches(simpleName)
+        packageName == Name("kotlin.reflect") && KOTLIN_REFLECT_FUNCTION_TYPE_NAME.matches(simpleName)
 
     /**
      * Builds the owner-qualified [Scala3TypeRef] for a nested-class dotted simple name, e.g.
@@ -196,7 +199,7 @@ object Scala3TypeMapping {
      * branch on nestedness themselves.
      */
     internal fun ownerQualified(
-        packageName: String,
+        packageName: Name?,
         dottedSimpleName: Name,
         typeArguments: List<Scala3TypeRef> = [],
     ): Scala3TypeRef {
@@ -205,9 +208,9 @@ object Scala3TypeMapping {
             Scala3TypeRef(packageName, dottedSimpleName, typeArguments = typeArguments)
         } else {
             val owner = (0 until segments.size - 1).fold(null) { owner: Scala3TypeRef?, i ->
-                Scala3TypeRef(if (i == 0) packageName else "", Name(segments[i]), owner = owner)
+                Scala3TypeRef(ifOrNull(i == 0) { packageName }, Name(segments[i]), owner = owner)
             }
-            Scala3TypeRef("", Name(segments.last()), typeArguments = typeArguments, owner = owner)
+            Scala3TypeRef(null, Name(segments.last()), typeArguments = typeArguments, owner = owner)
         }
     }
 
@@ -372,7 +375,7 @@ object Scala3TypeMapping {
         if (abbrev != null) {
             return Scala3TypeRef(
                 packageName = abbrev.packageName,
-                simpleName = Name(abbrev.simpleName),
+                simpleName = abbrev.simpleName,
                 typeArguments = abbrev.typeArguments.map { it.toScala3() },
                 aliasExpansion = copy(abbreviation = null).toScala3(),
                 aliasModule = $$"$${abbrev.facadeBaseName}$package",
@@ -416,7 +419,7 @@ object Scala3TypeMapping {
 
             // KFunction<R> has exactly one type parameter, so only the return-type argument survives.
             isKotlinReflectFunctionType() -> Scala3TypeRef(
-                packageName = "kotlin.reflect",
+                packageName = Name("kotlin.reflect"),
                 simpleName = Name("KFunction"),
                 typeArguments = [mappedArguments.last()],
             )

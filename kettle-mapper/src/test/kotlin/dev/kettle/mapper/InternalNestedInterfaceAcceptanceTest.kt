@@ -12,7 +12,7 @@ import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.ib"
+private val PKG = Name("kettle.ib")
 
 private fun fileWith(vararg classes: KClassDecl): KModule =
     KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])

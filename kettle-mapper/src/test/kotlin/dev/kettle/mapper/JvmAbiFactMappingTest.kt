@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.companion"
+private val PKG = Name("kettle.companion")
 private val SIGNAL_REF = KTypeRef(PKG, Name("Signal"))
 
 /**

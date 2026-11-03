@@ -129,7 +129,7 @@ class ValueClassMappingTest {
                 Name("inList"),
                 KTypeRef.INT,
                 valueParameters = [
-                    KValueParam(Name("xs"), KTypeRef("kotlin.collections", Name("List"), typeArguments = [metersRef])),
+                    KValueParam(Name("xs"), KTypeRef(Name("kotlin.collections"), Name("List"), typeArguments = [metersRef])),
                 ],
             ),
         )
@@ -287,7 +287,7 @@ class ValueClassMappingTest {
 
     @Test
     fun `a value-class param with a bare type-parameter return stays refused`() {
-        val tRef = KTypeRef(packageName = "", simpleName = Name("T"), isTypeParameterRef = true)
+        val tRef = KTypeRef(packageName = null, simpleName = Name("T"), isTypeParameterRef = true)
         val result = mapTopLevel(
             KFunctionDecl(
                 Name("asT"),
@@ -469,7 +469,7 @@ class ValueClassMappingTest {
             packageName = PKG,
             simpleName = Name("Meters"),
             shape = KPlainClass(isValueClass = true),
-            superInterfaces = listOf(KTypeRef("kotlin", Name("Comparable"), typeArguments = listOf(metersSelfRef))),
+            superInterfaces = listOf(KTypeRef(Name("kotlin"), Name("Comparable"), typeArguments = listOf(metersSelfRef))),
             primaryConstructorParams = listOf(KValueParam(Name("v"), KTypeRef.DOUBLE)),
             functions = listOf(
                 KFunctionDecl(
@@ -582,7 +582,7 @@ class ValueClassMappingTest {
                 KFunctionDecl(
                     Name("equals"),
                     KTypeRef.BOOLEAN,
-                    valueParameters = listOf(KValueParam(Name("other"), KTypeRef("kotlin", Name("Any"), isNullable = true))),
+                    valueParameters = listOf(KValueParam(Name("other"), KTypeRef(Name("kotlin"), Name("Any"), isNullable = true))),
                     hasDispatchableTwin = true,
                 ),
                 KFunctionDecl(
@@ -679,7 +679,7 @@ class ValueClassMappingTest {
                     valueParameters = listOf(
                         KValueParam(
                             Name("xs"),
-                            KTypeRef("kotlin", Name("DoubleArray")),
+                            KTypeRef(Name("kotlin"), Name("DoubleArray")),
                             varargElementType = KTypeRef.DOUBLE,
                         ),
                     ),
@@ -755,7 +755,7 @@ class ValueClassMappingTest {
                         KValueParam(Name("other"), metersRef),
                         KValueParam(
                             Name("tags"),
-                            KTypeRef("kotlin", Name("Array"), typeArguments = listOf(KTypeRef.STRING)),
+                            KTypeRef(Name("kotlin"), Name("Array"), typeArguments = listOf(KTypeRef.STRING)),
                             varargElementType = KTypeRef.STRING,
                         ),
                     ),
@@ -883,12 +883,12 @@ class ValueClassMappingTest {
     @Test
     fun `kotlin Result itself derives as a real class with zero class-level diagnostic`() {
         val result = KClassDecl(
-            packageName = "kotlin",
+            packageName = Name("kotlin"),
             simpleName = Name("Result"),
             shape = KPlainClass(isValueClass = true),
             typeParameters = listOf(KTypeParam(Name("T"))),
             primaryConstructorVisibility = KVisibility.PRIVATE,
-            primaryConstructorParams = listOf(KValueParam(Name("value"), KTypeRef("kotlin", Name("Any"), isNullable = true))),
+            primaryConstructorParams = listOf(KValueParam(Name("value"), KTypeRef(Name("kotlin"), Name("Any"), isNullable = true))),
         )
         val mapped = mapModuleWithClass(result)
         assertTrue(
@@ -1026,7 +1026,7 @@ class ValueClassMappingTest {
     // positions must stay unmarked (kotlinc already boxes those itself).
 
     private fun resultRef(typeArg: KTypeRef, nullable: Boolean = false) =
-        KTypeRef("kotlin", Name("Result"), typeArguments = [typeArg], isNullable = nullable, isValueClass = true)
+        KTypeRef(Name("kotlin"), Name("Result"), typeArguments = [typeArg], isNullable = nullable, isValueClass = true)
 
     @Test
     fun `a direct-position Result return flags directBridgeReturn`() {
@@ -1092,8 +1092,7 @@ class ValueClassMappingTest {
                 valueParameters = [
                     KValueParam(
                         Name("xs"),
-                        KTypeRef(
-                            "kotlin.collections",
+                        KTypeRef(Name("kotlin.collections"),
                             Name("List"),
                             typeArguments = [resultRef(KTypeRef.INT)],
                         ),
@@ -1145,8 +1144,7 @@ class ValueClassMappingTest {
                 valueParameters = [
                     KValueParam(
                         Name("transform"),
-                        KTypeRef(
-                            "kotlin",
+                        KTypeRef(Name("kotlin"),
                             Name("Function1"),
                             typeArguments = [KTypeRef.INT, resultRef(KTypeRef.INT)],
                         ),
@@ -1257,7 +1255,7 @@ class ValueClassMappingTest {
         )
     }
 
-    companion object {
-        private const val PKG = "kettle.sample"
+    companion {
+        private val PKG = Name("kettle.sample")
     }
 }

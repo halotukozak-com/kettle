@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.sample"
+private val PKG = Name("kettle.sample")
 
 class DataClassMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
@@ -91,7 +91,7 @@ class DataClassMappingTest {
         val methods = unit.classDef!!.methods
         // `associateBy { it.name }` would silently keep only the LAST `copy`; assert every `copy` overload
         // explicitly instead.
-        val copies = methods.filter { it.name == Name("copy" )}
+        val copies = methods.filter { it.name == Name("copy") }
         assertEquals(
             listOf(
                 ["x", "y"],
@@ -133,7 +133,7 @@ class DataClassMappingTest {
             ],
         )
         val unit = mapOne(personDecl)
-        val copies = unit.classDef!!.methods.filter { it.name == Name("copy" )}
+        val copies = unit.classDef!!.methods.filter { it.name == Name("copy") }
         assertEquals(
             listOf(null, [0], emptyList<Int>(), [1]),
             copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices },
@@ -221,7 +221,7 @@ class DataClassMappingTest {
         val decl = pointDecl().copy(nested = listOf(companion))
         val result = fileWith(decl).mapped()
         val unit = result.units.single().unit
-        assertEquals(1, unit.objectDef!!.methods.count { it.name == Name("apply" )})
+        assertEquals(1, unit.objectDef!!.methods.count { it.name == Name("apply") })
         assertTrue(
             result.diagnostics.any { it.contains("apply") },
             "diagnostics: ${result.diagnostics}",
@@ -260,7 +260,7 @@ class DataClassMappingTest {
         val unit = mapOne(pointDecl())
         val objectDef = unit.objectDef!!
         val pointRef = Scala3TypeRef(PKG, Name("Point"))
-        val fromProduct = objectDef.methods.single { it.name == Name("fromProduct" )}
+        val fromProduct = objectDef.methods.single { it.name == Name("fromProduct") }
         assertEquals(pointRef, fromProduct.returnType)
         assertEquals(listOf(Scala3Param(Name($$"x$0"), Scala3TypeRef.PRODUCT)), fromProduct.params)
     }
@@ -285,6 +285,6 @@ class DataClassMappingTest {
         val objectDef = unit.objectDef!!
         assertFalse(objectDef.traitParents.contains(Scala3TypeRef.MIRROR_PRODUCT))
         assertTrue(objectDef.typeAliases.none { it.name == Name("MirroredMonoType") })
-        assertTrue(objectDef.methods.none { it.name == Name("fromProduct" )})
+        assertTrue(objectDef.methods.none { it.name == Name("fromProduct") })
     }
 }

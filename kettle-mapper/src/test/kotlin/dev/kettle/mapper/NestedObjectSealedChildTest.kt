@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.dataobj"
+private val PKG = Name("kettle.dataobj")
 
 /**
  * Mapper-level proof that the "a nested object is not representable" exclusion is narrowed by exactly one
@@ -153,7 +153,12 @@ class NestedObjectSealedChildTest {
     @Test
     fun `a nested object inside a sealed class that is NOT in sealedSubclasses is still refused NESTED_CLASS`() {
         val mem =
-            KClassDecl(packageName = PKG, simpleName = Name("Mem"), shape = KObject(), superClass = KTypeRef(PKG, Name("Body2")))
+            KClassDecl(
+                packageName = PKG,
+                simpleName = Name("Mem"),
+                shape = KObject(),
+                superClass = KTypeRef(PKG, Name("Body2")),
+            )
         val notAChild = KClassDecl(packageName = PKG, simpleName = Name("Extra"), shape = KObject())
         val body2 = KClassDecl(
             packageName = PKG,
@@ -228,7 +233,7 @@ class NestedObjectSealedChildTest {
         val names = mem.methods.map { it.name }
         assertTrue(
             names.none {
-                it == Name("apply") || it == Name("unapply") || it == Name("copy") || it.toString().startsWith("_")
+                it == Name("apply") || it == Name("unapply") || it == Name("copy") || it.startsWith("_")
             },
             "unexpected synthesized members: $names",
         )

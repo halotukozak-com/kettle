@@ -34,6 +34,8 @@ import dev.kettle.util.assume
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.reason
+import dev.kettle.util.replace
+import dev.kettle.util.substringAfterLast
 import dev.kettle.util.success
 import dev.kettle.util.toNonEmpty
 
@@ -135,17 +137,17 @@ internal fun promoteOuterTypeParams(owner: KClassDecl, inner: KClassDecl): KClas
  *  any superclass this mapper can't represent as a type -- a handle's own supertype is never worth
  *  aborting the whole derivation over. */
 internal fun Scala3ObjectDef.withCompanionHandle(
-    pkg: String,
+    pkg: Name?,
     ownerSimpleName: Name,
     companion: KClassDecl,
 ): Scala3ObjectDef {
     val name = Name(companion.simpleName.toString().substringAfterLast('.'))
     val owner = Scala3TypeRef(pkg, ownerSimpleName)
-    val handle = Scala3TypeRef("", name, owner = owner)
+    val handle = Scala3TypeRef(null, name, owner = owner)
     return if (nestedClasses.any { it.simpleName == name } || values.any { it.name == name }) {
         this
     } else {
-        val ownerPath = if (pkg.isEmpty()) ownerSimpleName else "${pkg.replace('.', '/')}/$ownerSimpleName"
+        val ownerPath = if (pkg == null) ownerSimpleName else "${pkg.replace('.', '/')}/$ownerSimpleName"
         val handleParent =
             companion.superClass?.takeIf { Scala3TypeMapping.unrepresentableReason(it) == null }?.toScala3()
                 ?: Scala3TypeRef.OBJECT
@@ -175,11 +177,11 @@ private fun KClassDecl.isJvmPubliclyVisible(): Boolean = visibility == KVisibili
     (visibility == KVisibility.INTERNAL && (kind == KDeclKind.CLASS || kind == KDeclKind.INTERFACE))
 
 context(mapper: KotlinToScala3Mapper)
-internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullable {
+internal fun KClassDecl.mapTopLevelClass(pkg: Name?): List<MappedUnit> = nullable {
     when (kind) {
         KDeclKind.OBJECT -> {
             val objectDef = mapObjectDef(pkg, simpleName, this, isSynthetic = false).nn()
-            val unit = Scala3SourceUnit(packageName = Name(pkg), rootName = simpleName, objectDef = objectDef)
+            val unit = Scala3SourceUnit(packageName = pkg, rootName = simpleName, objectDef = objectDef)
             [MappedUnit(unit, kettleMustCreateRootClassFile = false)]
         }
 
@@ -234,11 +236,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
             val sealedChildSimpleNames: Set<Name> = if (isSealed) {
                 sealedSubclasses
                     .asSequence()
-                    .map {
-                        it.type.simpleName
-                            .toString()
-                            .substringAfterLast('.')
-                    }.map(::Name)
+                    .map { it.type.simpleName.substringAfterLast('.') }
                     .toSet()
             } else {
                 []
@@ -255,7 +253,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
                     // and used both for the refusal's own declarationName and as the registry key
                     // below, so a referencing KTypeRef's dottedName (which IS already outer-qualified)
                     // can match it directly.
-                    val qualifiedName = Name("${this.fullName}.${bad.simpleName}")
+                    val qualifiedName = Name("$fullName.${bad.simpleName}")
                     mapper.refusedNestedTypeNames += qualifiedName
                     context(bad.location) {
                         val kindLabel = if (bad.kind == KDeclKind.OBJECT) "object" else "enum class"
@@ -290,7 +288,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
                     val ownerRef = Scala3TypeRef(pkg, simpleName)
                     mapped.copy(
                         jvmFacadeInternalName = JvmErasure.internalNameOf(
-                            Scala3TypeRef("", childDecl.simpleName, owner = ownerRef),
+                            Scala3TypeRef(null, childDecl.simpleName, owner = ownerRef),
                         ),
                     )
                 }
@@ -332,7 +330,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
                 objectDef = objectDef?.withCompanionHandle(pkg, simpleName, companion)
             }
             val unit = Scala3SourceUnit(
-                packageName = Name(pkg),
+                packageName = pkg,
                 rootName = simpleName,
                 classDef = classDef,
                 objectDef = objectDef,
@@ -354,7 +352,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullab
  * synthesis rules themselves and the exact member table they produce.
  */
 context(mapper: KotlinToScala3Mapper)
-internal fun KClassDecl.mapEnumClass(pkg: String): MappedUnit? = nullable {
+internal fun KClassDecl.mapEnumClass(pkg: Name?): MappedUnit? = nullable {
     context(location) {
         if (enumEntries.isEmpty()) {
             mapper.refuseAndAbort(UnsupportedConstruct.OTHER, "enum class", fullName, "has no entries")
@@ -446,7 +444,7 @@ internal fun KClassDecl.mapEnumClass(pkg: String): MappedUnit? = nullable {
         )
 
         val unit = Scala3SourceUnit(
-            packageName = Name(pkg),
+            packageName = pkg,
             rootName = simpleName,
             classDef = classDef,
             objectDef = objectDef,
@@ -482,7 +480,7 @@ internal fun KClassDecl.mapEnumClass(pkg: String): MappedUnit? = nullable {
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun mapDataClassCompanion(
-    pkg: String,
+    pkg: Name?,
     decl: KClassDecl,
     classDef: Scala3ClassDef,
     companion: KClassDecl?,
@@ -552,7 +550,7 @@ internal fun mapDataClassCompanion(
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun mapValueClassCompanion(
-    pkg: String,
+    pkg: Name?,
     decl: KClassDecl,
     classDef: Scala3ClassDef,
     companion: KClassDecl?,
@@ -600,7 +598,7 @@ internal fun mapValueClassCompanion(
         val existingNames = mapped.methods.map { it.name }.toSet()
         val toAppend = synthesized.filterNot { member ->
             val collision = member.name in existingNames
-            collision.onTrue {
+            if (collision) {
                 mapper.refuse(
                     UnsupportedConstruct.MEMBER_NAME_COLLISION,
                     "value class",
@@ -609,6 +607,7 @@ internal fun mapValueClassCompanion(
                         "construction entry point was not emitted",
                 )
             }
+            collision
         }
         return mapped.copy(methods = mapped.methods + toAppend)
     }
@@ -624,13 +623,13 @@ internal fun mapValueClassCompanion(
  * `Ior.Right<B>`, `Ior.Both<A, B>`) has its own type parameter, so for this scope the Mirror
  * surface is skipped entirely rather than guessed at.
  */
-internal fun Scala3ClassDef.nestedCaseCompanion(pkg: String): Scala3ObjectDef {
+internal fun Scala3ClassDef.nestedCaseCompanion(pkg: Name?): Scala3ObjectDef {
     val owner = requireNotNull(owner) {
         "$simpleName has no owner; Task 1's invariant was violated"
     }
     val isGeneric = typeParams.isNotEmpty()
     val selfType = Scala3TypeRef(
-        "",
+        null,
         simpleName,
         typeArguments = typeParams.map { Scala3TypeRef.typeParam(it.name) },
         owner = owner,
@@ -654,7 +653,7 @@ internal fun Scala3ClassDef.nestedCaseCompanion(pkg: String): Scala3ObjectDef {
 
 context(mapper: KotlinToScala3Mapper)
 internal fun KClassDecl.mapClassDef(
-    pkg: String,
+    pkg: Name?,
     childIsEmittable: (KSealedSubclass) -> Boolean = { it.isTopLevel },
     nested: Boolean = false,
 ): Scala3ClassDef? = nullable {
@@ -772,7 +771,7 @@ internal fun KClassDecl.mapClassDef(
             // (`!name.isConstructorName` in `TreeUnpickler.normalizeFlags`), and a probe that
             // wrote a placeholder rhs on EVERY DEFDEF unconditionally found real scalac accepted it at rung 3.
             val ctorTemplate = Scala3DefDef(
-                name = Name(CONSTRUCTOR_NAME),
+                name = CONSTRUCTOR_NAME,
                 returnType = Scala3TypeRef.UNIT,
                 typeParams = [],
                 params = mappedCtorParams,
@@ -962,7 +961,7 @@ internal val KTypeParam.isMappable: Boolean
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun mapObjectDef(
-    pkg: String,
+    pkg: Name?,
     simpleName: Name,
     decl: KClassDecl,
     isSynthetic: Boolean,
@@ -1020,7 +1019,7 @@ internal fun mapObjectDef(
             // member rather than guessing a host that is not actually correct.
             jvmFacadeInternalName = when {
                 decl.isCompanion -> null
-                pkg.isEmpty() -> simpleName
+                pkg == null -> simpleName
                 else -> Name("${pkg.replace('.', '/')}/$simpleName")
             },
         )

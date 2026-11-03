@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.sample"
+private val PKG = Name("kettle.sample")
 private val POINT_REF = KTypeRef(PKG, Name("Point"))
 private val LOGGER_REF = KTypeRef(PKG, Name("Logger"))
 

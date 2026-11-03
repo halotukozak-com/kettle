@@ -21,11 +21,11 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "arrow.core"
+private val PKG = Name("arrow.core")
 
 /**
  * Unit-level proof of the companion-object-member nested-class model: a public nested (non-`inner`)
- * class/interface becomes a member of the outer's companion object
+ * class/interface becomes a member of the outer's companion
  * ([dev.kettle.model.scala3.Scala3ObjectDef.nestedClasses]/`nestedObjects`), never a class-body-nested
  * [dev.kettle.model.scala3.Scala3ClassDef].
  *
@@ -53,7 +53,7 @@ class NestedClassMappingTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val unit = result.units.single().unit
-        // The placement assertion: Inner lives in the COMPANION OBJECT's nestedClasses, never as a
+        // The placement assertion: Inner lives in the companion's nestedClasses, never as a
         // class-body-nested member of classDef itself.
         assertTrue(unit.objectDef!!.nestedClasses.any { it.simpleName == Name("Inner") })
         assertTrue(unit.classDef!!.methods.none { it.name.toString().contains("Inner") })
@@ -86,17 +86,18 @@ class NestedClassMappingTest {
         val nestedLeft = unit.objectDef!!.nestedClasses.single { it.simpleName == Name("Left") }
         assertTrue(nestedLeft.isCase)
         assertTrue(nestedLeft.caseAccessors.isNotEmpty())
-        assertTrue(nestedLeft.methods.any { it.name == Name("copy" )})
-        assertTrue(nestedLeft.methods.any { it.name == Name("productArity" )})
+        assertTrue(nestedLeft.methods.any { it.name == Name("copy") })
+        assertTrue(nestedLeft.methods.any { it.name == Name("productArity") })
 
         val nestedLeftCompanion = unit.objectDef!!.nestedObjects.single { it.simpleName == Name("Left") }
-        assertTrue(nestedLeftCompanion.methods.any { it.name == Name("apply" )})
-        assertTrue(nestedLeftCompanion.methods.any { it.name == Name("unapply" )})
+        assertTrue(nestedLeftCompanion.methods.any { it.name == Name("apply") })
+        assertTrue(nestedLeftCompanion.methods.any { it.name == Name("unapply") })
     }
 
     @Test
     fun `a companion is still routed to objectDef itself, not nestedClasses`() {
-        val companion = KClassDecl(packageName = PKG, simpleName = Name("Companion"), shape = KObject(isCompanion = true))
+        val companion =
+            KClassDecl(packageName = PKG, simpleName = Name("Companion"), shape = KObject(isCompanion = true))
         val widget = KClassDecl(
             packageName = PKG,
             simpleName = Name("Widget"),
@@ -137,7 +138,7 @@ class NestedClassMappingTest {
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == Name("thing" )}
+            .single { it.name == Name("thing") }
         val ref = method.returnType
         assertEquals(Name("Left"), ref.simpleName)
         assertEquals("", ref.packageName)
@@ -222,7 +223,12 @@ class NestedClassMappingTest {
         // A type parameter with an applied (higher-kinded) upper bound is genuinely unrepresentable --
         // KTypeRef.typeParameter("A", ...) with typeArguments is refused by Scala3TypeMapping.
         val higherKindedBound =
-            KTypeRef(packageName = "", simpleName = Name("F"), typeArguments = [KTypeRef.ANY], isTypeParameterRef = true)
+            KTypeRef(
+                packageName = null,
+                simpleName = Name("F"),
+                typeArguments = [KTypeRef.ANY],
+                isTypeParameterRef = true,
+            )
         val badLeft = KClassDecl(
             packageName = PKG,
             simpleName = Name("Left"),

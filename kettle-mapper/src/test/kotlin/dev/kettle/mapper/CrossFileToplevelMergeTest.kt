@@ -18,8 +18,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.sample"
-private const val OTHER_PKG = "kettle.other"
+private val PKG = Name("kettle.sample")
+private val OTHER_PKG = Name("kettle.other")
 private val CONSUMER_REF = KTypeRef(PKG, Name("Consumer"))
 private val HTML_REF = KTypeRef(PKG, Name("Html"))
 private val CFG_REF = KTypeRef(PKG, Name("Cfg"))
@@ -35,13 +35,12 @@ class CrossFileToplevelMergeTest {
         receiver: KTypeRef,
         returnType: KTypeRef = KTypeRef.INT,
         params: List<KValueParam> = [],
-    ): KFunctionDecl =
-        KFunctionDecl(
-            Name(name),
-            returnType,
-            extensionReceiver = KValueParam(Name("self"), receiver),
-            valueParameters = params,
-        )
+    ): KFunctionDecl = KFunctionDecl(
+        Name(name),
+        returnType,
+        extensionReceiver = KValueParam(Name("self"), receiver),
+        valueParameters = params,
+    )
 
     private fun plainFn(
         name: String,
@@ -52,12 +51,12 @@ class CrossFileToplevelMergeTest {
     private fun file(
         base: String,
         functions: List<KFunctionDecl>,
-        pkg: String = PKG
+        pkg: Name = PKG
     ): KFileDecl = KFileDecl(
         pkg,
         Name("$base.kt"),
         topLevelFunctions = functions,
-        jvmFacadeInternalName = Name("${pkg.replace('.', '/')}/${base}Kt"),
+        jvmFacadeInternalName = Name("${pkg.toString().replace('.', '/')}/${base}Kt"),
     )
 
     private fun propertyFile(
@@ -73,7 +72,8 @@ class CrossFileToplevelMergeTest {
     )
 
     private fun companionClass(ownerName: String, companionName: String): KClassDecl {
-        val companion = KClassDecl(packageName = PKG, simpleName = Name(companionName), shape = KObject(isCompanion = true))
+        val companion =
+            KClassDecl(packageName = PKG, simpleName = Name(companionName), shape = KObject(isCompanion = true))
         return KClassDecl(
             packageName = PKG,
             simpleName = Name(ownerName),
@@ -103,7 +103,7 @@ class CrossFileToplevelMergeTest {
         val bodyUnits = result.units.filter {
             it.unit.objectDef
                 ?.methods
-                ?.any { m -> m.name == Name("body" )} == true
+                ?.any { m -> m.name == Name("body") } == true
         }
         assertEquals(1, bodyUnits.size)
         assertEquals(Name("Generic\$package"), bodyUnits.single().unit.rootName)
@@ -112,7 +112,7 @@ class CrossFileToplevelMergeTest {
             .single()
             .unit.objectDef!!
             .methods
-            .filter { it.name == Name("body" )}
+            .filter { it.name == Name("body") }
         assertEquals(2, bodyOverloads.size)
         assertEquals(
             setOf(Scala3TypeRef(PKG, Name("Consumer")), Scala3TypeRef(PKG, Name("Html"))),
@@ -137,7 +137,7 @@ class CrossFileToplevelMergeTest {
         val hostUnit = result.units.single { it.unit.rootName == Name("Generic\$package") }
         val overloads = hostUnit.unit.objectDef!!
             .methods
-            .filter { it.name == Name("body" )}
+            .filter { it.name == Name("body") }
         val htmlOverload = overloads.single { it.receiverParam?.type == Scala3TypeRef(PKG, Name("Html")) }
         val consumerOverload = overloads.single { it.receiverParam?.type == Scala3TypeRef(PKG, Name("Consumer")) }
 
@@ -173,7 +173,7 @@ class CrossFileToplevelMergeTest {
         assertTrue(
             genericUnit.unit.objectDef!!
                 .methods
-                .any { it.name == Name("genericOnly" )},
+                .any { it.name == Name("genericOnly") },
         )
     }
 
@@ -183,7 +183,8 @@ class CrossFileToplevelMergeTest {
             "Generic",
             [extFn("body", CONSUMER_REF, params = [KValueParam(Name("x"), KTypeRef.INT)]), plainFn("genericOnly")],
         )
-        val specificFile = file("Specific", [extFn("body", HTML_REF, params = [KValueParam(Name("x"), KTypeRef.STRING)])])
+        val specificFile =
+            file("Specific", [extFn("body", HTML_REF, params = [KValueParam(Name("x"), KTypeRef.STRING)])])
 
         val result = KModule([genericFile, specificFile]).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
@@ -194,13 +195,14 @@ class CrossFileToplevelMergeTest {
             2,
             hostUnit.unit.objectDef!!
                 .methods
-                .count { it.name == Name("body" )},
+                .count { it.name == Name("body") },
         )
     }
 
     @Test
     fun `same name in different packages is never merged`() {
-        val genericFile = file("Generic", [extFn("body", CONSUMER_REF, params = [KValueParam(Name("x"), KTypeRef.INT)])])
+        val genericFile =
+            file("Generic", [extFn("body", CONSUMER_REF, params = [KValueParam(Name("x"), KTypeRef.INT)])])
         val otherFile = file(
             "Specific",
             [extFn("body", HTML_REF, params = [KValueParam(Name("x"), KTypeRef.STRING)])],
@@ -215,20 +217,26 @@ class CrossFileToplevelMergeTest {
             1,
             genericUnit.unit.objectDef!!
                 .methods
-                .count { it.name == Name("body" )},
+                .count { it.name == Name("body") },
         )
         val otherUnit = result.units.single { it.unit.rootName == Name("Specific\$package") }
         assertEquals(
             1,
             otherUnit.unit.objectDef!!
                 .methods
-                .count { it.name == Name("body" )},
+                .count { it.name == Name("body") },
         )
     }
 
     @Test
     fun `default-argument overloads of a relocated function move with it and keep their own owner`() {
-        val divParams = [KValueParam(Name("classes"), KTypeRef.STRING, hasDefault = true), KValueParam(Name("x"), KTypeRef.INT)]
+        val divParams = [
+            KValueParam(
+                Name("classes"),
+                KTypeRef.STRING,
+                hasDefault = true,
+            ), KValueParam(Name("x"), KTypeRef.INT),
+        ]
         val genericFile = file("Generic", [extFn("div", CONSUMER_REF, params = divParams)])
         val specificFile = file("Specific", [extFn("div", HTML_REF, params = divParams)])
 
@@ -238,7 +246,7 @@ class CrossFileToplevelMergeTest {
         val hostUnit = result.units.single { it.unit.rootName == Name("Generic\$package") }
         val overloads = hostUnit.unit.objectDef!!
             .methods
-            .filter { it.name == Name("div" )}
+            .filter { it.name == Name("div") }
         assertEquals(4, overloads.size)
 
         for (receiver in [Scala3TypeRef(PKG, Name("Consumer")), Scala3TypeRef(PKG, Name("Html"))]) {
@@ -264,7 +272,7 @@ class CrossFileToplevelMergeTest {
             1,
             hostUnit.unit.objectDef!!
                 .methods
-                .count { it.name == Name("dup" )},
+                .count { it.name == Name("dup") },
         )
 
         val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
@@ -286,7 +294,10 @@ class CrossFileToplevelMergeTest {
             .single { it.unit.rootName == Name("Generic\$package") }
             .unit.objectDef!!
         assertEquals(listOf("tag"), host.values.map { it.name.toString() })
-        assertEquals(Name("kettle/sample/SpecificKt"), host.methods.single { it.name == Name("tag" )}.jvmOwnerInternalName)
+        assertEquals(
+            Name("kettle/sample/SpecificKt"),
+            host.methods.single { it.name == Name("tag") }.jvmOwnerInternalName,
+        )
     }
 
     @Test
@@ -301,13 +312,14 @@ class CrossFileToplevelMergeTest {
         val host = result.units
             .single { it.unit.rootName == Name("Alpha\$package") }
             .unit.objectDef!!
-        assertEquals(Name("kettle/sample/BetaKt"), host.values.single { it.name == Name("tag" )}.jvmOwnerInternalName)
-        assertEquals(Name("kettle/sample/AlphaKt"), host.methods.single { it.name == Name("tag" )}.jvmOwnerInternalName)
+        assertEquals(Name("kettle/sample/BetaKt"), host.values.single { it.name == Name("tag") }.jvmOwnerInternalName)
+        assertEquals(Name("kettle/sample/AlphaKt"), host.methods.single { it.name == Name("tag") }.jvmOwnerInternalName)
     }
 
     @Test
     fun `a mutable property merges the same way and stays mutable`() {
-        val alphaFile = file("Alpha", listOf(plainFn("count", params = listOf(KValueParam(Name("step"), KTypeRef.INT)))))
+        val alphaFile =
+            file("Alpha", listOf(plainFn("count", params = listOf(KValueParam(Name("step"), KTypeRef.INT)))))
         val betaFile = propertyFile("Beta", listOf(KPropertyDecl(Name("count"), KTypeRef.INT, isMutable = true)))
 
         val result = KModule(listOf(alphaFile, betaFile)).mapped()
@@ -316,10 +328,10 @@ class CrossFileToplevelMergeTest {
         val host = result.units
             .single { it.unit.rootName == Name("Alpha\$package") }
             .unit.objectDef!!
-        val countValue = host.values.single { it.name == Name("count" )}
+        val countValue = host.values.single { it.name == Name("count") }
         assertTrue(countValue.isMutable)
         assertEquals(Name("kettle/sample/BetaKt"), countValue.jvmOwnerInternalName)
-        assertTrue(host.methods.any { it.name == Name("count" )})
+        assertTrue(host.methods.any { it.name == Name("count") })
     }
 
     @Test
@@ -334,8 +346,8 @@ class CrossFileToplevelMergeTest {
             assertTrue(
                 result.units.none {
                     it.unit.objectDef?.methods?.any { m ->
-                        m.name == Name("tag"
-                    )} == true
+                        m.name == Name("tag")
+                    } == true
                 },
                 "$functionBase: ${result.units}",
             )
@@ -344,7 +356,7 @@ class CrossFileToplevelMergeTest {
                 result.units.count {
                     it.unit.objectDef
                         ?.values
-                        ?.any { v -> v.name == Name("tag" )} == true
+                        ?.any { v -> v.name == Name("tag") } == true
                 },
             )
             val rendered = result.unsupported
@@ -368,7 +380,7 @@ class CrossFileToplevelMergeTest {
             .single { it.unit.rootName == Name("Generic\$package") }
             .unit.objectDef!!
         assertEquals(listOf("tag"), host.values.map { it.name.toString() })
-        val tagOverloads = host.methods.filter { it.name == Name("tag" )}
+        val tagOverloads = host.methods.filter { it.name == Name("tag") }
         assertEquals(1, tagOverloads.size)
         assertEquals(1, tagOverloads.single().params.size)
         assertTrue(tagOverloads.single().synthesis !is Scala3DefaultForward)
@@ -406,7 +418,7 @@ class CrossFileToplevelMergeTest {
         val cfgObjectDef = result.units
             .single { it.unit.fullName == Name("$PKG.Cfg") }
             .unit.objectDef!!
-        val applies = cfgObjectDef.methods.filter { it.name == Name("apply" )}
+        val applies = cfgObjectDef.methods.filter { it.name == Name("apply") }
         assertEquals(2, applies.size)
         assertEquals(
             setOf(Name("kettle/sample/CfgAKt"), Name("kettle/sample/CfgBKt")),

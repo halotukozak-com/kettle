@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.sample"
+private val PKG = Name("kettle.sample")
 
 /**
  * 13-02 Task 2: `KotlinToScala3Mapper.mapTopLevelClass`'s new `inner class` refusal branch, evaluated
@@ -120,7 +120,10 @@ class InnerClassMappingTest {
             typeParameters = [KTypeParam(Name("P"))],
             primaryConstructorParams = [
                 KValueParam(Name("outer"), KTypeRef(PKG, Name("SOuter"))),
-                KValueParam(Name("extra"), KTypeRef(packageName = "", simpleName = Name("P"), isTypeParameterRef = true)),
+                KValueParam(
+                    Name("extra"),
+                    KTypeRef(packageName = null, simpleName = Name("P"), isTypeParameterRef = true),
+                ),
             ],
             location = loc,
         )
@@ -265,7 +268,12 @@ class InnerClassMappingTest {
             location = loc,
         )
         val siblingPlain =
-            KClassDecl(packageName = PKG, simpleName = Name("SiblingPlain"), shape = KPlainClass(), superClass = KTypeRef.ANY)
+            KClassDecl(
+                packageName = PKG,
+                simpleName = Name("SiblingPlain"),
+                shape = KPlainClass(),
+                superClass = KTypeRef.ANY,
+            )
         val outer = KClassDecl(
             packageName = PKG,
             simpleName = Name("Outer"),

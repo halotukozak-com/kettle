@@ -15,11 +15,11 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.sample"
-private val PAIR_OF_STRING_INT = KTypeRef("kotlin", Name("Pair"), typeArguments = [KTypeRef.STRING, KTypeRef.INT])
-private val ARRAY_OF_STRING = KTypeRef("kotlin", Name("Array"), typeArguments = [KTypeRef.STRING])
-private val ARRAY_OF_PAIR = KTypeRef("kotlin", Name("Array"), typeArguments = [PAIR_OF_STRING_INT])
-private val INT_ARRAY = KTypeRef("kotlin", Name("IntArray"))
+private val PKG = Name("kettle.sample")
+private val PAIR_OF_STRING_INT = KTypeRef(Name("kotlin"), Name("Pair"), typeArguments = [KTypeRef.STRING, KTypeRef.INT])
+private val ARRAY_OF_STRING = KTypeRef(Name("kotlin"), Name("Array"), typeArguments = [KTypeRef.STRING])
+private val ARRAY_OF_PAIR = KTypeRef(Name("kotlin"), Name("Array"), typeArguments = [PAIR_OF_STRING_INT])
+private val INT_ARRAY = KTypeRef(Name("kotlin"), Name("IntArray"))
 
 /**
  * Mapper-level coverage only: hand-built [KModule] fixtures run straight through [KotlinToScala3Mapper],
@@ -28,7 +28,8 @@ private val INT_ARRAY = KTypeRef("kotlin", Name("IntArray"))
  */
 class VarargMappingTest {
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
-        val holder = KClassDecl(packageName = PKG, simpleName = Name(holderName), shape = KPlainClass(), functions = [fn])
+        val holder =
+            KClassDecl(packageName = PKG, simpleName = Name(holderName), shape = KPlainClass(), functions = [fn])
         val file = KFileDecl(PKG, Name("$holderName.kt"), classes = [holder])
         return KModule([file]).mapped()
     }
@@ -49,7 +50,7 @@ class VarargMappingTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val param = result
             .methods()
-            .single { it.name == Name("echo" )}
+            .single { it.name == Name("echo") }
             .params
             .single()
         assertTrue(param.isVararg)
@@ -67,7 +68,7 @@ class VarargMappingTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val param = result
             .methods()
-            .single { it.name == Name("echoPairs" )}
+            .single { it.name == Name("echoPairs") }
             .params
             .single()
         assertTrue(param.isVararg)
@@ -90,7 +91,7 @@ class VarargMappingTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val param = result
             .methods()
-            .single { it.name == Name("countArray" )}
+            .single { it.name == Name("countArray") }
             .params
             .single()
         assertFalse(param.isVararg)
@@ -108,7 +109,7 @@ class VarargMappingTest {
             ],
         )
         val result = mapHolder(fn)
-        assertTrue(result.methods().none { it.name == Name("leadingVararg" )}, "leadingVararg must not be mapped")
+        assertTrue(result.methods().none { it.name == Name("leadingVararg") }, "leadingVararg must not be mapped")
         assertEquals(1, result.unsupported.size)
         val diagnostic = result.diagnostics.single()
         assertTrue(diagnostic.contains("leadingVararg"), "diagnostic: $diagnostic")
@@ -123,7 +124,7 @@ class VarargMappingTest {
             valueParameters = [KValueParam(Name("xs"), INT_ARRAY, varargElementType = KTypeRef.INT)],
         )
         val result = mapHolder(fn)
-        assertTrue(result.methods().none { it.name == Name("sum" )}, "sum must not be mapped")
+        assertTrue(result.methods().none { it.name == Name("sum") }, "sum must not be mapped")
         assertEquals(1, result.unsupported.size)
         val diagnostic = result.diagnostics.single()
         assertTrue(diagnostic.contains("sum"), "diagnostic: $diagnostic")
