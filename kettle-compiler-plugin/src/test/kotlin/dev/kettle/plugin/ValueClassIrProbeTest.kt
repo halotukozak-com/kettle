@@ -515,12 +515,12 @@ class ValueClassIrProbeTest {
             "SINCE 17-02 KTypeRef must carry valueClassUnderlying; measured declared fields: $fieldNames",
         )
         assertEquals(
-            "kotlin.Double",
+            Name("kotlin.Double"),
             stretch.returnType.valueClassUnderlying?.dottedName,
             "stretch's Meters return must carry valueClassUnderlying == kotlin.Double",
         )
         assertEquals(
-            "kotlin.Double",
+            Name("kotlin.Double"),
             stretch.valueParameters
                 .single()
                 .type.valueClassUnderlying
@@ -571,9 +571,9 @@ class ValueClassIrProbeTest {
 
         // SINCE 17-02: the extracted model carries the underlying directly on the KTypeRef, from IR, with
         // no need to re-read the compiled .class.
-        assertEquals("kotlin.Double", stretch.returnType.valueClassUnderlying?.dottedName, "Meters -> kotlin.Double")
+        assertEquals(Name("kotlin.Double"), stretch.returnType.valueClassUnderlying?.dottedName, "Meters -> kotlin.Double")
         assertEquals(
-            "kotlin.Double",
+            Name("kotlin.Double"),
             raw.valueParameters
                 .single()
                 .type.valueClassUnderlying
@@ -583,7 +583,7 @@ class ValueClassIrProbeTest {
 
         val greet = fns.first { it.name == Name("greet") }
         assertEquals(
-            "kotlin.String",
+            Name("kotlin.String"),
             greet.valueParameters
                 .single()
                 .type.valueClassUnderlying
@@ -601,7 +601,7 @@ class ValueClassIrProbeTest {
             "kotlin.UInt is a value class in IR",
         )
         assertEquals(
-            UINT_UNDERLYING,
+            Name(UINT_UNDERLYING),
             addU.valueParameters
                 .first()
                 .type.valueClassUnderlying

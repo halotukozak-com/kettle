@@ -92,7 +92,7 @@ class MetadataTypeMappingTest {
 
         val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { type.toKotlin() } }
 
-        assertEquals("kettle.core", ref.packageName)
+        assertEquals(Name("kettle.core"), ref.packageName)
         assertEquals(Name("Widget.Companion"), ref.simpleName)
     }
 

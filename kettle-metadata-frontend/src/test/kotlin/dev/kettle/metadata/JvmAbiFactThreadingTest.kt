@@ -25,7 +25,7 @@ class JvmAbiFactThreadingTest {
         val ready = signalCompanion.properties.single { it.name == "READY" }
 
         assertNull(ready.getterName(), "library fact: no compiled getter for an @JvmField property")
-        assertEquals("READY", ready.fieldName(), "library fact: the real backing-field name")
+        assertEquals(Name("READY"), ready.fieldName(), "library fact: the real backing-field name")
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
             extractor.extractProperty(
@@ -42,7 +42,7 @@ class JvmAbiFactThreadingTest {
         val done = signalCompanion.properties.single { it.name == "DONE" }
 
         assertNull(done.getterName())
-        assertEquals("DONE", done.fieldName())
+        assertEquals(Name("DONE"), done.fieldName())
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
             extractor.extractProperty(
@@ -58,8 +58,8 @@ class JvmAbiFactThreadingTest {
     fun `NEGATIVE CONTROL -- Signal Companion PLAIN is an ordinary property, carrying BOTH a getter and a field`() {
         val plain = signalCompanion.properties.single { it.name == "PLAIN" }
 
-        assertEquals("getPLAIN", plain.getterName())
-        assertEquals("PLAIN", plain.fieldName())
+        assertEquals(Name("getPLAIN"), plain.getterName())
+        assertEquals(Name("PLAIN"), plain.fieldName())
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
             extractor.extractProperty(
@@ -76,7 +76,7 @@ class JvmAbiFactThreadingTest {
         val invoke = envelopeCompanion.functions.single { it.name == "invoke" }
 
         assertEquals(
-            "create",
+            Name("create"),
             invoke.jvmName(),
             "library fact: the real @JvmName-compiled method name",
         )
@@ -95,7 +95,7 @@ class JvmAbiFactThreadingTest {
     fun `NEGATIVE CONTROL -- Envelope Companion plainFactory has no real-name divergence, jvmMethodName stays null`() {
         val plainFactory = envelopeCompanion.functions.single { it.name == "plainFactory" }
 
-        assertEquals("plainFactory", plainFactory.jvmName())
+        assertEquals(Name("plainFactory"), plainFactory.jvmName())
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
             extractor.extractFunction(
