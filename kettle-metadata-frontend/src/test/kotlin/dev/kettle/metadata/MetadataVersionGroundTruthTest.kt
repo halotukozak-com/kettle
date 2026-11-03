@@ -27,15 +27,15 @@ class MetadataVersionGroundTruthTest {
         }
 
     @Test
-    fun `the reader ceiling of the pinned kotlin-metadata-jvm is 2,4,0`() {
+    fun `the reader ceiling of the pinned kotlin-metadata-jvm is 2,5,0`() {
         assertTrue(
             ceiling.isNotEmpty(),
             "JvmMetadataVersion.LATEST_STABLE_SUPPORTED must not be empty",
         )
         assertEquals(
-            listOf(2, 4, 0),
+            listOf(2, 5, 0),
             ceiling,
-            "the pinned kotlin-metadata-jvm's reader ceiling moved from [2, 4, 0] to $ceiling — " +
+            "the pinned kotlin-metadata-jvm's reader ceiling moved from [2, 5, 0] to $ceiling — " +
                 "re-measure the kotlinc-version-skew matrix and update the skew policy before bumping",
         )
     }
