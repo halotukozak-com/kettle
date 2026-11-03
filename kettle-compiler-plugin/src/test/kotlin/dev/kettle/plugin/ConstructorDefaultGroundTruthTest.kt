@@ -261,7 +261,7 @@ class ConstructorDefaultGroundTruthTest {
     fun `a defaulted primary constructor compiles a SECOND marker plus mask init overload`(
         @TempDir tmp: Path,
     ) {
-        val (_, members) = compileFour(tmp)
+        val [_, members] = compileFour(tmp)
         val sized = members.getValue("kettle/sample/Sized")
         assertEquals(
             SIZED_INIT_DESCRIPTORS,
@@ -279,7 +279,7 @@ class ConstructorDefaultGroundTruthTest {
     fun `no static init dollar-default method exists for a constructor`(
         @TempDir tmp: Path,
     ) {
-        val (_, members) = compileFour(tmp)
+        val [_, members] = compileFour(tmp)
         val sized = members.getValue("kettle/sample/Sized")
         assertFalse(
             sized.staticMethods.any { it.startsWith("<init>\$default") || it.startsWith("<init>\$default ") },
@@ -297,7 +297,7 @@ class ConstructorDefaultGroundTruthTest {
     fun `the mask plus marker constructor really computes the Kotlin default — proven by reflective execution`(
         @TempDir tmp: Path,
     ) {
-        val (out, _) = compileFour(tmp)
+        val [out, _] = compileFour(tmp)
         URLClassLoader(arrayOf(out.toUri().toURL()), javaClass.classLoader).use { loader ->
             val sized = loader.loadClass("kettle.sample.Sized")
             val marker = loader.loadClass(MARKER_FQN)
@@ -333,7 +333,7 @@ class ConstructorDefaultGroundTruthTest {
     fun `a secondary constructor with a default compiles its own marker plus mask init`(
         @TempDir tmp: Path,
     ) {
-        val (_, members) = compileFour(tmp)
+        val [_, members] = compileFour(tmp)
         val labeled = members.getValue("kettle/sample/Labeled")
         assertEquals(
             LABELED_INIT_DESCRIPTORS,
@@ -346,7 +346,7 @@ class ConstructorDefaultGroundTruthTest {
     fun `a data class with a defaulted primary-constructor parameter has the same ABI shape`(
         @TempDir tmp: Path,
     ) {
-        val (_, members) = compileFour(tmp)
+        val [_, members] = compileFour(tmp)
         val point = members.getValue("kettle/sample/Point")
         assertEquals(
             POINT_INIT_DESCRIPTORS,
@@ -366,7 +366,7 @@ class ConstructorDefaultGroundTruthTest {
     fun `a NON-trailing defaulted primary-constructor parameter has the same ABI`(
         @TempDir tmp: Path,
     ) {
-        val (_, members) = compileFour(tmp)
+        val [_, members] = compileFour(tmp)
         val middle = members.getValue("kettle/sample/Middle")
         assertEquals(
             MIDDLE_INIT_DESCRIPTORS,
@@ -385,13 +385,13 @@ class ConstructorDefaultGroundTruthTest {
     fun `TODAY a primary-constructor parameter's hasDefault IS already populated at extraction`(
         @TempDir tmp: Path,
     ) {
-        val (_, result) = compileFourWithModules(tmp)
+        val [_, result] = compileFourWithModules(tmp)
         val sized = result
             .flatMap { it.files }
             .flatMap { it.classes }
-            .first { it.fullName == "kettle.sample.Sized" }
+            .first { it.fullName == Name("kettle.sample.Sized") }
         assertEquals(
-            listOf("w" to false, "h" to true),
+            listOf(Name("w") to false, Name("h") to true),
             sized.primaryConstructorParams.map { it.name to it.hasDefault },
             "MEASURED: kettle.sample.Sized.primaryConstructorParams name/hasDefault pairs drifted; got: " +
                 sized.primaryConstructorParams.map { it.name to it.hasDefault },
@@ -406,13 +406,13 @@ class ConstructorDefaultGroundTruthTest {
         // filtered-out member. IrConstructor is a distinct IR type from IrSimpleFunction and is excluded
         // by construction from every filterIsInstance<IrSimpleFunction>() walk in IrModuleExtractor. This
         // is the fact Open Question 3's scope decision rests on.
-        val (_, result) = compileFourWithModules(tmp)
+        val [_, result] = compileFourWithModules(tmp)
         val labeled = result
             .flatMap { it.files }
             .flatMap { it.classes }
-            .first { it.fullName == "kettle.sample.Labeled" }
+            .first { it.fullName == Name("kettle.sample.Labeled") }
         assertEquals(
-            listOf("tag", "count"),
+            listOf(Name("tag"), Name("count")),
             labeled.primaryConstructorParams.map { it.name },
             "MEASURED: only the PRIMARY constructor's params are extracted for kettle.sample.Labeled; got: " +
                 labeled.primaryConstructorParams.map { it.name },

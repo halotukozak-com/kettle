@@ -204,9 +204,9 @@ class Scala3TreePicklerTest {
     fun `a method-level TYPEPARAM matches ArrowShapeGroundTruthTest's measured shape and is the first DEFDEF child`() {
         val method = Scala3DefDef(
             Name("identity"),
-            Scala3TypeRef.typeParam("A"),
+            Scala3TypeRef.typeParam(Name("A")),
             typeParams = listOf(Scala3TypeParam(Name("A"))),
-            params = listOf(Scala3Param(Name("a"), Scala3TypeRef.typeParam("A"))),
+            params = listOf(Scala3Param(Name("a"), Scala3TypeRef.typeParam(Name("A")))),
         )
         val (asts, _) = pickle(unitWithMethod("Poly", method))
         val defDef = methodDefDef(asts)
@@ -250,15 +250,15 @@ class Scala3TreePicklerTest {
     fun `two independent generic methods each keep their own type-parameter self-reference, no cross-contamination`() {
         val identity = Scala3DefDef(
             Name("identity"),
-            Scala3TypeRef.typeParam("A"),
+            Scala3TypeRef.typeParam(Name("A")),
             typeParams = [Scala3TypeParam(Name("A"))],
-            params = [Scala3Param(Name("a"), Scala3TypeRef.typeParam("A"))],
+            params = [Scala3Param(Name("a"), Scala3TypeRef.typeParam(Name("A")))],
         )
         val wrap = Scala3DefDef(
             Name("wrap"),
-            Scala3TypeRef("kettle.sample", Name("Box"), typeArguments = [Scala3TypeRef.typeParam("A")]),
+            Scala3TypeRef(Name("kettle.sample"), Name("Box"), typeArguments = [Scala3TypeRef.typeParam(Name("A"))]),
             typeParams = [Scala3TypeParam(Name("A"))],
-            params = [Scala3Param(Name("a"), Scala3TypeRef.typeParam("A"))],
+            params = [Scala3Param(Name("a"), Scala3TypeRef.typeParam(Name("A")))],
         )
         val unit = Scala3SourceUnit(
             PKG,
@@ -865,7 +865,7 @@ class Scala3TreePicklerTest {
         assertEquals("Loading", argNode.name) { AstDecoder.render(asts, names) }
         val qualifier = argNode.children.single()
         assertEquals(TastyFormat.TERMREFpkg(), qualifier.tag) { AstDecoder.render(asts, names) }
-        assertEquals(PKG, qualifier.name) { AstDecoder.render(asts, names) }
+        assertEquals(PKG.toString(), qualifier.name) { AstDecoder.render(asts, names) }
     }
 
     @Test
@@ -1032,9 +1032,9 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a two-level owner chain recurses through both owners, not just depth 1`() {
-        val root = Scala3TypeRef("a.b", Name("Root"))
-        val mid = Scala3TypeRef("", Name("Mid"), owner = root)
-        val leaf = Scala3TypeRef("", Name("Leaf"), owner = mid)
+        val root = Scala3TypeRef(Name("a.b"), Name("Root"))
+        val mid = Scala3TypeRef(null, Name("Mid"), owner = root)
+        val leaf = Scala3TypeRef(null, Name("Leaf"), owner = mid)
         val resultType = pickleObjectMethodResultType(leaf)
         assertEquals("Leaf", resultType.name)
 
@@ -1053,7 +1053,7 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `an applied type-parameter reference still throws naming the reference`() {
-        val ref = Scala3TypeRef.typeParam("T").copy(typeArguments = [Scala3TypeRef.ANY])
+        val ref = Scala3TypeRef.typeParam(Name("T")).copy(typeArguments = [Scala3TypeRef.ANY])
         val obj = Scala3ObjectDef(PKG, Name("BadTypeParam"), methods = [Scala3DefDef(Name("get"), ref)])
         val unit = Scala3SourceUnit(PKG, Name("BadTypeParam"), objectDef = obj)
         val error = assertThrows(IllegalArgumentException::class.java) {
@@ -1194,7 +1194,7 @@ class Scala3TreePicklerTest {
         val obj = Scala3ObjectDef(
             PKG,
             Name("NoTypeParam"),
-            methods = [Scala3DefDef(Name("get"), Scala3TypeRef.typeParam("T"))],
+            methods = [Scala3DefDef(Name("get"), Scala3TypeRef.typeParam(Name("T")))],
         )
         val unit = Scala3SourceUnit(PKG, Name("NoTypeParam"), objectDef = obj)
         val error = assertThrows(IllegalArgumentException::class.java) {
@@ -1233,8 +1233,8 @@ class Scala3TreePicklerTest {
             simpleName = Name("Left"),
             classParent = Scala3TypeRef.OBJECT,
             typeParams = [Scala3TypeParam(Name("A"), Scala3Variance.COVARIANT)],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.typeParam("A"))]),
-            ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.typeParam("A"))],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.typeParam(Name("A")))]),
+            ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.typeParam(Name("A")))],
             owner = eitherOwner,
         )
         val leftCompanion = Scala3ObjectDef(packageName = PKG, simpleName = Name("Left"))
@@ -1274,7 +1274,7 @@ class Scala3TreePicklerTest {
         // Side by side with `an owner-qualified type reference pickles TYPEREF-THIS-TYPEREF-TERMREFpkg
         // naming Mirror Product` above: exactly the same TYPEREF/THIS/TYPEREF(OBJECTCLASS)/TERMREFpkg
         // shape, just naming Either$Left instead of Mirror$Product -- the reuse the measured verdict promised.
-        val leftRef = Scala3TypeRef("", Name("Left"), owner = Scala3TypeRef(PKG, Name("Either")))
+        val leftRef = Scala3TypeRef(null, Name("Left"), owner = Scala3TypeRef(PKG, Name("Either")))
         val resultType = pickleObjectMethodResultType(leftRef)
         assertEquals(TastyFormat.TYPEREF(), resultType.tag)
         assertEquals("Left", resultType.name)
@@ -1285,7 +1285,7 @@ class Scala3TreePicklerTest {
         assertEquals($$"Either$", moduleRef.name)
         val pkgRef = moduleRef.children.first()
         assertEquals(TastyFormat.TERMREFpkg(), pkgRef.tag)
-        assertEquals(PKG, pkgRef.name)
+        assertEquals(PKG.toString(), pkgRef.name)
     }
 
     @Test
@@ -1316,7 +1316,7 @@ class Scala3TreePicklerTest {
 
         val pkgRef = eitherModuleRef.children.first()
         assertEquals(TastyFormat.TERMREFpkg(), pkgRef.tag)
-        assertEquals(PKG, pkgRef.name)
+        assertEquals(PKG.toString(), pkgRef.name)
     }
 
     @Test
@@ -1400,8 +1400,8 @@ class Scala3TreePicklerTest {
                 Name("Box"),
                 typeParams = listOf(Scala3TypeParam(Name("A"), Scala3Variance.COVARIANT)),
                 classParent = Scala3TypeRef.OBJECT,
-                methods = listOf(Scala3DefDef(Name("get"), Scala3TypeRef.typeParam("A"))),
-                values = listOf(Scala3ValDef(Name("stored"), Scala3TypeRef.typeParam("A"))),
+                methods = listOf(Scala3DefDef(Name("get"), Scala3TypeRef.typeParam(Name("A")))),
+                values = listOf(Scala3ValDef(Name("stored"), Scala3TypeRef.typeParam(Name("A")))),
             ),
         )
 
@@ -1438,7 +1438,7 @@ class Scala3TreePicklerTest {
                 Name("GBox"),
                 typeParams = [Scala3TypeParam(Name("T"))],
                 classParent = Scala3TypeRef.OBJECT,
-                ctorParams = [Scala3Param(Name("item"), Scala3TypeRef.typeParam("T"))],
+                ctorParams = [Scala3Param(Name("item"), Scala3TypeRef.typeParam(Name("T")))],
             ),
         )
 

@@ -113,13 +113,13 @@ class GenericTypeAliasShapeAcceptanceTest {
     @Test
     fun `an alias reference erases through its expansion, never its own name`() {
         assertEquals(
-            "Ljava/util/concurrent/atomic/AtomicReference;",
+            Name("Ljava/util/concurrent/atomic/AtomicReference;"),
             JvmDescriptors.descriptorOf(GENERIC_ALIAS_REF),
             "an alias-named ref must erase through its expansion",
         )
         assertEquals(
-            "(Ljava/lang/Object;)Ljava/util/concurrent/atomic/AtomicReference;",
-            JvmDescriptors.methodDescriptor([Scala3TypeRef.typeParam("T")], GENERIC_ALIAS_REF),
+            Name("(Ljava/lang/Object;)Ljava/util/concurrent/atomic/AtomicReference;"),
+            JvmDescriptors.methodDescriptor([Scala3TypeRef.typeParam(Name("T"))], GENERIC_ALIAS_REF),
         )
     }
 
@@ -157,13 +157,13 @@ class GenericTypeAliasShapeAcceptanceTest {
 
         /** `java.util.concurrent.atomic.AtomicReference[T]`, the generic alias's own target. */
         val ATOMIC_REFERENCE_OF_T = Scala3TypeRef(
-            "java.util.concurrent.atomic",
+            Name("java.util.concurrent.atomic"),
             Name("AtomicReference"),
-            typeArguments = [Scala3TypeRef.typeParam("T")],
+            typeArguments = [Scala3TypeRef.typeParam(Name("T"))],
         )
 
         /** `java.util.concurrent.locks.ReentrantLock`, the monomorphic alias's own target. */
-        val REENTRANT_LOCK = Scala3TypeRef("java.util.concurrent.locks", Name("ReentrantLock"))
+        val REENTRANT_LOCK = Scala3TypeRef(Name("java.util.concurrent.locks"), Name("ReentrantLock"))
 
         /** `type AtomicRef[T] = java.util.concurrent.atomic.AtomicReference[T]`, declared in `Atomics$package`. */
         val ATOMIC_REF_ALIAS = Scala3TypeAlias(Name("AtomicRef"), ATOMIC_REFERENCE_OF_T, typeParams = ["T"])
@@ -186,7 +186,7 @@ class GenericTypeAliasShapeAcceptanceTest {
         val GENERIC_ALIAS_REF = Scala3TypeRef(
             PKG,
             Name("AtomicRef"),
-            typeArguments = [Scala3TypeRef.typeParam("T")],
+            typeArguments = [Scala3TypeRef.typeParam(Name("T"))],
             aliasExpansion = ATOMIC_REFERENCE_OF_T,
             aliasModule = $$"Atomics$package",
         )
@@ -203,7 +203,7 @@ class GenericTypeAliasShapeAcceptanceTest {
         val CROSS_PACKAGE_ALIAS_REF = Scala3TypeRef(
             PKG,
             Name("AtomicRef"),
-            typeArguments = [Scala3TypeRef.typeParam("T")],
+            typeArguments = [Scala3TypeRef.typeParam(Name("T"))],
             aliasExpansion = ATOMIC_REFERENCE_OF_T,
         )
 
@@ -211,7 +211,7 @@ class GenericTypeAliasShapeAcceptanceTest {
             name = Name("newRef"),
             returnType = GENERIC_ALIAS_REF,
             typeParams = [Scala3TypeParam(Name("T"))],
-            params = [Scala3Param(Name("initial"), Scala3TypeRef.typeParam("T"))],
+            params = [Scala3Param(Name("initial"), Scala3TypeRef.typeParam(Name("T")))],
         )
 
         val NEW_LOCK_DEF = Scala3DefDef(
@@ -235,14 +235,14 @@ class GenericTypeAliasShapeAcceptanceTest {
             name = Name("otherRef"),
             returnType = CROSS_PACKAGE_ALIAS_REF,
             typeParams = [Scala3TypeParam(Name("T"))],
-            params = [Scala3Param(Name("initial"), Scala3TypeRef.typeParam("T"))],
+            params = [Scala3Param(Name("initial"), Scala3TypeRef.typeParam(Name("T")))],
         )
 
         val OTHER_UNIT = Scala3SourceUnit(
-            packageName = "$PKG.other",
+            packageName = Name("$PKG.other"),
             rootName = Name($$"Other$package"),
             objectDef = Scala3ObjectDef(
-                packageName = "$PKG.other",
+                packageName = Name("$PKG.other"),
                 simpleName = Name($$"Other$package"),
                 isSynthetic = true,
                 methods = [OTHER_REF_DEF],

@@ -63,7 +63,11 @@ class NothingErasureAcceptanceTest {
     }
 
     private fun jarEntryNames(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip ->
-        zip.entries().asSequence().map { it.name }.toList()
+        zip
+            .entries()
+            .asSequence()
+            .map { it.name }
+            .toList()
     }
 
     private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
@@ -101,7 +105,8 @@ class NothingErasureAcceptanceTest {
             "expected no mapper-unsupported entries; got: ${derived.mapperUnsupported}",
         )
         assertTrue(
-            derived.report.runtimeBacking.skipped.isEmpty(),
+            derived.report.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${derived.report.runtimeBacking.skipped}",
         )
         return plainJar to derived
@@ -151,7 +156,9 @@ class NothingErasureAcceptanceTest {
     // (measured: `Found: Null, Required: Nothing`) -- this proves parameter position by reflection instead,
     // loading the real derived facade on a real JVM and calling it with a null argument directly.
     @Test
-    fun `a Nothing-question-mark parameter forwards to kotlinc's Void host on a real JVM`(@TempDir tmp: Path) {
+    fun `a Nothing-question-mark parameter forwards to kotlinc's Void host on a real JVM`(
+        @TempDir tmp: Path
+    ) {
         val (plainJar, derived) = deriveNothingFixture(tmp)
 
         val hostEntry = jarEntryNames(plainJar).single { it == "kettle/nothing/NothingShapesKt.class" }
@@ -216,7 +223,8 @@ class NothingErasureAcceptanceTest {
         val out = KettleEmittedClasspath.from(tmp, "NothingShapes.kt" to NOTHING_FIXTURE.trimIndent())
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 

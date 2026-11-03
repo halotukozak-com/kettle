@@ -62,7 +62,8 @@ class ExpectActualDefaultAcceptanceTest {
         val out = KettleEmittedClasspath.fromFiles(tmp, [common, jvm])
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -97,7 +98,11 @@ class ExpectActualDefaultAcceptanceTest {
               def run: String = greet()
             """.trimIndent(),
         )
-        assertEquals("hello, world", omitted, "expected greet() to use the real expect-side default \"world\"; got: $omitted")
+        assertEquals(
+            "hello, world",
+            omitted,
+            "expected greet() to use the real expect-side default \"world\"; got: $omitted",
+        )
 
         val explicit = run(
             tmp,
@@ -111,7 +116,11 @@ class ExpectActualDefaultAcceptanceTest {
               def run: String = greet("bob")
             """.trimIndent(),
         )
-        assertEquals("hello, bob", explicit, "expected greet(\"bob\") to use the explicit value unchanged; got: $explicit")
+        assertEquals(
+            "hello, bob",
+            explicit,
+            "expected greet(\"bob\") to use the explicit value unchanged; got: $explicit",
+        )
     }
 
     @Test

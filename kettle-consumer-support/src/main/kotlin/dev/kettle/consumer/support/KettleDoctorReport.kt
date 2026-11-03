@@ -1,5 +1,7 @@
 package dev.kettle.consumer.support
 
+import dev.kettle.consumer.support.KotlinJarClassifier.carriesKotlinMetadata
+import dev.kettle.consumer.support.KotlinJarClassifier.isKotlinRuntimeJar
 import java.io.File
 
 /** A classpath entry's would-substitute/would-skip decision, mirroring every delivery layer's own logic. */
@@ -58,7 +60,7 @@ object KettleDoctorReport {
             )
         }
 
-        KotlinJarClassifier.isKotlinRuntimeJar(file) -> {
+        isKotlinRuntimeJar(file) -> {
             DoctorEntry(
                 file.name,
                 file.path,
@@ -68,7 +70,7 @@ object KettleDoctorReport {
             )
         }
 
-        !KotlinJarClassifier.carriesKotlinMetadata(file) -> {
+        !carriesKotlinMetadata(file) -> {
             DoctorEntry(
                 file.name,
                 file.path,

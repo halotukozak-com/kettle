@@ -303,7 +303,7 @@ class ConstructorDefaultAcceptanceTest {
 
         // The emitted DEFDEF/constructor parameter lists must contain no DefaultConstructorMarker and no
         // int mask -- proven by a real TASTY read-back (tasty-query), never a binary grep.
-        ["kettle.sample.Sized" to 2, "kettle.sample.Middle" to 3].forEach { (fqn, primaryArity) ->
+        ["kettle.sample.Sized" to 2, "kettle.sample.Middle" to 3].forEach { [fqn, primaryArity] ->
             val cls = inspector.topLevelClass(fqn)
             val ctors = cls
                 .declarations(inspector.context)

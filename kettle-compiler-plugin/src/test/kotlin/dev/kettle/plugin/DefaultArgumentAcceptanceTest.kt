@@ -511,7 +511,11 @@ class DefaultArgumentAcceptanceTest {
             """.trimIndent(),
             MIXED_FIXTURE_SOURCE,
         )
-        assertEquals("X:6", result, "expected labelled(\"X\", x => x*3) = \"X\" + \":\" + (2*3) = \"X:6\"; got: $result")
+        assertEquals(
+            "X:6",
+            result,
+            "expected labelled(\"X\", x => x*3) = \"X\" + \":\" + (2*3) = \"X:6\"; got: $result",
+        )
     }
 
     @Test

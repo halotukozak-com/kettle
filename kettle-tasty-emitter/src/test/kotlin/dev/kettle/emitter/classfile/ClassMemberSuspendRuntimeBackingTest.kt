@@ -1,6 +1,6 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.ClassWriter
+import org.objectweb.asm.ClassWriter
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3Param
@@ -99,15 +99,15 @@ class ClassMemberSuspendRuntimeBackingTest {
 
         val specs = RuntimeBackingSpec.allFor(unit)
         val spec = assertInstanceOf(RuntimeBackingSpec.SuspendForward::class.java, specs.single())
-        assertEquals("kettle/sample/Counter", spec.rootInternalName.value)
-        assertNull(spec.moduleInternalName?.value)
+        assertEquals("kettle/sample/Counter", spec.rootInternalName.toString())
+        assertNull(spec.moduleInternalName?.toString())
 
         val forwarder = spec.suspendForwarders.single()
-        assertEquals("answer", forwarder.name)
-        assertEquals("answer", forwarder.hostName)
-        assertEquals("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;", forwarder.descriptor)
+        assertEquals("answer", forwarder.name.toString())
+        assertEquals("answer", forwarder.hostName.toString())
+        assertEquals("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;", forwarder.descriptor.toString())
         assertEquals(forwarder.descriptor, forwarder.hostDescriptor)
-        assertEquals("kettle/sample/Counter", forwarder.hostInternalName)
+        assertEquals("kettle/sample/Counter", forwarder.hostInternalName.toString())
         assertEquals(false, forwarder.hostIsStatic)
         assertEquals(RuntimeBackingSpec.HostNameResolution.EXACT, forwarder.hostNameResolution)
     }
@@ -141,14 +141,14 @@ class ClassMemberSuspendRuntimeBackingTest {
         val unit = Scala3SourceUnit(pkg, Name("UserDao"), classDef)
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.SuspendForward>().single()
-        assertEquals(listOf("count", "greet"), spec.suspendForwarders.map { it.name })
+        assertEquals(listOf("count", "greet"), spec.suspendForwarders.map { it.name.toString() })
         assertEquals(
             "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-            spec.suspendForwarders.single { it.name == "count" }.descriptor,
+            spec.suspendForwarders.single { it.name == Name("count") }.descriptor.toString(),
         )
         assertEquals(
             "(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-            spec.suspendForwarders.single { it.name == "greet" }.descriptor,
+            spec.suspendForwarders.single { it.name == Name("greet") }.descriptor.toString(),
         )
     }
 

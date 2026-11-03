@@ -33,7 +33,7 @@ internal object DefaultForwarderRuntimeBacking {
             $$"kettle: $${forwarder.hostName}$default forwarder targets $${forwarder.hostInternalName}, " +
                 "which has no compiled class file; skipped"
         }
-        val key = $$"$${forwarder.hostName}$default$${forwarder.defaultMethodDescriptor}"
+        val key = Name($$"$${forwarder.hostName}$default$${forwarder.defaultMethodDescriptor}")
         when (ClassMemberTable.read(hostClassBytes).methods[key]) {
             null -> {
                 abort {

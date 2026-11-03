@@ -230,9 +230,9 @@ class ClassLevelFBoundShapeAcceptanceTest {
         private val T_SELF_BOUND = Scala3TypeParam(
             Name("T"),
             upperBound = Scala3TypeRef(
-                packageName = "java.lang",
+                packageName = Name("java.lang"),
                 simpleName = Name("Comparable"),
-                typeArguments = listOf(Scala3TypeRef.typeParam("T")),
+                typeArguments = listOf(Scala3TypeRef.typeParam(Name("T"))),
             ),
         )
 
@@ -244,7 +244,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
                 simpleName = Name("Sorter"),
                 typeParams = listOf(T_SELF_BOUND),
                 classParent = Scala3TypeRef.OBJECT,
-                ctorParams = listOf(Scala3Param(Name("value"), Scala3TypeRef.typeParam("T"))),
+                ctorParams = listOf(Scala3Param(Name("value"), Scala3TypeRef.typeParam(Name("T")))),
             ),
         )
 
@@ -269,7 +269,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
                         upperBound = Scala3TypeRef(
                             PKG,
                             Name("Builder"),
-                            typeArguments = listOf(Scala3TypeRef.typeParam("T")),
+                            typeArguments = listOf(Scala3TypeRef.typeParam(Name("T"))),
                         ),
                     ),
                 ),
@@ -279,7 +279,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
                     Scala3DefDef(
                         Name("total"),
                         returnType = Scala3TypeRef.INT,
-                        params = listOf(Scala3Param(Name("other"), Scala3TypeRef.typeParam("T"))),
+                        params = listOf(Scala3Param(Name("other"), Scala3TypeRef.typeParam(Name("T")))),
                     ),
                 ),
             ),
@@ -297,19 +297,19 @@ class ClassLevelFBoundShapeAcceptanceTest {
                     Scala3TypeParam(
                         Name("T"),
                         upperBound = Scala3TypeRef(
-                            "java.lang",
+                            Name("java.lang"),
                             Name("Comparable"),
                             typeArguments = listOf(Scala3TypeRef.STRING),
                         ),
                     ),
                 ),
                 classParent = Scala3TypeRef.OBJECT,
-                ctorParams = listOf(Scala3Param(Name("value"), Scala3TypeRef.typeParam("T"))),
+                ctorParams = listOf(Scala3Param(Name("value"), Scala3TypeRef.typeParam(Name("T")))),
                 methods = listOf(
                     Scala3DefDef(
                         Name("rank"),
                         returnType = Scala3TypeRef.INT,
-                        params = listOf(Scala3Param(Name("other"), Scala3TypeRef.typeParam("T"))),
+                        params = listOf(Scala3Param(Name("other"), Scala3TypeRef.typeParam(Name("T")))),
                     ),
                 ),
             ),

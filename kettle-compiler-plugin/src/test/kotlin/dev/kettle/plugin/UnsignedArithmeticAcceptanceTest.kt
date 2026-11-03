@@ -69,7 +69,8 @@ class UnsignedArithmeticAcceptanceTest {
         val out = KettleEmittedClasspath.from(tmp, "Unsigned.kt" to SHAPE1_FIXTURE.trimIndent())
         assertTrue(out.kettleWarnings.isEmpty(), "no unsigned fixture should be refused; got:\n${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "the forwarder must resolve kotlinc's real mangled host method for every unsigned op; " +
                 "got:\n${out.attribution.runtimeBacking.skipped}",
         )
@@ -107,47 +108,91 @@ class UnsignedArithmeticAcceptanceTest {
 
         assertEquals(
             false,
-            ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.unsignedshape1.Consumer", "uintLessBoundary") as Boolean,
+            ScalaOracle.invokeObjectMethod(
+                classpath,
+                "kettle.consumer.unsignedshape1.Consumer",
+                "uintLessBoundary",
+            ) as Boolean,
         )
         assertEquals(
             1,
-            ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.unsignedshape1.Consumer", "uintCompareBoundary") as Int,
+            ScalaOracle.invokeObjectMethod(
+                classpath,
+                "kettle.consumer.unsignedshape1.Consumer",
+                "uintCompareBoundary",
+            ) as Int,
         )
         assertEquals(
             1073741824,
-            ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.unsignedshape1.Consumer", "uintDivBoundary") as Int,
+            ScalaOracle.invokeObjectMethod(
+                classpath,
+                "kettle.consumer.unsignedshape1.Consumer",
+                "uintDivBoundary",
+            ) as Int,
         )
         assertEquals(
             9,
-            ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.unsignedshape1.Consumer", "uintRemBoundary") as Int,
+            ScalaOracle.invokeObjectMethod(
+                classpath,
+                "kettle.consumer.unsignedshape1.Consumer",
+                "uintRemBoundary",
+            ) as Int,
         )
         assertEquals(
             -2147483648,
-            ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.unsignedshape1.Consumer", "uintPlusRegression") as Int,
+            ScalaOracle.invokeObjectMethod(
+                classpath,
+                "kettle.consumer.unsignedshape1.Consumer",
+                "uintPlusRegression",
+            ) as Int,
         )
         assertEquals(
             -1,
-            ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.unsignedshape1.Consumer", "uintMinusRegression") as Int,
+            ScalaOracle.invokeObjectMethod(
+                classpath,
+                "kettle.consumer.unsignedshape1.Consumer",
+                "uintMinusRegression",
+            ) as Int,
         )
         assertEquals(
             false,
-            ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.unsignedshape1.Consumer", "ulongLessBoundary") as Boolean,
+            ScalaOracle.invokeObjectMethod(
+                classpath,
+                "kettle.consumer.unsignedshape1.Consumer",
+                "ulongLessBoundary",
+            ) as Boolean,
         )
         assertEquals(
             1,
-            ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.unsignedshape1.Consumer", "ulongCompareBoundary") as Int,
+            ScalaOracle.invokeObjectMethod(
+                classpath,
+                "kettle.consumer.unsignedshape1.Consumer",
+                "ulongCompareBoundary",
+            ) as Int,
         )
         assertEquals(
             4611686018427387904L,
-            ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.unsignedshape1.Consumer", "ulongDivBoundary") as Long,
+            ScalaOracle.invokeObjectMethod(
+                classpath,
+                "kettle.consumer.unsignedshape1.Consumer",
+                "ulongDivBoundary",
+            ) as Long,
         )
         assertEquals(
             false,
-            ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.unsignedshape1.Consumer", "ubyteLessBoundary") as Boolean,
+            ScalaOracle.invokeObjectMethod(
+                classpath,
+                "kettle.consumer.unsignedshape1.Consumer",
+                "ubyteLessBoundary",
+            ) as Boolean,
         )
         assertEquals(
             false,
-            ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.unsignedshape1.Consumer", "ushortLessBoundary") as Boolean,
+            ScalaOracle.invokeObjectMethod(
+                classpath,
+                "kettle.consumer.unsignedshape1.Consumer",
+                "ushortLessBoundary",
+            ) as Boolean,
         )
     }
 
@@ -193,7 +238,11 @@ class UnsignedArithmeticAcceptanceTest {
         // is all that runs here. This asserts the WRONG value ON PURPOSE: the true unsigned answer is
         // `false`, but this is not fixable without a much larger change to how UInt is represented.
         assertTrue(
-            ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.unsignedshape2.Consumer", "directLess") as Boolean,
+            ScalaOracle.invokeObjectMethod(
+                classpath,
+                "kettle.consumer.unsignedshape2.Consumer",
+                "directLess",
+            ) as Boolean,
         )
     }
 
@@ -202,9 +251,13 @@ class UnsignedArithmeticAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "Unsigned.kt" to SHAPE2B_FIXTURE.trimIndent())
-        assertTrue(out.kettleWarnings.isEmpty(), "no nullable-UInt fixture should be refused; got:\n${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.kettleWarnings.isEmpty(),
+            "no nullable-UInt fixture should be refused; got:\n${out.kettleWarnings}",
+        )
+        assertTrue(
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "got:\n${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -232,11 +285,19 @@ class UnsignedArithmeticAcceptanceTest {
         val classpath = listOf(consumerOut, out.classesDir, kotlinStdlibJar)
         assertEquals(
             "2147483648",
-            ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.unsignedshape2b.Consumer", "rawBigToString") as String,
+            ScalaOracle.invokeObjectMethod(
+                classpath,
+                "kettle.consumer.unsignedshape2b.Consumer",
+                "rawBigToString",
+            ) as String,
         )
         assertEquals(
             1,
-            ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.unsignedshape2b.Consumer", "dispatchedCompare") as Int,
+            ScalaOracle.invokeObjectMethod(
+                classpath,
+                "kettle.consumer.unsignedshape2b.Consumer",
+                "dispatchedCompare",
+            ) as Int,
         )
     }
 }

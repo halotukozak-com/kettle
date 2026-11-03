@@ -1,5 +1,8 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.visitMethodInsn
+import dev.kettle.model.scala3.CONSTRUCTOR_NAME
+import dev.kettle.model.scala3.isConstructor
 import dev.kettle.util.Name
 import dev.kettle.util.abort
 import dev.kettle.util.assume
@@ -29,11 +32,11 @@ internal object CtorDefaultForwarderRuntimeBacking {
     /** `<init>` descriptor -> true when declared NON-static (an `<init>` is never static; kept for symmetry
      *  with [DefaultForwarderRuntimeBacking.readStaticMembers]'s own shape), built via the shared
      *  [readDeclaredMembers] walker. */
-    private fun readInstanceInitDescriptors(classBytes: ByteArray): Map<String, Boolean> = buildMap {
+    private fun readInstanceInitDescriptors(classBytes: ByteArray): Map<Name, Boolean> = buildMap {
         readDeclaredMembers(
             ClassReader(classBytes),
             onMethod = { access, name, descriptor ->
-                if (name == "<init>") this[descriptor] = access and Opcodes.ACC_STATIC == 0
+                if (name.isConstructor) this[descriptor] = access and Opcodes.ACC_STATIC == 0
             },
         )
     }
@@ -48,7 +51,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
         assume(rootClassBytes != null) {
             "kettle: a ctor-default forwarder targets a class with no compiled class file; skipped"
         }
-        when (readInstanceInitDescriptors(rootClassBytes)[forwarder.defaultCtorDescriptor.toString()]) {
+        when (readInstanceInitDescriptors(rootClassBytes)[forwarder.defaultCtorDescriptor]) {
             null -> {
                 abort {
                     "kettle: expected a real <init>${forwarder.defaultCtorDescriptor}, but the root class " +
@@ -80,7 +83,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
      * structurally, only the final invoke differs: `INVOKESPECIAL` into a real second `<init>`, never
      * `INVOKESTATIC` into a static `$default` — no such method ever exists for a constructor).
      */
-    fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.CtorDefaultForwarder, rootInternalName: String) {
+    fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.CtorDefaultForwarder, rootInternalName: Name) {
         visitVarInsn(Opcodes.ALOAD, 0)
 
         val originalArgTypes = Type.getArgumentTypes(forwarder.defaultCtorDescriptor.toString())
@@ -107,13 +110,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
         }
         visitLdcInsn(forwarder.mask)
         visitInsn(Opcodes.ACONST_NULL)
-        visitMethodInsn(
-            Opcodes.INVOKESPECIAL,
-            rootInternalName,
-            "<init>",
-            forwarder.defaultCtorDescriptor.toString(),
-            false,
-        )
+        visitMethodInsn(Opcodes.INVOKESPECIAL, rootInternalName, CONSTRUCTOR_NAME, forwarder.defaultCtorDescriptor, false)
         visitInsn(Opcodes.RETURN)
     }
 
@@ -144,8 +141,8 @@ internal object CtorDefaultForwarderRuntimeBacking {
             else -> {
                 val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
                     for (forwarder in ok) {
-                        method(Name("<init>"), forwarder.descriptor) {
-                            emitBody(forwarder, spec.rootInternalName.toString())
+                        method(CONSTRUCTOR_NAME, forwarder.descriptor) {
+                            emitBody(forwarder, spec.rootInternalName)
                         }
                     }
                 }

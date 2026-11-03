@@ -30,12 +30,12 @@ internal object ValueClassRuntimeBacking {
                 "${spec.accessors.size} accessors, expected exactly 1; skipped",
         )
         val root = spec.rootInternalName
-        val applyDescriptor = "(${underlying.descriptor})L$root;"
+        val applyDescriptor = Name("(${underlying.descriptor})L$root;")
 
         val augmented = ClassFileEditor.augment(moduleClassBytes) {
-            method(Name("apply"), Name(applyDescriptor)) {
+            method(Name("apply"), applyDescriptor) {
                 visitVarInsn(Type.getType(underlying.descriptor.toString()).getOpcode(Opcodes.ILOAD), 1)
-                visitMethodInsn(Opcodes.INVOKESTATIC, root.toString(), "box-impl", applyDescriptor, false)
+                visitMethodInsn(Opcodes.INVOKESTATIC, root.toString(), "box-impl", applyDescriptor.toString(), false)
                 visitInsn(Opcodes.ARETURN)
             }
         }

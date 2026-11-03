@@ -43,7 +43,7 @@ class TastyAttributionPassTest {
         val classPath = tmp.resolve("kettle/emitted/Solo.class")
         Files.write(
             classPath,
-            KettleClassFileWriter.emptyClass(KettleClassFileWriter.internalName("kettle.emitted", "Solo")),
+            KettleClassFileWriter.emptyClass(KettleClassFileWriter.internalName(Name("kettle.emitted"), Name("Solo"))),
         )
 
         val report = TastyAttributionPass.run(tmp)
@@ -81,7 +81,7 @@ class TastyAttributionPassTest {
         val classPath = tmp.resolve("kettle/emitted/Solo.class")
         Files.write(
             classPath,
-            KettleClassFileWriter.emptyClass(KettleClassFileWriter.internalName("kettle.emitted", "Solo")),
+            KettleClassFileWriter.emptyClass(KettleClassFileWriter.internalName(Name("kettle.emitted"), Name("Solo"))),
         )
 
         val first = TastyAttributionPass.run(tmp)
@@ -151,7 +151,7 @@ class TastyAttributionPassTest {
         // Stand in for kotlinc's own output: an ordinary unattributed class file for Solo.
         Files.write(
             dep.resolve("kettle/emitted/Solo.class"),
-            KettleClassFileWriter.emptyClass(KettleClassFileWriter.internalName("kettle.emitted", "Solo")),
+            KettleClassFileWriter.emptyClass(KettleClassFileWriter.internalName(Name("kettle.emitted"), Name("Solo"))),
         )
 
         val report = TastyAttributionPass.run(dep)
@@ -172,10 +172,10 @@ class TastyAttributionPassTest {
 
     companion {
         val SOLO = Scala3SourceUnit(
-            packageName = "kettle.emitted",
+            packageName = Name("kettle.emitted"),
             rootName = Name("Solo"),
             objectDef = Scala3ObjectDef(
-                packageName = "kettle.emitted",
+                packageName = Name("kettle.emitted"),
                 simpleName = Name("Solo"),
                 methods = [Scala3DefDef(Name("greet"), Scala3TypeRef.STRING)],
             ),

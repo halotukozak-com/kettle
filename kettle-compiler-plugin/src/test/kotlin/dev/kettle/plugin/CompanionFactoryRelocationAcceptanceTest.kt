@@ -1,10 +1,11 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
-import dev.kettle.util.ifOrNull
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -113,7 +114,8 @@ class CompanionFactoryRelocationAcceptanceTest {
             "expected no Kettle warnings; got: ${outcome.emitted.kettleWarnings}",
         )
         assertTrue(
-            outcome.emitted.attribution.runtimeBacking.skipped.isEmpty(),
+            outcome.emitted.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${outcome.emitted.attribution.runtimeBacking.skipped}",
         )
     }
@@ -143,7 +145,9 @@ class CompanionFactoryRelocationAcceptanceTest {
     }
 
     @Test
-    fun `an explicit import of the companion resolves`(@TempDir tmp: Path) {
+    fun `an explicit import of the companion resolves`(
+        @TempDir tmp: Path
+    ) {
         val outcome = compileAndRun(
             tmp,
             "CfgDefaultImportProbe",
@@ -167,7 +171,9 @@ class CompanionFactoryRelocationAcceptanceTest {
     }
 
     @Test
-    fun `the reduced-arity factory still drops both the non-trailing and trailing defaults`(@TempDir tmp: Path) {
+    fun `the reduced-arity factory still drops both the non-trailing and trailing defaults`(
+        @TempDir tmp: Path
+    ) {
         val outcome = compileAndRun(
             tmp,
             "CfgReducedArityProbe",
@@ -189,7 +195,9 @@ class CompanionFactoryRelocationAcceptanceTest {
     }
 
     @Test
-    fun `the full-arity factory still executes`(@TempDir tmp: Path) {
+    fun `the full-arity factory still executes`(
+        @TempDir tmp: Path
+    ) {
         val outcome = compileAndRun(
             tmp,
             "CfgFullArityProbe",
@@ -212,7 +220,9 @@ class CompanionFactoryRelocationAcceptanceTest {
     }
 
     @Test
-    fun `the full-arity factory accepts the companion singleton itself`(@TempDir tmp: Path) {
+    fun `the full-arity factory accepts the companion singleton itself`(
+        @TempDir tmp: Path
+    ) {
         val outcome = compileAndRun(
             tmp,
             "CfgFullArityFromDefaultProbe",
@@ -234,7 +244,9 @@ class CompanionFactoryRelocationAcceptanceTest {
     }
 
     @Test
-    fun `the companion handle's own static type exposes the companion's real supertype members`(@TempDir tmp: Path) {
+    fun `the companion handle's own static type exposes the companion's real supertype members`(
+        @TempDir tmp: Path
+    ) {
         val outcome = compileAndRun(
             tmp,
             "CfgDefaultMemberAccessProbe",
@@ -254,7 +266,9 @@ class CompanionFactoryRelocationAcceptanceTest {
     }
 
     @Test
-    fun `an enum with a same-named factory keeps today's behaviour`(@TempDir tmp: Path) {
+    fun `an enum with a same-named factory keeps today's behaviour`(
+        @TempDir tmp: Path
+    ) {
         val outcome = compileAndRun(
             tmp,
             "ModeControlProbe",
@@ -274,7 +288,9 @@ class CompanionFactoryRelocationAcceptanceTest {
     }
 
     @Test
-    fun `a class without a companion keeps its same-named package-level factory`(@TempDir tmp: Path) {
+    fun `a class without a companion keeps its same-named package-level factory`(
+        @TempDir tmp: Path
+    ) {
         val outcome = compileAndRun(
             tmp,
             "PlainControlProbe",

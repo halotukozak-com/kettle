@@ -1,8 +1,9 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.testkit.consumer
 
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
-import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -23,7 +24,6 @@ import java.util.concurrent.TimeUnit
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TargetNameSpikeTest {
-
     /** Owned by this class alone, so no dotc state from another test class's reads reaches these dumps. */
     private val tastySweep = DerivedTastyLoadSweep()
 
@@ -39,7 +39,7 @@ class TargetNameSpikeTest {
           def pick(xs: String*): Int = xs.length
           def pick(xs: Integer*): Int = xs.length * 10
         }
-    """.trimIndent()
+        """.trimIndent()
 
     private fun stage1Source(): String = """
         package kettle.spike
@@ -53,7 +53,7 @@ class TargetNameSpikeTest {
           @targetName("pick${'$'}vararg${'$'}Integer")
           def pick(xs: Integer*): Int = xs.length * 10
         }
-    """.trimIndent()
+        """.trimIndent()
 
     private fun consumerSource(): String = """
         package kettle.spike.consumer
@@ -61,7 +61,7 @@ class TargetNameSpikeTest {
         object C {
           def go(): Int = kettle.spike.Lib.pick("a", "b") + kettle.spike.Lib.pick(Integer.valueOf(1))
         }
-    """.trimIndent()
+        """.trimIndent()
 
     /** Reused by both tests so the stage-1 `@targetName` source string is written exactly once. */
     private fun compileStage1(outDir: Path) = ScalaOracle.compile(
@@ -90,7 +90,8 @@ class TargetNameSpikeTest {
         report.appendLine(arm0.output)
         report.appendLine()
         if (arm0.success) {
-            verdict = "premise wrong -- Arm 0 (two colliding vararg overloads, no @targetName) unexpectedly compiled cleanly"
+            verdict =
+                "premise wrong -- Arm 0 (two colliding vararg overloads, no @targetName) unexpectedly compiled cleanly"
         }
 
         // Arm 1 -- real JVM names: distinct @targetName values, -Werror.
@@ -110,14 +111,29 @@ class TargetNameSpikeTest {
             val integerMember = arm1Facts?.methods?.firstOrNull { it.name == "pick\$vararg\$Integer" }
             val barePick = arm1Facts?.methods?.firstOrNull { it.name == "pick" }
             verdict = when {
-                !arm1.success || arm1.errorCount != 0 -> "Arm 1 failed to compile with -Werror: ${arm1.output}"
-                arm1Facts == null -> "Arm 1: Lib\$.class not found at $libFacadeFile"
-                stringMember == null || stringMember.descriptor != "(Lscala/collection/immutable/Seq;)I" ->
+                !arm1.success || arm1.errorCount != 0 -> {
+                    "Arm 1 failed to compile with -Werror: ${arm1.output}"
+                }
+
+                arm1Facts == null -> {
+                    "Arm 1: Lib\$.class not found at $libFacadeFile"
+                }
+
+                stringMember == null || stringMember.descriptor != "(Lscala/collection/immutable/Seq;)I" -> {
                     "Arm 1: pick\$vararg\$String missing or wrong descriptor -- measured: $stringMember, full list: ${arm1Facts.methodSignatures}"
-                integerMember == null || integerMember.descriptor != "(Lscala/collection/immutable/Seq;)I" ->
+                }
+
+                integerMember == null || integerMember.descriptor != "(Lscala/collection/immutable/Seq;)I" -> {
                     "Arm 1: pick\$vararg\$Integer missing or wrong descriptor -- measured: $integerMember, full list: ${arm1Facts.methodSignatures}"
-                barePick != null -> "Arm 1: a bare 'pick' member unexpectedly exists -- measured: $barePick"
-                else -> verdict
+                }
+
+                barePick != null -> {
+                    "Arm 1: a bare 'pick' member unexpectedly exists -- measured: $barePick"
+                }
+
+                else -> {
+                    verdict
+                }
             }
         }
 
@@ -138,14 +154,25 @@ class TargetNameSpikeTest {
         report.appendLine()
         if (verdict.startsWith("@targetName WORKS")) {
             verdict = when {
-                !arm2.success || arm2.errorCount != 0 -> "Arm 2 failed to compile with -Werror: ${arm2.output}"
-                arm2Refs.none { it.name == "pick\$vararg\$String" } ->
+                !arm2.success || arm2.errorCount != 0 -> {
+                    "Arm 2 failed to compile with -Werror: ${arm2.output}"
+                }
+
+                arm2Refs.none { it.name == "pick\$vararg\$String" } -> {
                     "Arm 2: consumer does not reference pick\$vararg\$String -- refs were: $arm2Refs"
-                arm2Refs.none { it.name == "pick\$vararg\$Integer" } ->
+                }
+
+                arm2Refs.none { it.name == "pick\$vararg\$Integer" } -> {
                     "Arm 2: consumer does not reference pick\$vararg\$Integer -- refs were: $arm2Refs"
-                arm2Refs.any { it.name == "pick" } ->
+                }
+
+                arm2Refs.any { it.name == "pick" } -> {
                     "Arm 2: consumer unexpectedly references a bare 'pick' member -- refs were: $arm2Refs"
-                else -> verdict
+                }
+
+                else -> {
+                    verdict
+                }
             }
         }
 
@@ -183,7 +210,8 @@ class TargetNameSpikeTest {
                 "premise wrong if it succeeds:\n${arm0.output}",
         )
         assertTrue(
-            arm0.output.contains("erasure", ignoreCase = true) || arm0.output.contains("double definition", ignoreCase = true),
+            arm0.output.contains("erasure", ignoreCase = true) ||
+                arm0.output.contains("double definition", ignoreCase = true),
             "expected Arm 0's failure to mention a double-definition/same-type-after-erasure collision:\n${arm0.output}",
         )
 
@@ -218,12 +246,18 @@ class TargetNameSpikeTest {
             "the consumer must not reference a bare 'pick' member: $arm2Refs",
         )
 
-        assertEquals(12, arm3Outcome.getOrThrow(), "expected correct per-overload dispatch (2 from String* + 10 from Integer*)")
+        assertEquals(
+            12,
+            arm3Outcome.getOrThrow(),
+            "expected correct per-overload dispatch (2 from String* + 10 from Integer*)",
+        )
     }
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `the TASTY shape of a targetName annotation on a DEFDEF is captured verbatim`(@TempDir tmp: Path) {
+    fun `the TASTY shape of a targetName annotation on a DEFDEF is captured verbatim`(
+        @TempDir tmp: Path
+    ) {
         val stage1Dir = tmp.resolve("stage1")
         val arm1 = compileStage1(stage1Dir)
         require(arm1.success && arm1.errorCount == 0) { "stage1 compile failed:\n${arm1.output}" }
@@ -269,6 +303,9 @@ class TargetNameSpikeTest {
         assertTrue(hasAnnotation, "expected printed TASTY to contain ANNOTATION:\n$printed")
         assertTrue(hasTargetName, "expected printed TASTY to contain targetName:\n$printed")
         assertTrue(hasStringConst, "expected printed TASTY to contain STRINGconst:\n$printed")
-        assertTrue(hasPickString, "expected printed TASTY to contain pick\$vararg\$String as a string constant:\n$printed")
+        assertTrue(
+            hasPickString,
+            "expected printed TASTY to contain pick\$vararg\$String as a string constant:\n$printed",
+        )
     }
 }

@@ -41,7 +41,7 @@ object KettleCompilation {
         jvmTarget: String? = null,
         extraArgs: List<String> = [],
     ): KettleCompilationResult = run(
-        sources.map { (name, text) -> SourceFile.kotlin(name, text) },
+        sources.map { [name, text] -> SourceFile.kotlin(name, text) },
         workingDir = workingDir,
         outputDir = outputDir,
         onIrModule = onIrModule,

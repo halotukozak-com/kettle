@@ -213,7 +213,8 @@ class AbstractFlagGroundTruthTest {
         )
         val unit = Scala3SourceUnit(PKG, Name("Point"), cls)
         val (asts, names) = pickled(unit)
-        val ctor = templateOf(asts, names).childrenWith(TastyFormat.DEFDEF()).single { it.name == CONSTRUCTOR_NAME }
+        val ctor = templateOf(asts, names).childrenWith(TastyFormat.DEFDEF())
+            .single { it.name == CONSTRUCTOR_NAME.toString() }
         assertFalse(ctor.hasFlag(TastyFormat.UNITconst())) { AstDecoder.render(asts, names) }
         assertFalse(ctor.hasFlag(TastyFormat.ABSTRACT())) { AstDecoder.render(asts, names) }
         assertTrue(ctor.hasFlag(TastyFormat.STABLE())) { AstDecoder.render(asts, names) }
@@ -256,7 +257,7 @@ class AbstractFlagGroundTruthTest {
         val unit = Scala3SourceUnit(PKG, Name("Solo2"), classDef = null, objectDef = obj)
         val (asts, names) = pickled(unit)
         val moduleCtor = moduleClassTemplateOf(asts, names).childrenWith(TastyFormat.DEFDEF()).single {
-            it.name == CONSTRUCTOR_NAME
+            it.name == CONSTRUCTOR_NAME.toString()
         }
         assertFalse(moduleCtor.hasFlag(TastyFormat.UNITconst())) { AstDecoder.render(asts, names) }
         assertTrue(moduleCtor.hasFlag(TastyFormat.STABLE())) { AstDecoder.render(asts, names) }

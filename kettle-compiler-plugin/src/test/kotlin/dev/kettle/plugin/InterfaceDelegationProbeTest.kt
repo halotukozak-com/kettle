@@ -181,7 +181,7 @@ class InterfaceDelegationProbeTest {
     fun `kotlinc emits real forwarder methods and a delegate field on the delegating class`(
         @TempDir tmp: Path,
     ) {
-        val (classes, _) = compileFixtures(tmp)
+        val [classes, _] = compileFixtures(tmp)
         val store = classes.getValue("kettle/sample/Store")
 
         assertEquals(
@@ -228,25 +228,25 @@ class InterfaceDelegationProbeTest {
     fun `the delegated members survive IrModuleExtractor as ordinary eligible members`(
         @TempDir tmp: Path,
     ) {
-        val (_, modules) = compileFixtures(tmp)
-        val store = allClasses(modules).first { it.fullName == "kettle.sample.Store" }
+        val [_, modules] = compileFixtures(tmp)
+        val store = allClasses(modules).first { it.fullName == Name("kettle.sample.Store") }
 
         assertTrue(
             store.functions.any { it.name == Name("find") },
             "extracted Store.functions: " + store.functions.map { it.name },
         )
-        val count = store.properties.firstOrNull { it.name.value == "count" }
-        val cursor = store.properties.firstOrNull { it.name.value == "cursor" }
+        val count = store.properties.firstOrNull { it.name.toString() == "count" }
+        val cursor = store.properties.firstOrNull { it.name.toString() == "cursor" }
         assertTrue(count != null, "extracted Store.properties: " + store.properties.map { it.name })
         assertTrue(cursor != null, "extracted Store.properties: " + store.properties.map { it.name })
         assertTrue(cursor!!.isMutable, "delegated `var cursor` must extract as mutable")
 
         assertTrue(
-            store.superInterfaces.any { it.dottedName == "kettle.sample.Repo" },
+            store.superInterfaces.any { it.dottedName == Name("kettle.sample.Repo") },
             "extracted Store.superInterfaces: " + store.superInterfaces.map { it.dottedName },
         )
 
-        val extractedNames = store.functions.map { it.name.value } + store.properties.map { it.name.value }
+        val extractedNames = store.functions.map { it.name.toString() } + store.properties.map { it.name.toString() }
         assertFalse(
             extractedNames.any { it.contains("delegate") },
             "the \$\$delegate_0 IrField must be dropped by the extractor; extracted members: $extractedNames",
@@ -283,7 +283,7 @@ class InterfaceDelegationProbeTest {
     fun `a generic supertype's forwarder carries a resolved or an erased type`(
         @TempDir tmp: Path,
     ) {
-        val (classes, modules) = compileFixtures(tmp)
+        val [classes, modules] = compileFixtures(tmp)
 
         val gstore = classes.getValue("kettle/sample/GStore")
         assertEquals(
@@ -296,7 +296,7 @@ class InterfaceDelegationProbeTest {
                 gstore.methods.filter { it.name == "pick" }.map { it.nameDescriptor },
         )
 
-        val extractedGStore = allClasses(modules).first { it.fullName == "kettle.sample.GStore" }
+        val extractedGStore = allClasses(modules).first { it.fullName == Name("kettle.sample.GStore") }
         val pick = extractedGStore.functions.first { it.name == Name("pick") }
         val rendered = "${pick.returnType.packageName}.${pick.returnType.simpleName}"
         assertEquals(

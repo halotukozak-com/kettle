@@ -1,7 +1,6 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -24,47 +23,45 @@ import dev.kettle.util.Name
  * than guess, so the toy would otherwise silently show up as a skip instead of proving anything.
  */
 object ToyKModule {
-    private val INT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Int")
-
-    private const val POINT_INTERNAL_NAME = "kettle/sample/Point"
-    private const val BOX_INTERNAL_NAME = "kettle/sample/Box"
+    private val POINT_INTERNAL_NAME = Name("kettle/sample/Point")
+    private val BOX_INTERNAL_NAME = Name("kettle/sample/Box")
 
     /** `class Point(val x: Int, val y: Int) { fun sum(): Int = x + y }`. */
     private val POINT: KClassDecl = KClassDecl(
-        packageName = "kettle.sample",
+        packageName = Name("kettle.sample"),
         simpleName = Name("Point"),
         shape = KPlainClass(),
         primaryConstructorParams = [
-            KValueParam(Name("x"), INT),
-            KValueParam(Name("y"), INT),
+            KValueParam(Name("x"), KTypeRef.INT),
+            KValueParam(Name("y"), KTypeRef.INT),
         ],
         properties = [
-            KPropertyDecl(Name("x"), INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
-            KPropertyDecl(Name("y"), INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
+            KPropertyDecl(Name("x"), KTypeRef.INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
+            KPropertyDecl(Name("y"), KTypeRef.INT, jvmOwnerInternalName = POINT_INTERNAL_NAME),
         ],
         functions = [
-            KFunctionDecl(Name("sum"), returnType = INT),
+            KFunctionDecl(Name("sum"), returnType = KTypeRef.INT),
         ],
     )
 
     /** `class Box<T>(val value: T)`. */
     private val BOX: KClassDecl = KClassDecl(
-        packageName = "kettle.sample",
+        packageName = Name("kettle.sample"),
         simpleName = Name("Box"),
         shape = KPlainClass(),
         typeParameters = [KTypeParam(Name("T"))],
         primaryConstructorParams = [
-            KValueParam(Name("value"), KTypeRef.typeParameter("T")),
+            KValueParam(Name("value"), KTypeRef.typeParameter(Name("T"))),
         ],
         properties = [
-            KPropertyDecl(Name("value"), KTypeRef.typeParameter("T"), jvmOwnerInternalName = BOX_INTERNAL_NAME),
+            KPropertyDecl(Name("value"), KTypeRef.typeParameter(Name("T")), jvmOwnerInternalName = BOX_INTERNAL_NAME),
         ],
     )
 
     val TOY_MODULE: KModule = KModule(
         files = [
             KFileDecl(
-                packageName = "kettle.sample",
+                packageName = Name("kettle.sample"),
                 fileName = Name("Point.kt"),
                 classes = [POINT, BOX],
             ),

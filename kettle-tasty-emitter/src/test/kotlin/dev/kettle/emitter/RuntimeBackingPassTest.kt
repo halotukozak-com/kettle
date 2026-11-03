@@ -1,6 +1,6 @@
 package dev.kettle.emitter
 
-import dev.kettle.emitter.ClassWriter
+import org.objectweb.asm.ClassWriter
 import dev.kettle.emitter.classfile.RuntimeBackingPass
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.classfile.TastyAttributionPass
@@ -297,9 +297,9 @@ class RuntimeBackingPassTest {
         facade = RuntimeBackingSpec.FacadeForwarders(
             forwarders = [
                 RuntimeBackingSpec.Forwarder(
-                    name = "greet",
-                    descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
-                    hostInternalName = "kettle/sample/TopsKt",
+                    name = Name("greet"),
+                    descriptor = Name("(Ljava/lang/String;)Ljava/lang/String;"),
+                    hostInternalName = Name("kettle/sample/TopsKt"),
                     hostIsStatic = true,
                 ),
             ],
@@ -383,7 +383,7 @@ class RuntimeBackingPassTest {
         rootInternalName = Name($$"kettle/sample/Either$Left"),
         moduleInternalName = Name($$"kettle/sample/Either$Left$"),
         simpleName = Name("Left"),
-        accessors = [RuntimeBackingSpec.Accessor("value", "I")],
+        accessors = [RuntimeBackingSpec.Accessor(Name("value"), Name("I"))],
     )
     private val nestedRightSpec = nestedLeftSpec.copy(
         rootInternalName = Name($$"kettle/sample/Either$Right"),
@@ -483,7 +483,7 @@ class RuntimeBackingPassTest {
             rootInternalName = Name("kettle/sample/Dot"),
             moduleInternalName = Name($$"kettle/sample/Dot$"),
             simpleName = Name("Dot"),
-            interfaceInternalNames = ["kettle/sample/Shape"],
+            interfaceInternalNames = [Name("kettle/sample/Shape")],
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -648,7 +648,7 @@ class RuntimeBackingPassTest {
         rootInternalName = Name("kettle/sample/Leaf"),
         moduleInternalName = null,
         simpleName = Name("Leaf"),
-        accessors = [RuntimeBackingSpec.Accessor("size", "I", isMutable = isMutable)],
+        accessors = [RuntimeBackingSpec.Accessor(Name("size"), Name("I"), isMutable = isMutable)],
     )
 
     @Test
@@ -886,8 +886,8 @@ class RuntimeBackingPassTest {
                 moduleInternalName = null,
                 simpleName = Name("Leaf"),
                 accessors = [
-                    RuntimeBackingSpec.Accessor("size", "I"),
-                    RuntimeBackingSpec.Accessor("label", "Ljava/lang/String;"),
+                    RuntimeBackingSpec.Accessor(Name("size"), Name("I")),
+                    RuntimeBackingSpec.Accessor(Name("label"), Name("Ljava/lang/String;")),
                 ],
             ),
         )

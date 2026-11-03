@@ -82,7 +82,7 @@ class ArrowEitherAcceptanceTest {
     fun `a scala 3 consumer constructs and reads an Either Right`(
         @TempDir tmp: Path,
     ) {
-        val (consumerOut, compiled) = compileConsumer(
+        val [consumerOut, compiled] = compileConsumer(
             tmp,
             "EitherRightConsumer",
             //language=Scala
@@ -108,7 +108,7 @@ class ArrowEitherAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         // Covers the Left branch explicitly, not just the happy Right path.
-        val (consumerOut, compiled) = compileConsumer(
+        val [consumerOut, compiled] = compileConsumer(
             tmp,
             "EitherLeftConsumer",
             //language=Scala
@@ -137,7 +137,7 @@ class ArrowEitherAcceptanceTest {
     fun `an exhaustive match over Left and Right compiles under -Werror and executes both branches`(
         @TempDir tmp: Path,
     ) {
-        val (consumerOut, compiled) = compileConsumer(
+        val [consumerOut, compiled] = compileConsumer(
             tmp,
             "EitherMatchConsumer",
             //language=Scala
@@ -185,7 +185,7 @@ class ArrowEitherAcceptanceTest {
         }
         // Either is fully sealed (Left/Right map as companion-object members), so a genuinely
         // non-exhaustive match must be diagnosed by real scalac.
-        val (_, compiled) = compileConsumer(
+        val [_, compiled] = compileConsumer(
             tmp,
             "EitherNonExhaustiveConsumer",
             //language=Scala
@@ -215,7 +215,7 @@ class ArrowEitherAcceptanceTest {
     ) {
         // Widening: Either<out A, out B> means Either[Nothing, Int] is usable where Either[String, Int] is
         // expected (Nothing <: String at the covariant A position).
-        val (_, widenCompiled) = compileConsumer(
+        val [_, widenCompiled] = compileConsumer(
             tmp,
             "EitherVarianceWiden",
             //language=Scala
@@ -237,7 +237,7 @@ class ArrowEitherAcceptanceTest {
         )
 
         // Narrowing the reverse direction must NOT compile.
-        val (_, narrowCompiled) = compileConsumer(
+        val [_, narrowCompiled] = compileConsumer(
             tmp,
             "EitherVarianceNarrow",
             //language=Scala
@@ -268,7 +268,7 @@ class ArrowEitherAcceptanceTest {
         // representable, Scala 3 requires `()` to call the no-arg one instead of treating the bare name as
         // an eta-expansion-eligible reference.
         val warnings = ArrowEmittedClasspath.warningsMentioning("Either")
-        val (consumerOut, compiled) = compileConsumer(
+        val [consumerOut, compiled] = compileConsumer(
             tmp,
             "EitherIsLeftConsumer",
             //language=Scala

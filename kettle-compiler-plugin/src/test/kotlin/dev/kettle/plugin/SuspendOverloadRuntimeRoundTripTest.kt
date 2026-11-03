@@ -33,6 +33,13 @@ import dev.kettle.util.Name
  * callable. SC1 is proven by direct TASTY inspection of the real derived facade; SC2 by real JVM execution
  * of both members of every pair, on both CPS outcomes.
  */
+/** One class's shape, as ASM measured it, without visiting any method bodies. */
+data class SuspendOverloadClassShape(
+    val superName: String?,
+    val interfaces: List<String>,
+    val methods: Map<String, Int>,
+)
+
 class SuspendOverloadRuntimeRoundTripTest {
     companion {
         val kotlinStdlibJar: Path by lazy {
@@ -174,15 +181,8 @@ class SuspendOverloadRuntimeRoundTripTest {
             )
         }
 
-        /** One class's shape, as ASM measured it, without visiting any method bodies. */
-        data class ClassShape(
-            val superName: String?,
-            val interfaces: List<String>,
-            val methods: Map<String, Int>,
-        )
-
         /** Every `.class` file under [classesDir], keyed by internal name. */
-        fun compiledClasses(classesDir: Path): Map<String, ClassShape> = Files.walk(classesDir).use { paths ->
+        fun compiledClasses(classesDir: Path): Map<String, SuspendOverloadClassShape> = Files.walk(classesDir).use { paths ->
             paths
                 .filter { it.toString().endsWith(".class") }
                 .toList()
@@ -219,7 +219,7 @@ class SuspendOverloadRuntimeRoundTripTest {
                         },
                         ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
                     )
-                    internalName to ClassShape(superName, interfaces, methods)
+                    internalName to SuspendOverloadClassShape(superName, interfaces, methods)
                 }
         }
 
@@ -464,7 +464,7 @@ class SuspendOverloadRuntimeRoundTripTest {
         val oracle = result.extractedModules.single()
         val metadata = MetadataModuleExtractor.extractFrom(result.outputDirectoryPath, [kotlinStdlibJar]).module
 
-        for ((label, module) in ["IR oracle" to oracle, "metadata" to metadata]) {
+        for ([label, module] in ["IR oracle" to oracle, "metadata" to metadata]) {
             assertIrPair(topLevelFunctionsNamed(module, "load"), "$label load")
             assertIrPair(topLevelFunctionsNamed(module, "tally"), "$label tally")
             assertIrPair(topLevelFunctionsNamed(module, "fetch"), "$label fetch")
@@ -517,7 +517,7 @@ class SuspendOverloadRuntimeRoundTripTest {
         // calling any non-null-typed function with null, unrelated to SUSPEND-05. A real (unused) instance
         // is passed instead, matching what the plain `edge` body actually does with it (nothing).
         //language=Scala
-        val edgeConsumer = """
+        val edgeConsumer = $$"""
             package kettle.consumer.suspend
             import kettle.sample.edge
             import dev.kettle.runtime.fromSuspend
@@ -533,7 +533,7 @@ class SuspendOverloadRuntimeRoundTripTest {
               def run: String =
                 val plain = edge(DiscardContinuation)
                 val f = Future.fromSuspend(edge())
-                s"${'$'}plain|${'$'}{f.isCompleted}:${'$'}{Await.result(f, 10.seconds)}"
+                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
         """.trimIndent()
         val compiled = compileConsumer(tmp, "EdgePair", edgeConsumer, out.classesDir)
         println("edge consumer compile success: ${compiled.success}")

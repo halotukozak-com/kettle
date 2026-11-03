@@ -33,7 +33,6 @@ class TastyGroundTruthTest {
 
         private lateinit var referenceTasty: ByteArray
 
-        @JvmStatic
         @BeforeAll
         fun compileReference() {
             val out = Files.createTempDirectory("kettle-groundtruth")

@@ -458,7 +458,8 @@ class ValueClassAcceptanceTest {
             "Inner/Outer/Outer2 must derive with zero diagnostics; got:\n${out.kettleWarnings}",
         )
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "the nested value-class forwarder must resolve kotlinc's real mangled method, not skip; got:\n" +
                 out.attribution.runtimeBacking.skipped,
         )
@@ -503,9 +504,13 @@ class ValueClassAcceptanceTest {
         // Construction was never covered by the direct-position erase tests above; kotlinc flattens every
         // level's box-impl to Int.
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to NESTED_VC_FIXTURE.trimIndent())
-        assertTrue(out.kettleWarnings.isEmpty(), "Inner/Outer/Outer2 must derive with zero diagnostics; got:\n${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.kettleWarnings.isEmpty(),
+            "Inner/Outer/Outer2 must derive with zero diagnostics; got:\n${out.kettleWarnings}",
+        )
+        assertTrue(
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "construction must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -572,9 +577,13 @@ class ValueClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to NULLABLE_VC_FIXTURE.trimIndent())
-        assertTrue(out.kettleWarnings.isEmpty(), "boxNullable must derive with zero diagnostics; got:\n${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.kettleWarnings.isEmpty(),
+            "boxNullable must derive with zero diagnostics; got:\n${out.kettleWarnings}",
+        )
+        assertTrue(
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "the nullable forwarder must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -695,9 +704,13 @@ class ValueClassAcceptanceTest {
     ) {
         // Outer(val i: Inner) where Inner : Comparable<Inner>; kotlinc flattens Outer's box-impl to the root Int.
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to NESTED_VC_IFACE_INTERMEDIATE_FIXTURE.trimIndent())
-        assertTrue(out.kettleWarnings.isEmpty(), "Inner/Outer must derive with zero diagnostics; got:\n${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.kettleWarnings.isEmpty(),
+            "Inner/Outer must derive with zero diagnostics; got:\n${out.kettleWarnings}",
+        )
+        assertTrue(
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "construction must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -717,7 +730,10 @@ class ValueClassAcceptanceTest {
             extraClasspath = [out.classesDir, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(compiled.success, "nested+interface construction/dispatch/erasure must compile under -Werror:\n" + compiled.output)
+        assertTrue(
+            compiled.success,
+            "nested+interface construction/dispatch/erasure must compile under -Werror:\n" + compiled.output,
+        )
 
         val result = ScalaOracle.invokeObjectMethod(
             [consumerOut, out.classesDir, kotlinStdlibJar],
@@ -730,11 +746,19 @@ class ValueClassAcceptanceTest {
     /** Derives [fixture] and asserts a nested-chain round-trip through a nullable return, nullable
      *  parameter, and a `List` element all compile and execute to the fixed expected string on a real
      *  JVM, with zero Kettle warnings and zero runtime-backing skips. */
-    private fun assertNestedBoxedRoundTrip(tmp: Path, fixture: String, consumerPackage: String) {
+    private fun assertNestedBoxedRoundTrip(
+        tmp: Path,
+        fixture: String,
+        consumerPackage: String
+    ) {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to fixture.trimIndent())
-        assertTrue(out.kettleWarnings.isEmpty(), "Inner/Outer must derive with zero diagnostics; got:\n${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.kettleWarnings.isEmpty(),
+            "Inner/Outer must derive with zero diagnostics; got:\n${out.kettleWarnings}",
+        )
+        assertTrue(
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "the boxed-position forwarder must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -816,9 +840,13 @@ class ValueClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to MAYBE_SHOW_FIXTURE.trimIndent())
-        assertTrue(out.kettleWarnings.isEmpty(), "maybe/show must derive with zero diagnostics; got:\n${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.kettleWarnings.isEmpty(),
+            "maybe/show must derive with zero diagnostics; got:\n${out.kettleWarnings}",
+        )
+        assertTrue(
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "the boxed nullable forwarder must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -853,7 +881,10 @@ class ValueClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to ANY_VC_FIXTURE.trimIndent())
-        assertTrue(out.kettleWarnings.isEmpty(), "anyBox must derive with zero diagnostics; got:\n${out.kettleWarnings}")
+        assertTrue(
+            out.kettleWarnings.isEmpty(),
+            "anyBox must derive with zero diagnostics; got:\n${out.kettleWarnings}",
+        )
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
         val compiled = ScalaOracle.compile(
@@ -886,9 +917,13 @@ class ValueClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to ANY_POSITION_FIXTURE.trimIndent())
-        assertTrue(out.kettleWarnings.isEmpty(), "asAny/fromAny must derive with zero diagnostics; got:\n${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.kettleWarnings.isEmpty(),
+            "asAny/fromAny must derive with zero diagnostics; got:\n${out.kettleWarnings}",
+        )
+        assertTrue(
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "the Any-return forwarder must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -938,7 +973,10 @@ class ValueClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to DURATION_FIXTURE.trimIndent())
-        assertTrue(out.kettleWarnings.isEmpty(), "Duration-typed functions must derive with zero diagnostics; got:\n${out.kettleWarnings}")
+        assertTrue(
+            out.kettleWarnings.isEmpty(),
+            "Duration-typed functions must derive with zero diagnostics; got:\n${out.kettleWarnings}",
+        )
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
         val compiled = ScalaOracle.compile(
@@ -976,9 +1014,13 @@ class ValueClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to ORDINAL_DISPATCH_FIXTURE.trimIndent())
-        assertTrue(out.kettleWarnings.isEmpty(), "Ordinal must derive with zero diagnostics; got:\n${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.kettleWarnings.isEmpty(),
+            "Ordinal must derive with zero diagnostics; got:\n${out.kettleWarnings}",
+        )
+        assertTrue(
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "the boxed Ordinal forwarder must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -1015,7 +1057,10 @@ class ValueClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to CONSTRUCT_FIXTURE.trimIndent())
-        assertTrue(out.kettleWarnings.isEmpty(), "Meters/Name must derive with zero diagnostics; got:\n${out.kettleWarnings}")
+        assertTrue(
+            out.kettleWarnings.isEmpty(),
+            "Meters/Name must derive with zero diagnostics; got:\n${out.kettleWarnings}",
+        )
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
         val compiled = ScalaOracle.compile(
@@ -1033,7 +1078,10 @@ class ValueClassAcceptanceTest {
             extraClasspath = [out.classesDir, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(compiled.success, "constructing via the companion apply must compile under -Werror:\n" + compiled.output)
+        assertTrue(
+            compiled.success,
+            "constructing via the companion apply must compile under -Werror:\n" + compiled.output,
+        )
 
         val result = ScalaOracle.invokeObjectMethod(
             [consumerOut, out.classesDir, kotlinStdlibJar],

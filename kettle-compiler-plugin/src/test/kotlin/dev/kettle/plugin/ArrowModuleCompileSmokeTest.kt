@@ -183,7 +183,7 @@ private data class ArrowCoverageBaseline(
             val perConstructCounts = Regex("^\\|\\s*([^|]+?)\\s*\\|\\s*(\\d+)\\s*\\|$", RegexOption.MULTILINE)
                 .findAll(text)
                 .map { it.groupValues[1].trim() to it.groupValues[2].trim().toInt() }
-                .filter { (label, _) -> label != "UnsupportedConstruct" && !label.startsWith("---") }
+                .filter { [label, _] -> label != "UnsupportedConstruct" && !label.startsWith("---") }
                 .toMap()
 
             return ArrowCoverageBaseline(emittedTastyCount, unsupportedCount, perConstructCounts)

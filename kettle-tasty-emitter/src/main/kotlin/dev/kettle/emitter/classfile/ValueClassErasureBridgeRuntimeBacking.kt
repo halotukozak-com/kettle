@@ -2,6 +2,9 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBacking.resolve
 import dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBacking.widenErasedCtor
+import dev.kettle.emitter.visitMethodInsn
+import dev.kettle.util.Name
+import dev.kettle.util.plus
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
@@ -27,9 +30,9 @@ internal object ValueClassErasureBridgeRuntimeBacking {
     private fun resolve(
         forwarder: RuntimeBackingSpec.ValueClassErasureForwarder,
         table: ClassMemberTable,
-    ): BackingResult<String> {
+    ): BackingResult<Name> {
         val loc = "${forwarder.hostInternalName}.${forwarder.name}${forwarder.descriptor}"
-        val candidates = table.mangledCandidates(forwarder.hostName.toString(), forwarder.descriptor.toString(), static = false)
+        val candidates = table.mangledCandidates(forwarder.hostName, forwarder.descriptor, static = false)
         return when (candidates.size) {
             1 -> BackingResult.Backed(candidates.single())
 
@@ -47,7 +50,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
     private fun emitBody(
         mv: MethodVisitor,
         forwarder: RuntimeBackingSpec.ValueClassErasureForwarder,
-        target: String,
+        target: Name,
     ) = with(mv) {
         visitVarInsn(Opcodes.ALOAD, 0)
         var slot = 1
@@ -55,13 +58,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
             visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
             slot += argType.size
         }
-        visitMethodInsn(
-            Opcodes.INVOKEVIRTUAL,
-            forwarder.hostInternalName.toString(),
-            target,
-            forwarder.descriptor.toString(),
-            false,
-        )
+        visitMethodInsn(Opcodes.INVOKEVIRTUAL, forwarder.hostInternalName, target, forwarder.descriptor, false)
         visitInsn(Type.getReturnType(forwarder.descriptor.toString()).getOpcode(Opcodes.IRETURN))
     }
 
@@ -145,7 +142,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
         val table = ClassMemberTable.read(bytes)
         val ready = spec.valueClassErasureForwarders
             .asSequence()
-            .filterNot { "${it.name}${it.descriptor}" in table.methods }
+            .filterNot { Name("${it.name}${it.descriptor}") in table.methods }
             .mapNotNull { forwarder ->
                 when (val result = resolve(forwarder, table)) {
                     is BackingResult.Backed -> {

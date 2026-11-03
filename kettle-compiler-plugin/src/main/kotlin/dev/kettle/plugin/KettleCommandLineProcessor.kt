@@ -37,7 +37,7 @@ class KettleCommandLineProcessor : CommandLineProcessor {
         )
     }
 
-    companion object {
+    companion {
         /** Single source of truth lives in kettle-model so kettle-gradle-plugin can use it too. */
         const val OUTPUT_DIR_OPTION: String = KettlePluginCoordinates.OUTPUT_DIR_OPTION
     }

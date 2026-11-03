@@ -265,7 +265,10 @@ object Scala3ValueClassConstructor : Scala3DefDefSynthesis
  * kotlinc's own real marker+mask `<init>` via `INVOKESPECIAL` constructor chaining, never a static
  * `$default` via `INVOKESTATIC` (a JVM `<init>` can never be `INVOKESTATIC`d).
  */
-const val CONSTRUCTOR_NAME: String = "<init>"
+val CONSTRUCTOR_NAME: Name = Name("<init>")
+
+/** True when this is [CONSTRUCTOR_NAME] -- the real JVM `<init>` name, never a user-chosen identifier. */
+val Name.isConstructor: Boolean get() = this == CONSTRUCTOR_NAME
 
 /**
  * Marks a [Scala3DefDef] as a SYNTHESIZED PARTIAL-`copy` overload.
@@ -643,7 +646,7 @@ data class Scala3ClassDef(
     val owner: Scala3TypeRef? = null,
 ) {
     init {
-        require(owner == null || packageName.isNotEmpty()) {
+        require(owner == null || packageName != null) {
             "$simpleName is owner-qualified but has a blank packageName; a nested class still needs its " +
                 "own package for JVM naming"
         }
@@ -681,7 +684,7 @@ data class Scala3ClassDef(
     /** This case class's accessors, matching [ctorParams] one-to-one; empty when [kind] is not [Scala3CaseClass]. */
     val caseAccessors: List<Scala3ValDef> get() = kind.asInstanceOf<Scala3CaseClass>()?.caseAccessors.orEmpty()
 
-    val fullName: Name get() = if (packageName.isEmpty()) simpleName else Name("$packageName.$simpleName")
+    val fullName: Name get() = if (packageName == null) simpleName else Name("$packageName.$simpleName")
 
     /** Number of constructor parameters / case accessors — Scala's `ProductN` arity. */
     val arity: Int get() = ctorParams.size

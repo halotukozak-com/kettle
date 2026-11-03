@@ -1,6 +1,9 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.visitFieldInsn
+import dev.kettle.emitter.visitMethodInsn
 import dev.kettle.util.Name
+import dev.kettle.util.plus
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -26,9 +29,9 @@ internal object ValueClassMemberBridgeRuntimeBacking {
     /** One resolved bridge target. [fieldDescriptor] null means the non-static instance form (shape 2);
      *  non-null is the real underlying field's own descriptor, read only for the shape-1 GETFIELD. */
     data class Target(
-        val methodName: String,
-        val methodDescriptor: String,
-        val fieldDescriptor: String?,
+        val methodName: Name,
+        val methodDescriptor: Name,
+        val fieldDescriptor: Name?,
     )
 
     /**
@@ -43,14 +46,14 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         // table.mangledCandidates returns bare names (its own descriptor suffix already stripped); map
         // back with "+ descriptor" wherever a full "<name><descriptor>" key is printed, so this skip
         // message's own text stays byte-identical to before the shared-helper extraction.
-        fun scan(static: Boolean, descriptor: String): List<String> =
-            table.mangledCandidates(bridge.hostName.toString(), descriptor, static)
+        fun scan(static: Boolean, descriptor: Name): List<Name> =
+            table.mangledCandidates(bridge.hostName, descriptor, static)
 
-        val instance = scan(static = false, bridge.descriptor.toString())
+        val instance = scan(static = false, bridge.descriptor)
         return when {
             instance.size == 1 -> {
                 BackingResult.Backed(
-                    Target(instance.single(), bridge.descriptor.toString(), null),
+                    Target(instance.single(), bridge.descriptor, null),
                 )
             }
 
@@ -63,7 +66,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
             }
 
             else -> {
-                val fieldDescriptor = table.instanceFields[bridge.underlyingFieldName.toString()]
+                val fieldDescriptor = table.instanceFields[bridge.underlyingFieldName]
                 when {
                     fieldDescriptor == null -> {
                         BackingResult.Skipped(
@@ -74,9 +77,14 @@ internal object ValueClassMemberBridgeRuntimeBacking {
                     }
 
                     else -> {
-                        val staticDescriptor = "(" + fieldDescriptor +
-                            Type.getArgumentTypes(bridge.descriptor.toString()).joinToString("") { it.descriptor } + ")" +
-                            Type.getReturnType(bridge.descriptor.toString()).descriptor
+                        val staticDescriptor = Name(
+                            "(" + fieldDescriptor +
+                                Type
+                                    .getArgumentTypes(
+                                        bridge.descriptor.toString(),
+                                    ).joinToString("") { it.descriptor } + ")" +
+                                Type.getReturnType(bridge.descriptor.toString()).descriptor,
+                        )
                         val statics = scan(static = true, staticDescriptor)
                         when {
                             statics.size != 1 -> BackingResult.Skipped(
@@ -108,12 +116,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         with(mv) {
             visitVarInsn(Opcodes.ALOAD, 0)
             if (target.fieldDescriptor != null) {
-                visitFieldInsn(
-                    Opcodes.GETFIELD,
-                    bridge.hostInternalName.toString(),
-                    bridge.underlyingFieldName.toString(),
-                    target.fieldDescriptor,
-                )
+                visitFieldInsn(Opcodes.GETFIELD, bridge.hostInternalName, bridge.underlyingFieldName, target.fieldDescriptor)
             }
             var slot = 1
             for (argType in Type.getArgumentTypes(bridge.descriptor.toString())) {
@@ -122,7 +125,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
             }
             visitMethodInsn(
                 if (target.fieldDescriptor == null) Opcodes.INVOKEVIRTUAL else Opcodes.INVOKESTATIC,
-                bridge.hostInternalName.toString(),
+                bridge.hostInternalName,
                 target.methodName,
                 target.methodDescriptor,
                 false,
@@ -147,7 +150,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         val skipped = mutableListOf<String>()
         val ready = spec.valueClassMemberBridges
             .asSequence()
-            .filterNot { "${it.name}${it.descriptor}" in table.methods }
+            .filterNot { Name("${it.name}${it.descriptor}") in table.methods }
             .mapNotNull { bridge ->
                 when (val result = resolve(bridge, table)) {
                     is BackingResult.Backed -> {

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
@@ -7,7 +9,6 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.Name
-import dev.kettle.util.ifOrNull
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -199,8 +200,8 @@ class Http4kConsumerProofTest {
                     feature.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
             ) &&
                 (
-                    feature.declarationName.value.startsWith("org.http4k.core.BodyMode") ||
-                        feature.declarationName.value.startsWith("org.http4k.server.ServerConfig")
+                    feature.declarationName.toString().startsWith("org.http4k.core.BodyMode") ||
+                        feature.declarationName.toString().startsWith("org.http4k.server.ServerConfig")
                 )
         }
         assertTrue(
@@ -218,7 +219,7 @@ class Http4kConsumerProofTest {
                     it.reason.contains("type parameter", ignoreCase = true)
                 // declarationName is "<Class>.<method>.<param>" -- reduce to the declaring class.
             }.map {
-                it.declarationName.value
+                it.declarationName.toString()
                     .substringBeforeLast('.')
                     .substringBeforeLast('.')
             }.toSet()

@@ -22,7 +22,6 @@ class TastyEmitterTest {
     companion {
         private lateinit var emitter: TastyEmitter
 
-        @JvmStatic
         @BeforeAll
         fun openEmitter() {
             emitter = TastyEmitter(StdlibSymbols.open(ScalaOracle.classpathEntries))

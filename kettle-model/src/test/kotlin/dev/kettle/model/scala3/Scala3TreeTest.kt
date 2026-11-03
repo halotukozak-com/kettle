@@ -608,9 +608,17 @@ class Scala3TreeTest {
         assertEquals(1, obj.nestedObjects.size)
     }
 
-    // Scala3ClassDef.packageName is now Name, which cannot be blank by construction -- the
-    // owner-requires-non-empty-packageName guard is unreachable at the type level, so there is no
-    // runtime case left to pin.
+    @Test
+    fun `an owner-qualified Scala3ClassDef with no packageName is rejected`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Scala3ClassDef(
+                packageName = null,
+                simpleName = Name("Left"),
+                classParent = Scala3TypeRef.OBJECT,
+                owner = Scala3TypeRef(pkg, Name("Either")),
+            )
+        }
+    }
 
     @Test
     fun `Scala3ClassDef with no owner defaults to null (top-level, unaffected)`() {

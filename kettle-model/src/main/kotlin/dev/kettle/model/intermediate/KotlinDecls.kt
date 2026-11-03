@@ -32,7 +32,7 @@ enum class KVisibility { PUBLIC, PROTECTED, INTERNAL, PRIVATE }
  * declaration's type parameter, which has no package.
  */
 data class KTypeRef(
-    val packageName: String,
+    val packageName: Name?,
     val simpleName: Name,
     val typeArguments: List<KTypeRef> = [],
     val isTypeParameterRef: Boolean = false,
@@ -84,35 +84,37 @@ data class KTypeRef(
     val abbreviation: KTypeAbbreviation? = null,
 ) {
     init {
-        require(isTypeParameterRef == packageName.isEmpty()) {
+        require(isTypeParameterRef == (packageName == null)) {
             "a type-parameter ref must have an empty package and a named type must have one; got " +
                 "packageName='$packageName', isTypeParameterRef=$isTypeParameterRef"
         }
     }
 
     /** `kotlin.String`, or just `T` for a type-parameter reference. */
-    val dottedName: Name get() = if (packageName.isEmpty()) simpleName else Name("$packageName.$simpleName")
+    val dottedName: Name get() = if (packageName == null) simpleName else Name("$packageName.$simpleName")
 
     override fun toString(): String =
         dottedName.toString() + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "<", ">")
 
     companion {
-        val INT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Int"))
-        val LONG: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Long"))
-        val SHORT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Short"))
-        val BYTE: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Byte"))
-        val FLOAT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Float"))
-        val DOUBLE: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Double"))
-        val BOOLEAN: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Boolean"))
-        val CHAR: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Char"))
-        val STRING: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("String"))
-        val CHAR_SEQUENCE: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("CharSequence"))
-        val UNIT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Unit"))
-        val ANY: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = Name("Any"))
+        private val kotlinPkg = Name("kotlin")
+
+        val INT: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Int"))
+        val LONG: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Long"))
+        val SHORT: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Short"))
+        val BYTE: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Byte"))
+        val FLOAT: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Float"))
+        val DOUBLE: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Double"))
+        val BOOLEAN: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Boolean"))
+        val CHAR: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Char"))
+        val STRING: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("String"))
+        val CHAR_SEQUENCE: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("CharSequence"))
+        val UNIT: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Unit"))
+        val ANY: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Any"))
 
         /** Reference to the type parameter named [name] of an enclosing declaration. */
         fun typeParameter(name: Name): KTypeRef =
-            KTypeRef(packageName = "", simpleName = name, isTypeParameterRef = true)
+            KTypeRef(packageName = null, simpleName = name, isTypeParameterRef = true)
 
         /**
          * The argument a star projection (`Box<*>`) stands for at a use site, so the reference keeps its arity and
@@ -125,8 +127,8 @@ data class KTypeRef(
             variance: KVariance,
             boundedOnlyByAny: Boolean,
         ): KTypeRef? = when {
-            targetPackageName == Name("kotlin") || targetPackageName.startsWith("kotlin.") -> null
-            variance == KVariance.IN -> KTypeRef(packageName = "kotlin", simpleName = Name("Nothing"))
+            targetPackageName == kotlinPkg || targetPackageName.startsWith("kotlin.") -> null
+            variance == KVariance.IN -> KTypeRef(packageName = kotlinPkg, simpleName = Name("Nothing"))
             variance == KVariance.OUT && boundedOnlyByAny -> ANY
             else -> null
         }
@@ -140,10 +142,10 @@ data class KTypeRef(
  * ([KFileDecl.facadeBaseName]) the alias itself will be emitted under.
  */
 data class KTypeAbbreviation(
-    val packageName: String,
-    val simpleName: String,
+    val packageName: Name,
+    val simpleName: Name,
     val typeArguments: List<KTypeRef> = [],
-    val facadeBaseName: String,
+    val facadeBaseName: Name,
 )
 
 /** A declaration-site type parameter with its Kotlin variance and upper bounds. */
@@ -462,7 +464,7 @@ data class KEnumClass(val entries: List<KEnumEntry> = []) : KClassShape
  * Scala 3's own TASTY layout.
  */
 data class KClassDecl(
-    val packageName: String,
+    val packageName: Name?,
     val simpleName: Name,
     val shape: KClassShape,
     val typeParameters: List<KTypeParam> = [],
@@ -545,7 +547,7 @@ data class KClassDecl(
         }
     val enumEntries: List<KEnumEntry> get() = shape.asInstanceOf<KEnumClass>()?.entries.orEmpty()
 
-    val fullName: Name get() = if (packageName.isEmpty()) simpleName else Name("$packageName.$simpleName")
+    val fullName: Name get() = if (packageName == null) simpleName else Name("$packageName.$simpleName")
 
     /** The companion object declared inside this class, if any. */
     val companion: KClassDecl? get() = nested.firstOrNull { it.isCompanion }
@@ -573,7 +575,7 @@ data class KTypeAliasDecl(
 
 /** Everything Kettle read out of one Kotlin source file. */
 data class KFileDecl(
-    val packageName: String,
+    val packageName: Name?,
     val fileName: Name,
     val classes: List<KClassDecl> = [],
     val topLevelFunctions: List<KFunctionDecl> = [],

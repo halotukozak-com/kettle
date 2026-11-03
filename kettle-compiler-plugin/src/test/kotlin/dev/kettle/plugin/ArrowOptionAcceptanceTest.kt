@@ -93,7 +93,7 @@ class ArrowOptionAcceptanceTest {
     fun `a scala 3 consumer constructs and reads a Some`(
         @TempDir tmp: Path,
     ) {
-        val (consumerOut, compiled) = compileConsumer(
+        val [consumerOut, compiled] = compileConsumer(
             tmp,
             "OptionSomeConsumer",
             //language=Scala
@@ -118,7 +118,7 @@ class ArrowOptionAcceptanceTest {
     fun `a scala 3 consumer references None`(
         @TempDir tmp: Path,
     ) {
-        val (consumerOut, compiled) = compileConsumer(
+        val [consumerOut, compiled] = compileConsumer(
             tmp,
             "OptionNoneConsumer",
             """
@@ -144,7 +144,7 @@ class ArrowOptionAcceptanceTest {
     fun `an exhaustive match over None and Some compiles under -Werror and executes both branches`(
         @TempDir tmp: Path,
     ) {
-        val (consumerOut, compiled) = compileConsumer(
+        val [consumerOut, compiled] = compileConsumer(
             tmp,
             "OptionMatchConsumer",
             //language=Scala
@@ -193,7 +193,7 @@ class ArrowOptionAcceptanceTest {
         }
         // The expected path: Option IS fully sealed (None/Some are top-level, no refuse-to-seal reason
         // applies), so a genuinely non-exhaustive match must be diagnosed by real scalac.
-        val (_, compiled) = compileConsumer(
+        val [_, compiled] = compileConsumer(
             tmp,
             "OptionNonExhaustiveConsumer",
             //language=Scala
@@ -221,7 +221,7 @@ class ArrowOptionAcceptanceTest {
     fun `a wrong type argument is genuinely rejected`(
         @TempDir tmp: Path,
     ) {
-        val (_, compiled) = compileConsumer(
+        val [_, compiled] = compileConsumer(
             tmp,
             "OptionWrongTypeConsumer",
             //language=Scala

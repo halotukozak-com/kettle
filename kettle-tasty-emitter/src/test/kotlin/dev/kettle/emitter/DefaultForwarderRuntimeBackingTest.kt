@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
-import dev.kettle.emitter.ClassWriter
+import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 
@@ -112,10 +112,10 @@ class DefaultForwarderRuntimeBackingTest {
     @Test
     fun `a trailing single drop emits byte-identical bytecode to the pre-DEFARG-02 shape`() {
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
-            name = "f",
-            descriptor = "(I)I",
-            hostInternalName = "kettle/sample/F",
-            defaultMethodDescriptor = "(IIILjava/lang/Object;)I",
+            name = Name("f"),
+            descriptor = Name("(I)I"),
+            hostInternalName = Name("kettle/sample/F"),
+            defaultMethodDescriptor = Name("(IIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 2,
             droppedParamDescriptors = ["I"],
@@ -128,10 +128,10 @@ class DefaultForwarderRuntimeBackingTest {
         // fun f(a: Int, b: Int = 1, c: Int) dropping b: the dummy sits BETWEEN the two loads, and the
         // second supplied parameter is read from slot 2, not slot 3.
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
-            name = "f",
-            descriptor = "(II)I",
-            hostInternalName = "kettle/sample/F",
-            defaultMethodDescriptor = "(IIIILjava/lang/Object;)I",
+            name = Name("f"),
+            descriptor = Name("(II)I"),
+            hostInternalName = Name("kettle/sample/F"),
+            defaultMethodDescriptor = Name("(IIIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 2,
             droppedParamDescriptors = listOf("I"),
@@ -155,10 +155,10 @@ class DefaultForwarderRuntimeBackingTest {
         // fun f(a: Long, b: Long = 1L, c: Long) dropping b: the second supplied parameter must be at slot 3,
         // not slot 2, because a long occupies two slots. This catches a naive `slot = i + 1` implementation.
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
-            name = "f",
-            descriptor = "(JJ)J",
-            hostInternalName = "kettle/sample/F",
-            defaultMethodDescriptor = "(JJJILjava/lang/Object;)J",
+            name = Name("f"),
+            descriptor = Name("(JJ)J"),
+            hostInternalName = Name("kettle/sample/F"),
+            defaultMethodDescriptor = Name("(JJJILjava/lang/Object;)J"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 2,
             droppedParamDescriptors = listOf("J"),
@@ -183,10 +183,10 @@ class DefaultForwarderRuntimeBackingTest {
         // indexing but NOT the local-slot counter (slot 0 is this new method's own `this`, supplied params
         // still start at slot 1).
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
-            name = "f",
-            descriptor = "(II)I",
-            hostInternalName = "kettle/sample/Box",
-            defaultMethodDescriptor = "(Lkettle/sample/Box;IIIILjava/lang/Object;)I",
+            name = Name("f"),
+            descriptor = Name("(II)I"),
+            hostInternalName = Name("kettle/sample/Box"),
+            defaultMethodDescriptor = Name("(Lkettle/sample/Box;IIIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
             mask = 2,
             droppedParamDescriptors = ["I"],
@@ -212,10 +212,10 @@ class DefaultForwarderRuntimeBackingTest {
         // first declared parameter, loaded via ALOAD from slot 1 -- the supplied param `a` must come from
         // slot 2, not slot 1, the exact off-by-one this test exists to catch.
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
-            name = "f",
-            descriptor = "(Lkettle/sample/Box;I)I",
-            hostInternalName = "kettle/sample/F",
-            defaultMethodDescriptor = "(Lkettle/sample/Box;IIILjava/lang/Object;)I",
+            name = Name("f"),
+            descriptor = Name("(Lkettle/sample/Box;I)I"),
+            hostInternalName = Name("kettle/sample/F"),
+            defaultMethodDescriptor = Name("(Lkettle/sample/Box;IIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
             mask = 2,
             droppedParamDescriptors = ["I"],
@@ -239,10 +239,10 @@ class DefaultForwarderRuntimeBackingTest {
         // fun Box.f(a: Int, b: Int = 1, c: Int): Int, dropping b: receiver first (slot 1), `a` from slot 2,
         // dummy for `b`, then `c` from slot 3 -- not appended, not collapsed onto the receiver's slot.
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
-            name = "f",
-            descriptor = "(Lkettle/sample/Box;II)I",
-            hostInternalName = "kettle/sample/F",
-            defaultMethodDescriptor = "(Lkettle/sample/Box;IIIILjava/lang/Object;)I",
+            name = Name("f"),
+            descriptor = Name("(Lkettle/sample/Box;II)I"),
+            hostInternalName = Name("kettle/sample/F"),
+            defaultMethodDescriptor = Name("(Lkettle/sample/Box;IIIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
             mask = 2,
             droppedParamDescriptors = ["I"],
@@ -351,10 +351,10 @@ class DefaultForwarderRuntimeBackingTest {
             simpleName = Name("Svc"),
             defaultForwarders = [
                 RuntimeBackingSpec.DefaultForwarder(
-                    name = "bar",
-                    descriptor = "()Ljava/lang/String;",
-                    hostInternalName = rootInternalName,
-                    defaultMethodDescriptor = "(L$rootInternalName;IILjava/lang/Object;)Ljava/lang/String;",
+                    name = Name("bar"),
+                    descriptor = Name("()Ljava/lang/String;"),
+                    hostInternalName = Name(rootInternalName),
+                    defaultMethodDescriptor = Name("(L$rootInternalName;IILjava/lang/Object;)Ljava/lang/String;"),
                     receiverSource = DefaultReceiverSource.ALOAD_THIS,
                     mask = 1,
                     droppedParamDescriptors = ["I"],
@@ -365,8 +365,8 @@ class DefaultForwarderRuntimeBackingTest {
     @Test
     fun `a DEFAULT_FORWARD spec applied to an interface root emits a non-abstract method whose INVOKESTATIC is interface-flagged`() {
         val root = Name("kettle/sample/Svc")
-        val spec = defaultForwarderSpec(root)
-        val result = DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = true, internalName = root))
+        val spec = defaultForwarderSpec(root.toString())
+        val result = DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = true, internalName = root.toString()))
         val backed = result.asInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
             ?: error("expected Backed, got $result")
 
@@ -382,8 +382,8 @@ class DefaultForwarderRuntimeBackingTest {
     @Test
     fun `the same DEFAULT_FORWARD spec applied to a CLASS root still emits itf = false -- regression guard`() {
         val root = Name("kettle/sample/Box")
-        val spec = defaultForwarderSpec(root)
-        val result = DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = false, internalName = root))
+        val spec = defaultForwarderSpec(root.toString())
+        val result = DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = false, internalName = root.toString()))
         val backed = result.asInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
             ?: error("expected Backed, got $result")
 
@@ -463,16 +463,16 @@ class DefaultForwarderRuntimeBackingTest {
         // "apply$default" that kotlinc never compiles.
         val root = Name("kettle/sample/CfgFactoryKt")
         val spec = RuntimeBackingSpec.DefaultForward(
-            rootInternalName = Name(root),
+            rootInternalName = root,
             moduleInternalName = null,
             simpleName = Name("Cfg"),
             defaultForwarders = [
                 RuntimeBackingSpec.DefaultForwarder(
-                    name = "apply",
-                    hostName = "Cfg",
-                    descriptor = "(I)Lkettle/sample/Cfg;",
+                    name = Name("apply"),
+                    hostName = Name("Cfg"),
+                    descriptor = Name("(I)Lkettle/sample/Cfg;"),
                     hostInternalName = root,
-                    defaultMethodDescriptor = "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
+                    defaultMethodDescriptor = Name("(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;"),
                     receiverSource = DefaultReceiverSource.NONE,
                     mask = 1,
                     droppedParamDescriptors = ["Lkettle/sample/Cfg;"],
@@ -480,7 +480,7 @@ class DefaultForwarderRuntimeBackingTest {
             ],
         )
         val rootBytes = classWithStaticMethod(
-            root,
+            root.toString(),
             $$"Cfg$default",
             "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
         )
@@ -493,17 +493,17 @@ class DefaultForwarderRuntimeBackingTest {
         assertTrue(applyMethod.access and Opcodes.ACC_PUBLIC != 0, "expected ACC_PUBLIC")
 
         val target = singleInvokestaticTarget(backed.value.rootBytes, "apply", "(I)Lkettle/sample/Cfg;")
-        assertEquals(root to $$"Cfg$default", target)
+        assertEquals(root.toString() to $$"Cfg$default", target)
     }
 
     @Test
     fun `verify looks up hostName's default, not name's`() {
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
-            name = "apply",
-            hostName = "Cfg",
-            descriptor = "(I)Lkettle/sample/Cfg;",
-            hostInternalName = "kettle/sample/CfgFactoryKt",
-            defaultMethodDescriptor = "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
+            name = Name("apply"),
+            hostName = Name("Cfg"),
+            descriptor = Name("(I)Lkettle/sample/Cfg;"),
+            hostInternalName = Name("kettle/sample/CfgFactoryKt"),
+            defaultMethodDescriptor = Name("(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 1,
             droppedParamDescriptors = ["Lkettle/sample/Cfg;"],

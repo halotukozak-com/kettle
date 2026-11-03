@@ -14,7 +14,6 @@ class StdlibSymbolsTest {
     companion {
         private lateinit var stdlib: StdlibSymbols
 
-        @JvmStatic
         @BeforeAll
         fun openStdlib() {
             // The WHOLE oracle classpath: on 3.3.8 the stdlib spans scala3-library_3 + scala-library 2.13,

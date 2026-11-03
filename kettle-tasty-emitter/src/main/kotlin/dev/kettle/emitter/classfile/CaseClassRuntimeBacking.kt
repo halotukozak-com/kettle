@@ -3,7 +3,13 @@ package dev.kettle.emitter.classfile
 import dev.kettle.emitter.classfile.CaseClassRuntimeBacking.constructFromSuppliedAndFields
 import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
+import dev.kettle.emitter.visitFieldInsn
+import dev.kettle.emitter.visitMethodInsn
+import dev.kettle.emitter.visitTypeInsn
+import dev.kettle.model.scala3.CONSTRUCTOR_NAME
+import dev.kettle.model.scala3.isConstructor
 import dev.kettle.util.Name
+import dev.kettle.util.plus
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
@@ -88,14 +94,14 @@ internal object CaseClassRuntimeBacking {
 
     /** `NEW root; DUP; <load args>; INVOKESPECIAL root.<init> ctorDescriptor; ARETURN` — shared by `apply`/`copy`. */
     private fun MethodVisitor.constructAndReturn(
-        rootInternalName: String,
-        ctorDescriptor: String,
+        rootInternalName: Name,
+        ctorDescriptor: Name,
         paramDescriptors: List<String>,
     ) {
         visitTypeInsn(Opcodes.NEW, rootInternalName)
         visitInsn(Opcodes.DUP)
         loadArgs(paramDescriptors, firstSlot = 1)
-        visitMethodInsn(Opcodes.INVOKESPECIAL, rootInternalName, "<init>", ctorDescriptor, false)
+        visitMethodInsn(Opcodes.INVOKESPECIAL, rootInternalName, CONSTRUCTOR_NAME, ctorDescriptor, false)
         visitInsn(Opcodes.ARETURN)
     }
 
@@ -106,30 +112,25 @@ internal object CaseClassRuntimeBacking {
      * occupies two); an omitted parameter reads no slot, only the receiver's own field.
      */
     private fun MethodVisitor.constructFromSuppliedAndFields(
-        rootInternalName: String,
-        ctorDescriptor: String,
+        rootInternalName: Name,
+        ctorDescriptor: Name,
         accessors: List<RuntimeBackingSpec.Accessor>,
         suppliedIndices: List<Int>,
     ) {
         visitTypeInsn(Opcodes.NEW, rootInternalName)
         visitInsn(Opcodes.DUP)
         var slot = 1
-        for ((index, accessor) in accessors.withIndex()) {
+        for ([index, accessor] in accessors.withIndex()) {
             val type = Type.getType(accessor.descriptor.toString())
             if (index in suppliedIndices) {
                 visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
                 slot += type.size
             } else {
                 visitVarInsn(Opcodes.ALOAD, 0)
-                visitFieldInsn(
-                    Opcodes.GETFIELD,
-                    rootInternalName,
-                    accessor.name.toString(),
-                    accessor.descriptor.toString(),
-                )
+                visitFieldInsn(Opcodes.GETFIELD, rootInternalName, accessor.name, accessor.descriptor)
             }
         }
-        visitMethodInsn(Opcodes.INVOKESPECIAL, rootInternalName, "<init>", ctorDescriptor, false)
+        visitMethodInsn(Opcodes.INVOKESPECIAL, rootInternalName, CONSTRUCTOR_NAME, ctorDescriptor, false)
         visitInsn(Opcodes.ARETURN)
     }
 
@@ -169,7 +170,7 @@ internal object CaseClassRuntimeBacking {
      */
     fun moduleClass(
         spec: RuntimeBackingSpec.CaseClass,
-        ctorDescriptor: String,
+        ctorDescriptor: Name,
         hostClassBytes: (String) -> ByteArray? = { null },
         skippedForwarders: MutableList<String> = [],
     ): ByteArray {
@@ -190,7 +191,7 @@ internal object CaseClassRuntimeBacking {
             [MIRROR_PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             method(Name("apply"), Name(applyDescriptor)) {
-                constructAndReturn(root.toString(), ctorDescriptor, paramDescriptors)
+                constructAndReturn(root, ctorDescriptor, paramDescriptors)
             }
 
             method(Name("unapply"), Name("($rootDesc)$rootDesc")) {
@@ -218,7 +219,7 @@ internal object CaseClassRuntimeBacking {
                     )
                     unbox(accessor.descriptor.toString())
                 }
-                visitMethodInsn(Opcodes.INVOKESPECIAL, root.toString(), "<init>", ctorDescriptor, false)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, root.toString(), "<init>", ctorDescriptor.toString(), false)
                 visitInsn(Opcodes.ARETURN)
             }
 
@@ -242,7 +243,7 @@ internal object CaseClassRuntimeBacking {
                 visitInsn(Opcodes.ARETURN)
             }
 
-            for ((name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, _, _, varargElementInternalName) in spec.facade
+            for ([name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, _, _, varargElementInternalName] in spec.facade
                 ?.forwarders
                 .orEmpty()) {
                 if (varargElementInternalName != null) {
@@ -261,7 +262,7 @@ internal object CaseClassRuntimeBacking {
                         }
 
                         else -> {
-                            val key = "$hostName$descriptor"
+                            val key = hostName + descriptor
                             val actualIsStatic = shape.methods[key]
                             when {
                                 actualIsStatic == null -> {
@@ -281,11 +282,10 @@ internal object CaseClassRuntimeBacking {
                                 }
 
                                 else -> {
-                                    val (fwdParamDescriptors, fwdReturnDescriptor) =
-                                        splitDescriptor(descriptor)
+                                    val (paramDescriptors, returnDescriptor) = splitDescriptor(descriptor)
                                     method(name, descriptor) {
                                         if (hostIsStatic) {
-                                            loadArgs(fwdParamDescriptors, firstSlot = 1)
+                                            loadArgs(paramDescriptors, firstSlot = 1)
                                             visitMethodInsn(
                                                 Opcodes.INVOKESTATIC,
                                                 hostInternalName.toString(),
@@ -313,7 +313,7 @@ internal object CaseClassRuntimeBacking {
                                                     "L$hostInternalName;",
                                                 )
                                             }
-                                            loadArgs(fwdParamDescriptors, firstSlot = 1)
+                                            loadArgs(paramDescriptors, firstSlot = 1)
                                             visitMethodInsn(
                                                 Opcodes.INVOKEVIRTUAL,
                                                 hostInternalName.toString(),
@@ -322,7 +322,7 @@ internal object CaseClassRuntimeBacking {
                                                 false,
                                             )
                                         }
-                                        emitReturn(fwdReturnDescriptor)
+                                        emitReturn(returnDescriptor)
                                     }
                                 }
                             }
@@ -385,17 +385,17 @@ internal object CaseClassRuntimeBacking {
 // ---- Task 2: augmenting kotlinc's root class ----
 
     /** name -> descriptor for declared fields, plus the set of declared `<init>` descriptors. */
-    private data class RootShape(val fieldDescriptors: Map<String, String>, val ctorDescriptors: Set<String>)
+    private data class RootShape(val fieldDescriptors: Map<Name, Name>, val ctorDescriptors: Set<Name>)
 
     /** Reads [rootClassBytes]' declared fields and constructors via the shared [readDeclaredMembers] walker
      *  — the "descriptor safety rule". */
     private fun readRootShape(rootClassBytes: ByteArray): RootShape {
-        val fields = mutableMapOf<String, String>()
-        val ctors = mutableSetOf<String>()
+        val fields = mutableMapOf<Name, Name>()
+        val ctors = mutableSetOf<Name>()
         readDeclaredMembers(
             ClassReader(rootClassBytes),
             onField = { _, name, descriptor -> fields[name] = descriptor },
-            onMethod = { _, name, descriptor -> if (name == "<init>") ctors += descriptor },
+            onMethod = { _, name, descriptor -> if (name.isConstructor) ctors += descriptor },
         )
         return RootShape(fields, ctors)
     }
@@ -405,7 +405,7 @@ internal object CaseClassRuntimeBacking {
         val labels = Array(accessors.size) { Label() }
         val default = Label()
         visitTableSwitchInsn(0, accessors.size - 1, default, *labels)
-        for ((index, accessor) in accessors.withIndex()) {
+        for ([index, accessor] in accessors.withIndex()) {
             visitLabel(labels[index])
             visitVarInsn(Opcodes.ALOAD, 0)
             visitFieldInsn(Opcodes.GETFIELD, root, accessor.name.toString(), accessor.descriptor.toString())
@@ -421,7 +421,7 @@ internal object CaseClassRuntimeBacking {
         val labels = Array(accessors.size) { Label() }
         val default = Label()
         visitTableSwitchInsn(0, accessors.size - 1, default, *labels)
-        for ((index, accessor) in accessors.withIndex()) {
+        for ([index, accessor] in accessors.withIndex()) {
             visitLabel(labels[index])
             visitLdcInsn(accessor.name.toString())
             visitInsn(Opcodes.ARETURN)
@@ -449,14 +449,12 @@ internal object CaseClassRuntimeBacking {
         val shape = readRootShape(rootClassBytes)
         val root = spec.rootInternalName
 
-        val realDescriptors = mutableListOf<String>()
-        for ((name) in spec.accessors) {
-            val real = shape.fieldDescriptors[name.toString()] ?: return BackingResult.Skipped(
-                "kettle: $root has no field '$name'; runtime backing skipped",
-            )
-            realDescriptors += real
+        val realDescriptors = spec.accessors.map { (name) ->
+         shape.fieldDescriptors[name] ?: return BackingResult.Skipped(
+            "kettle: $root has no field '$name'; runtime backing skipped",
+        )
         }
-        val ctorDescriptor = "(" + realDescriptors.joinToString("") + ")V"
+        val ctorDescriptor = Name("(" + realDescriptors.joinToString("") + ")V")
         if (ctorDescriptor !in shape.ctorDescriptors) {
             return BackingResult.Skipped(
                 "kettle: $root has no constructor $ctorDescriptor; runtime backing skipped",
@@ -464,7 +462,7 @@ internal object CaseClassRuntimeBacking {
         }
 
         val realAccessors = spec.accessors.mapIndexed { index, accessor ->
-            RuntimeBackingSpec.Accessor(accessor.name, Name(realDescriptors[index]))
+            RuntimeBackingSpec.Accessor(accessor.name, realDescriptors[index])
         }
         val rootDesc = "L$root;"
 
@@ -480,7 +478,7 @@ internal object CaseClassRuntimeBacking {
                 }
             }
 
-            for ((index, accessor) in realAccessors.withIndex()) {
+            for ([index, accessor] in realAccessors.withIndex()) {
                 method(Name("_${index + 1}"), Name("()${accessor.descriptor}")) {
                     visitVarInsn(Opcodes.ALOAD, 0)
                     visitFieldInsn(
@@ -497,7 +495,7 @@ internal object CaseClassRuntimeBacking {
                 Name("copy"),
                 Name("(" + realAccessors.joinToString("") { it.descriptor.toString() } + ")$rootDesc"),
             ) {
-                constructAndReturn(root.toString(), ctorDescriptor, realAccessors.map { it.descriptor.toString() })
+                constructAndReturn(root, ctorDescriptor, realAccessors.map { it.descriptor.toString() })
             }
 
             // One real reduced-arity `copy` overload per spec.copyOverloads entry. Its omitted
@@ -509,7 +507,7 @@ internal object CaseClassRuntimeBacking {
             for ((suppliedIndices) in spec.copyOverloads) {
                 val supplied = suppliedIndices.joinToString("") { realAccessors[it].descriptor }
                 method(Name("copy"), Name("($supplied)$rootDesc")) {
-                    constructFromSuppliedAndFields(root.toString(), ctorDescriptor, realAccessors, suppliedIndices)
+                    constructFromSuppliedAndFields(root, ctorDescriptor, realAccessors, suppliedIndices)
                 }
             }
 

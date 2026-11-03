@@ -383,7 +383,7 @@ class ValueClassIrProbeTest {
     fun `the full -impl method set of Meters is recorded`(
         @TempDir tmp: Path,
     ) {
-        val (_, classes, _) = compileFixtures(tmp)
+        val [_, classes, _] = compileFixtures(tmp)
         val meters = classes.getValue("kettle/sample/Meters")
         assertEquals(
             METERS_METHOD_SET,
@@ -421,7 +421,7 @@ class ValueClassIrProbeTest {
     fun `the box-vs-erase matrix for the five positions is recorded`(
         @TempDir tmp: Path,
     ) {
-        val (_, classes, _) = compileFixtures(tmp)
+        val [_, classes, _] = compileFixtures(tmp)
         val host = classes.getValue("kettle/sample/VCKt")
 
         fun matrixLine(base: String, note: String): String {
@@ -455,7 +455,7 @@ class ValueClassIrProbeTest {
     fun `whether an unmangled synthetic bridge coexists with the mangled stretch method`(
         @TempDir tmp: Path,
     ) {
-        val (_, classes, _) = compileFixtures(tmp)
+        val [_, classes, _] = compileFixtures(tmp)
         val host = classes.getValue("kettle/sample/VCKt")
         val bareStretch = host.methods.filter { it.name == "stretch" }
         assertEquals(
@@ -472,7 +472,7 @@ class ValueClassIrProbeTest {
     fun `the String-underlying value class Name has the same ABI shape`(
         @TempDir tmp: Path,
     ) {
-        val (_, classes, _) = compileFixtures(tmp)
+        val [_, classes, _] = compileFixtures(tmp)
         val name = classes.getValue("kettle/sample/Name")
         assertEquals(
             NAME_METHOD_SET,
@@ -500,7 +500,7 @@ class ValueClassIrProbeTest {
     fun `SINCE 17-02 KTypeRef carries valueClassUnderlying and the extractor populates it for a source value class`(
         @TempDir tmp: Path,
     ) {
-        val (_, _, modules) = compileFixtures(tmp)
+        val [_, _, modules] = compileFixtures(tmp)
         val fns = allTopLevelFunctions(modules)
         val stretch = fns.first { it.name == Name("stretch") }
         assertTrue(
@@ -533,11 +533,11 @@ class ValueClassIrProbeTest {
     fun `the IR primary constructor and underlying field of a SOURCE value class are reachable`(
         @TempDir tmp: Path,
     ) {
-        val (_, classes, modules) = compileFixtures(tmp)
+        val [_, classes, modules] = compileFixtures(tmp)
         // Meters's own KClassDecl now reaches extraction (a genuine, ABI-aware declaration replaces the old
         // silent drop), while functions REFERENCING it (stretch/raw) still carry an isValueClass=true KTypeRef.
         val allClasses = modules.flatMap { it.files }.flatMap { it.classes }
-        val metersDecl = allClasses.singleOrNull { it.fullName == "kettle.sample.Meters" }
+        val metersDecl = allClasses.singleOrNull { it.fullName == Name("kettle.sample.Meters") }
         assertTrue(
             metersDecl != null && metersDecl.isValueClass,
             "Meters's own KClassDecl must now be extracted with isValueClass=true; " +
@@ -614,7 +614,7 @@ class ValueClassIrProbeTest {
     fun `kotlin UInt exposes isValue and its underlying field the same way as a source value class`(
         @TempDir tmp: Path,
     ) {
-        val (_, classes, _) = compileFixtures(tmp)
+        val [_, classes, _] = compileFixtures(tmp)
 
         JarFile(kotlinStdlibJar.toFile()).use { jar ->
             val expectedUnderlying = mapOf(
@@ -624,10 +624,10 @@ class ValueClassIrProbeTest {
                 "kotlin/UShort" to ("S" to USHORT_UNDERLYING),
             )
             for ((internalName, expected) in expectedUnderlying) {
-                val (descriptor, underlyingLabel) = expected
+                val [descriptor, underlyingLabel] = expected
                 val entry =
                     jar.getEntry("$internalName.class") ?: error("$internalName.class not found in $kotlinStdlibJar")
-                val (_, info) = readClassInfo(jar.getInputStream(entry).readBytes())
+                val [_, info] = readClassInfo(jar.getInputStream(entry).readBytes())
                 val constructorImpl = info.methods.singleOrNull { it.name == "constructor-impl" }
                 assertTrue(
                     constructorImpl != null,
@@ -685,7 +685,7 @@ class ValueClassIrProbeTest {
     fun `whether an interface-implementing value class's supertypes are reachable at toKTypeRef time`(
         @TempDir tmp: Path,
     ) {
-        val (_, classes, _) = compileFixtures(tmp)
+        val [_, classes, _] = compileFixtures(tmp)
         val ordinal = classes.getValue("kettle/sample/Ordinal")
         assertEquals(
             IFACE_VC_SUPERTYPES,
@@ -913,7 +913,7 @@ class ValueClassIrProbeTest {
         for (name in listOf("PubId", "InternalId", "PrivateId")) {
             val classFile = out.resolve("kettle/sample/$name.class")
             val bytes = Files.readAllBytes(classFile)
-            val (_, info) = readClassInfo(bytes)
+            val [_, info] = readClassInfo(bytes)
             ctorImplAccess[name] = info.methods.single { it.name == "constructor-impl" }.access
             boxImplAccess[name] = info.methods.single { it.name == "box-impl" }.access
             initAccess[name] = info.methods.single { it.name == "<init>" }.access
@@ -1016,7 +1016,7 @@ class ValueClassIrProbeTest {
         val speedDecl = result.extractedModules
             .flatMap { it.files }
             .flatMap { it.classes }
-            .single { it.fullName == "kettle.sample.Speed" }
+            .single { it.fullName == Name("kettle.sample.Speed") }
 
         assertTrue(speedDecl.isValueClass, "Speed's own KClassDecl must carry isValueClass=true")
         assertEquals(

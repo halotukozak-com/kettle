@@ -2,7 +2,12 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinGetterName
 import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinSetterName
+import dev.kettle.emitter.visitFieldInsn
+import dev.kettle.emitter.visitMethodInsn
 import dev.kettle.util.Name
+import dev.kettle.util.plus
+import dev.kettle.util.replaceFirstChar
+import dev.kettle.util.substring
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -36,21 +41,21 @@ internal object PlainAccessorRuntimeBacking {
      *  deliberate duplicate of [RuntimeBackingSpec]'s own private `kotlinGetterName`, per this file set's
      *  established small-helper-duplication convention (see this file's own class KDoc). A name already
      *  shaped like `isValid` (its 3rd char not lowercase) keeps its own name verbatim, no `get` prefix. */
-    private fun kotlinGetterName(propertyName: String): String = if (startsWithIsPrefix(propertyName)) {
+    private fun kotlinGetterName(propertyName: Name): Name = if (startsWithIsPrefix(propertyName)) {
         propertyName
     } else {
-        "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
+        Name("get") + propertyName.replaceFirstChar { it.uppercaseChar() }
     }
 
     /** Kotlin's own JavaBean-style SETTER-method convention for a property named [propertyName] -- the
      *  write-side mirror of [kotlinGetterName]. `isValid`'s setter is `setValid`, dropping the `is`. */
-    private fun kotlinSetterName(propertyName: String): String = "set" + if (startsWithIsPrefix(propertyName)) {
+    private fun kotlinSetterName(propertyName: Name): Name = Name("set") + if (startsWithIsPrefix(propertyName)) {
         propertyName.substring(2)
     } else {
         propertyName.replaceFirstChar { it.uppercaseChar() }
     }
 
-    private fun startsWithIsPrefix(name: String): Boolean =
+    private fun startsWithIsPrefix(name: Name): Boolean =
         name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
 
     private const val OBJECT_INTERNAL_NAME = "java/lang/Object"
@@ -60,7 +65,7 @@ internal object PlainAccessorRuntimeBacking {
      *  as [hostClassBytes] can read it. A subclass that re-declares one of these fails to load with
      *  IncompatibleClassChangeError, and kotlinc's own final Java-interop bridges (`size()` over
      *  `getSize()`) already dispatch virtually to the subclass's getter, so no accessor is needed there. */
-    private fun inheritedFinalMethods(rootClassBytes: ByteArray, hostClassBytes: (String) -> ByteArray?): Set<String> {
+    private fun inheritedFinalMethods(rootClassBytes: ByteArray, hostClassBytes: (String) -> ByteArray?): Set<Name> {
         val firstHostBytes = ClassReader(rootClassBytes)
             .superName
             ?.takeIf { it != OBJECT_INTERNAL_NAME }
@@ -76,15 +81,15 @@ internal object PlainAccessorRuntimeBacking {
      *  `GETFIELD`), or a JavaBean-style getter method when no same-named field exists (a
      *  delegated property, or any other body property whose getter does real work). */
     private sealed interface ResolvedAccessor {
-        val name: String
-        val descriptor: String
+        val name: Name
+        val descriptor: Name
 
-        data class Field(override val name: String, override val descriptor: String) : ResolvedAccessor
+        data class Field(override val name: Name, override val descriptor: Name) : ResolvedAccessor
 
         data class Getter(
-            override val name: String,
-            override val descriptor: String,
-            val getterMethodName: String,
+            override val name: Name,
+            override val descriptor: Name,
+            val getterMethodName: Name,
         ) : ResolvedAccessor
     }
 
@@ -95,15 +100,15 @@ internal object PlainAccessorRuntimeBacking {
      *  per direction: a readable-but-unresolvable-to-write property keeps its getter and simply has no
      *  setter emitted, never bytecode that lies. */
     private sealed interface ResolvedSetter {
-        val name: String
-        val descriptor: String
+        val name: Name
+        val descriptor: Name
 
-        data class Field(override val name: String, override val descriptor: String) : ResolvedSetter
+        data class Field(override val name: Name, override val descriptor: Name) : ResolvedSetter
 
         data class Setter(
-            override val name: String,
-            override val descriptor: String,
-            val setterMethodName: String,
+            override val name: Name,
+            override val descriptor: Name,
+            val setterMethodName: Name,
         ) : ResolvedSetter
     }
 
@@ -129,17 +134,17 @@ internal object PlainAccessorRuntimeBacking {
         val fieldDescriptors = table.instanceFields
 
         val realAccessors = spec.accessors.mapNotNull { accessor ->
-            fieldDescriptors[accessor.name.toString()]?.let { real ->
-                return@mapNotNull ResolvedAccessor.Field(accessor.name.toString(), real)
+            fieldDescriptors[accessor.name]?.let { real ->
+                return@mapNotNull ResolvedAccessor.Field(accessor.name, real)
             }
-            val getterName = kotlinGetterName(accessor.name.toString())
-            val getterDescriptor = "()${accessor.descriptor}"
-            if (table.methods["$getterName$getterDescriptor"] == false) {
-                return@mapNotNull ResolvedAccessor.Getter(accessor.name.toString(), accessor.descriptor.toString(), getterName)
+            val getterName = kotlinGetterName(accessor.name)
+            val getterDescriptor = Name("()${accessor.descriptor}")
+            if (table.methods[Name("$getterName$getterDescriptor")] == false) {
+                return@mapNotNull ResolvedAccessor.Getter(accessor.name, accessor.descriptor, getterName)
             }
             // kotlinc mangles a value-class-typed getter (`getLm-OiqZhf4`); take it only when unambiguous.
             table.mangledCandidates(getterName, getterDescriptor, static = false).singleOrNull()?.let { real ->
-                return@mapNotNull ResolvedAccessor.Getter(accessor.name.toString(), accessor.descriptor.toString(), real)
+                return@mapNotNull ResolvedAccessor.Getter(accessor.name, accessor.descriptor, real)
             }
             null
         }
@@ -147,16 +152,16 @@ internal object PlainAccessorRuntimeBacking {
         // accessor -- a same-named field first (PUTFIELD, matching the getter's own GETFIELD fast path),
         // falling back to the real JavaBean-style setter method, then its own mangled fallback.
         val realSetters = spec.accessors.filter { it.isMutable }.mapNotNull { accessor ->
-            fieldDescriptors[accessor.name.toString()]?.let { real ->
-                return@mapNotNull ResolvedSetter.Field(accessor.name.toString(), real)
+            fieldDescriptors[accessor.name]?.let { real ->
+                return@mapNotNull ResolvedSetter.Field(accessor.name, real)
             }
-            val setterName = kotlinSetterName(accessor.name.toString())
-            val setterDescriptor = "(${accessor.descriptor})V"
-            if (table.methods["$setterName$setterDescriptor"] == false) {
-                return@mapNotNull ResolvedSetter.Setter(accessor.name.toString(), accessor.descriptor.toString(), setterName)
+            val setterName = kotlinSetterName(accessor.name)
+            val setterDescriptor = Name("(${accessor.descriptor})V")
+            if (table.methods[Name("$setterName$setterDescriptor")] == false) {
+                return@mapNotNull ResolvedSetter.Setter(accessor.name, accessor.descriptor, setterName)
             }
             table.mangledCandidates(setterName, setterDescriptor, static = false).singleOrNull()?.let { real ->
-                return@mapNotNull ResolvedSetter.Setter(accessor.name.toString(), accessor.descriptor.toString(), real)
+                return@mapNotNull ResolvedSetter.Setter(accessor.name, accessor.descriptor, real)
             }
             null
         }
@@ -168,30 +173,32 @@ internal object PlainAccessorRuntimeBacking {
         }
 
         val inheritedFinal = inheritedFinalMethods(rootClassBytes, hostClassBytes)
-        val accessorsToWrite = realAccessors.filterNot { "${it.name}()${it.descriptor}" in inheritedFinal }
-        val settersToWrite = realSetters.filterNot { $$"$${it.name}_$eq($${it.descriptor})V" in inheritedFinal }
+        val accessorsToWrite = realAccessors.filterNot { Name("${it.name}()${it.descriptor}") in inheritedFinal }
+        val settersToWrite = realSetters.filterNot {
+            Name($$"$${it.name}_$eq($${it.descriptor})V") in inheritedFinal
+        }
         if (accessorsToWrite.isEmpty() && settersToWrite.isEmpty()) return BackingResult.Backed(rootClassBytes)
 
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
             for (accessor in accessorsToWrite) {
-                method(Name(accessor.name), Name("()${accessor.descriptor}")) {
+                method(accessor.name, Name("()${accessor.descriptor}")) {
                     visitVarInsn(Opcodes.ALOAD, 0)
                     when (accessor) {
                         is ResolvedAccessor.Field -> {
-                            visitFieldInsn(Opcodes.GETFIELD, root.toString(), accessor.name, accessor.descriptor)
+                            visitFieldInsn(Opcodes.GETFIELD, root, accessor.name, accessor.descriptor)
                         }
 
                         is ResolvedAccessor.Getter -> {
                             visitMethodInsn(
                                 Opcodes.INVOKEVIRTUAL,
-                                root.toString(),
+                                root,
                                 accessor.getterMethodName,
-                                "()${accessor.descriptor}",
+                                Name("()${accessor.descriptor}"),
                                 false,
                             )
                         }
                     }
-                    visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcodes.IRETURN))
+                    visitInsn(Type.getType(accessor.descriptor.toString()).getOpcode(Opcodes.IRETURN))
                 }
             }
             for (setter in settersToWrite) {
@@ -206,18 +213,18 @@ internal object PlainAccessorRuntimeBacking {
                 // scalaJvmOperatorName encoder.
                 method(Name($$"$${setter.name}_$eq"), Name("(${setter.descriptor})V")) {
                     visitVarInsn(Opcodes.ALOAD, 0)
-                    visitVarInsn(Type.getType(setter.descriptor).getOpcode(Opcodes.ILOAD), 1)
+                    visitVarInsn(Type.getType(setter.descriptor.toString()).getOpcode(Opcodes.ILOAD), 1)
                     when (setter) {
                         is ResolvedSetter.Field -> {
-                            visitFieldInsn(Opcodes.PUTFIELD, root.toString(), setter.name, setter.descriptor)
+                            visitFieldInsn(Opcodes.PUTFIELD, root, setter.name, setter.descriptor)
                         }
 
                         is ResolvedSetter.Setter -> {
                             visitMethodInsn(
                                 Opcodes.INVOKEVIRTUAL,
-                                root.toString(),
+                                root,
                                 setter.setterMethodName,
-                                "(${setter.descriptor})V",
+                                Name("(${setter.descriptor})V"),
                                 false,
                             )
                         }

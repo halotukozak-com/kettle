@@ -23,8 +23,10 @@ class PermittedSubclassesRealLibraryTest {
     private fun walk(decl: KClassDecl, ownerInternalName: String?): List<WalkedClass> {
         val internalName = if (ownerInternalName != null) {
             "$ownerInternalName\$${decl.simpleName}"
+        } else if (decl.packageName == null) {
+            decl.simpleName.toString()
         } else {
-            (if (decl.packageName.isEmpty()) "" else decl.packageName.replace('.', '/') + "/") + decl.simpleName
+            "${decl.packageName.toString().replace('.', '/')}/${decl.simpleName}"
         }
         return listOf(WalkedClass(decl, internalName)) + decl.nested.flatMap { walk(it, internalName) }
     }

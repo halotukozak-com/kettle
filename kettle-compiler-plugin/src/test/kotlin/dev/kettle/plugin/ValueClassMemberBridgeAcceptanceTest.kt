@@ -191,7 +191,8 @@ class ValueClassMemberBridgeAcceptanceTest {
             "Distance/Label must derive with zero diagnostics; got:\n${out.kettleWarnings}",
         )
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "every Distance member bridge must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -223,7 +224,10 @@ class ValueClassMemberBridgeAcceptanceTest {
             extraClasspath = [out.classesDir, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(compiled.success, "Distance's companion apply + member bridges must compile under -Werror:\n" + compiled.output)
+        assertTrue(
+            compiled.success,
+            "Distance's companion apply + member bridges must compile under -Werror:\n" + compiled.output,
+        )
 
         val result = ScalaOracle.invokeObjectMethod(
             [consumerOut, out.classesDir, kotlinStdlibJar],
@@ -276,11 +280,17 @@ class ValueClassMemberBridgeAcceptanceTest {
         val derived = deriveDurationSlice(tmp)
 
         val badRefusals = derived.mapperUnsupported.filter { u ->
-            [".plus", ".minus", ".times", ".div", ".unaryMinus", ".compareTo"].any { u.declarationName.value.endsWith(it) }
+            [".plus", ".minus", ".times", ".div", ".unaryMinus", ".compareTo"].any {
+                u.declarationName.toString().endsWith(
+                    it,
+                )
+            }
         }
         assertTrue(
             badRefusals.isEmpty(),
-            "expected zero refusals for Duration's arithmetic/compareTo members; got:\n${badRefusals.map { it.render() }}",
+            "expected zero refusals for Duration's arithmetic/compareTo members; got:\n${badRefusals.map {
+                it.render()
+            }}",
         )
         // Scoped to this test's own documented target (arithmetic + compareTo), matching badRefusals
         // above -- NOT every member-bridge skip the real Duration class happens to sweep in. A property
@@ -319,7 +329,10 @@ class ValueClassMemberBridgeAcceptanceTest {
         }
         // Sanity: the shape-2 target really exists -- a real, non-static, name-mangled compareTo(J)I.
         assertTrue(
-            originalMethods.entries.any { (key, isStatic) -> key.startsWith("compareTo-") && key.endsWith("(J)I") && !isStatic },
+            originalMethods.entries.any { (key, isStatic) ->
+                key.startsWith("compareTo-") && key.endsWith("(J)I") &&
+                    !isStatic
+            },
             "expected the original stdlib Duration.class to declare a real non-static compareTo-<hash>(J)I; got: " +
                 originalMethods.keys.sorted(),
         )
@@ -391,7 +404,11 @@ class ValueClassMemberBridgeAcceptanceTest {
         // GREEN: the patched Duration.class wins -- the shape-2 bridge resolves and dispatches correctly.
         val greenClasspath = [consumerOut, helperOut.classesDir, derived.jar, kotlinStdlibJar]
         val expected = "${5.seconds.compareTo(3.seconds)},${5.seconds.compareTo(8.seconds)}"
-        val result = ScalaOracle.invokeObjectMethod(greenClasspath, "kettle.consumer.vc621duration.CompareConsumer", "run")
+        val result = ScalaOracle.invokeObjectMethod(
+            greenClasspath,
+            "kettle.consumer.vc621duration.CompareConsumer",
+            "run",
+        )
         assertEquals(expected, result)
     }
 }

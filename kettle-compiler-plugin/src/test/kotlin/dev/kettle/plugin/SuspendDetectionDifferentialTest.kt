@@ -6,6 +6,7 @@ import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -15,7 +16,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.Name
 
 /**
  * The SUSPEND-01 differential test. Compiles ONE fixture ONCE through the shipped IR-plugin path (the IR
@@ -75,7 +75,10 @@ class SuspendDetectionDifferentialTest {
 
     @Test
     fun `SC3 -- a suspend member function is detected on both paths too`() {
-        assertTrue(functionNamed(oracle, "memberSuspend").isSuspend, "IR oracle must read IrSimpleFunction.isSuspend for a member")
+        assertTrue(
+            functionNamed(oracle, "memberSuspend").isSuspend,
+            "IR oracle must read IrSimpleFunction.isSuspend for a member",
+        )
         assertTrue(
             functionNamed(metadata.module, "memberSuspend").isSuspend,
             "metadata path must read KmFunction.isSuspend for a member",
@@ -102,8 +105,8 @@ class SuspendDetectionDifferentialTest {
         // branch names it either, so it is passed through as if representable. This assertion PINS that
         // pre-existing gap; it does not endorse it.
         val t = functionNamed(oracle, "higherOrder").valueParameters.single().type
-        assertEquals("kotlin.coroutines", t.packageName)
-        assertEquals("SuspendFunction1", t.simpleName)
+        assertEquals(Name("kotlin.coroutines"), t.packageName)
+        assertEquals(Name("SuspendFunction1"), t.simpleName)
         assertEquals(2, t.typeArguments.size)
     }
 
@@ -115,11 +118,11 @@ class SuspendDetectionDifferentialTest {
         // this silently becomes an ordinary function type and `KmType.isSuspend` is never read anywhere in
         // this codebase. Usable-by-accident is not support.
         val t = functionNamed(metadata.module, "higherOrder").valueParameters.single().type
-        assertEquals("kotlin", t.packageName)
-        assertEquals("Function2", t.simpleName)
+        assertEquals(Name("kotlin"), t.packageName)
+        assertEquals(Name("Function2"), t.simpleName)
         assertEquals(3, t.typeArguments.size)
         assertTrue(
-            t.typeArguments.any { it.simpleName == "Continuation" },
+            t.typeArguments.any { it.simpleName == Name("Continuation") },
             "expected one of $t's type arguments to be a Continuation, per the measured probe output",
         )
     }
@@ -129,8 +132,8 @@ class SuspendDetectionDifferentialTest {
         val ir = functionNamed(oracle, "higherOrder").valueParameters.single().type
         val md = functionNamed(metadata.module, "higherOrder").valueParameters.single().type
         assertNotEquals(
-            ir.packageName + "." + ir.simpleName,
-            md.packageName + "." + md.simpleName,
+            ir.dottedName,
+            md.dottedName,
             "SC4 pins a real, honest divergence: if these ever agree, the boundary has moved and " +
                 "49-GATE-EVIDENCE.md's SC4 verdict must be re-derived rather than silently inherited",
         )
@@ -139,8 +142,8 @@ class SuspendDetectionDifferentialTest {
         // `suspend`, not an artifact of function types in general.
         val irOrd = functionNamed(oracle, "ordinaryHigherOrder").valueParameters.single().type
         val mdOrd = functionNamed(metadata.module, "ordinaryHigherOrder").valueParameters.single().type
-        assertEquals("kotlin.Function1", irOrd.packageName + "." + irOrd.simpleName)
-        assertEquals(irOrd.packageName + "." + irOrd.simpleName, mdOrd.packageName + "." + mdOrd.simpleName)
+        assertEquals(Name("kotlin.Function1"), irOrd.dottedName)
+        assertEquals(irOrd.dottedName, mdOrd.dottedName)
     }
 
     @Test
@@ -154,22 +157,26 @@ class SuspendDetectionDifferentialTest {
     // --- helpers -------------------------------------------------------------------------------------
 
     private fun functionNamed(module: KModule, name: String): KFunctionDecl {
-        val found = mutableListOf<String>()
-        for (file in module.files) {
-            for (fn in file.topLevelFunctions) {
-                found += fn.name.value
-                if (fn.name == Name(name)) return fn
+        val found = mutableListOf<Name>()
+        for ([_, _, classes, topLevelFunctions] in module.files) {
+            for (fn in topLevelFunctions) {
+                found += fn.name
+                if (fn.name.toString() == name) return fn
             }
-            for (c in file.classes) {
+            for (c in classes) {
                 search(c, name, found)?.let { return it }
             }
         }
         error("function '$name' not found (found: $found)")
     }
 
-    private fun search(c: KClassDecl, name: String, found: MutableList<String>): KFunctionDecl? {
+    private fun search(
+        c: KClassDecl,
+        name: String,
+        found: MutableList<Name>,
+    ): KFunctionDecl? {
         for (fn in c.functions) {
-            found += fn.name.value
+            found += fn.name
             if (fn.name == Name(name)) return fn
         }
         for (nested in c.nested) {
@@ -179,20 +186,20 @@ class SuspendDetectionDifferentialTest {
     }
 
     companion {
-        private const val SOURCE = """
+        private const val SOURCE = $$"""
 package kettle.suspenddetect
 
-suspend fun plainSuspend(x: Int): String = "v=${'$'}x"
+suspend fun plainSuspend(x: Int): String = "v=$x"
 
-fun plainOrdinary(x: Int): String = "v=${'$'}x"
+fun plainOrdinary(x: Int): String = "v=$x"
 
 fun higherOrder(cb: suspend (Int) -> String): String = "unused"
 
 fun ordinaryHigherOrder(cb: (Int) -> String): String = "unused"
 
 class Holder {
-    suspend fun memberSuspend(x: Int): String = "v=${'$'}x"
-    fun memberOrdinary(x: Int): String = "v=${'$'}x"
+    suspend fun memberSuspend(x: Int): String = "v=$x"
+    fun memberOrdinary(x: Int): String = "v=$x"
 }
 """
     }

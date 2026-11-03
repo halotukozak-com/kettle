@@ -26,15 +26,13 @@ import org.objectweb.asm.Opcodes
  */
 internal object SuspendRuntimeBacking {
     /** name+descriptor -> true when declared `ACC_STATIC`, built via the shared [readDeclaredMembers] walker. */
-    private fun readMembers(classBytes: ByteArray): Map<String, Boolean> {
-        val members = mutableMapOf<String, Boolean>()
+    private fun readMembers(classBytes: ByteArray): Map<String, Boolean> = buildMap {
         readDeclaredMembers(
             ClassReader(classBytes),
             onMethod = { access, name, descriptor ->
-                members["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
+                this["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
             },
         )
-        return members
     }
 
     /**

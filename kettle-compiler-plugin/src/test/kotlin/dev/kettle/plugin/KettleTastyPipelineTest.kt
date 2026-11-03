@@ -90,7 +90,7 @@ class KettleTastyPipelineTest {
         val configuration = CompilerConfiguration()
         configuration.kettleMessageCollector = collector
 
-        val module = KModule(files = [KFileDecl(packageName = "a.b", fileName = Name("Widget.kt"))])
+        val module = KModule(files = [KFileDecl(packageName = Name("a.b"), fileName = Name("Widget.kt"))])
         val report = KettleTastyPipeline(configuration).run(module)
 
         assertTrue(report.skippedNoOutputDir)
@@ -112,7 +112,7 @@ class KettleTastyPipelineTest {
 
             class Widget
         """.trimIndent()
-        val (result, files) = compileAndList(tmp, "Widget.kt" to widgetSource)
+        val [result, files] = compileAndList(tmp, "Widget.kt" to widgetSource)
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Widget.class"), "kotlinc's own output must still be there: $files")
         assertTrue(files.contains("a/b/Widget.tasty"), "the .tasty must sit beside it: $files")
@@ -129,7 +129,7 @@ class KettleTastyPipelineTest {
             interface Shape
             class Circle : Shape
         """.trimIndent()
-        val (result, files) = compileAndList(
+        val [result, files] = compileAndList(
             tmp,
             "Shapes.kt" to shapesSource,
         )
@@ -148,7 +148,7 @@ class KettleTastyPipelineTest {
 
             class Box<out A>
         """.trimIndent()
-        val (result, files) = compileAndList(tmp, "Box.kt" to boxSource)
+        val [result, files] = compileAndList(tmp, "Box.kt" to boxSource)
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Box.tasty"), "files were: $files")
     }
@@ -165,7 +165,7 @@ class KettleTastyPipelineTest {
               fun greet(): String = ""
             }
         """.trimIndent()
-        val (result, files) = compileAndList(
+        val [result, files] = compileAndList(
             tmp,
             "Solo.kt" to soloSource,
         )
@@ -178,7 +178,7 @@ class KettleTastyPipelineTest {
     fun `a companion pair produces exactly one tasty plus a module class file`(
         @TempDir tmp: Path,
     ) {
-        val (result, files) = compileAndList(
+        val [result, files] = compileAndList(
             tmp,
             "Pair.kt" to
                 //language=kotlin
@@ -202,7 +202,7 @@ class KettleTastyPipelineTest {
     fun `top-level declarations produce the package facade while kotlinc's own facade is untouched`(
         @TempDir tmp: Path,
     ) {
-        val (result, files) = compileAndList(
+        val [result, files] = compileAndList(
             tmp,
             "Tops.kt" to
                 //language=kotlin
@@ -233,7 +233,7 @@ class KettleTastyPipelineTest {
         // Single- and multi-upper-bound type parameters are representable (the latter as a Scala 3
         // intersection bound); a REIFIED type parameter is not, so this fixture uses one to hit the
         // genuinely-unsupported path (UnsupportedConstruct.REIFIED_TYPE_PARAMETER).
-        val (result, _) = compileAndList(
+        val [result, _] = compileAndList(
             tmp,
             "G.kt" to
                 //language=kotlin

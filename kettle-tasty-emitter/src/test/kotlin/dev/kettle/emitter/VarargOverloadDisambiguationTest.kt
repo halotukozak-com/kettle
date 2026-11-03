@@ -25,7 +25,7 @@ class VarargOverloadDisambiguationTest {
     private val pkg = Name("kettle.sample")
 
     private fun Scala3DefDef.withStaticOwner() = copy(
-        jvmOwnerInternalName = "kettle/sample/VarargKt",
+        jvmOwnerInternalName = Name("kettle/sample/VarargKt"),
         jvmOwnerIsStatic = true,
     )
 
@@ -45,9 +45,9 @@ class VarargOverloadDisambiguationTest {
             params = listOf(Scala3Param(Name("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true)),
         ).withStaticOwner()
         val refDescriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(referenceElementVararg))
-        assertEquals("(Lscala/collection/immutable/Seq;)I", refDescriptors.facade)
-        assertEquals("([Ljava/lang/String;)I", refDescriptors.host)
-        assertEquals("java/lang/String", refDescriptors.varargElementInternalName)
+        assertEquals(Name("(Lscala/collection/immutable/Seq;)I"), refDescriptors.facade)
+        assertEquals(Name("([Ljava/lang/String;)I"), refDescriptors.host)
+        assertEquals(Name("java/lang/String"), refDescriptors.varargElementInternalName)
 
         val primitiveElementVararg = Scala3DefDef(
             name = Name("sumInts"),
@@ -63,39 +63,39 @@ class VarargOverloadDisambiguationTest {
     fun `descriptorsOf erases a bounded vararg element to its bound in host and element name, matching Arrow's sort shape`() {
         val bounded = Scala3DefDef(
             name = Name("sort"),
-            returnType = Scala3TypeRef("java.util", Name("List"), typeArguments = listOf(Scala3TypeRef.typeParam("A"))),
+            returnType = Scala3TypeRef(Name("java.util"), Name("List"), typeArguments = listOf(Scala3TypeRef.typeParam(Name("A")))),
             typeParams = listOf(
                 Scala3TypeParam(
                     Name("A"),
                     upperBound = Scala3TypeRef(
-                        "java.lang",
+                        Name("java.lang"),
                         Name("Comparable"),
-                        typeArguments = listOf(Scala3TypeRef.typeParam("A")),
+                        typeArguments = listOf(Scala3TypeRef.typeParam(Name("A"))),
                     ),
                 ),
             ),
             params = listOf(
-                Scala3Param(Name("a"), Scala3TypeRef.typeParam("A")),
-                Scala3Param(Name("aas"), Scala3TypeRef.array(Scala3TypeRef.typeParam("A")), isVararg = true),
+                Scala3Param(Name("a"), Scala3TypeRef.typeParam(Name("A"))),
+                Scala3Param(Name("aas"), Scala3TypeRef.array(Scala3TypeRef.typeParam(Name("A"))), isVararg = true),
             ),
         ).withStaticOwner()
         val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(bounded))
-        assertEquals("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/util/List;", d.host)
-        assertEquals("(Ljava/lang/Comparable;Lscala/collection/immutable/Seq;)Ljava/util/List;", d.facade)
-        assertEquals("java/lang/Comparable", d.varargElementInternalName)
+        assertEquals(Name("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/util/List;"), d.host)
+        assertEquals(Name("(Ljava/lang/Comparable;Lscala/collection/immutable/Seq;)Ljava/util/List;"), d.facade)
+        assertEquals(Name("java/lang/Comparable"), d.varargElementInternalName)
 
         val unbounded = Scala3DefDef(
             name = Name("sort"),
-            returnType = Scala3TypeRef("java.util", Name("List"), typeArguments = listOf(Scala3TypeRef.typeParam("A"))),
+            returnType = Scala3TypeRef(Name("java.util"), Name("List"), typeArguments = listOf(Scala3TypeRef.typeParam(Name("A")))),
             typeParams = listOf(Scala3TypeParam(Name("A"))),
             params = listOf(
-                Scala3Param(Name("a"), Scala3TypeRef.typeParam("A")),
-                Scala3Param(Name("aas"), Scala3TypeRef.array(Scala3TypeRef.typeParam("A")), isVararg = true),
+                Scala3Param(Name("a"), Scala3TypeRef.typeParam(Name("A"))),
+                Scala3Param(Name("aas"), Scala3TypeRef.array(Scala3TypeRef.typeParam(Name("A"))), isVararg = true),
             ),
         ).withStaticOwner()
         val unboundedDescriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(unbounded))
-        assertEquals("(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/util/List;", unboundedDescriptors.host)
-        assertEquals("java/lang/Object", unboundedDescriptors.varargElementInternalName)
+        assertEquals(Name("(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/util/List;"), unboundedDescriptors.host)
+        assertEquals(Name("java/lang/Object"), unboundedDescriptors.varargElementInternalName)
     }
 
     // scalac 3.9.0 always links a Scala call site against Lscala/runtime/Nothing$; (javap-measured on
@@ -109,8 +109,8 @@ class VarargOverloadDisambiguationTest {
             params = listOf(Scala3Param(Name("msg"), Scala3TypeRef.STRING)),
         ).withStaticOwner()
         val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(boom))
-        assertEquals("(Ljava/lang/String;)Lscala/runtime/Nothing\$;", d.facade)
-        assertEquals("(Ljava/lang/String;)Ljava/lang/Void;", d.host)
+        assertEquals(Name("(Ljava/lang/String;)Lscala/runtime/Nothing\$;"), d.facade)
+        assertEquals(Name("(Ljava/lang/String;)Ljava/lang/Void;"), d.host)
         assertEquals(null, d.varargElementInternalName)
     }
 
@@ -126,17 +126,17 @@ class VarargOverloadDisambiguationTest {
                 Scala3Param(
                     Name("raise"),
                     Scala3TypeRef(
-                        "arrow.core.raise",
+                        Name("arrow.core.raise"),
                         Name("Raise"),
-                        typeArguments = listOf(Scala3TypeRef.typeParam("Error")),
+                        typeArguments = listOf(Scala3TypeRef.typeParam(Name("Error"))),
                     ),
                 ),
             ),
-            params = listOf(Scala3Param(Name("r"), Scala3TypeRef.typeParam("Error"))),
+            params = listOf(Scala3Param(Name("r"), Scala3TypeRef.typeParam(Name("Error")))),
         ).withStaticOwner()
         val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(raise))
-        assertEquals("(Larrow/core/raise/Raise;Ljava/lang/Object;)Ljava/lang/Void;", d.host)
-        assertEquals("(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing\$;", d.facade)
+        assertEquals(Name("(Larrow/core/raise/Raise;Ljava/lang/Object;)Ljava/lang/Void;"), d.host)
+        assertEquals(Name("(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing\$;"), d.facade)
     }
 
     @Test
@@ -150,8 +150,8 @@ class VarargOverloadDisambiguationTest {
             ),
         ).withStaticOwner()
         val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(pick))
-        assertEquals("(Ljava/lang/Object;Lscala/runtime/Nothing\$;)Ljava/lang/Object;", d.facade)
-        assertEquals("(Ljava/lang/Object;Ljava/lang/Void;)Ljava/lang/Object;", d.host)
+        assertEquals(Name("(Ljava/lang/Object;Lscala/runtime/Nothing\$;)Ljava/lang/Object;"), d.facade)
+        assertEquals(Name("(Ljava/lang/Object;Ljava/lang/Void;)Ljava/lang/Object;"), d.host)
     }
 
     @Test
@@ -162,7 +162,7 @@ class VarargOverloadDisambiguationTest {
             params = listOf(Scala3Param(Name("name"), Scala3TypeRef.STRING)),
         ).withStaticOwner()
         val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(plain))
-        assertEquals("(Ljava/lang/String;)I", d.facade)
+        assertEquals(Name("(Ljava/lang/String;)I"), d.facade)
         assertEquals(d.facade, d.host)
     }
 
@@ -179,7 +179,7 @@ class VarargOverloadDisambiguationTest {
     @Test
     fun `targetNames on two colliding vararg overloads returns two distinct entries`() {
         val handlerType = Scala3TypeRef(pkg, Name("RoutingHttpHandler"))
-        val pairType = Scala3TypeRef("kotlin", Name("Pair"))
+        val pairType = Scala3TypeRef(Name("kotlin"), Name("Pair"))
         val byHandler = Scala3DefDef(
             name = Name("routes"),
             returnType = handlerType,
@@ -206,7 +206,7 @@ class VarargOverloadDisambiguationTest {
     @Test
     fun `targetNames is independent of declaration order`() {
         val handlerType = Scala3TypeRef(pkg, Name("RoutingHttpHandler"))
-        val pairType = Scala3TypeRef("kotlin", Name("Pair"))
+        val pairType = Scala3TypeRef(Name("kotlin"), Name("Pair"))
         val stringType = Scala3TypeRef.STRING
         val byHandler = Scala3DefDef(
             name = Name("routes"),
@@ -232,8 +232,8 @@ class VarargOverloadDisambiguationTest {
 
     @Test
     fun `two colliding overloads whose vararg element simple names are equal decline -- empty map for that group`() {
-        val boxA = Scala3TypeRef("a", Name("Box"))
-        val boxB = Scala3TypeRef("b", Name("Box"))
+        val boxA = Scala3TypeRef(Name("a"), Name("Box"))
+        val boxB = Scala3TypeRef(Name("b"), Name("Box"))
         val returnType = Scala3TypeRef.INT
         val first = Scala3DefDef(
             name = Name("pack"),
@@ -324,7 +324,7 @@ class VarargOverloadDisambiguationTest {
             simpleName = Name($$"Target$package"),
             isSynthetic = true,
             methods = methods,
-            jvmFacadeInternalName = "kettle/sample/TargetKt",
+            jvmFacadeInternalName = Name("kettle/sample/TargetKt"),
         )
         return Scala3SourceUnit(pkg, Name($$"Target$package"), objectDef = objectDef)
     }

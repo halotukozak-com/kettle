@@ -26,6 +26,19 @@ value class Name @PublishedApi internal constructor(private val value: String) :
     override fun codePoints(): IntStream = value.codePoints()
 
     override fun compareTo(other: Name): Int = value compareTo other.value
+
+
+    @Deprecated("Name is never empty")
+    inline fun isEmpty(): Boolean = false
+
+    @Deprecated("Name is never empty")
+    inline fun isNotEmpty(): Boolean = true
+
+    @Deprecated("Name is never blank")
+    inline fun isBlank(): Boolean = false
+
+    @Deprecated("Name is never blank")
+    inline fun isNotBlank(): Boolean = true
 }
 
 @PublishedApi
@@ -37,11 +50,8 @@ internal inline fun mkSafe(value: String): Name {
     return Name(value)
 }
 
-inline fun Name.substring(startIndex: Int, endIndex: Int): Name =
+inline fun Name.substring(startIndex: Int, endIndex: Int = length): Name =
     mkSafe(this.toString().substring(startIndex, endIndex))
-
-inline fun Name.substring(startIndex: Int): Name =
-    mkSafe(this.toString().substring(startIndex))
 
 inline fun Name.replace(
     oldChar: Char,
@@ -61,9 +71,19 @@ inline fun Name.substringAfterLast(delimiter: Char, missingDelimiterValue: Strin
 inline fun Name.substringBeforeLast(delimiter: Char, missingDelimiterValue: String = this.toString()): Name =
     mkSafe(this.toString().substringBeforeLast(delimiter, missingDelimiterValue))
 
+inline fun Name.substringAfter(delimiter: Char, missingDelimiterValue: String = this.toString()): Name =
+    mkSafe(this.toString().substringAfter(delimiter, missingDelimiterValue))
+
+inline fun Name.substringBefore(delimiter: Char, missingDelimiterValue: String = this.toString()): Name =
+    mkSafe(this.toString().substringBefore(delimiter, missingDelimiterValue))
+
+inline fun Name.replaceFirstChar(transform: (Char) -> Char) =
+    mkUnsafe(this.toString().replaceFirstChar(transform))
+
 inline fun Name.removeSuffix(suffix: CharSequence): Name =
     mkSafe(this.toString().removeSuffix(suffix))
 
 inline operator fun Name.plus(other: String): Name = mkUnsafe(this.toString() + other)
 
 inline operator fun Name.plus(other: Name): Name = this + other.toString()
+

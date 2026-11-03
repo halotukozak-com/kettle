@@ -3,6 +3,7 @@ package dev.kettle.plugin
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -57,9 +58,9 @@ class InnerClassExtractionTest {
         @TempDir tmp: Path,
     ) {
         val classes = extract(tmp)
-        val inner = classes.first { it.fullName == "kettle.sample.Inner" }
+        val inner = classes.first { it.fullName == Name("kettle.sample.Inner") }
         assertTrue(inner.isInner)
-        assertEquals(listOf("outer", "n"), inner.primaryConstructorParams.map { it.name })
+        assertEquals(listOf(Name("outer"), Name("n")), inner.primaryConstructorParams.map { it.name })
     }
 
     @Test
@@ -67,10 +68,10 @@ class InnerClassExtractionTest {
         @TempDir tmp: Path,
     ) {
         val classes = extract(tmp)
-        val inner = classes.first { it.fullName == "kettle.sample.Inner" }
+        val inner = classes.first { it.fullName == Name("kettle.sample.Inner") }
         val outerParam = inner.primaryConstructorParams.first()
-        assertEquals("outer", outerParam.name)
-        assertEquals("kettle.sample.Outer", outerParam.type.dottedName)
+        assertEquals(Name("outer"), outerParam.name)
+        assertEquals(Name("kettle.sample.Outer"), outerParam.type.dottedName)
         assertFalse(outerParam.type.isTypeParameterRef)
     }
 
@@ -79,9 +80,9 @@ class InnerClassExtractionTest {
         @TempDir tmp: Path,
     ) {
         val classes = extract(tmp)
-        val bare = classes.first { it.fullName == "kettle.sample.Bare" }
+        val bare = classes.first { it.fullName == Name("kettle.sample.Bare") }
         assertTrue(bare.isInner)
-        assertEquals(listOf("outer"), bare.primaryConstructorParams.map { it.name })
+        assertEquals(listOf(Name("outer")), bare.primaryConstructorParams.map { it.name })
     }
 
     @Test
@@ -89,11 +90,11 @@ class InnerClassExtractionTest {
         @TempDir tmp: Path,
     ) {
         val classes = extract(tmp)
-        val sub = classes.first { it.fullName == "kettle.sample.Sub" }
+        val sub = classes.first { it.fullName == Name("kettle.sample.Sub") }
         assertTrue(sub.isInner)
         // The declared `outer: Int` parameter keeps its own name; the folded-in outer instance is renamed
         // to "outer_" (the first name the collision walk finds free), and it stays FIRST.
-        assertEquals(listOf("outer_", "outer"), sub.primaryConstructorParams.map { it.name })
+        assertEquals(listOf(Name("outer_"), Name("outer")), sub.primaryConstructorParams.map { it.name })
     }
 
     @Test
@@ -101,9 +102,9 @@ class InnerClassExtractionTest {
         @TempDir tmp: Path,
     ) {
         val classes = extract(tmp)
-        val plain = classes.first { it.fullName == "kettle.sample.Plain" }
+        val plain = classes.first { it.fullName == Name("kettle.sample.Plain") }
         assertFalse(plain.isInner)
-        assertEquals(listOf("n"), plain.primaryConstructorParams.map { it.name })
+        assertEquals(listOf(Name("n")), plain.primaryConstructorParams.map { it.name })
     }
 
     @Test
@@ -111,7 +112,7 @@ class InnerClassExtractionTest {
         @TempDir tmp: Path,
     ) {
         val classes = extract(tmp)
-        val ginner = classes.first { it.fullName == "kettle.sample.GInner" }
+        val ginner = classes.first { it.fullName == Name("kettle.sample.GInner") }
         assertTrue(ginner.isInner)
         assertTrue(
             ginner.isOuterGeneric,

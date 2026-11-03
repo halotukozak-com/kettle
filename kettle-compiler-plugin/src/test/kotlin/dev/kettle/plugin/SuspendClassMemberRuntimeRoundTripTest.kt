@@ -25,6 +25,13 @@ import java.nio.file.Paths
  * descriptors a real Scala consumer's scalac derives from Kettle's emitted TASTY for the same members, and
  * checks every one resolves on kotlinc's real class hierarchy.
  */
+/** One class's shape, as ASM measured it, without visiting any method bodies. */
+data class SuspendClassMemberClassShape(
+    val superName: String?,
+    val interfaces: List<String>,
+    val methods: Map<String, Int>,
+)
+
 class SuspendClassMemberRuntimeRoundTripTest {
     companion {
         val kotlinStdlibJar: Path by lazy {
@@ -199,15 +206,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             )
         }
 
-        /** One class's shape, as ASM measured it, without visiting any method bodies. */
-        data class ClassShape(
-            val superName: String?,
-            val interfaces: List<String>,
-            val methods: Map<String, Int>
-        )
-
         /** Every `.class` file under [classesDir], keyed by internal name. */
-        fun compiledClasses(classesDir: Path): Map<String, ClassShape> = Files.walk(classesDir).use { paths ->
+        fun compiledClasses(classesDir: Path): Map<String, SuspendClassMemberClassShape> = Files.walk(classesDir).use { paths ->
             paths
                 .filter { it.toString().endsWith(".class") }
                 .toList()
@@ -244,7 +244,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
                         },
                         ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
                     )
-                    internalName to ClassShape(superName, interfaces, methods)
+                    internalName to SuspendClassMemberClassShape(superName, interfaces, methods)
                 }
         }
 
@@ -293,10 +293,10 @@ class SuspendClassMemberRuntimeRoundTripTest {
             return sites
         }
 
-        /** Whether [owner] (or an ancestor reachable through [ClassShape.superName]/[ClassShape.interfaces]
+        /** Whether [owner] (or an ancestor reachable through [SuspendClassMemberClassShape.superName]/[SuspendClassMemberClassShape.interfaces]
          *  within [classes]) declares [nameDesc]. */
         fun resolves(
-            classes: Map<String, ClassShape>,
+            classes: Map<String, SuspendClassMemberClassShape>,
             owner: String,
             nameDesc: String
         ): Boolean {

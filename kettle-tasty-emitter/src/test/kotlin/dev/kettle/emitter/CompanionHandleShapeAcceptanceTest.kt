@@ -176,7 +176,7 @@ class CompanionHandleShapeAcceptanceTest {
         val PKG = Name("kettle.emitted.companionref")
 
         val WITNESS = Scala3TypeRef(PKG, Name("Witness"))
-        val HANDLE = Scala3TypeRef("", Name("Companion"), owner = WITNESS)
+        val HANDLE = Scala3TypeRef(null, Name("Companion"), owner = WITNESS)
 
         val WITNESS_CLASS = Scala3ClassDef(
             packageName = PKG,

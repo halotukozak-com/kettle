@@ -174,9 +174,9 @@ class IntersectionBoundShapeAcceptanceTest {
                 methods = [
                     Scala3DefDef(
                         Name("pick"),
-                        Scala3TypeRef.typeParam("T"),
+                        Scala3TypeRef.typeParam(Name("T")),
                         typeParams = [T_INTERSECTION],
-                        params = [Scala3Param(Name("x"), Scala3TypeRef.typeParam("T"))],
+                        params = [Scala3Param(Name("x"), Scala3TypeRef.typeParam(Name("T")))],
                     ),
                 ],
             ),
@@ -191,7 +191,7 @@ class IntersectionBoundShapeAcceptanceTest {
                 simpleName = Name("Holder"),
                 typeParams = [T_INTERSECTION],
                 classParent = Scala3TypeRef.OBJECT,
-                ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.typeParam("T"))],
+                ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.typeParam(Name("T")))],
             ),
         )
     }

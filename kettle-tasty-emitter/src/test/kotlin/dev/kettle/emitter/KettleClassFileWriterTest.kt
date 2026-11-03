@@ -2,6 +2,7 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -35,7 +36,7 @@ class KettleClassFileWriterTest {
 
     @Test
     fun `emptyClass returns bytes with the correct magic, major version, this_class and super_class`() {
-        val bytes = KettleClassFileWriter.emptyClass($$"kettle/emitted/Solo$")
+        val bytes = KettleClassFileWriter.emptyClass(Name($$"kettle/emitted/Solo$"))
         val buffer = ByteBuffer.wrap(bytes)
         assertEquals(-0x35014542, buffer.int) // 0xCAFEBABE
         buffer.short // minor
@@ -67,20 +68,20 @@ class KettleClassFileWriterTest {
 
     @Test
     fun `emptyClass accepts a name containing a dollar sign and a name with no package`() {
-        assertTrue(KettleClassFileWriter.emptyClass($$"kettle/emitted/Tops$package$").isNotEmpty())
-        assertTrue(KettleClassFileWriter.emptyClass("NoPackage").isNotEmpty())
+        assertTrue(KettleClassFileWriter.emptyClass(Name($$"kettle/emitted/Tops$package$")).isNotEmpty())
+        assertTrue(KettleClassFileWriter.emptyClass(Name("NoPackage")).isNotEmpty())
     }
 
     @Test
     fun `emptyClass rejects a dotted name`() {
         assertThrows(IllegalArgumentException::class.java) {
-            KettleClassFileWriter.emptyClass("kettle.emitted.Solo")
+            KettleClassFileWriter.emptyClass(Name("kettle.emitted.Solo"))
         }
     }
 
     @Test
     fun `CompanionClassWriter can attribute an emptyClass output with TASTY and Scala`() {
-        val bytes = KettleClassFileWriter.emptyClass($$"kettle/emitted/Solo$")
+        val bytes = KettleClassFileWriter.emptyClass(Name($$"kettle/emitted/Solo$"))
         val uuid = ByteArray(16) { it.toByte() }
         val result = CompanionClassWriter.addTastyAttributes(bytes, uuid)
         val text = String(result, Charsets.ISO_8859_1)
@@ -90,7 +91,10 @@ class KettleClassFileWriterTest {
 
     @Test
     fun `internalName joins package and simple name with slashes, or returns the bare name`() {
-        assertEquals($$"kettle/emitted/Solo$", KettleClassFileWriter.internalName("kettle.emitted", $$"Solo$"))
-        assertEquals("Solo", KettleClassFileWriter.internalName("", "Solo"))
+        assertEquals(
+            Name($$"kettle/emitted/Solo$"),
+            KettleClassFileWriter.internalName(Name("kettle.emitted"), Name($$"Solo$")),
+        )
+        assertEquals(Name("Solo"), KettleClassFileWriter.internalName(null, Name("Solo")))
     }
 }

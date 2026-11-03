@@ -343,7 +343,7 @@ class ContextReuseCanaryTest {
         }
     }
 
-    private companion object {
+    companion {
         /** Where the benchmark report goes; supplied by `kettle-testkit/build.gradle.kts`. */
         private const val BENCH_OUT_PROPERTY = "kettle.spike.contextReuse.out"
 

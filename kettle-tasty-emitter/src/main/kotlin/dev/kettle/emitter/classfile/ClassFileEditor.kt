@@ -2,10 +2,16 @@
 
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.ClassWriter
+import dev.kettle.emitter.visit
+import dev.kettle.emitter.visitField
+import dev.kettle.emitter.visitFieldInsn
+import dev.kettle.emitter.visitMethod
+import dev.kettle.emitter.visitMethodInsn
+import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.util.Name
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -51,7 +57,7 @@ object ClassFileEditor {
         ): Boolean {
             val canEmit = !alreadyDeclares(name, descriptor)
             if (canEmit) {
-                with(cv.visitMethod(access, name.toString(), descriptor.toString(), null, null)) {
+                with(cv.visitMethod(access, name, descriptor)) {
                     visitCode()
                     body()
                     visitMaxs(0, 0)
@@ -69,7 +75,7 @@ object ClassFileEditor {
             access: Int,
         ) {
             if (!alreadyDeclares(name, descriptor)) {
-                cv.visitField(access, name.toString(), descriptor.toString(), null, null)
+                cv.visitField(access, name, descriptor)
                 declared += memberKey(name, descriptor)
             }
         }
@@ -213,38 +219,38 @@ object ClassFileEditor {
     /** How [moduleClass] loads ONE real argument value for its `super(...)` call. [descriptor] is the JVM
      *  type the loaded value has, and must equal the matching super-constructor parameter descriptor. */
     sealed interface SuperCtorArg {
-        val descriptor: String
+        val descriptor: Name
 
         /** `ACONST_NULL` — the [DEFAULT_CONSTRUCTOR_MARKER_DESC] shape. */
-        data class ConstNull(override val descriptor: String) : SuperCtorArg
+        data class ConstNull(override val descriptor: Name) : SuperCtorArg
 
         /** `GETSTATIC host.INSTANCE Lhost;; INVOKEVIRTUAL host.getterName ()descriptor` — a real,
          *  accessible zero-arg getter on the real singleton, possibly inherited. */
         data class HostGetter(
-            val hostInternalName: String,
-            val getterName: String,
-            override val descriptor: String,
+            val hostInternalName: Name,
+            val getterName: Name,
+            override val descriptor: Name,
         ) : SuperCtorArg
 
         /** `GETSTATIC host.INSTANCE Lhost;; INVOKESTATIC owner.accessorName (LparamInternalName;)descriptor`
          *  — Kotlin's own `access$get<X>$p` private-field bridge, declared on an ancestor and taking that
          *  ancestor's type. */
         data class HostStaticAccessor(
-            val hostInternalName: String,
-            val ownerInternalName: String,
-            val accessorName: String,
-            val paramInternalName: String,
-            override val descriptor: String,
+            val hostInternalName: Name,
+            val ownerInternalName: Name,
+            val accessorName: Name,
+            val paramInternalName: Name,
+            override val descriptor: Name,
         ) : SuperCtorArg
 
         /** `LDC owner; LDC fieldName; Class.getDeclaredField; setAccessible(true); GETSTATIC host.INSTANCE;
          *  Field.get; CHECKCAST` — a real private instance field declared on an ancestor that has no
          *  accessible getter or bridge. */
         data class HostPrivateField(
-            val hostInternalName: String,
-            val ownerInternalName: String,
-            val fieldName: String,
-            override val descriptor: String,
+            val hostInternalName: Name,
+            val ownerInternalName: Name,
+            val fieldName: Name,
+            override val descriptor: Name,
         ) : SuperCtorArg {
             init {
                 require(descriptor.startsWith("L") || descriptor.startsWith("[")) {
@@ -279,7 +285,7 @@ object ClassFileEditor {
         superInitArgs: List<SuperCtorArg> = [],
         build: Emitter.() -> Unit,
     ): ByteArray {
-        val superInitParams = Type.getMethodType(superInitDescriptor).argumentTypes.map { it.descriptor }
+        val superInitParams = Type.getMethodType(superInitDescriptor).argumentTypes.map { Name(it.descriptor) }
         require(superInitParams == superInitArgs.map { it.descriptor }) {
             "moduleClass's super-init argument plan must match $superInternalName.<init>$superInitDescriptor " +
                 "exactly: expected $superInitParams, got ${superInitArgs.map { it.descriptor }}"
@@ -316,14 +322,14 @@ object ClassFileEditor {
                             visitFieldInsn(
                                 Opcodes.GETSTATIC,
                                 arg.hostInternalName,
-                                "INSTANCE",
-                                "L${arg.hostInternalName};",
+                                Name("INSTANCE"),
+                                Name("L${arg.hostInternalName};"),
                             )
                             visitMethodInsn(
                                 Opcodes.INVOKEVIRTUAL,
                                 arg.hostInternalName,
                                 arg.getterName,
-                                "()${arg.descriptor}",
+                                Name("()${arg.descriptor}"),
                                 false,
                             )
                         }
@@ -332,61 +338,55 @@ object ClassFileEditor {
                             visitFieldInsn(
                                 Opcodes.GETSTATIC,
                                 arg.hostInternalName,
-                                "INSTANCE",
-                                "L${arg.hostInternalName};",
+                                Name("INSTANCE"),
+                                Name("L${arg.hostInternalName};"),
                             )
                             visitMethodInsn(
                                 Opcodes.INVOKESTATIC,
                                 arg.ownerInternalName,
                                 arg.accessorName,
-                                "(L${arg.paramInternalName};)${arg.descriptor}",
+                                Name("(L${arg.paramInternalName};)${arg.descriptor}"),
                                 false,
                             )
                         }
 
                         is SuperCtorArg.HostPrivateField -> {
-                            visitLdcInsn(Type.getObjectType(arg.ownerInternalName))
-                            visitLdcInsn(arg.fieldName)
+                            visitLdcInsn(Type.getObjectType(arg.ownerInternalName.toString()))
+                            visitLdcInsn(arg.fieldName.toString())
                             visitMethodInsn(
                                 Opcodes.INVOKEVIRTUAL,
-                                "java/lang/Class",
-                                "getDeclaredField",
-                                "(Ljava/lang/String;)Ljava/lang/reflect/Field;",
+                                Name("java/lang/Class"),
+                                Name("getDeclaredField"),
+                                Name("(Ljava/lang/String;)Ljava/lang/reflect/Field;"),
                                 false,
                             )
                             visitInsn(Opcodes.DUP)
                             visitInsn(Opcodes.ICONST_1)
                             visitMethodInsn(
                                 Opcodes.INVOKEVIRTUAL,
-                                "java/lang/reflect/Field",
-                                "setAccessible",
-                                "(Z)V",
+                                Name("java/lang/reflect/Field"),
+                                Name("setAccessible"),
+                                Name("(Z)V"),
                                 false,
                             )
                             visitFieldInsn(
                                 Opcodes.GETSTATIC,
                                 arg.hostInternalName,
-                                "INSTANCE",
-                                "L${arg.hostInternalName};",
+                                Name("INSTANCE"),
+                                Name("L${arg.hostInternalName};"),
                             )
                             visitMethodInsn(
                                 Opcodes.INVOKEVIRTUAL,
-                                "java/lang/reflect/Field",
-                                "get",
-                                "(Ljava/lang/Object;)Ljava/lang/Object;",
+                                Name("java/lang/reflect/Field"),
+                                Name("get"),
+                                Name("(Ljava/lang/Object;)Ljava/lang/Object;"),
                                 false,
                             )
-                            visitTypeInsn(Opcodes.CHECKCAST, Type.getType(arg.descriptor).internalName)
+                            visitTypeInsn(Opcodes.CHECKCAST, Type.getType(arg.descriptor.toString()).internalName)
                         }
                     }
                 }
-                visitMethodInsn(
-                    Opcodes.INVOKESPECIAL,
-                    superInternalName.toString(),
-                    "<init>",
-                    superInitDescriptor.toString(),
-                    false,
-                )
+                visitMethodInsn(Opcodes.INVOKESPECIAL, superInternalName, CONSTRUCTOR_NAME, superInitDescriptor, false)
                 visitInsn(Opcodes.RETURN)
                 visitMaxs(0, 0)
                 visitEnd()
@@ -458,7 +458,7 @@ object ClassFileEditor {
             ClassReader(classBytes),
             onPermittedSubclass = { permittedSubclassName ->
                 sawAttribute = true
-                if (permittedSubclassName == permittedSubclass) alreadyPresent = true
+                if (permittedSubclassName.toString() == permittedSubclass) alreadyPresent = true
             },
         )
         return when {

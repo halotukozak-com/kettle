@@ -20,7 +20,6 @@ class ClassPicklerTest {
     companion {
         private lateinit var stdlib: StdlibSymbols
 
-        @JvmStatic
         @BeforeAll
         fun openStdlib() {
             stdlib = StdlibSymbols.open(ScalaOracle.classpathEntries)

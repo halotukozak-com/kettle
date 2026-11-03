@@ -8,7 +8,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KModuleNormalizer
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.util.Name
-import dev.kettle.util.Name.substringAfterLast
+import dev.kettle.util.substringAfterLast
 import dev.kettle.util.plus
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -134,14 +134,14 @@ class DifferentialEquivalenceTest {
     fun `MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file`() {
         val oracleUtilsFiles = oracle.files
             .filter {
-                it.jvmFacadeInternalName == "kettle/core/Utils"
+                it.jvmFacadeInternalName == Name("kettle/core/Utils")
             }.map { it.fileName }
             .toSet()
         assertEquals(setOf(Name("UtilsA.kt"), Name("UtilsB.kt")), oracleUtilsFiles)
 
         val metadataUtilsFiles = metadata.module.files
             .filter {
-                it.jvmFacadeInternalName == "kettle/core/Utils"
+                it.jvmFacadeInternalName == Name("kettle/core/Utils")
             }.map { it.fileName }
             .toSet()
         assertEquals(setOf(Name("Utils.kt")), metadataUtilsFiles)
@@ -204,7 +204,7 @@ class DifferentialEquivalenceTest {
      * PUBLIC [KModuleNormalizer.normalize] entry point -- keeps this file from reaching into that object's
      * private per-class helper. */
     private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
-        .normalize(KModule(files = [KFileDecl(packageName = "x", fileName = Name("x.kt"), classes = [c])]))
+        .normalize(KModule(files = [KFileDecl(packageName = Name("x"), fileName = Name("x.kt"), classes = [c])]))
         .files
         .single()
         .classes
@@ -219,7 +219,7 @@ class DifferentialEquivalenceTest {
         newName: String,
     ): KModule = module.copy(
         files = module.files.map { f ->
-            if (f.packageName == packageName && f.fileName == Name(fileName)) {
+            if (f.packageName == Name(packageName) && f.fileName == Name(fileName)) {
                 f.copy(
                     classes = f.classes.map { c ->
                         if (c.simpleName == Name(className)) {
@@ -270,5 +270,5 @@ private fun mergeMultifileFacades(module: KModule): KModule {
                 topLevelTypeAliases = parts.flatMap { it.topLevelTypeAliases },
             )
         }
-    return module.copy(files = (rest + merged).sortedWith(compareBy({ it.packageName }, { it.fileName.value })))
+    return module.copy(files = (rest + merged).sortedWith(compareBy({ it.packageName?.toString() }, { it.fileName.toString() })))
 }

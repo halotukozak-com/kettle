@@ -96,7 +96,7 @@ class SuspendOverloadShapeAcceptanceTest {
 
         fun hostOf(name: String, suspend: Boolean): String {
             val def = methods.single { it.name == Name(name) && (it.suspendClause != null) == suspend }
-            return requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def)).host
+            return requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def)).host.toString()
         }
 
         assertEquals("(I)Ljava/lang/String;", hostOf("load", false))
@@ -189,15 +189,15 @@ class SuspendOverloadShapeAcceptanceTest {
             ),
         )
 
-        val JAVA_UTIL_LIST_OF_STRING = Scala3TypeRef("java.util", Name("List"), typeArguments = listOf(Scala3TypeRef.STRING))
+        val JAVA_UTIL_LIST_OF_STRING = Scala3TypeRef(Name("java.util"), Name("List"), typeArguments = listOf(Scala3TypeRef.STRING))
         val JAVA_UTIL_LIST_OF_INTEGER = Scala3TypeRef(
-            "java.util",
+            Name("java.util"),
             Name("List"),
             typeArguments = listOf(Scala3TypeRef.INTEGER),
         )
 
         fun forwarder(def: Scala3DefDef): Scala3DefDef =
-            def.copy(jvmOwnerInternalName = JVM_OWNER, jvmOwnerIsStatic = true)
+            def.copy(jvmOwnerInternalName = Name(JVM_OWNER), jvmOwnerIsStatic = true)
 
         val PAIR_FACADE_UNIT = Scala3SourceUnit(
             PKG,

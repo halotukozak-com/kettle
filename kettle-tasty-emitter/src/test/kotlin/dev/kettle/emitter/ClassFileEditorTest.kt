@@ -1,10 +1,11 @@
 package dev.kettle.emitter
 
-import dev.kettle.emitter.ClassWriter
+import org.objectweb.asm.ClassWriter
 import dev.kettle.emitter.classfile.ClassFileEditor
 import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.testkit.ClassFileFacts
+import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -48,10 +49,10 @@ class ClassFileEditorTest {
 
     @Test
     fun `augmenting a class adds interfaces and methods and keeps the originals`() {
-        val base = KettleClassFileWriter.emptyClass("kettle/fixture/Widget")
+        val base = KettleClassFileWriter.emptyClass(Name("kettle/fixture/Widget"))
 
-        val augmented = ClassFileEditor.augment(base, addInterfaces = ["java/io/Serializable"]) {
-            method("answer", "()I", body = answerBody(42))
+        val augmented = ClassFileEditor.augment(base, addInterfaces = [Name("java/io/Serializable")]) {
+            method(Name("answer"), Name("()I"), body = answerBody(42))
         }
 
         val facts = ClassFileFacts.read(augmented)
@@ -63,14 +64,14 @@ class ClassFileEditorTest {
 
     @Test
     fun `augment is idempotent by declared-member set`() {
-        val base = KettleClassFileWriter.emptyClass("kettle/fixture/Widget")
+        val base = KettleClassFileWriter.emptyClass(Name("kettle/fixture/Widget"))
         var secondCallEmittedNew = true
 
         val once = ClassFileEditor.augment(base) {
-            method("answer", "()I", body = answerBody(42))
+            method(Name("answer"), Name("()I"), body = answerBody(42))
         }
         val twice = ClassFileEditor.augment(once) {
-            secondCallEmittedNew = method("answer", "()I", body = answerBody(42))
+            secondCallEmittedNew = method(Name("answer"), Name("()I"), body = answerBody(42))
         }
 
         assertFalse(secondCallEmittedNew, "re-augmenting with the same member must not emit it again")
@@ -81,7 +82,7 @@ class ClassFileEditorTest {
     fun `a module class exposes a non-null MODULE dollar`(
         @TempDir tmp: Path,
     ) {
-        val bytes = ClassFileEditor.moduleClass("kettle/fixture/Widget$", []) {}
+        val bytes = ClassFileEditor.moduleClass(Name("kettle/fixture/Widget$"), []) {}
 
         val loaded = load(tmp, "kettle/fixture/Widget$", bytes)
         val moduleField = loaded.getField("MODULE$")
@@ -303,18 +304,18 @@ class ClassFileEditorTest {
         @TempDir tmp: Path,
     ) {
         val bytes = ClassFileEditor.moduleClass(
-            "kettle/fixture/Host$",
+            Name("kettle/fixture/Host$"),
             interfaces = [],
-            superInternalName = "kettle/fixture/Base",
-            superInitDescriptor = "(Ljava/lang/String;I)V",
+            superInternalName = Name("kettle/fixture/Base"),
+            superInitDescriptor = Name("(Ljava/lang/String;I)V"),
             superInitArgs = [
-                ClassFileEditor.SuperCtorArg.HostGetter("kettle/fixture/Host", "getTag", "Ljava/lang/String;"),
+                ClassFileEditor.SuperCtorArg.HostGetter(Name("kettle/fixture/Host"), Name("getTag"), Name("Ljava/lang/String;")),
                 ClassFileEditor.SuperCtorArg.HostStaticAccessor(
-                    hostInternalName = "kettle/fixture/Host",
-                    ownerInternalName = "kettle/fixture/Base",
-                    accessorName = $$"access$getN$p",
-                    paramInternalName = "kettle/fixture/Base",
-                    descriptor = "I",
+                    hostInternalName = Name("kettle/fixture/Host"),
+                    ownerInternalName = Name("kettle/fixture/Base"),
+                    accessorName = Name($$"access$getN$p"),
+                    paramInternalName = Name("kettle/fixture/Base"),
+                    descriptor = Name("I"),
                 ),
             ],
         ) {}
@@ -350,25 +351,25 @@ class ClassFileEditorTest {
     fun `a super-init argument plan that does not match the super constructor descriptor is refused, never emitted`() {
         assertThrows(IllegalArgumentException::class.java) {
             ClassFileEditor.moduleClass(
-                "kettle/fixture/Host$",
+                Name("kettle/fixture/Host$"),
                 interfaces = [],
-                superInternalName = "kettle/fixture/Base",
-                superInitDescriptor = "(Ljava/lang/String;I)V",
+                superInternalName = Name("kettle/fixture/Base"),
+                superInitDescriptor = Name("(Ljava/lang/String;I)V"),
                 superInitArgs = [
-                    ClassFileEditor.SuperCtorArg.HostGetter("kettle/fixture/Host", "getTag", "Ljava/lang/String;"),
+                    ClassFileEditor.SuperCtorArg.HostGetter(Name("kettle/fixture/Host"), Name("getTag"), Name("Ljava/lang/String;")),
                 ],
             ) {}
         }
 
         assertThrows(IllegalArgumentException::class.java) {
             ClassFileEditor.moduleClass(
-                "kettle/fixture/Host$",
+                Name("kettle/fixture/Host$"),
                 interfaces = [],
-                superInternalName = "kettle/fixture/Base",
-                superInitDescriptor = "(Ljava/lang/String;I)V",
+                superInternalName = Name("kettle/fixture/Base"),
+                superInitDescriptor = Name("(Ljava/lang/String;I)V"),
                 superInitArgs = [
-                    ClassFileEditor.SuperCtorArg.HostGetter("kettle/fixture/Host", "getTag", "Ljava/lang/String;"),
-                    ClassFileEditor.SuperCtorArg.HostGetter("kettle/fixture/Host", "getTag", "Ljava/lang/String;"),
+                    ClassFileEditor.SuperCtorArg.HostGetter(Name("kettle/fixture/Host"), Name("getTag"), Name("Ljava/lang/String;")),
+                    ClassFileEditor.SuperCtorArg.HostGetter(Name("kettle/fixture/Host"), Name("getTag"), Name("Ljava/lang/String;")),
                 ],
             ) {}
         }
@@ -381,13 +382,13 @@ class ClassFileEditorTest {
         val (markerBytes, markerBaseBytes) = markerFixtureBytes()
 
         val bytes = ClassFileEditor.moduleClass(
-            "kettle/fixture/MarkerHost$",
+            Name("kettle/fixture/MarkerHost$"),
             interfaces = [],
-            superInternalName = "kettle/fixture/MarkerBase",
-            superInitDescriptor = ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC,
+            superInternalName = Name("kettle/fixture/MarkerBase"),
+            superInitDescriptor = Name(ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC),
             superInitArgs = [
                 ClassFileEditor.SuperCtorArg.ConstNull(
-                    ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC.removePrefix("(").removeSuffix(")V"),
+                    Name(ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC.removePrefix("(").removeSuffix(")V")),
                 ),
             ],
         ) {}
@@ -566,17 +567,17 @@ class ClassFileEditorTest {
         @TempDir tmp: Path,
     ) {
         val bytes = ClassFileEditor.moduleClass(
-            "kettle/fixture/PrivHost$",
+            Name("kettle/fixture/PrivHost$"),
             interfaces = [],
-            superInternalName = "kettle/fixture/PrivBase",
-            superInitDescriptor = "(Ljava/lang/String;Ljava/util/List;)V",
+            superInternalName = Name("kettle/fixture/PrivBase"),
+            superInitDescriptor = Name("(Ljava/lang/String;Ljava/util/List;)V"),
             superInitArgs = [
-                ClassFileEditor.SuperCtorArg.HostGetter("kettle/fixture/PrivHost", "getTag", "Ljava/lang/String;"),
+                ClassFileEditor.SuperCtorArg.HostGetter(Name("kettle/fixture/PrivHost"), Name("getTag"), Name("Ljava/lang/String;")),
                 ClassFileEditor.SuperCtorArg.HostPrivateField(
-                    hostInternalName = "kettle/fixture/PrivHost",
-                    ownerInternalName = "kettle/fixture/PrivBase",
-                    fieldName = "sink",
-                    descriptor = "Ljava/util/List;",
+                    hostInternalName = Name("kettle/fixture/PrivHost"),
+                    ownerInternalName = Name("kettle/fixture/PrivBase"),
+                    fieldName = Name("sink"),
+                    descriptor = Name("Ljava/util/List;"),
                 ),
             ],
         ) {}
@@ -622,10 +623,10 @@ class ClassFileEditorTest {
     fun `a HostPrivateField with a primitive descriptor is refused`() {
         assertThrows(IllegalArgumentException::class.java) {
             ClassFileEditor.SuperCtorArg.HostPrivateField(
-                "kettle/fixture/PrivHost",
-                "kettle/fixture/PrivBase",
-                "n",
-                "I",
+                Name("kettle/fixture/PrivHost"),
+                Name("kettle/fixture/PrivBase"),
+                Name("n"),
+                Name("I"),
             )
         }
     }
@@ -634,11 +635,11 @@ class ClassFileEditorTest {
     fun `a branching method body verifies and executes`(
         @TempDir tmp: Path,
     ) {
-        val base = KettleClassFileWriter.emptyClass("kettle/fixture/Picker")
+        val base = KettleClassFileWriter.emptyClass(Name("kettle/fixture/Picker"))
         val augmented = ClassFileEditor.augment(base) {
             method(
-                "pick",
-                "(I)Ljava/lang/String;",
+                Name("pick"),
+                Name("(I)Ljava/lang/String;"),
                 access = Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
             ) {
                 visitVarInsn(Opcodes.ILOAD, 0)
@@ -677,9 +678,9 @@ class ClassFileEditorTest {
 
     @Test
     fun `an augmented class still accepts TASTY attributes`() {
-        val base = KettleClassFileWriter.emptyClass("kettle/fixture/Widget")
+        val base = KettleClassFileWriter.emptyClass(Name("kettle/fixture/Widget"))
         val augmented = ClassFileEditor.augment(base) {
-            method("answer", "()I", body = answerBody(42))
+            method(Name("answer"), Name("()I"), body = answerBody(42))
         }
 
         val attributed = CompanionClassWriter.addTastyAttributes(augmented, ByteArray(16))
@@ -742,7 +743,7 @@ class ClassFileEditorTest {
 
     @Test
     fun `addPermittedSubclass does nothing when the parent has no PermittedSubclasses attribute at all`() {
-        val plain = KettleClassFileWriter.emptyClass("kettle/fixture/Toggle")
+        val plain = KettleClassFileWriter.emptyClass(Name("kettle/fixture/Toggle"))
 
         val patch = ClassFileEditor.addPermittedSubclass(plain, "kettle/fixture/Off$")
 

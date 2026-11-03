@@ -166,7 +166,7 @@ object ConsumerFixtureRunner {
 
         val singleJarProperty = "kettle.${spec.library}.jar"
         val filesProperty = "kettle.${spec.library}.files"
-        val (libJar, files) = System.getProperty(singleJarProperty)?.let { Path.of(it) to emptyList<Path>() }
+        val [libJar, files] = System.getProperty(singleJarProperty)?.let { Path.of(it) to emptyList<Path>() }
             ?: run {
                 val resolvedFiles = (
                     System.getProperty(filesProperty)
@@ -241,7 +241,7 @@ object ConsumerFixtureRunner {
             )
             stage = Stage(next.jar, next.skipped, stageSiblings)
         }
-        val (finalDerivedJar, finalSkipped, finalSiblings) = Triple(stage.jar, stage.skipped, stage.siblings)
+        val [finalDerivedJar, finalSkipped, finalSiblings] = Triple(stage.jar, stage.skipped, stage.siblings)
 
         val derivedResult = DerivedJarResult(finalDerivedJar, finalSkipped, extraRuntimeJars = finalSiblings)
         val outDir = tmp.resolve("out")

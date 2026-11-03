@@ -137,7 +137,7 @@ class FidelityReachDifferentialTest {
             }
             return null
         }
-        for ((_, _, classes) in module.files) {
+        for ([_, _, classes] in module.files) {
             search(classes)?.let { return it }
         }
         error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
@@ -148,7 +148,7 @@ class FidelityReachDifferentialTest {
         .single { it.name == Name(name) }
 
     private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
-        .normalize(KModule(files = [KFileDecl(packageName = "x", fileName = Name("x.kt"), classes = [c])]))
+        .normalize(KModule(files = [KFileDecl(packageName = Name("x"), fileName = Name("x.kt"), classes = [c])]))
         .files
         .single()
         .classes
@@ -163,7 +163,7 @@ class FidelityReachDifferentialTest {
         newName: String,
     ): KModule = module.copy(
         files = module.files.map { f ->
-            if (f.packageName == packageName && f.fileName == Name(fileName)) {
+            if (f.packageName == Name(packageName) && f.fileName == Name(fileName)) {
                 f.copy(
                     classes = f.classes.map { c ->
                         if (c.simpleName == Name(className)) {

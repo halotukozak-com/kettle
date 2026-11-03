@@ -74,10 +74,14 @@ internal object InlineBodyTransplantRuntimeBacking {
         readDeclaredMembers(
             ClassReader(bytes),
             onField = { access, n, d ->
-                if (isField && n == name && d == descriptor && access and Opcodes.ACC_PUBLIC != 0) found = true
+                if (isField && n.toString() == name && d.toString() == descriptor && access and Opcodes.ACC_PUBLIC != 0) {
+                    found = true
+                }
             },
             onMethod = { access, n, d ->
-                if (!isField && n == name && d == descriptor && access and Opcodes.ACC_PUBLIC != 0) found = true
+                if (!isField && n.toString() == name && d.toString() == descriptor && access and Opcodes.ACC_PUBLIC != 0) {
+                    found = true
+                }
             },
         )
         return found

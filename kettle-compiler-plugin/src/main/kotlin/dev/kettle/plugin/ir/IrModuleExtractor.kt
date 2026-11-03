@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.plugin.ir
 
 import dev.kettle.model.intermediate.KClassDecl
@@ -25,7 +27,7 @@ import dev.kettle.util.Name
 import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assume
 import dev.kettle.util.holds
-import dev.kettle.util.ifOrNull
+
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import org.jetbrains.kotlin.backend.jvm.lower.getFileClassInfo
@@ -76,7 +78,7 @@ import org.jetbrains.kotlin.types.Variance
  * extended type (verified by [ExtensionReceiverIrProbeTest][dev.kettle.plugin.ExtensionReceiverIrProbeTest]).
  */
 class IrModuleExtractor {
-    companion object {
+    companion {
         private val COMPONENT_N = Regex("^component[0-9]+$")
         private val DATA_CLASS_OVERRIDABLE = ["equals", "hashCode", "toString"]
         private val ENUM_SYNTHETIC_NAMES = ["values", "valueOf", "entries"]
@@ -95,16 +97,19 @@ class IrModuleExtractor {
 
         /** Kotlin's 8 JVM-primitive-backed builtins -- the same key set `Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES` uses. */
         private val PRIMITIVE_BACKED_BUILTINS = [
-            "kotlin.Int",
-            "kotlin.Long",
-            "kotlin.Short",
-            "kotlin.Byte",
-            "kotlin.Boolean",
-            "kotlin.Char",
-            "kotlin.Float",
-            "kotlin.Double",
+            Name("kotlin.Int"),
+            Name("kotlin.Long"),
+            Name("kotlin.Short"),
+            Name("kotlin.Byte"),
+            Name("kotlin.Boolean"),
+            Name("kotlin.Char"),
+            Name("kotlin.Float"),
+            Name("kotlin.Double"),
         ]
     }
+
+    /** A Kotlin package name's own empty-default-package sentinel, translated to [KTypeRef.packageName]'s null. */
+    private fun String.toPackageNameOrNull(): Name? = ifEmpty { null }?.let { Name(it) }
 
     fun extract(module: IrModuleFragment): KModule = KModule(files = module.files.map { extractFile(it) })
 
@@ -153,7 +158,7 @@ class IrModuleExtractor {
             file.jvmFacadeInternalName()
         }
         return KFileDecl(
-            packageName = pkg,
+            packageName = pkg.toPackageNameOrNull(),
             fileName = Name(file.fileEntry.name.substringAfterLast('/')),
             classes = classes,
             topLevelFunctions = functions.map { it.copy(jvmOwnerInternalName = facadeInternalName) },
@@ -174,8 +179,8 @@ class IrModuleExtractor {
      * (not `getFileClassFqName`) because a `@file:JvmMultifileClass` facade — not either part class —
      * carries the public static forwarders a runtime-backing forwarder must target.
      */
-    private fun IrFile.jvmFacadeInternalName(): String =
-        getFileClassInfo().facadeClassFqName.asString().replace('.', '/')
+    private fun IrFile.jvmFacadeInternalName(): Name =
+        Name(getFileClassInfo().facadeClassFqName.asString().replace('.', '/'))
 
     private fun extractClass(
         pkg: String,
@@ -190,7 +195,7 @@ class IrModuleExtractor {
          * `$`-join is needed: a class nested more than one level down is out of scope elsewhere in this
          * pipeline.
          */
-        ownerInternalName: String? = null,
+        ownerInternalName: Name? = null,
     ): KClassDecl? = nullable {
         // ANNOTATION_CLASS/ENUM_ENTRY stay out of scope (toKDeclKind returns null for both, as a
         // defensive backstop for any caller that bypasses this guard). A single unsupported declaration
@@ -200,7 +205,7 @@ class IrModuleExtractor {
         // silently vanishing before ever reaching the mapper.
         assume(irClass.kind != ClassKind.ANNOTATION_CLASS && irClass.kind != ClassKind.ENUM_ENTRY)
         // superTypes is FLAT with no guaranteed ordering — partition, never index.
-        val (interfaces, classes) = irClass.superTypes.partition { it.isInterfaceType() }
+        val [interfaces, classes] = irClass.superTypes.partition { it.isInterfaceType() }
         require(classes.size <= 1) {
             "${irClass.name}: a Kotlin class has at most one superclass, got " +
                 classes.joinToString { it.toString() }
@@ -237,7 +242,7 @@ class IrModuleExtractor {
                 ?.dispatchReceiver()
                 ?.let { dispatch ->
                     KValueParam(
-                        name = Name(outerParamName(declaredCtorParams.map { it.name.value })),
+                        name = Name(outerParamName(declaredCtorParams.map { it.name.toString() })),
                         type = dispatch.type.toKotlin(),
                     )
                 }
@@ -289,11 +294,13 @@ class IrModuleExtractor {
         // `kettle/sample/Solo`), or `<ownerInternalName>$<ClassName>` for one nested one level down (e.g. a
         // companion object) -- matching kotlinc's own `$`-joined nested-class naming. Still only a single
         // `$`-join: a class nested more than one level down is out of scope here.
-        val classInternalName = when {
-            ownerInternalName != null -> $$"$$ownerInternalName$$${irClass.name.asString()}"
-            pkg.isEmpty() -> irClass.name.asString()
-            else -> "${pkg.replace('.', '/')}/${irClass.name.asString()}"
-        }
+        val classInternalName = Name(
+            when {
+                ownerInternalName != null -> $$"$$ownerInternalName$$${irClass.name.asString()}"
+                pkg.isEmpty() -> irClass.name.asString()
+                else -> "${pkg.replace('.', '/')}/${irClass.name.asString()}"
+            },
+        )
         val shape: KClassShape = when (kind) {
             KDeclKind.CLASS -> KPlainClass(
                 isData = irClass.isData,
@@ -311,7 +318,7 @@ class IrModuleExtractor {
             KDeclKind.ENUM_CLASS -> KEnumClass(entries = entries)
         }
         KClassDecl(
-            packageName = pkg,
+            packageName = pkg.toPackageNameOrNull(),
             simpleName = Name(irClass.name.asString()),
             shape = shape,
             typeParameters = irClass.typeParameters.map { it.toKTypeParam() },
@@ -499,7 +506,7 @@ class IrModuleExtractor {
             location = property.locationIn(file),
             // Pre-JVM-lowering IR names a getter `<get-x>`; the real compiled name follows kotlinc's
             // own getX/isX convention (JvmAbi.getterName), not the IR symbol's raw name.
-            jvmGetterName = property.getter?.let { JvmAbi.getterName(property.name.asString()) },
+            jvmGetterName = property.getter?.let { JvmAbi.getterName(property.name.asString()) }?.let { Name(it) },
             isOverride = property.getter?.overriddenSymbols?.isNotEmpty() == true,
         )
     }
@@ -609,7 +616,7 @@ class IrModuleExtractor {
     private fun IrType.toKotlin(): KTypeRef {
         val classifier = classifierOrNull
         if (classifier is IrTypeParameterSymbol) {
-            return KTypeRef.typeParameter(classifier.owner.name.asString())
+            return KTypeRef.typeParameter(Name(classifier.owner.name.asString()))
         }
         val classSymbol = classOrNull
             ?: error("$this: type has neither a type-parameter nor a class classifier")
@@ -623,7 +630,7 @@ class IrModuleExtractor {
             ifOrNull(argument.typeOrNull == null) {
                 ownParameters.getOrNull(index)?.let { parameter ->
                     KTypeRef.starProjectionSubstitute(
-                        packageName,
+                        Name(packageName),
                         parameter.variance.toKotlin(),
                         boundedOnlyByAny = parameter.superTypes.all { it.isKotlinAnyClassifier() },
                     )
@@ -639,8 +646,8 @@ class IrModuleExtractor {
             arguments.mapNotNull { it.typeOrNull?.toKotlin() }
         }
         return KTypeRef(
-            packageName = packageName,
-            simpleName = classId.relativeClassName.asString(),
+            packageName = packageName.toPackageNameOrNull(),
+            simpleName = Name(classId.relativeClassName.asString()),
             typeArguments = typeArguments,
             isTypeParameterRef = false,
             isNullable = isNullable(),
@@ -708,8 +715,8 @@ class IrModuleExtractor {
         val classId = subclass.classIdOrFail
         return KSealedSubclass(
             type = KTypeRef(
-                packageName = classId.packageFqName.asString(),
-                simpleName = classId.relativeClassName.asString(),
+                packageName = classId.packageFqName.asString().toPackageNameOrNull(),
+                simpleName = Name(classId.relativeClassName.asString()),
             ),
             isObject = subclass.kind == ClassKind.OBJECT,
             isTopLevel = subclass.parent is IrFile,

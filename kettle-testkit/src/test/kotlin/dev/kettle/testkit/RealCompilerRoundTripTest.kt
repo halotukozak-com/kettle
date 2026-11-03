@@ -10,10 +10,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 class RealCompilerRoundTripTest {
-    companion object {
+    companion {
         private lateinit var fixtureOut: Path
 
-        @JvmStatic
         @BeforeAll
         fun compileFixture() {
             fixtureOut = Files.createTempDirectory("kettle-roundtrip-fixture")

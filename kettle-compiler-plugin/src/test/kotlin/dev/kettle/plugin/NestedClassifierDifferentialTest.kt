@@ -160,7 +160,7 @@ class NestedClassifierDifferentialTest {
      * PUBLIC [KModuleNormalizer.normalize] entry point -- keeps this file from reaching into that object's
      * private per-class helper. */
     private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
-        .normalize(KModule(files = [KFileDecl(packageName = "x", fileName = Name("x.kt"), classes = [c])]))
+        .normalize(KModule(files = [KFileDecl(packageName = Name("x"), fileName = Name("x.kt"), classes = [c])]))
         .files
         .single()
         .classes
@@ -175,7 +175,7 @@ class NestedClassifierDifferentialTest {
         newName: String,
     ): KModule = module.copy(
         files = module.files.map { f ->
-            if (f.packageName == packageName && f.fileName == Name(fileName)) {
+            if (f.packageName == Name(packageName) && f.fileName == Name(fileName)) {
                 f.copy(
                     classes = f.classes.map { c ->
                         if (c.simpleName == Name(className)) {
