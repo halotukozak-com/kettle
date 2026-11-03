@@ -39,10 +39,9 @@ created: 2026-11-03
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 108-01-01 | 01 | 1 | KTMATRIX-08 | smoke (grep) | `grep -qF '2.5.0-Beta2' docs/COMPATIBILITY.md` | ✅ | ⬜ pending |
-| 108-01-02 | 01 | 1 | KTMATRIX-08 | smoke (grep) | `grep -c '2\.4\.20' docs/version-configuration.md` (expect `0`) | ✅ | ⬜ pending |
-| 108-01-03 | 01 | 1 | KTMATRIX-08 | smoke (grep) | `grep -n 'kettleKotlinGradlePluginStdlib\|kettleKotlinMatrix' build.gradle.kts docs/version-configuration.md` — both files must still show matching key/label names (these are NOT stale and must not be renamed) | ✅ | ⬜ pending |
-| 108-01-04 | 01 | 1 | KTMATRIX-08 | smoke (shell, reproduces ci.yml) | Reproduce both CI gate scripts locally against the edited docs | ✅ | ⬜ pending |
+| 108-01-01 | 01 | 1 | KTMATRIX-08 | smoke (grep) | `grep -c '2\.4\.20' docs/COMPATIBILITY.md` (expect `0`) and `grep -qF '| \`2.5.0-Beta2\` | current line' docs/COMPATIBILITY.md` | ✅ | ⬜ pending |
+| 108-01-02 | 01 | 1 | KTMATRIX-08 | smoke (grep) | `grep -c '2\.4\.20' docs/version-configuration.md` (expect `0`); `grep -n 'kettleKotlinGradlePluginStdlib\|kettleKotlinMatrix' build.gradle.kts docs/version-configuration.md` -- labels still match real `printResolvedVersions` output (NOT renamed) | ✅ | ⬜ pending |
+| 108-01-03 | 01 | 1 | KTMATRIX-08 | smoke (shell, reproduces ci.yml) | `grep -rn '2\.4\.20' docs/ README.md` (only README's `-PkotlinVersion=2.4.20` override example remains) + both ci.yml grep gates run locally | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 

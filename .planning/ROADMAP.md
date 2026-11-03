@@ -497,7 +497,10 @@ implementation)
      no remaining mention of the removed `kettleKotlinGradlePluginStdlib`/`kettleKotlinMatrix`.
   3. A reader following either doc to configure the Kotlin version matrix never hits a reference to a
      nonexistent property or a superseded version number.
-**Plans**: TBD
+**Plans**: 1 plan
+
+Plans:
+- [ ] 108-01-PLAN.md — Value-only 2.4.20 -> 2.5.0-Beta2 fix in COMPATIBILITY.md, version-configuration.md, README.md toolchain row; docs-wide sweep + local CI-gate reproduction
 
 ### Phase 109: Kotlin 2.4.x Freeze
 
