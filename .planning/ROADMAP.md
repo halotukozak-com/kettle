@@ -485,18 +485,19 @@ drift guard can only be satisfied by already-observed, not projected, results.
 ### Phase 108: Stale-Docs Correctness Fix
 
 **Goal**: Kettle's docs accurately describe the current Kotlin-line configuration, no longer referencing
-superseded versions or removed Gradle properties.
+superseded version literals.
 **Depends on**: Nothing (first phase; standalone, no dependency on any new line's research or
 implementation)
 **Requirements**: KTMATRIX-08
 **Success Criteria** (what must be TRUE):
   1. `docs/COMPATIBILITY.md`'s "current line" row shows `2.5.0-Beta2` with its real paired kctfork version,
      not the stale `2.4.20`/kctfork-`0.14.0` reference.
-  2. `docs/version-configuration.md` references only Gradle properties that actually exist in
-     `gradle.properties` (`kettleKotlinLine19Version`/`kettleKotlinLine20Version`/`kettleKotlinVersion`), with
-     no remaining mention of the removed `kettleKotlinGradlePluginStdlib`/`kettleKotlinMatrix`.
+  2. `docs/version-configuration.md` carries no stale `2.4.20` value in its default-value cell or its
+     `printResolvedVersions` worked example (corrected during Phase 108 planning: `kettleKotlinGradlePluginStdlib`/
+     `kettleKotlinMatrix` were never `gradle.properties` keys — they are current, unchanged output-label
+     strings of the `printResolvedVersions` Gradle task and must not be renamed or removed).
   3. A reader following either doc to configure the Kotlin version matrix never hits a reference to a
-     nonexistent property or a superseded version number.
+     superseded version number.
 **Plans**: 1 plan
 
 Plans:
