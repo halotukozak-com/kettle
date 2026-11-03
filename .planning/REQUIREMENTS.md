@@ -1,0 +1,94 @@
+# Requirements: Kettle v2.9 Kotlin Version Matrix Extension
+
+**Defined:** 2026-11-03
+**Core Value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it directly
+from Kettle-generated TASTY, no Java-interop fallback needed.
+
+## v1 Requirements
+
+Extends v2.2's Kotlin Version Matrix (1.9.25/2.0.21/current-line, Phases 74-77) with four more representative
+lines, confirmed feasible by this milestone's own research (all four have a real, Maven-Central-confirmed
+kctfork pairing — no "no usable pairing" case materialized).
+
+### Kotlin Version Matrix
+
+- [ ] **KTMATRIX-01**: Kettle tests Kotlin 2.4.x as its own frozen representative line (distinct from the
+  "current line" slot, now on 2.5.0-Beta2), reusing the already-measured, already-green 2.4.20/kctfork-0.14.0
+  configuration — a `testKt24` Gradle task, a `kt24.txt` exclusion ledger, zero expected new exclusions
+- [ ] **KTMATRIX-02**: Kettle tests Kotlin 2.1.x as a new representative line (final patch `2.1.21`, kctfork
+  `0.7.0`), producing a real, measured consumer-side (all seven fixture construct categories) and author-side
+  (`testKt21`) pass/exclude count, with a named exclusion ledger (`kt21.txt`) for any genuine incompatibility
+- [ ] **KTMATRIX-03**: Kettle tests Kotlin 2.2.x as a new representative line (final patch `2.2.21`, kctfork
+  `0.9.0`), with an explicit, documented decision on whether to thread the `-Xcontext-parameters` opt-in flag
+  (context parameters are Preview, not Stable, on this line) versus leaving the gated construct categories
+  excluded — recorded as a decision, not silently defaulted
+- [ ] **KTMATRIX-04**: Kettle tests Kotlin 2.3.x as a new representative line (final patch `2.3.21`, kctfork
+  `0.12.1`), applying KTMATRIX-03's opt-in-flag decision consistently rather than re-litigating it
+- [ ] **KTMATRIX-05**: The per-line Gradle wiring in `kettle-compiler-plugin/build.gradle.kts` (source sets,
+  `resolutionStrategy.eachDependency` version override, test task, exclusion-ledger read) is refactored into
+  one parametrized mechanism before or while the four new lines are added, replacing hand-duplicated
+  copy-paste blocks
+- [ ] **KTMATRIX-06**: CI's existing grep-assertion gates — "no Kotlin or Scala 3 version literal hardcoded
+  outside `gradle.properties`" and "the compatibility table lists every tested version" — pass for all six
+  Kotlin lines (1.9.25/2.0.21/2.1.21/2.2.21/2.3.21/2.4.21) plus the current line, and `testAllKotlinLines`
+  runs all six line suites together
+- [ ] **KTMATRIX-07**: `docs/COMPATIBILITY.md`'s table reflects real, measured pass/exclude counts for all
+  four new/frozen lines (never estimated), in the same format as the existing 1.9.25/2.0.21/current-line rows
+- [ ] **KTMATRIX-08**: Stale version references are corrected: `docs/COMPATIBILITY.md`'s "current line" row
+  (still reads `2.4.20`/kctfork `0.14.0`, superseded by the `2.5.0-Beta2` bump earlier this session) and
+  `docs/version-configuration.md` (the stale `2.4.20` property values and the renamed Gradle properties —
+  `kettleKotlinGradlePluginStdlib`/`kettleKotlinMatrix` no longer exist in `gradle.properties`, replaced by
+  `kettleKotlinLine19Version`/`kettleKotlinLine20Version`/`kettleKotlinVersion`)
+- [ ] **KTMATRIX-09**: The current-line kctfork/Kotlin version skew — kctfork `0.14.0` (the newest release that
+  exists) bundles `kotlin-compiler-embeddable:2.4.20`, not the just-bumped `kettleKotlinVersion=2.5.0-Beta2` —
+  is measured (confirm the actual resolved test classpath) and disclosed in `docs/COMPATIBILITY.md` as a known,
+  out-of-scope gap, since no kctfork release yet targets Kotlin 2.5.x. Not silently left undocumented.
+
+## v2 Requirements
+
+Deferred to a future release. Tracked but not in this milestone's roadmap.
+
+### Kotlin Version Matrix
+
+- **KTMATRIX-10**: Growing the seven fixture construct categories themselves to cover 2.1.x-2.4.x's own new
+  language/stdlib features (guard conditions, explicit backing fields, collection literals, the unused-return-
+  value checker, etc.) — this is new fidelity/feature work, not version-matrix test-infra extension (the same
+  input-vs-build conflation this project was explicitly burned by once already, see `feedback_kettle_version_
+  matrix_input_vs_build` memory)
+- **KTMATRIX-11**: Pairing a new kctfork release with Kotlin 2.5.x once one is published upstream, closing
+  KTMATRIX-09's disclosed gap for real (depends entirely on an external kctfork release, not Kettle's own work)
+
+## Out of Scope
+
+Explicitly excluded. Documented to prevent scope creep.
+
+| Feature | Reason |
+|---------|--------|
+| Fixing the current-line kctfork/Kotlin skew (KTMATRIX-09) by forcing an exact version override | No kctfork release targets Kotlin 2.5.x yet — there is nothing to pair with; disclosure, not a fix, is the honest scope |
+| Adding a Kotlin-line axis to the CI job matrix | Already a documented prior decision (see the now-archived `kettle-kctfork-version-pairing` skill note) — one `build` job per Scala 3 version already covers every Kotlin line via `--continue` across all `testKtNN` tasks |
+| New fixture construct categories for 2.1-2.4's own new language features | Deferred to KTMATRIX-10 — new fidelity work, not test-matrix extension |
+
+## Traceability
+
+Which phases cover which requirements. Updated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| KTMATRIX-05 | TBD | Pending |
+| KTMATRIX-08 | TBD | Pending |
+| KTMATRIX-01 | TBD | Pending |
+| KTMATRIX-02 | TBD | Pending |
+| KTMATRIX-03 | TBD | Pending |
+| KTMATRIX-04 | TBD | Pending |
+| KTMATRIX-06 | TBD | Pending |
+| KTMATRIX-07 | TBD | Pending |
+| KTMATRIX-09 | TBD | Pending |
+
+**Coverage:**
+- v1 requirements: 9 total
+- Mapped to phases: 0 (pending roadmap creation)
+- Unmapped: 9 ⚠️
+
+---
+*Requirements defined: 2026-11-03*
+*Last updated: 2026-11-03 after research synthesis (STACK/FEATURES/ARCHITECTURE/PITFALLS/SUMMARY, commit 142e58fd)*
