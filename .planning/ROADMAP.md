@@ -82,6 +82,7 @@ structured concurrency) explicitly deferred to v2.
 - ✅ **v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes** — Phases 103-107 (SHIPPED 2026-10-27) — see
   [`.planning/milestones/v2.8-ROADMAP.md`](milestones/v2.8-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
+- 🚧 **v2.9 Kotlin Version Matrix Extension** — Phases 108-113 (in progress)
 
 ## Phases
 
@@ -447,6 +448,142 @@ deliberately did not fix in v2.7, each reaching far beyond its originally-measur
 
 </details>
 
+### 🚧 v2.9 Kotlin Version Matrix Extension (Phases 108-113) — In Progress
+
+**Milestone Goal:** Extend Kettle's tested Kotlin version matrix to cover every minor line from 1.9 through
+2.5 — representative lines for 2.1.x/2.2.x/2.3.x (currently "not covered" in `docs/COMPATIBILITY.md`), plus
+freezing 2.4.x as its own representative line now that the "current line" slot has moved to 2.5.0-Beta2 —
+matching the rigor v2.2's Kotlin Version Matrix milestone (Phases 74-77) established for 1.9.25/2.0.21/
+current-line.
+
+**Phase grouping rationale (per `research/SUMMARY.md`):** a standalone stale-docs fix comes first (zero
+dependency on any new line). The 2.4.x freeze comes next — it reuses an already-measured, already-passing
+configuration, the fastest confirmation the overall mechanism still works before spending effort on genuinely
+unknown lines. 2.1.x is sequenced to host the Gradle-wiring parametrization refactor (KTMATRIX-05): it is the
+lowest-research-risk of the three genuinely new lines and the safest one to validate the refactored helper
+against, before a third and fourth hand-copied block would otherwise be created. 2.2.x must precede 2.3.x
+because the `-Xcontext-parameters` opt-in-flag decision (KTMATRIX-03) is made once and reused, not
+independently re-decided. A final CI+docs wrap-up phase closes every line's CI-guard/compatibility-table
+coverage together (including KTMATRIX-09's current-line kctfork/Kotlin skew disclosure), since the enforced
+drift guard can only be satisfied by already-observed, not projected, results.
+
+- [ ] **Phase 108: Stale-Docs Correctness Fix** - `docs/COMPATIBILITY.md`'s "current line" row and
+  `docs/version-configuration.md`'s property references are corrected to the real, current `gradle.properties`
+  state.
+- [ ] **Phase 109: Kotlin 2.4.x Freeze** - 2.4.x becomes its own permanently frozen representative line
+  (`testKt24`), independent of wherever the "current line" moves next.
+- [ ] **Phase 110: Kotlin 2.1.x Line + Gradle-Wiring Parametrization** - 2.1.x is tested as a new
+  representative line, added through one shared parametrized Gradle mechanism instead of hand-duplicated
+  copy-paste.
+- [ ] **Phase 111: Kotlin 2.2.x Line + Opt-In-Flag Decision** - 2.2.x is tested as a new representative line,
+  with an explicit, documented decision on the `-Xcontext-parameters` opt-in flag.
+- [ ] **Phase 112: Kotlin 2.3.x Line** - 2.3.x is tested as a new representative line, applying Phase 111's
+  opt-in-flag decision consistently.
+- [ ] **Phase 113: CI + Docs Wrap-Up** - every tested Kotlin line is uniformly enforced by CI and accurately
+  reflected in `docs/COMPATIBILITY.md`, with the current line's own kctfork/Kotlin skew honestly disclosed.
+
+### Phase 108: Stale-Docs Correctness Fix
+
+**Goal**: Kettle's docs accurately describe the current Kotlin-line configuration, no longer referencing
+superseded versions or removed Gradle properties.
+**Depends on**: Nothing (first phase; standalone, no dependency on any new line's research or
+implementation)
+**Requirements**: KTMATRIX-08
+**Success Criteria** (what must be TRUE):
+  1. `docs/COMPATIBILITY.md`'s "current line" row shows `2.5.0-Beta2` with its real paired kctfork version,
+     not the stale `2.4.20`/kctfork-`0.14.0` reference.
+  2. `docs/version-configuration.md` references only Gradle properties that actually exist in
+     `gradle.properties` (`kettleKotlinLine19Version`/`kettleKotlinLine20Version`/`kettleKotlinVersion`), with
+     no remaining mention of the removed `kettleKotlinGradlePluginStdlib`/`kettleKotlinMatrix`.
+  3. A reader following either doc to configure the Kotlin version matrix never hits a reference to a
+     nonexistent property or a superseded version number.
+**Plans**: TBD
+
+### Phase 109: Kotlin 2.4.x Freeze
+
+**Goal**: Kotlin 2.4.x is tested as its own permanently frozen representative line, independent of whatever
+version the "current line" slot moves to next.
+**Depends on**: Nothing (reuses an already-measured, already-passing configuration; no dependency on Phase
+108's docs fix or any new-line research)
+**Requirements**: KTMATRIX-01
+**Success Criteria** (what must be TRUE):
+  1. `./gradlew testKt24` runs the full kctfork differential suite against Kotlin `2.4.21`-paired kctfork
+     `0.14.0`, passing with zero new exclusions beyond what the pre-existing "current line" configuration
+     already showed.
+  2. `kotlin-line-exclusions/kt24.txt` exists as its own named exclusion ledger, populated from this phase's
+     real observed run (expected near-empty), not copied from `kt19.txt`/`kt20.txt`.
+  3. `testKt24` keeps selecting Kotlin 2.4.x even after a later session moves `kettleKotlinVersion` to a newer
+     "current line" value — the two are independently selectable Gradle tasks.
+**Plans**: TBD
+
+### Phase 110: Kotlin 2.1.x Line + Gradle-Wiring Parametrization
+
+**Goal**: Kotlin 2.1.x is tested as a new representative line, added through one shared, parametrized Gradle
+mechanism rather than a fifth hand-duplicated copy-paste block.
+**Depends on**: Phase 109 (confirms the existing per-line mechanism still works before refactoring it)
+**Requirements**: KTMATRIX-02, KTMATRIX-05
+**Success Criteria** (what must be TRUE):
+  1. `kettle-compiler-plugin/build.gradle.kts`'s per-line wiring (source sets, dependency-version override,
+     test task, exclusion-ledger read) is defined once via a shared parametrized function, used by every line
+     including the pre-existing 1.9/2.0 lines and the new 2.4.x line — not copy-pasted per line.
+  2. `./gradlew testKt21` runs the full suite against Kotlin `2.1.21` paired with kctfork `0.7.0`, producing a
+     real, measured consumer-side (all seven fixture construct categories) and author-side pass/exclude count.
+  3. `kotlin-line-exclusions/kt21.txt` exists as its own empirically-populated exclusion ledger, not copied
+     from `kt19.txt`/`kt20.txt`.
+  4. Adding a further Kotlin line after this phase requires only one call to the shared helper with new
+     parameters, not duplicating a ~60-line block.
+**Plans**: TBD
+
+### Phase 111: Kotlin 2.2.x Line + Opt-In-Flag Decision
+
+**Goal**: Kotlin 2.2.x is tested as a new representative line, with one explicit, documented decision on
+whether to thread the `-Xcontext-parameters` opt-in flag.
+**Depends on**: Phase 110 (reuses the parametrized Gradle helper)
+**Requirements**: KTMATRIX-03
+**Success Criteria** (what must be TRUE):
+  1. `./gradlew testKt22` runs the full suite against Kotlin `2.2.21` paired with kctfork `0.9.0`, via the
+     shared parametrized Gradle helper.
+  2. `kotlin-line-exclusions/kt22.txt` exists as its own empirically-populated exclusion ledger, reflecting one
+     explicit decision on whether context-parameter-gated construct categories are included (flag threaded) or
+     excluded (flag omitted) — never silently defaulted.
+  3. That decision and its reasoning are recorded in a durable, discoverable location (docs or a code comment
+     at the flag's own call site), not encoded only in which tests happen to be excluded.
+**Plans**: TBD
+
+### Phase 112: Kotlin 2.3.x Line
+
+**Goal**: Kotlin 2.3.x is tested as a new representative line, applying Phase 111's opt-in-flag decision
+consistently rather than re-litigating it.
+**Depends on**: Phase 111 (the opt-in-flag decision is made once and reused)
+**Requirements**: KTMATRIX-04
+**Success Criteria** (what must be TRUE):
+  1. `./gradlew testKt23` runs the full suite against Kotlin `2.3.21` forced over kctfork `0.12.1`'s bundled
+     `2.3.0` (a 3-patch override, the largest attempted in this matrix), confirmed by a real run to actually
+     compile and execute rather than assumed to work by analogy with smaller patch gaps.
+  2. `kotlin-line-exclusions/kt23.txt` exists as its own empirically-populated exclusion ledger, applying the
+     same context-parameter opt-in-flag treatment Phase 111 decided, with zero unexplained inconsistency
+     between the two lines' treatment of that construct category.
+**Plans**: TBD
+
+### Phase 113: CI + Docs Wrap-Up
+
+**Goal**: Every tested Kotlin line (1.9.25/2.0.21/2.1.21/2.2.21/2.3.21/2.4.21 plus the current line) is
+uniformly enforced by CI and accurately reflected in `docs/COMPATIBILITY.md`, with the current line's own
+kctfork/Kotlin version skew honestly disclosed rather than silently left undocumented.
+**Depends on**: Phase 112 (every line must exist before CI/docs can uniformly cover all of them)
+**Requirements**: KTMATRIX-06, KTMATRIX-07, KTMATRIX-09
+**Success Criteria** (what must be TRUE):
+  1. CI's existing grep-assertion gates ("no Kotlin or Scala 3 version literal hardcoded outside
+     `gradle.properties`"; "the compatibility table lists every tested version") pass for all six Kotlin lines
+     plus the current line.
+  2. `./gradlew testAllKotlinLines` runs all six line suites together in one invocation.
+  3. `docs/COMPATIBILITY.md`'s table shows real, measured (never estimated) pass/exclude counts for
+     2.1.x/2.2.x/2.3.x/2.4.x, in the same format as the existing 1.9.25/2.0.21/current-line rows.
+  4. `docs/COMPATIBILITY.md` explicitly discloses, with the actually-measured resolved test classpath, that
+     the current line's kctfork `0.14.0` bundles `kotlin-compiler-embeddable:2.4.20` rather than the pinned
+     `kettleKotlinVersion=2.5.0-Beta2` — a known, out-of-scope gap, not silently left undocumented.
+**Plans**: TBD
+
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
@@ -456,3 +593,9 @@ deliberately did not fix in v2.7, each reaching far beyond its originally-measur
 | 105. kotlinx-html — Property/Function Name-Split Resolution or Disclosure | 2/2 | Complete | - |
 | 106. kotlinx-html — html/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated) | 4/4 | Complete | 2026-10-26 |
 | 107. kotlinx-datetime/ktor-client-core — UtcOffset/HttpClient Reachability (Research-First) | 2/2 | Complete | 2026-10-26 |
+| 108. Stale-Docs Correctness Fix | 0/TBD | Not started | - |
+| 109. Kotlin 2.4.x Freeze | 0/TBD | Not started | - |
+| 110. Kotlin 2.1.x Line + Gradle-Wiring Parametrization | 0/TBD | Not started | - |
+| 111. Kotlin 2.2.x Line + Opt-In-Flag Decision | 0/TBD | Not started | - |
+| 112. Kotlin 2.3.x Line | 0/TBD | Not started | - |
+| 113. CI + Docs Wrap-Up | 0/TBD | Not started | - |

@@ -74,21 +74,21 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| KTMATRIX-05 | TBD | Pending |
-| KTMATRIX-08 | TBD | Pending |
-| KTMATRIX-01 | TBD | Pending |
-| KTMATRIX-02 | TBD | Pending |
-| KTMATRIX-03 | TBD | Pending |
-| KTMATRIX-04 | TBD | Pending |
-| KTMATRIX-06 | TBD | Pending |
-| KTMATRIX-07 | TBD | Pending |
-| KTMATRIX-09 | TBD | Pending |
+| KTMATRIX-08 | Phase 108 | Pending |
+| KTMATRIX-01 | Phase 109 | Pending |
+| KTMATRIX-02 | Phase 110 | Pending |
+| KTMATRIX-05 | Phase 110 | Pending |
+| KTMATRIX-03 | Phase 111 | Pending |
+| KTMATRIX-04 | Phase 112 | Pending |
+| KTMATRIX-06 | Phase 113 | Pending |
+| KTMATRIX-07 | Phase 113 | Pending |
+| KTMATRIX-09 | Phase 113 | Pending |
 
 **Coverage:**
 - v1 requirements: 9 total
-- Mapped to phases: 0 (pending roadmap creation)
-- Unmapped: 9 ⚠️
+- Mapped to phases: 9/9 ✓
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-11-03*
-*Last updated: 2026-11-03 after research synthesis (STACK/FEATURES/ARCHITECTURE/PITFALLS/SUMMARY, commit 142e58fd)*
+*Last updated: 2026-11-03 after roadmap creation (6 phases, 108-113, gsd-roadmapper) — 0/9 -> 9/9 mapped*
