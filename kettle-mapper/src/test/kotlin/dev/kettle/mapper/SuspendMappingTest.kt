@@ -21,15 +21,15 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.sample"
+private val PKG = Name("kettle.sample")
 private val LOGGER_REF = KTypeRef(PKG, Name("Logger"))
 private val T_REF = KTypeRef.typeParameter(Name("T"))
 private val METERS_REF =
     KTypeRef(PKG, Name("Meters"), isValueClass = true, valueClassUnderlying = KTypeRef.DOUBLE)
-private val LIST_OF_STRING_REF = KTypeRef("kotlin.collections", Name("List"), typeArguments = [KTypeRef.STRING])
-private val LIST_OF_INT_REF = KTypeRef("kotlin.collections", Name("List"), typeArguments = [KTypeRef.INT])
+private val LIST_OF_STRING_REF = KTypeRef(Name("kotlin.collections"), Name("List"), typeArguments = [KTypeRef.STRING])
+private val LIST_OF_INT_REF = KTypeRef(Name("kotlin.collections"), Name("List"), typeArguments = [KTypeRef.INT])
 private val CONTINUATION_OF_INT_REF =
-    KTypeRef("kotlin.coroutines", Name("Continuation"), typeArguments = [KTypeRef.INT])
+    KTypeRef(Name("kotlin.coroutines"), Name("Continuation"), typeArguments = [KTypeRef.INT])
 
 /** Asserts exactly one suspend/one non-suspend member named [name] survived mapping, returns (suspend, plain). */
 private fun pairNamed(methods: List<Scala3DefDef>, name: String): Pair<Scala3DefDef, Scala3DefDef> {

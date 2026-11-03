@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
@@ -15,15 +17,14 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.util.Name
-import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.sample"
-private const val OTHER_PKG = "kettle.other"
+private val PKG = Name("kettle.sample")
+private val OTHER_PKG = Name("kettle.other")
 private val CFG_REF = KTypeRef(PKG, Name("Cfg"))
 private val JOB_REF = KTypeRef(PKG, Name("Job"))
 private val POINT_REF = KTypeRef(PKG, Name("Point"))
@@ -45,7 +46,8 @@ class CompanionFactoryRelocationTest {
         companionName: String,
         shape: KClassShape = KPlainClass(),
     ): KClassDecl {
-        val companion = KClassDecl(packageName = PKG, simpleName = Name(companionName), shape = KObject(isCompanion = true))
+        val companion =
+            KClassDecl(packageName = PKG, simpleName = Name(companionName), shape = KObject(isCompanion = true))
         return KClassDecl(
             PKG,
             Name(ownerName),
@@ -222,7 +224,12 @@ class CompanionFactoryRelocationTest {
             PKG,
             Name("Plain.kt"),
             classes = [
-                KClassDecl(packageName = PKG, simpleName = Name("Plain"), shape = KPlainClass(), superClass = KTypeRef.ANY),
+                KClassDecl(
+                    packageName = PKG,
+                    simpleName = Name("Plain"),
+                    shape = KPlainClass(),
+                    superClass = KTypeRef.ANY,
+                ),
             ],
         )
         val factory =

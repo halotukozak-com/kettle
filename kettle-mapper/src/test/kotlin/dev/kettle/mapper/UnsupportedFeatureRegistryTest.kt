@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "com.x"
+private val PKG = Name("com.x")
 
 /**
  * Proves that every mapper refusal path (each `refuse(...)` call site) yields a categorised, located
@@ -37,7 +37,8 @@ class UnsupportedFeatureRegistryTest {
     // DEFDEF-level TYPEPARAM shape.
     @Test
     fun `a function with its own type parameters now maps, not refused`() {
-        val fn = KFunctionDecl(Name("render"), KTypeRef.typeParameter(Name("T")), typeParameters = [KTypeParam(Name("T"))])
+        val fn =
+            KFunctionDecl(Name("render"), KTypeRef.typeParameter(Name("T")), typeParameters = [KTypeParam(Name("T"))])
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = Name("Widget"),
@@ -76,7 +77,7 @@ class UnsupportedFeatureRegistryTest {
     fun `an ordinary applied generic parameter type now maps, not refused`() {
         // Scala3TreePickler.appliedType() emits APPLIEDtpt for an ordinary applied type; only a
         // higher-kinded reference stays refused (see the next test).
-        val listOfInt = KTypeRef("kotlin.collections", Name("List"), typeArguments = [KTypeRef.INT])
+        val listOfInt = KTypeRef(Name("kotlin.collections"), Name("List"), typeArguments = [KTypeRef.INT])
         val fn = KFunctionDecl(Name("things"), listOfInt)
         val decl = KClassDecl(
             packageName = PKG,
@@ -93,7 +94,12 @@ class UnsupportedFeatureRegistryTest {
     fun `a higher-kinded parameter type is refused as HIGHER_KINDED_TYPE`() {
         // An applied TYPE-PARAMETER reference such as `F<Int>` -- no representable TASTY form.
         val higherKinded =
-            KTypeRef(packageName = "", simpleName = Name("F"), typeArguments = [KTypeRef.INT], isTypeParameterRef = true)
+            KTypeRef(
+                packageName = null,
+                simpleName = Name("F"),
+                typeArguments = [KTypeRef.INT],
+                isTypeParameterRef = true,
+            )
         val fn = KFunctionDecl(Name("things"), higherKinded)
         val decl = KClassDecl(
             packageName = PKG,
@@ -125,11 +131,12 @@ class UnsupportedFeatureRegistryTest {
     }
 
     // A nested public non-companion CLASS/INTERFACE is not refused -- it becomes a nestedClasses entry of
-    // the outer's companion object (NestedClassMappingTest covers this). Only a nested OBJECT/ENUM_CLASS
+    // the outer's companion (NestedClassMappingTest covers this). Only a nested OBJECT/ENUM_CLASS
     // is still refused as NESTED_CLASS.
     @Test
-    fun `a nested non-companion object is refused as NESTED_CLASS`() {
-        val nested = KClassDecl(packageName = PKG, simpleName = Name("Inner"), shape = KObject(), superClass = KTypeRef.ANY)
+    fun `a nested non-companion is refused as NESTED_CLASS`() {
+        val nested =
+            KClassDecl(packageName = PKG, simpleName = Name("Inner"), shape = KObject(), superClass = KTypeRef.ANY)
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = Name("Outer"),
@@ -144,7 +151,7 @@ class UnsupportedFeatureRegistryTest {
     @Test
     fun `a declaration in the default package is refused as UNNAMED_PACKAGE`() {
         val topFun = KFunctionDecl(Name("topFun"), KTypeRef.INT)
-        val module = KModule([KFileDecl("", Name("Tops.kt"), topLevelFunctions = [topFun])])
+        val module = KModule([KFileDecl(null, Name("Tops.kt"), topLevelFunctions = [topFun])])
         val result = module.mapped()
         assertEquals(UnsupportedConstruct.UNNAMED_PACKAGE, result.unsupported.single().construct)
     }

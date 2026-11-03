@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.sample"
+private val PKG = Name("kettle.sample")
 
 class SealedMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
@@ -79,7 +79,12 @@ class SealedMappingTest {
     @Test
     fun `sealed class with a class child maps to a sealed abstract class`() {
         val num =
-            KClassDecl(packageName = PKG, simpleName = Name("Num"), shape = KPlainClass(), superClass = KTypeRef(PKG, Name("Expr")))
+            KClassDecl(
+                packageName = PKG,
+                simpleName = Name("Num"),
+                shape = KPlainClass(),
+                superClass = KTypeRef(PKG, Name("Expr")),
+            )
         val expr = KClassDecl(
             packageName = PKG,
             simpleName = Name("Expr"),
@@ -290,7 +295,12 @@ class SealedMappingTest {
     fun `object extending a sealed class keeps that class as its classParent`() {
         val expr = KClassDecl(packageName = PKG, simpleName = Name("Expr"), shape = KPlainClass())
         val zero =
-            KClassDecl(packageName = PKG, simpleName = Name("Zero"), shape = KObject(), superClass = KTypeRef(PKG, Name("Expr")))
+            KClassDecl(
+                packageName = PKG,
+                simpleName = Name("Zero"),
+                shape = KObject(),
+                superClass = KTypeRef(PKG, Name("Expr")),
+            )
         val mapped = fileWith(expr, zero).mapped()
         assertTrue(mapped.diagnostics.isEmpty(), "unexpected diagnostics: " + mapped.diagnostics)
         val zeroUnit = mapped.units.first { it.unit.rootName == Name("Zero") }.unit
@@ -306,8 +316,9 @@ class SealedMappingTest {
     }
 
     @Test
-    fun `a companion object reads its own superClass, not its owner's`() {
-        val companion = KClassDecl(packageName = PKG, simpleName = Name("Companion"), shape = KObject(isCompanion = true))
+    fun `a companion reads its own superClass, not its owner's`() {
+        val companion =
+            KClassDecl(packageName = PKG, simpleName = Name("Companion"), shape = KObject(isCompanion = true))
         val foo = KClassDecl(
             packageName = PKG,
             simpleName = Name("Foo"),
@@ -328,7 +339,8 @@ class SealedMappingTest {
         // representable -- use a nested reference with a non-identifier path segment instead, which stays
         // genuinely unrepresentable.
         val badSuper = KTypeRef(PKG, Name("Outer.9Inner"))
-        val badObj = KClassDecl(packageName = PKG, simpleName = Name("BadObj"), shape = KObject(), superClass = badSuper)
+        val badObj =
+            KClassDecl(packageName = PKG, simpleName = Name("BadObj"), shape = KObject(), superClass = badSuper)
         val result = fileWith(badObj).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(

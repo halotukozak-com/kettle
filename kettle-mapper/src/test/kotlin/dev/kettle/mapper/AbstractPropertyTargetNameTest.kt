@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test
  * cannot get that bridge, or must not, keeps the alias.
  */
 class AbstractPropertyTargetNameTest {
-    private val pkg = "com.x"
+    private val pkg = Name("com.x")
 
     private fun abstractProp(name: String, isOverride: Boolean = false) = KPropertyDecl(
         Name(name),
@@ -40,7 +40,7 @@ class AbstractPropertyTargetNameTest {
     private fun abstractClass(
         name: String,
         vararg props: KPropertyDecl,
-        nested: List<KClassDecl> = []
+        nested: List<KClassDecl> = [],
     ) = KClassDecl(
         packageName = pkg,
         simpleName = Name(name),

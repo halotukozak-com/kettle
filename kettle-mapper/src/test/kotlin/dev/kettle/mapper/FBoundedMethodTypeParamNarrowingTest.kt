@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "dev.kettle.mapper.fbound"
+private val PKG = Name("dev.kettle.mapper.fbound")
 
 /** Reference to the type parameter named [name] of an enclosing declaration. */
 private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(Name(name))
@@ -45,7 +45,7 @@ class FBoundedMethodTypeParamNarrowingTest {
     @Test
     fun `a SINGLE-bound self-referencing method type parameter is SUPPORTED (FBOUND-01, Phase 37)`() {
         // class Holder { fun <T : Comparable<T>> maxOf(a: T, b: T): T = a }
-        val comparableOfT = KTypeRef("kotlin", Name("Comparable"), typeArguments = [tp("T")])
+        val comparableOfT = KTypeRef(Name("kotlin"), Name("Comparable"), typeArguments = [tp("T")])
         val fn = KFunctionDecl(
             name = Name("maxOf"),
             returnType = tp("T"),
@@ -72,8 +72,8 @@ class FBoundedMethodTypeParamNarrowingTest {
     @Test
     fun `a MULTI-bound self-referencing method type parameter is STILL refused (erasedGlb divergence, v2)`() {
         // class Holder { fun <T> pick(a: T): T where T : Comparable<T>, T : java.io.Serializable = a }
-        val comparableOfT = KTypeRef("kotlin", Name("Comparable"), typeArguments = [tp("T")])
-        val serializable = KTypeRef("java.io", Name("Serializable"))
+        val comparableOfT = KTypeRef(Name("kotlin"), Name("Comparable"), typeArguments = [tp("T")])
+        val serializable = KTypeRef(Name("java.io"), Name("Serializable"))
         val fn = KFunctionDecl(
             name = Name("pick"),
             returnType = tp("T"),

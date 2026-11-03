@@ -17,8 +17,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.sample"
-private val FUNCTION1_REF = KTypeRef("kotlin", Name("Function1"), typeArguments = [KTypeRef.STRING, KTypeRef.UNIT])
+private val PKG = Name("kettle.sample")
+private val FUNCTION1_REF = KTypeRef(Name("kotlin"), Name("Function1"), typeArguments = [KTypeRef.STRING, KTypeRef.UNIT])
 
 /**
  * Mapper-level coverage only: hand-built [KModule] fixtures run straight through [KotlinToScala3Mapper],
@@ -35,7 +35,10 @@ class ConstructorDefaultMappingTest {
 
     private fun MappedModule.classDef(): Scala3ClassDef = units.single().unit.classDef!!
 
-    private fun MappedModule.ctorOverloads(): List<Scala3DefDef> = classDef().methods.filter { it.name == Name("<init>" )}
+    private fun MappedModule.ctorOverloads(): List<Scala3DefDef> = classDef().methods.filter {
+        it.name ==
+            Name("<init>")
+    }
 
     @Test
     fun `a trailing defaulted primary-constructor parameter produces one reduced-arity init overload`() {
@@ -180,7 +183,10 @@ class ConstructorDefaultMappingTest {
         )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        assertTrue(result.classDef().methods.none { it.name == Name("<init>" )}, "no <init> overload may be synthesized")
+        assertTrue(
+            result.classDef().methods.none { it.name == Name("<init>") },
+            "no <init> overload may be synthesized",
+        )
     }
 
     @Test

@@ -89,7 +89,7 @@ class KotlinToScala3Mapper {
             "get" to "apply",
             "invoke" to "apply",
             "set" to "update",
-        ).associate { (key, value) -> Name(key) to Name(value) }
+        ).associate { [key, value] -> Name(key) to Name(value) }
 
         /**
          * A repeated parameter's forwarder adapter rebuilds a real JVM array from a `Seq` via `ANEWARRAY`,
@@ -99,7 +99,7 @@ class KotlinToScala3Mapper {
          * REFERENCE-element case this handles.
          */
         val SCALA_PRIMITIVE_NAMES: Set<Name> =
-            ["Int", "Long", "Short", "Byte", "Boolean", "Char", "Float", "Double", "Unit"].map(::Name).toSet()
+            ["Int", "Long", "Short", "Byte", "Boolean", "Char", "Float", "Double", "Unit"].map { Name(it) }.toSet()
 
         /**
          * Caps the omittable-subset overloads synthesized per function or constructor at either
@@ -109,14 +109,14 @@ class KotlinToScala3Mapper {
         const val MAX_DEFAULT_SUBSET_CANDIDATES: Int = 64
     }
 
-    internal val unsupported = mutableListOf<UnsupportedFeature>()
+    internal val unsupported: MutableList<UnsupportedFeature> = []
 
     /** Dot-qualified names (e.g. `"pkg.Outer.E"`) of nested `object`/`enum class` declarations already
      * refused as structurally unrepresentable, populated as a side effect of that refusal loop below.
      * Consulted by [refuseAndAbortIfUnrepresentable] so any OTHER declaration referencing an already-refused
      * nested type is refused too, instead of silently carrying a dangling reference to a type that was never
      * written anywhere. */
-    internal val refusedNestedTypeNames = mutableSetOf<Name>()
+    internal val refusedNestedTypeNames: MutableSet<Name> = []
 
     /** Every top-level class in the module being mapped, keyed by [KClassDecl.fullName] — built once per
      * [mapModule] call so [sealedChildMappingFailureReason] can look up a sealed subclass's own declaration,
@@ -142,7 +142,7 @@ class KotlinToScala3Mapper {
         kind: String,
         fullName: Name,
         reason: String,
-    ): Nothing? {
+    ): Nothing {
         unsupported += UnsupportedFeature(construct, kind, fullName, reason, location)
         abort()
     }

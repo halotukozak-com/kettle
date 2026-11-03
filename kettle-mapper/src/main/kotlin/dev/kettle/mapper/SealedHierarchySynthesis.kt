@@ -9,6 +9,7 @@ import dev.kettle.model.scala3.TermPackageArg
 import dev.kettle.model.scala3.TypeArg
 import dev.kettle.util.assume
 import dev.kettle.util.nullable
+import dev.kettle.util.replace
 
 /**
  * Synthesizes the Scala 3 sealed-hierarchy shape from a Kotlin sealed class/interface — mirrors
@@ -74,7 +75,7 @@ internal object SealedHierarchySynthesis {
      * exhaustive, compile it clean, and leave a real `MatchError` waiting at runtime.
      *
      * [childIsEmittable]: a nested (non-`inner`) class child is emittable as a member of its outer's
-     * companion object (see `Scala3ObjectDef.nestedClasses`), so the real question is not POSITION but
+     * companion (see `Scala3ObjectDef.nestedClasses`), so the real question is not POSITION but
      * WHETHER KETTLE WILL ACTUALLY EMIT this child. Defaults to `{ it.isTopLevel }` so pre-existing call
      * sites (including this file's own unit tests) are unaffected unless they opt in. `KotlinToScala3Mapper`
      * passes a real predicate: true for a top-level child, and true for a non-top-level child whose owner
@@ -132,7 +133,7 @@ internal object SealedHierarchySynthesis {
         assume(decl.permittedSubclasses.isNotEmpty())
         val fromMetadata = decl.sealedSubclasses
             .asSequence()
-            .map { jvmInternalName(it.type) }
+            .map { it.type.jvmInternalName }
             .toSet()
         val fromBytecode = decl.permittedSubclasses.toSet()
         assume(fromMetadata != fromBytecode)
@@ -144,7 +145,7 @@ internal object SealedHierarchySynthesis {
             "exhaustiveness checking will not apply to it"
     }
 
-    private fun jvmInternalName(type: KTypeRef): String =
-        (if (type.packageName.isEmpty()) "" else type.packageName.replace('.', '/') + "/") +
-            type.simpleName.toString().replace('.', '$')
+    private val KTypeRef.jvmInternalName
+        get() = (if (packageName == null) "" else packageName.toString().replace('.', '/') + "/") +
+            simpleName.toString().replace('.', '$')
 }

@@ -18,11 +18,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.sample"
+private val PKG = Name("kettle.sample")
 private val MARKER_REF = KTypeRef(PKG, Name("Marker"))
 
-private val FUNCTION0_REF = KTypeRef("kotlin", Name("Function0"), typeArguments = [KTypeRef.UNIT])
-private val FUNCTION1_REF = KTypeRef("kotlin", Name("Function1"), typeArguments = [MARKER_REF, KTypeRef.UNIT])
+private val FUNCTION0_REF = KTypeRef(Name("kotlin"), Name("Function0"), typeArguments = [KTypeRef.UNIT])
+private val FUNCTION1_REF = KTypeRef(Name("kotlin"), Name("Function1"), typeArguments = [MARKER_REF, KTypeRef.UNIT])
 
 /**
  * Mapper-level coverage only: hand-built [KModule] fixtures run straight through [KotlinToScala3Mapper],
@@ -34,7 +34,8 @@ private val FUNCTION1_REF = KTypeRef("kotlin", Name("Function1"), typeArguments 
  */
 class DefaultArgumentMappingTest {
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
-        val holder = KClassDecl(packageName = PKG, simpleName = Name(holderName), shape = KPlainClass(), functions = [fn])
+        val holder =
+            KClassDecl(packageName = PKG, simpleName = Name(holderName), shape = KPlainClass(), functions = [fn])
         val file = KFileDecl(PKG, Name("$holderName.kt"), classes = [holder])
         return KModule([file]).mapped()
     }
@@ -264,7 +265,7 @@ class DefaultArgumentMappingTest {
     fun `a multi-drop sibling keeps its kotlin Result bridge index on the same parameter`() {
         // a, b, c, e each a different JVM type from r (and each other), isolating the bridge reindex from
         // any unrelated erasure collision.
-        val resultRef = KTypeRef("kotlin", Name("Result"), typeArguments = listOf(KTypeRef.INT), isValueClass = true)
+        val resultRef = KTypeRef(Name("kotlin"), Name("Result"), typeArguments = listOf(KTypeRef.INT), isValueClass = true)
         val result = mapFileTopLevel(
             KFunctionDecl(
                 Name("bridged"),
@@ -487,7 +488,10 @@ class DefaultArgumentMappingTest {
         val reduced = overloads.single { it.params.isEmpty() }
         assertTrue(!reduced.isAbstract, "the reduced-arity def must be concrete")
         assertEquals(1, (reduced.synthesis as? Scala3DefaultForward)?.mask)
-        assertEquals(listOf("x"), (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() })
+        assertEquals(
+            listOf("x"),
+            (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() },
+        )
     }
 
     @Test
@@ -514,7 +518,10 @@ class DefaultArgumentMappingTest {
         val reduced = overloads.single { it.params.isEmpty() }
         assertTrue(!reduced.isAbstract, "the reduced-arity def must be concrete")
         assertEquals(1, (reduced.synthesis as? Scala3DefaultForward)?.mask)
-        assertEquals(listOf("x"), (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() })
+        assertEquals(
+            listOf("x"),
+            (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() },
+        )
     }
 
     @Test

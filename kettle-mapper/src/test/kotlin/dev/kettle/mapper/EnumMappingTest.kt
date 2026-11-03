@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.sample"
+private val PKG = Name("kettle.sample")
 private val colorRef = Scala3TypeRef(PKG, Name("Color"))
 
 class EnumMappingTest {
@@ -61,7 +61,10 @@ class EnumMappingTest {
         val annotations = unit.classDef!!.annotations
         assertEquals(3, annotations.size)
         annotations.forEach { assertEquals(Scala3TypeRef.CHILD_ANNOTATION, it.type) }
-        assertEquals(listOf(Name("RED"), Name("GREEN"), Name("BLUE")), annotations.map { (it.argument as TermOwnerArg).name })
+        assertEquals(
+            listOf(Name("RED"), Name("GREEN"), Name("BLUE")),
+            annotations.map { (it.argument as TermOwnerArg).name },
+        )
     }
 
     @Test
@@ -108,7 +111,7 @@ class EnumMappingTest {
         )
         val classDef = unit.classDef!!
         assertEquals(listOf("rgb"), classDef.ctorParams.map { it.name.toString() })
-        assertTrue(classDef.values.any { it.name == Name("rgb" )})
+        assertTrue(classDef.values.any { it.name == Name("rgb") })
         assertTrue(classDef.caseAccessors.isEmpty())
     }
 

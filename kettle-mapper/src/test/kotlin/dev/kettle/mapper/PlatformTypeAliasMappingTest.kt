@@ -30,7 +30,7 @@ class PlatformTypeAliasMappingTest {
     private fun mapAlias(vararg aliases: KTypeAliasDecl) = KModule(
         files = [
             KFileDecl(
-                packageName = "kettle.sample",
+                packageName = Name("kettle.sample"),
                 fileName = Name("Tops.kt"),
                 topLevelTypeAliases = aliases.toList(),
             ),
@@ -39,19 +39,16 @@ class PlatformTypeAliasMappingTest {
 
     @Test
     fun `a use site written through a platform-class alias maps to the alias name, carrying its expansion`() {
-        val ref = KTypeRef(
-            "java.util.concurrent.atomic",
+        val ref = KTypeRef(Name("java.util.concurrent.atomic"),
             Name("AtomicReference"),
             typeArguments = [typeParamT],
-            abbreviation = KTypeAbbreviation("kettle.aliasfix", "AtomicRef", [typeParamT], "AtomicsJvm"),
+            abbreviation = KTypeAbbreviation(Name("kettle.aliasfix"), Name("AtomicRef"), [typeParamT], Name("AtomicsJvm")),
         )
         val mapped = ref.toScala3()
-        val expected = Scala3TypeRef(
-            "kettle.aliasfix",
+        val expected = Scala3TypeRef(Name("kettle.aliasfix"),
             Name("AtomicRef"),
             typeArguments = [Scala3TypeRef.typeParam(Name("T"))],
-            aliasExpansion = Scala3TypeRef(
-                "java.util.concurrent.atomic",
+            aliasExpansion = Scala3TypeRef(Name("java.util.concurrent.atomic"),
                 Name("AtomicReference"),
                 typeArguments = [Scala3TypeRef.typeParam(Name("T"))],
             ),
@@ -62,14 +59,12 @@ class PlatformTypeAliasMappingTest {
 
     @Test
     fun `the same reference without an abbreviation maps to exactly the expansion, with no alias fields`() {
-        val ref = KTypeRef(
-            "java.util.concurrent.atomic",
+        val ref = KTypeRef(Name("java.util.concurrent.atomic"),
             Name("AtomicReference"),
             typeArguments = [typeParamT],
         )
         val mapped = ref.toScala3()
-        val expected = Scala3TypeRef(
-            "java.util.concurrent.atomic",
+        val expected = Scala3TypeRef(Name("java.util.concurrent.atomic"),
             Name("AtomicReference"),
             typeArguments = [Scala3TypeRef.typeParam(Name("T"))],
         )
@@ -80,8 +75,7 @@ class PlatformTypeAliasMappingTest {
 
     @Test
     fun `a generic alias whose target expands to a platform class is emitted with its type params`() {
-        val target = KTypeRef(
-            "java.util.concurrent.atomic",
+        val target = KTypeRef(Name("java.util.concurrent.atomic"),
             Name("AtomicReference"),
             typeArguments = [typeParamT],
         )
@@ -110,7 +104,7 @@ class PlatformTypeAliasMappingTest {
         val result = mapAlias(
             KTypeAliasDecl(
                 Name("Pair2"),
-                KTypeRef("kotlin.collections", Name("List"), typeArguments = [typeParamT]),
+                KTypeRef(Name("kotlin.collections"), Name("List"), typeArguments = [typeParamT]),
                 typeParameterNames = ["T"],
                 location = loc,
                 expandsToPlatformClass = false,
@@ -124,22 +118,20 @@ class PlatformTypeAliasMappingTest {
 
     @Test
     fun `an abbreviation whose own type argument is unrepresentable is refused, never a crash`() {
-        val unrepresentableValueClassArg = KTypeRef(
-            "kettle.sample",
+        val unrepresentableValueClassArg = KTypeRef(Name("kettle.sample"),
             Name("Box"),
             isValueClass = true,
             typeArguments = [typeParamT],
             valueClassUnderlying = typeParamT,
         )
-        val ref = KTypeRef(
-            "java.util.concurrent.atomic",
+        val ref = KTypeRef(Name("java.util.concurrent.atomic"),
             Name("AtomicReference"),
             typeArguments = [typeParamT],
             abbreviation = KTypeAbbreviation(
-                "kettle.aliasfix",
-                "AtomicRef",
+                Name("kettle.aliasfix"),
+                Name("AtomicRef"),
                 [unrepresentableValueClassArg],
-                "AtomicsJvm",
+                Name("AtomicsJvm"),
             ),
         )
         assertNotNull(unrepresentableReason(ref))

@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "arrow.core"
+private val PKG = Name("arrow.core")
 
 /**
  * Pins the companion type-handle contract: a top-level class/interface/data class with a Kotlin companion
@@ -59,18 +59,19 @@ class CompanionHandleMappingTest {
         assertTrue(handleClass.values.isEmpty())
         assertTrue(handleClass.ctorParams.isEmpty())
 
-        val handleVal = objectDef.values.single { it.name == Name("Companion" )}
-        assertEquals(Scala3TypeRef("", Name("Companion"), owner = owner), handleVal.type)
+        val handleVal = objectDef.values.single { it.name == Name("Companion") }
+        assertEquals(Scala3TypeRef(null, Name("Companion"), owner = owner), handleVal.type)
         assertEquals(Name("Companion"), handleVal.jvmFieldName)
         assertNull(handleVal.jvmGetterName)
         assertEquals(Name("arrow/core/Widget\$Companion"), handleVal.jvmOwnerInternalName)
 
-        assertTrue(objectDef.methods.any { it.name == Name("make" )})
+        assertTrue(objectDef.methods.any { it.name == Name("make") })
     }
 
     @Test
     fun `an interface with a companion gets the same handle on its objectDef`() {
-        val companion = KClassDecl(packageName = PKG, simpleName = Name("Companion"), shape = KObject(isCompanion = true))
+        val companion =
+            KClassDecl(packageName = PKG, simpleName = Name("Companion"), shape = KObject(isCompanion = true))
         val body = KClassDecl(packageName = PKG, simpleName = Name("Body"), shape = KInterface(), nested = [companion])
 
         val result = fileWith(body).mapped()
@@ -80,12 +81,13 @@ class CompanionHandleMappingTest {
             .single()
             .unit.objectDef!!
         assertTrue(objectDef.nestedClasses.any { it.simpleName == Name("Companion") })
-        assertTrue(objectDef.values.any { it.name == Name("Companion" )})
+        assertTrue(objectDef.values.any { it.name == Name("Companion") })
     }
 
     @Test
     fun `a data class with a companion keeps apply and unapply alongside the handle`() {
-        val companion = KClassDecl(packageName = PKG, simpleName = Name("Companion"), shape = KObject(isCompanion = true))
+        val companion =
+            KClassDecl(packageName = PKG, simpleName = Name("Companion"), shape = KObject(isCompanion = true))
         val point = KClassDecl(
             packageName = PKG,
             simpleName = Name("Point"),
@@ -101,16 +103,17 @@ class CompanionHandleMappingTest {
             .single()
             .unit.objectDef!!
         assertTrue(objectDef.nestedClasses.any { it.simpleName == Name("Companion") })
-        assertTrue(objectDef.values.any { it.name == Name("Companion" )})
-        assertTrue(objectDef.methods.any { it.name == Name("apply" )})
-        assertTrue(objectDef.methods.any { it.name == Name("unapply" )})
+        assertTrue(objectDef.values.any { it.name == Name("Companion") })
+        assertTrue(objectDef.methods.any { it.name == Name("apply") })
+        assertTrue(objectDef.methods.any { it.name == Name("unapply") })
     }
 
     @Test
     fun `a nested class plus a companion both land in nestedClasses without dropping either`() {
         val inner =
             KClassDecl(packageName = PKG, simpleName = Name("Inner"), shape = KPlainClass(), superClass = KTypeRef.ANY)
-        val companion = KClassDecl(packageName = PKG, simpleName = Name("Companion"), shape = KObject(isCompanion = true))
+        val companion =
+            KClassDecl(packageName = PKG, simpleName = Name("Companion"), shape = KObject(isCompanion = true))
         val widget = KClassDecl(
             packageName = PKG,
             simpleName = Name("Widget"),
@@ -148,8 +151,8 @@ class CompanionHandleMappingTest {
         val owner = Scala3TypeRef(PKG, Name("Widget"))
 
         assertTrue(objectDef.nestedClasses.any { it.simpleName == Name("Factory") })
-        val handleVal = objectDef.values.single { it.name == Name("Factory" )}
-        assertEquals(Scala3TypeRef("", Name("Factory"), owner = owner), handleVal.type)
+        val handleVal = objectDef.values.single { it.name == Name("Factory") }
+        assertEquals(Scala3TypeRef(null, Name("Factory"), owner = owner), handleVal.type)
         assertEquals(Name("Factory"), handleVal.jvmFieldName)
         assertEquals(Name("arrow/core/Widget\$Factory"), handleVal.jvmOwnerInternalName)
     }
@@ -220,6 +223,6 @@ class CompanionHandleMappingTest {
             .single()
             .unit.objectDef!!
         assertEquals(listOf(Name("Inner")), objectDef.nestedClasses.map { it.simpleName })
-        assertFalse(objectDef.values.any { it.name == Name("Companion" )})
+        assertFalse(objectDef.values.any { it.name == Name("Companion") })
     }
 }

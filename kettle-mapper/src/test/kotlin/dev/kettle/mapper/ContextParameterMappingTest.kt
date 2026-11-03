@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "kettle.sample"
+private val PKG = Name("kettle.sample")
 private val LOGGER_REF = KTypeRef(PKG, Name("Logger"))
 private val BOX_REF = KTypeRef(PKG, Name("Box"))
 
@@ -28,7 +28,8 @@ private val BOX_REF = KTypeRef(PKG, Name("Box"))
 class ContextParameterMappingTest {
     @Test
     fun `a function with one representable context parameter maps into contextParams`() {
-        val fn = KFunctionDecl(Name("greet"), KTypeRef.STRING, contextParameters = [KValueParam(Name("logger"), LOGGER_REF)])
+        val fn =
+            KFunctionDecl(Name("greet"), KTypeRef.STRING, contextParameters = [KValueParam(Name("logger"), LOGGER_REF)])
         val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
 
@@ -67,7 +68,8 @@ class ContextParameterMappingTest {
         // Same "nested reference with a non-identifier path segment" idiom ExtensionMappingTest's own
         // unrepresentable-receiver test uses -- still genuinely unrepresentable in v1.
         val nestedType = KTypeRef(PKG, Name("Outer.9Inner"))
-        val broken = KFunctionDecl(Name("greet"), KTypeRef.STRING, contextParameters = [KValueParam(Name("logger"), nestedType)])
+        val broken =
+            KFunctionDecl(Name("greet"), KTypeRef.STRING, contextParameters = [KValueParam(Name("logger"), nestedType)])
         val fine = KFunctionDecl(Name("plain"), KTypeRef.INT)
         val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = [broken, fine])
         val result = KModule([file]).mapped()
@@ -84,7 +86,12 @@ class ContextParameterMappingTest {
 
     @Test
     fun `a context parameter whose name is not a plain identifier is refused as NON_IDENTIFIER_NAME`() {
-        val broken = KFunctionDecl(Name("greet"), KTypeRef.STRING, contextParameters = [KValueParam(Name("9logger"), LOGGER_REF)])
+        val broken =
+            KFunctionDecl(
+                Name("greet"),
+                KTypeRef.STRING,
+                contextParameters = [KValueParam(Name("9logger"), LOGGER_REF)],
+            )
         val fine = KFunctionDecl(Name("plain"), KTypeRef.INT)
         val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = [broken, fine])
         val result = KModule([file]).mapped()
@@ -151,7 +158,8 @@ class ContextParameterMappingTest {
      */
     @Test
     fun `a class-member function with a context parameter maps identically to the top-level case`() {
-        val fn = KFunctionDecl(Name("greet"), KTypeRef.STRING, contextParameters = [KValueParam(Name("logger"), LOGGER_REF)])
+        val fn =
+            KFunctionDecl(Name("greet"), KTypeRef.STRING, contextParameters = [KValueParam(Name("logger"), LOGGER_REF)])
         val holder = KClassDecl(packageName = PKG, simpleName = Name("Holder"), shape = KPlainClass(), functions = [fn])
         val file = KFileDecl(PKG, Name("Ctx.kt"), classes = [holder])
         val result = KModule([file]).mapped()

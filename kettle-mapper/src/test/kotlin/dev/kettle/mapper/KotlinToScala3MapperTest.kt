@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val PKG = "com.x"
+private val PKG = Name("com.x")
 
 class KotlinToScala3MapperTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
@@ -91,7 +91,8 @@ class KotlinToScala3MapperTest {
         // A trait extending another trait needs java.lang.Object explicit in its own parents too, or
         // dotc's Erasure phase rejects it with "bad parents".
         val shape = KTypeRef(PKG, Name("Shape"))
-        val decl = KClassDecl(packageName = PKG, simpleName = Name("Named"), shape = KInterface(), superInterfaces = [shape])
+        val decl =
+            KClassDecl(packageName = PKG, simpleName = Name("Named"), shape = KInterface(), superInterfaces = [shape])
         val unit = mapOne(decl)
         val classDef = unit.classDef!!
         assertEquals(listOf(Scala3TypeRef.OBJECT, Scala3TypeRef(PKG, Name("Shape"))), classDef.traitParents)
@@ -248,7 +249,7 @@ class KotlinToScala3MapperTest {
     }
 
     @Test
-    fun `companion object is renamed to its owner and merged into one unit`() {
+    fun `companion is renamed to its owner and merged into one unit`() {
         val make = KFunctionDecl(Name("make"), KTypeRef.INT)
         val companion = KClassDecl(
             packageName = PKG,
@@ -275,11 +276,11 @@ class KotlinToScala3MapperTest {
             objectDef.simpleName,
             "the emitted object must carry the owner's name, not Kotlin's Companion",
         )
-        assertTrue(objectDef.methods.any { it.name == Name("make" )})
+        assertTrue(objectDef.methods.any { it.name == Name("make") })
     }
 
     // A nested public non-companion CLASS is not refused -- it becomes a nestedClasses entry of the
-    // outer's companion object. NestedClassMappingTest covers this in depth; this is the regression guard
+    // outer's companion. NestedClassMappingTest covers this in depth; this is the regression guard
     // for the old refusal-based behaviour this class's own tests otherwise pin.
     @Test
     fun `nested public class becomes a companion nestedClasses entry, no diagnostic, no unit of its own`() {
@@ -344,11 +345,11 @@ class KotlinToScala3MapperTest {
             "a generic nested companion must not declare MirroredMonoType",
         )
         assertTrue(
-            nestedCompanion.methods.none { it.name == Name("fromProduct" )},
+            nestedCompanion.methods.none { it.name == Name("fromProduct") },
             "a generic nested companion must not synthesize fromProduct",
         )
-        assertTrue(nestedCompanion.methods.any { it.name == Name("apply" )})
-        assertTrue(nestedCompanion.methods.any { it.name == Name("unapply" )})
+        assertTrue(nestedCompanion.methods.any { it.name == Name("apply") })
+        assertTrue(nestedCompanion.methods.any { it.name == Name("unapply") })
     }
 
     // -- top-level facade -----------------------------------------------------------------------
@@ -374,8 +375,8 @@ class KotlinToScala3MapperTest {
         assertEquals(Name($$"Tops$package"), unit.rootName)
         assertNull(unit.classDef)
         assertTrue(unit.objectDef!!.isSynthetic)
-        assertTrue(unit.objectDef!!.methods.any { it.name == Name("topFun" )})
-        assertTrue(unit.objectDef!!.values.any { it.name == Name("topVal" )})
+        assertTrue(unit.objectDef!!.methods.any { it.name == Name("topFun") })
+        assertTrue(unit.objectDef!!.values.any { it.name == Name("topVal") })
     }
 
     @Test
@@ -388,8 +389,16 @@ class KotlinToScala3MapperTest {
         )
         val result = module.mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val facadeUnits = result.units.filter { it.unit.rootName.toString().endsWith($$"$package") }
-        val nonFacadeUnits = result.units.filter { !it.unit.rootName.toString().endsWith($$"$package") }
+        val facadeUnits = result.units.filter {
+            it.unit.rootName
+                .toString()
+                .endsWith($$"$package")
+        }
+        val nonFacadeUnits = result.units.filter {
+            !it.unit.rootName
+                .toString()
+                .endsWith($$"$package")
+        }
         assertTrue(facadeUnits.isNotEmpty())
         facadeUnits.forEach { assertTrue(it.kettleMustCreateRootClassFile) }
         nonFacadeUnits.forEach { assertFalse(it.kettleMustCreateRootClassFile) }
@@ -424,7 +433,8 @@ class KotlinToScala3MapperTest {
     // DEFDEF-level TYPEPARAM shape. See AppliedGenericMappingTest for the dedicated unit-level proof.
     @Test
     fun `function with its own type parameters now maps, with the type parameter carried through`() {
-        val fn = KFunctionDecl(Name("render"), KTypeRef.typeParameter(Name("T")), typeParameters = [KTypeParam(Name("T"))])
+        val fn =
+            KFunctionDecl(Name("render"), KTypeRef.typeParameter(Name("T")), typeParameters = [KTypeParam(Name("T"))])
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = Name("Widget"),
@@ -438,7 +448,7 @@ class KotlinToScala3MapperTest {
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == Name("render" )}
+            .single { it.name == Name("render") }
         assertEquals(listOf(Name("T")), method.typeParams.map { it.name })
     }
 
@@ -463,7 +473,7 @@ class KotlinToScala3MapperTest {
     // see AppliedGenericMappingTest for the dedicated unit-level proof.
     @Test
     fun `function with an applied generic return type now maps, with its argument intact`() {
-        val listOfInt = KTypeRef("kotlin.collections", Name("List"), typeArguments = [KTypeRef.INT])
+        val listOfInt = KTypeRef(Name("kotlin.collections"), Name("List"), typeArguments = [KTypeRef.INT])
         val fn = KFunctionDecl(Name("things"), listOfInt)
         val decl = KClassDecl(
             packageName = PKG,
@@ -478,7 +488,7 @@ class KotlinToScala3MapperTest {
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == Name("things" )}
+            .single { it.name == Name("things") }
         assertEquals(listOf(Scala3TypeRef.INT), method.returnType.typeArguments)
     }
 
@@ -543,7 +553,8 @@ class KotlinToScala3MapperTest {
     @Test
     fun `class with unrepresentable superClass is skipped entirely, no unit with a dropped parent`() {
         val nestedSuper = KTypeRef(PKG, Name("Outer.9Inner"))
-        val decl = KClassDecl(packageName = PKG, simpleName = Name("Widget"), shape = KPlainClass(), superClass = nestedSuper)
+        val decl =
+            KClassDecl(packageName = PKG, simpleName = Name("Widget"), shape = KPlainClass(), superClass = nestedSuper)
         val result = fileWith(decl).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(
@@ -599,7 +610,7 @@ class KotlinToScala3MapperTest {
             functions = [fn],
         )
         val unit = mapOne(decl)
-        val method = unit.classDef!!.methods.single { it.name == Name("render" )}
+        val method = unit.classDef!!.methods.single { it.name == Name("render") }
         assertTrue(method.isAbstract)
     }
 
@@ -614,7 +625,7 @@ class KotlinToScala3MapperTest {
             functions = [fn],
         )
         val unit = mapOne(decl)
-        val method = unit.classDef!!.methods.single { it.name == Name("render" )}
+        val method = unit.classDef!!.methods.single { it.name == Name("render") }
         assertFalse(method.isAbstract)
     }
 
@@ -630,7 +641,7 @@ class KotlinToScala3MapperTest {
             properties = [prop],
         )
         val unit = mapOne(decl)
-        val valDef = unit.classDef!!.values.single { it.name == Name("tag" )}
+        val valDef = unit.classDef!!.values.single { it.name == Name("tag") }
         assertTrue(valDef.isAbstract)
     }
 
@@ -645,7 +656,7 @@ class KotlinToScala3MapperTest {
             properties = [prop],
         )
         val unit = mapOne(decl)
-        val valDef = unit.classDef!!.values.single { it.name == Name("tag" )}
+        val valDef = unit.classDef!!.values.single { it.name == Name("tag") }
         assertFalse(valDef.isAbstract)
     }
 
@@ -660,7 +671,12 @@ class KotlinToScala3MapperTest {
             Name("withDefault"),
             KTypeRef.INT,
             isAbstract = true,
-            valueParameters = [KValueParam(Name("a"), KTypeRef.INT), KValueParam(Name("b"), KTypeRef.INT, hasDefault = true)],
+            valueParameters = [
+                KValueParam(
+                    Name("a"),
+                    KTypeRef.INT,
+                ), KValueParam(Name("b"), KTypeRef.INT, hasDefault = true),
+            ],
         )
         val abstractOperator = KFunctionDecl(
             Name("plus"),
@@ -678,7 +694,7 @@ class KotlinToScala3MapperTest {
             functions = [abstractDefaulted, abstractOperator],
         )
         val unit = mapOne(decl)
-        val withDefaultOverloads = unit.classDef!!.methods.filter { it.name == Name("withDefault" )}
+        val withDefaultOverloads = unit.classDef!!.methods.filter { it.name == Name("withDefault") }
         assertEquals(2, withDefaultOverloads.size)
         val fullArity = withDefaultOverloads.single { it.params.size == 2 }
         assertTrue(fullArity.isAbstract, "the full-arity def must stay deferred")
@@ -697,7 +713,12 @@ class KotlinToScala3MapperTest {
             Name("withDefault"),
             KTypeRef.INT,
             isAbstract = false,
-            valueParameters = [KValueParam(Name("a"), KTypeRef.INT), KValueParam(Name("b"), KTypeRef.INT, hasDefault = true)],
+            valueParameters = [
+                KValueParam(
+                    Name("a"),
+                    KTypeRef.INT,
+                ), KValueParam(Name("b"), KTypeRef.INT, hasDefault = true),
+            ],
         )
         val decl = KClassDecl(
             packageName = PKG,

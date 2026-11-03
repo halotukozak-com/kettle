@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.mapper
 
 import dev.kettle.mapper.Scala3TypeMapping.isKotlinFunctionType
@@ -19,10 +21,8 @@ import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.util.Name
-import dev.kettle.util.ifOrNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
-import dev.kettle.util.onNull
 import dev.kettle.util.toNonEmpty
 
 internal fun KTypeRef.isDirectResult(): Boolean = dottedName == Name("kotlin.Result") && !isNullable
@@ -117,7 +117,9 @@ internal fun KFunctionDecl.toScala3(
         // position erases to its underlying primitive/String; every other value-class shape (generic,
         // nullable, non-primitive underlying, nested) falls through to the unchanged unrepresentableReason
         // refusal.
-        val erasedReturn = Scala3TypeMapping.tableStakesValueClassUnderlying(returnType).onNull {
+        val erasedReturn = Scala3TypeMapping.tableStakesValueClassUnderlying(returnType)
+
+        if (erasedReturn == null) {
             mapper.refuseAndAbortIfUnrepresentable(returnType, "function", fullName)
         }
 
@@ -149,7 +151,7 @@ internal fun KFunctionDecl.toScala3(
         // runtime, exactly the hazard this whole mechanism exists to avoid.
         val erasedReceiver = extensionReceiver?.let { Scala3TypeMapping.tableStakesValueClassUnderlying(it.type) }
         val receiverParam: Scala3Param? = extensionReceiver?.let { receiver ->
-            erasedReceiver.onNull {
+            if (erasedReceiver == null) {
                 // Same machinery as every other type reference: a generic (applied) receiver type
                 // such as `Either<A, B>` is rejected here, not specially handled — this is a
                 // pre-existing limit, not specific to extension functions.
@@ -182,10 +184,10 @@ internal fun KFunctionDecl.toScala3(
         var realHostNameMangled = erasedReceiver != null
         val params = valueParameters.mapIndexed { index, vp ->
             // Same direct-position erase as the return type above.
-            val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(vp.type).onNull {
+            val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(vp.type)
+            if (erased == null) {
                 mapper.refuseAndAbortIfUnrepresentable(vp.type, "function", fullName)
-            }
-            if (erased != null) {
+            } else {
                 valueClassMangledHost = true
                 realHostNameMangled = true
             }
@@ -229,7 +231,7 @@ internal fun KFunctionDecl.toScala3(
                     vp.type.toScala3()
                 }
             if (vp.isVararg && mapped.simpleName == Name("Array") && mapped.typeArguments.singleOrNull()?.let {
-                    it.packageName == "scala" && it.simpleName in KotlinToScala3Mapper.SCALA_PRIMITIVE_NAMES
+                    it.packageName == Name("scala") && it.simpleName in KotlinToScala3Mapper.SCALA_PRIMITIVE_NAMES
                 } ?: false
             ) {
                 mapper.refuseAndAbort(
@@ -258,7 +260,7 @@ internal fun KFunctionDecl.toScala3(
             valueParameters
                 .asSequence()
                 .withIndex()
-                .filter { (_, vp) -> vp.type.dottedName == Name("kotlin.Result") && !vp.type.isNullable }
+                .filter { [_, vp] -> vp.type.dottedName == Name("kotlin.Result") && !vp.type.isNullable }
                 .map { it.index }
                 .toSet()
         }
@@ -570,7 +572,8 @@ internal fun KPropertyDecl.toScala3(
 ): Scala3ValDef? = nullable {
     context(location) {
         // kotlinc erases a table-stakes value class at a class property's field and accessors.
-        val erased = ifOrNull(eraseValueClass) { Scala3TypeMapping.tableStakesValueClassUnderlying(type) }.onNull {
+        val erased = ifOrNull(eraseValueClass) { Scala3TypeMapping.tableStakesValueClassUnderlying(type) }
+        if (erased == null) {
             mapper.refuseAndAbortIfUnrepresentable(type, "property", Name("$ownerFullName.$name"))
         }
         // Mirrors KFunctionDecl.map's own `valueClassMemberBridge` computation -- a property getter

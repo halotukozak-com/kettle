@@ -69,12 +69,7 @@ internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: 
     for (def in this) {
         val key = def.jvmOverloadKey
         when {
-            def.synthesis !is Scala3DefaultForward -> {
-                seen += key
-                kept += def
-            }
-
-            key in seen || key in declaredKeys -> {
+            def.synthesis is Scala3DefaultForward && (key in seen || key in declaredKeys) -> {
                 mapper.refuse(
                     UnsupportedConstruct.DEFAULT_ARGUMENT,
                     "function",
@@ -114,11 +109,11 @@ internal fun defaultOverloadDroppedIndexSets(
     val d = nonTrailingDefaulted.size
     return when {
         d == 0 -> {
-            emptyList()
+            []
         }
 
         ((1L shl d) - 1) * suffixes.size > KotlinToScala3Mapper.MAX_DEFAULT_SUBSET_CANDIDATES -> {
-            nonTrailingDefaulted.map { setOf(it) }
+            nonTrailingDefaulted.map { [it] }
         }
 
         else -> {
