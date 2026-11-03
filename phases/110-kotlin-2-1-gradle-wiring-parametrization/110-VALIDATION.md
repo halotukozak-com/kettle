@@ -9,6 +9,14 @@ created: 2026-11-04
 
 # Phase 110 — Validation Strategy
 
+> Planner note (2026-11-04): the research covered only the author side (`testKt21`). Roadmap success criterion
+> 2 and KTMATRIX-02 also require the CONSUMER side (all seven fixture construct categories compiled by a real
+> kotlinc 2.1.21 and driven through Kettle → scalac → JVM), which lives in kettle-testkit's existing
+> real-kotlinc skew-fixture route (`registerRealKotlincSkewBuild`, `SkewFixtureHygieneTest`,
+> `VersionSkewConsumerProofTest`). Plan 03 covers it. Compat-seam decision taken in planning: `mainKt21` reuses
+> `src/compatPre22/kotlin` + `src/compatKt20/kotlin` (no `compatKt21/` copy). Plans run strictly sequentially
+> (waves 1-4) because every plan runs real Gradle test tasks in the same tree.
+
 > Per-phase validation contract for feedback sampling during execution.
 
 ---
@@ -48,12 +56,15 @@ created: 2026-11-04
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 110-01-01 | 01 | 1 | KTMATRIX-02, KTMATRIX-05 | config | `grep -q 'kettleKotlinLine21Version=2.1.21' gradle.properties` | ❌ W0 | ⬜ pending |
-| 110-01-02 | 01 | 1 | KTMATRIX-02, KTMATRIX-05 | config | `grep -q 'kctfork-core-kt21' gradle/libs.versions.toml` | ❌ W0 | ⬜ pending |
-| 110-01-03 | 01 | 1 | KTMATRIX-02, KTMATRIX-05 | config | `test -f kettle-compiler-plugin/kotlin-line-exclusions/kt21.txt` | ❌ W0 | ⬜ pending |
-| 110-01-04 | 01 | 1 | KTMATRIX-05 | structural (grep) | `grep -c "registerKotlinLineTestTask(" kettle-compiler-plugin/build.gradle.kts` shows exactly 4; `grep -c "resolutionStrategy.eachDependency"` shows exactly 1 | ❌ until refactor lands | ⬜ pending |
-| 110-01-05 | 01 | 1 | KTMATRIX-05 | integration (re-verify, no regression) | `./gradlew :kettle-compiler-plugin:testKt19 --rerun`, `:testKt20 --rerun`, `:testKt24 --rerun` each compared against pre-refactor baseline counts | ✅ tasks exist, re-verifying | ⬜ pending |
-| 110-01-06 | 01 | 1 | KTMATRIX-02 | integration | `./gradlew :kettle-compiler-plugin:testKt21 --rerun` (background, polled), JUnit XML as source of truth | ✅ after wiring | ⬜ pending |
+| 110-01-01 | 01 | 1 | KTMATRIX-05 | integration (pre-refactor baseline) | fresh `./gradlew :kettle-compiler-plugin:testKt{19,20,24} --rerun` + `:dependencies` snapshot → `evidence/testKt*-pre.txt` | ✅ tasks exist | ⬜ pending |
+| 110-01-02 | 01 | 1 | KTMATRIX-05 | structural (grep) + config | `grep -c 'fun registerKotlinLineTestTask('` = 1, `grep -c '^registerKotlinLineTestTask('` = 3, `grep -c 'resolutionStrategy.eachDependency'` = 1; `--dry-run` cache-clean; filtered `:dependencies` diff empty | ❌ until refactor lands | ⬜ pending |
+| 110-01-03 | 01 | 1 | KTMATRIX-05 | integration (no regression) | fresh `testKt{19,20,24} --rerun`, `diff evidence/testKtNN-pre.txt evidence/testKtNN-post.txt` empty | ✅ tasks exist | ⬜ pending |
+| 110-02-01 | 02 | 2 | KTMATRIX-02, KTMATRIX-05 | config + compile | `grep -q 'kettleKotlinLine21Version=2.1.21' gradle.properties`; `grep -q kctfork-core-kt21 gradle/libs.versions.toml`; `test -f kettle-compiler-plugin/kotlin-line-exclusions/kt21.txt`; `grep -c '^registerKotlinLineTestTask('` = 4; `:dependencies --configuration testKt21RuntimeClasspath` shows 2.1.21 + kctfork 0.7.0; `compileMainKt21Kotlin`/`compileTestKt21Kotlin` green | ❌ W0 | ⬜ pending |
+| 110-02-02 | 02 | 2 | KTMATRIX-02 | integration | `./gradlew :kettle-compiler-plugin:testKt21 --rerun` (background, polled), JUnit XML failures=0 errors=0 → `evidence/testKt21-final.txt`, `testKt21-counts.txt` | ✅ after 110-02-01 | ⬜ pending |
+| 110-03-01 | 03 | 3 | KTMATRIX-02 | unit/integration (RED) | `./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.SkewFixtureHygieneTest' --rerun` fails with `kettle.skewFixture.kt21.jar is not set` | ✅ test files exist | ⬜ pending |
+| 110-03-02 | 03 | 3 | KTMATRIX-02 | integration (consumer side, GREEN) | `./gradlew :kettle-testkit:test --tests '...SkewFixtureHygieneTest' --tests '...consumer.VersionSkewConsumerProofTest' --rerun` green with kt21 cases → `evidence/consumer-kt21.txt` | ✅ after 110-03-01 | ⬜ pending |
+| 110-04-01 | 04 | 4 | KTMATRIX-02, KTMATRIX-05 | integration (phase gate) | fresh `testKt{19,20,24,21} --rerun` on the final tree, diffed against baselines; combined `--dry-run` configuration-cache check | ✅ | ⬜ pending |
+| 110-04-02 | 04 | 4 | KTMATRIX-02, KTMATRIX-05 | evidence/doc | `grep -E 'PHASE110-GATE: (PASS\|FAIL)' 110-GATE-EVIDENCE.md`; scope-guard `git diff --stat` empty | ❌ W0 | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 

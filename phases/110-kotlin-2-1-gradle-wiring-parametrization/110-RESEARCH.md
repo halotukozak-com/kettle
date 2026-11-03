@@ -1,6 +1,11 @@
 # Phase 110: Kotlin 2.1.x Line + Gradle-Wiring Parametrization - Research
 
 **Researched:** 2026-11-04
+
+> Planner note (2026-11-04): this research covers the author side (`testKt21`) only. KTMATRIX-02's consumer side
+> (the seven construct categories via kettle-testkit's real-kotlinc skew fixture) is planned in 110-03-PLAN.md;
+> the plan objectives, not this file, are what executors follow. Open Question 1 was resolved in planning:
+> reuse `src/compatKt20/kotlin`.
 **Domain:** Gradle multi-version test-matrix refactor (de-duplicating four hand-written per-line blocks into
 one parametrized mechanism) + adding Kotlin 2.1.x as a new representative test-matrix line
 **Confidence:** HIGH — every claim below is either read directly from this repository's own files, fetched
