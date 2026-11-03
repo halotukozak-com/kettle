@@ -8,9 +8,18 @@ milestone_name: v2.9 Kotlin Version Matrix Extension -- started 2026-11-03 immed
   AskUserQuestion, a full GSD milestone (not a quick property-only change) to extend the tested Kotlin
   version matrix (v2.2, Phases 74-77) with representative lines for 2.1.x/2.2.x/2.3.x and a frozen 2.4.x
   line, after confirming via kettle-milestone-prelude that the working tree was clean and tests passed.
-status: "MILESTONE v2.9 STARTED 2026-11-03 -- Kotlin Version Matrix Extension. PROJECT.md updated (Current
-  Milestone section replacing Current State). Next: research kctfork version pairing availability for
-  2.1.x/2.2.x/2.3.x on Maven Central, then requirements -> roadmap.
+status: "ROADMAP CREATED 2026-11-03 -- v2.9 Kotlin Version Matrix Extension: 6 phases (108-113), 9/9
+  requirements mapped (KTMATRIX-01..09), zero orphans. Phase 108 (stale-docs fix, standalone) -> 109
+  (2.4.x freeze) -> 110 (2.1.x line + Gradle-wiring parametrization refactor, KTMATRIX-05 folded in) ->
+  111 (2.2.x line + opt-in-flag decision) -> 112 (2.3.x line, applies 111's decision) -> 113 (CI + docs
+  wrap-up, KTMATRIX-06/07/09 folded in, including the current-line kctfork/Kotlin skew disclosure).
+  REQUIREMENTS.md traceability updated (0 -> 9/9 mapped). Next: user approval of ROADMAP.md, then
+  /gsd:plan-phase 108.
+
+  Previously: MILESTONE v2.9 STARTED 2026-11-03 -- Kotlin Version Matrix Extension. PROJECT.md updated
+  (Current Milestone section replacing Current State). Research completed (kctfork pairing confirmed for
+  all four new lines, zero "no usable pairing" case, commit 142e58fd); requirements defined (9 v1
+  requirements KTMATRIX-01..09, commit a3c5445e). Original next-step note superseded by this roadmap.
 
   Previously: MILESTONE v2.8 COMPLETE 2026-10-27 -- kotlinx-html/kotlinx-datetime Residual Gap Fixes shipped:
   5/5 requirements (HTMLDSL-03/04/05/06, DATETIME-01), 5 phases (103-107), 15 plans, 88 commits. Milestone
@@ -2436,9 +2445,9 @@ status: "MILESTONE v2.9 STARTED 2026-11-03 -- Kotlin Version Matrix Extension. P
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
-stopped_at: MILESTONE v2.8 COMPLETE -- archived to .planning/milestones/v2.8-*, tagged v2.8, PROJECT.md evolved, MILESTONES.md entry added. No next milestone scoped yet. NEXT STEP: continue the repo-wide refactor/cleanup audit already in progress; /gsd:new-milestone when ready to scope new engine-gap work.
-last_updated: "2026-10-27T13:10:00.000Z"  # v2.8 milestone archived and tagged
-last_activity: 2026-10-27 — v2.8 MILESTONE COMPLETE (/gsd:complete-milestone): archived ROADMAP.md/REQUIREMENTS.md/MILESTONE-AUDIT.md to .planning/milestones/v2.8-*, collapsed ROADMAP.md's v2.8 entry to one line, evolved PROJECT.md (5 new ✓ Validated lines, Active residual-pool replaced with a Resolved note plus 1 new disclosed tech-debt item, 4 new Key Decisions rows, Context/Current-State/Core-Value updates), added MILESTONES.md entry (stats + 6 accomplishments), reverted a `gsd-tools milestone complete` STATE.md truncation (6431 -> 8 lines) by restoring from HEAD and hand-editing instead, per the standing tooling-hazard rule. Tagged v2.8. NEXT STEP: continue the repo-wide refactor/cleanup audit; /gsd:new-milestone when ready to scope new engine-gap work.
+stopped_at: ROADMAP CREATED for v2.9 (6 phases, 108-113, 9/9 requirements mapped) -- awaiting user approval. NEXT STEP: user reviews .planning/ROADMAP.md, then /gsd:plan-phase 108.
+  last_updated: "2026-11-03T23:30:00.000Z"  # v2.9 roadmap created
+  last_activity: 2026-11-03 — v2.9 ROADMAP CREATED (gsd-roadmapper): derived 6 phases (108-113) from the 9 v1 requirements (KTMATRIX-01..09) per research/SUMMARY.md's suggested 6-phase structure, with KTMATRIX-05 (Gradle-wiring parametrization) folded into Phase 110 (2.1.x line) instead of its own phase, and KTMATRIX-09 (current-line kctfork/Kotlin skew disclosure) folded into Phase 113 (CI + docs wrap-up) instead of Phase 108. Wrote ROADMAP.md (new v2.9 section, Phases 108-113) and updated REQUIREMENTS.md's traceability table (0 -> 9/9 mapped). NEXT STEP: user approval, then /gsd:plan-phase 108.
 
   Previously: 2026-10-24 — v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes STARTED immediately after v2.7's archival (commit b0e1b2f8) and the Arrow-ratchet-baseline follow-up fix (commit 7304d490), per the user's own standing full-autonomy instruction and their explicit AskUserQuestion-confirmed choice to scope a new milestone from v2.7's own disclosed residuals rather than stop or jump straight to code cleanup. PROJECT.md's "Current State" section replaced with "Current Milestone: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes" (Goal, 5 target-feature bullets scoped from 102-GATE-EVIDENCE.md's own Scope Decisions, 3 explicitly-out-of-scope bullets confirmed by the user: BOUNDS-02, KMP-08/09, 2 stale docs items). Research skipped — these are already-measured (4 of 5) or research-gated-by-design (1 of 5, DATETIME-01) internal engine residuals, not new domain features needing ecosystem research, matching the v2.5/v2.6/v2.7 precedent. A separate code/test cleanup fork was ALSO launched this same turn in an isolated git worktree, per the user's own explicit "tak" confirming parallel milestone+cleanup work is feasible; it is deliberately scoped away from RuntimeBackingSpec.kt/ClassVisitor/RuntimeBackingSpecFixture to avoid colliding with this milestone's own HTMLDSL-04 work once phases start. NEXT STEP: define REQUIREMENTS.md (5 requirements across 2 categories: HTMLDSL-03..06, DATETIME-01), then spawn gsd-roadmapper to create the phased roadmap continuing numbering from Phase 103.
 progress:
