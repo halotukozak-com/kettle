@@ -1,5 +1,6 @@
 package dev.kettle.metadata
 
+import dev.kettle.util.Name
 import dev.kettle.util.asInstanceOf
 import org.objectweb.asm.Opcodes
 import kotlin.metadata.ClassName
@@ -101,7 +102,7 @@ internal class InheritedPropertyNames private constructor(
                     when (val name = supertype.classifier.asInstanceOf<KmClassifier.Class>()?.name) {
                         null -> incomplete = true
                         KOTLIN_ANY -> Unit
-                        else -> pending += BUILTIN_JVM_CLASSES[name] ?: name.toAsmInternalName()
+                        else -> pending += BUILTIN_JVM_CLASSES[name] ?: name.toAsmInternalName().toString()
                     }
                 }
             }
@@ -111,7 +112,7 @@ internal class InheritedPropertyNames private constructor(
                 val internalName = pending.removeFirst()
                 // Kotlin sees java.lang.Object as kotlin.Any, which declares no properties.
                 if (internalName != JAVA_OBJECT && visited.add(internalName)) {
-                    when (val resolved = index.resolve(internalName)) {
+                    when (val resolved = index.resolve(Name(internalName))) {
                         null -> {
                             incomplete = true
                         }

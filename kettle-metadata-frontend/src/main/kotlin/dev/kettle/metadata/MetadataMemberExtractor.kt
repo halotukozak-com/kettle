@@ -10,6 +10,7 @@ import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assume
 import dev.kettle.util.holds
 import dev.kettle.util.nn
+import dev.kettle.util.substringAfterLast
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
 import kotlin.metadata.KmProperty
@@ -125,7 +126,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                     jvmOwnerInternalName = Name(ownerInternalName),
                     isOperator = fn.isOperator,
                     isSuspend = fn.isSuspend,
-                    jvmMethodName = fn.jvmName()?.takeIf { it != fn.name }?.let(::Name),
+                    jvmMethodName = fn.jvmName()?.takeIf { it.toString() != fn.name },
                 )
             }
         }
@@ -172,7 +173,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
         }
 
         else -> {
-            val getterDescriptor = property.getterSignature?.descriptor
+            val getterDescriptor = property.getterSignature?.descriptor?.let { Name(it) }
             val boxedReturn =
                 property.kind == MemberKind.DELEGATION && returnsOwnBox(property.returnType, getterDescriptor)
             val type = property.returnType.toKotlin().let { t ->
@@ -186,8 +187,8 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                 visibility = property.visibility.toKotlin(),
                 location = location,
                 jvmOwnerInternalName = Name(ownerInternalName),
-                jvmGetterName = property.getterName()?.let(::Name),
-                jvmFieldName = property.fieldName()?.let(::Name),
+                jvmGetterName = property.getterName(),
+                jvmFieldName = property.fieldName(),
                 isOverride = property.kind == MemberKind.DELEGATION,
             )
         }
@@ -200,16 +201,13 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
      * equivalent (see [RECEIVER_BASE_NAME]'s own KDoc).
      */
     private fun receiverName(takenNames: List<String>): String =
-        generateSequence(RECEIVER_BASE_NAME) { it + "_" }.first {
-            it !in
-                takenNames
-        }
+        generateSequence(RECEIVER_BASE_NAME) { it + "_" }.first { it !in takenNames }
 
     /** True when [descriptor]'s return is the JVM box of [type]'s own non-null primitive classifier (`kotlin/Int`
      *  returned as `Ljava/lang/Integer;`): kotlinc boxes a delegated member that overrides a generic `T` return,
      *  and the metadata descriptor is what it actually compiled -- including for classfile-less built-in
      *  supertypes (`List`, `Function1`) where no interface signature can be read. */
-    private fun returnsOwnBox(type: KmType, descriptor: String?): Boolean = holds {
+    private fun returnsOwnBox(type: KmType, descriptor: Name?): Boolean = holds {
         assume(descriptor != null && !type.isNullable)
         val classifier = type.classifier
             .asInstanceOf<KmClassifier.Class>()
