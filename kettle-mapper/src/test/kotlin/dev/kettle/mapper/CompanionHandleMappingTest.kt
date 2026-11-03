@@ -63,7 +63,7 @@ class CompanionHandleMappingTest {
         assertEquals(Scala3TypeRef(null, Name("Companion"), owner = owner), handleVal.type)
         assertEquals(Name("Companion"), handleVal.jvmFieldName)
         assertNull(handleVal.jvmGetterName)
-        assertEquals(Name("arrow/core/Widget\$Companion"), handleVal.jvmOwnerInternalName)
+        assertEquals("arrow/core/Widget\$Companion", handleVal.jvmOwnerInternalName)
 
         assertTrue(objectDef.methods.any { it.name == Name("make") })
     }
@@ -154,7 +154,7 @@ class CompanionHandleMappingTest {
         val handleVal = objectDef.values.single { it.name == Name("Factory") }
         assertEquals(Scala3TypeRef(null, Name("Factory"), owner = owner), handleVal.type)
         assertEquals(Name("Factory"), handleVal.jvmFieldName)
-        assertEquals(Name("arrow/core/Widget\$Factory"), handleVal.jvmOwnerInternalName)
+        assertEquals("arrow/core/Widget\$Factory", handleVal.jvmOwnerInternalName)
     }
 
     @Test

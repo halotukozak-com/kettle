@@ -323,7 +323,7 @@ data class Scala3DefDef(
     val params: List<Scala3Param> = [],
     val hasParamClause: Boolean = true,
     /** JVM internal name of the real Kotlin class this method forwards to at runtime, or `null` when unknown. */
-    val jvmOwnerInternalName: Name? = null,
+    val jvmOwnerInternalName: String? = null,
     /** True when [jvmOwnerInternalName]'s member is a JVM STATIC (a file facade) rather than an instance
      *  method on a Kotlin `object` singleton reached through its `INSTANCE` field. */
     val jvmOwnerIsStatic: Boolean = true,
@@ -473,7 +473,7 @@ data class Scala3ValDef(
      * `accessors`/`Accessor` mechanism already backs by reading the real field directly — this field is only
      * consulted for a `Scala3ObjectDef.values` entry, i.e. a module/companion-level property).
      */
-    val jvmOwnerInternalName: Name? = null,
+    val jvmOwnerInternalName: String? = null,
     /** True when [jvmOwnerInternalName]'s member is a JVM STATIC (a file facade) rather than an instance
      *  method on a Kotlin `object` singleton reached through its `INSTANCE` field (mirrors
      *  [Scala3DefDef.jvmOwnerIsStatic]). */
@@ -731,7 +731,7 @@ data class Scala3ObjectDef(
      * [Scala3DefDef.jvmOwnerInternalName] is `null`. `null` when unknown (e.g. a companion's real JVM
      * host, an unmeasured shape).
      */
-    val jvmFacadeInternalName: Name? = null,
+    val jvmFacadeInternalName: String? = null,
     /**
      * Classes declared inside the Kotlin OUTER class's body (`Either.Left`, `Ior.Both`), emitted as
      * TYPEDEF members of THIS object's module-class TEMPLATE — chosen over literal class-body nesting

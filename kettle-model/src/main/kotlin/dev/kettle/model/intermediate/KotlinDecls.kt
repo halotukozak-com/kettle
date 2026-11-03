@@ -219,7 +219,7 @@ data class KFunctionDecl(
      * facade for a top-level/extension function, or the owning class/object otherwise. `null` when
      * unknown; a runtime-backing forwarder is then skipped rather than guessed.
      */
-    val jvmOwnerInternalName: Name? = null,
+    val jvmOwnerInternalName: String? = null,
     /**
      * True when this function carries Kotlin's `operator` modifier (`IrSimpleFunction.isOperator`). The
      * compiled JVM method name is unchanged by this modifier — `operator fun plus(...)` still compiles to
@@ -292,7 +292,7 @@ data class KPropertyDecl(
      * facade for a top-level/extension function, or the owning class/object otherwise. `null` when
      * unknown; a runtime-backing forwarder is then skipped rather than guessed.
      */
-    val jvmOwnerInternalName: Name? = null,
+    val jvmOwnerInternalName: String? = null,
     /**
      * The real compiled getter-method name, or null when kotlinc compiled NO getter at all — the
      * `@JvmField` shape, where the property is a hoisted static field instead.
@@ -586,7 +586,7 @@ data class KFileDecl(
      * because `@file:JvmName` and `@file:JvmMultifileClass` both change it. `null` when the file declares
      * no top-level functions or properties.
      */
-    val jvmFacadeInternalName: Name? = null,
+    val jvmFacadeInternalName: String? = null,
     /** Public top-level `typealias` declarations. */
     val topLevelTypeAliases: List<KTypeAliasDecl> = [],
 ) {

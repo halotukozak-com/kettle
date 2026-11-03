@@ -23,8 +23,8 @@ import dev.kettle.util.Name
  * than guess, so the toy would otherwise silently show up as a skip instead of proving anything.
  */
 object ToyKModule {
-    private val POINT_INTERNAL_NAME = Name("kettle/sample/Point")
-    private val BOX_INTERNAL_NAME = Name("kettle/sample/Box")
+    private val POINT_INTERNAL_NAME = "kettle/sample/Point"
+    private val BOX_INTERNAL_NAME = "kettle/sample/Box"
 
     /** `class Point(val x: Int, val y: Int) { fun sum(): Int = x + y }`. */
     private val POINT: KClassDecl = KClassDecl(

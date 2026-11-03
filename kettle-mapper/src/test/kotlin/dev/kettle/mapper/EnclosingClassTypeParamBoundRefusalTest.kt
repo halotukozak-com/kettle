@@ -59,7 +59,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
                 PKG,
                 Name("Fixture.kt"),
                 topLevelFunctions = [fn],
-                jvmFacadeInternalName = Name("kettle/enclosingbound/FixtureKt"),
+                jvmFacadeInternalName = "kettle/enclosingbound/FixtureKt",
             ),
         ],
     )
@@ -311,7 +311,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             returnType = tp("R"),
             typeParameters = [KTypeParam(Name("R"), upperBounds = [someTopLevelType])],
             valueParameters = [KValueParam(Name("x"), tp("R"))],
-            jvmOwnerInternalName = Name("kettle/enclosingbound/FixtureKt"),
+            jvmOwnerInternalName = "kettle/enclosingbound/FixtureKt",
         )
 
         val result = topLevelFileWith(fn).mapped()

@@ -179,8 +179,8 @@ class IrModuleExtractor {
      * (not `getFileClassFqName`) because a `@file:JvmMultifileClass` facade — not either part class —
      * carries the public static forwarders a runtime-backing forwarder must target.
      */
-    private fun IrFile.jvmFacadeInternalName(): Name =
-        Name(getFileClassInfo().facadeClassFqName.asString().replace('.', '/'))
+    private fun IrFile.jvmFacadeInternalName(): String =
+        getFileClassInfo().facadeClassFqName.asString().replace('.', '/')
 
     private fun extractClass(
         pkg: String,
@@ -330,7 +330,7 @@ class IrModuleExtractor {
                 .filter { it.isEligibleMember() }
                 .map {
                     extractFunction(it, file, ownerIsValueClass = irClass.isValue)
-                        .copy(jvmOwnerInternalName = classInternalName)
+                        .copy(jvmOwnerInternalName = classInternalName.toString())
                 }.toList(),
             // Kotlin synthesizes `entries` as a PROPERTY (`val entries: EnumEntries<T>`), not a function --
             // `isEligibleMember()` below only screens IrSimpleFunction, so without this filter the property
@@ -351,7 +351,7 @@ class IrModuleExtractor {
                 .filter { !it.hasExtensionReceiver() && !it.hasContextParameters() }
                 .map {
                     extractProperty(it, file).copy(
-                        jvmOwnerInternalName = classInternalName,
+                        jvmOwnerInternalName = classInternalName.toString(),
                         jvmGetterIsStatic = irClass.kind == ClassKind.OBJECT && !irClass.isCompanion && it.isJvmStatic(),
                     )
                 }.toList(),

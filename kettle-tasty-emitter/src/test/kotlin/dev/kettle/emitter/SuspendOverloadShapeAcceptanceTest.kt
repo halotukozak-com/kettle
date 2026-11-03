@@ -197,7 +197,7 @@ class SuspendOverloadShapeAcceptanceTest {
         )
 
         fun forwarder(def: Scala3DefDef): Scala3DefDef =
-            def.copy(jvmOwnerInternalName = Name(JVM_OWNER), jvmOwnerIsStatic = true)
+            def.copy(jvmOwnerInternalName = JVM_OWNER, jvmOwnerIsStatic = true)
 
         val PAIR_FACADE_UNIT = Scala3SourceUnit(
             PKG,

@@ -18,7 +18,7 @@ import dev.kettle.util.Name
  */
 class VarargOverloadDisambiguationSuspendTest {
     private fun ownerStatic(def: Scala3DefDef) = def.copy(
-        jvmOwnerInternalName = Name("kettle/sample/SuspendKt"),
+        jvmOwnerInternalName = "kettle/sample/SuspendKt",
         jvmOwnerIsStatic = true,
     )
 
