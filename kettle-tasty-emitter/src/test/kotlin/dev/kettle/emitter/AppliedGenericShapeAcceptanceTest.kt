@@ -150,7 +150,7 @@ class AppliedGenericShapeAcceptanceTest {
             simpleName = Name("Box"),
             typeParams = [Scala3TypeParam(Name("A"), variance = Scala3Variance.COVARIANT)],
             classParent = Scala3TypeRef.OBJECT,
-            ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.typeParam("A"))],
+            ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.typeParam(Name("A")))],
         )
         val BOX_UNIT = Scala3SourceUnit(PKG, Name("Box"), classDef = BOX_CLASS)
 
@@ -165,9 +165,9 @@ class AppliedGenericShapeAcceptanceTest {
                 Scala3DefDef(Name("unwrap"), Scala3TypeRef.STRING, params = [Scala3Param(Name("b"), BOX_STRING)]),
                 Scala3DefDef(
                     Name("identity"),
-                    Scala3TypeRef.typeParam("A"),
+                    Scala3TypeRef.typeParam(Name("A")),
                     typeParams = [Scala3TypeParam(Name("A"))],
-                    params = [Scala3Param(Name("a"), Scala3TypeRef.typeParam("A"))],
+                    params = [Scala3Param(Name("a"), Scala3TypeRef.typeParam(Name("A")))],
                 ),
             ],
         )

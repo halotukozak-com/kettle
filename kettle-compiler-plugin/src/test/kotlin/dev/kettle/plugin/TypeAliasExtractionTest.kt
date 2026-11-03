@@ -49,7 +49,7 @@ class TypeAliasExtractionTest {
         )
         val alias = file.topLevelTypeAliases.single()
         assertEquals(Name("Name"), alias.name)
-        assertEquals("kettle.sample.Box", alias.target.dottedName)
+        assertEquals(Name("kettle.sample.Box"), alias.target.dottedName)
         assertTrue(alias.typeParameterNames.isEmpty())
         assertEquals(Name("Aliases.kt"), alias.location.fileName)
         assertNotEquals(0, alias.location.line, "a real source alias must carry a non-zero line")
@@ -119,9 +119,9 @@ class TypeAliasExtractionTest {
         )
         val alias = file.topLevelTypeAliases.single()
         assertEquals(Name("Handler"), alias.name)
-        assertEquals("kotlin", alias.target.packageName)
-        assertEquals("Function1", alias.target.simpleName)
-        assertEquals(listOf("kotlin.Int", "kotlin.String"), alias.target.typeArguments.map { it.dottedName })
+        assertEquals(Name("kotlin"), alias.target.packageName)
+        assertEquals(Name("Function1"), alias.target.simpleName)
+        assertEquals(listOf(Name("kotlin.Int"), Name("kotlin.String")), alias.target.typeArguments.map { it.dottedName })
     }
 
     @Test

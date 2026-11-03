@@ -1,6 +1,6 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.ClassWriter
+import org.objectweb.asm.ClassWriter
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
@@ -32,7 +32,7 @@ class PropertyNameBridgeClassHostTest {
             visit(
                 Opcodes.V1_8,
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER or Opcodes.ACC_ABSTRACT,
-                host,
+                host.toString(),
                 null,
                 "java/lang/Object",
                 null,
@@ -61,11 +61,11 @@ class PropertyNameBridgeClassHostTest {
         method: String,
         value: String
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, name, null, host, null)
+        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, name, null, host.toString(), null)
         visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null).apply {
             visitCode()
             visitVarInsn(Opcodes.ALOAD, 0)
-            visitMethodInsn(Opcodes.INVOKESPECIAL, host, "<init>", "()V", false)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, host.toString(), "<init>", "()V", false)
             visitInsn(Opcodes.RETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -83,7 +83,7 @@ class PropertyNameBridgeClassHostTest {
 
     private fun patchedHost(): ByteArray {
         val classDef = Scala3ClassDef(
-            packageName = "kettle.sample",
+            packageName = Name("kettle.sample"),
             simpleName = Name("AbstractBody"),
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
@@ -100,7 +100,7 @@ class PropertyNameBridgeClassHostTest {
             RuntimeBackingSpec.DirectBoxBridgeRoot::class.java,
             requireNotNull(
                 RuntimeBackingSpec.of(
-                    Scala3SourceUnit("kettle.sample", Name("AbstractBody"), classDef, objectDef = null),
+                    Scala3SourceUnit(Name("kettle.sample"), Name("AbstractBody"), classDef, objectDef = null),
                 ),
             ),
         )
@@ -145,7 +145,7 @@ class PropertyNameBridgeClassHostTest {
     fun `a subclass overriding only kindLike or only getKindLike answers through both names`() {
         val loader = BytesLoader(
             mapOf(
-                host to patchedHost(),
+                host.toString() to patchedHost(),
                 "kettle/sample/ScalaStyle" to subclassOverriding("kettle/sample/ScalaStyle", "kindLike", "scala"),
                 "kettle/sample/KotlinStyle" to subclassOverriding("kettle/sample/KotlinStyle", "getKindLike", "kotlin"),
             ),

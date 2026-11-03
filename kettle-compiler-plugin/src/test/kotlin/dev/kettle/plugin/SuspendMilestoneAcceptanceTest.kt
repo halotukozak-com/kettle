@@ -119,7 +119,8 @@ class SuspendMilestoneAcceptanceTest {
             val out = fixture(tmp)
             assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
             assertTrue(
-                out.attribution.runtimeBacking.skipped.isEmpty(),
+                out.attribution.runtimeBacking.skipped
+                    .isEmpty(),
                 "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
             )
             val compiled = compileConsumer(tmp, name, source, out.classesDir)
@@ -133,13 +134,16 @@ class SuspendMilestoneAcceptanceTest {
     }
 
     @Test
-    fun `fixture derives cleanly through the real Kettle pipeline`(@TempDir tmp: Path) {
+    fun `fixture derives cleanly through the real Kettle pipeline`(
+        @TempDir tmp: Path
+    ) {
         val out = fixture(tmp)
         println("scalac leg: ${ScalaOracle.scalaVersion}")
         println("derived files: ${out.files}")
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
         assertTrue(
@@ -158,12 +162,15 @@ class SuspendMilestoneAcceptanceTest {
     }
 
     @Test
-    fun `the fixture and its consumer run without kotlinx-coroutines`(@TempDir tmp: Path) {
+    fun `the fixture and its consumer run without kotlinx-coroutines`(
+        @TempDir tmp: Path
+    ) {
         assertTrue(!FIXTURE_SOURCE.contains("kotlinx"), "fixture source must never mention kotlinx")
         val out = fixture(tmp)
         URLClassLoader(
             (listOf(out.classesDir, kotlinStdlibJar, kettleRuntimeJar) + ScalaOracle.classpathEntries)
-                .map { it.toUri().toURL() }.toTypedArray(),
+                .map { it.toUri().toURL() }
+                .toTypedArray(),
             ClassLoader.getPlatformClassLoader(),
         ).use { loader ->
             assertThrows<ClassNotFoundException> { Class.forName("kotlinx.coroutines.CoroutineScope", false, loader) }
@@ -172,7 +179,9 @@ class SuspendMilestoneAcceptanceTest {
     }
 
     @Test
-    fun `did-not-suspend fast path returns the real value`(@TempDir tmp: Path) {
+    fun `did-not-suspend fast path returns the real value`(
+        @TempDir tmp: Path
+    ) {
         val result = run(
             tmp,
             "FastPath",
@@ -196,7 +205,9 @@ class SuspendMilestoneAcceptanceTest {
     }
 
     @Test
-    fun `genuinely suspends and resumes later on another thread`(@TempDir tmp: Path) {
+    fun `genuinely suspends and resumes later on another thread`(
+        @TempDir tmp: Path
+    ) {
         val result = run(
             tmp,
             "SuspendResume",
@@ -222,7 +233,9 @@ class SuspendMilestoneAcceptanceTest {
     }
 
     @Test
-    fun `cross-thread resumeWith failure surfaces as a failed Future`(@TempDir tmp: Path) {
+    fun `cross-thread resumeWith failure surfaces as a failed Future`(
+        @TempDir tmp: Path
+    ) {
         val result = run(
             tmp,
             "CrossThreadFailure",
@@ -248,6 +261,9 @@ class SuspendMilestoneAcceptanceTest {
                 s"$completedOnReturn:$failed:${e.getClass.getName}:${e.getMessage}|cause=${e.getCause}|crossThread=$crossThread"
             """.trimIndent(),
         )
-        assertEquals("false:true:java.lang.IllegalStateException:shipment rejected for WIDGET-7@kettle-dock-worker|cause=null|crossThread=true", result)
+        assertEquals(
+            "false:true:java.lang.IllegalStateException:shipment rejected for WIDGET-7@kettle-dock-worker|cause=null|crossThread=true",
+            result,
+        )
     }
 }

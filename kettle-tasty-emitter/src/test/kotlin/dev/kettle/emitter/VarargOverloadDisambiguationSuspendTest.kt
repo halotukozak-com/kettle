@@ -18,7 +18,7 @@ import dev.kettle.util.Name
  */
 class VarargOverloadDisambiguationSuspendTest {
     private fun ownerStatic(def: Scala3DefDef) = def.copy(
-        jvmOwnerInternalName = "kettle/sample/SuspendKt",
+        jvmOwnerInternalName = Name("kettle/sample/SuspendKt"),
         jvmOwnerIsStatic = true,
     )
 
@@ -33,7 +33,7 @@ class VarargOverloadDisambiguationSuspendTest {
             ),
         )
         val descriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def))
-        assertEquals("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;", descriptors.host)
+        assertEquals(Name("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"), descriptors.host)
         assertEquals(descriptors.facade, descriptors.host)
         assertEquals(null, descriptors.varargElementInternalName)
     }
@@ -49,14 +49,14 @@ class VarargOverloadDisambiguationSuspendTest {
             ),
         )
         val descriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def))
-        assertEquals("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;", descriptors.host)
+        assertEquals(Name("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"), descriptors.host)
         assertEquals(descriptors.facade, descriptors.host)
     }
 
     @Test
     fun `a suspend def with a leading context param and a receiver keeps leading order, trailing continuation last`() {
-        val loggerType = Scala3TypeRef("kettle.sample", Name("Logger"))
-        val boxType = Scala3TypeRef("kettle.sample", Name("Box"))
+        val loggerType = Scala3TypeRef(Name("kettle.sample"), Name("Logger"))
+        val boxType = Scala3TypeRef(Name("kettle.sample"), Name("Box"))
         val def = ownerStatic(
             Scala3DefDef(
                 name = Name("described"),
@@ -69,7 +69,7 @@ class VarargOverloadDisambiguationSuspendTest {
         )
         val descriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def))
         assertEquals(
-            "(Lkettle/sample/Logger;Lkettle/sample/Box;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            Name("(Lkettle/sample/Logger;Lkettle/sample/Box;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
             descriptors.host,
         )
         assertEquals(descriptors.facade, descriptors.host)
@@ -85,7 +85,7 @@ class VarargOverloadDisambiguationSuspendTest {
             ),
         )
         val descriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def))
-        assertEquals("(I)I", descriptors.host)
+        assertEquals(Name("(I)I"), descriptors.host)
         assertEquals(descriptors.facade, descriptors.host)
     }
 }

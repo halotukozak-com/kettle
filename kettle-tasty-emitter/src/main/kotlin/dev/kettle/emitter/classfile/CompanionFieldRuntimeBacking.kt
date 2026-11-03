@@ -25,7 +25,7 @@ internal object CompanionFieldRuntimeBacking {
         readDeclaredMembers(
             ClassReader(classBytes),
             onField = { access, name, descriptor ->
-                this[Name(name)] = Field(Name(descriptor), access and Opcodes.ACC_STATIC != 0)
+                this[name] = Field(descriptor, access and Opcodes.ACC_STATIC != 0)
             },
         )
     }

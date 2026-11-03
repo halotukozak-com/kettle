@@ -152,7 +152,7 @@ class DefaultArgumentGroundTruthTest {
     fun `a default-valued trailing parameter compiles to a real static dollar-default method alongside the real one`(
         @TempDir tmp: Path,
     ) {
-        val (_, members) = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
+        val [_, members] = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
 
         assertTrue(members.containsKey(FACADE_CLASS_NAME), "measured: $members")
         val facadeStatics = members.getValue(FACADE_CLASS_NAME).staticMethods
@@ -171,7 +171,7 @@ class DefaultArgumentGroundTruthTest {
     fun `an instance method's dollar-default is also static, with the receiver as an explicit leading parameter`(
         @TempDir tmp: Path,
     ) {
-        val (_, members) = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
+        val [_, members] = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
 
         assertTrue(members.containsKey(BOX_CLASS_NAME), "measured: $members")
         val boxStatics = members.getValue(BOX_CLASS_NAME).staticMethods
@@ -195,7 +195,7 @@ class DefaultArgumentGroundTruthTest {
     fun `calling dollar-default with the mask bit set for a dropped parameter ignores the dummy value passed there`(
         @TempDir tmp: Path,
     ) {
-        val (out, members) = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
+        val [out, members] = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
         assertTrue(members.getValue(FACADE_CLASS_NAME).staticMethods.contains(GREET_DEFAULT_MEMBER))
 
         URLClassLoader(arrayOf(out.toUri().toURL()), javaClass.classLoader).use { loader ->
@@ -223,7 +223,7 @@ class DefaultArgumentGroundTruthTest {
     fun `calling an instance dollar-default passes the receiver as the leading argument and ignores its dropped dummy`(
         @TempDir tmp: Path,
     ) {
-        val (out, members) = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
+        val [out, members] = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
         assertTrue(members.getValue(BOX_CLASS_NAME).staticMethods.contains(RESIZE_DEFAULT_MEMBER))
 
         URLClassLoader(arrayOf(out.toUri().toURL()), javaClass.classLoader).use { loader ->
@@ -249,7 +249,7 @@ class DefaultArgumentGroundTruthTest {
     fun `dropping two of three trailing defaulted parameters at once works, mask is the sum of both bits`(
         @TempDir tmp: Path,
     ) {
-        val (out, members) = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
+        val [out, members] = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
         assertTrue(members.getValue(FACADE_CLASS_NAME).staticMethods.contains(THREE_DEFAULTS_DEFAULT_MEMBER))
 
         URLClassLoader(arrayOf(out.toUri().toURL()), javaClass.classLoader).use { loader ->

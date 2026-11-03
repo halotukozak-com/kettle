@@ -1,6 +1,6 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.ClassWriter
+import org.objectweb.asm.ClassWriter
 import dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Ok
 import dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Skip
 import dev.kettle.emitter.support.InMemoryClassLoader

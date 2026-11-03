@@ -1,6 +1,8 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.emitter
 
-import dev.kettle.emitter.ClassWriter
+import org.objectweb.asm.ClassWriter
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.CaseClassRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
@@ -32,12 +34,12 @@ class CaseClassRuntimeBackingTest {
         moduleInternalName = Name("kettle/sample/Point$"),
         simpleName = Name("Point"),
         accessors = [
-            RuntimeBackingSpec.Accessor("x", "I"),
-            RuntimeBackingSpec.Accessor("y", "I"),
+            RuntimeBackingSpec.Accessor(Name("x"), Name("I")),
+            RuntimeBackingSpec.Accessor(Name("y"), Name("I")),
         ],
     )
 
-    private val pointCtorDescriptor = "(II)V"
+    private val pointCtorDescriptor = Name("(II)V")
 
     /** kotlinc-shaped stub `Point`: private final int x, y; public <init>(II)V; public getX()I/getY()I. */
     private fun stubPointBytes(): ByteArray =
@@ -119,9 +121,9 @@ class CaseClassRuntimeBackingTest {
         rootInternalName = Name("kettle/sample/Named"),
         moduleInternalName = Name("kettle/sample/Named$"),
         simpleName = Name("Named"),
-        accessors = [RuntimeBackingSpec.Accessor("name", "Ljava/lang/String;")],
+        accessors = [RuntimeBackingSpec.Accessor(Name("name"), Name("Ljava/lang/String;"))],
     )
-    private val namedCtorDescriptor = "(Ljava/lang/String;)V"
+    private val namedCtorDescriptor = Name("(Ljava/lang/String;)V")
 
     private fun stubNamedBytes(): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
@@ -203,10 +205,10 @@ class CaseClassRuntimeBackingTest {
     @Test
     fun `moduleClass emits a companion field-backed handle forwarder with no skips`() {
         val fieldForwarder = RuntimeBackingSpec.FieldForwarder(
-            name = "Companion",
-            descriptor = "()Lkettle/sample/Point\$Companion;",
-            fieldOwnerInternalName = "kettle/sample/Point",
-            fieldName = "Companion",
+            name = Name("Companion"),
+            descriptor = Name("()Lkettle/sample/Point\$Companion;"),
+            fieldOwnerInternalName = Name("kettle/sample/Point"),
+            fieldName = Name("Companion"),
         )
         val spec = pointSpec.copy(
             facade = RuntimeBackingSpec.FacadeForwarders(

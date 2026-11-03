@@ -25,7 +25,7 @@ import java.nio.file.StandardCopyOption
  * (pinned below as a known limitation).
  */
 class IntersectionBoundDispatchAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

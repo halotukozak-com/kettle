@@ -96,7 +96,7 @@ class ArrowIorAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         // POSITIVE, and the branch unique to Ior: both leftValue and rightValue read back correctly.
-        val (consumerOut, compiled) = compileConsumer(
+        val [consumerOut, compiled] = compileConsumer(
             tmp,
             "IorBothConsumer",
             //language=Scala
@@ -124,7 +124,7 @@ class ArrowIorAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         // The other two branches, both executed.
-        val (consumerOut, compiled) = compileConsumer(
+        val [consumerOut, compiled] = compileConsumer(
             tmp,
             "IorLeftRightConsumer",
             //language=Scala
@@ -152,7 +152,7 @@ class ArrowIorAcceptanceTest {
     fun `an exhaustive three-way match compiles under -Werror and executes all three branches`(
         @TempDir tmp: Path,
     ) {
-        val (consumerOut, compiled) = compileConsumer(
+        val [consumerOut, compiled] = compileConsumer(
             tmp,
             "IorMatchConsumer",
             //language=Scala
@@ -200,7 +200,7 @@ class ArrowIorAcceptanceTest {
             return
         }
         // Both is the branch a two-case-trained reader forgets -- the right one to omit here.
-        val (_, compiled) = compileConsumer(
+        val [_, compiled] = compileConsumer(
             tmp,
             "IorNonExhaustiveConsumer",
             //language=Scala
@@ -229,7 +229,7 @@ class ArrowIorAcceptanceTest {
     fun `declaration-site variance on Ior survives to the use site`(
         @TempDir tmp: Path,
     ) {
-        val (_, widenCompiled) = compileConsumer(
+        val [_, widenCompiled] = compileConsumer(
             tmp,
             "IorVarianceWiden",
             //language=Scala
@@ -250,7 +250,7 @@ class ArrowIorAcceptanceTest {
                 widenCompiled.output,
         )
 
-        val (_, narrowCompiled) = compileConsumer(
+        val [_, narrowCompiled] = compileConsumer(
             tmp,
             "IorVarianceNarrow",
             //language=Scala

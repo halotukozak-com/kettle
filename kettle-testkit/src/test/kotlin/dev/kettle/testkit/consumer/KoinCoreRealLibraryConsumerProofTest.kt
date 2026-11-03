@@ -100,7 +100,7 @@ class KoinCoreRealLibraryConsumerProofTest {
             "a skip entry mentions GlobalContext/KoinApplication: ${d.skipped}",
         )
         assertTrue(
-            d.mapperUnsupported.none { u -> requiredWorkingOwners.any { it in u.declarationName.value } },
+            d.mapperUnsupported.none { u -> requiredWorkingOwners.any { it in u.declarationName.toString() } },
             "a mapperUnsupported entry mentions GlobalContext/KoinApplication: $mapperUnsupportedText",
         )
         assertTrue(

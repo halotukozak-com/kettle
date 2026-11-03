@@ -18,7 +18,7 @@ import java.nio.file.Paths
  * either way.
  */
 class KReflectRichSurfaceAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class
@@ -111,7 +111,7 @@ class KReflectRichSurfaceAcceptanceTest {
             "expected a kotlin-reflect-*.jar file name; got: ${kotlinReflectJar.fileName}",
         )
 
-        val (consumerOut, classesDir) = compileConsumer(tmp)
+        val [consumerOut, classesDir] = compileConsumer(tmp)
         val present = [consumerOut, classesDir, kotlinStdlibJar, kotlinReflectJar]
 
         assertEquals(
@@ -143,7 +143,7 @@ class KReflectRichSurfaceAcceptanceTest {
                 "trustworthy; found: $offendingEntries",
         )
 
-        val (consumerOut, classesDir) = compileConsumer(tmp)
+        val [consumerOut, classesDir] = compileConsumer(tmp)
         val absent = [consumerOut, classesDir, kotlinStdlibJar]
 
         val thrown = assertThrows<Throwable> {

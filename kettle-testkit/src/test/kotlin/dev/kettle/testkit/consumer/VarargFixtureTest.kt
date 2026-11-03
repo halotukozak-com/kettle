@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
@@ -7,7 +9,6 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.ScalaVersions
-import dev.kettle.util.ifOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -105,9 +106,9 @@ class VarargFixtureTest {
         val concerning = ["echo", "echoPairs", "countArray", "plain"]
         val unexpectedSkips = d.skipped.filter { skip -> concerning.any { it in skip } }
         val unexpectedMapperUnsupported = d.mapperUnsupported.filter { u ->
-            concerning.any { it in u.declarationName.value }
+            concerning.any { it in u.declarationName }
         }
-        val leadingVarargRefused = d.mapperUnsupported.any { "leadingVararg" in it.declarationName.value }
+        val leadingVarargRefused = d.mapperUnsupported.any { "leadingVararg" in it.declarationName }
         val collisionDiagnostics = d.skipped.filter { "repeated parameters" in it }
 
         // (c) the derived facade's own declared shape.
@@ -533,7 +534,7 @@ class VarargFixtureTest {
         val concerning = ["sortedOf", "maxOfAll", "totalLength"]
         val unexpectedSkips = d.skipped.filter { skip -> concerning.any { it in skip } }
         val unexpectedMapperUnsupported = d.mapperUnsupported.filter { u ->
-            concerning.any { it in u.declarationName.value }
+            concerning.any { it in u.declarationName.toString() }
         }
 
         // Facade shape: the derived module facade declares each with a Seq-shaped parameter and no

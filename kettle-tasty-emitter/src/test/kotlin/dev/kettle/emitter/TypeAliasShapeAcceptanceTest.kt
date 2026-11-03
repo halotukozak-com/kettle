@@ -140,7 +140,7 @@ class TypeAliasShapeAcceptanceTest {
                 Scala3TypeAlias(
                     Name("Handler"),
                     Scala3TypeRef(
-                        "kotlin.jvm.functions",
+                        Name("kotlin.jvm.functions"),
                         Name("Function1"),
                         typeArguments = [Scala3TypeRef.INT, Scala3TypeRef.STRING],
                     ),

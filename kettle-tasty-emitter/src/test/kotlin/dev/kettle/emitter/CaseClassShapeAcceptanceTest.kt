@@ -201,10 +201,10 @@ class CaseClassShapeAcceptanceTest {
     }
 
     companion {
-        val POINT = Scala3TypeRef("kettle.emitted", Name("Point"))
+        val POINT = Scala3TypeRef(Name("kettle.emitted"), Name("Point"))
 
         val CLASS_DEF = Scala3ClassDef(
-            packageName = "kettle.emitted",
+            packageName = Name("kettle.emitted"),
             simpleName = Name("Point"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE],
@@ -246,7 +246,7 @@ class CaseClassShapeAcceptanceTest {
         )
 
         val OBJECT_DEF = Scala3ObjectDef(
-            packageName = "kettle.emitted",
+            packageName = Name("kettle.emitted"),
             simpleName = Name("Point"),
             methods = [
                 Scala3DefDef(
@@ -266,6 +266,6 @@ class CaseClassShapeAcceptanceTest {
             ],
         )
 
-        val UNIT = Scala3SourceUnit("kettle.emitted", Name("Point"), CLASS_DEF, OBJECT_DEF)
+        val UNIT = Scala3SourceUnit(Name("kettle.emitted"), Name("Point"), CLASS_DEF, OBJECT_DEF)
     }
 }

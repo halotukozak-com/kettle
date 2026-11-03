@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.emitter.classfile
 
 import dev.kettle.model.scala3.Scala3ClassDef
@@ -15,7 +17,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
-import dev.kettle.emitter.ClassWriter
+import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -56,15 +58,15 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                 unit,
             ).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
             .single()
-        assertEquals("kettle/sample/Ruler", spec.rootInternalName.value)
-        assertNull(spec.moduleInternalName?.value)
+        assertEquals("kettle/sample/Ruler", spec.rootInternalName.toString())
+        assertNull(spec.moduleInternalName?.toString())
         assertEquals(
             listOf(
                 RuntimeBackingSpec.ValueClassErasureForwarder(
-                    "lengthPlusOne",
-                    "(D)D",
-                    "kettle/sample/Ruler",
-                    "lengthPlusOne",
+                    Name("lengthPlusOne"),
+                    Name("(D)D"),
+                    Name("kettle/sample/Ruler"),
+                    Name("lengthPlusOne"),
                 ),
             ),
             spec.valueClassErasureForwarders,
@@ -101,12 +103,17 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             simpleName = Name("Ruler"),
             valueClassErasureForwarders = [
                 RuntimeBackingSpec.ValueClassErasureForwarder(
-                    "lengthPlusOne",
-                    "(D)D",
-                    "kettle/sample/Ruler",
-                    "lengthPlusOne",
+                    Name("lengthPlusOne"),
+                    Name("(D)D"),
+                    Name("kettle/sample/Ruler"),
+                    Name("lengthPlusOne"),
                 ),
-                RuntimeBackingSpec.ValueClassErasureForwarder("scaled", "(DI)D", "kettle/sample/Ruler", "scaled"),
+                RuntimeBackingSpec.ValueClassErasureForwarder(
+                    Name("scaled"),
+                    Name("(DI)D"),
+                    Name("kettle/sample/Ruler"),
+                    Name("scaled"),
+                ),
             ],
         )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
@@ -118,11 +125,11 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         name: String,
         descriptor: String,
         hostName: String = name,
-    ) = RuntimeBackingSpec.ValueClassErasureForwarder(name, descriptor, ROOT, hostName)
+    ) = RuntimeBackingSpec.ValueClassErasureForwarder(Name(name), Name(descriptor), ROOT, Name(hostName))
 
     private fun specFor(vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder) =
         RuntimeBackingSpec.ValueClassErasureBridge(
-            rootInternalName = Name(ROOT),
+            rootInternalName = ROOT,
             moduleInternalName = null,
             simpleName = Name("Ruler"),
             valueClassErasureForwarders = forwarders.toList(),
@@ -173,14 +180,14 @@ class ValueClassErasureBridgeRuntimeBackingTest {
      *  own return type) -- just enough for [ClassMemberTable.read]/this file's own backing resolution to
      *  see the real declared shape a synthetic root would carry. */
     private fun buildRootBytes(
-        internalName: String,
+        internalName: Name,
         fields: List<String> = [],
         methods: List<StubMethod> = [],
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
         visit(
             Opcodes.V1_8,
             Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-            internalName,
+            internalName.toString(),
             null,
             "java/lang/Object",
             null,
@@ -411,10 +418,10 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     // ---- PlainAccessorRuntimeBacking: kotlinc's mangled getter/setter fallback (Task 3) ----
 
     private fun accessorSpec(name: String, descriptor: String) = RuntimeBackingSpec.PlainAccessors(
-        rootInternalName = Name(ROOT),
+        rootInternalName = ROOT,
         moduleInternalName = null,
         simpleName = Name("Lazy"),
-        accessors = [RuntimeBackingSpec.Accessor(name, descriptor)],
+        accessors = [RuntimeBackingSpec.Accessor(Name(name), Name(descriptor))],
     )
 
     @Test
@@ -487,7 +494,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                 unit,
             ).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
             .single()
-        assertEquals("(D)V", spec.erasedCtorDescriptor)
+        assertEquals("(D)V", spec.erasedCtorDescriptor?.toString())
         assertTrue(spec.valueClassErasureForwarders.isEmpty())
     }
 
@@ -528,10 +535,10 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     @Test
     fun `a VALUE_CLASS_ERASURE_BRIDGE spec with only erasedCtorDescriptor round-trips through render and parse`() {
         val spec = RuntimeBackingSpec.ValueClassErasureBridge(
-            rootInternalName = Name(ROOT),
+            rootInternalName = ROOT,
             moduleInternalName = null,
             simpleName = Name("Box"),
-            erasedCtorDescriptor = "(D)V",
+            erasedCtorDescriptor = Name("(D)V"),
         )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
     }
@@ -578,11 +585,11 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         erasedCtorDescriptor: String?,
         vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder,
     ) = RuntimeBackingSpec.ValueClassErasureBridge(
-        rootInternalName = Name(ROOT),
+        rootInternalName = ROOT,
         moduleInternalName = null,
         simpleName = Name("Box"),
         valueClassErasureForwarders = forwarders.toList(),
-        erasedCtorDescriptor = erasedCtorDescriptor,
+        erasedCtorDescriptor = erasedCtorDescriptor?.let { Name(it) },
     )
 
     @Test
@@ -621,7 +628,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val ctorAccess = accessFlagsOf(result.value.rootBytes, "<init>", "(D)V")!!
         assertTrue(ctorAccess and Opcodes.ACC_PUBLIC != 0)
         val table = ClassMemberTable.read(result.value.rootBytes)
-        assertTrue("lengthPlusOne(D)D" in table.methods)
+        assertTrue(Name("lengthPlusOne(D)D") in table.methods)
     }
 
     @Test

@@ -362,7 +362,7 @@ class SealedShapeAcceptanceTest {
             isSealed = true,
             annotations = [
                 Scala3Annotation(argument = TypeArg(LOADED)),
-                Scala3Annotation(argument = TermPackageArg("kettle.emitted", Name("Loading"))),
+                Scala3Annotation(argument = TermPackageArg(Name("kettle.emitted"), Name("Loading"))),
             ],
         )
         val RESULT_UNIT = Scala3SourceUnit(PKG, Name("Result"), classDef = RESULT_CLASS)

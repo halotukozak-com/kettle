@@ -94,7 +94,7 @@ class InnerClassDifferentialTest {
         // `owner.typeParameters`, so the divergence must not survive mapping.
         val oracleMapped = mappedNestedClass(oracle, "GenericOuter", "View")
         val metadataMapped = mappedNestedClass(metadata.module, "GenericOuter", "View")
-        assertEquals(listOf("T"), oracleMapped.typeParams.map { it.name }, "IR-mapped View.typeParams")
+        assertEquals(listOf(Name("T")), oracleMapped.typeParams.map { it.name }, "IR-mapped View.typeParams")
         assertEquals(
             oracleMapped.typeParams.map { it.name },
             metadataMapped.typeParams.map { it.name },
@@ -152,7 +152,7 @@ class InnerClassDifferentialTest {
         // (out-of-slice value-class shapes, etc.) -- only $outerSimpleName.$nestedSimpleName's own
         // diagnostics matter here.
         val relevant = mapped.unsupported.filter {
-            outerSimpleName in it.declarationName.value || nestedSimpleName in it.declarationName.value
+            outerSimpleName in it.declarationName.toString() || nestedSimpleName in it.declarationName.toString()
         }
         assertTrue(
             relevant.isEmpty(),
@@ -173,14 +173,14 @@ class InnerClassDifferentialTest {
             }
             return null
         }
-        for ((_, _, classes) in module.files) {
+        for ((packageName, fileName, classes) in module.files) {
             search(classes)?.let { return it }
         }
         error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
     }
 
     private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
-        .normalize(KModule(files = [KFileDecl(packageName = "x", fileName = Name("x.kt"), classes = [c])]))
+        .normalize(KModule(files = [KFileDecl(packageName = Name("x"), fileName = Name("x.kt"), classes = [c])]))
         .files
         .single()
         .classes

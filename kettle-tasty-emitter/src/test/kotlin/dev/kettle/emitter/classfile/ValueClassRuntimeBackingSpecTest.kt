@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.emitter.classfile
 
 import dev.kettle.mapper.mapped
@@ -86,9 +88,9 @@ class ValueClassRuntimeBackingSpecTest {
     fun `allFor builds a VALUE_CLASS spec with the underlying field as its lone accessor`() {
         val unit = mapMeters()
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
-        assertEquals("kettle/sample/Meters", spec.rootInternalName.value)
-        assertEquals("kettle/sample/Meters\$", spec.moduleInternalName?.value)
-        assertEquals(listOf(RuntimeBackingSpec.Accessor("v", "D")), spec.accessors)
+        assertEquals("kettle/sample/Meters", spec.rootInternalName.toString())
+        assertEquals("kettle/sample/Meters\$", spec.moduleInternalName?.toString())
+        assertEquals(listOf(RuntimeBackingSpec.Accessor(Name("v"), Name("D"))), spec.accessors)
     }
 
     @Test
@@ -96,7 +98,7 @@ class ValueClassRuntimeBackingSpecTest {
         val unit = mapMeters()
         val facade = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         assertTrue(
-            facade.facade.forwarders.none { it.name == "apply" },
+            facade.facade.forwarders.none { it.name == Name("apply") },
             "the synthesized value-class apply must not ALSO be treated as an ordinary companion forwarder: " +
                 facade.facade.forwarders,
         )
@@ -115,7 +117,7 @@ class ValueClassRuntimeBackingSpecTest {
 
         // The base companion module -- MODULE_FACADE would already have written this before this kind's
         // own sidecar runs; built fresh here with zero members to isolate what THIS augmentation adds.
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName!!.value, []) {}
+        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName!!, []) {}
 
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -153,8 +155,8 @@ class ValueClassRuntimeBackingSpecTest {
                 mapNestedOuter(),
             ).filterIsInstance<RuntimeBackingSpec.ValueClass>()
             .single()
-        assertEquals(listOf(RuntimeBackingSpec.Accessor("i", "I")), spec.accessors)
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName!!.value, []) {}
+        assertEquals(listOf(RuntimeBackingSpec.Accessor(Name("i"), Name("I"))), spec.accessors)
+        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName!!, []) {}
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
@@ -172,7 +174,7 @@ class ValueClassRuntimeBackingSpecTest {
         val unit = mapMeters()
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
         val bogus = spec.copy(accessors = [])
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName!!.value, []) {}
+        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName!!, []) {}
 
         val result = ValueClassRuntimeBacking.apply(bogus, baseModuleBytes)
         assertTrue(result is BackingResult.Skipped, "expected Skipped, got $result")

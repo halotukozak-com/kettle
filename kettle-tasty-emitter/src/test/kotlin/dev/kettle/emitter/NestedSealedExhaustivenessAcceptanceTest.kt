@@ -438,7 +438,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
         // ---- deep hierarchy: L1 (root) / L2 (intermediate) / L3 (deepest intermediate) / XLeaf, -------
         // ---- YLeaf, ZLeaf (leaves), three levels of sealed nesting -----------------------------------
 
-        const val DEEP_PKG = "kettle.emitted.deep"
+        val DEEP_PKG = Name("kettle.emitted.deep")
 
         val L1 = Scala3TypeRef(DEEP_PKG, Name("L1"))
         val L2 = Scala3TypeRef(DEEP_PKG, Name("L2"))

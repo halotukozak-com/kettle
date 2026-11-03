@@ -105,8 +105,10 @@ class SuspendExtensionRuntimeRoundTripTest {
             fun sanity(x: Int): Int = x
         """
 
-        fun fixture(tmp: Path, @Language("kotlin") source: String = FIXTURE_SOURCE): KettleEmittedOutput =
-            KettleEmittedClasspath.from(tmp, "SuspendExtension.kt" to source.trimIndent())
+        fun fixture(
+            tmp: Path,
+            @Language("kotlin") source: String = FIXTURE_SOURCE
+        ): KettleEmittedOutput = KettleEmittedClasspath.from(tmp, "SuspendExtension.kt" to source.trimIndent())
 
         fun compileConsumer(
             tmp: Path,
@@ -124,11 +126,16 @@ class SuspendExtensionRuntimeRoundTripTest {
             )
         }
 
-        fun run(tmp: Path, name: String, @Language("Scala") source: String): Any? {
+        fun run(
+            tmp: Path,
+            name: String,
+            @Language("Scala") source: String
+        ): Any? {
             val out = fixture(tmp)
             assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
             assertTrue(
-                out.attribution.runtimeBacking.skipped.isEmpty(),
+                out.attribution.runtimeBacking.skipped
+                    .isEmpty(),
                 "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
             )
             val compiled = compileConsumer(tmp, name, source, out.classesDir)
@@ -142,43 +149,42 @@ class SuspendExtensionRuntimeRoundTripTest {
         }
 
         /** Reads back every `.class` file under [classesDir], keyed by internal class name -> "name descriptor" entries. */
-        fun compiledMembers(classesDir: Path): Map<String, List<String>> =
-            Files.walk(classesDir).use { paths ->
-                paths
-                    .filter { it.toString().endsWith(".class") }
-                    .toList()
-                    .associate { classFile ->
-                        var internalName = ""
-                        val methods = mutableListOf<String>()
-                        ClassReader(Files.readAllBytes(classFile)).accept(
-                            object : ClassVisitor(Opcodes.ASM9) {
-                                override fun visit(
-                                    version: Int,
-                                    access: Int,
-                                    name: String,
-                                    signature: String?,
-                                    superName: String?,
-                                    interfaces: Array<out String>?,
-                                ) {
-                                    internalName = name
-                                }
+        fun compiledMembers(classesDir: Path): Map<String, List<String>> = Files.walk(classesDir).use { paths ->
+            paths
+                .filter { it.toString().endsWith(".class") }
+                .toList()
+                .associate { classFile ->
+                    var internalName = ""
+                    val methods = mutableListOf<String>()
+                    ClassReader(Files.readAllBytes(classFile)).accept(
+                        object : ClassVisitor(Opcodes.ASM9) {
+                            override fun visit(
+                                version: Int,
+                                access: Int,
+                                name: String,
+                                signature: String?,
+                                superName: String?,
+                                interfaces: Array<out String>?,
+                            ) {
+                                internalName = name
+                            }
 
-                                override fun visitMethod(
-                                    access: Int,
-                                    name: String,
-                                    descriptor: String,
-                                    signature: String?,
-                                    exceptions: Array<out String>?,
-                                ): MethodVisitor? {
-                                    methods += "$name $descriptor"
-                                    return null
-                                }
-                            },
-                            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
-                        )
-                        internalName to methods
-                    }
-            }
+                            override fun visitMethod(
+                                access: Int,
+                                name: String,
+                                descriptor: String,
+                                signature: String?,
+                                exceptions: Array<out String>?,
+                            ): MethodVisitor? {
+                                methods += "$name $descriptor"
+                                return null
+                            }
+                        },
+                        ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+                    )
+                    internalName to methods
+                }
+        }
     }
 
     @Test
@@ -188,7 +194,8 @@ class SuspendExtensionRuntimeRoundTripTest {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
         val members = compiledMembers(out.classesDir)
@@ -386,7 +393,8 @@ class SuspendExtensionRuntimeRoundTripTest {
                 "not a value-class-receiver-specific one; got: '$plusOneSuspendWarning'",
         )
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skip -- plusOne resolves via the ordinary mangled-host forwarder, " +
                 "plusOneSuspend is refused before emission ever runs; skips were: ${out.attribution.runtimeBacking.skipped}",
         )

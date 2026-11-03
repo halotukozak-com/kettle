@@ -111,7 +111,7 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
                 // Match the declaration's OWNER only (text before the first '.'), never a bare substring:
                 // `Extensions.registerKotlinModule` itself contains the substring "KotlinModule" in its
                 // OWN member name, which a plain `.contains("KotlinModule")` would wrongly flag.
-                val owner = it.declarationName.value.substringBefore('.')
+                val owner = it.declarationName.toString().substringBefore('.')
                 owner == "KotlinModule" || owner == "KotlinFeature"
             },
             "a mapperUnsupported entry's owner is KotlinModule/KotlinFeature: $mapperUnsupportedText",

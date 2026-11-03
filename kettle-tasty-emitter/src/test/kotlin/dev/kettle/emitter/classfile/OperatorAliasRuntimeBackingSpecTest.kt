@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.emitter.classfile
 
 import dev.kettle.mapper.KotlinToScala3Mapper
@@ -78,7 +80,7 @@ class OperatorAliasRuntimeBackingSpecTest {
     private fun mapPointPackageUnit(): dev.kettle.model.scala3.Scala3SourceUnit {
         val extracted = MetadataModuleExtractor.extractFrom(extContextFixtureJar, [kotlinStdlibJar])
         val mapped = extracted.module.mapped()
-        return mapped.units.map { it.unit }.single { it.objectDef?.simpleName?.value == "Point\$package" }
+        return mapped.units.map { it.unit }.single { it.objectDef?.simpleName?.toString() == "Point\$package" }
     }
 
     /** Records the exact instruction stream a method visit produces, as printable strings. */
@@ -149,23 +151,23 @@ class OperatorAliasRuntimeBackingSpecTest {
             ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
         assertTrue(
-            spec.facade.operatorAliases.none { it.name == "\$plus" },
+            spec.facade.operatorAliases.none { it.name == Name("\$plus") },
             "the extension-operator alias must NOT be built as an OperatorAlias -- ${spec.facade.operatorAliases}",
         )
-        val forwarder = spec.facade.forwarders.single { it.name == "\$plus" }
+        val forwarder = spec.facade.forwarders.single { it.name == Name("\$plus") }
         assertEquals(
             realDescriptor,
-            forwarder.descriptor,
+            forwarder.descriptor.toString(),
             "the alias forwarder's descriptor must match the REAL host method's, receiver included",
         )
-        assertEquals("plus", forwarder.hostName, "the alias forwards to the REAL, unaliased Kotlin method name")
-        assertEquals("kettle/extctx/PointKt", forwarder.hostInternalName)
+        assertEquals("plus", forwarder.hostName.toString(), "the alias forwards to the REAL, unaliased Kotlin method name")
+        assertEquals("kettle/extctx/PointKt", forwarder.hostInternalName.toString())
         assertTrue(forwarder.hostIsStatic)
 
         // The ordinary, ALREADY-PROVEN-WORKING dot-syntax forwarder for the SAME function is unaffected --
         // both forwarders target the identical real host method with the identical descriptor.
-        val dotSyntax = spec.facade.forwarders.single { it.name == "plus" }
-        assertEquals(realDescriptor, dotSyntax.descriptor)
+        val dotSyntax = spec.facade.forwarders.single { it.name == Name("plus") }
+        assertEquals(realDescriptor, dotSyntax.descriptor.toString())
         assertEquals(forwarder.hostInternalName, dotSyntax.hostInternalName)
     }
 
@@ -214,14 +216,14 @@ class OperatorAliasRuntimeBackingSpecTest {
                 mapPointPackageUnit(),
             ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        val realForwarder = realSpec.facade.forwarders.single { it.name == "\$plus" }
+        val realForwarder = realSpec.facade.forwarders.single { it.name == Name("\$plus") }
 
         // A fabricated Forwarder pointing at a descriptor that genuinely does not exist on the real host --
         // the exact negative control the DESCRIPTOR SAFETY RULE (OperatorAliasRuntimeBacking's own KDoc,
         // restated for every runtime-backing kind in this file set) requires.
         val bogus = realForwarder.copy(
-            descriptor = "(Lkettle/extctx/Point;)Lkettle/extctx/Point;",
-            hostDescriptor = "(Lkettle/extctx/Point;)Lkettle/extctx/Point;",
+            descriptor = Name("(Lkettle/extctx/Point;)Lkettle/extctx/Point;"),
+            hostDescriptor = Name("(Lkettle/extctx/Point;)Lkettle/extctx/Point;"),
         )
         val bogusSpec = realSpec.copy(facade = realSpec.facade.copy(forwarders = [bogus]))
 
@@ -255,25 +257,29 @@ class OperatorAliasRuntimeBackingSpecTest {
                 isOperator = true,
             )
         val origin = KClassDecl(
-            packageName = "kettle.sample",
+            packageName = Name("kettle.sample"),
             simpleName = Name("Origin"),
             shape = KObject(),
             functions = [plus],
         )
-        val file = KFileDecl("kettle.sample", Name("Origin.kt"), classes = [origin])
+        val file = KFileDecl(Name("kettle.sample"), Name("Origin.kt"), classes = [origin])
         val mapped = KModule([file]).mapped()
         val unit = mapped.units.single().unit
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         assertTrue(
-            spec.facade.forwarders.none { it.name == "\$plus" },
+            spec.facade.forwarders.none { it.name == Name("\$plus") },
             "must NOT reach the new extension-only Forwarder path",
         )
         val alias = spec.facade.operatorAliases.single()
-        assertEquals("\$plus", alias.name)
-        assertEquals("plus", alias.realMethodName)
+        assertEquals("\$plus", alias.name.toString())
+        assertEquals("plus", alias.realMethodName.toString())
         assertEquals(DefaultReceiverSource.GETSTATIC_INSTANCE, alias.receiverSource)
-        assertEquals("(I)I", alias.descriptor, "receiverless: descriptor is params-only, exactly as before this plan")
+        assertEquals(
+            "(I)I",
+            alias.descriptor.toString(),
+            "receiverless: descriptor is params-only, exactly as before this plan",
+        )
     }
 
     @Test
@@ -284,15 +290,15 @@ class OperatorAliasRuntimeBackingSpecTest {
             ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
         assertTrue(
-            spec.facade.forwarders.any { it.name == "doubled" },
+            spec.facade.forwarders.any { it.name == Name("doubled") },
             "doubled's own ordinary forwarder must still exist",
         )
         assertTrue(
             spec.facade.forwarders.none {
-                it.name != "doubled" && it.hostName == "doubled"
+                it.name != Name("doubled") && it.hostName == Name("doubled")
             },
             "no alias sibling for doubled",
         )
-        assertTrue(spec.facade.operatorAliases.none { it.realMethodName == "doubled" })
+        assertTrue(spec.facade.operatorAliases.none { it.realMethodName == Name("doubled") })
     }
 }

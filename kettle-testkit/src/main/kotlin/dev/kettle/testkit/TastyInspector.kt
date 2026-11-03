@@ -35,7 +35,7 @@ class TastyInspector private constructor(val context: Contexts.Context) {
         .filter { it.name().toString() == name }
         .map { it.signedName(context).toString() }
 
-    companion object {
+    companion {
         /** The JDK's own `java.base` module, required for resolving java.lang.* references. */
         fun javaBaseModulePath(): Path = FileSystems.getFileSystem(URI.create("jrt:/")).getPath("modules", "java.base")
 

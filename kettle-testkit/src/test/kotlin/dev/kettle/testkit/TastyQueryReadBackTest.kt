@@ -9,11 +9,10 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 class TastyQueryReadBackTest {
-    companion object {
+    companion {
         private lateinit var outDir: Path
         private lateinit var inspector: TastyInspector
 
-        @JvmStatic
         @BeforeAll
         fun compileFixture() {
             outDir = Files.createTempDirectory("kettle-readback-out")

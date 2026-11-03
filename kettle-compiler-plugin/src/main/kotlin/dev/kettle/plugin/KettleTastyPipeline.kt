@@ -45,8 +45,8 @@ class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
 
         else -> {
             val mapped = module.mapped()
-            for (it in mapped.unsupported) {
-                warn(it.render())
+            for (feature in mapped.unsupported) {
+                warn(feature.render())
             }
             val emitter = Scala3TastyEmitter()
             val written = mapped.units.flatMap { mappedUnit ->

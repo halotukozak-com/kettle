@@ -41,7 +41,7 @@ import java.nio.file.Paths
  * excluded from v1 per `PROJECT.md`).
  */
 class FunctionTypeAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

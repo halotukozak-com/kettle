@@ -60,8 +60,10 @@ class ResultValueClassRuntimeRoundTripTest {
             context(tag: Tag) fun Result<Int>.tagged(): String = tag.label + ":" + getOrNull()
         """
 
-        fun fixture(tmp: Path, @Language("kotlin") source: String = FIXTURE_SOURCE) =
-            KettleEmittedClasspath.from(tmp, "OrdinaryResult.kt" to source.trimIndent())
+        fun fixture(
+            tmp: Path,
+            @Language("kotlin") source: String = FIXTURE_SOURCE
+        ) = KettleEmittedClasspath.from(tmp, "OrdinaryResult.kt" to source.trimIndent())
 
         /** [ordinaryResultOk]/[ordinaryResultFail]/[ordinaryResultParam]'s own ordinary same-named
          *  [dev.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder] attempt used to be built regardless
@@ -73,24 +75,32 @@ class ResultValueClassRuntimeRoundTripTest {
             assertTrue(skipped.isEmpty(), "unexpected runtime-backing skips: $skipped")
         }
 
-        fun compileConsumer(tmp: Path, name: String, @Language("Scala") source: String, classesDir: Path) =
-            ScalaOracle.compile(
-                mapOf("$name.scala" to source),
-                Files.createDirectories(tmp.resolve(name)),
-                extraClasspath = [classesDir, kotlinStdlibJar],
-                options = ["-Werror"],
-            )
+        fun compileConsumer(
+            tmp: Path,
+            name: String,
+            @Language("Scala") source: String,
+            classesDir: Path
+        ) = ScalaOracle.compile(
+            mapOf("$name.scala" to source),
+            Files.createDirectories(tmp.resolve(name)),
+            extraClasspath = [classesDir, kotlinStdlibJar],
+            options = ["-Werror"],
+        )
     }
 
     @Test
-    fun `zero diagnostics -- ordinaryResultOk-Fail-Param are never refused as VALUE_CLASS`(@TempDir tmp: Path) {
+    fun `zero diagnostics -- ordinaryResultOk-Fail-Param are never refused as VALUE_CLASS`(
+        @TempDir tmp: Path
+    ) {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertNoSkips(out.attribution.runtimeBacking.skipped)
     }
 
     @Test
-    fun `a direct-position Result return genuinely round-trips -- success body`(@TempDir tmp: Path) {
+    fun `a direct-position Result return genuinely round-trips -- success body`(
+        @TempDir tmp: Path
+    ) {
         val out = fixture(tmp)
         val compiled = compileConsumer(
             tmp,
@@ -115,7 +125,9 @@ class ResultValueClassRuntimeRoundTripTest {
     }
 
     @Test
-    fun `a direct-position Result return genuinely round-trips -- failure body`(@TempDir tmp: Path) {
+    fun `a direct-position Result return genuinely round-trips -- failure body`(
+        @TempDir tmp: Path
+    ) {
         val out = fixture(tmp)
         val compiled = compileConsumer(
             tmp,
@@ -170,7 +182,9 @@ class ResultValueClassRuntimeRoundTripTest {
     }
 
     @Test
-    fun `Result receivers derive with zero skips and zero warnings`(@TempDir tmp: Path) {
+    fun `Result receivers derive with zero skips and zero warnings`(
+        @TempDir tmp: Path
+    ) {
         val out = fixture(tmp, RECEIVER_FIXTURE_SOURCE)
         println("skipped: ${out.attribution.runtimeBacking.skipped}")
         println("kettleWarnings: ${out.kettleWarnings}")
@@ -182,7 +196,9 @@ class ResultValueClassRuntimeRoundTripTest {
     }
 
     @Test
-    fun `Result receivers execute from a real Scala call`(@TempDir tmp: Path) {
+    fun `Result receivers execute from a real Scala call`(
+        @TempDir tmp: Path
+    ) {
         val out = fixture(tmp, RECEIVER_FIXTURE_SOURCE)
         //language=Scala
         val consumer = """

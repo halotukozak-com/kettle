@@ -14,7 +14,7 @@ import java.nio.file.Path
  * of member references a real consumer of them compiles down to.
  */
 class NativeScalaRuntimeShapeTest {
-    companion object {
+    companion {
         //language=Scala
         private val SHAPES_SOURCE = """
             package kettle.gt

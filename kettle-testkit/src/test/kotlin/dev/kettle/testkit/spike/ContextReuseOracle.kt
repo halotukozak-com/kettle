@@ -153,7 +153,7 @@ internal class ContextReuseOracle(private val strategy: ContextStrategy) : AutoC
         closed = true
     }
 
-    private companion object {
+    companion {
         /**
          * One loader per worker JVM, shared by every instance and never closed — exactly the lifetime
          * [ScalaOracle]'s own private loader has. Loading dotc a second time costs seconds, and a run of the

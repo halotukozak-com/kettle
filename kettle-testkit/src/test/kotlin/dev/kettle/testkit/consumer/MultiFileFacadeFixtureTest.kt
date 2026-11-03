@@ -219,7 +219,7 @@ class MultiFileFacadeFixtureTest {
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the two parts extract into exactly ONE merged KFileDecl`() {
         val result = MetadataModuleExtractor.extractFrom(fixtureJar, [kotlinStdlibJar])
-        val files = result.module.files.filter { it.packageName == "kettle.multifile" }
+        val files = result.module.files.filter { it.packageName == Name("kettle.multifile") }
 
         val content = buildString {
             appendLine("# 33-02 Method 2 -- KFileDecl extraction over the multifileFixture jar")
@@ -233,7 +233,7 @@ class MultiFileFacadeFixtureTest {
                 )
                 appendLine("  functions:")
                 for (fn in f.topLevelFunctions) {
-                    val paramTypes = fn.valueParameters.joinToString(", ") { it.type.simpleName }
+                    val paramTypes = fn.valueParameters.joinToString(", ") { it.type.simpleName.toString() }
                     appendLine(
                         "    ${fn.name}($paramTypes) | location=${fn.location.fileName}:${fn.location.line} | " +
                             "jvmOwnerInternalName=${fn.jvmOwnerInternalName}",
@@ -272,12 +272,12 @@ class MultiFileFacadeFixtureTest {
         assertEquals("Merged", merged.facadeBaseName, "$failureContext\n\n$content")
         assertEquals(
             listOf("render", "render"),
-            merged.topLevelFunctions.map { it.name.value }.sorted(),
+            merged.topLevelFunctions.map { it.name.toString() }.sorted(),
             "$failureContext\n\n$content",
         )
         assertEquals(
             listOf("commonTag", "jvmTag"),
-            merged.topLevelProperties.map { it.name.value }.sorted(),
+            merged.topLevelProperties.map { it.name.toString() }.sorted(),
             "$failureContext\n\n$content",
         )
         assertEquals("kettle/multifile/Merged", merged.jvmFacadeInternalName, "$failureContext\n\n$content")
@@ -300,13 +300,13 @@ class MultiFileFacadeFixtureTest {
             it.valueParameters
                 .singleOrNull()
                 ?.type
-                ?.simpleName == "Int"
+                ?.simpleName == Name("Int")
         }
         val renderString = merged.topLevelFunctions.single {
             it.valueParameters
                 .singleOrNull()
                 ?.type
-                ?.simpleName == "String"
+                ?.simpleName == Name("String")
         }
         assertEquals(
             Name("MergeA.kt"),

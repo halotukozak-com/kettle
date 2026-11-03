@@ -114,7 +114,7 @@ class AbstractMemberDefaultGroundTruthTest {
         return classesDir to facts
     }
 
-    companion object {
+    companion {
         //language=kotlin
         private val FIXTURE_SOURCE = """
             package kettle.sample
@@ -173,7 +173,7 @@ class AbstractMemberDefaultGroundTruthTest {
     fun `jvmTarget = 1_8 -- bar$default and two$default live on the interface itself, baz$default on the abstract class`(
         @TempDir tmp: Path,
     ) {
-        val (classesDir, facts) = measureLeg(tmp, "jvm1.8", jvmTarget = "1.8")
+        val [classesDir, facts] = measureLeg(tmp, "jvm1.8", jvmTarget = "1.8")
         assertHostAndDescriptor(facts, BAR_DEFAULT_HOST_JVM18, "bar\$default $BAR_DEFAULT_DESCRIPTOR")
         assertHostAndDescriptor(facts, TWO_DEFAULT_HOST_JVM18, "two\$default $TWO_DEFAULT_DESCRIPTOR")
         assertHostAndDescriptor(facts, BAZ_DEFAULT_HOST_JVM18, "baz\$default $BAZ_DEFAULT_DESCRIPTOR")
@@ -190,7 +190,7 @@ class AbstractMemberDefaultGroundTruthTest {
     fun `jvmTarget = 21 -- the pinned compiler's default -jvm-default=all mode still hosts both bridges on the interface`(
         @TempDir tmp: Path,
     ) {
-        val (classesDir, facts) = measureLeg(tmp, "jvm21", jvmTarget = "21")
+        val [classesDir, facts] = measureLeg(tmp, "jvm21", jvmTarget = "21")
         assertHostAndDescriptor(facts, BAR_DEFAULT_HOST_JVM21, "bar\$default $BAR_DEFAULT_DESCRIPTOR")
         assertHostAndDescriptor(facts, TWO_DEFAULT_HOST_JVM21, "two\$default $TWO_DEFAULT_DESCRIPTOR")
         assertHostAndDescriptor(facts, BAZ_DEFAULT_HOST_JVM21, "baz\$default $BAZ_DEFAULT_DESCRIPTOR")
@@ -207,7 +207,7 @@ class AbstractMemberDefaultGroundTruthTest {
     fun `jvmTarget = 21 with -Xjvm-default=disable -- informational leg, the bridge moves to Svc DefaultImpls`(
         @TempDir tmp: Path,
     ) {
-        val (classesDir, facts) = measureLeg(tmp, "jvm21-disable", jvmTarget = "21", extraArgs = listOf("-Xjvm-default=disable"))
+        val [classesDir, facts] = measureLeg(tmp, "jvm21-disable", jvmTarget = "21", extraArgs = listOf("-Xjvm-default=disable"))
         assertHostAndDescriptor(facts, BAR_DEFAULT_HOST_JVM21_DISABLE, "bar\$default $BAR_DEFAULT_DESCRIPTOR")
         assertHostAndDescriptor(facts, TWO_DEFAULT_HOST_JVM21_DISABLE, "two\$default $TWO_DEFAULT_DESCRIPTOR")
         assertHostAndDescriptor(facts, BAZ_DEFAULT_HOST_JVM21_DISABLE, "baz\$default $BAZ_DEFAULT_DESCRIPTOR")

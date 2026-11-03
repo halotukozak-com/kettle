@@ -1,6 +1,6 @@
 package dev.kettle.emitter
 
-import dev.kettle.emitter.ClassWriter
+import org.objectweb.asm.ClassWriter
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.EnumRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec

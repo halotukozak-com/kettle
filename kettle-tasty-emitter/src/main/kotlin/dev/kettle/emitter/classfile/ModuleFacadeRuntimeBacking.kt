@@ -13,6 +13,7 @@ import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.getterSourcedSupe
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.isKotlinDefaultDispatchCtor
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgs
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsBridgingNothing
+import dev.kettle.model.scala3.isConstructor
 import dev.kettle.util.BreakContext
 import dev.kettle.util.Name
 import dev.kettle.util.abort
@@ -157,8 +158,8 @@ internal object ModuleFacadeRuntimeBacking {
 
     /** A real, accessible superclass `<init>` [ClassFileEditor.moduleClass] can safely delegate to. */
     private data class SuperInit(
-        val internalName: String,
-        val descriptor: String,
+        val internalName: Name,
+        val descriptor: Name,
         val args: List<ClassFileEditor.SuperCtorArg> = [],
     )
 
@@ -183,7 +184,7 @@ internal object ModuleFacadeRuntimeBacking {
         rootInternalName: String,
         hostClassBytes: (String) -> ByteArray?,
     ): SuperInit {
-        val fallback = SuperInit(OBJECT_INTERNAL_NAME, PLAIN_NO_ARG_INIT_DESC)
+        val fallback = SuperInit(Name(OBJECT_INTERNAL_NAME), Name(PLAIN_NO_ARG_INIT_DESC))
         if (parentInternalName == null) return fallback
         val bytes = hostClassBytes(parentInternalName) ?: return fallback
 
@@ -193,20 +194,20 @@ internal object ModuleFacadeRuntimeBacking {
             ClassReader(bytes),
             onMethod = { access, name, descriptor ->
                 val isAccessible = access and (Opcodes.ACC_PUBLIC or Opcodes.ACC_PROTECTED) != 0
-                if (name == "<init>" && isAccessible) {
-                    if (descriptor == ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC) hasMarkerCtor = true
-                    if (descriptor == PLAIN_NO_ARG_INIT_DESC) hasPlainCtor = true
+                if (name.isConstructor && isAccessible) {
+                    if (descriptor.toString() == ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC) hasMarkerCtor = true
+                    if (descriptor.toString() == PLAIN_NO_ARG_INIT_DESC) hasPlainCtor = true
                 }
             },
         )
         return when {
             hasMarkerCtor -> SuperInit(
-                parentInternalName,
-                ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC,
-                [ClassFileEditor.SuperCtorArg.ConstNull("Lkotlin/jvm/internal/DefaultConstructorMarker;")],
+                Name(parentInternalName),
+                Name(ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC),
+                [ClassFileEditor.SuperCtorArg.ConstNull(Name("Lkotlin/jvm/internal/DefaultConstructorMarker;"))],
             )
 
-            hasPlainCtor -> SuperInit(parentInternalName, PLAIN_NO_ARG_INIT_DESC)
+            hasPlainCtor -> SuperInit(Name(parentInternalName), Name(PLAIN_NO_ARG_INIT_DESC))
 
             else -> getterSourcedSuperInit(parentInternalName, bytes, rootInternalName, hostClassBytes) ?: fallback
         }
@@ -219,24 +220,24 @@ internal object ModuleFacadeRuntimeBacking {
      *  instance field with no getter or bridge of its own, read reflectively. Keyed for matching by
      *  [returnDescriptor] — the JVM type the member actually produces. */
     private sealed interface SuperCtorArgCandidate {
-        val returnDescriptor: String
+        val returnDescriptor: Name
 
-        data class InstanceGetter(val name: String, override val returnDescriptor: String) : SuperCtorArgCandidate
+        data class InstanceGetter(val name: Name, override val returnDescriptor: Name) : SuperCtorArgCandidate
 
         data class StaticAccessor(
-            val ownerInternalName: String,
-            val name: String,
-            val paramInternalName: String,
-            override val returnDescriptor: String,
+            val ownerInternalName: Name,
+            val name: Name,
+            val paramInternalName: Name,
+            override val returnDescriptor: Name,
         ) : SuperCtorArgCandidate
 
         /** A real private instance field declared on [ownerInternalName], with no accessible getter or
          *  `access$get` bridge of its own — the fourth, last-resort tier. Never placed in the main `pool`;
          *  only consulted per-parameter when the accessible pool has zero matches. */
         data class PrivateField(
-            val ownerInternalName: String,
-            val name: String,
-            override val returnDescriptor: String,
+            val ownerInternalName: Name,
+            val name: Name,
+            override val returnDescriptor: Name,
         ) : SuperCtorArgCandidate
     }
 
@@ -255,7 +256,7 @@ internal object ModuleFacadeRuntimeBacking {
      * [ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC]'s own KDoc) -- this checks the general ARGS-taking
      * shape that check cannot match.
      */
-    private fun isKotlinDefaultDispatchCtor(descriptor: String): Boolean {
+    private fun isKotlinDefaultDispatchCtor(descriptor: Name): Boolean {
         val params = Type.getMethodType(descriptor).argumentTypes
         if (params.size < 2) return false
         val marker = params.last()
@@ -268,10 +269,10 @@ internal object ModuleFacadeRuntimeBacking {
      *  identify, among several non-dispatch `<init>` candidates, which ONE is the genuine full-arity
      *  kotlinc ctor (its own dispatch sibling really exists) versus a Kettle-synthesized reduced-arity
      *  overload (which never has one). */
-    private fun String.withTrailingMarkerAndMask(): String {
+    private fun Name.withTrailingMarkerAndMask(): Name {
         val methodType = Type.getMethodType(this)
         val params = methodType.argumentTypes.map { it.descriptor } + listOf("I", DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR)
-        return "(${params.joinToString("")})${methodType.returnType.descriptor}"
+        return Name("(${params.joinToString("")})${methodType.returnType.descriptor}")
     }
 
     /**
@@ -298,13 +299,13 @@ internal object ModuleFacadeRuntimeBacking {
         val parentReader = ClassReader(parentBytes)
         assume(parentReader.access and Opcodes.ACC_ABSTRACT == 0)
 
-        val candidateCtorDescriptors = mutableListOf<String>()
-        val dispatchCtorDescriptors = mutableListOf<String>()
+        val candidateCtorDescriptors = mutableListOf<Name>()
+        val dispatchCtorDescriptors = mutableListOf<Name>()
         readDeclaredMembers(
             ClassReader(parentBytes),
             onMethod = { access, name, descriptor ->
                 val isAccessible = access and (Opcodes.ACC_PUBLIC or Opcodes.ACC_PROTECTED) != 0
-                if (name == "<init>" && isAccessible && Type.getMethodType(descriptor).argumentTypes.isNotEmpty()) {
+                if (name.isConstructor && isAccessible && Type.getMethodType(descriptor).argumentTypes.isNotEmpty()) {
                     if (isKotlinDefaultDispatchCtor(descriptor)) {
                         dispatchCtorDescriptors += descriptor
                     } else {
@@ -371,14 +372,14 @@ internal object ModuleFacadeRuntimeBacking {
                     val isPrivate = access and Opcodes.ACC_PRIVATE != 0
                     val isSynthetic = access and Opcodes.ACC_SYNTHETIC != 0
                     if (!isStatic && isPrivate && !isSynthetic) {
-                        privateFields += SuperCtorArgCandidate.PrivateField(className, name, descriptor)
+                        privateFields += SuperCtorArgCandidate.PrivateField(Name(className), name, descriptor)
                     }
                 },
                 onMethod = { access, name, descriptor ->
                     val isAccessible = access and (Opcodes.ACC_PUBLIC or Opcodes.ACC_PROTECTED) != 0
                     val isStatic = access and Opcodes.ACC_STATIC != 0
                     val isBridgeOrSynthetic = access and (Opcodes.ACC_BRIDGE or Opcodes.ACC_SYNTHETIC) != 0
-                    val returnDescriptor = splitDescriptor(Name(descriptor)).returnDescriptor
+                    val returnDescriptor = Name(splitDescriptor(descriptor).returnDescriptor)
                     when {
                         name.startsWith("get") && !isStatic && !isBridgeOrSynthetic && isAccessible &&
                             descriptor.startsWith("()") -> {
@@ -394,9 +395,9 @@ internal object ModuleFacadeRuntimeBacking {
                                 ?.removeSurrounding("L", ";")
                             if (paramInternalName != null && paramInternalName in chainInternalNames) {
                                 pool += SuperCtorArgCandidate.StaticAccessor(
-                                    className,
+                                    Name(className),
                                     name,
-                                    paramInternalName,
+                                    Name(paramInternalName),
                                     returnDescriptor,
                                 )
                             }
@@ -407,7 +408,7 @@ internal object ModuleFacadeRuntimeBacking {
         }
 
         val args = mutableListOf<ClassFileEditor.SuperCtorArg>()
-        for (paramDescriptor in Type.getMethodType(ctorDescriptor).argumentTypes.map { it.descriptor }) {
+        for (paramDescriptor in Type.getMethodType(ctorDescriptor).argumentTypes.map { Name(it.descriptor) }) {
             val accessible = pool.filter { it.returnDescriptor == paramDescriptor }
             val match = when {
                 accessible.size == 1 -> {
@@ -424,12 +425,12 @@ internal object ModuleFacadeRuntimeBacking {
             }
             args += when (match) {
                 is SuperCtorArgCandidate.InstanceGetter -> {
-                    ClassFileEditor.SuperCtorArg.HostGetter(rootInternalName, match.name, paramDescriptor)
+                    ClassFileEditor.SuperCtorArg.HostGetter(Name(rootInternalName), match.name, paramDescriptor)
                 }
 
                 is SuperCtorArgCandidate.StaticAccessor -> {
                     ClassFileEditor.SuperCtorArg.HostStaticAccessor(
-                        rootInternalName,
+                        Name(rootInternalName),
                         match.ownerInternalName,
                         match.name,
                         match.paramInternalName,
@@ -439,7 +440,7 @@ internal object ModuleFacadeRuntimeBacking {
 
                 is SuperCtorArgCandidate.PrivateField -> {
                     ClassFileEditor.SuperCtorArg.HostPrivateField(
-                        rootInternalName,
+                        Name(rootInternalName),
                         match.ownerInternalName,
                         match.name,
                         paramDescriptor,
@@ -447,7 +448,7 @@ internal object ModuleFacadeRuntimeBacking {
                 }
             }
         }
-        SuperInit(parentInternalName, ctorDescriptor, args)
+        SuperInit(Name(parentInternalName), ctorDescriptor, args)
     }
 
     /** True when [hostBytes] declares a `public static final INSTANCE` field of exactly `L<hostInternalName>;`
@@ -457,8 +458,8 @@ internal object ModuleFacadeRuntimeBacking {
         readDeclaredMembers(
             ClassReader(hostBytes),
             onField = { access, name, descriptor ->
-                if (name == "INSTANCE" && access and Opcodes.ACC_STATIC != 0 &&
-                    descriptor == "L$hostInternalName;"
+                if (name.toString() == "INSTANCE" && access and Opcodes.ACC_STATIC != 0 &&
+                    descriptor.toString() == "L$hostInternalName;"
                 ) {
                     found = true
                 }
@@ -530,8 +531,8 @@ internal object ModuleFacadeRuntimeBacking {
         val moduleBytes = ClassFileEditor.moduleClass(
             moduleInternalName,
             interfaces = spec.interfaceInternalNames,
-            superInternalName = Name(superInit.internalName),
-            superInitDescriptor = Name(superInit.descriptor),
+            superInternalName = superInit.internalName,
+            superInitDescriptor = superInit.descriptor,
             superInitArgs = superInit.args,
         ) {
             // hostName: the REAL Kotlin method name on the host -- equal to `name` for a Kotlin `fun`,

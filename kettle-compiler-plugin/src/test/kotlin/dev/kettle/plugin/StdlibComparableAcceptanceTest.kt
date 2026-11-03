@@ -16,7 +16,7 @@ import java.nio.file.Paths
  * are reachable from Scala directly (kotlin-stdlib itself is never derived).
  */
 class StdlibComparableAcceptanceTest {
-    private companion object {
+    companion {
         //language=kotlin
         const val FIXTURE_SOURCE = """
             package kettle.sample

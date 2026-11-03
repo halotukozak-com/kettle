@@ -72,7 +72,9 @@ class JvmStaticObjectMemberAcceptanceTest {
             outJar = tmp.resolve("jvmstatic-derived.jar"),
         )
         println("[JvmStaticObjectMemberAcceptanceTest] derived.skipped = ${derived.skipped}")
-        println("[JvmStaticObjectMemberAcceptanceTest] derived.report.runtimeBacking.skipped = ${derived.report.runtimeBacking.skipped}")
+        println(
+            "[JvmStaticObjectMemberAcceptanceTest] derived.report.runtimeBacking.skipped = ${derived.report.runtimeBacking.skipped}",
+        )
         return derived
     }
 
@@ -96,7 +98,12 @@ class JvmStaticObjectMemberAcceptanceTest {
         return methods
     }
 
-    private data class Insn(val opcode: Int, val owner: String, val name: String, val descriptor: String)
+    private data class Insn(
+        val opcode: Int,
+        val owner: String,
+        val name: String,
+        val descriptor: String
+    )
 
     /** Every `visitMethodInsn`/`visitFieldInsn` a real compiled method named [methodName] contains, in
      *  order -- enough to distinguish an `INVOKESTATIC ... getAnswer` dispatch from a `GETSTATIC ...
@@ -124,7 +131,12 @@ class JvmStaticObjectMemberAcceptanceTest {
                             insns += Insn(opcode, owner, name, descriptor)
                         }
 
-                        override fun visitFieldInsn(opcode: Int, owner: String, name: String, descriptor: String) {
+                        override fun visitFieldInsn(
+                            opcode: Int,
+                            owner: String,
+                            name: String,
+                            descriptor: String
+                        ) {
                             insns += Insn(opcode, owner, name, descriptor)
                         }
                     }
@@ -149,7 +161,8 @@ class JvmStaticObjectMemberAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "Registry.kt" to FIXTURE.trimIndent())
-        val registrySkips = out.attribution.runtimeBacking.skipped.filter { "kettle/jvmstatic/Registry" in it }
+        val registrySkips = out.attribution.runtimeBacking.skipped
+            .filter { "kettle/jvmstatic/Registry" in it }
         assertTrue(registrySkips.isEmpty(), "expected zero Registry runtime-backing skips; got:\n$registrySkips")
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
@@ -178,7 +191,8 @@ class JvmStaticObjectMemberAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val derived = deriveRegistryJar(tmp)
-        val registrySkips = derived.report.runtimeBacking.skipped.filter { "kettle/jvmstatic/Registry" in it }
+        val registrySkips = derived.report.runtimeBacking.skipped
+            .filter { "kettle/jvmstatic/Registry" in it }
         assertTrue(registrySkips.isEmpty(), "expected zero Registry runtime-backing skips; got:\n$registrySkips")
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
@@ -217,7 +231,10 @@ class JvmStaticObjectMemberAcceptanceTest {
 
         val insns = readMethodInstructions(moduleBytes, "answer")
         assertTrue(
-            insns.any { it.opcode == Opcodes.INVOKESTATIC && it.owner == "kettle/jvmstatic/Registry" && it.name == "getAnswer" },
+            insns.any {
+                it.opcode == Opcodes.INVOKESTATIC && it.owner == "kettle/jvmstatic/Registry" &&
+                    it.name == "getAnswer"
+            },
             "expected an INVOKESTATIC kettle/jvmstatic/Registry.getAnswer dispatch; got: $insns",
         )
         assertFalse(

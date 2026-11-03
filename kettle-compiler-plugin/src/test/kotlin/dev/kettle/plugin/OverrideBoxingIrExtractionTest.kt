@@ -47,19 +47,19 @@ class OverrideBoxingIrExtractionTest {
         check(result.success) { "reference compile failed:\n" + result.messages }
         val classes = allClasses(result.extractedModules)
 
-        val intRepoOf = classes.first { it.fullName == "kettle.sample.AppliedIntRepo" }.functions.single { it.name == Name("of") }
+        val intRepoOf = classes.first { it.fullName == Name("kettle.sample.AppliedIntRepo") }.functions.single { it.name == Name("of") }
         assertTrue(
             intRepoOf.returnType.overridesPrimitiveGenericSupertypeMember,
             "AppliedIntRepo.of() overrides GRepo<T>.of()'s bare T, bound to Int -- expected the flag set",
         )
 
-        val stringRepoOf = classes.first { it.fullName == "kettle.sample.AppliedStringRepo" }.functions.single { it.name == Name("of") }
+        val stringRepoOf = classes.first { it.fullName == Name("kettle.sample.AppliedStringRepo") }.functions.single { it.name == Name("of") }
         assertFalse(
             stringRepoOf.returnType.overridesPrimitiveGenericSupertypeMember,
             "AppliedStringRepo.of() is bound to a REFERENCE type argument -- no boxing conversion is needed",
         )
 
-        val plainBare = classes.first { it.fullName == "kettle.sample.PlainInt" }.functions.single { it.name == Name("bare") }
+        val plainBare = classes.first { it.fullName == Name("kettle.sample.PlainInt") }.functions.single { it.name == Name("bare") }
         assertFalse(
             plainBare.returnType.overridesPrimitiveGenericSupertypeMember,
             "PlainInt.bare() does not override anything -- the ordinary primitive-erasure path is unchanged",

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.plugin.support
 
 import dev.kettle.model.intermediate.KClassDecl
@@ -12,7 +14,7 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.util.Name
-import dev.kettle.util.ifOrNull
+
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -47,23 +49,23 @@ object KModuleNormalizer {
     fun normalize(module: KModule): KModule = KModule(
         files = module.files.map(::normalizeFile).sortedWith(
             compareBy({
-                it.packageName
-            }, { it.fileName.value }),
+                it.packageName?.toString()
+            }, { it.fileName.toString() }),
         ),
     )
 
     private fun normalizeFile(file: KFileDecl): KFileDecl = file.copy(
-        classes = file.classes.map(::normalizeClass).sortedBy { it.simpleName.value },
+        classes = file.classes.map(::normalizeClass).sortedBy { it.simpleName.toString() },
         topLevelFunctions = file.topLevelFunctions.map(::normalizeFunction).sortedWith(
             compareBy(
                 {
-                    it.name.value
+                    it.name.toString()
                 },
                 { it.valueParameters.size },
             ),
         ),
-        topLevelProperties = file.topLevelProperties.map(::normalizeProperty).sortedBy { it.name.value },
-        topLevelTypeAliases = file.topLevelTypeAliases.map(::normalizeTypeAlias).sortedBy { it.name.value },
+        topLevelProperties = file.topLevelProperties.map(::normalizeProperty).sortedBy { it.name.toString() },
+        topLevelTypeAliases = file.topLevelTypeAliases.map(::normalizeTypeAlias).sortedBy { it.name.toString() },
     )
 
     private fun normalizeClass(decl: KClassDecl): KClassDecl = decl.copy(
@@ -73,14 +75,14 @@ object KModuleNormalizer {
         functions = decl.functions.map(::normalizeFunction).sortedWith(
             compareBy(
                 {
-                    it.name.value
+                    it.name.toString()
                 },
                 { it.valueParameters.size },
             ),
         ),
-        properties = decl.properties.map(::normalizeProperty).sortedBy { it.name.value },
+        properties = decl.properties.map(::normalizeProperty).sortedBy { it.name.toString() },
         // `primaryConstructorParams`/`enumEntries` are NOT touched here -- see this object's own KDoc.
-        nested = decl.nested.map(::normalizeClass).sortedBy { it.simpleName.value },
+        nested = decl.nested.map(::normalizeClass).sortedBy { it.simpleName.toString() },
         secondaryConstructors = decl.secondaryConstructors
             .map {
                 it.copy(location = it.location.zeroLine())
@@ -118,11 +120,11 @@ object KModuleNormalizer {
         if (e.files.size != a.files.size) {
             return ["KModule.files: ${e.files.size} files vs ${a.files.size} files"]
         }
-        return e.files.zip(a.files).flatMap { (ef, af) -> describeFile(ef, af) }
+        return e.files.zip(a.files).flatMap { [ef, af] -> describeFile(ef, af) }
     }
 
     private fun fileLabel(f: KFileDecl): String =
-        if (f.packageName.isEmpty()) f.fileName.value else "${f.packageName}.${f.fileName}"
+        if (f.packageName == null) f.fileName.toString() else "${f.packageName}.${f.fileName}"
 
     private fun describeFile(e: KFileDecl, a: KFileDecl): List<String> {
         val label = fileLabel(e)
@@ -145,7 +147,7 @@ object KModuleNormalizer {
         actual: List<KClassDecl>,
     ): List<String> {
         if (expected.size != actual.size) return ["$label: ${expected.size} classes vs ${actual.size} classes"]
-        return expected.zip(actual).flatMap { (ec, ac) -> describeClass(label, ec, ac) }
+        return expected.zip(actual).flatMap { [ec, ac] -> describeClass(label, ec, ac) }
     }
 
     private fun describeClass(
@@ -173,7 +175,7 @@ object KModuleNormalizer {
         if (expected.size != actual.size) {
             return ["$label: ${expected.size} functions vs ${actual.size} functions"]
         }
-        return expected.zip(actual).flatMap { (ef, af) ->
+        return expected.zip(actual).flatMap { [ef, af] ->
             diffFieldLists("$label.${ef.name}", functionFields(ef), functionFields(af))
         }
     }
@@ -186,7 +188,7 @@ object KModuleNormalizer {
         if (expected.size != actual.size) {
             return ["$label: ${expected.size} properties vs ${actual.size} properties"]
         }
-        return expected.zip(actual).flatMap { (ep, ap) ->
+        return expected.zip(actual).flatMap { [ep, ap] ->
             diffFieldLists("$label.${ep.name}", propertyFields(ep), propertyFields(ap))
         }
     }
@@ -199,7 +201,7 @@ object KModuleNormalizer {
         if (expected.size != actual.size) {
             return ["$label: ${expected.size} typealiases vs ${actual.size} typealiases"]
         }
-        return expected.zip(actual).flatMap { (et, at) ->
+        return expected.zip(actual).flatMap { [et, at] ->
             diffFieldLists("$label.${et.name}", typeAliasFields(et), typeAliasFields(at))
         }
     }
@@ -209,7 +211,7 @@ object KModuleNormalizer {
         expected: List<Pair<String, Any?>>,
         actual: List<Pair<String, Any?>>,
     ): List<String> = expected.indices.mapNotNull { i ->
-        val (name, ev) = expected[i]
+        val [name, ev] = expected[i]
         val av = actual[i].second
         ifOrNull(ev != av) { "$label: $name $ev vs $av" }
     }
@@ -274,14 +276,14 @@ object KModuleNormalizer {
  */
 class KModuleNormalizerTest {
     private fun point(line: Int = 1) = KClassDecl(
-        packageName = "kettle.core",
+        packageName = Name("kettle.core"),
         simpleName = Name("Point"),
         shape = KPlainClass(),
-        superClass = KTypeRef(packageName = "kotlin", simpleName = "Any"),
+        superClass = KTypeRef(packageName = Name("kotlin"), simpleName = Name("Any")),
         functions = [
             KFunctionDecl(
                 name = Name("sum"),
-                returnType = KTypeRef(packageName = "kotlin", simpleName = "Int"),
+                returnType = KTypeRef(packageName = Name("kotlin"), simpleName = Name("Int")),
                 location = KSourceLocation(Name("Shapes.kt"), line),
             ),
         ],
@@ -293,7 +295,7 @@ class KModuleNormalizerTest {
     )
 
     private fun moduleOf(vararg classes: KClassDecl) = KModule(
-        files = [KFileDecl(packageName = "kettle.core", fileName = Name("Shapes.kt"), classes = classes.toList())],
+        files = [KFileDecl(packageName = Name("kettle.core"), fileName = Name("Shapes.kt"), classes = classes.toList())],
     )
 
     @Test
@@ -304,7 +306,7 @@ class KModuleNormalizerTest {
 
     @Test
     fun `two KModules differing only in declaration order normalize to equal values`() {
-        val greeter = KClassDecl(packageName = "kettle.core", simpleName = Name("Greeter"), shape = KInterface())
+        val greeter = KClassDecl(packageName = Name("kettle.core"), simpleName = Name("Greeter"), shape = KInterface())
         val a = moduleOf(point(), greeter)
         val b = moduleOf(greeter, point().copy(properties = point().properties.reversed()))
         assertEquals(KModuleNormalizer.normalize(a), KModuleNormalizer.normalize(b))

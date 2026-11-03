@@ -44,7 +44,10 @@ class GenericOverrideBoxingAcceptanceTest {
         }
     }
 
-    private fun fixture(tmp: Path) = KettleEmittedClasspath.from(tmp, "MultiLevel.kt" to MULTI_LEVEL_FIXTURE.trimIndent())
+    private fun fixture(tmp: Path) = KettleEmittedClasspath.from(
+        tmp,
+        "MultiLevel.kt" to MULTI_LEVEL_FIXTURE.trimIndent(),
+    )
 
     /**
      * MEASURED (not assumed): a two-level interface hierarchy binds `T` to `Int` on `GBase`, one level

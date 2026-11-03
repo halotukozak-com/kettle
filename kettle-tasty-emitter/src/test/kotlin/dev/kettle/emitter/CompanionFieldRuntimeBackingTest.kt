@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.BackingResult
@@ -13,7 +15,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
-import dev.kettle.emitter.ClassWriter
+import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 
@@ -29,10 +31,10 @@ class CompanionFieldRuntimeBackingTest {
     private val signalDescriptor = "L$signalInternalName;"
 
     private val forwarder = RuntimeBackingSpec.FieldForwarder(
-        name = "READY",
-        descriptor = "()Lkettle/companion/Signal;",
-        fieldOwnerInternalName = signalInternalName,
-        fieldName = "READY",
+        name = Name("READY"),
+        descriptor = Name("()Lkettle/companion/Signal;"),
+        fieldOwnerInternalName = Name(signalInternalName),
+        fieldName = Name("READY"),
     )
 
     /** `kettle/companion/Signal`: declares one field, shape controlled by the arguments below. */

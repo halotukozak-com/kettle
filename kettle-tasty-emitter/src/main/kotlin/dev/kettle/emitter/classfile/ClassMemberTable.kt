@@ -1,5 +1,7 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.util.Name
+import dev.kettle.util.removeSuffix
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -17,20 +19,20 @@ import org.objectweb.asm.Opcodes
  */
 internal class ClassMemberTable(
     /** `name + descriptor` -> declared ACC_STATIC. */
-    val methods: Map<String, Boolean>,
+    val methods: Map<Name, Boolean>,
     /** Non-static field name -> descriptor. */
-    val instanceFields: Map<String, String>,
+    val instanceFields: Map<Name, Name>,
     /** `name + descriptor` of every method declared ACC_FINAL, neither ACC_STATIC nor ACC_PRIVATE -- the
      *  ones a subclass is forbidden to re-declare. */
-    val finalInstanceMethods: Set<String> = [],
+    val finalInstanceMethods: Set<Name> = [],
 ) {
     /** Real names of methods declared as `<hostName>-<suffix><descriptor>` with the given staticness --
      *  a kotlinc name-mangle keyed off an erased value-class parameter, receiver, or property type. */
     fun mangledCandidates(
-        hostName: String,
-        descriptor: String,
+        hostName: Name,
+        descriptor: Name,
         static: Boolean,
-    ): List<String> = methods.entries
+    ): List<Name> = methods.entries
         .asSequence()
         .filter { [key, isStatic] -> isStatic == static && key.startsWith("$hostName-") && key.endsWith(descriptor) }
         .map { it.key.removeSuffix(descriptor) }
@@ -38,22 +40,22 @@ internal class ClassMemberTable(
 
     companion {
         fun read(classBytes: ByteArray): ClassMemberTable {
-            val methods = mutableMapOf<String, Boolean>()
-            val instanceFields = mutableMapOf<String, String>()
-            val finalInstanceMethods = mutableSetOf<String>()
+            val methods = mutableMapOf<Name, Boolean>()
+            val instanceFields = mutableMapOf<Name, Name>()
+            val finalInstanceMethods = mutableSetOf<Name>()
             readDeclaredMembers(
                 ClassReader(classBytes),
                 onField = { access, name, descriptor ->
                     if (access and Opcodes.ACC_STATIC == 0) instanceFields[name] = descriptor
                 },
                 onMethod = { access, name, descriptor ->
-                    methods["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
+                    methods[Name("$name$descriptor")] = access and Opcodes.ACC_STATIC != 0
                     if (
                         access and Opcodes.ACC_FINAL != 0 &&
                         access and Opcodes.ACC_STATIC == 0 &&
                         access and Opcodes.ACC_PRIVATE == 0
                     ) {
-                        finalInstanceMethods += "$name$descriptor"
+                        finalInstanceMethods += Name("$name$descriptor")
                     }
                 },
             )
@@ -73,9 +75,9 @@ internal class ClassMemberTable(
  */
 internal fun readDeclaredMembers(
     reader: ClassReader,
-    onField: (access: Int, name: String, descriptor: String) -> Unit = { _, _, _ -> },
-    onMethod: (access: Int, name: String, descriptor: String) -> Unit = { _, _, _ -> },
-    onPermittedSubclass: (permittedSubclassName: String) -> Unit = {},
+    onField: (access: Int, name: Name, descriptor: Name) -> Unit = { _, _, _ -> },
+    onMethod: (access: Int, name: Name, descriptor: Name) -> Unit = { _, _, _ -> },
+    onPermittedSubclass: (permittedSubclassName: Name) -> Unit = {},
 ) {
     reader.accept(
         object : ClassVisitor(Opcodes.ASM9) {
@@ -86,7 +88,7 @@ internal fun readDeclaredMembers(
                 signature: String?,
                 value: Any?,
             ): FieldVisitor? {
-                onField(access, name, descriptor)
+                onField(access, Name(name), Name(descriptor))
                 return null
             }
 
@@ -97,12 +99,12 @@ internal fun readDeclaredMembers(
                 signature: String?,
                 exceptions: Array<out String>?,
             ): MethodVisitor? {
-                onMethod(access, name, descriptor)
+                onMethod(access, Name(name), Name(descriptor))
                 return null
             }
 
             override fun visitPermittedSubclass(permittedSubclassName: String) {
-                onPermittedSubclass(permittedSubclassName)
+                onPermittedSubclass(Name(permittedSubclassName))
             }
         },
         ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,

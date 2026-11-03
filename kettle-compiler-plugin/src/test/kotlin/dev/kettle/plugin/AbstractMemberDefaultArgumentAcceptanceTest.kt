@@ -28,7 +28,7 @@ import java.nio.file.StandardCopyOption
  * `AbstractMemberDefaultGroundTruthTest`).
  */
 class AbstractMemberDefaultArgumentAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

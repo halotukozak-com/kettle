@@ -46,9 +46,18 @@ class NestedPlainClassPropertyAcceptanceTest {
     private fun fixture(tmp: Path) = KettleEmittedClasspath.from(tmp, "Outer.kt" to FIXTURE_SOURCE.trimIndent())
 
     /** One method's own `MethodInsnNode`-shaped invocations, read without visiting a full `ClassNode`. */
-    private data class Invoke(val opcode: Int, val owner: String, val name: String, val descriptor: String)
+    private data class Invoke(
+        val opcode: Int,
+        val owner: String,
+        val name: String,
+        val descriptor: String
+    )
 
-    private fun invokesIn(classBytes: ByteArray, methodName: String, methodDescriptor: String): List<Invoke> {
+    private fun invokesIn(
+        classBytes: ByteArray,
+        methodName: String,
+        methodDescriptor: String
+    ): List<Invoke> {
         val found = mutableListOf<Invoke>()
         ClassReader(classBytes).accept(
             object : ClassVisitor(Opcodes.ASM9) {
@@ -78,7 +87,11 @@ class NestedPlainClassPropertyAcceptanceTest {
         return found
     }
 
-    private fun hasMethod(classBytes: ByteArray, name: String, descriptor: String): Boolean {
+    private fun hasMethod(
+        classBytes: ByteArray,
+        name: String,
+        descriptor: String
+    ): Boolean {
         var found = false
         ClassReader(classBytes).accept(
             object : ClassVisitor(Opcodes.ASM9) {

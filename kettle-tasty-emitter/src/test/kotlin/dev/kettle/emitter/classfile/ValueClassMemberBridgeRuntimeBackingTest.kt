@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package dev.kettle.emitter.classfile
 
 import dev.kettle.mapper.mapped
@@ -19,7 +21,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
-import dev.kettle.emitter.ClassWriter
+import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -50,7 +52,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             primaryConstructorVisibility = visibility,
             primaryConstructorParams = [KValueParam(Name("v"), KTypeRef.DOUBLE)],
             superInterfaces = if (withComparable) {
-                [KTypeRef("kotlin", Name("Comparable"), typeArguments = [metersSelfRef])]
+                [KTypeRef(Name("kotlin"), Name("Comparable"), typeArguments = [metersSelfRef])]
             } else {
                 []
             },
@@ -97,24 +99,36 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 unit,
             ).filterIsInstance<RuntimeBackingSpec.ValueClassMemberBridgeRoot>()
             .single()
-        assertEquals("kettle/sample/Meters", spec.rootInternalName.value)
-        assertNull(spec.moduleInternalName?.value)
+        assertEquals("kettle/sample/Meters", spec.rootInternalName.toString())
+        assertNull(spec.moduleInternalName?.toString())
         assertEquals(
             listOf(
-                RuntimeBackingSpec.ValueClassMemberBridge("plus", "(D)D", "kettle/sample/Meters", "plus", "v"),
-                RuntimeBackingSpec.ValueClassMemberBridge("scaled", "(I)D", "kettle/sample/Meters", "scaled", "v"),
                 RuntimeBackingSpec.ValueClassMemberBridge(
-                    "compareTo",
-                    "(D)I",
-                    "kettle/sample/Meters",
-                    "compareTo",
-                    "v",
+                    Name("plus"),
+                    Name("(D)D"),
+                    Name("kettle/sample/Meters"),
+                    Name("plus"),
+                    Name("v"),
+                ),
+                RuntimeBackingSpec.ValueClassMemberBridge(
+                    Name("scaled"),
+                    Name("(I)D"),
+                    Name("kettle/sample/Meters"),
+                    Name("scaled"),
+                    Name("v"),
+                ),
+                RuntimeBackingSpec.ValueClassMemberBridge(
+                    Name("compareTo"),
+                    Name("(D)I"),
+                    Name("kettle/sample/Meters"),
+                    Name("compareTo"),
+                    Name("v"),
                 ),
             ),
             spec.valueClassMemberBridges,
         )
         assertTrue(
-            spec.valueClassMemberBridges.none { it.name == "toString" },
+            spec.valueClassMemberBridges.none { it.name == Name("toString") },
             "toString has an unmangled dispatchable twin and must not be bridged: ${spec.valueClassMemberBridges}",
         )
     }
@@ -134,7 +148,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                         valueParameters = [
                             KValueParam(
                                 Name("other"),
-                                KTypeRef("kotlin", Name("Any"), isNullable = true),
+                                KTypeRef(Name("kotlin"), Name("Any"), isNullable = true),
                             ),
                         ],
                         hasDispatchableTwin = true,
@@ -165,12 +179,20 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
         val publicSpecs = RuntimeBackingSpec.allFor(publicUnit)
         val publicValueClassSpec = publicSpecs.filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
-        assertEquals("kettle/sample/Meters\$", publicValueClassSpec.moduleInternalName?.value)
-        assertEquals(listOf(RuntimeBackingSpec.Accessor("v", "D")), publicValueClassSpec.accessors)
+        assertEquals("kettle/sample/Meters\$", publicValueClassSpec.moduleInternalName?.toString())
+        assertEquals(listOf(RuntimeBackingSpec.Accessor(Name("v"), Name("D"))), publicValueClassSpec.accessors)
 
         val bridgeSpec = publicSpecs.filterIsInstance<RuntimeBackingSpec.ValueClassMemberBridgeRoot>().single()
         assertEquals(
-            listOf(RuntimeBackingSpec.ValueClassMemberBridge("plus", "(D)D", "kettle/sample/Meters", "plus", "v")),
+            listOf(
+                RuntimeBackingSpec.ValueClassMemberBridge(
+                    Name("plus"),
+                    Name("(D)D"),
+                    Name("kettle/sample/Meters"),
+                    Name("plus"),
+                    Name("v"),
+                ),
+            ),
             bridgeSpec.valueClassMemberBridges,
         )
     }
@@ -182,14 +204,26 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             moduleInternalName = null,
             simpleName = Name("Meters"),
             valueClassMemberBridges = [
-                RuntimeBackingSpec.ValueClassMemberBridge("plus", "(D)D", "kettle/sample/Meters", "plus", "v"),
-                RuntimeBackingSpec.ValueClassMemberBridge("scaled", "(I)D", "kettle/sample/Meters", "scaled", "v"),
                 RuntimeBackingSpec.ValueClassMemberBridge(
-                    "compareTo",
-                    "(D)I",
-                    "kettle/sample/Meters",
-                    "compareTo",
-                    "v",
+                    Name("plus"),
+                    Name("(D)D"),
+                    Name("kettle/sample/Meters"),
+                    Name("plus"),
+                    Name("v"),
+                ),
+                RuntimeBackingSpec.ValueClassMemberBridge(
+                    Name("scaled"),
+                    Name("(I)D"),
+                    Name("kettle/sample/Meters"),
+                    Name("scaled"),
+                    Name("v"),
+                ),
+                RuntimeBackingSpec.ValueClassMemberBridge(
+                    Name("compareTo"),
+                    Name("(D)I"),
+                    Name("kettle/sample/Meters"),
+                    Name("compareTo"),
+                    Name("v"),
                 ),
             ],
         )
@@ -203,11 +237,11 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         descriptor: String,
         hostName: String = name,
         underlyingFieldName: String = "v",
-    ) = RuntimeBackingSpec.ValueClassMemberBridge(name, descriptor, ROOT, hostName, underlyingFieldName)
+    ) = RuntimeBackingSpec.ValueClassMemberBridge(Name(name), Name(descriptor), ROOT, Name(hostName), Name(underlyingFieldName))
 
     private fun specFor(vararg bridges: RuntimeBackingSpec.ValueClassMemberBridge) =
         RuntimeBackingSpec.ValueClassMemberBridgeRoot(
-            rootInternalName = Name(ROOT),
+            rootInternalName = ROOT,
             moduleInternalName = null,
             simpleName = Name("Meters"),
             valueClassMemberBridges = bridges.toList(),
@@ -257,14 +291,14 @@ class ValueClassMemberBridgeRuntimeBackingTest {
      *  -- just enough for [ClassMemberTable.read]/[ValueClassMemberBridgeRuntimeBacking.resolve] to see the
      *  real declared shape a synthetic value-class root would carry. */
     private fun buildRootBytes(
-        internalName: String,
+        internalName: Name,
         fields: List<String> = [],
         methods: List<StubMethod> = [],
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
         visit(
             Opcodes.V1_8,
             Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-            internalName,
+            internalName.toString(),
             null,
             "java/lang/Object",
             null,

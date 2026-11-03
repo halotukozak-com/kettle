@@ -20,7 +20,7 @@ import java.nio.file.Paths
  * `actual` keyword removed.
  */
 class ActualDeclarationKindAcceptanceTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class
@@ -272,7 +272,7 @@ class ActualDeclarationKindAcceptanceTest {
     ) {
         val kmp = emit(tmp.resolve("kmp"))
         val plain = plainControl(tmp.resolve("plain"))
-        for ((label, out) in ["kmp" to kmp, "plain" to plain]) {
+        for ([label, out] in ["kmp" to kmp, "plain" to plain]) {
             assertTrue(
                 "kettle/kmpkinds/MyAnno.class" in out.files,
                 "expected MyAnno.class present in the $label output; got: ${out.files}",

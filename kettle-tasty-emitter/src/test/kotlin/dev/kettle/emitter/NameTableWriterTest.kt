@@ -2,6 +2,7 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.pickle.NameTableWriter
 import dev.kettle.emitter.pickle.TastyVersionTarget
+import dev.kettle.util.Name
 import dotty.tools.tasty.TastyFormat
 import dotty.tools.tasty.TastyReader
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -79,7 +80,7 @@ class NameTableWriterTest {
     @Test
     fun `dotted names nest left-associatively`() {
         val names = NameTableWriter()
-        names.qualified("scala.annotation.internal.SourceFile")
+        names.qualified(Name("scala.annotation.internal.SourceFile"))
         val decoded = decode(names.toByteArray())
         assertEquals(
             listOf(
@@ -99,9 +100,9 @@ class NameTableWriterTest {
     @Test
     fun `the Bar fixture name table matches the byte-level reference measured from scalac`() {
         val names = NameTableWriter()
-        names.qualified("kettle.emitted")
+        names.qualified(Name("kettle.emitted"))
         names.utf8("Bar")
-        names.signed("<init>", "java.lang.Object")
+        names.signed("<init>", Name("java.lang.Object"))
         names.utf8("Unit")
         names.utf8("scala")
 
@@ -144,10 +145,10 @@ class NameTableWriterTest {
 
     @Test
     fun `signedRef and signed agree byte-for-byte for a dotted result`() {
-        val viaStrings = NameTableWriter().also { it.signed("<init>", "java.lang.Object") }.toByteArray()
+        val viaStrings = NameTableWriter().also { it.signed("<init>", Name("java.lang.Object")) }.toByteArray()
         val refs = NameTableWriter()
         val original = refs.utf8("<init>")
-        val result = refs.qualified("java.lang.Object")
+        val result = refs.qualified(Name("java.lang.Object"))
         refs.signedRef(original, result)
         assertArrayEquals(viaStrings, refs.toByteArray(), "ref-taking overload drifted from the string one")
     }
@@ -155,9 +156,9 @@ class NameTableWriterTest {
     @Test
     fun `a module constructor signature can name an OBJECTCLASS result`() {
         val names = NameTableWriter()
-        val pkg = names.qualified("kettle.emitted")
+        val pkg = names.qualified(Name("kettle.emitted"))
         val simple = names.utf8("Solo")
-        val fq = names.qualified("kettle.emitted.Solo")
+        val fq = names.qualified(Name("kettle.emitted.Solo"))
         val ctor = names.signedRef(names.utf8("<init>"), names.objectClass(fq))
         assertTrue(ctor > 0)
         assertNotEquals(pkg, simple)

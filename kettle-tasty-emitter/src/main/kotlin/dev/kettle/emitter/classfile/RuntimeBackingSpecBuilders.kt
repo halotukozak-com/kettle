@@ -46,6 +46,8 @@ import dev.kettle.util.catchToNull
 import dev.kettle.util.mapNullable
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
+import dev.kettle.util.plus
+import dev.kettle.util.replaceFirstChar
 import dev.kettle.util.runCatchingNotNullOrAbort
 import dev.kettle.util.runCatchingOrAbort
 import dev.kettle.util.substringAfterLast
@@ -811,7 +813,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             descriptor = descriptor,
             hostInternalName = host,
             hostIsStatic = value.jvmOwnerIsStatic,
-            hostName = Name(kotlinSetterName(value.name.toString())),
+            hostName = kotlinSetterName(value.name),
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldNameFor(host),
         )
@@ -1280,14 +1282,14 @@ private fun buildCtorDefaultForwarder(def: Scala3DefDef, classDef: Scala3ClassDe
 private fun kotlinGetterName(propertyName: Name): Name = if (startsWithIsPrefix(propertyName)) {
     propertyName
 } else {
-    Name("get" + propertyName.toString().replaceFirstChar { it.uppercaseChar() })
+    Name("get") + propertyName.replaceFirstChar { it.uppercaseChar() }
 }
 
 private fun startsWithIsPrefix(name: Name): Boolean = name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
 
 /** Kotlin's own JavaBean-style setter-method convention for a property named [propertyName]. */
-private fun kotlinSetterName(propertyName: String): String =
-    "set" + propertyName.replaceFirstChar { it.uppercaseChar() }
+private fun kotlinSetterName(propertyName: Name): Name =
+    Name("set") + propertyName.replaceFirstChar { it.uppercaseChar() }
 
 /**
  * `scala.reflect.NameTransformer`'s own per-character encoding of a JVM-illegal-for-tooling

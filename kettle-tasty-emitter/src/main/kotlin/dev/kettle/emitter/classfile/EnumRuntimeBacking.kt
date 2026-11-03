@@ -147,10 +147,10 @@ internal object EnumRuntimeBacking {
 
     /** name -> true for every declared static field of the root's own descriptor, built via the shared
      *  [readDeclaredMembers] walker. */
-    private fun readEntryFieldNames(rootClassBytes: ByteArray, rootDescriptor: String): Set<String> = buildSet {
+    private fun readEntryFieldNames(rootClassBytes: ByteArray, rootDescriptor: Name): Set<String> = buildSet {
         readDeclaredMembers(
             ClassReader(rootClassBytes),
-            onField = { _, name, descriptor -> if (descriptor == rootDescriptor) this += name },
+            onField = { _, name, descriptor -> if (descriptor == rootDescriptor) this += name.toString() },
         )
     }
 
@@ -164,7 +164,7 @@ internal object EnumRuntimeBacking {
      */
     fun apply(spec: RuntimeBackingSpec.EnumClass, rootClassBytes: ByteArray): BackingResult<Applied> {
         val root = spec.rootInternalName
-        val rootDescriptor = "L$root;"
+        val rootDescriptor = Name("L$root;")
         val declaredEntryFields = readEntryFieldNames(rootClassBytes, rootDescriptor)
 
         for (name in spec.entryNames) {
@@ -209,7 +209,7 @@ internal object EnumRuntimeBacking {
             }
         }
 
-        val moduleBytes = moduleClass(spec, rootDescriptor)
+        val moduleBytes = moduleClass(spec, rootDescriptor.toString())
         return BackingResult.Backed(Applied(augmentedRoot, moduleBytes))
     }
 }

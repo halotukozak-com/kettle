@@ -201,14 +201,14 @@ class EnumShapeAcceptanceTest {
     }
 
     companion {
-        val COLOR = Scala3TypeRef("kettle.emitted", Name("Color"))
+        val COLOR = Scala3TypeRef(Name("kettle.emitted"), Name("Color"))
 
         // Case names are Kotlin's RED/GREEN/BLUE (SCREAMING_SNAKE), not Scala's conventional Red/Green/Blue.
         // Kettle preserves the Kotlin identifier verbatim — renaming to Scala convention would break every
         // existing Kotlin caller's mental model and has no upside. Asserted explicitly throughout this file
         // so a later "tidy-up" cannot silently change it.
         val CLASS_DEF = Scala3ClassDef(
-            packageName = "kettle.emitted",
+            packageName = Name("kettle.emitted"),
             simpleName = Name("Color"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.REFLECT_ENUM],
@@ -221,7 +221,7 @@ class EnumShapeAcceptanceTest {
         )
 
         val OBJECT_DEF = Scala3ObjectDef(
-            packageName = "kettle.emitted",
+            packageName = Name("kettle.emitted"),
             simpleName = Name("Color"),
             traitParents = [Scala3TypeRef.MIRROR_SUM],
             methods = [
@@ -234,6 +234,6 @@ class EnumShapeAcceptanceTest {
             typeAliases = [Scala3TypeAlias(Name("MirroredMonoType"), COLOR)],
         )
 
-        val UNIT = Scala3SourceUnit("kettle.emitted", Name("Color"), CLASS_DEF, OBJECT_DEF)
+        val UNIT = Scala3SourceUnit(Name("kettle.emitted"), Name("Color"), CLASS_DEF, OBJECT_DEF)
     }
 }

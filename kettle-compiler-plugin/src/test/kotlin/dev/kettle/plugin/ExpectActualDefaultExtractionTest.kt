@@ -118,7 +118,7 @@ class ExpectActualDefaultExtractionTest {
     private fun KModule.classDecl(name: String): KClassDecl =
         files.asSequence().flatMap { it.classes.asSequence() }.first { it.simpleName == Name(name) }
 
-    private fun List<KValueParam>.flags(): List<Pair<String, Boolean>> = map { it.name.value to it.hasDefault }
+    private fun List<KValueParam>.flags(): List<Pair<String, Boolean>> = map { it.name.toString() to it.hasDefault }
 
     /** Method names declared directly on one real compiled `.class`, read back via ASM (no code/debug/frames). */
     private fun classMethodNames(outputDir: Path, internalClassPath: String): List<String> {
@@ -215,9 +215,9 @@ class ExpectActualDefaultExtractionTest {
         ]
 
         println("name | mpp flags | plain flags")
-        shapes.forEach { (name, pair) -> println("$name | ${pair.first} | ${pair.second}") }
+        shapes.forEach { [name, pair] -> println("$name | ${pair.first} | ${pair.second}") }
 
-        shapes.forEach { (name, pair) ->
+        shapes.forEach { [name, pair] ->
             assertEquals(
                 pair.second,
                 pair.first,
@@ -320,7 +320,7 @@ class ExpectActualDefaultExtractionTest {
             "scale" to "AND has a default-valued parameter",
             "Conn" to "its defaulted parameters cannot be omitted from Scala",
         ]
-        cases.forEach { (declName, reason) ->
+        cases.forEach { [declName, reason] ->
             val mppHas = mppLines.any { it.contains(declName) && it.contains(reason) }
             val plainHas = plainLines.any { it.contains(declName) && it.contains(reason) }
             assertEquals(

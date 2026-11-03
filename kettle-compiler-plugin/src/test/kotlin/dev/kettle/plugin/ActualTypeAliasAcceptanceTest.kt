@@ -65,7 +65,7 @@ class ActualTypeAliasAcceptanceTest {
         name: String,
         @Language("Scala") source: String,
     ): Any? {
-        val (common, jvm) = writeKmpFixture(tmp)
+        val [common, jvm] = writeKmpFixture(tmp)
         val out = KettleEmittedClasspath.fromFiles(tmp, [common, jvm])
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
@@ -116,7 +116,7 @@ class ActualTypeAliasAcceptanceTest {
     fun `an actual typealias produces no classfile of its own`(
         @TempDir tmp: Path,
     ) {
-        val (common, jvm) = writeKmpFixture(tmp)
+        val [common, jvm] = writeKmpFixture(tmp)
         val out = KettleEmittedClasspath.fromFiles(tmp, [common, jvm])
 
         println("KMP-03-PLUGIN-TASTY: " + out.files.filter { it.endsWith(".tasty") })
@@ -138,7 +138,7 @@ class ActualTypeAliasAcceptanceTest {
     fun `the actual typealias derives the same tasty set as an ordinary typealias`(
         @TempDir tmp: Path,
     ) {
-        val (common, jvm) = writeKmpFixture(tmp)
+        val [common, jvm] = writeKmpFixture(tmp)
         val kmp = KettleEmittedClasspath.fromFiles(tmp, [common, jvm])
         assertTrue(
             kmp.kettleWarnings.isEmpty(),

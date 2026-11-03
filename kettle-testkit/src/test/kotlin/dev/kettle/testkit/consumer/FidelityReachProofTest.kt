@@ -67,7 +67,7 @@ class FidelityReachProofTest {
     ) {
         val d = derive(tmp)
         val diag = d.frontEndDiagnostics.filter { g -> subjectMarkers.any { g.subject.contains(it) } }
-        val unsupported = d.mapperUnsupported.filter { u -> subjectMarkers.any { u.declarationName.value.contains(it) } }
+        val unsupported = d.mapperUnsupported.filter { u -> subjectMarkers.any { u.declarationName.toString().contains(it) } }
         val skips = d.skipped.filter { s -> subjectMarkers.any { s.contains(it) } }
 
         println(
@@ -256,8 +256,8 @@ class FidelityReachProofTest {
         // inheriting it from `Repo`.
         val delegSkips = d.skipped.filter { it.contains("CachingRepo") || it.contains("Repo") }
         val mapperRefusals = d.mapperUnsupported.filter {
-            it.declarationName.value.contains("CachingRepo") ||
-                it.declarationName.value.contains("Repo")
+            it.declarationName.toString().contains("CachingRepo") ||
+                it.declarationName.toString().contains("Repo")
         }
         assertTrue(
             delegSkips.isEmpty(),
@@ -332,10 +332,10 @@ class FidelityReachProofTest {
             d.frontEndDiagnostics.filter { it.subject.contains("IntRepo") || it.subject.contains("GRepo") } +
                 d.mapperUnsupported
                     .filter {
-                        it.declarationName.value.contains("IntRepo") ||
-                            it.declarationName.value.contains("GRepo")
+                        it.declarationName.toString().contains("IntRepo") ||
+                            it.declarationName.toString().contains("GRepo")
                     }.map {
-                        dev.kettle.metadata.MetadataDiagnostic(it.declarationName.value, it.reason, it.location)
+                        dev.kettle.metadata.MetadataDiagnostic(it.declarationName.toString(), it.reason, it.location)
                     }
         if (located.isNotEmpty()) {
             assertTrue(

@@ -19,7 +19,7 @@ import java.nio.file.Paths
  * and a genuine crash (SC1/SC2/SC3).
  */
 class SuspendResultRuntimeRoundTripTest {
-    private companion object {
+    companion {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class

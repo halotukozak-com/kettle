@@ -152,7 +152,7 @@ class DataObjectFixtureTest {
 
         // Assert the mapper did not degrade the hierarchy -- otherwise "the jar derives" could pass
         // vacuously even though it derives badly (silently dropping the sealed hierarchy).
-        val kettleDataobjRefusals = d.mapperUnsupported.filter { it.declarationName.value.startsWith("kettle.dataobj.") }
+        val kettleDataobjRefusals = d.mapperUnsupported.filter { it.declarationName.toString().startsWith("kettle.dataobj.") }
         assertTrue(
             kettleDataobjRefusals.none {
                 it.construct == UnsupportedConstruct.NESTED_CLASS ||

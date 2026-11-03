@@ -27,7 +27,7 @@ import dev.kettle.util.Name
  */
 class ClassShapeAcceptanceTest {
     private fun dependencyWith(tmp: Path, vararg units: Scala3SourceUnit): Path =
-        EmittedDependency.write(units.toList(), tmp.resolve("dep-${units.joinToString("-") { it.rootName.value }}"))
+        EmittedDependency.write(units.toList(), tmp.resolve("dep-${units.joinToString("-") { it.rootName.toString() }}"))
 
     // ---- inheritance hierarchy ------------------------------------------------------------
 
@@ -204,7 +204,7 @@ class ClassShapeAcceptanceTest {
                 Name(name),
                 typeParams = [Scala3TypeParam(Name("A"), variance)],
                 classParent = Scala3TypeRef.OBJECT,
-                methods = [Scala3DefDef(Name("get"), Scala3TypeRef.typeParam("A"))],
+                methods = [Scala3DefDef(Name("get"), Scala3TypeRef.typeParam(Name("A")))],
             ),
         )
     }

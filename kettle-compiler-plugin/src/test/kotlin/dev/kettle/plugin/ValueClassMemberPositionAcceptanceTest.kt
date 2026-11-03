@@ -77,7 +77,11 @@ class ValueClassMemberPositionAcceptanceTest {
 
         /** [name]+[descriptor]'s real, declared access flags on the kotlinc-compiled class at [classFile],
          *  or null when no such method is declared. */
-        private fun accessFlagsOf(classFile: Path, name: String, descriptor: String): Int? {
+        private fun accessFlagsOf(
+            classFile: Path,
+            name: String,
+            descriptor: String
+        ): Int? {
             var found: Int? = null
             ClassReader(Files.readAllBytes(classFile)).accept(
                 object : ClassVisitor(Opcodes.ASM9) {
@@ -161,7 +165,10 @@ class ValueClassMemberPositionAcceptanceTest {
             extraClasspath = [out.classesDir, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(compiled.success, "the value-class-erased ctor round trip must compile under -Werror ($evidence):\n" + compiled.output)
+        assertTrue(
+            compiled.success,
+            "the value-class-erased ctor round trip must compile under -Werror ($evidence):\n" + compiled.output,
+        )
 
         assertEquals(
             5.0,
@@ -210,7 +217,10 @@ class ValueClassMemberPositionAcceptanceTest {
             extraClasspath = [out.classesDir, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(compiled.success, "the delegated value-class property round trip must compile under -Werror:\n" + compiled.output)
+        assertTrue(
+            compiled.success,
+            "the delegated value-class property round trip must compile under -Werror:\n" + compiled.output,
+        )
 
         assertEquals(
             4.0,
@@ -268,7 +278,10 @@ class ValueClassMemberPositionAcceptanceTest {
             extraClasspath = [out.classesDir, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(compiled.success, "the erased property round trip must compile under -Werror ($evidence):\n" + compiled.output)
+        assertTrue(
+            compiled.success,
+            "the erased property round trip must compile under -Werror ($evidence):\n" + compiled.output,
+        )
 
         assertEquals(
             5.0,
@@ -318,7 +331,10 @@ class ValueClassMemberPositionAcceptanceTest {
             extraClasspath = [out.classesDir, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(compiled.success, "the control (non-value-class) property must compile under -Werror:\n" + compiled.output)
+        assertTrue(
+            compiled.success,
+            "the control (non-value-class) property must compile under -Werror:\n" + compiled.output,
+        )
 
         assertEquals(
             7,
@@ -390,6 +406,9 @@ class ValueClassMemberPositionAcceptanceTest {
             extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
             options = listOf("-Werror"),
         )
-        assertTrue(compiled.success, "a parameterised enum's erased property must typecheck under -Werror:\n" + compiled.output)
+        assertTrue(
+            compiled.success,
+            "a parameterised enum's erased property must typecheck under -Werror:\n" + compiled.output,
+        )
     }
 }

@@ -132,7 +132,8 @@ class KReflectTypeAcceptanceTest {
         val out = KettleEmittedClasspath.from(tmp, fileName to fixture.trimIndent())
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -180,7 +181,8 @@ class KReflectTypeAcceptanceTest {
             "expected no mapper-unsupported entries; got: ${derived.mapperUnsupported}",
         )
         assertTrue(
-            derived.report.runtimeBacking.skipped.isEmpty(),
+            derived.report.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${derived.report.runtimeBacking.skipped}",
         )
 

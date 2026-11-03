@@ -166,7 +166,7 @@ class ExtensionAmbiguityAcceptanceTest {
      */
     @Test
     fun `the SIP-54 gate is decided by the resolved Scala version, not a hardcoded floor`() {
-        val (floorMajor, floorMinor) = MEASURED_SIP54_MINIMUM_SCALA_MINOR
+        val [floorMajor, floorMinor] = MEASURED_SIP54_MINIMUM_SCALA_MINOR
         assertEquals(
             ScalaVersions.atLeast(ScalaOracle.scalaVersion, floorMajor, floorMinor),
             currentScalaHasSip54(),
@@ -298,7 +298,7 @@ class ExtensionAmbiguityAcceptanceTest {
          * [dev.kettle.testkit.ScalaVersions].
          */
         fun currentScalaHasSip54(): Boolean {
-            val (floorMajor, floorMinor) = MEASURED_SIP54_MINIMUM_SCALA_MINOR
+            val [floorMajor, floorMinor] = MEASURED_SIP54_MINIMUM_SCALA_MINOR
             return ScalaVersions.atLeast(ScalaOracle.scalaVersion, floorMajor, floorMinor)
         }
     }

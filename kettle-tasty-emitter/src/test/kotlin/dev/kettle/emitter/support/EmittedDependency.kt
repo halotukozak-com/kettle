@@ -32,7 +32,7 @@ object EmittedDependency {
         // the sibling .tasty at all (02-01 ground truth). Measured placement (Scala3ShapeGroundTruthTest):
         // the root class file is the ONLY carrier — module class files get none.
         val rootBytes = KettleClassFileWriter.emptyClass(
-            KettleClassFileWriter.internalName(unit.packageName, unit.rootName.value),
+            KettleClassFileWriter.internalName(unit.packageName, unit.rootName),
         )
         Files.write(outDir.resolve(unit.classPath), CompanionClassWriter.addTastyAttributes(rootBytes, uuid))
 

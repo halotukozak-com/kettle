@@ -121,7 +121,7 @@ class InternalVisibilityAcceptanceTest {
     fun `a Scala consumer cannot reference the internal top-level function by name -- it is genuinely absent from the emitted TASTY surface`(
         @TempDir tmp: Path,
     ) {
-        val (success, output) = run(
+        val [success, output] = run(
             tmp,
             "TouchInternalFun",
             //language=Scala
@@ -149,7 +149,7 @@ class InternalVisibilityAcceptanceTest {
     fun `an internal top-level class is genuinely absent from the emitted TASTY surface`(
         @TempDir tmp: Path,
     ) {
-        val (success, output) = run(
+        val [success, output] = run(
             tmp,
             "TouchInternalClass",
             //language=Scala
@@ -203,7 +203,7 @@ class InternalVisibilityAcceptanceTest {
             "expected publicMethod() to call through to the real internal impl; got: $result",
         )
 
-        val (internalMemberSuccess, internalMemberOutput) = run(
+        val [internalMemberSuccess, internalMemberOutput] = run(
             tmp,
             "WidgetInternalTouch",
             //language=Scala

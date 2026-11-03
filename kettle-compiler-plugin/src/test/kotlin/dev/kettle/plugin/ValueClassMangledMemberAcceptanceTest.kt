@@ -74,7 +74,8 @@ class ValueClassMangledMemberAcceptanceTest {
         val out = KettleEmittedClasspath.from(tmp, "Ruler.kt" to RULER_FIXTURE.trimIndent())
         assertTrue(out.kettleWarnings.isEmpty(), "Ruler must derive with zero diagnostics; got:\n${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.none { "kettle/sample/Ruler" in it },
+            out.attribution.runtimeBacking.skipped
+                .none { "kettle/sample/Ruler" in it },
             "every Ruler member forwarder must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
         )
 

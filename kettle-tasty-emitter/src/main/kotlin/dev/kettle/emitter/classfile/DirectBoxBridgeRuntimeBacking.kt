@@ -58,7 +58,7 @@ internal object DirectBoxBridgeRuntimeBacking {
      */
     fun substituteObjectAt(descriptor: Name, paramIndices: Set<Int>): String {
         if (paramIndices.isEmpty()) return descriptor.toString()
-        val methodType = Type.getMethodType(descriptor.toString())
+        val methodType = Type.getMethodType(descriptor)
         val params = methodType.argumentTypes.mapIndexed { index, type ->
             if (index in paramIndices) "Ljava/lang/Object;" else type.descriptor
         }
@@ -112,7 +112,7 @@ internal object DirectBoxBridgeRuntimeBacking {
                 "${bridge.hostInternalName}, which has no compiled class file; skipped"
         }
         val expectStatic = bridge.receiverSource == DefaultReceiverSource.NONE
-        val key = "${bridge.hostName}${bridge.hostDescriptor}"
+        val key = Name("${bridge.hostName}${bridge.hostDescriptor}")
         val actualStatic = ClassMemberTable.read(hostClassBytes).methods[key]
 
         assume(actualStatic != null) {
@@ -303,7 +303,7 @@ internal object DirectBoxBridgeRuntimeBacking {
         readDeclaredMembers(
             ClassReader(classBytes),
             onMethod = { access, n, d ->
-                if (n == name.toString() && d == descriptor.toString() && access and Opcodes.ACC_ABSTRACT != 0) found = true
+                if (n == name && d == descriptor && access and Opcodes.ACC_ABSTRACT != 0) found = true
             },
         )
         return found
@@ -371,6 +371,3 @@ internal object DirectBoxBridgeRuntimeBacking {
         return BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped))
     }
 }
-
-
-companion fun Type.getMethodType(name: Name) = Type.getMethodType(name.toString())

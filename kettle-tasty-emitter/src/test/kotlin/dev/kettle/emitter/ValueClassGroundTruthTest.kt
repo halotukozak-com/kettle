@@ -73,12 +73,12 @@ class ValueClassGroundTruthTest {
     @Test
     fun `the derived construction path's own forwarder descriptor matches box-impl's real, measured shape`() {
         val meters = KClassDecl(
-            packageName = "vc",
+            packageName = Name("vc"),
             simpleName = Name("Meters"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorParams = [KValueParam(Name("v"), KTypeRef.DOUBLE)],
         )
-        val unit = KModule([KFileDecl("vc", Name("Meters.kt"), classes = [meters])])
+        val unit = KModule([KFileDecl(Name("vc"), Name("Meters.kt"), classes = [meters])])
             .mapped()
             .units
             .single()
