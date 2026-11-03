@@ -28,13 +28,13 @@ class MetadataClassExtractionTest {
     private val extractor = MetadataClassExtractor(index, types, members, diagnostics)
 
     private fun classFileOf(internalName: String): Pair<KotlinClassFile, kotlin.metadata.KmClass> {
-        val resolved = index.resolve(internalName) as ResolvedClassifier.KotlinAuthored
+        val resolved = index.resolve(Name(internalName)) as ResolvedClassifier.KotlinAuthored
         return resolved.classFile to resolved.kmClass
     }
 
     @Test
     fun `Point maps primary-ctor params, properties, functions, and superClass kotlin Any`() {
-        val (classFile, kmClass) = classFileOf("kettle/core/Point")
+        val [classFile, kmClass] = classFileOf("kettle/core/Point")
 
         val decl = extractor.extractClass(classFile, kmClass)!!
 
@@ -43,20 +43,20 @@ class MetadataClassExtractionTest {
         assertEquals(KDeclKind.CLASS, decl.kind)
         assertEquals(
             listOf(
-                KValueParam(Name("x"), KTypeRef(packageName = "kotlin", simpleName = Name("Int"))),
-                KValueParam(Name("y"), KTypeRef(packageName = "kotlin", simpleName = Name("Int"))),
+                KValueParam(Name("x"), KTypeRef(packageName = Name("kotlin"), simpleName = Name("Int"))),
+                KValueParam(Name("y"), KTypeRef(packageName = Name("kotlin"), simpleName = Name("Int"))),
             ),
             decl.primaryConstructorParams,
         )
         assertEquals(setOf("x", "y"), decl.properties.map { it.name.toString() }.toSet())
         assertEquals(setOf("sum"), decl.functions.map { it.name.toString() }.toSet())
-        assertEquals(KTypeRef(packageName = "kotlin", simpleName = Name("Any")), decl.superClass)
+        assertEquals(KTypeRef(packageName = Name("kotlin"), simpleName = Name("Any")), decl.superClass)
         assertTrue(decl.superInterfaces.isEmpty())
     }
 
     @Test
     fun `Greeter is an INTERFACE with no superClass, is abstract, and declares greet`() {
-        val (classFile, kmClass) = classFileOf("kettle/core/Greeter")
+        val [classFile, kmClass] = classFileOf("kettle/core/Greeter")
 
         val decl = extractor.extractClass(classFile, kmClass)!!
 
@@ -68,12 +68,12 @@ class MetadataClassExtractionTest {
 
     @Test
     fun `EnglishGreeter partitions Greeter as a superInterface and drops the implicit Any`() {
-        val (classFile, kmClass) = classFileOf("kettle/core/EnglishGreeter")
+        val [classFile, kmClass] = classFileOf("kettle/core/EnglishGreeter")
 
         val decl = extractor.extractClass(classFile, kmClass)!!
 
         assertEquals(
-            listOf(KTypeRef(packageName = "kettle.core", simpleName = Name("Greeter"), isInterface = true)),
+            listOf(KTypeRef(packageName = Name("kettle.core"), simpleName = Name("Greeter"), isInterface = true)),
             decl.superInterfaces,
         )
         assertNull(decl.superClass)
@@ -81,7 +81,7 @@ class MetadataClassExtractionTest {
 
     @Test
     fun `Widget nested contains exactly the Companion, reachable only through nested`() {
-        val (classFile, kmClass) = classFileOf("kettle/core/Widget")
+        val [classFile, kmClass] = classFileOf("kettle/core/Widget")
 
         val decl = extractor.extractClass(classFile, kmClass)!!
 
@@ -99,7 +99,7 @@ class MetadataClassExtractionTest {
 
     @Test
     fun `Registry is an OBJECT with size and greet`() {
-        val (classFile, kmClass) = classFileOf("kettle/core/Registry")
+        val [classFile, kmClass] = classFileOf("kettle/core/Registry")
 
         val decl = extractor.extractClass(classFile, kmClass)!!
 
@@ -110,8 +110,8 @@ class MetadataClassExtractionTest {
 
     @Test
     fun `Crate carries out-variance T, Sink carries in-variance T`() {
-        val (crateFile, crateKm) = classFileOf("kettle/core/Crate")
-        val (sinkFile, sinkKm) = classFileOf("kettle/core/Sink")
+        val [crateFile, crateKm] = classFileOf("kettle/core/Crate")
+        val [sinkFile, sinkKm] = classFileOf("kettle/core/Sink")
 
         val crateDecl = extractor.extractClass(crateFile, crateKm)!!
         val sinkDecl = extractor.extractClass(sinkFile, sinkKm)!!
@@ -119,7 +119,7 @@ class MetadataClassExtractionTest {
         // Kotlin's own default upper bound for an unbounded type parameter is `Any?` -- the differential
         // test caught the pre-fix EMPTY `upperBounds` as a genuine divergence from the IR oracle
         // (`IrTypeParameter.superTypes` always carries this bound explicitly).
-        val implicitAny = [KTypeRef(packageName = "kotlin", simpleName = Name("Any"), isNullable = true)]
+        val implicitAny = [KTypeRef(packageName = Name("kotlin"), simpleName = Name("Any"), isNullable = true)]
         assertEquals(
             listOf(KTypeParam(Name("T"), variance = KVariance.OUT, upperBounds = implicitAny)),
             crateDecl.typeParameters,
@@ -145,7 +145,7 @@ class MetadataClassExtractionTest {
         val isolatedMembers = MetadataMemberExtractor(isolatedTypes, isolatedDiagnostics)
         val isolatedExtractor =
             MetadataClassExtractor(isolatedIndex, isolatedTypes, isolatedMembers, isolatedDiagnostics)
-        val resolved = isolatedIndex.resolve("kettle/core/EnglishGreeter") as ResolvedClassifier.KotlinAuthored
+        val resolved = isolatedIndex.resolve(Name("kettle/core/EnglishGreeter")) as ResolvedClassifier.KotlinAuthored
 
         val decl = isolatedExtractor.extractClass(resolved.classFile, resolved.kmClass)
 

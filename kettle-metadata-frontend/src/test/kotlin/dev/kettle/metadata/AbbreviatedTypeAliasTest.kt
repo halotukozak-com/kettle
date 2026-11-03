@@ -31,7 +31,7 @@ class AbbreviatedTypeAliasTest {
         assertEquals("java.util.concurrent.atomic", jvmRef.returnType.packageName)
         assertEquals(Name("AtomicReference"), jvmRef.returnType.simpleName)
         assertEquals(
-            KTypeAbbreviation("kettle.aliasfix", "AtomicRef", [KTypeRef.typeParameter(Name("T"))], "AtomicsJvm"),
+            KTypeAbbreviation(Name("kettle.aliasfix"), Name("AtomicRef"), [KTypeRef.typeParameter(Name("T"))], Name("AtomicsJvm")),
             jvmRef.returnType.abbreviation,
         )
     }
@@ -46,10 +46,10 @@ class AbbreviatedTypeAliasTest {
         assertEquals(Name("AtomicReference"), newRef.returnType.simpleName)
         assertEquals(
             KTypeAbbreviation(
-                packageName = "kettle.aliasfix",
-                simpleName = "AtomicRef",
+                packageName = Name("kettle.aliasfix"),
+                simpleName = Name("AtomicRef"),
                 typeArguments = [KTypeRef.typeParameter(Name("T"))],
-                facadeBaseName = "AtomicsJvm",
+                facadeBaseName = Name("AtomicsJvm"),
             ),
             newRef.returnType.abbreviation,
         )
@@ -66,10 +66,10 @@ class AbbreviatedTypeAliasTest {
         assertEquals(Name("AtomicReference"), paramType.simpleName)
         assertEquals(
             KTypeAbbreviation(
-                packageName = "kettle.aliasfix",
-                simpleName = "AtomicRef",
+                packageName = Name("kettle.aliasfix"),
+                simpleName = Name("AtomicRef"),
                 typeArguments = [KTypeRef.typeParameter(Name("T"))],
-                facadeBaseName = "AtomicsJvm",
+                facadeBaseName = Name("AtomicsJvm"),
             ),
             paramType.abbreviation,
         )
@@ -85,10 +85,10 @@ class AbbreviatedTypeAliasTest {
         assertEquals(Name("ReentrantLock"), newLock.returnType.simpleName)
         assertEquals(
             KTypeAbbreviation(
-                packageName = "kettle.aliasfix",
-                simpleName = "Lock",
+                packageName = Name("kettle.aliasfix"),
+                simpleName = Name("Lock"),
                 typeArguments = [],
-                facadeBaseName = "AtomicsJvm",
+                facadeBaseName = Name("AtomicsJvm"),
             ),
             newLock.returnType.abbreviation,
         )

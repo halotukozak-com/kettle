@@ -28,21 +28,21 @@ class MetadataTypeMappingTest {
 
     @Test
     fun `Point's primary-ctor param x maps to kotlin Int, non-nullable, not a type-parameter ref`() {
-        val point = index.kmClassOf("kettle/core/Point")!!
+        val point = index.kmClassOf(Name("kettle/core/Point"))!!
         val primaryCtor = point.constructors.first { !it.isSecondary }
         val x = primaryCtor.valueParameters.first { it.name == "x" }
 
         val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { x.type.toKotlin() } }
 
-        assertEquals(KTypeRef(packageName = "kotlin", simpleName = Name("Int")), ref)
+        assertEquals(KTypeRef(packageName = Name("kotlin"), simpleName = Name("Int")), ref)
         assertFalse(ref.isNullable)
         assertFalse(ref.isTypeParameterRef)
     }
 
     @Test
     fun `Crate's type parameter is OUT and Sink's is IN, carried verbatim`() {
-        val crate = index.kmClassOf("kettle/core/Crate")!!
-        val sink = index.kmClassOf("kettle/core/Sink")!!
+        val crate = index.kmClassOf(Name("kettle/core/Crate"))!!
+        val sink = index.kmClassOf(Name("kettle/core/Sink"))!!
 
         val crateT = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
             mapper.run { crate.typeParameters.single().toKotlin() }
@@ -59,7 +59,7 @@ class MetadataTypeMappingTest {
 
     @Test
     fun `Crate item's type resolves the numeric TypeParameter id to the name T through the scope stack`() {
-        val crate = index.kmClassOf("kettle/core/Crate")!!
+        val crate = index.kmClassOf(Name("kettle/core/Crate"))!!
         val primaryCtor = crate.constructors.first { !it.isSecondary }
         val item = primaryCtor.valueParameters.single { it.name == "item" }
         val scope = TypeParameterScope.EMPTY.push(crate.typeParameters)
@@ -109,7 +109,7 @@ class MetadataTypeMappingTest {
     }
 
     private fun starProbeParamType(function: String): KTypeRef {
-        val probe = index.kmClassOf("kettle/core/StarProbe")!!
+        val probe = index.kmClassOf(Name("kettle/core/StarProbe"))!!
         val param = probe.functions
             .single { it.name == function }
             .valueParameters
@@ -122,7 +122,7 @@ class MetadataTypeMappingTest {
         val ref = starProbeParamType("crate")
 
         assertEquals(Name("Crate"), ref.simpleName)
-        assertEquals(listOf(KTypeRef(packageName = "kotlin", simpleName = Name("Any"))), ref.typeArguments)
+        assertEquals(listOf(KTypeRef(packageName = Name("kotlin"), simpleName = Name("Any"))), ref.typeArguments)
     }
 
     @Test
@@ -130,7 +130,7 @@ class MetadataTypeMappingTest {
         val ref = starProbeParamType("sink")
 
         assertEquals(Name("Sink"), ref.simpleName)
-        assertEquals(listOf(KTypeRef(packageName = "kotlin", simpleName = Name("Nothing"))), ref.typeArguments)
+        assertEquals(listOf(KTypeRef(packageName = Name("kotlin"), simpleName = Name("Nothing"))), ref.typeArguments)
     }
 
     @Test
