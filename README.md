@@ -56,7 +56,7 @@ Full detail, including current frozen-boundary status per module: [`docs/MODULES
 |--------------------------------|---------------------------------------------------------------------------|
 | Gradle                         | 9.6.1 (wrapper)                                                           |
 | JDK (toolchain)                | 21                                                                        |
-| Kotlin                         | 2.4.20 (build; tested Kotlin lines: see docs/COMPATIBILITY.md)            |
+| Kotlin                         | 2.5.0-Beta2 (build; tested Kotlin lines: see docs/COMPATIBILITY.md)       |
 | Scala 3 — LTS floor            | 3.9.0                                                                     |
 | Scala 3 — latest               | 3.9.0                                                                     |
 | tasty-query                    | 1.9.0                                                                     |
