@@ -32,7 +32,7 @@ import java.util.zip.ZipFile
  * (nested-`GradleRunner` concurrent-build hazard).
  */
 class ConsumerTransformAcceptanceTest {
-    companion object {
+    companion {
         private const val CONSUMER_FQN = "kettle.consumer.transform.TransformConsumer"
 
         /**

@@ -104,7 +104,7 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
         }
     }
 
-    companion object {
+    companion {
         /** Shared, literal string: the nested test fixtures' generated build scripts reference this
          *  SAME name textually to build an equal `Attribute.of(...)` for the substitution negative
          *  control -- Gradle compares attributes by name+type, not object identity. */

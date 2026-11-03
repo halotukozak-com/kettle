@@ -39,7 +39,7 @@ import java.util.zip.ZipOutputStream
  * uses, rather than inventing a second Gradle integration mechanism.
  */
 class ScalaConsumerDependencyTest {
-    companion object {
+    companion {
         private const val CONSUMER_FQN = "kettle.consumer.dep.DepConsumer"
 
         /**
