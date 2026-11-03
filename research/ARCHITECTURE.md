@@ -1,392 +1,397 @@
 # Architecture Research
 
-**Domain:** Real-world-library sweep test infrastructure for Kettle's `kettle-testkit` consumer-proof suite
-**Researched:** 2026-10-18
-**Confidence:** HIGH (all claims grounded in a direct read of the real source files named below, plus this
-project's own `RETROSPECTIVE.md`/`research/PITFALLS.md` history — no claim here rests on the test files'
-names alone)
+**Domain:** Gradle multi-version test-matrix integration (Kettle `kettle-compiler-plugin` Kotlin-line scaling)
+**Researched:** 2026-11-03
+**Confidence:** HIGH for Gradle-file wiring and CI wiring (read directly from the real files); MEDIUM for exact
+kctfork↔Kotlin version pairings for 2.1/2.2/2.3 (WebFetch against the real kctfork GitHub releases page, not
+Context7 — kctfork has no Context7 entry); HIGH for the 2.4.x freeze pairing (it is the value already running
+in this repo today, before the `kettleKotlinVersion` bump captured in `gradle.properties`/git log); LOW for
+which `compatKtNN`/`compatPre22`-style source directories each new line's `mainKtNN` will need (requires
+code-level API-shape investigation per line, not resolvable from the Gradle files alone).
 
 ## Standard Architecture
 
-### System Overview (today, pre-v2.6)
+### System Overview
 
 ```
-┌──────────────────────────────────────────────────────────────────────────────┐
-│  kettle-testkit/build.gradle.kts                                             │
-│  ┌────────────────┐ ┌────────────────┐ ┌────────────────┐ ┌───────────────┐ │
-│  │ arrowCoreProbe │ │ http4kProbe    │ │ okhttpProbe    │ │ atomicfuProbe │ │
-│  │ (resolvable,   │ │ (resolvable,   │ │ (resolvable,   │ │  ...6 more    │ │
-│  │  non-consumed  │ │  non-consumed  │ │  non-consumed  │ │  near-copies  │ │
-│  │  Configuration)│ │  Configuration)│ │  Configuration)│ │               │ │
-│  └───────┬────────┘ └───────┬────────┘ └───────┬────────┘ └──────┬────────┘ │
-│          │ -Dkettle.arrowCore.files=...         (one -D flag per library,   │
-│          │ -Dkettle.http4kJvm.files=...          all wired onto the SAME    │
-│          │ -Dkettle.okhttpJvm.files=...          `:kettle-testkit:test` task)│
-├──────────┴─────────────────────────────────────────────────────────────────┤
-│  kettle-testkit/src/test/kotlin/.../consumer/*.kt   (ALL FLAT, NO INHERITANCE)│
-│  ┌────────────────────┐ ┌─────────────────────┐ ┌──────────────────────────┐│
-│  │ ArrowConsumerProof │ │ Http4kConsumerProof │ │ AtomicfuRealLibraryConsumer││
-│  │ Test               │ │ Test                │ │ ProofTest  ...12 more     ││
-│  │ - own files/libJar/ │ │ - own files/libJar/  │ │ - own files/libJar/       ││
-│  │   siblings props   │ │   siblings props     │ │   siblings props          ││
-│  │ - own derive()/     │ │ - own derive()/       │ │ - own derive()/           ││
-│  │   deriveRecording() │ │   deriveRecording()   │ │   (duplicated per class)  ││
-│  └──────────┬──────────┘ └──────────┬───────────┘ └─────────────┬────────────┘│
-│             │  all call into shared, already-extracted utilities:            │
-├─────────────┴────────────────────────────────────────────────────────────────┤
-│  kettle-testkit/src/test/kotlin/.../testkit/*.kt   (the REAL shared kernel)   │
-│  ConsumerJarOracle · DerivedJarResult · ScalaOracle · ClassFileFacts ·        │
-│  DerivedTastyInspector · DerivedTastyLoadSweep · MemberRef · ScalaVersions    │
-├────────────────────────────────────────────────────────────────────────────────┤
-│  kettle-consumer (production module)                                         │
-│  DerivedJarAssembler.assemble(plainJar, classpath, workRoot, outJar) -- the  │
-│  SAME real pipeline every real end user invokes via the Gradle artifact      │
-│  transform / sbt / Mill plugins                                              │
-├────────────────────────────────────────────────────────────────────────────────┤
-│  Maven Central  (one HTTP(S) resolve per *Probe configuration, per full      │
-│  :kettle-testkit:test invocation -- today already ~9 external library       │
-│  coordinates + 3 Kotlin-compiler/stdlib lines, all on ONE task)              │
-└────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────────┐
+│ gradle.properties  (single source of truth for every pinned version)             │
+│   kettleKotlinLine19Version=1.9.25   kettleKotlinLine20Version=2.0.21            │
+│   kettleKotlinLine21Version=<NEW>    kettleKotlinLine22Version=<NEW>             │
+│   kettleKotlinLine23Version=<NEW>    kettleKotlinLine24Version=<NEW, frozen>     │
+│   kettleKotlinVersion=2.5.0-Beta2        (current/default line, moving target)   │
+├──────────────────────────────────────────────────────────────────────────────────┤
+│ gradle/libs.versions.toml  (frozen kctfork pin PER line, never bumped alone)      │
+│   kctfork-core-kt19=0.4.1   kctfork-core-kt20=0.6.0                              │
+│   kctfork-core-kt21=<NEW>   kctfork-core-kt22=<NEW>                             │
+│   kctfork-core-kt23=<NEW>   kctfork-core-kt24=<NEW, = today's unversioned        │
+│                                                   `kctfork` alias, 0.14.0>       │
+├──────────────────────────────────────────────────────────────────────────────────┤
+│ kettle-compiler-plugin/build.gradle.kts                                          │
+│  ┌─────────────┐ ┌─────────────┐        ┌─────────────┐  ┌─────────────┐        │
+│  │ mainKt19    │ │ mainKt20    │  ...   │ mainKt23    │  │ mainKt24    │        │
+│  │ (compiles   │ │ (compiles   │        │ (NEW)       │  │ (NEW,       │        │
+│  │ shared      │ │ shared      │        │             │  │ freezes     │        │
+│  │ src/main)   │ │ src/main)   │        │             │  │ today's     │        │
+│  └──────┬──────┘ └──────┬──────┘        └──────┬──────┘  │ default     │        │
+│         │ associateWith  │                      │         │ main)       │        │
+│  ┌──────┴──────┐ ┌──────┴──────┐        ┌──────┴──────┐  └──────┬──────┘        │
+│  │ testKt19    │ │ testKt20    │  ...   │ testKt23    │  ┌──────┴──────┐        │
+│  │ (filters by │ │ (filters by │        │ (NEW)       │  │ testKt24    │        │
+│  │ kt19.txt)   │ │ kt20.txt)   │        │             │  │ (NEW)       │        │
+│  └─────────────┘ └─────────────┘        └─────────────┘  └─────────────┘        │
+│         ▲               ▲                      ▲                 ▲              │
+│         │               │                      │                 │              │
+│   kotlin-line-exclusions/kt19.txt ... kt20.txt ... kt21.txt(NEW) ... kt24.txt(NEW)│
+├──────────────────────────────────────────────────────────────────────────────────┤
+│ tasks.register("testAllKotlinLines") { dependsOn("test","testKt19","testKt20",   │
+│                                          "testKt21","testKt22","testKt23",        │
+│                                          "testKt24")  }         [EXTENDED]        │
+├──────────────────────────────────────────────────────────────────────────────────┤
+│ .github/workflows/ci.yml                                                         │
+│   "Build and test" step: ./gradlew build :kettle-compiler-plugin:testKt19        │
+│     :kettle-compiler-plugin:testKt20 :kettle-compiler-plugin:testKt21 ...         │
+│     :kettle-compiler-plugin:testKt24 --continue -PscalaTestVersion=...  [EXT.]    │
+│   "Assert no version literal hardcoded" step: KOTLIN21/22/23/24 vars added [EXT.] │
+│   "Assert compatibility table lists every tested version" step: keys added [EXT.] │
+├──────────────────────────────────────────────────────────────────────────────────┤
+│ docs/COMPATIBILITY.md  (table rows + "Not covered" + CI command example) [EXT.]   │
+└──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### Component Responsibilities
 
-| Component | Responsibility | Typical Implementation (measured in THIS repo) |
+| Component | Responsibility | Typical Implementation (this repo's existing pattern) |
 |-----------|----------------|------------------------|
-| `<lib>Probe` Gradle `Configuration` | Resolve one real published GAV + its siblings/`kotlin-stdlib`, non-consumed, resolved-only | `configurations.create("xProbe") { isCanBeResolved = true; isCanBeConsumed = false }` + a `dependencies { "xProbe"("group:artifact:version") }` declaration — functionally a named detached-style resolve, NOT Gradle's literal `detachedConfiguration(...)` API |
-| `:kettle-testkit:test` task wiring | Feed every probe's resolved file list into the JVM as one `-Dkettle.xJvm.files=<path-separated list>` system property | `inputs.files(xProbe)` + a captured `val xProbeFiles = files(xProbe)` + one line inside the single shared `CommandLineArgumentProvider` |
-| Per-library `*ConsumerProofTest` class | Read its own system property, split `libJar`/siblings, call `DerivedJarAssembler.assemble`, assert diagnostics/skips, compile+run a hand-written Scala fixture | A flat, standalone Kotlin class — no shared base class, no shared interface, every method (`derive`/`deriveRecording`) copy-pasted with the library's own name substituted |
-| `dev.kettle.testkit` utility layer | Genuinely shared, reused-not-copied helpers every proof class calls into | `ConsumerJarOracle` (compile/run against a `DerivedJarResult`), `ScalaOracle` (scalac invocation + matrix-leg reporting), `ClassFileFacts`/`DerivedTastyInspector`/`DerivedTastyLoadSweep` (bytecode/TASTY introspection), `MemberRef`, `ScalaVersions` |
-| `DerivedJarAssembler` (`kettle-consumer`, production) | The real derivation pipeline — identical code path real end users hit via the Gradle/sbt/Mill delivery layers | `DerivedJarAssembler.assemble(plainJar, classpath, workRoot, outJar): DerivedJar { jar, frontEndDiagnostics, skipped, mapperUnsupported, report }` |
+| `gradle.properties` | Single source of truth for every pinned Kotlin-line version; readable from both settings scope and project scope | One `kettleKotlinLineNNVersion=<patch>` key per line, with a comment block explaining what the key does and does NOT affect (mirrors the existing `kettleKotlinLine19Version`/`kettleKotlinLine20Version` comment) |
+| `gradle/libs.versions.toml` | Frozen, permanent kctfork-version-per-Kotlin-line pins, isolated from the production `kctfork` alias used by the current/default line | One `kctfork-core-ktNN = { module = "dev.zacsweers.kctfork:core", version = "<X>" }` alias per line, commented "never bumped independently" |
+| `kotlin-line-exclusions/ktNN.txt` | Ledger of real, reviewed test exclusions for that line, each with a category (`API-ABSENT`/`CONSTRUCT-ABSENT`/`K1-BEHAVIOURAL`/`FIXTURE-CLASSPATH`/`CEILING`/`OTHER`) and a mandatory reason | Plain `|`-delimited text file, parsed by `readKotlinLineLedger()` in `build.gradle.kts`; starts as a header-only placeholder, is populated iteratively by actually running the suite |
+| `kettle-compiler-plugin/build.gradle.kts` | Wires one `mainKtNN`/`testKtNN` source-set pair, one line-scoped `resolutionStrategy.eachDependency` force, one `kctforkFixtureKtNN` detached probe, and one `testKtNN` `Test` task per line | Mechanical copy of the existing `testKt19`/`testKt20` blocks, parameterized by line number |
+| `.github/workflows/ci.yml` | Runs every `testKtNN` task on every CI build, and guards that every version literal lives only in `gradle.properties` and is reflected in `docs/COMPATIBILITY.md` | Extend the `Build and test` step's gradle invocation and both `grep`-based assertion steps |
+| `docs/COMPATIBILITY.md` | User-facing record of exactly what is tested, with real (not projected) pass/exclude counts | New table row per line, "Not covered" bullet removed, CI command example updated |
 
-## Recommended Project Structure
+## Recommended Project Structure (delta only — no new modules/directories beyond what's listed)
 
 ```
-kettle-testkit/
-├── build.gradle.kts
-│   # ADD, do not restructure: one new `<lib>Probe` Configuration + one new
-│   # -Dkettle.<lib>Jvm.files= line per v2.6 library, following the EXACT
-│   # pattern arrowCoreProbe/http4kProbe/atomicfuProbe/... already establish.
-│   # Group the 10+ new probe declarations under one clearly-labeled comment
-│   # block ("v2.6 Community Build sweep libraries") so a future reader can
-│   # tell milestone-scoped probes apart from targeted-bug-reproduction probes
-│   # (arrowCoreProbe/http4kProbe/okhttpProbe exist because of a SPECIFIC bug,
-│   # not a sweep) without reading every comment individually.
-├── src/test/kotlin/dev/kettle/testkit/
-│   ├── consumer/
-│   │   ├── ArrowConsumerProofTest.kt            # existing, untouched
-│   │   ├── Http4kConsumerProofTest.kt           # existing, untouched
-│   │   ├── AtomicfuRealLibraryConsumerProofTest.kt       # existing precedent for THIS milestone's shape
-│   │   ├── KtorClientCoreRealLibraryConsumerProofTest.kt # existing precedent
-│   │   ├── SerializationCoreRealLibraryConsumerProofTest.kt # existing precedent
-│   │   ├── <NewLib1>RealLibraryConsumerProofTest.kt      # v2.6: new, same shape, same naming convention
-│   │   ├── <NewLib2>RealLibraryConsumerProofTest.kt      # v2.6: new, same shape
-│   │   └── ... (10+ total, one file per swept library)
-│   └── (shared utilities — ConsumerJarOracle, ScalaOracle, ClassFileFacts, etc. — UNCHANGED)
+kettle-compiler-plugin/
+├── build.gradle.kts                      # extended: +4 line blocks (kt21/22/23/24)
+├── kotlin-line-exclusions/
+│   ├── kt19.txt                          # unchanged
+│   ├── kt20.txt                          # unchanged
+│   ├── kt21.txt                          # NEW — starts header-only, grows via real runs
+│   ├── kt22.txt                          # NEW — starts header-only, grows via real runs
+│   ├── kt23.txt                          # NEW — starts header-only, grows via real runs
+│   └── kt24.txt                          # NEW — starts header-only; strong prior (see below)
+├── src/
+│   ├── main/kotlin/                      # shared, unchanged
+│   ├── compatPre22/kotlin/                # existing seam, reused by mainKt19/mainKt20 today
+│   ├── compatKt19/kotlin/                 # existing, kt19-only seam
+│   ├── compatKt20/kotlin/                 # existing, kt20-only seam
+│   ├── compatKt24/kotlin/                 # existing, wired into the DEFAULT main today (see note below)
+│   ├── compatKt21?/, compatKt22?/, compatKt23?/   # LIKELY needed, NOT yet determined (see Gaps)
+│   └── test/kotlin/                      # shared, unchanged
+gradle.properties                          # extended: +4 keys (kettleKotlinLineNNVersion)
+gradle/libs.versions.toml                  # extended: +4 library aliases (kctfork-core-ktNN)
+.github/workflows/ci.yml                   # extended: 3 existing steps touched, no new step/job
+docs/COMPATIBILITY.md                      # extended: table rows + prose
 ```
 
 ### Structure Rationale
 
-- **One new file per library, `*RealLibraryConsumerProofTest.kt` naming:** this is not a new choice this
-  milestone has to invent — it is **already the precedent `v2.1`'s KMP milestone set with three real
-  libraries** (`AtomicfuRealLibraryConsumerProofTest`, `KtorClientCoreRealLibraryConsumerProofTest`,
-  `SerializationCoreRealLibraryConsumerProofTest`), each a flat, independent class with its own
-  `files`/`libJar`/`siblings` properties and its own private `derive(tmp)` helper — verified by direct read,
-  not by name alone. v2.1 is the closest prior analog to v2.6's "sweep across N real libraries" shape (v2.1
-  swept 3-5; v2.6 sweeps 10+), and it did NOT introduce a shared base class even at 3 near-identical files.
-  v2.6 extending the exact same convention to 10+ is continuity, not a new decision.
-- **No restructuring of `ArrowConsumerProofTest`/`Http4kConsumerProofTest`:** these two are NOT simple sweep
-  proofs — they are deep, bug-specific regression suites (22 and 30+ test methods respectively, each pinned
-  to a specific historical defect with its own skip-marker constants, evidence recorders, and multi-rung
-  compile/execute probes). They share **zero inheritance** with each other today (confirmed by direct read:
-  neither extends nor implements anything beyond JUnit defaults) and sit at a different point on the
-  "depth vs breadth" spectrum than what v2.6 needs. Retrofitting them under a new shared base class to serve
-  v2.6's shallower sweep need would risk real regression to two of the project's most heavily-relied-upon
-  acceptance suites for a benefit v2.6 does not need from them.
-- **The real shared kernel already exists and needs zero new abstraction to serve 10+ libraries:**
-  `ConsumerJarOracle`, `ScalaOracle`, `ClassFileFacts`, `DerivedTastyInspector` in `dev.kettle.testkit` are
-  genuinely reused (not copied) by every one of the ~15 existing consumer-proof classes today. These are
-  the actual "kernel" the question asks about — not a base test class, but a shared *utility* layer invoked
-  identically from independent test classes. v2.6 needs this same invocation, not a new one.
+- No new Gradle **module** or CI **job axis** is introduced. The existing pattern deliberately scales by adding
+  source sets and `Test` tasks *inside* `kettle-compiler-plugin`'s single `build.gradle.kts`, not by adding a
+  Kotlin-version axis to the CI matrix (CI's only matrix axis is Scala 3 version). This was an explicit decision
+  recorded in the project's own history (the now-archived `kettle-kctfork-version-pairing` skill): "Matrix-indexing
+  kctfork did NOT extend the Scala CI matrix or the hand-run-only full-gate script." Extending to four more lines
+  is pure repetition of that same shape, not a redesign.
+- `kotlin-line-exclusions/*.txt` lives next to the module it gates (not centrally), same reasoning as the existing
+  two files — the ledger is read by that module's own `build.gradle.kts` via a relative path.
+- `compatKt24/kotlin` already exists and is wired into the **default** `main` source set today (`build.gradle.kts`
+  lines 24-26), because `kettleKotlinVersion` (2.5.0-Beta2) is still the current/moving line and 2.4.20 was its
+  immediately-preceding value. Once 2.4.x is frozen as its own `testKt24` line, this directory's role does not
+  change — it stays part of shared/default `main` for as long as the current line keeps needing it; `mainKt24`
+  would instead need whichever compat seam reproduces the **pre**-2.4.20-specific IR/API shape relative to the
+  *current* line, the same role `compatPre22` plays for `mainKt19`/`mainKt20` today. This is a code-level
+  decision, not a Gradle-wiring one — see Gaps.
 
 ## Architectural Patterns
 
-### Pattern 1: Per-library flat proof class, system-property-injected jar list
+### Pattern 1: Per-line source-set pair + line-scoped dependency force
 
-**What:** One `Configuration` resolves a real GAV; the Gradle test task injects its resolved file list as a
-`-Dkettle.<lib>Jvm.files=<path-separated jars>` JVM system property; the test class reads it with
-`System.getProperty(...) ?: error(...)`, splits off the "own" jar from the sibling/transitive jars, and
-drives `DerivedJarAssembler.assemble` directly.
+**What:** Each tested Kotlin line gets its own `mainKtNN` + `testKtNN` Gradle source set, both compiling the
+*same* shared `src/main/kotlin` / `src/test/kotlin` trees (plus that line's own compat-seam directory).
+`configurations.configureEach { resolutionStrategy.eachDependency { ... useVersion(kettleKotlinLineNNVersion) } }`
+forces `kotlin-compiler`/`kotlin-annotation-processing` to that line's pinned version, scoped by
+**configuration-name prefix** (`mainKtNN*`/`testKtNN*`), never touching the default `main`/`test` configurations
+and never using a `-PkotlinVersion` flag (the task **name** is the only selector).
 
-**When to use:** Any time a real, already-published Maven Central artifact needs to be derived and proven
-end-to-end — this is the ONLY pattern this codebase uses for that job across all 15 existing files (Arrow,
-http4k, http4k-format-jackson, OkHttp, kotlinx-datetime, atomicfu, kotlinx-serialization-core,
-ktor-client-core).
+**When to use:** Exactly this situation — proving the same compiled plugin bytecode tolerates several live
+`kotlinc` API shapes, without maintaining N physically separate copies of the extractor source.
 
-**Trade-offs:** Pro — each class is self-contained, independently readable, independently attributable to a
-pass/fail in CI/JUnit XML, and trivially greppable (`*ConsumerProofTest`). Con — the `files`/`libJar`/
-`siblings`/`derive()` quad is duplicated verbatim ~15 times already; this is a KNOWN, ACCEPTED cost in this
-codebase, not an oversight — no phase or retrospective entry across v1.4 through v2.5 ever flagged it as
-technical debt needing a base-class extraction, despite ample opportunity (5+ milestones touching this
-exact file family).
+**Trade-offs:** Cheap to add (one more block, not a new module); but every new line multiplies
+configuration-time cost (source-set creation, dependency resolution, ledger parsing) and full-local-build time
+(`testAllKotlinLines` becomes 7 suites deep: default + kt19/20/21/22/23/24). Scales linearly, not cheaply.
 
-**Example (the real, measured shape — `AtomicfuRealLibraryConsumerProofTest.kt`):**
+**Example (mechanical shape to replicate per new line, abbreviated from the real kt19/kt20 blocks):**
 ```kotlin
-class AtomicfuRealLibraryConsumerProofTest {
-    private val files: List<Path> = (
-        System.getProperty("kettle.atomicfuJvm.files")
-            ?: error("kettle.atomicfuJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
-    private val libJar: Path = files.singleOrNull { it.fileName.toString().startsWith("atomicfu-jvm") }
-        ?: error("expected exactly one atomicfu-jvm-*.jar in the resolved file list: $files")
-    private val siblings: List<Path> = files.filterNot { it == libJar }
+val kettleKotlinLine21Version: String = findTypedProperty<String>("kettleKotlinLine21Version")
+    ?: error("kettleKotlinLine21Version (gradle.properties) is not set")
 
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar =
-        DerivedJarAssembler.assemble(plainJar = libJar, classpath = siblings, workRoot = tmp.resolve("work"),
-            outJar = tmp.resolve("atomicfu-jvm-derived.jar"))
-    // ...@Test methods calling ConsumerJarOracle.compileAgainst / .run
+val mainKt21 = sourceSets.create("mainKt21")
+kotlin.sourceSets.named("mainKt21") {
+    kotlin.setSrcDirs(listOf("src/main/kotlin", "src/compat???/kotlin")) // seam TBD, see Gaps
+}
+
+val ledgerKt21 = readKotlinLineLedger("kt21")
+val apiAbsentKt21 = ledgerKt21.filter { it.category == "API-ABSENT" }.map { it.target }
+val runtimeExcludedKt21 = ledgerKt21.filter { it.category != "API-ABSENT" }.map { it.target }
+
+val testKt21 = sourceSets.create("testKt21")
+kotlin.sourceSets.named("testKt21") {
+    kotlin.setSrcDirs(listOf("src/test/kotlin"))
+    for (it in apiAbsentKt21) kotlin.exclude("**/$it.kt")
+}
+kotlin.target.compilations.named("testKt21") {
+    associateWith(kotlin.target.compilations.getByName("mainKt21"))
+}
+
+tasks.register<Test>("testKt21") {
+    testClassesDirs = sourceSets["testKt21"].output.classesDirs
+    classpath = sourceSets["testKt21"].runtimeClasspath
+    configureKettlePluginTest()
+    filter { for (it in runtimeExcludedKt21) excludeTestsMatching("dev.kettle.plugin." + it.replace('#', '.')) }
+    // + kctforkFixtureKt21 jvm-arg wiring, mirroring testKt19/testKt20
 }
 ```
 
-### Pattern 2: Shared utility layer, invoked not inherited
+### Pattern 2: Ledger-file-first, empty-then-populated
 
-**What:** `dev.kettle.testkit.ConsumerJarOracle`/`ScalaOracle`/`ClassFileFacts`/`DerivedTastyInspector`/
-`DerivedTastyLoadSweep` are plain Kotlin objects/classes each proof class calls as a library, never as a
-superclass.
+**What:** `readKotlinLineLedger("ktNN")` unconditionally reads `kotlin-line-exclusions/ktNN.txt` at
+**configuration time** via `providers.fileContents(...).asText.get()`. If `build.gradle.kts` references a line
+whose ledger file does not exist on disk, Gradle configuration fails outright — before any test ever runs. This
+means the file's existence (even empty/header-only) is a **hard prerequisite** for the task to be defined at
+all, not an optional artifact produced later.
 
-**When to use:** Any new cross-cutting mechanism this suite needs (e.g. a shared "assert skip set is a
-disclosed-known-gap allowlist" helper, if v2.6 wants one) — add it here, as a new function/object in this
-package, not as a new abstract base class.
+**When to use:** Every new line, in this exact order: (1) create the file with only the header comment and zero
+entries, (2) wire the source sets/task referencing that empty file, (3) run the task for real, (4) edit the
+*same* file in place as real compile/runtime failures are discovered, (5) re-run until green or fully justified.
 
-**Trade-offs:** Pro — composition over inheritance keeps each test class's control flow linear and fully
-visible in its own file (this project's own `feedback_kettle_code_style_preferences` memory explicitly
-values low ceremony/low indirection). Con — none observed; this is the pattern the project has converged on
-across 5+ milestones without friction.
+**Trade-offs:** None really — this is the only viable order given `readKotlinLineLedger`'s unconditional read;
+the alternative (making the read optional/defaulting to "no exclusions" when the file is absent) would be a
+behavior change to shared code (`readKotlinLineLedger`), out of scope for "extend, don't redesign."
 
-### Pattern 3: Evidence-recording BEFORE assertion
+### Pattern 3: Reuse a just-verified pairing when a line is "frozen" off the current line
 
-**What:** Every bug-specific proof test (`deriveRecording`, `DataObjectEvidence.record`,
-`QueryFacadeEvidence.record`) writes its full diagnostic report to an evidence file BEFORE running any
-`assertTrue`/`assertEquals` — so a red run never destroys its own evidence.
+**What:** When `kettleKotlinVersion` moves forward (here: 2.4.20 → 2.5.0-Beta2, already committed in
+`gradle.properties`/git history), the value it just moved off of becomes the natural next frozen line. Because
+that value was, until the moment of the bump, the **default `test` task's own pin** — fully exercised by every
+CI run with the exclusion count `docs/COMPATIBILITY.md` already records today ("full suite (601), nothing
+excluded") — its `kettleKotlinLineNNVersion` and paired `kctfork-core-ktNN` values are already known with HIGH
+confidence (`2.4.20` / `0.14.0`, the plugin's own pre-bump `kctfork`/`kettleKotlinVersion` values), and its
+`ktNN.txt` ledger has a strong prior of staying empty, unlike a genuinely new line.
 
-**When to use:** Mandatory for `ArrowConsumerProofTest`/`Http4kConsumerProofTest`-style deep regression
-suites tied to a specific historical bug. **Deliberately optional/lighter-weight for v2.6's sweep** — v2.6's
-own milestone scope note says gaps get disclosed in `docs/FEATURE_PARITY.md`, not root-caused in-phase, so
-the heavyweight per-bug evidence-file apparatus (`DataObjectEvidence`, `QueryFacadeEvidence`, per-phase
-`evidence/` directories keyed to a phase number) is NOT needed for every one of the 10+ sweep libraries —
-only `println`-level diagnostics (mirroring `AtomicfuRealLibraryConsumerProofTest`'s own lighter-weight
-`println` reporting, not Arrow/http4k's `DataObjectEvidence.record` machinery) are proportionate.
+**When to use:** Any time the current line advances past a value that was previously the default `test` pin
+itself (this is exactly what "a newly-frozen separate 2.4.x line" in this milestone's brief refers to). Do this
+freeze in the **same change** that bumps `kettleKotlinVersion` off that value, so there is never a window where
+that exact, previously-fully-tested configuration stops being tested at all.
 
-## Data Flow
+**Trade-off:** Still requires actually running `testKt24` once wired, since `kettle-compiler-plugin`'s own
+`src/main`/`src/test` could in principle have already started relying on something `kettleKotlinVersion`'s new
+value (2.5.0-Beta2) added and 2.4.20 lacks — the empty ledger is a strong prior, not a certainty.
 
-### Sweep Flow (per library)
+## Data Flow (build order — the literal sequencing the question asks for)
+
+### Per-line build order (kt21/kt22/kt23, genuinely new lines)
 
 ```
-Maven Central
-    ↓ (one new "<lib>Probe" Configuration.resolve(), via ordinary Gradle dependency resolution)
-<lib>Probe file list
-    ↓ (CommandLineArgumentProvider -> -Dkettle.<lib>Jvm.files=...)
-<Lib>RealLibraryConsumerProofTest (reads System.getProperty, splits libJar/siblings)
-    ↓
-DerivedJarAssembler.assemble(plainJar, classpath=siblings, ...)   [real kettle-consumer production code]
-    ↓
-DerivedJar { jar, frontEndDiagnostics, skipped, mapperUnsupported, report }
-    ↓                                              ↓
-ConsumerJarOracle.compileAgainst(...)      (assert on diagnostics/skips directly,
-    [real scalac invocation via ScalaOracle]   or record as a disclosed Known gap)
-    ↓
-ConsumerJarOracle.run(...)   [real JVM execution of the compiled Scala fixture]
-    ↓
-assertEquals(expectedSmokeTestResult, actualValue)
+1. Resolve kctfork↔Kotlin pairing (research step, no files touched)
+        ↓
+2. gradle.properties: add kettleKotlinLineNNVersion=<patch>
+   gradle/libs.versions.toml: add kctfork-core-ktNN alias
+        ↓  (pure data — safe, does not affect any task yet)
+3. kotlin-line-exclusions/ktNN.txt: create, header-only, ZERO entries
+        ↓  (file must exist before step 4 can configure successfully)
+4. build.gradle.kts: add mainKtNN/testKtNN source sets, resolutionStrategy
+   force, kctforkFixtureKtNN probe, dependencies, and the testKtNN Test
+   task — all referencing the EMPTY ledger from step 3
+        ↓  (`:kettle-compiler-plugin:testKtNN` now exists and is invocable)
+5. Run `./gradlew :kettle-compiler-plugin:testKtNN` for REAL, for the
+   first time. Iterate:
+     - compile failures → add API-ABSENT entries (excludes the .kt file
+       from the testKtNN source set itself)
+     - runtime failures → add CONSTRUCT-ABSENT / K1-BEHAVIOURAL /
+       FIXTURE-CLASSPATH / CEILING / OTHER entries, each with a reviewed,
+       non-Kettle-bug reason
+     - re-run after every ledger edit, until green or fully justified
+   (step 3's placeholder and step 5's final file are the SAME file,
+   edited in place — not two separate artifacts)
+        ↓
+6. testAllKotlinLines.dependsOn(...) += "testKtNN"
+        ↓
+7. .github/workflows/ci.yml:
+     - "Build and test" step command += :kettle-compiler-plugin:testKtNN
+     - "Assert no version literal hardcoded" step += KOTLINNN var,
+       added to both the existence-check loop and the grep offenders list
+     - "Assert compatibility table lists every tested version" step's
+       `for k in ...` loop += kettleKotlinLineNNVersion
+        ↓
+8. docs/COMPATIBILITY.md: new table row with the REAL counts from step 5/7's
+   green run, remove the line from "Not covered", update the CI command
+   example and the testAllKotlinLines suite count
 ```
 
-### Key Data Flows
+### Per-line build order (kt24, the freeze-off-current-line special case)
 
-1. **Gradle resolution → system property → test class:** every one of the ~9 existing real-library probes
-   already follows this exact three-hop flow; v2.6 adds 10+ more hops of the identical shape, not a new
-   mechanism.
-2. **Gap disclosure, not inline fix:** per the milestone's own confirmed scope, when a sweep library's
-   derivation hits a real engine gap, the flow terminates in a `docs/FEATURE_PARITY.md` Known-gap entry
-   (mirroring v2.4's Arrow-sweep → v2.5-fix-milestone precedent), not a `kettle-mapper`/`kettle-model` fix
-   inside this milestone.
+```
+1. Pairing already known: kettleKotlinLine24Version=2.4.20,
+   kctfork-core-kt24 = 0.14.0 (today's unversioned `kettleKotlinVersion`/
+   `kctfork` alias values, captured in the SAME change that bumps
+   kettleKotlinVersion forward to 2.5.0-Beta2's successor)
+        ↓
+2-4. Identical mechanical steps to the generic flow above, but ktNN.txt
+     starts with a strong (not certain) prior of staying empty, since this
+     exact pin passed the full 601-test suite with zero exclusions as the
+     DEFAULT `test` task immediately before the freeze
+        ↓
+5. Still run testKt24 for real at least once post-freeze — do not assume
+   the empty ledger without one confirming CI run
+        ↓
+6-8. Same as the generic flow
+```
 
-## Scaling Considerations ("10+ libraries" instead of "2-3")
+### Key ordering constraints
+
+1. **Ledger file existence precedes task definition precedes ledger population.** The empty file is not
+   optional scaffolding — `readKotlinLineLedger` fails configuration without it.
+2. **CI wiring precedes nothing upstream of it** — the three `ci.yml` edits (build command, two assertion
+   steps) can only be made meaningfully after the local `testKtNN` task is green, since the assertion steps
+   would otherwise fail CI on a line still mid-exclusion-discovery.
+3. **Docs come last** — `docs/COMPATIBILITY.md`'s own CI-enforced invariant ("every cell above is a real test
+   run on every CI build, not a claim read off release notes") means the table can only be written from a
+   result that has actually been observed, which requires steps 1-7 to have already happened.
+4. **`testAllKotlinLines` and `ci.yml`'s build command update independently** — nothing requires one before
+   the other; both simply need the `testKtNN` task (step 4) to already exist and be runnable.
+
+## Scaling Considerations
 
 | Scale | Architecture Adjustments |
 |-------|--------------------------|
-| 2-3 real libraries (today, pre-v2.6; Arrow/http4k/OkHttp/kotlinx-datetime + the 3 v2.1 KMP libraries) | Flat per-library files + shared utility layer, exactly as built — no scaling concern observed across 5+ milestones. |
-| 10+ real libraries (v2.6's own confirmed breadth) | SAME flat-file pattern scales fine on the TEST-CODE axis (each file stays small, ~80-180 lines per the `AtomicfuRealLibraryConsumerProofTest` precedent, not the 1000+-line Arrow/http4k depth). The axis that DOES need explicit design attention is **Gradle dependency resolution volume on one task** — today's `:kettle-testkit:test` already resolves ~9 external library coordinates + 3 Kotlin-compiler/stdlib lines in ONE invocation; adding 10+ more roughly doubles-to-triples that count on the SAME task, directly multiplying the already-documented Maven Central 429 surface (see Integration Points below). |
-| 20-30+ real libraries (a hypothetical future "community build v2" sweep) | At this scale the per-task resolution count would likely need splitting across multiple Gradle tasks/test tasks (e.g. a dedicated `communityBuildTest` task separate from `:kettle-testkit:test`) so a 429 hit on one library's resolution doesn't block or re-run the whole existing proof suite — not needed yet at 10+, worth flagging as the next threshold. |
+| 3 lines (today: default+kt19+kt20) | Current shape, no changes needed |
+| 7 lines (this milestone: default+kt19+kt20+kt21+kt22+kt23+kt24) | Same shape, repeated 4 more times; `testAllKotlinLines` and the CI `Build and test` step both grow linearly; full local build time roughly doubles (3→7 suites) |
+| Beyond ~7-8 lines | Worth reconsidering whether every line still needs a FULL separate `mainKtNN`/`testKtNN` pair vs. consolidating older, long-stable lines (e.g. collapsing kt19+kt20 behind a lighter smoke-only check) — not needed yet, flagged only because the per-line boilerplate in `build.gradle.kts` is already ~60 lines/line and is purely additive today |
 
 ### Scaling Priorities
 
-1. **First bottleneck: Maven Central 429 risk on the shared `:kettle-testkit:test` task.** Already measured
-   real and recurring at far smaller resolution counts (see Integration Points). Mitigate via the SAME
-   designed-in mechanisms this project already shipped for the Kotlin-version-matrix risk (CI `concurrency`
-   group + per-leg `sleep`-based stagger, Phase 77) — apply the identical pattern to the new sweep probes
-   rather than inventing a new one.
-2. **Second bottleneck (not yet reached): per-library failure attribution at CI-report scale.** 10+ new
-   JUnit test classes is well within what this project's existing `test-reports-scala-*` artifact upload and
-   per-phase `VERIFICATION.md`/`GATE-EVIDENCE.md` citation style already handles cleanly (see Recommendation
-   below) — no new reporting mechanism needed at this scale.
+1. **First bottleneck:** Local full-build wall-clock time (`testAllKotlinLines` running 7 full kctfork-driven
+   suites back to back, each spinning up an in-process `kotlinc`). Mitigate by keeping `testAllKotlinLines` out
+   of `check` (already the case) and relying on CI's `--continue` + per-job Scala-version parallelism rather
+   than Kotlin-line parallelism.
+2. **Second bottleneck:** Ledger-maintenance burden — 7 lines' worth of `kotlin-line-exclusions/*.txt` to keep
+   accurate as `src/main/kotlin`/`src/test/kotlin` evolve. No new mechanism needed yet; this is inherent to the
+   pattern and already true at 2 lines today.
 
 ## Anti-Patterns
 
-### Anti-Pattern 1: Introducing a shared `RealLibraryConsumerProofTestBase` now, for this milestone
+### Anti-Pattern 1: Adding a Kotlin-line axis to the CI matrix
 
-**What people might do:** Extract a new abstract base class (e.g. `RealLibraryConsumerProofTestBase(gav:
-String, siblingGavs: List<String>, systemPropertyKey: String)`) that all 10+ new sweep classes (and
-possibly the 3 existing v2.1 ones) extend, to eliminate the `files`/`libJar`/`siblings`/`derive()`
-boilerplate quad.
+**What people do:** Instinctively reach for a `strategy.matrix` axis (`kotlin-line: [19, 20, 21, 22, 23, 24]`)
+alongside the existing Scala-version axis, since that is the conventional way to scale a test matrix in GitHub
+Actions.
+**Why it's wrong:** This repo already explicitly rejected that shape (documented in the archived
+`kettle-kctfork-version-pairing` skill) — a Kotlin-line axis would multiply job count by the Scala axis for no
+benefit, since every Kotlin line already runs inside every Scala-version job today via plain task names on the
+command line.
+**Do this instead:** Keep the single `build` job per Scala version; extend its one `./gradlew ... --continue`
+command with the new task names.
 
-**Why it's wrong here:** (1) This project had the IDENTICAL opportunity at v2.1 (3 near-identical files,
-the exact trigger point this research question poses) and explicitly did NOT take it — that is evidence of
-a considered convention, not an oversight nobody got to. (2) Retrofitting the base class onto the ALREADY
-proven, already-shipped `ArrowConsumerProofTest`/`Http4kConsumerProofTest`/3 existing KMP sweep files risks
-exactly the kind of "destabilize two proven tests for an unrelated milestone's benefit" the research question
-itself warns against — any refactor of files outside v2.6's own new 10+ would need its own dedicated
-regression proof, widening this milestone's blast radius for zero scope-relevant benefit. (3) The genuinely
-reusable logic (`ConsumerJarOracle`, `ScalaOracle`, diagnostic shape) is ALREADY extracted, as the shared
-utility layer — what remains duplicated (the `files`/`libJar`/`siblings` triad and a one-line `derive()`
-wrapper) is ~15-20 lines per file, below the threshold where this codebase's own history shows it reaching
-for a new abstraction.
+### Anti-Pattern 2: Selecting a line via `-PkotlinVersion` instead of a task name
 
-**Do this instead:** Add 10+ new flat files following the EXACT `*RealLibraryConsumerProofTest.kt` shape
-v2.1 already established, touching ZERO existing proof-test files. If the duplication genuinely becomes
-unbearable at a FUTURE, larger sweep (20-30+ libraries), a base class or a small data-driven helper function
-(not a JUnit base class — see Anti-Pattern 2) can be introduced then, as its own small, dedicated, clearly-
-scoped refactor phase with its own regression proof — never silently bundled into a feature milestone.
+**What people do:** Try to parameterize which line runs via a Gradle property flag, since that is how the
+*current* line (`kettleKotlinVersion`/`-PkotlinVersion`) is selected.
+**Why it's wrong:** `-PkotlinVersion` is reserved exclusively for overriding the single current/default
+line's own build-time pin; every comment in `build.gradle.kts` touching `kettleKotlinLineNNVersion` explicitly
+calls out "never selected with `-PkotlinVersion`" — conflating the two would let a stray flag silently change
+which compiler the *default* `main`/`test` build against, defeating the whole point of pinning historical lines.
+**Do this instead:** Each line is selected purely by which **task name** (`testKt21`, etc.) is invoked; the
+version is baked into that task's own source-set dependency declarations.
 
-### Anti-Pattern 2: A single `@ParameterizedTest`-driven class iterating all 10+ libraries
+### Anti-Pattern 3: Hand-writing exclusion entries before the task can run
 
-**What people might do:** One `CommunityBuildSweepTest` class with a `@ParameterizedTest` + `@MethodSource`
-or `@CsvSource` listing all 10+ GAVs, each iteration doing `derive → compile → run → assert`.
-
-**Why it's wrong here:** (1) Breaks this project's own established per-library file-to-attribution mapping:
-every milestone audit/retrospective entry reviewed above cites specific CLASS NAMES
-(`ArrowConsumerProofTest`, `Http4kConsumerProofTest`, `DataObjectFixtureTest`, `RequestBodyFixtureTest`) when
-reporting which real-world surface passed/failed/was pre-existing-broken — a parameterized sweep collapses
-that into one class name with N sub-results, which is a real but avoidable loss of the clean 1:1
-file-to-library mapping this project's own `gsd-verifier`/milestone-audit workflow already relies on when it
-says things like "22/22 `ArrowConsumerProofTest` methods passing" or names `DataObjectFixtureTest`/
-`RequestBodyFixtureTest` explicitly as pre-existing, unrelated failures to exclude from a gate verdict. (2)
-Each library's smoke test genuinely needs a DIFFERENT Scala fixture body (different package names, different
-representative API calls) — a parameterized test's shared test BODY would need its own per-library lambda/
-closure anyway, which is most of the "boilerplate" a parameterization was meant to remove, for a real loss
-in attribution clarity in return.
-
-**Do this instead:** Keep per-library flat files (see Pattern 1) — JUnit/Gradle test reports then surface a
-distinct, individually green/red class per library with zero extra reporting work, exactly matching how
-every prior milestone's own audit already attributes results.
+**What people do:** Try to anticipate exclusions up front (e.g., copy kt20's `ArrowEither*`/context-parameter
+`CONSTRUCT-ABSENT` entries onto kt21/kt22 "since they're probably still true") without ever running `testKtNN`.
+**Why it's wrong:** Entries must reflect an actually-observed compile or runtime failure on that specific line
+with that specific paired kctfork version — kt21/22/23 sit on the *other side* of several of kt20's documented
+absences (e.g. `ExperimentalExtendedContracts` and `context(...)` parameters both landed in Kotlin 2.2, so they
+are very likely **present**, not absent, starting at kt22), so copying kt20's ledger forward would silently
+assert false things and could hide real newly-introduced gaps instead of surfacing them.
+**Do this instead:** Start every new `ktNN.txt` empty; populate only from a real, current run's actual failures.
 
 ## Integration Points
 
-### External Services
+### External Dependency: kctfork (`dev.zacsweers.kctfork:core`)
 
-| Service | Integration Pattern | Notes (grounded in this project's own documented history) |
-|---------|---------------------|-------|
-| Maven Central | A per-library resolvable, non-consumed Gradle `Configuration` (`<lib>Probe`), resolved as part of `:kettle-testkit:test`'s configuration-time `inputs.files(...)` | **Real, documented, recurring 429 risk** — `RETROSPECTIVE.md` records the Maven Central 429 condition hitting `kettle-gradle-plugin:test`'s nested `GradleRunner` subprocess builds on **5 of 7** v2.0 closing-gate attempts (Phases 62.1/62.2/63/65/66/67; only Phase 68 passed clean first try), independently re-verified from real JUnit XML each time, not assumed. `research/PITFALLS.md` (written for the LATER v2.2 Kotlin-version-matrix milestone, but about the SAME Maven Central resolution surface) explicitly warns that "a naive 6-leg Cartesian product multiplies this project's own already-documented Maven Central 429 hazard" and recommends: (1) pre-resolve/cache coordinates ONCE rather than per-leg, (2) extend the existing worktree-parallel-leg pattern deliberately, (3) **stagger leg start times in CI**, (4) use the project's own "narrow" closing-gate verdict rule (treat 429 as environmental, re-attempt once) rather than demanding 100%-green immediately. v2.2 Phase 77 shipped exactly that: CI's own `concurrency` group (one in-flight run per ref) plus a literal per-leg `sleep $(( job-index * 45 ))` stagger step (confirmed by direct read of `.github/workflows/ci.yml`) — **no `--offline`-with-pre-warmed-cache mechanism exists today**; `gradle/actions/setup-gradle@v4`'s own GitHub Actions cache is the only caching layer currently relied on. **For v2.6:** adding 10+ new `<lib>Probe` configurations to the SAME `:kettle-testkit:test` task roughly doubles-to-triples the number of distinct external coordinate resolutions already happening on that one task (today: ~9 library coordinates + 3 Kotlin lines = already a documented-risk count at a SMALLER total) — this is a materially real, not hypothetical, increase in 429 exposure and should be designed against from the start, not discovered the expensive way a third time. |
+| Line | Kotlin version (needs confirmation of exact final patch) | kctfork pairing | Confidence |
+|------|------------------------------------------------------------|------------------|------------|
+| 2.1.x | final patch TBD (2.1.0 confirmed to exist; later 2.1.x patches not checked) | kctfork `0.7.0` is the first release built against Kotlin 2.1.0; `0.7.1`'s changelog separately mentions a dependency bump to `2.1.10` but its release notes don't state a Kotlin-version requirement as plainly as 0.6.0/0.9.0/0.12.0/0.14.0 do | MEDIUM — verify against kctfork's own `gradle.properties`/changelog for the exact release, same method the archived `kettle-kctfork-version-pairing` skill used for kt19/kt20/current |
+| 2.2.x | likely `2.2.20` (repo's own "final patch of the minor line" convention) | kctfork `0.9.0` states verbatim "requires 2.2.20 or later" | MEDIUM-HIGH |
+| 2.3.x | likely `2.3.0`-line final patch (not checked beyond `.0`) | kctfork `0.12.0` is pinned to Kotlin `2.3.0` exactly; no later kctfork release targets a later 2.3.x patch specifically (`0.13.0` already moved to targeting `2.4.0`) | MEDIUM |
+| 2.4.x (frozen) | `2.4.20` — this repo's own pre-bump `kettleKotlinVersion` value | kctfork `0.14.0` — this repo's own pre-bump unversioned `kctfork` alias value, "full suite (601), nothing excluded" per `docs/COMPATIBILITY.md` | HIGH — already running in this repo today |
 
-**Recommended v2.6-specific mitigation (synthesizing the above, not inventing a new mechanism):**
-1. Reuse the identical CI pattern already proven for the Kotlin-version-matrix risk — if v2.6's new probes
-   add meaningful wall-clock/resolution load to `:kettle-testkit:test`, consider staggering ITS invocation
-   the same way Scala legs are staggered today (`sleep`-based offset), rather than inventing a different
-   mechanism.
-2. Treat a 429 hit on any one of the 10+ new sweep probes with this project's own established "narrow"
-   verdict rule: classify as environmental/foreign, re-attempt once (ideally after a different leg/run
-   passed clean, per the v2.0 recovery pattern), never block milestone progress indefinitely on an external
-   rate limit no phase can fix.
-3. Pin every new sweep library's exact version literal (mirroring `arrowCoreProbe`'s `2.2.3`/`http4kProbe`'s
-   `6.58.0.0` precedent) — never a floating range — so a re-resolve is byte-identical and cacheable across
-   retries, not a fresh moving target.
-4. A genuine `--offline`-with-pre-warmed-cache mode is NOT yet part of this project's mitigation toolkit;
-   if 10+ new probes measurably increase 429 frequency beyond what staggering/retry absorbs, that would be
-   the first concrete motivation to build one — worth flagging as a candidate follow-up, not a v2.6
-   prerequisite, since the magnitude of the risk at exactly 10+ (vs. the already-tolerated ~9) is not yet
-   measured.
+Source: WebFetch against `https://github.com/zacsweers/kotlin-compile-testing/releases` (no Context7 entry
+exists for kctfork). Kctfork has a documented hard compatibility cliff at `0.10.0` (2025-10-05, dropped Kotlin
+1.x `ComponentRegistrar` support) — irrelevant to 2.1+ lines since they are already all-K2, but worth noting the
+tool's own version history is not strictly monotonic with Kotlin-version coverage (e.g. `0.12.1` is a bugfix
+release with no stated Kotlin-version change). Treat every pairing above as a starting hypothesis to confirm
+against kctfork's real release notes before pinning in `gradle.properties`/`libs.versions.toml`, exactly as the
+archived skill did for the three pairings already in production.
 
 ### Internal Boundaries
 
 | Boundary | Communication | Notes |
 |----------|---------------|-------|
-| `kettle-testkit` test classes ↔ `kettle-consumer` (`DerivedJarAssembler`) | Direct function call (`DerivedJarAssembler.assemble(...)`), same production entry point the Gradle artifact transform / sbt / Mill plugins use | Already proven byte-identical-behavior across all 15 existing proof classes — v2.6 needs zero new wiring here, only new call sites. |
-| `kettle-testkit` test classes ↔ `dev.kettle.testkit` utility layer | Direct function call (`ConsumerJarOracle.compileAgainst`/`.run`, `ScalaOracle.scalaVersion`, `ClassFileFacts.read`) | Genuinely shared, not duplicated — the real reusable kernel; v2.6 should call into this layer exactly as every existing class does, adding nothing new unless a genuinely new cross-cutting need emerges (none identified in this research). |
-| `build.gradle.kts` ↔ `:kettle-testkit:test` task | `inputs.files(<lib>Probe)` + one `-Dkettle.<lib>Jvm.files=...` line per library, all inside the ONE shared `CommandLineArgumentProvider` lambda | Mechanically repetitive by design (15 near-identical blocks already) — v2.6 adds 10+ more following the identical shape; no new Gradle mechanism needed, only volume. |
+| `gradle.properties` ↔ `build.gradle.kts` | `findTypedProperty<String>("kettleKotlinLineNNVersion")` | Settings-scope-readable property, read identically to the existing two lines |
+| `gradle/libs.versions.toml` ↔ `build.gradle.kts` | `libs.kctfork.core.ktNN` (auto-generated accessor from the TOML alias) | Catalog aliases are resolved at TOML-parse time, which is exactly why the Kotlin-line versions themselves live in `gradle.properties` instead (need `-P` override capability that catalog entries can't offer) — this asymmetry is deliberate and documented in `libs.versions.toml`'s own header comment |
+| `kotlin-line-exclusions/ktNN.txt` ↔ `build.gradle.kts` | `providers.fileContents(...).asText.get()` inside `readKotlinLineLedger("ktNN")` | Configuration-cache-safe; unconditional read, so file must exist (even empty) before the build can configure |
+| `build.gradle.kts`'s `testKtNN` task ↔ `.github/workflows/ci.yml` | Task name passed literally on the `./gradlew ...` command line in the "Build and test" step | No GitHub Actions-level coupling beyond the literal string; CI's two `grep`-based assertion steps separately guard that `gradle.properties` stays the only place version literals live and that `docs/COMPATIBILITY.md` mentions every one |
+| `docs/COMPATIBILITY.md` ↔ CI | CI's "Assert the compatibility table lists every tested version" step `grep`s the doc for each `gradle.properties` value | This is an enforced (not just conventional) coupling — forgetting to update the doc fails CI, which also means the doc update (build-order step 8) must happen before/alongside merging the CI assertion-step extension in step 7, or the extended assertion will fail on the as-yet-unupdated doc |
 
-## Answers to the Research Questions
+## Gaps to Address (flagged for phase-specific research, not resolved here)
 
-**(1) What do `ArrowConsumerProofTest`/`Http4kConsumerProofTest` actually share?** Verified by direct read:
-**zero class-level inheritance or interface** between them — each is a flat, standalone class. What they
-(and all 13 other `*ConsumerProofTest`/`*RealLibraryConsumerProofTest` classes) genuinely share is the
-`dev.kettle.testkit` utility layer (`ConsumerJarOracle`, `ScalaOracle`, `ClassFileFacts`,
-`DerivedTastyInspector`, `DerivedTastyLoadSweep`, `MemberRef`) plus the identical Gradle wiring convention
-(`<lib>Probe` Configuration → `inputs.files` → one `-D` system property). What's duplicated between them
-(and across all 15 files) is the small `files`/`libJar`/`siblings`-reading triad and a one-line
-`derive()`/`deriveRecording()` wrapper — roughly 15-30 lines per file. **A third near-copy would duplicate
-that same small triad a third (really, a 13th-through-23rd) time — which is exactly what this project
-already chose to do at v2.1 with 3 libraries, deliberately, rather than extracting a base class.**
-
-**(2) Is a NEW shared base-fixture class worth introducing specifically for v2.6?** **No.** The precedent is
-unambiguous: this project already faced this exact decision at v2.1 (3 near-identical new files) and did not
-introduce one. Introducing one now, specifically because the count grew from 3 to 10+, would be a reasonable
-engineering instinct in the abstract, but this project's own observed convention (confirmed across 5+
-milestones of retrospective entries) consistently favors flat, independently-attributable files over shared
-test-class inheritance, reserving genuine abstraction for the UTILITY layer (which already exists and needs
-no changes). Introducing a base class now would ALSO carry real risk to the two most heavily-relied-upon
-existing proof suites (Arrow/http4k) if any retrofit touched them, for a benefit neither needs. If a shape
-is wanted, the safe-and-sufficient version is a **small, non-base-class helper function** (e.g. a
-`realLibraryDerive(systemPropertyKey: String, ownJarPrefix: String, tmp: Path): DerivedJarAssembler.DerivedJar`
-free function in the EXISTING `dev.kettle.testkit` utility layer, called by, not extended by, each new sweep
-class) — composition, not inheritance, consistent with Pattern 2 above and this project's own documented
-code-style preference for low ceremony.
-
-**(3) Does 10+ new coordinates materially raise the Maven Central 429 risk, and what should v2.6's
-architecture account for?** **Yes, materially** — see Integration Points above for the full grounded
-history. The mitigation this milestone's architecture should design in from the start is NOT a new
-mechanism: reuse the already-shipped CI `concurrency` group + per-leg stagger pattern (Phase 77), pin every
-new library's version literal, and apply this project's own established "narrow" (environmental,
-re-attempt-once) closing-gate verdict rule rather than demanding an immediate 100%-green gate across 10+ new
-external resolutions. A genuine pre-warmed-cache `--offline` mode is a reasonable escalation if staggering
-and retry prove insufficient once measured, but is not yet part of this project's toolkit and should not be
-built speculatively.
-
-**(4) Per-library files, or data-driven/parameterized across fewer files?** **Per-library files**,
-recommended without reservation. This project's own `gsd-verifier`/milestone-audit workflow and every
-retrospective entry reviewed above attribute pass/fail by CLASS NAME, not by sub-case within a parameterized
-run — a parameterized design would be a real, avoidable regression in that attribution clarity, for a
-boilerplate saving (the `files`/`libJar`/`siblings` triad) that is already small and that this project has
-twice (implicitly, at v2.1, and explicitly, by never flagging it as debt since) judged not worth trading
-away. The tradeoff is explicit: parameterization reduces ~15-30 duplicated lines per added file at the cost
-of collapsing N independent, individually-citable JUnit classes into sub-results of one class — given this
-project's heavy reliance on exact class-name citation in its own audit/retrospective prose, the attribution
-cost outweighs the boilerplate saving at this milestone's scale (10+, not 100+).
+- **Compat-seam source directories per new line.** `mainKt19`/`mainKt20` both reuse `src/compatPre22/kotlin`
+  plus their own `compatKt19`/`compatKt20` directories; the per-compilation opt-ins
+  (`UnsafeDuringIrConstructionAPI`, `CompilerConfiguration.Internals`) are applied selectively based on which
+  API shape each line's real `kotlin-compiler` jar exposes. Which of `compatPre22`, a new `compatKt21`,
+  `compatKt22`, `compatKt23`, or none at all each new `mainKtNN` needs cannot be determined from the Gradle
+  files alone — it requires compiling `src/main/kotlin` against each new line's real `kotlin-compiler` jar and
+  observing what breaks, the same empirical process the ledger files themselves use. This is almost certainly
+  this milestone's single largest source of real engineering work, not the Gradle wiring itself.
+- **Exact final-patch Kotlin versions for 2.1.x/2.2.x/2.3.x** and their precise kctfork pairing releases need
+  confirming against kctfork's own changelog/build file (not just release-notes prose), per the table above.
+- **`docs/version-configuration.md`** is cross-referenced by `docs/COMPATIBILITY.md` ("see
+  `version-configuration.md` for the full knob-by-knob breakdown") but was not in this research's read list —
+  it likely also needs a new-keys update and should be checked during implementation.
+- **The archived `kettle-kctfork-version-pairing` skill** (`.claude/skills/.archive/kettle-kctfork-version-pairing/SKILL.md`)
+  documents exactly the kt19/kt20/current pairing decisions this milestone needs to replicate for four more
+  lines; refreshing it (or writing its successor) with the new pairings/cliffs found is recommended so this
+  knowledge doesn't live only in `gradle.properties` comments.
 
 ## Sources
 
-- Direct source reads (HIGH confidence, primary evidence):
-  `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowConsumerProofTest.kt`,
-  `Http4kConsumerProofTest.kt`, `AtomicfuRealLibraryConsumerProofTest.kt` (full files read; confirmed zero
-  shared base class, confirmed the `files`/`libJar`/`siblings`/`derive()` duplication pattern, confirmed the
-  `*RealLibraryConsumerProofTest` naming precedent already set at v2.1)
-  `kettle-testkit/build.gradle.kts` (full file read; confirmed the `<lib>Probe` Configuration +
-  `inputs.files` + single shared `CommandLineArgumentProvider` wiring pattern, confirmed zero
-  `detachedConfiguration`/offline/retry mitigation exists in Gradle today)
-  `.github/workflows/ci.yml` (full file read; confirmed the real, shipped `concurrency` group + per-leg
-  `sleep`-based stagger mitigation, Phase 77)
-- `.planning/PROJECT.md` (HIGH confidence, primary first-party evidence): full milestone history through
-  v2.5, confirming v2.1's real-library-sweep precedent, v2.4→v2.5's "measure first, fix second" precedent
-  this milestone explicitly continues, and the current v2.6 scope note (Maven-Central-popularity selection,
-  10+ libraries, real-scalac-compile + real-JVM-smoke-test bar, disclose-don't-fix gap handling)
-- `.planning/RETROSPECTIVE.md` (HIGH confidence, primary first-party evidence): the v2.0 Maven Central 429
-  history (5 of 7 closing-gate attempts hit it), the established "narrow vs strict" verdict-rule precedent,
-  per-milestone summary table entries citing exact class names (`ArrowConsumerProofTest`,
-  `DataObjectFixtureTest`, `RequestBodyFixtureTest`, etc.) as the project's own standing attribution
-  convention
-- `.planning/research/PITFALLS.md` (HIGH confidence, primary first-party evidence, written for the v2.2
-  Kotlin-version-matrix milestone but directly applicable to the same Maven Central resolution surface):
-  Pitfall 5's full risk analysis and recommended mitigation list (pre-resolve/cache once, stagger leg
-  starts, narrow verdict rule), later confirmed SHIPPED in `.github/workflows/ci.yml`
+- `kettle-compiler-plugin/build.gradle.kts` (read directly — the real testKt19/testKt20 wiring)
+- `gradle.properties` (read directly — the real version-pin keys and their rationale comments)
+- `gradle/libs.versions.toml` (read directly — the real kctfork catalog aliases)
+- `docs/COMPATIBILITY.md` (read directly — the tested-combinations table and "How CI runs the matrix" section)
+- `.github/workflows/ci.yml` (read directly — the real CI job, build command, and both grep-based assertion steps)
+- `.claude/skills/.archive/kettle-kctfork-version-pairing/SKILL.md` (read directly — this repo's own prior-art
+  record of the kt19/kt20/current kctfork pairing decisions and the "hard compatibility cliff" finding)
+- `kettle-compiler-plugin/kotlin-line-exclusions/kt20.txt` (read directly — real ledger entry shape/categories)
+- https://github.com/zacsweers/kotlin-compile-testing/releases (WebFetch, MEDIUM confidence — kctfork release
+  history and stated Kotlin-version requirements per release, 0.7.0 through 0.14.0)
+- Git history of this repo (`gradle.properties`'s `kettleKotlinVersion=2.5.0-Beta2` plus recent commit
+  `5b4be526 chore: bump kotlin-metadata-jvm to 2.5.0-Beta2 to match kettleKotlinVersion`), confirming the 2.4.x
+  freeze is reusing a value this exact repo validated at full-suite, zero-exclusion fidelity moments ago
 
 ---
-*Architecture research for: Kettle v2.6 Community Build — 10+-library consumer-proof sweep test infrastructure*
-*Researched: 2026-10-18*
+*Architecture research for: Kettle Kotlin version-matrix extension (v2.9), Gradle/CI integration of
+testKt21/testKt22/testKt23/testKt24*
+*Researched: 2026-11-03*

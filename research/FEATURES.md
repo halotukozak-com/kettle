@@ -1,301 +1,181 @@
-# Feature Research: v2.6 "Community Build" — Per-Library Acceptance Template
+# Feature Research
 
-**Domain:** Real-world-library validation sweep (10+ published Kotlin JVM libraries, Kettle-derived TASTY,
-real `scalac` compile, real JVM smoke test)
-**Researched:** 2026-10-18
-**Confidence:** HIGH for the operational template itself (grounded directly in this project's own shipped
-test classes and its own `RETROSPECTIVE.md` cost history, not external speculation); MEDIUM for the exact
-per-library wall-clock numbers (measured only for Arrow/http4k/the five v2.1 KMP libraries, not for the
-specific 10+ libraries this milestone will pick, which are unknown at research time)
+**Domain:** Internal test infrastructure — extending a Kotlin-compiler-version test matrix for a
+Kotlin-to-Scala-3-TASTY compiler-plugin bridge (Kettle)
+**Researched:** 2026-11-03
+**Confidence:** MEDIUM-HIGH (grounded in Kotlin's own official "What's new" pages per line, the kctfork
+project's own CHANGELOG, and Kettle's own already-recorded, real-measured `kt19.txt`/`kt20.txt` exclusion
+ledgers — not assumption)
 
-## Grounding: what this project has already measured
-
-Three precedents exist and were read in full before drafting the template below:
-
-1. **`ArrowConsumerProofTest.kt`** (1309 lines) and **`Http4kConsumerProofTest.kt`** (1925 lines) — the two
-   existing single-library consumer-proof test classes. Both derive a real, unmodified, already-published
-   jar through the real production `DerivedJarAssembler`, both **deliberately do NOT assert the skip list is
-   empty**, and both record a full derivation report (`frontEndDiagnostics`, `skipped`, `mapperUnsupported`,
-   `runtimeBacking.backed`/`.skipped`) via a `deriveRecording`-style helper BEFORE any assertion or rethrow,
-   so a red run never destroys its own evidence. `Http4kConsumerProofTest`'s own KDoc states the reasoning
-   explicitly: `dev.forkhandles:result4k`/`values4k` are `provided`-scope and legitimately absent, so a
-   handful of classes (`BiDiMapping`, `Values4kExtensionsKt`, ...) "legitimately produce skip diagnostics —
-   expected and out of scope," the same framing `OkHttpConsumerProofTest` uses for OkHttp's `skipped=261`.
-2. **v2.1 Phase 72** — the one existing precedent for sweeping *multiple* real libraries in one phase: five
-   real published KMP `-jvm` jars (`kotlinx-atomicfu-jvm`, `kotlinx-serialization-core-jvm`,
-   `ktor-client-core-jvm`, plus a re-check of `kotlinx-datetime-jvm`/`kotlinx-coroutines-core-jvm`) consumed
-   end-to-end in **one phase, six plans**, with one requirement (KMP-05) honestly left disclosed-PARTIAL
-   because the real library no longer exhibited the targeted shape — not forced to a tick.
-3. **`.planning/RETROSPECTIVE.md` cost history** — the project's own standing wall-clock facts for
-   subprocess/build-heavy phases:
-   - "Real subprocess-build-heavy phases (26-29) each carried a substantial wall-clock tax per phase gate
-     (~35-41 min per full-suite run, always run twice per phase close per this project's own gate
-     discipline)."
-   - "A genuinely small, single-requirement phase (29) still needed 3 plans and ~92 minutes of closing-plan
-     wall-clock" dominated by two full regression runs.
-   - "The milestone-end blanket gate (16 invocations, 2 legs) was the single largest wall-clock cost in the
-     milestone's closing phase" (v1.5).
-   - Standing pattern, reused v1.2→v2.1: "a dedicated, real-measurement foundation-spike phase pays for
-     itself whenever an implementation choice forks by target — settle the shared question once with real
-     evidence before forking into parallel target-specific work."
-
-Everything below is derived from these three sources plus `docs/FEATURE_PARITY.md`'s existing
-Supported/Deferred/Out-of-scope framing (into which this milestone's findings must slot) and
-`.planning/PROJECT.md`'s standing "Rung-3, real execution, never typecheck-only" bar.
+> Note on domain fit: this is not a user-facing product, so "users" below means Kettle's own engineering
+> process / CI gate, not an external audience. "Table stakes" = what every new matrix line must prove to be
+> considered done at all (same bar v2.2 set). "Differentiators" = per-line findings that make this milestone
+> more than mechanical repetition. "Anti-features" = temptations that would silently expand scope beyond what
+> v2.2's own precedent and the milestone brief ask for.
 
 ## Feature Landscape
 
-### Table Stakes (every library's acceptance MUST include these)
+### Table Stakes (Every New/Frozen Line Must Have These)
 
-Non-negotiable floor for ANY library in the 10+ sweep — missing any of these makes that library's "pass"
-unverifiable against this project's own standing bar.
+Non-negotiable per v2.2's own established bar (`docs/COMPATIBILITY.md`, `kt19.txt`/`kt20.txt`). Missing any
+of these for a line = that line isn't actually "tested with full rigor," just claimed.
 
-| Requirement | Why Required | Complexity | Notes |
-|---|---|---|---|
-| Real Gradle dependency resolution of the exact published coordinate (no hand-vendored jar) | Matches the existing `kettle.http4kJvm.files`/`kettle.arrowCoreJvm.files`-style system-property injection pattern; "real, unmodified, already-published" is the milestone's own confirmed selection signal | LOW | Resolve via a dedicated Gradle configuration per library, injected the same way `ArrowConsumerProofTest`/`Http4kConsumerProofTest` already do |
-| Full derivation run via the real production `DerivedJarAssembler` entrypoint, never a mock | Consistent with "never typecheck-only" — derivation itself is part of what's being measured | LOW | Reuse `deriveRecording`'s pattern: record the full report BEFORE any assertion, so a crash still leaves evidence |
-| Construct at least 2 representative real public objects via the library's OWN real construction idiom (constructor, companion factory, builder, DSL entry point — whatever the library itself actually uses) | "Representative" must mean representative of how real callers actually use the library, not a convenience wrapper Kettle's own test author invents | LOW-MEDIUM | At least one of the two constructed objects must go through a companion/module-facade call site (`object`/companion factory/`invoke`), because that shape concentrates the highest historical defect density (`data object` crash, companion-surface backing, `Path$.of(...)`) |
-| At least 2 real method/extension-function calls per constructed object (>=4 total smoke assertions at the floor) | A single call risks exercising only the trivial identity path; two calls per object forces at least one "real work" call, not just construction | LOW | Each call must be one scalac actually resolves through the derived TASTY and the JVM actually executes — not a no-op |
-| Every assertion checks the REAL, expected runtime VALUE, not merely "did not throw" | Directly required by the already-confirmed pass bar ("real JVM smoke test... — explicitly NOT compile-only") and by this project's own standing rung-3 discipline | LOW | e.g. `assertEquals(expected, actual)`, not `assertDoesNotThrow { ... }` alone |
-| Real `scalac` compile of a Scala 3 fixture against the derived TASTY (both Scala 3 matrix legs — LTS floor + latest) | Every prior real-library validation in this project (Arrow, http4k, all 3 delivery tools, all 5 KMP libraries) was proven on both legs, never one; v2.6 inherits the same bar unless the user explicitly narrows it | LOW | Reuse `ScalaOracle`/the existing dual-leg harness, not a new mechanism |
-| Disclosure of the FULL derivation report (skip list, diagnostics, `mapperUnsupported`) in the phase's own evidence file, regardless of outcome | Matches `Http4kConsumerProofTest`'s own documented practice — skip entries are expected and must be visible, never silently absorbed or silently hidden | LOW | One `{N}-GATE-EVIDENCE.md`-style artifact per phase, same convention this project already uses |
+| Feature | Why Expected | Complexity | Notes |
+|---------|--------------|------------|-------|
+| Confirmed kctfork release paired to the line | Author-side suite runs entirely in-process via kctfork; no release = no author-side test possible, must be disclosed as a real finding, not forced | LOW (see Differentiators — all four lines have a real kctfork match already) | kctfork's own CHANGELOG pins a release per Kotlin line: `0.7.0`→`2.1.0`, `0.8.0`→`2.2.0` (`0.9.0`→`2.2.20`), `0.12.0`→`2.3.0`, `0.13.0`/`0.14.0`→`2.4.0`/`2.4.20` |
+| Representative final-patch pin | Existing convention (`1.9.25`, `2.0.21`) — a fixed, non-moving historical target, not "whatever is latest today" | LOW–MEDIUM | 2.1.x/2.2.x have multiple patches after `.0` (2.1.10, 2.1.20, 2.2.10, 2.2.20, 2.2.21 confirmed to exist); real Maven Central/JetBrains-releases check needed at implementation time to name the true final patch, since Kotlin ships continuously |
+| Consumer-side: all seven fixture construct categories | Same bar as 1.9.25/2.0.21/2.4.20 — data class, enum, generics, sealed hierarchy, suspend fn, value class, KMP expect/actual, each real-`kotlinc`-compiled → Kettle-derived → real-`scalac`-compiled → real-JVM-executed | LOW per line (mechanical clone of the existing `kettle.skew.*` multiplatform-`JavaExec` route per Phase 75) | No construct-category work needed — the route is already generalized across lines; this is "add one more line to the loop," not new fixture design |
+| Author-side: full kctfork suite run + named exclusion ledger | Every genuinely-incompatible test must be named with a reason, no silent exclusions (enforced convention, see `kt19.txt`/`kt20.txt` header comment) | LOW–MEDIUM per line, HIGHER for 2.1.x (see below) | New `kt21.txt`/`kt22.txt`/`kt23.txt`/`kt24.txt` files, same `CATEGORY \| reason` format |
+| New Gradle properties + `testKt21`/`testKt22`/`testKt23`/`testKt24` tasks | Mirrors `testKt19`/`testKt20`; CI's `testAllKotlinLines` must pick these up | LOW | Pure mechanical extension of existing Gradle wiring |
+| `docs/COMPATIBILITY.md` table row + CI drift guard extension | Doc is CI-drift-guarded (live-enforced); a new line not reflected there fails the guard, not just "forgot to update docs" | LOW | Also must fix the pre-existing stale `2.4.20`/renamed-property references the brief flags |
 
-### Differentiators (what makes the acceptance scale correctly, library to library)
+### Differentiators (Per-Line Findings — What Makes This More Than Mechanical Repetition)
 
-These are NOT extra work "if there's time" — they are the mechanism that keeps the floor from becoming
-either too weak (a trivial library gets credit for depth it doesn't have) or too expensive (a rich library
-gets the same 4-assertion treatment as a trivial one and the sweep under-measures it).
+Grounded directly in each line's own official "What's new" page plus kctfork's own CHANGELOG. Complexity
+reflects expected real exclusion-list size and engineering effort, **not** importance.
 
-| Mechanism | Value Proposition | Complexity | Notes |
-|---|---|---|---|
-| **Construct-category scaling rule**: for each present category among {sealed hierarchy, data class, enum, companion factory/invoke, generics-heavy public API, `suspend fun`, vararg, default/named arguments, `@JvmInline value class`} that the library's OWN real public API actually exercises, add exactly one extra smoke assertion targeting that category specifically, capped at 8-10 total assertions per library | Ties smoke-test depth to genuine API-shape diversity (where Kettle's own historical defects concentrate per `docs/FEATURE_PARITY.md`'s "Engine fidelity and interop fixes" table) rather than to library popularity, download count, or LOC, none of which correlate with derivation risk | MEDIUM | Answers Q1's "should every library get the same number" — NO; floor of 4, scaled by measured category presence, capped so no single library can balloon phase cost unpredictably |
-| **Per-call-site skip-list gating, not whole-jar skip-list gating** | Lets a library with a large, legitimately out-of-scope skip list (e.g. a `provided`-scope dependency absent by design, exactly like http4k's `result4k`/`values4k`) still PASS, while still catching a real defect if it happens to land on a call site the smoke test itself exercises | LOW | Directly reuses the Arrow/http4k precedent; answers Q2 precisely — see "Derivation-success definition" below |
-| **4-way failure taxonomy with distinct owning follow-up** (see below) | Lets the milestone's own stated "measure first, fix second" pattern (v2.4 sweep → v2.5 fix milestone) route each finding to the RIGHT follow-up shape instead of lumping every red result into one undifferentiated bucket | MEDIUM | Answers Q3 — each category implies a different severity and a different `docs/FEATURE_PARITY.md` table (Deferred vs. a new "found but not yet triaged" marker) |
-| **Phase-A ground-truth spike before any derivation/compile/smoke work is committed per library** | Mirrors the project's own repeatedly-reused pattern (v1.2 Phase 19, v1.3 Phase 26, v2.1 Phase 70) of settling a shared, forking question ONCE with real measurement before committing to N parallel/grouped execution phases | LOW-MEDIUM | For this milestone the "forking question" is simply: does the coordinate resolve via Gradle at all, and roughly how expensive is its derivation+compile+smoke cycle — cheap to measure, expensive to discover mid-sweep |
-| **Grouping sweep phases by measured per-library cost/risk, not by alphabetical or popularity order** | Prevents one phase from accidentally bundling every "heavy" library together (worst-case wall-clock) or every "defect-prone" library together (worst-case rediagnosis cost); spreads both risks evenly | MEDIUM | Feeds directly into the phase-granularity recommendation (Q4) below |
+| Line | Headline changes relevant to Kettle's 7 construct categories or K1/K2 boundary | Expected exclusion-list shape | Complexity |
+|------|-------------------------------------------------------------------------------|-------------------------------|------------|
+| **2.1.x** (`2.1.0`, bugfix `2.1.10`, tooling `2.1.20`+; several minors behind 2.5.0-Beta2) | K2 already default (same front-end as 2.0.21) — **no new K1-BEHAVIOURAL exclusions expected beyond the 3 tests already pinned to diverge "on every other line by design"** (`AbstractMemberDefaultGroundTruthTest` ×2, `SuspendClassMemberRuntimeRoundTripTest`). Everything kt19/kt20 already label "introduced in Kotlin 2.2" (Arrow's `ExperimentalExtendedContracts`, `context(...)` parameter syntax, the unified `IrFunction.parameters`/`IrParameterKind` IR shape) is **still absent on 2.1.x too** — so `kt21.txt` is expected to closely mirror `kt20.txt`'s shape (≈57 CONSTRUCT-ABSENT + 3 ground-truth), not introduce new categories. Actual 2.1-native changes (guard conditions in `when`, non-local `break`/`continue`, multi-dollar string interpolation, `@SubclassOptInRequired`, sealed-exhaustiveness/generic-overload-resolution heuristic tweaks) are all **preview/opt-in or compiler-internal-heuristic changes that don't touch the 7 construct categories at all** — none of Kettle's fixtures exercise them, so none should produce new exclusions | **Lowest-finding-risk of the three "new" lines** — expect `kt21.txt` ≈ a near-copy of `kt20.txt` | LOW–MEDIUM (mechanical; main risk is the kctfork pairing being a `.0` release (`0.7.0`) rather than a true "final patch" match, needs real verification) |
+| **2.2.x** (`2.2.0`; final patch likely `2.2.20`/`2.2.21`, needs real confirmation) | **This is the exact line where kt19.txt/kt20.txt's own predicted boundary lands**: `kotlin.contracts.ExperimentalExtendedContracts` (used by vendored Arrow `Either.kt`) and `context(...)` parameter syntax both become available — but **context parameters are still Preview, gated behind `-Xcontext-parameters`**, not default-on (confirmed: Stable only from 2.4.0). `-jvm-default` also goes Stable in 2.2.0 and its **default mode changes** (interface methods now default to `enable` — default impl + bridges + `DefaultImpls`, vs. the pre-2.2.0 default of `disable`-equivalent bridges-only) — directly relevant to the `AbstractMemberDefaultGroundTruthTest` ground-truth pair, which is explicitly pinned to default-bridge placement and "expected to diverge... by design." Nested type aliases go Beta; context-sensitive resolution (enum/sealed name omission) goes Preview | A **real decision point, not just a mechanical run**: Arrow's `ExperimentalExtendedContracts`-gated tests (6-7 entries in current ledgers) could flip from CONSTRUCT-ABSENT to passing, IF the opt-in annotation alone is sufficient (likely — it's an `@OptIn` marker, not a compiler flag). The `context(...)` parameter fixtures (14 entries) stay excluded UNLESS the milestone chooses to thread `-Xcontext-parameters` through kctfork's compiler-args for this line specifically — a real scope decision to flag for the roadmap, not assumed either way. The `jvm-default` mode-default change may make `AbstractMemberDefaultGroundTruthTest` match 2.4.x's behavior rather than diverge (worth checking, not assuming "diverges everywhere") | MEDIUM-HIGH — the only line where a real engineering choice (opt-in flag threading vs. staying conservative) materially changes the exclusion count, and where a previously-documented prediction gets its first real test |
+| **2.3.x** (`2.3.0`; stabilization release, final patch needs confirmation) | A stabilization release: nested type aliases + data-flow-based `when`-exhaustiveness go Stable; "unused return value checker" goes Experimental (`-Xreturn-value-checker`, opt-in, **off by default** — should not affect existing fixtures unless explicitly enabled); explicit backing fields Experimental; context-sensitive resolution refined. **None of these touch the 7 construct categories' mechanics.** `context(...)` parameters remain Preview here too (same `-Xcontext-parameters` gate as 2.2.x) | Expected **near-identical to `kt22.txt`** for the CONSTRUCT-ABSENT set (same context-parameter/contracts boundary, same decision carries over) — this line is mostly a confirmation that 2.2.x's findings are stable, not a new investigation | LOW–MEDIUM (lower engineering risk than 2.2.x since the flag-threading decision, if made, is already resolved by then — this line just repeats it) |
+| **2.4.x** (freezing what's *already* the measured "current line" row, `2.4.20`, one minor behind `2.5.0-Beta2`) | Context parameters go **Stable** (default-on, no flag) except explicit context arguments (still Experimental); explicit backing fields Stable; annotation use-site targets Stable; **K1 compiler fully removed** (`-language-version=1.9` no longer accepted at all — confirms `kt19.txt`'s K1-BEHAVIOURAL entries are a `1.9.25`-only phenomenon, never relevant again on any future line); collection literals (`[...]`) Experimental | **Already measured, not hypothetical**: `docs/COMPATIBILITY.md` currently shows `2.4.20` tested as the (pre-this-session) "current line" with **full suite (601), nothing excluded**. This milestone's job for 2.4.x is to re-pin that already-green result as its own permanent `testKt24` line/ledger (an empty or near-empty `kt24.txt`) rather than discover anything new | **Lowest complexity of all four** — mechanical clone-and-freeze of an already-passing, already-measured configuration; treat any *new* exclusion appearing here as a real regression worth investigating, not an expected finding |
 
-### Anti-Features (seem reasonable for this sweep, but actively wrong given the confirmed scope)
+### Anti-Features (Scope-Creep Temptations to Explicitly Avoid)
 
-| Anti-Feature | Why It Seems Reasonable | Why It's Wrong Here | Do Instead |
-|---|---|---|---|
-| Porting a slice of the library's own original JVM test suite per library | "More real assertions = more confidence" | Already explicitly ruled out by the user's own confirmed pass bar ("NOT a full port... too much per-library work at 10+ breadth") | The scaled floor above — representative, not exhaustive |
-| Compile-only acceptance (drop the JVM smoke test, keep only `scalac -Werror` success) | Much cheaper per library, and this project already treats `-Werror` + `-Ycheck:all` as a strong signal elsewhere | Already explicitly ruled out ("too weak a signal, consistent with this project's own standing Rung-3/real execution bar"); compile success alone has historically missed real defects this project found (COMPANION-01, LENS-01, BYTEARRAY-01 all compiled cleanly and threw at runtime) | Always pair compile with a real executed, value-asserted smoke test |
-| Treating ANY non-empty skip list as an automatic FAIL for that library | Feels like the strictest, most defensible bar | Contradicts the project's OWN already-shipped precedent (`ArrowConsumerProofTest`/`Http4kConsumerProofTest` both explicitly accept a non-empty skip list as expected); would make nearly every real-world library with even one legitimately out-of-scope dependency un-passable, defeating the purpose of a breadth sweep | Gate on the smoke test's OWN call sites only (see Derivation-success definition) |
-| A fixed, uniform smoke-assertion count across all 10+ libraries (e.g. "exactly 5 assertions, every time") | Simple to apply uniformly, easy to template | Either under-measures a construct-rich library (e.g. one exercising sealed hierarchies, generics, AND suspend functions) or over-budgets a genuinely narrow one, and does not correlate assertion depth with where this project's own defects actually concentrate | The capped, category-scaled floor above |
-| One dedicated phase per library (10+ phases) | Maximizes per-library isolation and blast-radius containment | Each phase close pays this project's own largest fixed wall-clock cost (the full regression gate, ~35-41 min x2, already proven to cost ~92 min even for a single trivial requirement at Phase 29) — 10+ phases multiplies the single most expensive recurring cost in this project's history by an order no prior milestone has attempted | Grouped sweep phases, sized by measured cost (see Phase Granularity below) |
-| One single "mega sweep" phase covering all 10+ libraries | Minimizes total gate-tax (one gate run pays for the whole sweep) | Creates an unprecedented single-phase size (v2.1 Phase 72's 5-library sweep already needed 6 plans; naively doubling to 10+ would approach ~11-12 plans in one phase, in the same range as Phase 40's unusually large vararg gap-closure wave — which itself needed a secondary Phase 40.1 insert, a cautionary precedent) and means ANY single library's derivation/compile/smoke failure blocks the WHOLE phase's close, re-running everything else on every retry | 2-4 grouped phases, see below |
-
-## Concrete answers to the four research questions
-
-### Q1 — Minimum smoke-test shape, and should it scale?
-
-**Floor (every library, no exceptions):**
-- Construct >= 2 representative objects via the library's own real public construction idiom.
-- >= 2 real method/extension-function calls per object (>= 4 total assertions).
-- >= 1 of the constructed objects/call sites must go through a companion/module-facade entry point
-  (highest historical defect density in this codebase).
-- Every assertion checks the real expected VALUE on a real JVM, both Scala 3 matrix legs.
-
-**Scaling rule (not uniform across libraries):** +1 assertion per present construct category from the
-9-category list above (sealed/data/enum/companion-factory/generics/suspend/vararg/default-args/value-class),
-capped at 8-10 total. A library that only exposes plain functions and data classes stays near the 4-6
-assertion floor; a library that also exercises sealed hierarchies, suspend functions, and generics earns
-the extra assertions needed to actually probe those shapes, up to the cap. This directly answers "should it
-scale with surface area" — **yes, by measured construct-category presence, not by popularity or LOC**, with
-both a floor (so no library gets under-tested) and a cap (so no library can balloon phase cost
-unpredictably).
-
-### Q2 — What does "derivation succeeds" mean with a non-empty skip list?
-
-A library's derivation is **PASS** when:
-1. The real `DerivedJarAssembler` run completes without aborting the whole jar (per-unit robustness,
-   `ROBUST-01`, already holds this invariant for isolated unit failures), AND
-2. **None of the specific types/members the smoke test's own call sites touch appear in `skipped`,
-   `frontEndDiagnostics`, or `mapperUnsupported`** — i.e., the exact FQNs and member signatures the smoke
-   test constructs or calls must carry zero skip/refuse entries, even though the library's broader skip list
-   may be (and very likely will be) non-empty elsewhere.
-3. The full, non-empty skip list is still disclosed verbatim in the phase's evidence file — never hidden,
-   never asserted empty, matching `Http4kConsumerProofTest`'s own documented practice for http4k's
-   `provided`-scope absences.
-
-**Any skip/refuse entry that DOES land on a call site the smoke test exercises is a per-assertion FAIL**,
-not an automatic whole-library FAIL. Aggregate to three library-level outcomes (mirroring this project's own
-"honest non-tick" pattern, proven at VARARG-01/EXAMPLE-02/KMP-05):
-- **FULL PASS** — every planned smoke assertion for that library derives, compiles, and executes correctly.
-- **PARTIAL** — derivation succeeds and the jar is usable, but one or more specific smoke assertions hit a
-  skip/refuse or a runtime failure at their OWN call site; disclose exactly which ones and why.
-- **BLOCKED** — derivation itself aborts for the whole jar, or every planned smoke assertion is unreachable.
-
-A library is never silently rounded up to PASS because "most of it worked," and never silently rounded down
-to FAIL because "the skip list isn't empty" — both would misrepresent the measurement.
-
-### Q3 — Should failures be categorized?
-
-Yes — four categories, each with a distinct owning follow-up shape:
-
-| # | Category | Detection | Severity / Owning follow-up |
-|---|---|---|---|
-| 1 | **Derivation crash** — the whole jar aborts (an exception escapes extraction/assembly entirely, or per-unit isolation itself fails to catch it) | `DerivedJarAssembler.assemble` throws instead of returning a report | Highest severity — same class as v1.4's corrupted-classfile/`data object` crash findings; needs its own urgent, dedicated gap-closure phase in a FOLLOWING milestone, not fixed inline here (per this milestone's own confirmed "measure first, fix second" rule) |
-| 2 | **Derivation skip/refuse at a smoke-test call site** — jar derives, but the specific construct is in `skipped`/`mapperUnsupported`/a located `UnsupportedConstruct` | Per-call-site check against the derivation report | Normal severity — becomes a new row in `docs/FEATURE_PARITY.md`'s "Deferred (candidates for future work)" table, same bucket as existing rows like method-level f-bounded type parameters |
-| 3 | **Compiles but throws/misbehaves at runtime** — `scalac -Werror` accepts the TASTY, but the JVM smoke assertion fails (wrong value, `NoSuchMethodError`/`VerifyError`/`AbstractMethodError`, unexpected exception) | Real JVM execution of the smoke assertion | Highest practical risk — Kettle silently mis-derived something that LOOKS correct; matches the historical shape of `COMPANION-01`/`LENS-01`/`BYTEARRAY-01`, all of which compiled cleanly and broke at runtime; needs priority placement in the next fix milestone's candidate list |
-| 4 | **Transitive-dependency resolution/derivation failure** — a library's OWN dependency (not the library itself) fails to resolve via Gradle, or itself fails to derive | Gradle resolution step, or recursively applying categories 1-3 to the dependency | Not automatically a Kettle gap — if the dependency is legitimately out of scope (e.g. `provided`-scope, matching http4k's `result4k`/`values4k` precedent), disclose as a scope note, not a defect; if the dependency is a required runtime dependency that itself needs deriving, recurse categories 1-3 onto it and record the finding against THAT dependency, not against the library under test |
-
-This maps cleanly onto `docs/FEATURE_PARITY.md`'s existing two-bucket structure (permanent
-out-of-scope vs. deferred candidate) — categories 2 and 3 become new Deferred rows (or, for category 3,
-possibly a new "Known gaps and limitations found along the way" entry if it's narrow and already
-root-caused during the sweep itself); category 1 findings should be flagged with extra prominence given how
-totally blocking they are; category 4 findings get a one-line scope disclosure unless they recurse.
-
-### Q4 — Phase granularity for 10+ libraries
-
-**Recommendation: one foundation/selection phase + 2-4 grouped sweep phases, sized by measured
-per-library cost — NOT one phase per library, and NOT one giant sweep phase.**
-
-Reasoning, grounded directly in this project's own cost history:
-
-- **Why not one phase per library (10+ phases):** every phase close in this project pays its single largest
-  recurring fixed cost — the full regression gate, measured at ~35-41 minutes per run, always run at least
-  twice per close (~70-82 min minimum), and even a "genuinely small, single-requirement phase" (v1.3 Phase
-  29) still burned ~92 minutes of closing-plan wall-clock dominated by exactly this tax. Ten-plus phases
-  would multiply this project's single most expensive recurring cost by an order of magnitude no prior
-  milestone has attempted, for a milestone whose own goal is explicitly breadth-of-measurement, not
-  deep-fixing.
-- **Why not one giant sweep phase:** the only existing multi-library precedent, v2.1 Phase 72, swept 5
-  libraries in one phase using 6 plans. Naively doubling breadth to 10+ in the SAME single phase would
-  approach ~11-12 plans — in the same range as Phase 40's unusually large generic-array-vararg gap-closure
-  wave, which itself needed an inserted Phase 40.1 follow-up because the first attempt didn't fully land. A
-  single mega-phase also means any one library's failure (derivation crash, a flaky real subprocess, an
-  `ExternalLauncher.launch()` hang — a recurring, previously-diagnosed cost from v1.3's own build-tool
-  phases) blocks the ENTIRE phase's close and forces re-running every other library's suite on retry, not
-  just the failing one.
-- **Recommended shape:**
-  1. **Foundation/selection phase** — lock the exact Maven-Central-popularity-ranked list of 10+ libraries;
-     run a cheap real-Gradle-resolution spike per candidate (does the coordinate even resolve with its
-     transitive deps, roughly how large is the jar, what construct categories does its public API surface
-     exercise) BEFORE committing derivation/compile/smoke work to any of them — the same "settle the shared
-     question once with real measurement" pattern already reused at v1.2 Phase 19 / v1.3 Phase 26 / v2.1
-     Phase 70; lock the shared smoke-test acceptance template (the floor + scaling rule above) and the
-     shared test-harness scaffolding (reusable system-property injection, `deriveRecording`-style evidence
-     capture, dual-Scala-leg compile harness) so every later sweep phase reuses one mechanism instead of
-     reinventing it per library.
-  2. **2-4 grouped sweep phases**, each covering roughly 3-4 libraries, grouped by the foundation phase's own
-     MEASURED per-library cost/risk (not alphabetical, not popularity rank) — spread the heaviest-to-derive
-     and the most construct-diverse (= highest defect-finding potential, the same "a real example project
-     surfaces real bugs cheaply" pattern already observed building `examples/consumer-showcase/`) libraries
-     across different groups rather than bundling them together, so no single phase carries both worst-case
-     wall-clock AND worst-case rediagnosis risk simultaneously. Each library still gets its own sub-plan/test
-     class inside its group's phase (the v2.1 Phase 72 shape), so a single library's failure is isolated to
-     one plan, not to the whole phase.
-  3. **A closing phase** that aggregates every group's findings into `docs/FEATURE_PARITY.md` (new Deferred
-     rows per category-2/3 finding, scope notes per category-4 finding) and the milestone audit — consistent
-     with this milestone's own confirmed "disclose as Known gap, don't fix inline" rule.
-
-This bounds the total regression-gate tax to roughly (1 foundation + 2-4 sweep + 1 closing) ≈ 4-6 phase
-closes total, versus 10+ if phased per-library, while keeping each individual phase's blast radius small
-enough that one library's real-subprocess flakiness or a genuine engine crash doesn't block the whole
-sweep's progress — directly addressing the quality gate's requirement that "the phase-granularity
-recommendation must account for real per-library wall-clock cost, not assume it's free."
+| Anti-Feature | Why it looks appealing | Why it's out of scope here | Instead |
+|--------------|------------------------|------------------------------|---------|
+| Threading `-Xcontext-parameters`/other preview/opt-in compiler flags into the matrix "to get more green checks" on 2.2.x/2.3.x without an explicit decision | Flipping CONSTRUCT-ABSENT→passing looks like progress | Changes what "representative line" means (testing with non-default flags isn't the same claim as "this is how 2.2.x actually behaves out of the box"); v2.2's own precedent never enabled opt-in flags for the older lines either | Treat as a named open question for the roadmap/phase research, decide explicitly once, apply the same decision to both 2.2.x and 2.3.x for consistency |
+| Expanding the 7 fixture construct categories to cover 2.1-2.4's *own* new constructs (guard conditions, explicit backing fields, collection literals, unused-return-value checker, etc.) | Those are real new Kotlin features Kettle doesn't test yet | Out of scope for *this* milestone (brief explicitly scopes to matching v2.2's existing rigor on existing categories, not growing the category count) — conflating "new Kotlin feature coverage" with "version matrix extension" repeats the exact input-vs-build conflation this project has been burned by before (v2.2 Phases 74-77) | Record as a separate, explicitly-named candidate for a future milestone (same pattern as `project_kettle_v2_6_community_build_gap_candidates` style backlog) |
+| Picking a non-final, arbitrarily-convenient patch (e.g. always the exact version kctfork's CHANGELOG happens to mention, like `2.2.0` or `2.4.0`) instead of verifying the true final patch of each minor line | Saves a Maven Central lookup | Breaks the stated "final patch of the minor line" convention the table documents and depends on (`1.9.25` not `1.9.0`, `2.0.21` not `2.0.0`) — silently weakens what the table claims | Do the real lookup per line at implementation time (not from training data / this research's necessarily-stale web results), same as v2.2 did |
+| Forcing a line to "pass" by rounding up a missing kctfork pairing or silently skipping the author-side half | Keeps the matrix looking uniform across all lines | Directly contradicts the milestone brief's own explicit instruction: "a line with no usable pairing is reported as a real finding, not forced" | If a line's real pairing doesn't exist (not expected here, per the CHANGELOG evidence above, but must be reconfirmed live against Maven Central, not this research alone), disclose it exactly like v2.0's honestly-Pending items were disclosed |
 
 ## Feature Dependencies
 
 ```
-Foundation/selection phase (lock library list + resolve-spike each candidate + lock shared template)
-    └──requires──> nothing new (reuses existing DerivedJarAssembler, ScalaOracle, deriveRecording pattern)
+Confirmed kctfork release per line (2.1/2.2/2.3/2.4)
+    └──requires──> Real Maven Central / kctfork-release lookup at implementation time
+                       (this research's CHANGELOG-based findings are MEDIUM confidence —
+                        a real artifact-existence check is still required, not optional)
 
-Grouped sweep phase N (per-library derive + compile + smoke test, 3-4 libraries)
-    └──requires──> Foundation phase's locked library list AND locked shared acceptance template
-                       └──requires──> the per-library construct-category inventory (to size that
-                                        library's own scaled smoke-assertion count before planning starts)
+Representative final-patch pin per line
+    └──requires──> Real Kotlin-releases-page lookup per line (2.1.x/2.2.x final patch not
+                        yet nameable from this research with HIGH confidence — multiple
+                        patches confirmed to exist, "final" one is time-sensitive)
+    └──enables──>  Gradle property + testKt2X task (mirrors testKt19/testKt20 pattern exactly)
 
-Closing/aggregation phase (docs/FEATURE_PARITY.md update + milestone audit)
-    └──requires──> every grouped sweep phase's own disclosed derivation report + categorized findings
+Consumer-side 7-construct-category fixture run per line
+    └──reuses──>   the already-generalized kettle.skew.* multiplatform-JavaExec route (Phase 75)
+                        — NOT a new mechanism, pure extension
+
+Author-side kctfork suite run per line
+    └──produces──> kt21.txt / kt22.txt / kt23.txt / kt24.txt exclusion ledgers
+                       (same CATEGORY | reason format as kt19.txt/kt20.txt)
+    └──depends-on──> the 2.2.x context-parameter/opt-in-flag decision (see Anti-Features) —
+                        this ONE decision, made once, determines the CONSTRUCT-ABSENT entry
+                        count for BOTH kt22.txt and kt23.txt consistently
+
+docs/COMPATIBILITY.md table + CI drift guard
+    └──requires──> every one of the above, PLUS the already-flagged pre-existing stale-doc
+                        fix (2.4.20 reference, renamed Gradle property names) called out
+                        directly in the milestone brief — this is a real pre-existing bug,
+                        not new-line-specific work, and blocks the table being trustworthy
+                        regardless of how many new lines are added
 ```
 
 ### Dependency Notes
 
-- **Grouped sweep phases require the foundation phase's locked template:** without a single, shared
-  floor+scaling rule decided once, each sweep phase's planner would independently re-derive "how many
-  assertions does this library need," producing an inconsistent bar across the 10+ libraries — exactly the
-  inconsistency the roadmapper needs to avoid when stamping one acceptance template across 10+
-  success-criteria sets.
-- **The per-library construct-category inventory must happen before sizing a sweep phase's plan count,**
-  not during execution — this is cheap (read the library's own public API surface) and avoids mid-phase
-  scope surprises, mirroring the "foundation spike settles the forking question before parallel work starts"
-  pattern already proven three times in this project's history.
-- **Closing/aggregation depends on every sweep group's own disclosed report,** not just a pass/fail boolean
-  — the per-call-site skip-list and the 4-way failure taxonomy are what make the `docs/FEATURE_PARITY.md`
-  update meaningful rather than a bare checklist.
+- **2.4.x is the only line with zero upstream research dependency** — its answer (full suite, nothing
+  excluded) is already sitting in `docs/COMPATIBILITY.md` today, under the "current line" label, measured by
+  the same CI that will become its own frozen `testKt24` row. This should be the fastest phase/plan in the
+  milestone, and any surprise finding there (an exclusion appearing where the current-line row shows none)
+  is a regression signal worth stopping for.
+- **2.2.x's context-parameter/opt-in-flag decision gates 2.3.x's exclusion-list shape**, not the reverse —
+  do 2.2.x's research and decision first, then apply the same choice to 2.3.x for consistency rather than
+  re-litigating it.
+- **2.1.x has no real dependency on the 2.2.x decision** — its CONSTRUCT-ABSENT set is expected to mirror
+  `kt20.txt` almost exactly (2.1.x predates the context-parameter/contracts boundary entirely, same as
+  2.0.21), so it can be done independently, in parallel, or in any order relative to 2.2.x/2.3.x.
+- **The pre-existing stale-doc fix (2.4.20 literal, renamed `kettleKotlinGradlePluginStdlib`/
+  `kettleKotlinMatrix` properties) is NOT gated on any new line landing** — it's a standalone correctness fix
+  the brief surfaces alongside the matrix extension, and could be done first/separately without waiting on
+  any of 2.1/2.2/2.3/2.4's own research.
 
 ## MVP Definition
 
-### Launch With (the minimum viable sweep)
+### Launch With (this milestone)
 
-- [ ] Foundation phase: locked 10+-library list (Maven Central popularity ranked, Arrow/http4k excluded),
-      per-library real-Gradle-resolution spike, locked shared acceptance template (floor + scaling rule +
-      4-way failure taxonomy) — essential because every later phase's plan sizing and consistency depends on
-      it existing first.
-- [ ] At least one grouped sweep phase fully closed end-to-end (derive → compile both Scala legs → real JVM
-      smoke test → disclosed report) to PROVE the shared template actually works against a real library
-      before committing to the remaining groups — essential risk-reduction, mirrors this project's own
-      "prove the mechanism once before scaling it" discipline.
+- [ ] Real kctfork-pairing confirmation for 2.1.x/2.2.x/2.3.x (Maven Central lookup, not assumption) — table
+      stakes, blocks everything else for those three lines
+- [ ] Representative final-patch pin named for each of 2.1.x/2.2.x/2.3.x, plus 2.4.x's own frozen pin
+- [ ] `testKt21`/`testKt22`/`testKt23`/`testKt24` Gradle tasks + properties, mirroring `testKt19`/`testKt20`
+- [ ] Consumer-side 7-construct-category proof per line (reusing the existing multiplatform-`JavaExec` route)
+- [ ] Author-side full kctfork suite run per line + named `kt21.txt`/`kt22.txt`/`kt23.txt`/`kt24.txt` ledgers
+- [ ] One explicit, documented decision on the 2.2.x/2.3.x context-parameter opt-in-flag question (either
+      direction is acceptable; silence/inconsistency between the two lines is not)
+- [ ] `docs/COMPATIBILITY.md` + `docs/version-configuration.md` corrected (new rows AND the pre-existing
+      stale `2.4.20`/renamed-property references)
 
-### Add After Validation
+### Add After Validation (if findings warrant)
 
-- [ ] Remaining grouped sweep phases (the rest of the 10+ libraries), each reusing the now-proven template
-      and harness — trigger: the first sweep phase closes clean (or with only honestly-disclosed PARTIALs,
-      no undiagnosed crashes in the shared harness itself).
-- [ ] Closing/aggregation phase updating `docs/FEATURE_PARITY.md` with every group's categorized findings —
-      trigger: all sweep phases closed.
+- [ ] If 2.2.x's opt-in-flag decision lands on "thread the flag through," the same flag-handling mechanism
+      should be reused for 2.3.x and (if ever revisited) 2.1.x — not re-invented per line
+- [ ] If any line's real kctfork pairing turns out NOT to exist (contradicting this research's CHANGELOG
+      reading), the honest-Pending disclosure pattern from v2.0's 4 blocked requirements is the precedent to
+      follow, not a forced workaround
 
-### Future Consideration
+### Future Consideration (explicitly out of this milestone)
 
-- [ ] Recursing the same acceptance template onto a transitively-pulled dependency that itself needed
-      deriving (category-4 findings that aren't legitimately out-of-scope) — defer until the sweep itself
-      surfaces a real instance; don't pre-build machinery for a hypothetical.
-- [ ] Any engine-gap FIX work surfaced by category 1/2/3 findings — explicitly deferred to a dedicated
-      follow-up milestone per this milestone's own confirmed "measure first, fix second" scope decision,
-      the same sequencing v2.4's Arrow sweep → v2.5 fix milestone already established.
+- [ ] Growing the 7 fixture construct categories to cover 2.1-2.4's own *new* language features (guard
+      conditions, explicit backing fields, collection literals, unused-return-value checker, nested type
+      aliases, context-sensitive resolution) — real, separate candidate work, not version-matrix extension
+- [ ] Publishing the 2.1/2.2/2.3/2.4 compiler-plugin builds (today only the current line's plugin is
+      published, same as 1.9/2.0 — this milestone's brief doesn't ask to change that)
+- [ ] Re-litigating the already-closed K1-vs-K2 question — 2.4.0 confirms K1 is fully removed going forward,
+      so `kt19.txt` is now provably the ONLY line that will ever need true K1-BEHAVIOURAL entries; no new
+      line in this milestone needs that category
 
-## Stamped Per-Library Acceptance Template (for the roadmapper)
+## Feature Prioritization Matrix
 
-For library **L**, with measured construct-category set **C** (subset of {sealed, data, enum, companion,
-generics, suspend, vararg, defaultArgs, valueClass}):
-
-- **SC-L.1 (Derive):** Real `DerivedJarAssembler` run over the real, unmodified, Gradle-resolved `L` jar
-  completes without whole-jar abort; full report (skip list, diagnostics, `mapperUnsupported`) disclosed in
-  the phase's evidence file, non-empty skip list NOT treated as failure on its own.
-- **SC-L.2 (Smoke-test construction):** >= 2 representative objects constructed via `L`'s own real public
-  construction idiom, >= 1 through a companion/module-facade entry point; zero skip/refuse entries at these
-  specific call sites.
-- **SC-L.3 (Smoke-test calls):** >= 2 real method/extension calls per constructed object, plus one additional
-  assertion per category present in `C` (capped at 8-10 total); every assertion checks the real expected
-  value.
-- **SC-L.4 (Compile):** Real `scalac -Werror` compile of the Scala 3 fixture against the derived TASTY,
-  both Scala 3 matrix legs (LTS floor + latest).
-- **SC-L.5 (Execute):** Real JVM execution of every smoke assertion in SC-L.3, both Scala 3 matrix legs,
-  all assertions passing for a FULL PASS verdict; any individual failure categorized per the 4-way taxonomy
-  and disclosed, library-level verdict recorded as FULL PASS / PARTIAL / BLOCKED (never silently rounded).
+| Line/Item | Research Value | Implementation Cost | Priority |
+|-----------|-----------------|----------------------|----------|
+| 2.4.x freeze | LOW (already measured) | LOW | P1 — do first, fastest, confirms nothing regressed |
+| 2.1.x full matrix | MEDIUM (confirms kt20.txt-shaped prediction holds one line further back) | LOW–MEDIUM | P1 |
+| 2.3.x full matrix | MEDIUM (mostly confirms 2.2.x's decision generalizes) | LOW–MEDIUM | P1 |
+| 2.2.x full matrix + opt-in-flag decision | HIGH (the one line with a real open engineering/scope decision) | MEDIUM–HIGH | P1 — but sequence it before 2.3.x so the decision carries over |
+| Pre-existing stale-doc fix (2.4.20 literal, renamed properties) | LOW research value, high correctness value | LOW | P1 — standalone, no dependency |
+| Opt-in-flag threading mechanism (if chosen) | — | MEDIUM | P2, conditional on the 2.2.x decision |
+| Growing construct categories beyond 7 | HIGH long-term | HIGH | P3 — explicitly future milestone |
+| Publishing older-line plugin artifacts | — | MEDIUM | P3 — explicitly out of scope per brief |
 
 ## Sources
 
-- `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowConsumerProofTest.kt` (project source,
-  read in full header/structure) — HIGH confidence, the shipped, currently-passing precedent for "non-empty
-  skip list is not a failure."
-- `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt` (project source,
-  read lines 1-150) — HIGH confidence, same precedent plus the `deriveRecording` evidence-capture pattern.
-- `.planning/RETROSPECTIVE.md` (project source, lines 230-300, 500-525, and the milestone-summary table) —
-  HIGH confidence, this project's own measured wall-clock costs for subprocess/build-heavy phases and
-  milestone-closing gates.
-- `.planning/PROJECT.md` (project source, v2.6 scope section plus full shipped-milestone history) — HIGH
-  confidence, the confirmed pass bar and the "measure first, fix second" sequencing precedent (v2.4 → v2.5).
-- `docs/FEATURE_PARITY.md` (project source, read in full) — HIGH confidence, the existing
-  Supported/Deferred/Out-of-scope framing this milestone's findings must slot into, and the historical
-  defect shapes (companion-surface backing, data object crash, runtime-vs-compile-time divergence) that
-  motivate the companion-facade and category-3 ("compiles but throws") emphasis above.
-- `.planning/milestones/v2.1-ROADMAP.md`/directory listing (project source) — MEDIUM confidence (phase/plan
-  counts inferred from file listing, not a full read of every plan file), the one existing multi-library
-  real-world-sweep precedent (Phase 72, 5 libraries, 6 plans, one honest non-tick outcome).
+- `docs/COMPATIBILITY.md` (this repo) — existing table, "representative line" convention, CI wiring,
+  HIGH confidence (it's Kettle's own live-enforced, CI-drift-guarded source of truth)
+- `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt`, `kt20.txt` (this repo) — real, already-measured
+  exclusion categories and reasons for the two existing older lines, HIGH confidence (real recorded findings,
+  not research)
+- `.planning/PROJECT.md` (this repo) — v2.9 milestone brief's target features and v2.2's own retrospective
+  accomplishment text, HIGH confidence (project's own authoritative state)
+- [What's new in Kotlin 2.1.0](https://kotlinlang.org/docs/whatsnew21.html) (official docs) — HIGH confidence
+- [What's new in Kotlin 2.2.0](https://kotlinlang.org/docs/whatsnew22.html) (official docs) — HIGH confidence
+- [What's new in Kotlin 2.3.0](https://kotlinlang.org/docs/whatsnew23.html) (official docs) — HIGH confidence
+- [What's new in Kotlin 2.4.0](https://kotlinlang.org/docs/whatsnew24.html) (official docs) — HIGH confidence
+- [Kotlin 2.1.0 released (JetBrains blog)](https://blog.jetbrains.com/kotlin/2024/11/kotlin-2-1-0-released/) —
+  MEDIUM-HIGH (corroborating, official)
+- [Kotlin 2.2.0 released (JetBrains blog)](https://blog.jetbrains.com/kotlin/2025/06/kotlin-2-2-0-released/) —
+  MEDIUM-HIGH
+- [Kotlin 2.3.0 released (JetBrains blog)](https://blog.jetbrains.com/kotlin/2025/12/kotlin-2-3-0-released/) —
+  MEDIUM-HIGH
+- `zacsweers/kotlin-compile-testing` CHANGELOG.md (official project changelog, fetched directly) — per-release
+  Kotlin-version pairings (`0.7.0`→2.1.0, `0.8.0`→2.2.0, `0.9.0`→2.2.20, `0.10.0`-prep/`0.12.0`→2.3.0,
+  `0.13.0`→2.4.0, `0.14.0`→2.4.20), MEDIUM-HIGH confidence (official changelog text, but not independently
+  cross-checked against Maven Central artifact listings in this research pass — do that check before
+  committing to a pairing in implementation)
+- WebSearch (versionlog.com, alternativeto.net, InfoQ, InfoWorld) for 2.1.x/2.2.x patch-release dates — LOW-
+  MEDIUM confidence, used only to establish that multiple post-`.0` patches exist per line (not to name a
+  definitive "final patch" — that needs a real lookup at implementation time)
 
 ---
-*Feature research for: v2.6 Community Build per-library acceptance template*
-*Researched: 2026-10-18*
+*Feature research for: Kettle v2.9 Kotlin Version Matrix Extension*
+*Researched: 2026-11-03*
