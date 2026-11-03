@@ -8,13 +8,34 @@ milestone_name: v2.9 Kotlin Version Matrix Extension -- started 2026-11-03 immed
   AskUserQuestion, a full GSD milestone (not a quick property-only change) to extend the tested Kotlin
   version matrix (v2.2, Phases 74-77) with representative lines for 2.1.x/2.2.x/2.3.x and a frozen 2.4.x
   line, after confirming via kettle-milestone-prelude that the working tree was clean and tests passed.
-status: "ROADMAP CREATED 2026-11-03 -- v2.9 Kotlin Version Matrix Extension: 6 phases (108-113), 9/9
+status: "Phase 108 (Stale-Docs Correctness Fix) CLOSED 2026-11-03 -- single-plan phase, 108-01 (3 tasks)
+  executed top to bottom and committed atomically (088ee920, ded44161, b91eebe1). All 3 ROADMAP success
+  criteria met: COMPATIBILITY.md's current-line row now reads 2.5.0-Beta2 (kctfork 0.14.0 pairing
+  unchanged); version-configuration.md's 4 stale printResolvedVersions-example values corrected, with
+  kettleKotlinGradlePluginStdlib/kettleKotlinMatrix confirmed (not just carried over) as current, unchanged
+  build.gradle.kts output labels, never gradle.properties keys -- no key renamed; README.md's toolchain
+  row corrected, its line-115 -PkotlinVersion=2.4.20 override example deliberately left as a real,
+  different-from-default illustration. Docs-wide sweep found no other stale 2.4.20 reference. Both CI
+  grep gates reproduced locally (no ./gradlew): the gate this phase targets (\"compatibility table lists
+  every tested version\") is green; the unrelated \"no hardcoded version literal\" gate surfaces one
+  pre-existing offender (gradle/libs.versions.toml:48, a kotlinMetadataJvm comment line the gate's own
+  exclusion regex does not cover, introduced by commit 5b4be526 before this phase, reproduced
+  byte-for-byte on pre-phase commit a76b41e0) -- logged to
+  .planning/phases/108-stale-docs-correctness-fix/deferred-items.md, not fixed, out of this docs-only
+  plan's scope. KTMATRIX-08 ticked Validated in REQUIREMENTS.md (traceability row + coverage counts);
+  ROADMAP.md hand-edited (Phase 108 checkbox, 108-01 Plans-list entry, Progress table row -> 1/1 Complete
+  2026-11-03) per this project's own discipline (gsd-tools roadmap/state write subcommands are NOT run,
+  per the kettle-gsd-phase-workflow skill's tooling-hazard rule -- they truncate STATE.md and have
+  mis-parsed this repo's own format in every prior phase). Next: Phase 109 (Kotlin 2.4.x Freeze) is next,
+  not yet planned -- run /gsd:plan-phase 109.
+
+  Previously: ROADMAP CREATED 2026-11-03 -- v2.9 Kotlin Version Matrix Extension: 6 phases (108-113), 9/9
   requirements mapped (KTMATRIX-01..09), zero orphans. Phase 108 (stale-docs fix, standalone) -> 109
   (2.4.x freeze) -> 110 (2.1.x line + Gradle-wiring parametrization refactor, KTMATRIX-05 folded in) ->
   111 (2.2.x line + opt-in-flag decision) -> 112 (2.3.x line, applies 111's decision) -> 113 (CI + docs
   wrap-up, KTMATRIX-06/07/09 folded in, including the current-line kctfork/Kotlin skew disclosure).
-  REQUIREMENTS.md traceability updated (0 -> 9/9 mapped). Next: user approval of ROADMAP.md, then
-  /gsd:plan-phase 108.
+  REQUIREMENTS.md traceability updated (0 -> 9/9 mapped). Original next-step note superseded by this
+  phase's close.
 
   Previously: MILESTONE v2.9 STARTED 2026-11-03 -- Kotlin Version Matrix Extension. PROJECT.md updated
   (Current Milestone section replacing Current State). Research completed (kctfork pairing confirmed for
@@ -2445,9 +2466,9 @@ status: "ROADMAP CREATED 2026-11-03 -- v2.9 Kotlin Version Matrix Extension: 6 p
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
-stopped_at: ROADMAP CREATED for v2.9 (6 phases, 108-113, 9/9 requirements mapped) -- awaiting user approval. NEXT STEP: user reviews .planning/ROADMAP.md, then /gsd:plan-phase 108.
-  last_updated: "2026-11-03T23:30:00.000Z"  # v2.9 roadmap created
-  last_activity: 2026-11-03 — v2.9 ROADMAP CREATED (gsd-roadmapper): derived 6 phases (108-113) from the 9 v1 requirements (KTMATRIX-01..09) per research/SUMMARY.md's suggested 6-phase structure, with KTMATRIX-05 (Gradle-wiring parametrization) folded into Phase 110 (2.1.x line) instead of its own phase, and KTMATRIX-09 (current-line kctfork/Kotlin skew disclosure) folded into Phase 113 (CI + docs wrap-up) instead of Phase 108. Wrote ROADMAP.md (new v2.9 section, Phases 108-113) and updated REQUIREMENTS.md's traceability table (0 -> 9/9 mapped). NEXT STEP: user approval, then /gsd:plan-phase 108.
+stopped_at: Phase 108 FULLY CLOSED 2026-11-03 (1/1 plan complete, KTMATRIX-08 Validated). Phase 109 (Kotlin 2.4.x Freeze) is next, not yet planned. See .planning/phases/108-stale-docs-correctness-fix/108-01-SUMMARY.md and deferred-items.md. NEXT STEP: /gsd:plan-phase 109.
+  last_updated: "2026-11-03T22:30:00.000Z"  # Phase 108 closed
+  last_activity: 2026-11-03 — Executed Phase 108 plan 108-01 (stale-docs correctness fix, autonomous, 3 tasks) top to bottom. Fixed docs/COMPATIBILITY.md's current-line row (2.4.20 -> 2.5.0-Beta2), docs/version-configuration.md's 4 printResolvedVersions-example values, and README.md's toolchain table row, each committed alone with an explicit pathspec (088ee920, ded44161, b91eebe1). Confirmed kettleKotlinGradlePluginStdlib/kettleKotlinMatrix are current build.gradle.kts output labels, not gradle.properties keys -- no rename. Docs-wide sweep confirmed no other stale 2.4.20 reference outside README's deliberately-kept -PkotlinVersion=2.4.20 override example. Reproduced both CI grep gates locally: this phase's own target gate ("compatibility table lists every tested version") is green; found and logged (not fixed, out of scope) one pre-existing "no hardcoded version literal" gate offender in gradle/libs.versions.toml:48, confirmed pre-dating this phase via git show on commit a76b41e0. KTMATRIX-08 ticked Validated in REQUIREMENTS.md; ROADMAP.md hand-edited (Phase 108 checkbox + 108-01 Plans-list entry + Progress table row). STATE.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule).
 
   Previously: 2026-10-24 — v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes STARTED immediately after v2.7's archival (commit b0e1b2f8) and the Arrow-ratchet-baseline follow-up fix (commit 7304d490), per the user's own standing full-autonomy instruction and their explicit AskUserQuestion-confirmed choice to scope a new milestone from v2.7's own disclosed residuals rather than stop or jump straight to code cleanup. PROJECT.md's "Current State" section replaced with "Current Milestone: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes" (Goal, 5 target-feature bullets scoped from 102-GATE-EVIDENCE.md's own Scope Decisions, 3 explicitly-out-of-scope bullets confirmed by the user: BOUNDS-02, KMP-08/09, 2 stale docs items). Research skipped — these are already-measured (4 of 5) or research-gated-by-design (1 of 5, DATETIME-01) internal engine residuals, not new domain features needing ecosystem research, matching the v2.5/v2.6/v2.7 precedent. A separate code/test cleanup fork was ALSO launched this same turn in an isolated git worktree, per the user's own explicit "tak" confirming parallel milestone+cleanup work is feasible; it is deliberately scoped away from RuntimeBackingSpec.kt/ClassVisitor/RuntimeBackingSpecFixture to avoid colliding with this milestone's own HTMLDSL-04 work once phases start. NEXT STEP: define REQUIREMENTS.md (5 requirements across 2 categories: HTMLDSL-03..06, DATETIME-01), then spawn gsd-roadmapper to create the phased roadmap continuing numbering from Phase 103.
 progress:
@@ -2743,7 +2764,30 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 107 (kotlinx-datetime/ktor-client-core —
+**v2.9 Kotlin Version Matrix Extension: Phase 108 (Stale-Docs Correctness Fix), 1/1 plan COMPLETE
+2026-11-03 — CLOSED.** Single-plan phase; plan 108-01 fixed every stale `2.4.20` "current Kotlin line"
+literal in `docs/COMPATIBILITY.md` (current-line row), `docs/version-configuration.md` (knobs-table
+default + 4 `printResolvedVersions` worked-example values), and `README.md` (toolchain table row) to the
+real current `2.5.0-Beta2`, value-only — `kettleKotlinGradlePluginStdlib`/`kettleKotlinMatrix` confirmed as
+current, unchanged `build.gradle.kts` `printResolvedVersions` output labels, never `gradle.properties`
+keys, so no name was renamed or removed. `README.md`'s `-PkotlinVersion=2.4.20` override example (line 115)
+was deliberately left unchanged — it illustrates overriding to a different, real released version.
+Docs-wide sweep (`docs/`, `README.md`, `CHANGELOG.md`) found no other stale reference. Both CI grep gates
+reproduced locally (no `./gradlew` run, per this plan's own scope guard): the gate this phase exists to fix
+("compatibility table lists every tested version") is now green; the unrelated "no hardcoded version
+literal" gate surfaces one pre-existing offender (`gradle/libs.versions.toml:48`, a `kotlinMetadataJvm`
+comment line not covered by the gate's own exclusion regex, introduced by commit `5b4be526` before this
+phase, confirmed byte-for-byte reproducing on pre-phase commit `a76b41e0`) — logged, not fixed, in
+`.planning/phases/108-stale-docs-correctness-fix/deferred-items.md` as out of this docs-only plan's scope.
+`REQUIREMENTS.md`'s `KTMATRIX-08` ticked `[x]` Validated (traceability row + coverage counts updated);
+`ROADMAP.md` hand-edited (Phase 108 checkbox, 108-01 Plans-list entry, Progress table row — all per this
+project's own discipline: `gsd-tools` state/roadmap write subcommands were NOT run, per the
+`kettle-gsd-phase-workflow` skill's tooling-hazard rule). Commits: `088ee920` (COMPATIBILITY.md),
+`ded44161` (version-configuration.md), `b91eebe1` (README.md). See
+`.planning/phases/108-stale-docs-correctness-fix/108-01-SUMMARY.md` and `deferred-items.md`. Phase 109
+(Kotlin 2.4.x Freeze) is next, not yet planned — run `/gsd:plan-phase 109`.
+
+Previously: **v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 107 (kotlinx-datetime/ktor-client-core —
 `UtcOffset`/`HttpClient` Reachability, Research-First), 2/2 plans COMPLETE 2026-10-26 — CLOSED,
 `PHASE107-GATE: PASS`.** This is the FIFTH and LAST of v2.8's 5 phases to close — all 5/5 v2.8 requirements
 (HTMLDSL-03/04/05/06, DATETIME-01) are now Complete. 107-01 landed GREEN-first permanent regression coverage

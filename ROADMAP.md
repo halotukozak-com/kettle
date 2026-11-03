@@ -467,9 +467,9 @@ independently re-decided. A final CI+docs wrap-up phase closes every line's CI-g
 coverage together (including KTMATRIX-09's current-line kctfork/Kotlin skew disclosure), since the enforced
 drift guard can only be satisfied by already-observed, not projected, results.
 
-- [ ] **Phase 108: Stale-Docs Correctness Fix** - `docs/COMPATIBILITY.md`'s "current line" row and
+- [x] **Phase 108: Stale-Docs Correctness Fix** - `docs/COMPATIBILITY.md`'s "current line" row and
   `docs/version-configuration.md`'s property references are corrected to the real, current `gradle.properties`
-  state.
+  state. CLOSED 2026-11-03.
 - [ ] **Phase 109: Kotlin 2.4.x Freeze** - 2.4.x becomes its own permanently frozen representative line
   (`testKt24`), independent of wherever the "current line" moves next.
 - [ ] **Phase 110: Kotlin 2.1.x Line + Gradle-Wiring Parametrization** - 2.1.x is tested as a new
@@ -501,7 +501,7 @@ implementation)
 **Plans**: 1 plan
 
 Plans:
-- [ ] 108-01-PLAN.md — Value-only 2.4.20 -> 2.5.0-Beta2 fix in COMPATIBILITY.md, version-configuration.md, README.md toolchain row; docs-wide sweep + local CI-gate reproduction
+- [x] 108-01-PLAN.md — Value-only 2.4.20 -> 2.5.0-Beta2 fix in COMPATIBILITY.md, version-configuration.md, README.md toolchain row; docs-wide sweep + local CI-gate reproduction. COMPLETE 2026-11-03: all three success criteria met (KTMATRIX-08 delivered); one pre-existing, out-of-scope CI-gate offender (`gradle/libs.versions.toml:48`, unrelated to this fix) logged in `deferred-items.md`, not fixed. See `108-01-SUMMARY.md`.
 
 ### Phase 109: Kotlin 2.4.x Freeze
 
@@ -597,7 +597,7 @@ kctfork/Kotlin version skew honestly disclosed rather than silently left undocum
 | 105. kotlinx-html — Property/Function Name-Split Resolution or Disclosure | 2/2 | Complete | - |
 | 106. kotlinx-html — html/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated) | 4/4 | Complete | 2026-10-26 |
 | 107. kotlinx-datetime/ktor-client-core — UtcOffset/HttpClient Reachability (Research-First) | 2/2 | Complete | 2026-10-26 |
-| 108. Stale-Docs Correctness Fix | 0/TBD | Not started | - |
+| 108. Stale-Docs Correctness Fix | 1/1 | Complete | 2026-11-03 |
 | 109. Kotlin 2.4.x Freeze | 0/TBD | Not started | - |
 | 110. Kotlin 2.1.x Line + Gradle-Wiring Parametrization | 0/TBD | Not started | - |
 | 111. Kotlin 2.2.x Line + Opt-In-Flag Decision | 0/TBD | Not started | - |
