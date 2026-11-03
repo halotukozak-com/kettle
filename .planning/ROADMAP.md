@@ -543,7 +543,13 @@ mechanism rather than a fifth hand-duplicated copy-paste block.
      from `kt19.txt`/`kt20.txt`.
   4. Adding a further Kotlin line after this phase requires only one call to the shared helper with new
      parameters, not duplicating a ~60-line block.
-**Plans**: TBD
+**Plans**: 4 plans (strictly sequential, waves 1-4 -- every plan runs real Gradle test tasks in the same tree)
+
+Plans:
+- [ ] 110-01-PLAN.md — Fresh pre-refactor baseline for testKt19/20/24, collapse the three per-line blocks into one `registerKotlinLineTestTask` function, prove identical dependency graph + per-testcase results
+- [ ] 110-02-PLAN.md — Add the 2.1.21/kctfork 0.7.0 line by one call (compatPre22 + reused compatKt20, UnsafeDuringIrConstructionAPI-only opt-ins), run testKt21 for real, populate kt21.txt from observed failures
+- [ ] 110-03-PLAN.md — Consumer side: real kotlinc 2.1.21 skew-fixture jar in kettle-testkit (seven construct categories), SkewFixtureHygieneTest/VersionSkewConsumerProofTest extended TDD-first
+- [ ] 110-04-PLAN.md — Fresh four-line gate on the final tree, 110-GATE-EVIDENCE.md, finalized 110-VALIDATION.md, hand-off list for the CI/docs wrap-up phase
 
 ### Phase 111: Kotlin 2.2.x Line + Opt-In-Flag Decision
 
