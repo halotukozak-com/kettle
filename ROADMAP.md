@@ -518,7 +518,11 @@ version the "current line" slot moves to next.
      real observed run (expected near-empty), not copied from `kt19.txt`/`kt20.txt`.
   3. `testKt24` keeps selecting Kotlin 2.4.x even after a later session moves `kettleKotlinVersion` to a newer
      "current line" value — the two are independently selectable Gradle tasks.
-**Plans**: TBD
+**Plans**: 1 plan
+
+Plans:
+- [ ] 109-01-PLAN.md — kettleKotlinLine24Version/kctfork-core-kt24 pins, header-only kt24.txt, mainKt24/testKt24
+  wiring (both opt-ins on testKt24), and a real measured `testKt24 --rerun` run populating kt24.txt
 
 ### Phase 110: Kotlin 2.1.x Line + Gradle-Wiring Parametrization
 

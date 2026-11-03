@@ -44,10 +44,9 @@ created: 2026-11-03
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 109-01-01 | 01 | 1 | KTMATRIX-01 | config | `grep -q 'kettleKotlinLine24Version=2.4.21' gradle.properties` | ❌ W0 | ⬜ pending |
-| 109-01-02 | 01 | 1 | KTMATRIX-01 | config | `grep -q 'kctfork-core-kt24' gradle/libs.versions.toml` | ❌ W0 | ⬜ pending |
-| 109-01-03 | 01 | 1 | KTMATRIX-01 | config | `test -f kettle-compiler-plugin/kotlin-line-exclusions/kt24.txt` | ❌ W0 | ⬜ pending |
-| 109-01-04 | 01 | 1 | KTMATRIX-01 | integration | `./gradlew :kettle-compiler-plugin:testKt24 --rerun` (background, polled) | ✅ (after wiring) | ⬜ pending |
+| 109-01-01 | 01 | 1 | KTMATRIX-01 | config | `grep -cxF 'kettleKotlinLine24Version=2.4.21' gradle.properties && grep -cF 'kctfork-core-kt24' gradle/libs.versions.toml && test -f kettle-compiler-plugin/kotlin-line-exclusions/kt24.txt` | ❌ W0 | ⬜ pending |
+| 109-01-02 | 01 | 1 | KTMATRIX-01 | config + compile | `./gradlew :kettle-compiler-plugin:testKt24 --dry-run` (task exists, config-cache clean) + `dependencies --configuration testKt24RuntimeClasspath` (2.4.21, also with `-PkotlinVersion=2.4.20`) + `compileTestKt24Kotlin` (background, polled) | ❌ W0 | ⬜ pending |
+| 109-01-03 | 01 | 1 | KTMATRIX-01 | integration | `./gradlew :kettle-compiler-plugin:testKt24 --rerun` (background, polled; verdict from JUnit XML under build/test-results/testKt24) | ✅ (after wiring) | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
