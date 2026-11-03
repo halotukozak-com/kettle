@@ -29,7 +29,7 @@ class JvmErasureTest {
 
     @Test
     fun `hostAliases is forwarded through alias expansion`() {
-        val aliasToNothing = Scala3TypeRef("p", Name("Never"), aliasExpansion = Scala3TypeRef.NOTHING)
+        val aliasToNothing = Scala3TypeRef(Name("p"), Name("Never"), aliasExpansion = Scala3TypeRef.NOTHING)
         assertEquals(
             Name("Ljava/lang/Void;"),
             descriptorOf(aliasToNothing, emptyMap(), mapOf(Name("scala.Nothing") to Name("Ljava/lang/Void;"))),
