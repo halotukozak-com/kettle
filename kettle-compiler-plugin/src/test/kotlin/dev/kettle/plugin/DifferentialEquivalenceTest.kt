@@ -8,6 +8,8 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KModuleNormalizer
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.util.Name
+import dev.kettle.util.Name.substringAfterLast
+import dev.kettle.util.plus
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -253,14 +255,14 @@ class DifferentialEquivalenceTest {
  * unfreezes to merge facades).
  */
 private fun mergeMultifileFacades(module: KModule): KModule {
-    val (multifile, rest) = module.files.partition { it.jvmFacadeInternalName != null }
+    val [multifile, rest] = module.files.partition { it.jvmFacadeInternalName != null }
     val merged = multifile
         .groupBy { it.packageName to requireNotNull(it.jvmFacadeInternalName) }
-        .map { (key, parts) ->
-            val (packageName, facade) = key
+        .map { [key, parts] ->
+            val [packageName, facade] = key
             KFileDecl(
                 packageName = packageName,
-                fileName = Name(facade.substringAfterLast('/') + ".kt"),
+                fileName = facade.substringAfterLast('/') + ".kt",
                 classes = parts.flatMap { it.classes },
                 topLevelFunctions = parts.flatMap { it.topLevelFunctions },
                 topLevelProperties = parts.flatMap { it.topLevelProperties },

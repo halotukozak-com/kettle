@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class Scala3TreeTest {
-    private val pkg = "kettle.emitted"
+    private val pkg = Name("kettle.emitted")
 
     private fun classDef(name: String) = Scala3ClassDef(
         packageName = pkg,
@@ -29,7 +29,7 @@ class Scala3TreeTest {
 
     @Test
     fun `tastyPath classPath and moduleClassPath for a companion pair`() {
-        val unit = Scala3SourceUnit(Name(pkg), Name("Pair"), classDef("Pair"), objectDef("Pair"))
+        val unit = Scala3SourceUnit(pkg, Name("Pair"), classDef("Pair"), objectDef("Pair"))
         assertEquals("kettle/emitted/Pair.tasty", unit.tastyPath)
         assertEquals("kettle/emitted/Pair.class", unit.classPath)
         assertEquals("kettle/emitted/Pair$.class", unit.moduleClassPath)
@@ -37,31 +37,31 @@ class Scala3TreeTest {
 
     @Test
     fun `moduleClassPath is null without an objectDef and non-null with one`() {
-        val classOnly = Scala3SourceUnit(Name(pkg), Name("Solo"), classDef("Solo"), null)
+        val classOnly = Scala3SourceUnit(pkg, Name("Solo"), classDef("Solo"), null)
         assertNull(classOnly.moduleClassPath)
 
-        val withObject = Scala3SourceUnit(Name(pkg), Name("Solo2"), classDef("Solo2"), objectDef("Solo2"))
+        val withObject = Scala3SourceUnit(pkg, Name("Solo2"), classDef("Solo2"), objectDef("Solo2"))
         assertNotNull(withObject.moduleClassPath)
     }
 
     @Test
     fun `unit with neither classDef nor objectDef is rejected`() {
         assertThrows(IllegalArgumentException::class.java) {
-            Scala3SourceUnit(Name(pkg), Name("Empty"), null, null)
+            Scala3SourceUnit(pkg, Name("Empty"), null, null)
         }
     }
 
     @Test
     fun `unit whose classDef rootName disagrees is rejected`() {
         assertThrows(IllegalArgumentException::class.java) {
-            Scala3SourceUnit(Name(pkg), Name("Foo"), classDef("Bar"), null)
+            Scala3SourceUnit(pkg, Name("Foo"), classDef("Bar"), null)
         }
     }
 
     @Test
     fun `unit whose objectDef package disagrees is rejected`() {
         assertThrows(IllegalArgumentException::class.java) {
-            Scala3SourceUnit(Name(pkg), Name("Foo"), null, objectDef("Foo").copy(packageName = "other.pkg"))
+            Scala3SourceUnit(pkg, Name("Foo"), null, objectDef("Foo").copy(packageName = Name("other.pkg")))
         }
     }
 
@@ -165,7 +165,7 @@ class Scala3TreeTest {
 
     @Test
     fun `layout row - class Foo yields Foo tasty and Foo class only`() {
-        val unit = Scala3SourceUnit(Name(pkg), Name("Foo"), classDef("Foo"), null)
+        val unit = Scala3SourceUnit(pkg, Name("Foo"), classDef("Foo"), null)
         assertEquals("kettle/emitted/Foo.tasty", unit.tastyPath)
         assertEquals("kettle/emitted/Foo.class", unit.classPath)
         assertNull(unit.moduleClassPath)
@@ -173,14 +173,14 @@ class Scala3TreeTest {
 
     @Test
     fun `layout row - object Foo yields Foo tasty plus Foo class and Foo dollar class`() {
-        val unit = Scala3SourceUnit(Name(pkg), Name("Foo"), null, objectDef("Foo"))
+        val unit = Scala3SourceUnit(pkg, Name("Foo"), null, objectDef("Foo"))
         assertEquals("kettle/emitted/Foo.tasty", unit.tastyPath)
         assertEquals("kettle/emitted/Foo$.class", unit.moduleClassPath)
     }
 
     @Test
     fun `layout row - class Foo plus object Foo share one tasty file`() {
-        val unit = Scala3SourceUnit(Name(pkg), Name("Foo"), classDef("Foo"), objectDef("Foo"))
+        val unit = Scala3SourceUnit(pkg, Name("Foo"), classDef("Foo"), objectDef("Foo"))
         assertEquals("kettle/emitted/Foo.tasty", unit.tastyPath)
         assertEquals("kettle/emitted/Foo.class", unit.classPath)
         assertEquals("kettle/emitted/Foo$.class", unit.moduleClassPath)
@@ -189,26 +189,26 @@ class Scala3TreeTest {
     @Test
     fun `layout row - top-level defs in Tops-kt yield Tops dollar package tasty`() {
         val facade = Scala3ObjectDef(packageName = pkg, simpleName = Name($$"Tops$package"), isSynthetic = true)
-        val unit = Scala3SourceUnit(Name(pkg), Name($$"Tops$package"), null, facade)
+        val unit = Scala3SourceUnit(pkg, Name($$"Tops$package"), null, facade)
         assertEquals($$"kettle/emitted/Tops$package.tasty", unit.tastyPath)
         assertEquals($$"kettle/emitted/Tops$package$.class", unit.moduleClassPath)
     }
 
     // --- nested/applied Scala3TypeRef ---
 
-    private val colorRef = Scala3TypeRef("kettle.sample", Name("Color"))
+    private val colorRef = Scala3TypeRef(Name("kettle.sample"), Name("Color"))
 
     @Test
     fun `owner-qualified ref has a dotted name through the owner chain and is nested`() {
         val ref =
-            Scala3TypeRef(packageName = "", simpleName = Name("Product"), owner = Scala3TypeRef.MIRROR)
+            Scala3TypeRef(packageName = null, simpleName = Name("Product"), owner = Scala3TypeRef.MIRROR)
         assertEquals(Name("scala.deriving.Mirror.Product"), ref.dottedName)
         assertTrue(ref.isNested)
     }
 
     @Test
     fun `applied ref renders type arguments and isApplied is true`() {
-        val ref = Scala3TypeRef("scala", Name("Array"), typeArguments = [colorRef])
+        val ref = Scala3TypeRef(Name("scala"), Name("Array"), typeArguments = [colorRef])
         assertTrue(ref.isApplied)
         assertEquals("scala.Array[kettle.sample.Color]", ref.toString())
     }
@@ -216,7 +216,7 @@ class Scala3TreeTest {
     @Test
     fun `a type-param ref cannot also be owner-qualified`() {
         assertThrows(IllegalArgumentException::class.java) {
-            Scala3TypeRef(packageName = "", simpleName = Name("T"), isTypeParamRef = true, owner = colorRef)
+            Scala3TypeRef(packageName = null, simpleName = Name("T"), isTypeParamRef = true, owner = colorRef)
         }
     }
 
@@ -225,12 +225,12 @@ class Scala3TreeTest {
     @Test
     fun `repeated builds scala repeated of the given element`() {
         val element = Scala3TypeRef.STRING
-        assertEquals(Scala3TypeRef("scala", Name("<repeated>"), [element]), Scala3TypeRef.repeated(element))
+        assertEquals(Scala3TypeRef(Name("scala"), Name("<repeated>"), [element]), Scala3TypeRef.repeated(element))
     }
 
     @Test
     fun `SCALA_IMMUTABLE_SEQ is scala collection immutable Seq`() {
-        assertEquals(Scala3TypeRef("scala.collection.immutable", Name("Seq")), Scala3TypeRef.SCALA_IMMUTABLE_SEQ)
+        assertEquals(Scala3TypeRef(Name("scala.collection.immutable"), Name("Seq")), Scala3TypeRef.SCALA_IMMUTABLE_SEQ)
     }
 
     @Test
@@ -348,7 +348,7 @@ class Scala3TreeTest {
 
     // --- sealed @Child argument shapes ---
 
-    private val circleRef = Scala3TypeRef("kettle.emitted", Name("Circle"))
+    private val circleRef = Scala3TypeRef(Name("kettle.emitted"), Name("Circle"))
 
     @Test
     fun `an annotation with a class-shaped type argument constructs`() {
@@ -358,8 +358,8 @@ class Scala3TreeTest {
 
     @Test
     fun `an annotation with a top-level term argument constructs`() {
-        val annotation = Scala3Annotation(argument = TermPackageArg("kettle.emitted", Name("Loading")))
-        assertEquals(TermPackageArg("kettle.emitted", Name("Loading")), annotation.argument)
+        val annotation = Scala3Annotation(argument = TermPackageArg(Name("kettle.emitted"), Name("Loading")))
+        assertEquals(TermPackageArg(Name("kettle.emitted"), Name("Loading")), annotation.argument)
     }
 
     @Test
@@ -608,17 +608,9 @@ class Scala3TreeTest {
         assertEquals(1, obj.nestedObjects.size)
     }
 
-    @Test
-    fun `Scala3ClassDef owner requires a non-empty packageName`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            Scala3ClassDef(
-                packageName = "",
-                simpleName = Name("Left"),
-                classParent = Scala3TypeRef.OBJECT,
-                owner = Scala3TypeRef(pkg, Name("Either")),
-            )
-        }
-    }
+    // Scala3ClassDef.packageName is now Name, which cannot be blank by construction -- the
+    // owner-requires-non-empty-packageName guard is unreachable at the type level, so there is no
+    // runtime case left to pin.
 
     @Test
     fun `Scala3ClassDef with no owner defaults to null (top-level, unaffected)`() {
