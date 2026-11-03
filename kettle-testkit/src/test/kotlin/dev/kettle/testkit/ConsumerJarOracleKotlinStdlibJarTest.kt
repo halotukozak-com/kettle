@@ -27,7 +27,7 @@ class ConsumerJarOracleKotlinStdlibJarTest {
         .filter { it.isNotBlank() }
         .map { Path.of(it) }
 
-    private val realStdlibShape = Regex("^kotlin-stdlib-[0-9]+\\.[0-9]+\\.[0-9]+\\.jar$")
+    private val realStdlibShape = Regex("^kotlin-stdlib-[0-9]+\\.[0-9]+\\.[0-9]+(-[A-Za-z0-9.]+)?\\.jar$")
 
     @Test
     fun `the test classpath also carries kettle-runtime's derived stdlib jar`() {
