@@ -37,7 +37,7 @@ import java.util.zip.ZipFile
  * concurrent-build hazard, doubly so here: this build itself runs nested `javaexec` derivations).
  */
 class ArrowTransformAcceptanceTest {
-    companion object {
+    companion {
         private const val CONSUMER_FQN = "kettle.consumer.arrow.ArrowTransformConsumer"
 
         private val ARROW_SIBLING_NAMES = ["arrow-annotations-jvm", "arrow-atomic-jvm", "arrow-exception-utils-jvm"]

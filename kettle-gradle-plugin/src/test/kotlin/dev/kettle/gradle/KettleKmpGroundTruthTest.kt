@@ -282,7 +282,7 @@ class KettleKmpGroundTruthTest {
         return true to "$fqn (module=$isModule) structurally equal"
     }
 
-    private companion object {
+    companion {
         val STRUCTURAL_COMPARISONS: List<Pair<String, Boolean>> = [
             "com.example.Greeter" to false,
             "com.example.Greeter" to true,

@@ -37,7 +37,7 @@ import java.util.zip.ZipOutputStream
  *     `kotlin-stdlib*-kettle-derived.jar` present.
  */
 class StdlibPassThroughTest {
-    companion object {
+    companion {
         /** The REAL `org.jetbrains.kotlin:kotlin-stdlib:$kettle.kotlinVersion` jar, resolved by this
          *  module's own `kotlinStdlibProbe` configuration (`kettle-gradle-plugin/build.gradle.kts`) --
          *  guaranteed to be the EXACT SAME coordinate/version the nested build below also resolves, so a

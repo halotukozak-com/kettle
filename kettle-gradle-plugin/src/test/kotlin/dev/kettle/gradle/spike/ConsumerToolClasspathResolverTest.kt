@@ -67,7 +67,7 @@ class ConsumerToolClasspathResolverTest {
         }
     }
 
-    companion object {
+    companion {
         private val kettleTestRepo: Path
             get() = Path.of(
                 requireNotNull(System.getProperty("kettle.testRepo")) {

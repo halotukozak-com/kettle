@@ -110,7 +110,7 @@ abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTrans
         }
     }
 
-    companion object {
+    companion {
         const val CONSUMER_MAIN_CLASS: String = "dev.kettle.consumer.ConsumerMain"
     }
 }
