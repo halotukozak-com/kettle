@@ -34,12 +34,15 @@ kctfork pairing — no "no usable pairing" case materialized).
   runs all six line suites together
 - [ ] **KTMATRIX-07**: `docs/COMPATIBILITY.md`'s table reflects real, measured pass/exclude counts for all
   four new/frozen lines (never estimated), in the same format as the existing 1.9.25/2.0.21/current-line rows
-- [ ] **KTMATRIX-08**: Stale version references are corrected: `docs/COMPATIBILITY.md`'s "current line" row
+- [x] **KTMATRIX-08**: Stale version references are corrected: `docs/COMPATIBILITY.md`'s "current line" row
   (still reads `2.4.20`/kctfork `0.14.0`, superseded by the `2.5.0-Beta2` bump earlier this session) and
   `docs/version-configuration.md`'s stale `2.4.20` values (default-value cell and the `printResolvedVersions`
   worked example). Corrected during Phase 108 planning: `kettleKotlinGradlePluginStdlib`/`kettleKotlinMatrix`
   are NOT `gradle.properties` keys and were never renamed — they are current, unchanged output-label strings
-  of the `printResolvedVersions` Gradle task (`build.gradle.kts`) and must not be touched
+  of the `printResolvedVersions` Gradle task (`build.gradle.kts`) and must not be touched. Validated
+  2026-11-03 by Phase 108 plan 108-01: all three value-only edits landed (COMPATIBILITY.md current-line row,
+  version-configuration.md's 4 values, README.md's toolchain row), zero `2.4.20` occurrences remain outside
+  README's deliberate `-PkotlinVersion=2.4.20` override example, and no key/label name was touched.
 - [ ] **KTMATRIX-09**: The current-line kctfork/Kotlin version skew — kctfork `0.14.0` (the newest release that
   exists) bundles `kotlin-compiler-embeddable:2.4.20`, not the just-bumped `kettleKotlinVersion=2.5.0-Beta2` —
   is measured (confirm the actual resolved test classpath) and disclosed in `docs/COMPATIBILITY.md` as a known,
@@ -75,7 +78,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| KTMATRIX-08 | Phase 108 | Pending |
+| KTMATRIX-08 | Phase 108 | Validated |
 | KTMATRIX-01 | Phase 109 | Pending |
 | KTMATRIX-02 | Phase 110 | Pending |
 | KTMATRIX-05 | Phase 110 | Pending |
@@ -89,7 +92,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 - v1 requirements: 9 total
 - Mapped to phases: 9/9 ✓
 - Unmapped: 0
+- Validated: 1 (KTMATRIX-08)
+- Pending: 8
 
 ---
 *Requirements defined: 2026-11-03*
-*Last updated: 2026-11-03 after roadmap creation (6 phases, 108-113, gsd-roadmapper) — 0/9 -> 9/9 mapped*
+*Last updated: 2026-11-03 after Phase 108 plan 108-01 closed (KTMATRIX-08 Validated) — 0/9 -> 9/9 mapped, 1/9 validated*
