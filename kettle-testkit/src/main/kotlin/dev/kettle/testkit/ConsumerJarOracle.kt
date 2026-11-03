@@ -54,7 +54,7 @@ object ConsumerJarOracle {
         options: List<String> = ["-Werror"],
     ): ScalaCompileResult = ScalaOracle.compile(sources, outDir, classpath, options)
 
-    private val REAL_KOTLIN_STDLIB_JAR = Regex("^kotlin-stdlib-[0-9]+\\.[0-9]+\\.[0-9]+\\.jar$")
+    private val REAL_KOTLIN_STDLIB_JAR = Regex("^kotlin-stdlib-[0-9]+\\.[0-9]+\\.[0-9]+(-[A-Za-z0-9.]+)?\\.jar$")
 
     // The derived jar's untouched kotlinc-compiled .class files call kotlin-stdlib runtime helpers
     // (kotlin.jvm.internal.Intrinsics) at execution time, and a derived signature can reference a real stdlib
