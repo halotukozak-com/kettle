@@ -44,7 +44,14 @@ asm = "9.10.1"
 # Phase 19 / v1.2: the compiler-free Kotlin @Metadata reader for kettle-metadata-frontend. Pinned here
 # (unlike kettleKotlinVersion) because it is a real RUNTIME dependency of a Kettle module, not a
 # test-matrix knob — it is deliberately NOT overridable with -PkotlinVersion.
-kotlinMetadataJvm = "2.4.0"
+#
+# Bumped 2.4.0 -> 2.5.0-Beta2 to track kettleKotlinVersion's own bump to 2.5.0-Beta2: that bump moved
+# the test matrix's own compiler to one that stamps @Metadata with mv=[2,5,0], which this reader's
+# previous JvmMetadataVersion.LATEST_STABLE_SUPPORTED (2.4.0) rejected with a too-new-metadata-version
+# diagnostic on every real-library fixture. A deliberate production-dependency decision, not a side
+# effect of the CI/test-matrix change -- made so the reader keeps reading the newest matrix leg's own
+# output, the same rationale as the tastyQuery bump above.
+kotlinMetadataJvm = "2.5.0-Beta2"
 # kettle-coroutines-runtime's real production dependency (Job/CoroutineScope/Deferred/Dispatchers types it
 # derives against). Bumped to 1.11.0 to match kettle-testkit's own independently-pinned
 # kotlinxCoroutinesCoreProbe (confirmed as this catalog accessor's single consumer).
