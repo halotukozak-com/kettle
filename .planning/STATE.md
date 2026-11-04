@@ -2892,10 +2892,13 @@ progress:
   # Plan 114-01 (DEDUP-01: shared OUTER_BASE_NAME + freshName in kettle-util) completed 2026-11-04.
   # completed_plans 0 -> 1. total_phases/completed_phases unchanged -- Phase 114 not yet closed (114-02,
   # 114-03, 114-04 still open). percent stays phase-based (completed_phases/total_phases = 0/9 = 0).
+  # Plan 114-03 (DEDUP-05: deriveWithEvidence shared test-scope helper) completed 2026-11-04.
+  # completed_plans 1 -> 2. total_phases/completed_phases unchanged -- Phase 114 not yet closed (114-02,
+  # 114-04 still open). percent stays phase-based (completed_phases/total_phases = 0/9 = 0).
   total_phases: 9
   completed_phases: 0
   total_plans: 4
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -3064,7 +3067,30 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 114 (Early Low-Risk Deduplication)
-IN PROGRESS 2026-11-04 -- plan 114-01 of 4 complete (DEDUP-01).** Plan 114-01 unified the two
+IN PROGRESS 2026-11-04 -- plans 114-01 and 114-03 of 4 complete (DEDUP-01, DEDUP-05).** Plan 114-03 added
+`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DeriveWithEvidence.kt`
+(`deriveWithEvidence(baseName, record, header, summary, derive)` + the shared `appendDerivationSummary`
+extension holding the 4-files-identical success body) and migrated all 6 `deriveRecording` evidence-wrapper
+sites (`CompanionFixtureTest`, `VarargFixtureTest`, `DataObjectFixtureTest`, `DefaultBridgeFixtureTest`,
+`A1FixtureProofTest`, `Http4kConsumerProofTest`) to delegate to it, with zero change to any test's
+assertions. Scope decision (restated per the plan's own explicit instruction): DEDUP-05 covers the 6
+`deriveRecording` sites only -- the 30 plain `derive(tmp)` one-liners stay untouched by design, since each is
+already a single call to the shared production assembler and differs only in per-fixture DATA, not
+duplicated LOGIC. Proved behavior-neutral in two detached worktrees (HEAD `77ed6a6f` vs `PHASE_BASE`
+`c3a3a3e6`): both `BUILD SUCCESSFUL`, 25/25 tests PASSED each side, per-testcase status lists identical
+(JUnit XML), and all 34 recorded evidence `.txt` files across the 5 affected evidence directories
+byte-identical after normalizing known-volatile JVM/tmp-dir noise (worktree root, `junit-<N>`/
+`kettle-scala-src<N>` temp-dir names, `@<hex>` JVM identity hashcodes, stack-trace frames). Committed
+`7e401c57`/`77ed6a6f`, each touching only its own declared `files_modified` paths. This plan ran in wave 1
+alongside plan 114-01 (`DEDUP-01`) in the same working tree; `files_modified` sets were disjoint and each
+plan used its own pair of detached worktrees for Gradle runs. `114-03-SUMMARY.md` written and self-checked
+(PASSED). `REQUIREMENTS.md`'s `DEDUP-05` row deliberately left Pending -- plan 114-04's own frontmatter also
+lists `DEDUP-05` and its objective is to "reconcile REQUIREMENTS.md checkboxes" after the full-phase gate,
+per this project's own "Requirement ticks" convention (only the closing plan of a multi-plan phase ticks a
+requirement that spans plans). **Next step:** continue Phase 114 -- plan 114-02 (DEDUP-02) to completion,
+then 114-04 (closing gate).
+
+Previously: Plan 114-01 unified the two
 byte-identical copies of `OUTER_BASE_NAME`/`outerParamName` (one in `kettle-compiler-plugin`'s
 `IrModuleExtractor`, one in `kettle-metadata-frontend`'s `MetadataClassExtractor`) into a single new
 `kettle-util/src/main/kotlin/dev/kettle/util/FreshNames.kt` (`OUTER_BASE_NAME` + `freshName(base,
