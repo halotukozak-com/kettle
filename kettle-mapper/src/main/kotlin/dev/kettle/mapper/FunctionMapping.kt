@@ -63,66 +63,7 @@ internal fun KFunctionDecl.toScala3(
 
         val bridges = computeDirectResultBridges()
 
-        // A value-class-mangled function with a Kotlin default parameter is a documented narrow
-        // gap -- the reduced-arity default overload would need its own mangled-name resolution AND kotlinc's
-        // `<name>$default` is itself mangled; deferred. Refuse the whole function with a located diagnostic
-        // rather than emit a forwarder that cannot resolve.
-        if (signature.valueClassInSignature && valueParameters.any { it.hasDefault }) {
-            mapper.refuseAndAbort(
-                UnsupportedConstruct.VALUE_CLASS,
-                "function",
-                fullName,
-                "takes or returns a @JvmInline value class AND has a default-valued parameter; the " +
-                    "name-mangled reduced-arity overload is not yet representable",
-            )
-        }
-
-        // The interaction between the trailing Continuation parameter and kotlinc's own
-        // `<name>$default` mask-based overload synthesis has not been measured against a real
-        // fixture -- refusing the whole function rather than emitting an unverified
-        // shape, mirroring the value-class+default refusal immediately above.
-        if (isSuspend && valueParameters.any { it.hasDefault }) {
-            mapper.refuseAndAbort(
-                UnsupportedConstruct.SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING,
-                "function",
-                fullName,
-                "is a suspend function AND has a default-valued parameter; the interaction between the " +
-                    $$"trailing Continuation parameter and kotlinc's own $default overload synthesis has not " +
-                    "been measured against a real fixture -- refusing rather than emitting " +
-                    "an unverified shape",
-            )
-        }
-
-        // A real end-to-end measurement found that SuspendRuntimeBacking.verify performs an
-        // EXACT host-name/descriptor lookup only for a suspend forwarder, never consulting
-        // hostNameResolution/KOTLIN_VALUE_CLASS_MANGLED the way an ordinary forwarder does -- so a
-        // value-class-erased suspend function's real, kotlinc-mangled host method name is never found
-        // and its forwarder is silently SKIPPED, even though the function's own TASTY signature would
-        // otherwise still be emitted (a real, measured NoSuchMethodError-shaped trap). Refused here,
-        // before emission, mirroring the suspend+default-argument refusal immediately above.
-        if (isSuspend && signature.valueClassInSignature) {
-            mapper.refuseAndAbort(
-                UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING,
-                "function",
-                fullName,
-                "is a suspend function AND takes or returns a @JvmInline value class; the real compiled " +
-                    "host method's name-mangled form is not resolvable by the suspend forwarder's exact " +
-                    "host-name lookup (measured: a real, located runtime-backing skip) -- " +
-                    "refusing rather than emitting a signature with no working forwarder behind it",
-            )
-        }
-
-        // A kotlin.Any return needs nothing special: the real host boxes the value itself and returns
-        // an Object. A bare type-parameter return stays refused -- its boxing depends on the call site.
-        if (signature.valueClassInSignature && returnType.isTypeParameterRef) {
-            mapper.refuseAndAbort(
-                UnsupportedConstruct.VALUE_CLASS,
-                "function",
-                fullName,
-                "takes or returns a @JvmInline value class AND returns a type parameter; whether the " +
-                    "returned value class is boxed depends on the call site's type argument",
-            )
-        }
+        refuseCompoundingShapes(fullName, signature.valueClassInSignature)
 
         // Scala3DefDef's own invariants THROW on a collision; a throw inside the mapper is not a
         // diagnostic, it aborts the whole module. Refuse explicitly, in the mapper's own established
@@ -603,6 +544,71 @@ private fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
         !isAbstract && receiverType != null && receiverType.dottedName == Name("kotlin.Result") &&
             !receiverType.isNullable
     return DirectResultBridges(directBridgeReturn, directBridgeParamIndices, directBridgeReceiver)
+}
+
+/** Refuses combinations of individually supported features whose compiled shape is unmeasured or unbridgeable. */
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+private fun KFunctionDecl.refuseCompoundingShapes(fullName: Name, valueClassInSignature: Boolean) {
+    // A value-class-mangled function with a Kotlin default parameter is a documented narrow
+    // gap -- the reduced-arity default overload would need its own mangled-name resolution AND kotlinc's
+    // `<name>$default` is itself mangled; deferred. Refuse the whole function with a located diagnostic
+    // rather than emit a forwarder that cannot resolve.
+    if (valueClassInSignature && valueParameters.any { it.hasDefault }) {
+        mapper.refuseAndAbort(
+            UnsupportedConstruct.VALUE_CLASS,
+            "function",
+            fullName,
+            "takes or returns a @JvmInline value class AND has a default-valued parameter; the " +
+                "name-mangled reduced-arity overload is not yet representable",
+        )
+    }
+
+    // The interaction between the trailing Continuation parameter and kotlinc's own
+    // `<name>$default` mask-based overload synthesis has not been measured against a real
+    // fixture -- refusing the whole function rather than emitting an unverified
+    // shape, mirroring the value-class+default refusal immediately above.
+    if (isSuspend && valueParameters.any { it.hasDefault }) {
+        mapper.refuseAndAbort(
+            UnsupportedConstruct.SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING,
+            "function",
+            fullName,
+            "is a suspend function AND has a default-valued parameter; the interaction between the " +
+                $$"trailing Continuation parameter and kotlinc's own $default overload synthesis has not " +
+                "been measured against a real fixture -- refusing rather than emitting " +
+                "an unverified shape",
+        )
+    }
+
+    // A real end-to-end measurement found that SuspendRuntimeBacking.verify performs an
+    // EXACT host-name/descriptor lookup only for a suspend forwarder, never consulting
+    // hostNameResolution/KOTLIN_VALUE_CLASS_MANGLED the way an ordinary forwarder does -- so a
+    // value-class-erased suspend function's real, kotlinc-mangled host method name is never found
+    // and its forwarder is silently SKIPPED, even though the function's own TASTY signature would
+    // otherwise still be emitted (a real, measured NoSuchMethodError-shaped trap). Refused here,
+    // before emission, mirroring the suspend+default-argument refusal immediately above.
+    if (isSuspend && valueClassInSignature) {
+        mapper.refuseAndAbort(
+            UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING,
+            "function",
+            fullName,
+            "is a suspend function AND takes or returns a @JvmInline value class; the real compiled " +
+                "host method's name-mangled form is not resolvable by the suspend forwarder's exact " +
+                "host-name lookup (measured: a real, located runtime-backing skip) -- " +
+                "refusing rather than emitting a signature with no working forwarder behind it",
+        )
+    }
+
+    // A kotlin.Any return needs nothing special: the real host boxes the value itself and returns
+    // an Object. A bare type-parameter return stays refused -- its boxing depends on the call site.
+    if (valueClassInSignature && returnType.isTypeParameterRef) {
+        mapper.refuseAndAbort(
+            UnsupportedConstruct.VALUE_CLASS,
+            "function",
+            fullName,
+            "takes or returns a @JvmInline value class AND returns a type parameter; whether the " +
+                "returned value class is boxed depends on the call site's type argument",
+        )
+    }
 }
 
 context(mapper: KotlinToScala3Mapper)
