@@ -371,6 +371,7 @@ registerKotlinLineTestTask(
     compatSeamDirs = listOf("compatPre22", "compatKt20"),
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn, deprecatedForRemovalCompilerApiOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
+    embeddableCompilerOnlyAtTestRuntime = true,
 )
 registerKotlinLineTestTask(
     line = "24",
