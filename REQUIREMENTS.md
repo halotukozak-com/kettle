@@ -50,8 +50,21 @@ kctfork pairing — no "no usable pairing" case materialized).
   testKt19/20/21/24/default reproduced every established baseline byte-for-byte, proving the flag mechanism
   a strict no-op off line 22. Full evidence:
   `.planning/phases/111-kotlin-2-2-opt-in-flag-decision/111-GATE-EVIDENCE.md`.
-- [ ] **KTMATRIX-04**: Kettle tests Kotlin 2.3.x as a new representative line (final patch `2.3.21`, kctfork
-  `0.12.1`), applying KTMATRIX-03's opt-in-flag decision consistently rather than re-litigating it
+- [x] **KTMATRIX-04**: Kettle tests Kotlin 2.3.x as a new representative line (final patch `2.3.21`, kctfork
+  `0.12.1`), applying KTMATRIX-03's opt-in-flag decision consistently rather than re-litigating it.
+  Validated 2026-11-04 by Phase 112 (closing plan 112-04): `kettleKotlinLine23Version=2.3.21` paired with
+  `kctfork-core-kt23 = 0.12.1` (a 3-patch override over kctfork's bundled `2.3.0`, the largest attempted in
+  this matrix), wired as the sixth `registerKotlinLineTestTask` call site (reusing `compatPre22` +
+  `compatKt20` + `compatPluginIdOverride`, both split out of pre-existing shared seams this phase, each
+  split proven a strict no-op before line 23 was wired). `contextParametersNeedFlag = true` applies
+  KTMATRIX-03's decision verbatim (the same mechanism, reused rather than re-litigated); a separate real
+  kotlinc smoke measurement found `-Xallow-holdsin-contract` NOT NEEDED on 2.3.21 (already accepted
+  unflagged), so no second threading mechanism was built. A fresh flag-on `testKt23 --rerun` on the final
+  tree measured `BUILD SUCCESSFUL`, JUnit XML `tests=665 failures=0 errors=0 skipped=0`, with a 1-entry
+  empirically-populated `kt23.txt` (the single `CONSTRUCT-ABSENT` context-parameter probe, identical
+  target/category to `kt22.txt`'s own entry) -- every K1-BEHAVIOURAL and vendored-Arrow testcase that
+  `kt22.txt` had to exclude instead PASSED unflagged on this line, a genuinely measured, disclosed
+  divergence, not a silent inconsistency. Full evidence: `.planning/phases/112-kotlin-2-3-line/112-GATE-EVIDENCE.md`.
 - [x] **KTMATRIX-05**: The per-line Gradle wiring in `kettle-compiler-plugin/build.gradle.kts` (source sets,
   `resolutionStrategy.eachDependency` version override, test task, exclusion-ledger read) is refactored into
   one parametrized mechanism before or while the four new lines are added, replacing hand-duplicated
@@ -117,7 +130,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | KTMATRIX-02 | Phase 110 | Validated |
 | KTMATRIX-05 | Phase 110 | Validated |
 | KTMATRIX-03 | Phase 111 | Validated |
-| KTMATRIX-04 | Phase 112 | Pending |
+| KTMATRIX-04 | Phase 112 | Validated |
 | KTMATRIX-06 | Phase 113 | Pending |
 | KTMATRIX-07 | Phase 113 | Pending |
 | KTMATRIX-09 | Phase 113 | Pending |
@@ -126,9 +139,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 - v1 requirements: 9 total
 - Mapped to phases: 9/9 ✓
 - Unmapped: 0
-- Validated: 5 (KTMATRIX-08, KTMATRIX-01, KTMATRIX-02, KTMATRIX-05, KTMATRIX-03)
-- Pending: 4
+- Validated: 6 (KTMATRIX-08, KTMATRIX-01, KTMATRIX-02, KTMATRIX-05, KTMATRIX-03, KTMATRIX-04)
+- Pending: 3
 
 ---
 *Requirements defined: 2026-11-03*
-*Last updated: 2026-11-04 after Phase 111 plan 111-03 closed (KTMATRIX-03 Validated) — 4/9 -> 5/9 validated*
+*Last updated: 2026-11-04 after Phase 112 plan 112-04 closed (KTMATRIX-04 Validated) — 5/9 -> 6/9 validated*

@@ -477,8 +477,8 @@ drift guard can only be satisfied by already-observed, not projected, results.
   copy-paste.
 - [x] **Phase 111: Kotlin 2.2.x Line + Opt-In-Flag Decision** - 2.2.x is tested as a new representative line,
   with an explicit, documented decision on the `-Xcontext-parameters` opt-in flag. CLOSED 2026-11-04.
-- [ ] **Phase 112: Kotlin 2.3.x Line** - 2.3.x is tested as a new representative line, applying Phase 111's
-  opt-in-flag decision consistently.
+- [x] **Phase 112: Kotlin 2.3.x Line** - 2.3.x is tested as a new representative line, applying Phase 111's
+  opt-in-flag decision consistently. CLOSED 2026-11-04.
 - [ ] **Phase 113: CI + Docs Wrap-Up** - every tested Kotlin line is uniformly enforced by CI and accurately
   reflected in `docs/COMPATIBILITY.md`, with the current line's own kctfork/Kotlin skew honestly disclosed.
 
@@ -588,10 +588,10 @@ consistently rather than re-litigating it.
 **Plans**: 4 plans
 
 Plans:
-- [ ] 112-01-PLAN.md — Re-probe 2.2.21/2.3.21/2.4.21 jars; move the override `pluginId` RegistrarCompat.kt into shared `src/compatPluginIdOverride` (default main + line 24); prove testKt24 and default test unchanged (666/0) before line 23 exists
-- [ ] 112-02-PLAN.md — Move the non-override `pluginId` RegistrarCompat.kt out of `compatPre22` into shared `src/compatPluginIdDirect` (lines 19-22) and prove testKt19/20/21/22 unchanged; then pin 2.3.21 + kctfork 0.12.1, header-only kt23.txt, sixth registerKotlinLineTestTask call (no flags); first real testKt23 run, classpath-collision verdict, every failure classified
-- [ ] 112-03-PLAN.md — Smoke-measure -Xallow-holdsin-contract and decide; thread contextParametersNeedFlag (inherited) + holdsInContractNeedFlag on line 23; decision records; fresh no-regression proof on 19/20/21/22/24/default
-- [ ] 112-04-PLAN.md — Flag-on testKt23 run, kt23.txt from measured failures, green re-run; scope guard, GATE-EVIDENCE, VALIDATION finalized, Phase 113 hand-off, KTMATRIX-04 tick
+- [x] 112-01-PLAN.md — Re-probe 2.2.21/2.3.21/2.4.21 jars; move the override `pluginId` RegistrarCompat.kt into shared `src/compatPluginIdOverride` (default main + line 24); prove testKt24 and default test unchanged (666/0) before line 23 exists. COMPLETE 2026-11-04: `getPluginId()` jar re-probe confirmed the 2.3+ cliff (absent at 2.2.21, abstract at 2.3.21/2.4.21); override registrar moved out of `compatKt24` into the new shared `compatPluginIdOverride`, wiring both pre-existing consumers (default `main`, `testKt24`); fresh `testKt24`/default `test` reruns matched Phase 111's 666/0 baselines byte-for-byte. See `112-01-SUMMARY.md`.
+- [x] 112-02-PLAN.md — Move the non-override `pluginId` RegistrarCompat.kt out of `compatPre22` into shared `src/compatPluginIdDirect` (lines 19-22) and prove testKt19/20/21/22 unchanged; then pin 2.3.21 + kctfork 0.12.1, header-only kt23.txt, sixth registerKotlinLineTestTask call (no flags); first real testKt23 run, classpath-collision verdict, every failure classified. COMPLETE 2026-11-04 (plan revised mid-flight after an earlier attempt hit `CLASSIFIER_REDECLARATION`): the split-before-wire ordering removed the collision; lines 19-22 reproduced their baselines byte-for-byte before line 23 was wired; first real `testKt23` run (no flags) measured `666/32`, zero classpath collision, all 32 failures classified `family=CONTEXT-PARAMETERS`, zero UNEXPLAINED. See `112-02-SUMMARY.md`.
+- [x] 112-03-PLAN.md — Smoke-measure -Xallow-holdsin-contract and decide; thread contextParametersNeedFlag (inherited) on line 23; decision records; fresh no-regression proof on 19/20/21/22/24/default. COMPLETE 2026-11-04: a real kotlinc 2.3.21/2.4.21/2.5.0-Beta2 smoke measured `-Xallow-holdsin-contract` already redundant on every version (`DECISION: NOT NEEDED`, diverging from the plan's own predicted THREAD outcome -- genuine measurement discipline, no mechanism built); `contextParametersNeedFlag = true` threaded onto line 23 reusing Phase 111's exact mechanism, recovering all 8 `ContextParameterAcceptanceTest` cases; fresh six-run no-regression gate (19/20/21/22/24/default) reproduced every established baseline byte-for-byte. See `112-03-SUMMARY.md`.
+- [x] 112-04-PLAN.md — Flag-on testKt23 run, kt23.txt from measured failures, green re-run; scope guard, GATE-EVIDENCE, VALIDATION finalized, Phase 113 hand-off, KTMATRIX-04 tick. COMPLETE 2026-11-04: fresh flag-on `testKt23 --rerun` measured `666/1` (only `ContextParameterIrProbeTest`'s own deliberately flag-free probe); `kt23.txt` populated with that single `CONSTRUCT-ABSENT` entry (identical target/category to `kt22.txt`'s own entry); re-run green (`665/0`) -- every K1-BEHAVIOURAL and vendored-Arrow testcase that `kt22.txt` excludes instead PASSED unflagged on 2.3.21, a measured, disclosed divergence. Phase-wide scope guard (docs/.github/buildSrc/README.md/build.gradle.kts/kt19-22,24 ledgers/`testAllKotlinLines`/`src/main`/`IrParameterKind`) empty; the `compatPre22`->`compatPluginIdDirect` rename confirmed exactly `R100`. `112-GATE-EVIDENCE.md` written (`PHASE112-GATE: PASS`, SC1/SC2 each with quoted evidence); `112-VALIDATION.md` finalized (`status: complete`, every row green); hand-off sections appended to `deferred-items.md` for Phase 113 (CI/docs wrap-up) and a candidate follow-up (re-measure `-Xallow-holdsin-contract` on line 22). KTMATRIX-04 ticked in REQUIREMENTS.md. See `112-04-SUMMARY.md`.
 
 ### Phase 113: CI + Docs Wrap-Up
 
@@ -625,5 +625,5 @@ kctfork/Kotlin version skew honestly disclosed rather than silently left undocum
 | 109. Kotlin 2.4.x Freeze | 1/1 | Complete | 2026-11-04 |
 | 110. Kotlin 2.1.x Line + Gradle-Wiring Parametrization | 4/4 | Complete | 2026-11-04 |
 | 111. Kotlin 2.2.x Line + Opt-In-Flag Decision | 3/3 | Complete | 2026-11-04 |
-| 112. Kotlin 2.3.x Line | 0/TBD | Not started | - |
+| 112. Kotlin 2.3.x Line | 4/4 | Complete | 2026-11-04 |
 | 113. CI + Docs Wrap-Up | 0/TBD | Not started | - |
