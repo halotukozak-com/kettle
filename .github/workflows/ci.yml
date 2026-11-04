@@ -67,30 +67,32 @@ jobs:
       - name: Stagger Scala legs
         run: sleep $(( ${{ strategy.job-index }} * 45 ))
 
-      # VERSCFG-03: the inverse of the old "assert pinned versions" step. gradle.properties must be the ONLY
+      # The inverse of the old "assert pinned versions" step. gradle.properties must be the ONLY
       # file carrying a Kotlin or Scala 3 test-matrix version number. Three documented exceptions in
       # gradle/libs.versions.toml: tastyCore (Kettle's own production compile dependency, deliberately pinned
       # independently of the test matrix, happens to share kettleScalaLatestVersion's value today),
-      # kotlinMetadataJvm (kettle-metadata-frontend's real runtime dependency, Phase 19 / v1.2, deliberately
-      # pinned independently of kettleKotlinVersion, happens to share its value today), and tastyQuery
-      # (kettle-tasty-emitter's real StdlibSymbols production dependency, Phase 35-02, bumped 1.8.0 -> 1.9.0
-      # so it can read TASTY stamped by whatever the newest matrix leg's oracle actually produces -- its own
-      # rationale comment happens to name the matrix leg's literal version). Phase 75 extended this guard to
-      # also cover the Kotlin test matrix's two older-line keys (kettleKotlinLine19Version/
-      # kettleKotlinLine20Version), so every Kotlin-matrix version this repo tests against is guarded, not
-      # just the current pin.
+      # kotlinMetadataJvm (kettle-metadata-frontend's real runtime dependency, deliberately pinned
+      # independently of kettleKotlinVersion, happens to share its value today), and tastyQuery
+      # (kettle-tasty-emitter's real StdlibSymbols production dependency, bumped so it can read TASTY
+      # stamped by whatever the newest matrix leg's oracle actually produces -- its own rationale comment
+      # happens to name the matrix leg's literal version). Every Kotlin test-matrix key
+      # (kettleKotlinLine19Version..kettleKotlinLine24Version) is guarded, not just the current pin.
       - name: Assert no Kotlin or Scala 3 version literal is hardcoded outside gradle.properties
         run: |
           set -euo pipefail
           KOTLIN=$(grep -E '^kettleKotlinVersion=' gradle.properties | cut -d= -f2)
           KOTLIN19=$(grep -E '^kettleKotlinLine19Version=' gradle.properties | cut -d= -f2)
           KOTLIN20=$(grep -E '^kettleKotlinLine20Version=' gradle.properties | cut -d= -f2)
+          KOTLIN21=$(grep -E '^kettleKotlinLine21Version=' gradle.properties | cut -d= -f2)
+          KOTLIN22=$(grep -E '^kettleKotlinLine22Version=' gradle.properties | cut -d= -f2)
+          KOTLIN23=$(grep -E '^kettleKotlinLine23Version=' gradle.properties | cut -d= -f2)
+          KOTLIN24=$(grep -E '^kettleKotlinLine24Version=' gradle.properties | cut -d= -f2)
           LTS=$(grep -E '^kettleScalaLtsVersion=' gradle.properties | cut -d= -f2)
           LATEST=$(grep -E '^kettleScalaLatestVersion=' gradle.properties | cut -d= -f2)
-          for v in "$KOTLIN" "$KOTLIN19" "$KOTLIN20" "$LTS" "$LATEST"; do
+          for v in "$KOTLIN" "$KOTLIN19" "$KOTLIN20" "$KOTLIN21" "$KOTLIN22" "$KOTLIN23" "$KOTLIN24" "$LTS" "$LATEST"; do
             [ -n "$v" ] || { echo "a version key is missing from gradle.properties" >&2; exit 1; }
           done
-          OFFENDERS=$(grep -rnF -e "$KOTLIN" -e "$KOTLIN19" -e "$KOTLIN20" -e "$LTS" -e "$LATEST" \
+          OFFENDERS=$(grep -rnF -e "$KOTLIN" -e "$KOTLIN19" -e "$KOTLIN20" -e "$KOTLIN21" -e "$KOTLIN22" -e "$KOTLIN23" -e "$KOTLIN24" -e "$LTS" -e "$LATEST" \
             settings.gradle.kts build.gradle.kts gradle/libs.versions.toml \
             .github/workflows/ci.yml kettle-*/build.gradle.kts \
             | grep -v '^gradle/libs.versions.toml:.*\(tastyCore\|kotlinMetadataJvm\|tastyQuery\)' || true)
@@ -104,7 +106,7 @@ jobs:
       - name: Assert the compatibility table lists every tested version
         run: |
           set -euo pipefail
-          for k in kettleKotlinLine19Version kettleKotlinLine20Version kettleKotlinVersion kettleScalaLtsVersion kettleScalaLatestVersion; do
+          for k in kettleKotlinLine19Version kettleKotlinLine20Version kettleKotlinLine21Version kettleKotlinLine22Version kettleKotlinLine23Version kettleKotlinLine24Version kettleKotlinVersion kettleScalaLtsVersion kettleScalaLatestVersion; do
             v=$(grep -E "^$k=" gradle.properties | cut -d= -f2)
             grep -qF "$v" docs/COMPATIBILITY.md || { echo "docs/COMPATIBILITY.md does not mention $k=$v" >&2; exit 1; }
           done
@@ -136,9 +138,10 @@ jobs:
             -PkotlinVersion="$KOTLIN" \
             | grep -q "kotlin-compiler:$KOTLIN"
 
-      # testKt19/testKt20 run the compiler-plugin suite against the two older Kotlin lines; CI-only, kept out of check so local builds stay fast.
+      # testKt19..testKt24 run the compiler-plugin suite against each frozen older Kotlin line (build already
+      # runs the default line's suite); CI-only, kept out of check so local builds stay fast.
       - name: Build and test
-        run: ./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 --continue -PscalaTestVersion=${{ matrix.scala3-version }}
+        run: ./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 :kettle-compiler-plugin:testKt21 :kettle-compiler-plugin:testKt22 :kettle-compiler-plugin:testKt23 :kettle-compiler-plugin:testKt24 --continue -PscalaTestVersion=${{ matrix.scala3-version }}
 
       - name: Set up scala-cli
         uses: VirtusLab/scala-cli-setup@main
