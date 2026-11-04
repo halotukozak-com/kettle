@@ -83,86 +83,13 @@ internal fun KFunctionDecl.toScala3(
         if (signature.contextParams.isNotEmpty()) {
             return [primary]
         }
-        val forwarders = mutableListOf<Scala3DefDef>()
-
-        if (signature.receiverParam == null || jvmOwnerIsStatic) {
-            // A strict TRAILING run of Kotlin default-valued value
-            // parameters gets one extra Scala-callable overload per dropped suffix length.
-            val trailingDefaultRun = valueParameters.asReversed().takeWhile { it.hasDefault }.size
-            if (trailingDefaultRun > 0) {
-                forwarders += (1..trailingDefaultRun).map { dropCount ->
-                    val keepCount = signature.params.size - dropCount
-                    val droppedParams = signature.params.subList(keepCount, signature.params.size).toNonEmpty()
-                    val mask = (keepCount until signature.params.size).sumOf { 1 shl it }
-                    primary.copy(
-                        params = signature.params.subList(0, keepCount).toList(),
-                        isAbstract = false,
-                        synthesis = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
-                        // A dropped-suffix overload's own params list shrinks -- keep only indices
-                        // that still exist, so Scala3DefDef's own indices-in-range invariant never
-                        // trips. DIRECT_BOX_BRIDGE never bridges a defaultForward sibling anyway
-                        // (it forwards through kotlinc's own $default bounce, a different real host
-                        // ABI entirely) -- this is purely a safety clamp, not a behavior this
-                        // sibling needs.
-                        directBridgeParamIndices = bridges.directBridgeParamIndices.filter { it < keepCount }.toSet(),
-                    )
-                }
-            }
-
-            // Every non-empty subset of the non-trailing defaulted parameters -- alone, or unioned
-            // with a trailing-suffix drop -- gets its own overload (the size-1 subsets ARE the
-            // single-drop siblings this loop used to build on its own). Each forwarder's body
-            // still bounces through kotlinc's own real `<name>$default` method with the subset's
-            // mask; no Scala default-getter is needed for that. A subset drawn only from inside
-            // the trailing run stays excluded, apart from the trailing-block shapes below, which
-            // keep a function-typed last parameter and so cannot share a suffix sibling's erasure
-            // unless the pre-filter drops them (nonTrailingDefaulted's own range already excludes
-            // it): on a same-typed signature it would collide on erasure with a trailing-suffix
-            // sibling above (e.g. `sum3(a, b = 10, c = 100)`: drop-b-only would erase to the same
-            // `(II)I` the drop-c suffix sibling already owns). Already-shipped siblings (the
-            // trailing suffixes above, then each single non-trailing index) are generated first,
-            // so a collision in resolveDefaultOverloadCollisions below only ever refuses a NEW
-            // candidate, never displaces one of them. Over KotlinToScala3Mapper.MAX_DEFAULT_SUBSET_CANDIDATES
-            // candidates, only the single-index siblings are generated, exactly as before --
-            // silently, with no new diagnostic.
-            val trailingRunStart = signature.params.size - trailingDefaultRun
-            val nonTrailingDefaulted = (0 until trailingRunStart).filter { valueParameters[it].hasDefault }
-            val suffixes = listOf(emptySet<Int>()) +
-                (1..trailingDefaultRun).map { k -> (signature.params.size - k until signature.params.size).toSet() }
-
-            fun forwarderDropping(dropped: Set<Int>): Scala3DefDef = primary.copy(
-                params = signature.params.filterIndexed { i, _ -> i !in dropped },
-                isAbstract = false,
-                synthesis = Scala3DefaultForward(
-                    droppedParams = dropped.sorted().map { signature.params[it] }.toNonEmpty(),
-                    mask = dropped.sumOf { 1 shl it },
-                ),
-                // Generalizes the single-index safety clamp above to an arbitrary dropped SET:
-                // every bridged index that is itself dropped is excluded, and every surviving
-                // index shifts down by however many dropped indices precede it.
-                directBridgeParamIndices = bridges.directBridgeParamIndices
-                    .filter { it !in dropped }
-                    .map { i -> i - dropped.count { it < i } }
-                    .toSet(),
-            )
-            for (dropped in defaultOverloadDroppedIndexSets(nonTrailingDefaulted, suffixes)) {
-                forwarders += forwarderDropping(dropped)
-            }
-
-            // Kotlin's trailing-lambda call passes a positional prefix of the defaulted parameters and then the block
-            // alone, so each prefix length gets a flat overload that keeps the block. A candidate whose erasure an
-            // earlier sibling already owns is dropped silently instead of refused: it adds a call shape, and its
-            // absence breaks no existing one.
-            val lastParam = valueParameters.lastOrNull()
-            if (trailingDefaultRun >= 2 && lastParam != null && lastParam.type.isKotlinFunctionType()) {
-                val blockIndex = signature.params.size - 1
-                val occupied = (listOf(primary) + forwarders).mapTo(mutableSetOf()) { it.jvmOverloadKey }
-                for (k in 1 until trailingDefaultRun) {
-                    val candidate = forwarderDropping((blockIndex - k until blockIndex).toSet())
-                    if (occupied.add(candidate.jvmOverloadKey)) forwarders += candidate
-                }
-            }
-        }
+        val forwarders = synthesizeDefaultOverloads(
+            primary,
+            signature.params,
+            signature.receiverParam,
+            jvmOwnerIsStatic,
+            bridges.directBridgeParamIndices,
+        ).toMutableList()
 
         // A Kotlin `operator`-flagged function whose name matches a recognized Scala operator
         // convention (measured by javap: the compiled JVM method name is UNCHANGED by `operator`, e.g.
@@ -629,6 +556,97 @@ private fun KFunctionDecl.buildPrimaryDefDef(
         directBridgeReceiver = bridges.directBridgeReceiver,
         valueClassMemberBridge = valueClassMemberBridge,
     )
+}
+
+/** One concrete overload per dropped-defaulted-parameter combination, each forwarding through kotlinc's own `$default` bridge. */
+private fun KFunctionDecl.synthesizeDefaultOverloads(
+    primary: Scala3DefDef,
+    params: List<Scala3Param>,
+    receiverParam: Scala3Param?,
+    jvmOwnerIsStatic: Boolean,
+    directBridgeParamIndices: Set<Int>,
+): List<Scala3DefDef> {
+    if (receiverParam != null && !jvmOwnerIsStatic) return []
+    val forwarders = mutableListOf<Scala3DefDef>()
+
+    // A strict TRAILING run of Kotlin default-valued value
+    // parameters gets one extra Scala-callable overload per dropped suffix length.
+    val trailingDefaultRun = valueParameters.asReversed().takeWhile { it.hasDefault }.size
+    if (trailingDefaultRun > 0) {
+        forwarders += (1..trailingDefaultRun).map { dropCount ->
+            val keepCount = params.size - dropCount
+            val droppedParams = params.subList(keepCount, params.size).toNonEmpty()
+            val mask = (keepCount until params.size).sumOf { 1 shl it }
+            primary.copy(
+                params = params.subList(0, keepCount).toList(),
+                isAbstract = false,
+                synthesis = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
+                // A dropped-suffix overload's own params list shrinks -- keep only indices
+                // that still exist, so Scala3DefDef's own indices-in-range invariant never
+                // trips. DIRECT_BOX_BRIDGE never bridges a defaultForward sibling anyway
+                // (it forwards through kotlinc's own $default bounce, a different real host
+                // ABI entirely) -- this is purely a safety clamp, not a behavior this
+                // sibling needs.
+                directBridgeParamIndices = directBridgeParamIndices.filter { it < keepCount }.toSet(),
+            )
+        }
+    }
+
+    // Every non-empty subset of the non-trailing defaulted parameters -- alone, or unioned
+    // with a trailing-suffix drop -- gets its own overload (the size-1 subsets ARE the
+    // single-drop siblings this loop used to build on its own). Each forwarder's body
+    // still bounces through kotlinc's own real `<name>$default` method with the subset's
+    // mask; no Scala default-getter is needed for that. A subset drawn only from inside
+    // the trailing run stays excluded, apart from the trailing-block shapes below, which
+    // keep a function-typed last parameter and so cannot share a suffix sibling's erasure
+    // unless the pre-filter drops them (nonTrailingDefaulted's own range already excludes
+    // it): on a same-typed signature it would collide on erasure with a trailing-suffix
+    // sibling above (e.g. `sum3(a, b = 10, c = 100)`: drop-b-only would erase to the same
+    // `(II)I` the drop-c suffix sibling already owns). Already-shipped siblings (the
+    // trailing suffixes above, then each single non-trailing index) are generated first,
+    // so a collision in resolveDefaultOverloadCollisions below only ever refuses a NEW
+    // candidate, never displaces one of them. Over KotlinToScala3Mapper.MAX_DEFAULT_SUBSET_CANDIDATES
+    // candidates, only the single-index siblings are generated, exactly as before --
+    // silently, with no new diagnostic.
+    val trailingRunStart = params.size - trailingDefaultRun
+    val nonTrailingDefaulted = (0 until trailingRunStart).filter { valueParameters[it].hasDefault }
+    val suffixes = listOf(emptySet<Int>()) +
+        (1..trailingDefaultRun).map { k -> (params.size - k until params.size).toSet() }
+
+    fun forwarderDropping(dropped: Set<Int>): Scala3DefDef = primary.copy(
+        params = params.filterIndexed { i, _ -> i !in dropped },
+        isAbstract = false,
+        synthesis = Scala3DefaultForward(
+            droppedParams = dropped.sorted().map { params[it] }.toNonEmpty(),
+            mask = dropped.sumOf { 1 shl it },
+        ),
+        // Generalizes the single-index safety clamp above to an arbitrary dropped SET:
+        // every bridged index that is itself dropped is excluded, and every surviving
+        // index shifts down by however many dropped indices precede it.
+        directBridgeParamIndices = directBridgeParamIndices
+            .filter { it !in dropped }
+            .map { i -> i - dropped.count { it < i } }
+            .toSet(),
+    )
+    for (dropped in defaultOverloadDroppedIndexSets(nonTrailingDefaulted, suffixes)) {
+        forwarders += forwarderDropping(dropped)
+    }
+
+    // Kotlin's trailing-lambda call passes a positional prefix of the defaulted parameters and then the block
+    // alone, so each prefix length gets a flat overload that keeps the block. A candidate whose erasure an
+    // earlier sibling already owns is dropped silently instead of refused: it adds a call shape, and its
+    // absence breaks no existing one.
+    val lastParam = valueParameters.lastOrNull()
+    if (trailingDefaultRun >= 2 && lastParam != null && lastParam.type.isKotlinFunctionType()) {
+        val blockIndex = params.size - 1
+        val occupied = (listOf(primary) + forwarders).mapTo(mutableSetOf()) { it.jvmOverloadKey }
+        for (k in 1 until trailingDefaultRun) {
+            val candidate = forwarderDropping((blockIndex - k until blockIndex).toSet())
+            if (occupied.add(candidate.jvmOverloadKey)) forwarders += candidate
+        }
+    }
+
+    return forwarders
 }
 
 context(mapper: KotlinToScala3Mapper)
