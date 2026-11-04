@@ -2828,9 +2828,25 @@ the shared function; `kctfork-core-kt21 = 0.7.1` instead of `0.7.0`, untested; s
 fix inside the shared function), and the measured evidence are in
 `.planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/deferred-items.md` (BLOCKING section) and
 `evidence/testKt21-first-run.txt`. Commits: `80f29dca` (Task 1 wiring), `05d461e0` (the blocking finding,
-docs-only). **Next step:** a human or planner decision on which fix direction to take for
-`registerKotlinLineTestTask`'s dependency wiring (or the `kctfork-core-kt21` pin), then resume plan 110-02
-Task 2 from this point — the Task 1 wiring itself needs no rework.
+docs-only).
+
+**RESOLVED 2026-11-04 by plan revision (`c464b2f2`):** a fresh classpath-order probe (per-line
+`tasks.testKt<line>.classpath` print) found the real cause is simpler than the original diagnosis — lines
+19/20 already resolve the embeddable jar FIRST (so the bridge's shaded `MockProject` override matches),
+line 24's kctfork has no bridge class at all, and line 21 is the only line where Gradle happens to resolve
+the PLAIN jar first. Fix: `registerKotlinLineTestTask` gains one additive, default-`false` parameter
+(`embeddableCompilerOnlyAtTestRuntime`) that, when `true`, excludes `org.jetbrains.kotlin:kotlin-compiler`
+from that line's `testRuntimeClasspath` configuration — only the `"21"` call site passes `true`; 19/20/24
+are untouched. Probed (via a never-committed init script) to flip `ActualDeclarationKindAcceptanceTest`
+from 7/7 `AbstractMethodError` to 7/7 passing on both kctfork `0.7.0` and `0.7.1`. Also re-pins
+`kctfork-core-kt21` from `0.7.0` to `0.7.1` (Maven-Central-confirmed real final 2.1.x kctfork release,
+bundles `kotlin-compiler-embeddable:2.1.10` — matches the "final patch kctfork release" convention already
+used for 1.9.x/2.0.x; does not fix the bug alone, but combined with the exclusion surfaces genuine 2.1.x
+findings, e.g. `-Xcontext-parameters` experimental-feature errors on some tests, instead of hiding them
+behind `AbstractMethodError`). Revised 110-02-PLAN.md's Task 2 (the fix + mandatory fresh `--rerun`
+regression proof on 19/20/24, diffed empty against their 110-01 baselines) and Task 3 (the real post-fix
+testKt21 run, ledger populated from genuine remaining failures only). **Next step:** `gsd-plan-checker` on
+the revision, then resume execution from Task 2.
 
 Previously: **v2.9 Kotlin Version Matrix Extension: Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring
 Parametrization), plan 110-01 COMPLETE 2026-11-04 — 1/4 plans done, phase still OPEN.** Plan 110-01
