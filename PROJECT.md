@@ -101,13 +101,32 @@ facade-name sanitization — 12/12 requirements satisfied, milestone audit `tech
 disclosed Arrow ratchet-baseline staleness plus five already-scoped-out kotlinx-html residuals carried
 forward).
 
-## Current State
+## Current Milestone: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit
 
-v2.9 closed, no next milestone started yet. User's standing next-milestone priority (set during v2.9's own
-scoping session, see `project_kettle_production_ready_audit` memory): a repo-wide idiomatic-Kotlin/
-production-readiness audit — smaller functions/files, less duplication/comments, semantic helpers
-(`isConstructor` etc.) — not another engine-gap or version-matrix milestone. Not yet formally scoped via
-`/gsd:new-milestone`.
+**Goal:** A repo-wide code-quality pass, not a fidelity or infrastructure milestone — no new Kotlin
+construct support, no new tested version, no new engine behavior. Scope confirmed by the user during v2.9's
+own kickoff (2026-11-03), explicitly requested as its own separate milestone rather than folded into v2.9.
+
+**Target features:**
+- Plain, idiomatic Kotlin over clever/convoluted constructs, consistent idiom across similar functions
+  (standing lens, see `feedback_kettle_idiomatic_kotlin` memory)
+- Smaller functions/methods and files — break up oversized ones
+- Cut comment volume repo-wide — state the why only, never phase/change-history citations (already a
+  standing per-file rule per `feedback_kettle_code_style_preferences`, now applied repo-wide)
+- Eliminate duplication (see `feedback_kettle_code_duplication` memory for already-known open items:
+  const/type-literal/`jvmOwnerIsStatic`/`URLClassLoader`/fixture-description/Gradle-probe patterns)
+- Semantic extension helpers in place of raw string/structural checks — the user's own example: an
+  `isConstructor` extension instead of comparing a name against the literal `"<init>"`
+
+**Known concurrent-work caveat:** a peer session is actively migrating
+`kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/{classfile,asm}/` from a hand-rolled ASM wrapper to
+the real ASM library (uncommitted, in progress at time of this milestone's kickoff). This milestone's own
+codebase audit/research explicitly disclaims that directory rather than re-auditing code about to be
+replaced wholesale.
+
+Previous state: v2.9 "Kotlin Version Matrix Extension" shipped 2026-11-04: 9/9 requirements, 6/6 phases,
+milestone audit `passed` (zero critical gaps, cross-phase integration independently re-verified end-to-end).
+Full detail: `.planning/MILESTONES.md` and [`.planning/milestones/v2.9-ROADMAP.md`](milestones/v2.9-ROADMAP.md).
 
 Previous state: v2.9 "Kotlin Version Matrix Extension" shipped 2026-11-04: 9/9 requirements, 6/6 phases,
 milestone audit `passed` (zero critical gaps, cross-phase integration independently re-verified end-to-end).
