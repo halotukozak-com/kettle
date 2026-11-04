@@ -1,0 +1,15 @@
+kctfork=0.7.1
+kotlin_compiler=2.1.21
+blocked_run=TOTAL tests=644 failures=601 errors=0 skipped=0
+run=598
+failures=0
+errors=0
+skipped=0
+preexisting=0
+excluded=68
+excluded_construct_absent=65
+excluded_k1_behavioural=3
+excluded_other=0
+not_compiled_files=0
+cross_check=666 (first-run-post-fix total) - 68 (excluded) = 598 == run (598)
+vs_kt20=kt21.txt drops ExtensionReceiverIrProbeTest (API-ABSENT on kt20; the unified IrFunction.parameters/IrParameterKind shape exists on 2.1.21, so the file compiles and the test passes clean); kt21.txt adds ResultValueClassRuntimeRoundTripTest#Result receivers execute from a real Scala call and #Result receivers derive with zero skips and zero warnings (genuinely different failure from the kt19/kt20 pre-existing parse-level rejection of the same fixture line -- this line's grammar recognises context(...) far enough to produce the -Xcontext-parameters flag diagnostic instead of a parse error, so it is not the pre-existing bug and is ledgered here instead of counted as preexisting)
