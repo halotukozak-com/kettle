@@ -95,48 +95,39 @@ class Http4kConsumerProofTest {
      * rethrow so a red run never destroys its own evidence. Identical contract to
      * `DataObjectFixtureTest.deriveRecording`.
      */
-    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
-        val outcome = runCatching { derive(tmp) }
-        val report = buildString {
-            appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-            appendLine("resolved kettle.http4kJvm.files:")
-            for (it in http4kFiles) {
-                appendLine("  $it")
-            }
-            appendLine()
-            outcome.fold(
-                onSuccess = { d ->
-                    appendLine("RESULT: derivation SUCCEEDED")
-                    appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
-                    for (it in d.frontEndDiagnostics) {
-                        appendLine("  $it")
-                    }
-                    appendLine("skipped (${d.skipped.size}): ${d.skipped}")
-                    appendLine(
-                        "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
-                            "alreadyAttributed=${d.report.alreadyAttributed.size} " +
-                            "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
-                            "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
-                    )
-                    appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
-                    for (it in d.mapperUnsupported) {
-                        appendLine("  ${it.render()}")
-                    }
-                    appendLine(
-                        "total .tasty entries in the derived jar = " +
-                            "${DerivedTastyInspector.tastyEntries(d.jar).size}",
-                    )
-                },
-                onFailure = { e ->
-                    appendLine("RESULT: derivation THREW ${e::class.qualifiedName}: ${e.message}")
-                    appendLine()
-                    appendLine(e.stackTraceToString())
-                },
-            )
-        }
-        DataObjectEvidence.record(baseName, report)
-        return outcome.getOrThrow()
-    }
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar =
+        deriveWithEvidence(
+            baseName = baseName,
+            record = DataObjectEvidence::record,
+            header = {
+                appendLine("resolved kettle.http4kJvm.files:")
+                for (it in http4kFiles) {
+                    appendLine("  $it")
+                }
+                appendLine()
+            },
+            summary = { d ->
+                appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
+                for (it in d.frontEndDiagnostics) {
+                    appendLine("  $it")
+                }
+                appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+                appendLine(
+                    "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
+                        "alreadyAttributed=${d.report.alreadyAttributed.size} " +
+                        "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
+                        "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
+                )
+                appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
+                for (it in d.mapperUnsupported) {
+                    appendLine("  ${it.render()}")
+                }
+                appendLine(
+                    "total .tasty entries in the derived jar = " +
+                        "${DerivedTastyInspector.tastyEntries(d.jar).size}",
+                )
+            },
+        ) { derive(tmp) }
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
