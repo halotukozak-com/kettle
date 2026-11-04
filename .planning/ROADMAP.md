@@ -537,7 +537,7 @@ mechanism rather than a fifth hand-duplicated copy-paste block.
   1. `kettle-compiler-plugin/build.gradle.kts`'s per-line wiring (source sets, dependency-version override,
      test task, exclusion-ledger read) is defined once via a shared parametrized function, used by every line
      including the pre-existing 1.9/2.0 lines and the new 2.4.x line — not copy-pasted per line.
-  2. `./gradlew testKt21` runs the full suite against Kotlin `2.1.21` paired with kctfork `0.7.0`, producing a
+  2. `./gradlew testKt21` runs the full suite against Kotlin `2.1.21` paired with kctfork `0.7.1`, producing a
      real, measured consumer-side (all seven fixture construct categories) and author-side pass/exclude count.
   3. `kotlin-line-exclusions/kt21.txt` exists as its own empirically-populated exclusion ledger, not copied
      from `kt19.txt`/`kt20.txt`.
@@ -547,7 +547,7 @@ mechanism rather than a fifth hand-duplicated copy-paste block.
 
 Plans:
 - [x] 110-01-PLAN.md — Fresh pre-refactor baseline for testKt19/20/24, collapse the three per-line blocks into one `registerKotlinLineTestTask` function, prove identical dependency graph + per-testcase results. COMPLETE 2026-11-04: fresh pre-refactor baselines (testKt19 579/2 failures, testKt20 593/2 failures -- both the pre-existing `ResultValueClassRuntimeRoundTripTest` pair, logged in `deferred-items.md`; testKt24 666/0) and fresh post-refactor re-runs are per-testcase IDENTICAL on all three lines; dependency-graph diff empty; `--dry-run` cache-clean; `--rerun-tasks --no-build-cache` compile of all eight touched compilations green. See `110-01-SUMMARY.md`.
-- [ ] 110-02-PLAN.md — Add the 2.1.21 line by one call (compatPre22 + reused compatKt20, UnsafeDuringIrConstructionAPI-only opt-ins), run testKt21 for real, populate kt21.txt from observed failures. Task 1 COMPLETE (`80f29dca`). REVISED 2026-11-04 after the `AbstractMethodError` blocker (601/644, see `deferred-items.md`): root cause is classpath ORDER -- only testKt21 puts the plain `kotlin-compiler` jar ahead of `kotlin-compiler-embeddable`, so kctfork's shaded `ComponentRegistrar` bridge loses. Task 2 adds one defaulted `embeddableCompilerOnlyAtTestRuntime` parameter (Kt21 call only: exclude plain `kotlin-compiler` from `testKt21RuntimeClasspath`), re-pins `kctfork-core-kt21` 0.7.0 -> 0.7.1 (final 2.1.x-targeted release), and re-proves testKt19/20/24 unchanged; Task 3 is the original real-run + ledger task.
+- [x] 110-02-PLAN.md — Add the 2.1.21 line by one call (compatPre22 + reused compatKt20, UnsafeDuringIrConstructionAPI-only opt-ins), run testKt21 for real, populate kt21.txt from observed failures. COMPLETE 2026-11-04: resumed after Task 1 (`80f29dca`) and the `AbstractMethodError` blocker (601/644 failures, see `deferred-items.md`). Task 2 fixed the real root cause -- a classpath-ORDER accident unique to this line (19/20 already resolve `kotlin-compiler-embeddable` first; 24's kctfork `0.14.0` has no `ComponentRegistrar` bridge at all) -- via one defaulted `embeddableCompilerOnlyAtTestRuntime` parameter on the Kt21 call only (excludes plain `kotlin-compiler` from `testKt21RuntimeClasspath`), re-pinned `kctfork-core-kt21` 0.7.0 -> 0.7.1, and proved testKt19/20/24 byte-identical (dependency trees, classpath order, per-testcase results 579/2, 593/2, 666/0) before and after. Task 3 then measured the real `testKt21 --rerun` (666 tests/68 failures/0 errors, zero `AbstractMethodError`), populated a 31-entry `kt21.txt` (`ExperimentalExtendedContracts`/`context(...)` syntax, both Kotlin-2.2-only, plus the standing K1-BEHAVIOURAL trio; one disclosed new finding on `ResultValueClassRuntimeRoundTripTest`'s receiver pair, genuinely different from the kt19/kt20 pre-existing bug), then re-ran to `BUILD SUCCESSFUL` 598/0. Neither KTMATRIX-02 nor KTMATRIX-05 ticked here -- only 110-04 ticks them. See `110-02-SUMMARY.md`.
 - [ ] 110-03-PLAN.md — Consumer side: real kotlinc 2.1.21 skew-fixture jar in kettle-testkit (seven construct categories), SkewFixtureHygieneTest/VersionSkewConsumerProofTest extended TDD-first
 - [ ] 110-04-PLAN.md — Fresh four-line gate on the final tree, 110-GATE-EVIDENCE.md, finalized 110-VALIDATION.md, hand-off list for the CI/docs wrap-up phase
 
@@ -612,7 +612,7 @@ kctfork/Kotlin version skew honestly disclosed rather than silently left undocum
 | 107. kotlinx-datetime/ktor-client-core — UtcOffset/HttpClient Reachability (Research-First) | 2/2 | Complete | 2026-10-26 |
 | 108. Stale-Docs Correctness Fix | 1/1 | Complete | 2026-11-03 |
 | 109. Kotlin 2.4.x Freeze | 1/1 | Complete | 2026-11-04 |
-| 110. Kotlin 2.1.x Line + Gradle-Wiring Parametrization | 1/4 | In Progress | - |
+| 110. Kotlin 2.1.x Line + Gradle-Wiring Parametrization | 2/4 | In Progress | - |
 | 111. Kotlin 2.2.x Line + Opt-In-Flag Decision | 0/TBD | Not started | - |
 | 112. Kotlin 2.3.x Line | 0/TBD | Not started | - |
 | 113. CI + Docs Wrap-Up | 0/TBD | Not started | - |
