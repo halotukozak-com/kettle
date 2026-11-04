@@ -85,3 +85,18 @@ still requires editing shared wiring or the literal pin plan 110-02's own `must_
 some other kctfork-side workaround (for example forcing `kotlin-compiler-embeddable`'s `ComponentRegistrar`
 to resolve first via a classpath-ordering fix inside the shared function). None of these are plan-110-02-
 scope changes; this is a plan-authoring/architectural decision.
+
+### Resolved (plan 110-02 revision 2)
+
+A fresh measurement of every line's test classpath order showed the 2.1.x line is the only one whose plain
+`kotlin-compiler` jar resolves before `kotlin-compiler-embeddable`: 19 and 20 already load the embeddable jar
+first (plain shadowed), and 24's kctfork `0.14.0` carries no `ComponentRegistrar` bridge at all, so neither is
+exposed. The earlier "specific to Kotlin 2.1.x's plugin-loading path" hypothesis above is superseded by this
+ordering finding -- it is a classpath-resolution accident on this one line, not a 2.1.x compiler-plugin
+change. The fix is `registerKotlinLineTestTask` gaining one defaulted parameter,
+`embeddableCompilerOnlyAtTestRuntime = true` on the `line = "21"` call only, which excludes module
+`kotlin-compiler` from `testKt21RuntimeClasspath`; 19/20/24 are untouched and keep the default `false`.
+`kctfork-core-kt21` was also re-pinned `0.7.0` -> `0.7.1` (embeddable `2.1.10`, the final 2.1.x-targeted
+release). A fresh `--rerun` of 19/20/24 after the fix measured per-testcase results identical to their
+110-01 post baselines (579/2, 593/2, 666/0), and the smoke-probe class that was 7/7 `AbstractMethodError`
+before the fix passed 7/7 after it.

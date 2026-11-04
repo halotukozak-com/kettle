@@ -1,0 +1,61 @@
+Phase 110 plan 02 revision 2, Task 2 -- testKt21 classpath-order fix, measured record.
+
+Pre-edit tree fingerprint (git diff HEAD -- . ':(exclude).planning' | shasum -a 256):
+  ce5432ffc2c7eccc8543828d8e076a477d4ab7fa5c43a0b16f044c44024470d5
+Equal to the 110-01 refactor-equivalence.txt value -- the only uncommitted edit on the tree throughout this
+task is the pre-existing RuntimeBackingSpecBuilders.kt one, which was never touched.
+
+classpath order before:
+LINE 19: 13:core-0.4.1.jar 16:kotlin-compiler-embeddable-1.9.25.jar 17:kotlin-compiler-1.9.25.jar
+LINE 20: 13:core-0.6.0.jar 16:kotlin-compiler-embeddable-2.0.21.jar 17:kotlin-compiler-2.0.21.jar
+LINE 21: 13:core-0.7.0.jar 16:kotlin-compiler-2.1.21.jar 17:kotlin-compiler-embeddable-2.1.21.jar
+LINE 24: 13:core-0.14.0.jar 16:kotlin-compiler-2.4.21.jar 17:kotlin-compiler-embeddable-2.4.21.jar
+
+classpath order after:
+LINE 19: 13:core-0.4.1.jar 16:kotlin-compiler-embeddable-1.9.25.jar 17:kotlin-compiler-1.9.25.jar
+LINE 20: 13:core-0.6.0.jar 16:kotlin-compiler-embeddable-2.0.21.jar 17:kotlin-compiler-2.0.21.jar
+LINE 21: 13:core-0.7.1.jar 16:kotlin-compiler-embeddable-2.1.21.jar
+LINE 24: 13:core-0.14.0.jar 16:kotlin-compiler-2.4.21.jar 17:kotlin-compiler-embeddable-2.4.21.jar
+
+LINE 19/20/24 rows are byte-identical before and after (diff empty, excluding LINE 21). LINE 21 loses the
+plain kotlin-compiler-2.1.21.jar entirely at test runtime; only the embeddable jar and kctfork core remain.
+
+Dependency-tree equivalence (testKt<line>RuntimeClasspath / testKt<line>CompileClasspath /
+mainKt<line>CompileClasspath, pre- vs post-edit, diff against the grep-filtered dependency-report lines):
+deps testKt19 RuntimeClasspath: identical
+deps testKt19 CompileClasspath: identical
+deps testKt19 mainCompile: identical
+deps testKt20 RuntimeClasspath: identical
+deps testKt20 CompileClasspath: identical
+deps testKt20 mainCompile: identical
+deps testKt24 RuntimeClasspath: identical
+deps testKt24 CompileClasspath: identical
+deps testKt24 mainCompile: identical
+
+testKt21 result (post-edit):
+- testKt21RuntimeClasspath: dev.zacsweers.kctfork:core:0.7.1, kotlin-compiler-embeddable:2.1.10 -> 2.1.21,
+  NO org.jetbrains.kotlin:kotlin-compiler: line (plain jar excluded). Identical with
+  -PkotlinVersion=2.4.21 added.
+- testKt21CompileClasspath: still carries org.jetbrains.kotlin:kotlin-compiler:2.1.21 (compilation
+  unaffected) plus kctfork:core:0.7.1 / embeddable:2.1.10 -> 2.1.21.
+- Dry-runs for testKt19/20/21/24 together: BUILD SUCCESSFUL, no configuration-cache-problem line.
+- compileMainKt21Kotlin + compileTestKt21Kotlin: BUILD SUCCESSFUL (the 0.7.1 re-pin did not break test
+  compilation).
+
+Smoke probe (the class that was 7/7 AbstractMethodError in testKt21-first-run.txt):
+./gradlew :kettle-compiler-plugin:testKt21 --tests '*ActualDeclarationKindAcceptanceTest' --rerun ->
+BUILD SUCCESSFUL in 25s. Fresh TEST-dev.kettle.plugin.ActualDeclarationKindAcceptanceTest.xml:
+tests="7" failures="0" errors="0"; grep -c AbstractMethodError on it = 0.
+
+regression testKt19/20/24 (fresh --rerun, one line at a time, in order):
+- testKt19: BUILD FAILED in 9m 56s (the same pre-existing ResultValueClassRuntimeRoundTripTest pair);
+  evidence/testKt19-post-kt21fix.txt TOTAL tests=579 failures=2 errors=0 skipped=0; diff against
+  evidence/testKt19-post.txt EMPTY.
+- testKt20: BUILD FAILED in 9m 21s (same pair); evidence/testKt20-post-kt21fix.txt TOTAL tests=593
+  failures=2 errors=0 skipped=0; diff against evidence/testKt20-post.txt EMPTY.
+- testKt24: BUILD SUCCESSFUL in 11m 44s; evidence/testKt24-post-kt21fix.txt TOTAL tests=666 failures=0
+  errors=0 skipped=0; diff against evidence/testKt24-post.txt EMPTY.
+- Post-regression tree fingerprint (same command as the pre-edit one): identical to FP_PRE
+  (ce5432ffc2c7eccc8543828d8e076a477d4ab7fa5c43a0b16f044c44024470d5); git status --short showed only the
+  pre-existing RuntimeBackingSpecBuilders.kt edit plus the new evidence files -- nothing else moved.
+
