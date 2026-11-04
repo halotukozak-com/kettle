@@ -1255,6 +1255,51 @@ class ValueClassMappingTest {
         )
     }
 
+    @Test
+    fun `an operator whose only value-class position is its return gets no operator alias and an unmangled host name`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                Name("plus"),
+                metersRef,
+                valueParameters = [KValueParam(Name("other"), KTypeRef.INT)],
+                isOperator = true,
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val methods = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .filter { it.name != Name("sanity") }
+        // The alias is withheld because the signature touches a value class at all, even though the
+        // real host name is not mangled -- the two facts are deliberately different.
+        assertEquals(listOf("plus"), methods.map { it.name.toString() })
+        val primary = methods.single { it.name == Name("plus") }
+        assertEquals(Scala3TypeRef.DOUBLE, primary.returnType)
+        assertFalse(primary.valueClassMangledHost)
+    }
+
+    @Test
+    fun `a JvmName-renamed function whose only value-class position is its return still gets its real-name alias`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                Name("mint"),
+                metersRef,
+                valueParameters = [KValueParam(Name("raw"), KTypeRef.DOUBLE)],
+                jvmMethodName = Name("mintMeters"),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val methods = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .filter { it.name != Name("sanity") }
+        assertEquals(listOf("mint", "mintMeters"), methods.map { it.name.toString() })
+        val primary = methods.single { it.name == Name("mint") }
+        assertFalse(primary.valueClassMangledHost)
+    }
+
     companion {
         private val PKG = Name("kettle.sample")
     }

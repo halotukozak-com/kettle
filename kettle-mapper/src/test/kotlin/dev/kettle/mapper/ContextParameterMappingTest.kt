@@ -172,4 +172,54 @@ class ContextParameterMappingTest {
             .single()
         assertEquals(listOf("logger"), method.contextParams.map { it.name.toString() })
     }
+
+    @Test
+    fun `a context parameter suppresses default overloads, the operator alias and the JvmName alias together`() {
+        val fn = KFunctionDecl(
+            Name("plus"),
+            KTypeRef.INT,
+            valueParameters = [KValueParam(Name("other"), KTypeRef.INT, hasDefault = true)],
+            contextParameters = [KValueParam(Name("logger"), LOGGER_REF)],
+            isOperator = true,
+            jvmMethodName = Name("add"),
+        )
+        val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = [fn])
+        val result = KModule([file]).mapped()
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        val methods = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+        assertEquals(listOf("plus"), methods.map { it.name.toString() })
+        assertEquals(1, methods.single().params.size)
+    }
+
+    @Test
+    fun `the same operator without a context parameter does get default overloads, the operator alias and the JvmName alias`() {
+        val fn = KFunctionDecl(
+            Name("plus"),
+            KTypeRef.INT,
+            valueParameters = [KValueParam(Name("other"), KTypeRef.INT, hasDefault = true)],
+            isOperator = true,
+            jvmMethodName = Name("add"),
+        )
+        val file = KFileDecl(PKG, Name("Ctx.kt"), topLevelFunctions = [fn])
+        val result = KModule([file]).mapped()
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        val names = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .map { it.name.toString() }
+        // Proves the previous test's negative assertion is not vacuous: the SAME shape, minus the
+        // context parameter, really does produce all three suppressed members.
+        assertTrue(names.contains("+"), "expected an operator alias in $names")
+        assertTrue(names.contains("add"), "expected a JvmName alias in $names")
+        assertTrue(
+            names.count { it == "plus" } >= 2,
+            "expected plus to occur at least twice (primary + a default overload): $names",
+        )
+    }
 }
