@@ -1,0 +1,190 @@
+package dev.kettle.emitter
+
+import dev.kettle.util.Name
+import org.objectweb.asm.ModuleVisitor
+import org.objectweb.asm.RecordComponentVisitor
+import org.objectweb.asm.TypePath
+import org.objectweb.asm.ClassVisitor as ASMClassVisitor
+import org.objectweb.asm.FieldVisitor as ASMFieldVisitor
+import org.objectweb.asm.MethodVisitor as ASMMethodVisitor
+
+open class ClassVisitor(open val underlying: ASMClassVisitor) {
+    /**
+     * The next visitor to chain to (used by default, un-overridden `open fun visitXxx` bodies below) is
+     * [underlying] directly, never [Bridge] below -- `underlying` must stay a real ASM target (the next
+     * chained visitor's own, or an empty no-op one), or a default body forwarding through [Bridge] would
+     * call straight back into this same wrapper and recurse forever.
+     */
+    constructor(
+        api: APIVersion,
+        visitor: ClassVisitor,
+    ) : this(visitor.underlying)
+
+    constructor(api: APIVersion) : this(object : ASMClassVisitor(api.underlying) {})
+
+    open fun visit(
+        version: ClassFileVersion,
+        access: AccessFlag,
+        name: Name,
+        signature: String? = null,
+        superName: Name? = null,
+        interfaces: List<Name> = emptyList(),
+    ) = underlying.visit(
+        version.underlying,
+        access.underlying,
+        name.toString(),
+        signature,
+        superName?.toString(),
+        interfaces.takeIf { it.isNotEmpty() }?.map { it.toString() }?.toTypedArray(),
+    )
+
+    open fun visitModule(
+        name: Name,
+        access: AccessFlag,
+        version: String? = null,
+    ): ModuleVisitor = underlying.visitModule(name.toString(), access.underlying, version)
+
+    open fun visitNestHost(nestHost: Name) = underlying.visitNestHost(nestHost.toString())
+
+    open fun visitOuterClass(
+        owner: Name,
+        name: Name? = null,
+        descriptor: Name? = null,
+    ) = underlying.visitOuterClass(owner.toString(), name?.toString(), descriptor?.toString())
+
+    open fun visitAnnotation(descriptor: Name, visible: Boolean): AnnotationVisitor? =
+        underlying.visitAnnotation(descriptor.toString(), visible)?.toKettle()
+
+    open fun visitTypeAnnotation(
+        typeRef: Int,
+        typePath: TypePath?,
+        descriptor: Name,
+        visible: Boolean,
+    ): AnnotationVisitor? =
+        underlying.visitTypeAnnotation(typeRef, typePath, descriptor.toString(), visible)?.toKettle()
+
+    open fun visitNestMember(nestMember: Name) = underlying.visitNestMember(nestMember.toString())
+
+    open fun visitPermittedSubclass(permittedSubclass: Name) =
+        underlying.visitPermittedSubclass(permittedSubclass.toString())
+
+    open fun visitInnerClass(
+        name: Name,
+        outerName: Name? = null,
+        innerName: Name? = null,
+        access: Int,
+    ) = underlying.visitInnerClass(name.toString(), outerName?.toString(), innerName?.toString(), access)
+
+    open fun visitRecordComponent(
+        name: Name,
+        descriptor: Name,
+        signature: String? = null,
+    ): RecordComponentVisitor = underlying.visitRecordComponent(name.toString(), descriptor.toString(), signature)
+
+    @IgnorableReturnValue
+    open fun visitField(
+        access: AccessFlag,
+        name: Name,
+        descriptor: Name,
+        signature: String? = null,
+        value: Any? = null,
+    ): FieldVisitor? = underlying
+        .visitField(access.underlying, name.toString(), descriptor.toString(), signature, value)
+        ?.let(::FieldVisitor)
+
+    open fun visitMethod(
+        access: AccessFlag,
+        name: Name,
+        descriptor: Name,
+        signature: String? = null,
+        exceptions: List<Name> = emptyList(),
+    ): MethodVisitor? = underlying
+        .visitMethod(
+            access.underlying,
+            name.toString(),
+            descriptor.toString(),
+            signature,
+            exceptions.takeIf { it.isNotEmpty() }?.map { it.toString() }?.toTypedArray(),
+        )?.let(::MethodVisitor)
+
+    open fun visitEnd() = underlying.visitEnd()
+
+    /**
+     * The raw ASM object ASM's real traversal (`ClassReader.accept`) must call into, so that every
+     * Kotlin-level `override fun visitXxx` this instance declares actually runs: real ASM calls methods on
+     * whatever raw visitor it was handed, never on [underlying] (which [Bridge] itself must never be, see
+     * the two-arg constructor above) and never on this Kotlin object directly.
+     */
+    internal fun asInboundVisitor(): ASMClassVisitor = Bridge(this)
+
+    private class Bridge(val wrapper: ClassVisitor) : ASMClassVisitor(APIVersion.ASM9.underlying) {
+        override fun visit(
+            version: Int,
+            access: Int,
+            name: String,
+            signature: String?,
+            superName: String?,
+            interfaces: Array<out String>?,
+        ) = wrapper.visit(
+            ClassFileVersion(version),
+            AccessFlag(access),
+            Name(name),
+            signature,
+            superName?.let { Name(it) },
+            interfaces?.map { Name(it) } ?: emptyList(),
+        )
+
+        override fun visitModule(name: String, access: Int, version: String?): ModuleVisitor =
+            wrapper.visitModule(Name(name), AccessFlag(access), version)
+
+        override fun visitNestHost(nestHost: String) = wrapper.visitNestHost(Name(nestHost))
+
+        override fun visitOuterClass(owner: String, name: String?, descriptor: String?) =
+            wrapper.visitOuterClass(Name(owner), name?.let { Name(it) }, descriptor?.let { Name(it) })
+
+        override fun visitAnnotation(descriptor: String, visible: Boolean) =
+            wrapper.visitAnnotation(Name(descriptor), visible)?.underlying
+
+        override fun visitTypeAnnotation(
+            typeRef: Int,
+            typePath: TypePath?,
+            descriptor: String,
+            visible: Boolean,
+        ) = wrapper.visitTypeAnnotation(typeRef, typePath, Name(descriptor), visible)?.underlying
+
+        override fun visitNestMember(nestMember: String) = wrapper.visitNestMember(Name(nestMember))
+
+        override fun visitPermittedSubclass(permittedSubclass: String) =
+            wrapper.visitPermittedSubclass(Name(permittedSubclass))
+
+        override fun visitInnerClass(name: String, outerName: String?, innerName: String?, access: Int) =
+            wrapper.visitInnerClass(Name(name), outerName?.let { Name(it) }, innerName?.let { Name(it) }, access)
+
+        override fun visitRecordComponent(name: String, descriptor: String, signature: String?): RecordComponentVisitor =
+            wrapper.visitRecordComponent(Name(name), Name(descriptor), signature)
+
+        override fun visitField(
+            access: Int,
+            name: String,
+            descriptor: String,
+            signature: String?,
+            value: Any?,
+        ): ASMFieldVisitor? = wrapper.visitField(AccessFlag(access), Name(name), Name(descriptor), signature, value)?.underlying
+
+        override fun visitMethod(
+            access: Int,
+            name: String,
+            descriptor: String,
+            signature: String?,
+            exceptions: Array<out String>?,
+        ): ASMMethodVisitor? = wrapper.visitMethod(
+            AccessFlag(access),
+            Name(name),
+            Name(descriptor),
+            signature,
+            exceptions?.map { Name(it) } ?: emptyList(),
+        )?.asInboundVisitor()
+
+        override fun visitEnd() = wrapper.visitEnd()
+    }
+}

@@ -6,7 +6,6 @@ import dev.kettle.mapper.KotlinToScala3Mapper
 import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -18,10 +17,15 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
+import dev.kettle.emitter.APIVersion
+import dev.kettle.emitter.AccessFlag
+import dev.kettle.emitter.ClassReader
+import dev.kettle.emitter.ClassVisitor
+import dev.kettle.emitter.MethodVisitor
+import dev.kettle.emitter.Opcode
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_CODE
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_DEBUG
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_FRAMES
 import java.nio.file.Path
 import java.util.zip.ZipFile
 
@@ -60,19 +64,13 @@ class OperatorAliasRuntimeBackingSpecTest {
     private fun realPlusDescriptor(): String {
         var found: String? = null
         ClassReader(entryBytes(extContextFixtureJar, "kettle/extctx/PointKt.class")).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    if (name == "plus") found = descriptor
+            object : ClassVisitor(APIVersion.ASM9) {
+                override fun visitMethod(access: AccessFlag, name: Name, descriptor: Name, signature: String?, exceptions: List<Name>): MethodVisitor? {
+                    if (name.toString() == "plus") found = descriptor.toString()
                     return null
                 }
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+            SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,
         )
         return requireNotNull(found) { "PointKt.class declares no 'plus' method" }
     }
@@ -84,32 +82,26 @@ class OperatorAliasRuntimeBackingSpecTest {
     }
 
     /** Records the exact instruction stream a method visit produces, as printable strings. */
-    private class Recorder : MethodVisitor(Opcodes.ASM9) {
+    private class Recorder : MethodVisitor(APIVersion.ASM9) {
         val insns = mutableListOf<String>()
 
-        override fun visitVarInsn(opcode: Int, varIndex: Int) {
+        override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
             insns += "${opcodeName(opcode)} $varIndex"
         }
 
-        override fun visitInsn(opcode: Int) {
+        override fun visitInsn(opcode: Opcode) {
             insns += opcodeName(opcode)
         }
 
-        override fun visitMethodInsn(
-            opcode: Int,
-            owner: String,
-            name: String,
-            descriptor: String,
-            isInterface: Boolean,
-        ) {
+        override fun visitMethodInsn(opcode: Opcode, owner: Name, name: Name, descriptor: Name, isInterface: Boolean) {
             insns += "${opcodeName(opcode)} $owner.$name$descriptor"
         }
 
         companion {
-            private fun opcodeName(op: Int): String = when (op) {
-                Opcodes.ALOAD -> "ALOAD"
-                Opcodes.ARETURN -> "ARETURN"
-                Opcodes.INVOKESTATIC -> "INVOKESTATIC"
+            private fun opcodeName(op: Opcode): String = when (op) {
+                Opcode.ALOAD -> "ALOAD"
+                Opcode.ARETURN -> "ARETURN"
+                Opcode.INVOKESTATIC -> "INVOKESTATIC"
                 else -> "OP_$op"
             }
         }
@@ -122,16 +114,9 @@ class OperatorAliasRuntimeBackingSpecTest {
     ): List<String> {
         val recorder = Recorder()
         ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? = ifOrNull(name == methodName && descriptor == methodDescriptor) { recorder }
+            object : ClassVisitor(APIVersion.ASM9) {
+                override fun visitMethod(access: AccessFlag, name: Name, descriptor: Name, signature: String?, exceptions: List<Name>): MethodVisitor? = ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) { recorder }
             },
-            0,
         )
         return recorder.insns
     }
@@ -146,9 +131,8 @@ class OperatorAliasRuntimeBackingSpecTest {
         )
 
         val spec = RuntimeBackingSpec
-            .allFor(
-                mapPointPackageUnit(),
-            ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
+            .allFor(mapPointPackageUnit(),)
+            .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
         assertTrue(
             spec.facade.operatorAliases.none { it.name == Name("\$plus") },
@@ -160,7 +144,11 @@ class OperatorAliasRuntimeBackingSpecTest {
             forwarder.descriptor.toString(),
             "the alias forwarder's descriptor must match the REAL host method's, receiver included",
         )
-        assertEquals("plus", forwarder.hostName.toString(), "the alias forwards to the REAL, unaliased Kotlin method name")
+        assertEquals(
+            "plus",
+            forwarder.hostName.toString(),
+            "the alias forwards to the REAL, unaliased Kotlin method name",
+        )
         assertEquals("kettle/extctx/PointKt", forwarder.hostInternalName.toString())
         assertTrue(forwarder.hostIsStatic)
 
@@ -175,13 +163,12 @@ class OperatorAliasRuntimeBackingSpecTest {
     fun `ModuleFacadeRuntimeBacking verifies and emits the alias forwarder against the REAL compiled host -- DESCRIPTOR SAFETY positive control`() {
         val pointKtBytes = entryBytes(extContextFixtureJar, "kettle/extctx/PointKt.class")
         val spec = RuntimeBackingSpec
-            .allFor(
-                mapPointPackageUnit(),
-            ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
+            .allFor(mapPointPackageUnit())
+            .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == "kettle/extctx/PointKt") {
+            ifOrNull(host == Name("kettle/extctx/PointKt")) {
                 pointKtBytes
             }
         }
@@ -212,9 +199,8 @@ class OperatorAliasRuntimeBackingSpecTest {
     fun `ModuleFacadeRuntimeBacking skips a deliberately mismatched alias descriptor -- DESCRIPTOR SAFETY negative control`() {
         val pointKtBytes = entryBytes(extContextFixtureJar, "kettle/extctx/PointKt.class")
         val realSpec = RuntimeBackingSpec
-            .allFor(
-                mapPointPackageUnit(),
-            ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
+            .allFor(mapPointPackageUnit(),)
+            .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
         val realForwarder = realSpec.facade.forwarders.single { it.name == Name("\$plus") }
 
@@ -228,7 +214,7 @@ class OperatorAliasRuntimeBackingSpecTest {
         val bogusSpec = realSpec.copy(facade = realSpec.facade.copy(forwarders = [bogus]))
 
         val result = ModuleFacadeRuntimeBacking.apply(bogusSpec) { host ->
-            ifOrNull(host == "kettle/extctx/PointKt") {
+            ifOrNull(host == Name("kettle/extctx/PointKt")) {
                 pointKtBytes
             }
         }
@@ -249,8 +235,7 @@ class OperatorAliasRuntimeBackingSpecTest {
         // was before this fix -- confirmed by asserting the resulting OperatorAlias's own shape, not by
         // re-deriving it from a git-stash byte diff.
         val plusInt = KTypeRef.INT
-        val plus =
-            KFunctionDecl(
+        val plus = KFunctionDecl(
                 Name("plus"),
                 plusInt,
                 valueParameters = [KValueParam(Name("other"), plusInt)],
@@ -285,9 +270,8 @@ class OperatorAliasRuntimeBackingSpecTest {
     @Test
     fun `the plain, non-operator extension function doubled needs no operator-alias entry at all -- scope discipline`() {
         val spec = RuntimeBackingSpec
-            .allFor(
-                mapPointPackageUnit(),
-            ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
+            .allFor(mapPointPackageUnit(),)
+            .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
         assertTrue(
             spec.facade.forwarders.any { it.name == Name("doubled") },

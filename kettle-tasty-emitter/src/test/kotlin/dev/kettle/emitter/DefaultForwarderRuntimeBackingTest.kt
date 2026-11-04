@@ -16,11 +16,8 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
+import dev.kettle.emitter.ClassVisitor
+
 
 /**
  * ASM-level proof for [DefaultForwarderRuntimeBacking.emitBody]: every dropped
@@ -35,14 +32,14 @@ import org.objectweb.asm.Opcodes
  */
 class DefaultForwarderRuntimeBackingTest {
     /** Records the exact instruction stream [DefaultForwarderRuntimeBacking.emitBody] writes, as printable strings. */
-    private class Recorder : MethodVisitor(Opcodes.ASM9) {
+    private class Recorder : MethodVisitor(APIVersion.ASM9) {
         val insns = mutableListOf<String>()
 
-        override fun visitVarInsn(opcode: Int, varIndex: Int) {
+        override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
             insns += "${opcodeName(opcode)} $varIndex"
         }
 
-        override fun visitInsn(opcode: Int) {
+        override fun visitInsn(opcode: Opcode) {
             insns += opcodeName(opcode)
         }
 
@@ -50,22 +47,11 @@ class DefaultForwarderRuntimeBackingTest {
             insns += "LDC $value"
         }
 
-        override fun visitFieldInsn(
-            opcode: Int,
-            owner: String,
-            name: String,
-            descriptor: String,
-        ) {
+        override fun visitFieldInsn(opcode: Opcode, owner: Name, name: Name, descriptor: Name) {
             insns += "GETFIELD-LIKE $owner.$name"
         }
 
-        override fun visitMethodInsn(
-            opcode: Int,
-            owner: String,
-            name: String,
-            descriptor: String,
-            isInterface: Boolean,
-        ) {
+        override fun visitMethodInsn(opcode: Opcode, owner: Name, name: Name, descriptor: Name, isInterface: Boolean) {
             insns += "INVOKESTATIC $owner.$name$descriptor"
         }
     }
@@ -77,18 +63,18 @@ class DefaultForwarderRuntimeBackingTest {
     }
 
     companion {
-        private fun opcodeName(op: Int): String = when (op) {
-            Opcodes.ALOAD -> "ALOAD"
-            Opcodes.ILOAD -> "ILOAD"
-            Opcodes.LLOAD -> "LLOAD"
-            Opcodes.ICONST_0 -> "ICONST_0"
-            Opcodes.LCONST_0 -> "LCONST_0"
-            Opcodes.FCONST_0 -> "FCONST_0"
-            Opcodes.DCONST_0 -> "DCONST_0"
-            Opcodes.ACONST_NULL -> "ACONST_NULL"
-            Opcodes.IRETURN -> "IRETURN"
-            Opcodes.LRETURN -> "LRETURN"
-            Opcodes.ARETURN -> "ARETURN"
+        private fun opcodeName(op: Opcode): String = when (op) {
+            Opcode.ALOAD -> "ALOAD"
+            Opcode.ILOAD -> "ILOAD"
+            Opcode.LLOAD -> "LLOAD"
+            Opcode.ICONST_0 -> "ICONST_0"
+            Opcode.LCONST_0 -> "LCONST_0"
+            Opcode.FCONST_0 -> "FCONST_0"
+            Opcode.DCONST_0 -> "DCONST_0"
+            Opcode.ACONST_NULL -> "ACONST_NULL"
+            Opcode.IRETURN -> "IRETURN"
+            Opcode.LRETURN -> "LRETURN"
+            Opcode.ARETURN -> "ARETURN"
             else -> "OP_$op"
         }
 
@@ -118,7 +104,7 @@ class DefaultForwarderRuntimeBackingTest {
             defaultMethodDescriptor = Name("(IIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 2,
-            droppedParamDescriptors = ["I"],
+            droppedParamDescriptors = [Name("I")],
         )
         assertEquals(TRAILING_DROP_INSTRUCTIONS, emit(forwarder))
     }
@@ -134,7 +120,7 @@ class DefaultForwarderRuntimeBackingTest {
             defaultMethodDescriptor = Name("(IIIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 2,
-            droppedParamDescriptors = listOf("I"),
+            droppedParamDescriptors = listOf(Name("I")),
         )
         assertEquals(
             listOf(
@@ -161,7 +147,7 @@ class DefaultForwarderRuntimeBackingTest {
             defaultMethodDescriptor = Name("(JJJILjava/lang/Object;)J"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 2,
-            droppedParamDescriptors = listOf("J"),
+            droppedParamDescriptors = listOf(Name("J")),
         )
         assertEquals(
             listOf(
@@ -189,7 +175,7 @@ class DefaultForwarderRuntimeBackingTest {
             defaultMethodDescriptor = Name("(Lkettle/sample/Box;IIIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
             mask = 2,
-            droppedParamDescriptors = ["I"],
+            droppedParamDescriptors = [Name("I")],
         )
         assertEquals(
             listOf(
@@ -218,7 +204,7 @@ class DefaultForwarderRuntimeBackingTest {
             defaultMethodDescriptor = Name("(Lkettle/sample/Box;IIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
             mask = 2,
-            droppedParamDescriptors = ["I"],
+            droppedParamDescriptors = [Name("I")],
         )
         assertEquals(
             listOf(
@@ -245,7 +231,7 @@ class DefaultForwarderRuntimeBackingTest {
             defaultMethodDescriptor = Name("(Lkettle/sample/Box;IIIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
             mask = 2,
-            droppedParamDescriptors = ["I"],
+            droppedParamDescriptors = [Name("I")],
         )
         assertEquals(
             listOf(
@@ -269,35 +255,29 @@ class DefaultForwarderRuntimeBackingTest {
      */
     private fun buildRoot(isInterface: Boolean, internalName: String): ByteArray = with(ClassWriter(0)) {
         val classAccess = if (isInterface) {
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_INTERFACE
+            AccessFlag.PUBLIC or AccessFlag.ABSTRACT or AccessFlag.INTERFACE
         } else {
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER
+            AccessFlag.PUBLIC or AccessFlag.SUPER
         }
-        visit(Opcodes.V1_8, classAccess, internalName, null, "java/lang/Object", null)
+        visit(ClassFileVersion.V1_8, classAccess, Name(internalName), superName = Name("java/lang/Object"))
         if (!isInterface) {
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+            with(visitMethod(AccessFlag.PUBLIC, Name("<init>"), Name("()V"))!!) {
                 visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), Name("<init>"), Name("()V"), false)
+                visitInsn(Opcode.RETURN)
                 visitMaxs(1, 1)
                 visitEnd()
             }
         }
-        val barAccess = if (isInterface) Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT else Opcodes.ACC_PUBLIC
-        visitMethod(barAccess, "bar", "(I)Ljava/lang/String;", null, null)?.visitEnd()
+        val barAccess = if (isInterface) AccessFlag.PUBLIC or AccessFlag.ABSTRACT else AccessFlag.PUBLIC
+        visitMethod(barAccess, Name("bar"), Name("(I)Ljava/lang/String;"))?.visitEnd()
         with(
-            visitMethod(
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-                "bar\$default",
-                "(L$internalName;IILjava/lang/Object;)Ljava/lang/String;",
-                null,
-                null,
-            ),
+            visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, Name("bar\$default"), Name("(L$internalName;IILjava/lang/Object;)Ljava/lang/String;"))!!,
         ) {
             visitCode()
-            visitInsn(Opcodes.ACONST_NULL)
-            visitInsn(Opcodes.ARETURN)
+            visitInsn(Opcode.ACONST_NULL)
+            visitInsn(Opcode.ARETURN)
             visitMaxs(1, 4)
             visitEnd()
         }
@@ -314,32 +294,19 @@ class DefaultForwarderRuntimeBackingTest {
     ): Boolean? {
         var found: Boolean? = null
         ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? = if (name != inMethod || descriptor != inDescriptor) {
+            object : ClassVisitor(APIVersion.ASM9) {
+                override fun visitMethod(access: AccessFlag, name: Name, descriptor: Name, signature: String?, exceptions: List<Name>): MethodVisitor? = if (name.toString() != inMethod || descriptor.toString() != inDescriptor) {
                     null
                 } else {
-                    object : MethodVisitor(Opcodes.ASM9) {
-                        override fun visitMethodInsn(
-                            opcode: Int,
-                            owner: String,
-                            insnName: String,
-                            insnDescriptor: String,
-                            isInterface: Boolean,
-                        ) {
-                            if (opcode == Opcodes.INVOKESTATIC && insnName == targetName) {
+                    object : MethodVisitor(APIVersion.ASM9) {
+                        override fun visitMethodInsn(opcode: Opcode, owner: Name, insnName: Name, insnDescriptor: Name, isInterface: Boolean) {
+                            if (opcode == Opcode.INVOKESTATIC && insnName.toString() == targetName) {
                                 found = isInterface
                             }
                         }
                     }
                 }
             },
-            0,
         )
         return found
     }
@@ -357,7 +324,7 @@ class DefaultForwarderRuntimeBackingTest {
                     defaultMethodDescriptor = Name("(L$rootInternalName;IILjava/lang/Object;)Ljava/lang/String;"),
                     receiverSource = DefaultReceiverSource.ALOAD_THIS,
                     mask = 1,
-                    droppedParamDescriptors = ["I"],
+                    droppedParamDescriptors = [Name("I")],
                 ),
             ],
         )
@@ -372,8 +339,8 @@ class DefaultForwarderRuntimeBackingTest {
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)
         val bar = facts.methods.single { it.name == "bar" && it.descriptor == "()Ljava/lang/String;" }
-        assertTrue(bar.access and Opcodes.ACC_PUBLIC != 0, "expected ACC_PUBLIC")
-        assertFalse(bar.access and Opcodes.ACC_ABSTRACT != 0, "expected a concrete (non-abstract) method")
+        assertTrue(bar.access and AccessFlag.PUBLIC.underlying != 0, "expected ACC_PUBLIC")
+        assertFalse(bar.access and AccessFlag.ABSTRACT.underlying != 0, "expected a concrete (non-abstract) method")
 
         val itf = invokestaticItf(backed.value.rootBytes, "bar", "()Ljava/lang/String;", "bar\$default")
         assertEquals(true, itf, "expected an interface-flagged INVOKESTATIC on an interface host")
@@ -399,32 +366,19 @@ class DefaultForwarderRuntimeBackingTest {
     ): Pair<String, String>? {
         var found: Pair<String, String>? = null
         ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? = if (name != inMethod || descriptor != inDescriptor) {
+            object : ClassVisitor(APIVersion.ASM9) {
+                override fun visitMethod(access: AccessFlag, name: Name, descriptor: Name, signature: String?, exceptions: List<Name>): MethodVisitor? = if (name.toString() != inMethod || descriptor.toString() != inDescriptor) {
                     null
                 } else {
-                    object : MethodVisitor(Opcodes.ASM9) {
-                        override fun visitMethodInsn(
-                            opcode: Int,
-                            owner: String,
-                            insnName: String,
-                            insnDescriptor: String,
-                            isInterface: Boolean,
-                        ) {
-                            if (opcode == Opcodes.INVOKESTATIC) {
-                                found = owner to insnName
+                    object : MethodVisitor(APIVersion.ASM9) {
+                        override fun visitMethodInsn(opcode: Opcode, owner: Name, insnName: Name, insnDescriptor: Name, isInterface: Boolean) {
+                            if (opcode == Opcode.INVOKESTATIC) {
+                                found = owner.toString() to insnName.toString()
                             }
                         }
                     }
                 }
             },
-            0,
         )
         return found
     }
@@ -436,19 +390,19 @@ class DefaultForwarderRuntimeBackingTest {
         methodName: String,
         descriptor: String,
     ): ByteArray = with(ClassWriter(0)) {
-        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
-        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+        visit(ClassFileVersion.V1_8, AccessFlag.PUBLIC or AccessFlag.SUPER, Name(internalName), superName = Name("java/lang/Object"))
+        with(visitMethod(AccessFlag.PUBLIC, Name("<init>"), Name("()V"))!!) {
             visitCode()
-            visitVarInsn(Opcodes.ALOAD, 0)
-            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-            visitInsn(Opcodes.RETURN)
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), Name("<init>"), Name("()V"), false)
+            visitInsn(Opcode.RETURN)
             visitMaxs(1, 1)
             visitEnd()
         }
-        with(visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, methodName, descriptor, null, null)) {
+        with(visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, Name(methodName), Name(descriptor))!!) {
             visitCode()
-            visitInsn(Opcodes.ACONST_NULL)
-            visitInsn(Opcodes.ARETURN)
+            visitInsn(Opcode.ACONST_NULL)
+            visitInsn(Opcode.ARETURN)
             visitMaxs(1, 4)
             visitEnd()
         }
@@ -475,7 +429,7 @@ class DefaultForwarderRuntimeBackingTest {
                     defaultMethodDescriptor = Name("(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;"),
                     receiverSource = DefaultReceiverSource.NONE,
                     mask = 1,
-                    droppedParamDescriptors = ["Lkettle/sample/Cfg;"],
+                    droppedParamDescriptors = [Name("Lkettle/sample/Cfg;")],
                 ),
             ],
         )
@@ -490,7 +444,7 @@ class DefaultForwarderRuntimeBackingTest {
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)
         val applyMethod = facts.methods.single { it.name == "apply" && it.descriptor == "(I)Lkettle/sample/Cfg;" }
-        assertTrue(applyMethod.access and Opcodes.ACC_PUBLIC != 0, "expected ACC_PUBLIC")
+        assertTrue(applyMethod.access and AccessFlag.PUBLIC.underlying != 0, "expected ACC_PUBLIC")
 
         val target = singleInvokestaticTarget(backed.value.rootBytes, "apply", "(I)Lkettle/sample/Cfg;")
         assertEquals(root.toString() to $$"Cfg$default", target)
@@ -506,7 +460,7 @@ class DefaultForwarderRuntimeBackingTest {
             defaultMethodDescriptor = Name("(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 1,
-            droppedParamDescriptors = ["Lkettle/sample/Cfg;"],
+            droppedParamDescriptors = [Name("Lkettle/sample/Cfg;")],
         )
         val correctHostBytes = classWithStaticMethod(
             "kettle/sample/CfgFactoryKt",

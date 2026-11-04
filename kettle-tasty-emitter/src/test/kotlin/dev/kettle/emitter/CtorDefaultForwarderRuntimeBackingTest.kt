@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.MethodVisitor
+
 import org.objectweb.asm.Opcodes
 
 /**
@@ -25,15 +25,15 @@ import org.objectweb.asm.Opcodes
  */
 class CtorDefaultForwarderRuntimeBackingTest {
     /** Records the exact instruction stream [CtorDefaultForwarderRuntimeBacking.emitBody] writes, as printable strings. */
-    private class Recorder : MethodVisitor(Opcodes.ASM9) {
+    private class Recorder : MethodVisitor(APIVersion.ASM9) {
         val insns = mutableListOf<String>()
 
-        override fun visitVarInsn(opcode: Int, varIndex: Int) {
-            insns += "${opcodeName(opcode)} $varIndex"
+        override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
+            insns += "${opcodeName(opcode.underlying)} $varIndex"
         }
 
-        override fun visitInsn(opcode: Int) {
-            insns += opcodeName(opcode)
+        override fun visitInsn(opcode: Opcode) {
+            insns += opcodeName(opcode.underlying)
         }
 
         override fun visitLdcInsn(value: Any?) {
@@ -41,13 +41,13 @@ class CtorDefaultForwarderRuntimeBackingTest {
         }
 
         override fun visitMethodInsn(
-            opcode: Int,
-            owner: String,
-            name: String,
-            descriptor: String,
+            opcode: Opcode,
+            owner: Name,
+            name: Name,
+            descriptor: Name,
             isInterface: Boolean,
         ) {
-            insns += opcodeName(opcode)
+            insns += opcodeName(opcode.underlying)
         }
     }
 

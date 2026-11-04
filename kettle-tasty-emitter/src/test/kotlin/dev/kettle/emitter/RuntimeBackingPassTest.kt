@@ -1,6 +1,6 @@
 package dev.kettle.emitter
 
-import org.objectweb.asm.ClassWriter
+import dev.kettle.emitter.ClassVisitor
 import dev.kettle.emitter.classfile.RuntimeBackingPass
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.classfile.TastyAttributionPass
@@ -12,6 +12,8 @@ import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
+import dev.kettle.model.scala3.CONSTRUCTOR_NAME
+import dev.kettle.emitter.classfile.JvmNames
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -20,9 +22,12 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.Opcodes
+import dev.kettle.emitter.APIVersion
+import dev.kettle.emitter.ClassReader
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_CODE
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_DEBUG
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_FRAMES
+import dev.kettle.emitter.ClassWriter
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -49,26 +54,24 @@ class RuntimeBackingPassTest {
     private fun stubPointBytes(): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
-                Opcodes.V1_8,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
-                "kettle/sample/Point",
-                null,
-                "java/lang/Object",
-                null,
+                ClassFileVersion.V1_8,
+                AccessFlag.PUBLIC or AccessFlag.SUPER,
+                Name("kettle/sample/Point"),
+                superName = Name("java/lang/Object"),
             )
-            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "x", "I", null, null)
-            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "y", "I", null, null)
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(II)V", null, null)) {
+            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, Name("x"), Name("I"))
+            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, Name("y"), Name("I"))
+            with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, Name("(II)V"))!!) {
                 visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitVarInsn(Opcodes.ILOAD, 1)
-                visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Point", "x", "I")
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitVarInsn(Opcodes.ILOAD, 2)
-                visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Point", "y", "I")
-                visitInsn(Opcodes.RETURN)
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR, false)
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitVarInsn(Opcode.ILOAD, 1)
+                visitFieldInsn(Opcode.PUTFIELD, Name("kettle/sample/Point"), Name("x"), Name("I"))
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitVarInsn(Opcode.ILOAD, 2)
+                visitFieldInsn(Opcode.PUTFIELD, Name("kettle/sample/Point"), Name("y"), Name("I"))
+                visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
@@ -125,118 +128,109 @@ class RuntimeBackingPassTest {
         rootInternalName = Name("kettle/sample/Color"),
         moduleInternalName = Name("kettle/sample/Color\$"),
         simpleName = Name("Color"),
-        entryNames = ["RED", "GREEN", "BLUE"],
+        entryNames = [Name("RED"), Name("GREEN"), Name("BLUE")],
     )
 
     /** A kotlinc-shaped stub `Color`: a real `java.lang.Enum<Color>` subclass with RED/GREEN/BLUE constants. */
     private fun stubColorBytes(): ByteArray {
-        val internalName = "kettle/sample/Color"
-        val descriptor = "L$internalName;"
-        val arrayDescriptor = "[$descriptor"
+        val internalName = Name("kettle/sample/Color")
+        val descriptor = Name("L$internalName;")
+        val arrayDescriptor = Name("[$descriptor")
         return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
-                Opcodes.V1_8,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER or Opcodes.ACC_ENUM,
+                ClassFileVersion.V1_8,
+                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER or AccessFlag.ENUM,
                 internalName,
-                "Ljava/lang/Enum<L$internalName;>;",
-                "java/lang/Enum",
-                null,
+                signature = "Ljava/lang/Enum<L$internalName;>;",
+                superName = Name("java/lang/Enum"),
             )
-            val entryNames = ["RED", "GREEN", "BLUE"]
+            val entryNames = [Name("RED"), Name("GREEN"), Name("BLUE")]
             entryNames.forEach { name ->
                 visitField(
-                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_ENUM,
+                    AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL or AccessFlag.ENUM,
                     name,
                     descriptor,
-                    null,
-                    null,
                 )
             }
             visitField(
-                Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_SYNTHETIC,
-                "\$VALUES",
+                AccessFlag.PRIVATE or AccessFlag.STATIC or AccessFlag.FINAL or AccessFlag.SYNTHETIC,
+                Name("\$VALUES"),
                 arrayDescriptor,
-                null,
-                null,
             )
 
-            with(visitMethod(Opcodes.ACC_PRIVATE, "<init>", "(Ljava/lang/String;I)V", null, null)) {
+            with(visitMethod(AccessFlag.PRIVATE, CONSTRUCTOR_NAME, Name("(Ljava/lang/String;I)V"))!!) {
                 visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitVarInsn(Opcodes.ALOAD, 1)
-                visitVarInsn(Opcodes.ILOAD, 2)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Enum", "<init>", "(Ljava/lang/String;I)V", false)
-                visitInsn(Opcodes.RETURN)
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitVarInsn(Opcode.ALOAD, 1)
+                visitVarInsn(Opcode.ILOAD, 2)
+                visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Enum"), CONSTRUCTOR_NAME, Name("(Ljava/lang/String;I)V"), false)
+                visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
 
-            with(visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)) {
+            with(visitMethod(AccessFlag.STATIC, JvmNames.CLINIT, JvmNames.NO_ARG_VOID_DESCRIPTOR)!!) {
                 visitCode()
                 entryNames.forEachIndexed { index, name ->
-                    visitTypeInsn(Opcodes.NEW, internalName)
-                    visitInsn(Opcodes.DUP)
-                    visitLdcInsn(name)
+                    visitTypeInsn(Opcode.NEW, internalName)
+                    visitInsn(Opcode.DUP)
+                    visitLdcInsn(name.toString())
                     visitLdcInsn(index)
-                    visitMethodInsn(Opcodes.INVOKESPECIAL, internalName, "<init>", "(Ljava/lang/String;I)V", false)
-                    visitFieldInsn(Opcodes.PUTSTATIC, internalName, name, descriptor)
+                    visitMethodInsn(Opcode.INVOKESPECIAL, internalName, CONSTRUCTOR_NAME, Name("(Ljava/lang/String;I)V"), false)
+                    visitFieldInsn(Opcode.PUTSTATIC, internalName, name, descriptor)
                 }
                 visitLdcInsn(entryNames.size)
-                visitTypeInsn(Opcodes.ANEWARRAY, internalName)
+                visitTypeInsn(Opcode.ANEWARRAY, internalName)
                 entryNames.forEachIndexed { index, name ->
-                    visitInsn(Opcodes.DUP)
+                    visitInsn(Opcode.DUP)
                     visitLdcInsn(index)
-                    visitFieldInsn(Opcodes.GETSTATIC, internalName, name, descriptor)
-                    visitInsn(Opcodes.AASTORE)
+                    visitFieldInsn(Opcode.GETSTATIC, internalName, name, descriptor)
+                    visitInsn(Opcode.AASTORE)
                 }
-                visitFieldInsn(Opcodes.PUTSTATIC, internalName, "\$VALUES", arrayDescriptor)
-                visitInsn(Opcodes.RETURN)
+                visitFieldInsn(Opcode.PUTSTATIC, internalName, Name("\$VALUES"), arrayDescriptor)
+                visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
 
             with(
                 visitMethod(
-                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-                    "values",
-                    "()$arrayDescriptor",
-                    null,
-                    null,
-                ),
+                    AccessFlag.PUBLIC or AccessFlag.STATIC,
+                    Name("values"),
+                    Name("()$arrayDescriptor"),
+                )!!,
             ) {
                 visitCode()
-                visitFieldInsn(Opcodes.GETSTATIC, internalName, "\$VALUES", arrayDescriptor)
-                visitMethodInsn(Opcodes.INVOKEVIRTUAL, arrayDescriptor, "clone", "()Ljava/lang/Object;", false)
-                visitTypeInsn(Opcodes.CHECKCAST, arrayDescriptor)
-                visitInsn(Opcodes.ARETURN)
+                visitFieldInsn(Opcode.GETSTATIC, internalName, Name("\$VALUES"), arrayDescriptor)
+                visitMethodInsn(Opcode.INVOKEVIRTUAL, arrayDescriptor, Name("clone"), Name("()Ljava/lang/Object;"), false)
+                visitTypeInsn(Opcode.CHECKCAST, arrayDescriptor)
+                visitInsn(Opcode.ARETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
 
             with(
                 visitMethod(
-                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-                    "valueOf",
-                    "(Ljava/lang/String;)$descriptor",
-                    null,
-                    null,
-                ),
+                    AccessFlag.PUBLIC or AccessFlag.STATIC,
+                    Name("valueOf"),
+                    Name("(Ljava/lang/String;)$descriptor"),
+                )!!,
             ) {
                 visitCode()
                 visitLdcInsn(
                     org.objectweb.asm.Type
-                        .getObjectType(internalName),
+                        .getObjectType(internalName.toString()),
                 )
-                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
-                    Opcodes.INVOKESTATIC,
-                    "java/lang/Enum",
-                    "valueOf",
-                    "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;",
+                    Opcode.INVOKESTATIC,
+                    Name("java/lang/Enum"),
+                    Name("valueOf"),
+                    Name("(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;"),
                     false,
                 )
-                visitTypeInsn(Opcodes.CHECKCAST, internalName)
-                visitInsn(Opcodes.ARETURN)
+                visitTypeInsn(Opcode.CHECKCAST, internalName)
+                visitInsn(Opcode.ARETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
@@ -311,25 +305,21 @@ class RuntimeBackingPassTest {
     private fun stubTopsKtBytes(): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
-                Opcodes.V1_8,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-                "kettle/sample/TopsKt",
-                null,
-                "java/lang/Object",
-                null,
+                ClassFileVersion.V1_8,
+                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+                Name("kettle/sample/TopsKt"),
+                superName = Name("java/lang/Object"),
             )
             with(
                 visitMethod(
-                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-                    "greet",
-                    "(Ljava/lang/String;)Ljava/lang/String;",
-                    null,
-                    null,
-                ),
+                    AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
+                    Name("greet"),
+                    Name("(Ljava/lang/String;)Ljava/lang/String;"),
+                )!!,
             ) {
                 visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitInsn(Opcodes.ARETURN)
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitInsn(Opcode.ARETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
@@ -392,24 +382,31 @@ class RuntimeBackingPassTest {
     )
 
     /** kotlinc-shaped stub for a nested case class: one private final int field, one `(I)V` constructor. */
-    private fun stubNestedCaseBytes(internalName: String): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
-            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "value", "I", null, null)
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)) {
+    private fun stubNestedCaseBytes(internalNameString: String): ByteArray {
+        val internalName = Name(internalNameString)
+        return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+            visit(
+                ClassFileVersion.V1_8,
+                AccessFlag.PUBLIC or AccessFlag.SUPER,
+                internalName,
+                superName = Name("java/lang/Object"),
+            )
+            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, Name("value"), Name("I"))
+            with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, Name("(I)V"))!!) {
                 visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitVarInsn(Opcodes.ILOAD, 1)
-                visitFieldInsn(Opcodes.PUTFIELD, internalName, "value", "I")
-                visitInsn(Opcodes.RETURN)
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR, false)
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitVarInsn(Opcode.ILOAD, 1)
+                visitFieldInsn(Opcode.PUTFIELD, internalName, Name("value"), Name("I"))
+                visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
             visitEnd()
             toByteArray()
         }
+    }
 
     @Test
     fun `two nested-case-class sidecars in the same directory are both backed independently`(
@@ -449,14 +446,12 @@ class RuntimeBackingPassTest {
     /** kotlinc-shaped JVM 17 `sealed interface`: an interface carrying [permitted] as its `PermittedSubclasses`. */
     private fun sealedInterfaceBytes(internalName: String, permitted: List<String>): ByteArray = with(ClassWriter(0)) {
         visit(
-            Opcodes.V17,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_INTERFACE or Opcodes.ACC_ABSTRACT,
-            internalName,
-            null,
-            "java/lang/Object",
-            null,
+            ClassFileVersion.V17,
+            AccessFlag.PUBLIC or AccessFlag.INTERFACE or AccessFlag.ABSTRACT,
+            Name(internalName),
+            superName = Name("java/lang/Object"),
         )
-        permitted.forEach { visitPermittedSubclass(it) }
+        permitted.forEach { visitPermittedSubclass(Name(it)) }
         visitEnd()
         toByteArray()
     }
@@ -464,12 +459,12 @@ class RuntimeBackingPassTest {
     private fun permittedSubclassesOf(classFile: Path): List<String> {
         val found = mutableListOf<String>()
         ClassReader(Files.readAllBytes(classFile)).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitPermittedSubclass(permittedSubclass: String) {
-                    found += permittedSubclass
+            object : ClassVisitor(APIVersion.ASM9) {
+                override fun visitPermittedSubclass(permittedSubclass: Name) {
+                    found += permittedSubclass.toString()
                 }
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+            SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,
         )
         return found
     }
@@ -516,34 +511,34 @@ class RuntimeBackingPassTest {
 
     /** One field declaration for [buildClass]. */
     private data class FieldSpec(
-        val access: Int,
+        val access: AccessFlag,
         val name: String,
         val descriptor: String
     )
 
     /** One method declaration for [buildClass]: a null [body] declares the method ABSTRACT (no Code
-     *  attribute at all); otherwise [body] emits instructions onto the bound [org.objectweb.asm.MethodVisitor]
+     *  attribute at all); otherwise [body] emits instructions onto the bound [MethodVisitor]
      *  receiver between a `visitCode()`/`visitMaxs(0, 0)` pair. */
     private data class MethodSpec(
-        val access: Int,
+        val access: AccessFlag,
         val name: String,
         val descriptor: String,
-        val body: (org.objectweb.asm.MethodVisitor.() -> Unit)? = null,
+        val body: (MethodVisitor.() -> Unit)? = null,
     )
 
     /** Builds a minimal class from [internalName]/[superName]/[access] plus [fields] and [methods], in the
-     *  same `COMPUTE_FRAMES`/`COMPUTE_MAXS`/`Opcodes.V1_8` style as [stubPointBytes]. */
+     *  same `COMPUTE_FRAMES`/`COMPUTE_MAXS`/`ClassFileVersion.V1_8` style as [stubPointBytes]. */
     private fun buildClass(
         internalName: String,
         superName: String,
-        access: Int = Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+        access: AccessFlag = AccessFlag.PUBLIC or AccessFlag.SUPER,
         fields: List<FieldSpec> = [],
         methods: List<MethodSpec> = [],
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-        visit(Opcodes.V1_8, access, internalName, null, superName, null)
-        for (field in fields) visitField(field.access, field.name, field.descriptor, null, null)
+        visit(ClassFileVersion.V1_8, access, Name(internalName), superName = Name(superName))
+        for (field in fields) visitField(field.access, Name(field.name), Name(field.descriptor))
         for (methodSpec in methods) {
-            with(visitMethod(methodSpec.access, methodSpec.name, methodSpec.descriptor, null, null)) {
+            with(visitMethod(methodSpec.access, Name(methodSpec.name), Name(methodSpec.descriptor))!!) {
                 if (methodSpec.body == null) {
                     visitEnd()
                 } else {
@@ -560,23 +555,23 @@ class RuntimeBackingPassTest {
 
     /** `<init>()V` calling [superInternalName]'s own no-arg `<init>()V`. */
     private fun noArgCtorCalling(superInternalName: String): MethodSpec =
-        MethodSpec(Opcodes.ACC_PUBLIC, "<init>", "()V") {
-            visitVarInsn(Opcodes.ALOAD, 0)
-            visitMethodInsn(Opcodes.INVOKESPECIAL, superInternalName, "<init>", "()V", false)
-            visitInsn(Opcodes.RETURN)
+        MethodSpec(AccessFlag.PUBLIC, "<init>", "()V") {
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(Opcode.INVOKESPECIAL, Name(superInternalName), CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR, false)
+            visitInsn(Opcode.RETURN)
         }
 
     /** `<init>(I)V` calling [superInternalName]'s own no-arg `<init>()V`, then storing the single `int`
      *  argument into [internalName]'s own `size:I` field — the shape kotlinc compiles for a constructor
      *  `val size: Int` property. */
     private fun intFieldCtorCalling(internalName: String, superInternalName: String): MethodSpec =
-        MethodSpec(Opcodes.ACC_PUBLIC, "<init>", "(I)V") {
-            visitVarInsn(Opcodes.ALOAD, 0)
-            visitMethodInsn(Opcodes.INVOKESPECIAL, superInternalName, "<init>", "()V", false)
-            visitVarInsn(Opcodes.ALOAD, 0)
-            visitVarInsn(Opcodes.ILOAD, 1)
-            visitFieldInsn(Opcodes.PUTFIELD, internalName, "size", "I")
-            visitInsn(Opcodes.RETURN)
+        MethodSpec(AccessFlag.PUBLIC, "<init>", "(I)V") {
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(Opcode.INVOKESPECIAL, Name(superInternalName), CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR, false)
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitVarInsn(Opcode.ILOAD, 1)
+            visitFieldInsn(Opcode.PUTFIELD, Name(internalName), Name("size"), Name("I"))
+            visitInsn(Opcode.RETURN)
         }
 
     /** `public getSize()I` returning [internalName]'s own `size:I` field — the real JVM accessor a
@@ -584,10 +579,10 @@ class RuntimeBackingPassTest {
      *  a bare `size()I` Scala-callable accessor, UNLESS an ancestor already bridges that exact name and
      *  descriptor as `final` -- the collision this whole test group pins. */
     private fun getSizeReturningField(internalName: String): MethodSpec =
-        MethodSpec(Opcodes.ACC_PUBLIC, "getSize", "()I") {
-            visitVarInsn(Opcodes.ALOAD, 0)
-            visitFieldInsn(Opcodes.GETFIELD, internalName, "size", "I")
-            visitInsn(Opcodes.IRETURN)
+        MethodSpec(AccessFlag.PUBLIC, "getSize", "()I") {
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitFieldInsn(Opcode.GETFIELD, Name(internalName), Name("size"), Name("I"))
+            visitInsn(Opcode.IRETURN)
         }
 
     /** A Java-interop bridge method `size()I` that dispatches virtually to `getSize()I` -- kotlinc's own
@@ -601,13 +596,13 @@ class RuntimeBackingPassTest {
         final: Boolean,
         private: Boolean = false
     ): MethodSpec {
-        var access = Opcodes.ACC_PUBLIC
-        if (final) access = access or Opcodes.ACC_FINAL
-        if (private) access = (access and Opcodes.ACC_PUBLIC.inv()) or Opcodes.ACC_PRIVATE
+        var access = AccessFlag.PUBLIC
+        if (final) access = access or AccessFlag.FINAL
+        if (private) access = (access and AccessFlag.PUBLIC.inv()) or AccessFlag.PRIVATE
         return MethodSpec(access, "size", "()I") {
-            visitVarInsn(Opcodes.ALOAD, 0)
-            visitMethodInsn(Opcodes.INVOKEVIRTUAL, declaringInternalName, "getSize", "()I", false)
-            visitInsn(Opcodes.IRETURN)
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(Opcode.INVOKEVIRTUAL, Name(declaringInternalName), Name("getSize"), Name("()I"), false)
+            visitInsn(Opcode.IRETURN)
         }
     }
 
@@ -661,10 +656,10 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Base",
                 "java/lang/Object",
-                access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
+                access = AccessFlag.PUBLIC or AccessFlag.ABSTRACT or AccessFlag.SUPER,
                 methods = [
                     noArgCtorCalling("java/lang/Object"),
-                    MethodSpec(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getSize", "()I"),
+                    MethodSpec(AccessFlag.PUBLIC or AccessFlag.ABSTRACT, "getSize", "()I"),
                     sizeBridge("kettle/sample/Base", final = true),
                 ],
             ),
@@ -675,7 +670,7 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Leaf",
                 "kettle/sample/Base",
-                fields = [FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")],
+                fields = [FieldSpec(AccessFlag.PRIVATE or AccessFlag.FINAL, "size", "I")],
                 methods = [
                     intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Base"),
                     getSizeReturningField("kettle/sample/Leaf"),
@@ -704,10 +699,10 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Root",
                 "java/lang/Object",
-                access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
+                access = AccessFlag.PUBLIC or AccessFlag.ABSTRACT or AccessFlag.SUPER,
                 methods = [
                     noArgCtorCalling("java/lang/Object"),
-                    MethodSpec(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getSize", "()I"),
+                    MethodSpec(AccessFlag.PUBLIC or AccessFlag.ABSTRACT, "getSize", "()I"),
                     sizeBridge("kettle/sample/Root", final = true),
                 ],
             ),
@@ -718,7 +713,7 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Mid",
                 "kettle/sample/Root",
-                access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
+                access = AccessFlag.PUBLIC or AccessFlag.ABSTRACT or AccessFlag.SUPER,
                 methods = [noArgCtorCalling("kettle/sample/Root")],
             ),
         )
@@ -728,7 +723,7 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Leaf",
                 "kettle/sample/Mid",
-                fields = [FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")],
+                fields = [FieldSpec(AccessFlag.PRIVATE or AccessFlag.FINAL, "size", "I")],
                 methods = [
                     intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Mid"),
                     getSizeReturningField("kettle/sample/Leaf"),
@@ -757,10 +752,10 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Base",
                 "java/lang/Object",
-                access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
+                access = AccessFlag.PUBLIC or AccessFlag.ABSTRACT or AccessFlag.SUPER,
                 methods = [
                     noArgCtorCalling("java/lang/Object"),
-                    MethodSpec(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getSize", "()I"),
+                    MethodSpec(AccessFlag.PUBLIC or AccessFlag.ABSTRACT, "getSize", "()I"),
                     sizeBridge("kettle/sample/Base", final = false),
                 ],
             ),
@@ -771,7 +766,7 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Leaf",
                 "kettle/sample/Base",
-                fields = [FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")],
+                fields = [FieldSpec(AccessFlag.PRIVATE or AccessFlag.FINAL, "size", "I")],
                 methods = [
                     intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Base"),
                     getSizeReturningField("kettle/sample/Leaf"),
@@ -799,12 +794,12 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Base",
                 "java/lang/Object",
-                access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+                access = AccessFlag.PUBLIC or AccessFlag.SUPER,
                 methods = [
                     noArgCtorCalling("java/lang/Object"),
-                    MethodSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "()I") {
+                    MethodSpec(AccessFlag.PRIVATE or AccessFlag.FINAL, "size", "()I") {
                         visitLdcInsn(0)
-                        visitInsn(Opcodes.IRETURN)
+                        visitInsn(Opcode.IRETURN)
                     },
                 ],
             ),
@@ -815,7 +810,7 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Leaf",
                 "kettle/sample/Base",
-                fields = [FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")],
+                fields = [FieldSpec(AccessFlag.PRIVATE or AccessFlag.FINAL, "size", "I")],
                 methods = [intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Base")],
             ),
         )
@@ -840,10 +835,10 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Base",
                 "java/lang/Object",
-                access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
+                access = AccessFlag.PUBLIC or AccessFlag.ABSTRACT or AccessFlag.SUPER,
                 methods = [
                     noArgCtorCalling("java/lang/Object"),
-                    MethodSpec(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getSize", "()I"),
+                    MethodSpec(AccessFlag.PUBLIC or AccessFlag.ABSTRACT, "getSize", "()I"),
                     sizeBridge("kettle/sample/Base", final = true),
                 ],
             ),
@@ -855,26 +850,26 @@ class RuntimeBackingPassTest {
                 "kettle/sample/Leaf",
                 "kettle/sample/Base",
                 fields = [
-                    FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I"),
-                    FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "label", "Ljava/lang/String;"),
+                    FieldSpec(AccessFlag.PRIVATE or AccessFlag.FINAL, "size", "I"),
+                    FieldSpec(AccessFlag.PRIVATE or AccessFlag.FINAL, "label", "Ljava/lang/String;"),
                 ],
                 methods = [
-                    MethodSpec(Opcodes.ACC_PUBLIC, "<init>", "(ILjava/lang/String;)V") {
-                        visitVarInsn(Opcodes.ALOAD, 0)
-                        visitMethodInsn(Opcodes.INVOKESPECIAL, "kettle/sample/Base", "<init>", "()V", false)
-                        visitVarInsn(Opcodes.ALOAD, 0)
-                        visitVarInsn(Opcodes.ILOAD, 1)
-                        visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Leaf", "size", "I")
-                        visitVarInsn(Opcodes.ALOAD, 0)
-                        visitVarInsn(Opcodes.ALOAD, 2)
-                        visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Leaf", "label", "Ljava/lang/String;")
-                        visitInsn(Opcodes.RETURN)
+                    MethodSpec(AccessFlag.PUBLIC, "<init>", "(ILjava/lang/String;)V") {
+                        visitVarInsn(Opcode.ALOAD, 0)
+                        visitMethodInsn(Opcode.INVOKESPECIAL, Name("kettle/sample/Base"), CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR, false)
+                        visitVarInsn(Opcode.ALOAD, 0)
+                        visitVarInsn(Opcode.ILOAD, 1)
+                        visitFieldInsn(Opcode.PUTFIELD, Name("kettle/sample/Leaf"), Name("size"), Name("I"))
+                        visitVarInsn(Opcode.ALOAD, 0)
+                        visitVarInsn(Opcode.ALOAD, 2)
+                        visitFieldInsn(Opcode.PUTFIELD, Name("kettle/sample/Leaf"), Name("label"), Name("Ljava/lang/String;"))
+                        visitInsn(Opcode.RETURN)
                     },
                     getSizeReturningField("kettle/sample/Leaf"),
-                    MethodSpec(Opcodes.ACC_PUBLIC, "getLabel", "()Ljava/lang/String;") {
-                        visitVarInsn(Opcodes.ALOAD, 0)
-                        visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/Leaf", "label", "Ljava/lang/String;")
-                        visitInsn(Opcodes.ARETURN)
+                    MethodSpec(AccessFlag.PUBLIC, "getLabel", "()Ljava/lang/String;") {
+                        visitVarInsn(Opcode.ALOAD, 0)
+                        visitFieldInsn(Opcode.GETFIELD, Name("kettle/sample/Leaf"), Name("label"), Name("Ljava/lang/String;"))
+                        visitInsn(Opcode.ARETURN)
                     },
                 ],
             ),
@@ -916,10 +911,10 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Base",
                 "java/lang/Object",
-                access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SUPER,
+                access = AccessFlag.PUBLIC or AccessFlag.ABSTRACT or AccessFlag.SUPER,
                 methods = [
                     noArgCtorCalling("java/lang/Object"),
-                    MethodSpec(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "getSize", "()I"),
+                    MethodSpec(AccessFlag.PUBLIC or AccessFlag.ABSTRACT, "getSize", "()I"),
                     sizeBridge("kettle/sample/Base", final = true),
                 ],
             ),
@@ -930,7 +925,7 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Leaf",
                 "kettle/sample/Base",
-                fields = [FieldSpec(Opcodes.ACC_PRIVATE, "size", "I")],
+                fields = [FieldSpec(AccessFlag.PRIVATE, "size", "I")],
                 methods = [
                     intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Base"),
                     getSizeReturningField("kettle/sample/Leaf"),
@@ -965,7 +960,7 @@ class RuntimeBackingPassTest {
             buildClass(
                 "kettle/sample/Leaf",
                 "kettle/sample/Missing",
-                fields = listOf(FieldSpec(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "size", "I")),
+                fields = listOf(FieldSpec(AccessFlag.PRIVATE or AccessFlag.FINAL, "size", "I")),
                 methods = listOf(
                     intFieldCtorCalling("kettle/sample/Leaf", "kettle/sample/Missing"),
                     getSizeReturningField("kettle/sample/Leaf"),

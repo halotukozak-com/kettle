@@ -2,24 +2,22 @@
 
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.visit
-import dev.kettle.emitter.visitField
-import dev.kettle.emitter.visitFieldInsn
-import dev.kettle.emitter.visitMethod
-import dev.kettle.emitter.visitMethodInsn
+import dev.kettle.emitter.AccessFlag
+import dev.kettle.emitter.APIVersion
+import dev.kettle.emitter.ClassFileVersion
+import dev.kettle.emitter.ClassReader
+import dev.kettle.emitter.ClassVisitor
+import dev.kettle.emitter.ClassWriter
+import dev.kettle.emitter.MethodVisitor
+import dev.kettle.emitter.Opcode
+import dev.kettle.emitter.Type
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.util.Name
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
-import org.objectweb.asm.Type
 
 /**
  * ASM primitives: augment an existing class file with new interfaces/methods, and build a module class
  * (`Foo$`) from scratch with a working `MODULE$`. Only this file plus [CaseClassRuntimeBacking] and
- * [EnumRuntimeBacking] import `org.objectweb.asm` directly -- their method bodies need `Type`/`Opcodes`,
+ * [EnumRuntimeBacking] import `org.objectweb.asm` directly -- their method bodies need `Type`/`Opcode`,
  * not just the declaration-level [Emitter] surface this object exposes.
  *
  * [Emitter.appendToClinit] defers `<clinit>`'s `RETURN` until every append has run; meaningful only inside
@@ -32,11 +30,15 @@ import org.objectweb.asm.Type
  * verifier-safe.
  */
 object ClassFileEditor {
-    private const val CLASS_VERSION = Opcodes.V1_8
+    private val CLASS_VERSION = ClassFileVersion.V1_8
     private val OBJECT_INTERNAL_NAME = Name("java/lang/Object")
 
     /** Builder handed to callers so no other file needs ASM types in its signature. */
-    class Emitter internal constructor(private val cv: ClassVisitor, private val declared: MutableSet<String>) {
+    class Emitter internal constructor(private val cv: ClassVisitor, declared: Collection<Name>) {
+        /** Always a fresh copy: [declared] can be the frozen set `buildSet` returns, which only
+         *  type-checks as [MutableSet] but throws [UnsupportedOperationException] on a real mutation. */
+        private val declared = declared.toMutableSet()
+
         val clinitAppends: List<MethodVisitor.() -> Unit>
             field = mutableListOf<MethodVisitor.() -> Unit>()
 
@@ -52,12 +54,12 @@ object ClassFileEditor {
         fun method(
             name: Name,
             descriptor: Name,
-            access: Int = Opcodes.ACC_PUBLIC,
+            access: AccessFlag = AccessFlag.PUBLIC,
             body: MethodVisitor.() -> Unit,
         ): Boolean {
             val canEmit = !alreadyDeclares(name, descriptor)
             if (canEmit) {
-                with(cv.visitMethod(access, name, descriptor)) {
+                cv.visitMethod(access, name, descriptor)?.run {
                     visitCode()
                     body()
                     visitMaxs(0, 0)
@@ -72,7 +74,7 @@ object ClassFileEditor {
         fun field(
             name: Name,
             descriptor: Name,
-            access: Int,
+            access: AccessFlag,
         ) {
             if (!alreadyDeclares(name, descriptor)) {
                 cv.visitField(access, name, descriptor)
@@ -88,30 +90,30 @@ object ClassFileEditor {
             clinitAppends += body
         }
 
-        private fun memberKey(name: Name, descriptor: Name): String = "$name$descriptor"
+        private fun memberKey(name: Name, descriptor: Name): Name = Name("$name$descriptor")
     }
 
     /**
      * A [ClassWriter] whose frame computation never triggers classloading. See the object KDoc for why
      * `super.getCommonSuperClass` must never run inside the compiler plugin.
      */
-    private class NonLoadingClassWriter : ClassWriter {
-        constructor(reader: ClassReader, flags: Int) : super(reader, flags)
-        constructor(flags: Int) : super(flags)
-
-        override fun getCommonSuperClass(type1: String, type2: String): String =
-            if (type1 == type2) type1 else OBJECT_INTERNAL_NAME.toString()
-    }
+    private class NonLoadingClassWriter(flags: Int, reader: ClassReader? = null) :
+        ClassWriter(
+            flags,
+            reader,
+            { type1, type2 -> if (type1 == type2) type1 else OBJECT_INTERNAL_NAME },
+        )
 
     /** name+descriptor pairs already declared on [reader]'s class, via the shared [readDeclaredMembers] walker. */
-    private fun declaredMembersOf(reader: ClassReader): MutableSet<String> {
-        val declared = mutableSetOf<String>()
-        readDeclaredMembers(
-            reader,
-            onField = { _, name, descriptor -> declared += "$name$descriptor" },
-            onMethod = { _, name, descriptor -> declared += "$name$descriptor" },
+    private fun declaredMembersOf(reader: ClassReader): Set<Name> = buildSet {
+        reader.visit(
+            onField = { _, name, descriptor ->
+                this += Name("$name$descriptor")
+            },
+            onMethod = { _, name, descriptor ->
+                this += Name("$name$descriptor")
+            },
         )
-        return declared
     }
 
     /**
@@ -128,38 +130,33 @@ object ClassFileEditor {
         val reader = ClassReader(classBytes)
         val declared = declaredMembersOf(reader)
 
-        val writer = NonLoadingClassWriter(reader, ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        val visitor = object : ClassVisitor(Opcodes.ASM9, writer) {
-            override fun visit(
-                version: Int,
-                access: Int,
-                name: String,
-                signature: String?,
-                superName: String?,
-                interfaces: Array<out String>?,
-            ) {
-                val merged = interfaces
-                    ?.toList()
-                    .orEmpty()
-                    .plus(addInterfaces)
-                    .map { it.toString() }
-                    .distinct()
-                    .toTypedArray()
-                super.visit(version, access, name, signature, superName, merged)
-            }
+        val writer = NonLoadingClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS, reader)
+        reader.accept(
+            object : ClassVisitor(APIVersion.ASM9, writer) {
+                override fun visit(
+                    version: ClassFileVersion,
+                    access: AccessFlag,
+                    name: Name,
+                    signature: String?,
+                    superName: Name?,
+                    interfaces: List<Name>,
+                ) {
+                    val merged = (interfaces + addInterfaces).distinct()
+                    super.visit(version, access, name, signature, superName, merged)
+                }
 
-            override fun visitEnd() {
-                Emitter(this, declared).build()
-                super.visitEnd()
-            }
-        }
-        reader.accept(visitor, 0)
+                override fun visitEnd() {
+                    Emitter(this, declared).build()
+                    super.visitEnd()
+                }
+            },
+        )
         return writer.toByteArray()
     }
 
     /**
      * Returns [classBytes] with each method whose `name+descriptor` key is in [removeKeys] entirely
-     * removed — the rest of the class (every other method, every field, the `ACC_INTERFACE`/supertype
+     * removed — the rest of the class (every other method, every field, the `INTERFACE`/supertype
      * shape) copied verbatim. [augment]'s own `method()` silently refuses to re-declare a key the ORIGINAL
      * class already carries, so an abstract method's declaration must be gone before a DEFAULT replacement
      * can be added under the identical `name+descriptor` — the exact key every already-compiled
@@ -170,19 +167,20 @@ object ClassFileEditor {
     fun stripMethods(classBytes: ByteArray, removeKeys: Set<String>): ByteArray {
         if (removeKeys.isEmpty()) return classBytes
         val reader = ClassReader(classBytes)
-        val writer = NonLoadingClassWriter(reader, 0)
-        val visitor = object : ClassVisitor(Opcodes.ASM9, writer) {
-            override fun visitMethod(
-                access: Int,
-                name: String,
-                descriptor: String,
-                signature: String?,
-                exceptions: Array<out String>?,
-            ): MethodVisitor? = ifOrNull("$name$descriptor" !in removeKeys) {
-                super.visitMethod(access, name, descriptor, signature, exceptions)
-            }
-        }
-        reader.accept(visitor, 0)
+        val writer = NonLoadingClassWriter(0, reader)
+        reader.accept(
+            object : ClassVisitor(APIVersion.ASM9, writer) {
+                override fun visitMethod(
+                    access: AccessFlag,
+                    name: Name,
+                    descriptor: Name,
+                    signature: String?,
+                    exceptions: List<Name>,
+                ): MethodVisitor? = ifOrNull("$name$descriptor" !in removeKeys) {
+                    super.visitMethod(access, name, descriptor, signature, exceptions)
+                }
+            },
+        )
         return writer.toByteArray()
     }
 
@@ -192,29 +190,30 @@ object ClassFileEditor {
      *  constructor. */
     fun widenToPublic(classBytes: ByteArray, key: String): ByteArray {
         val reader = ClassReader(classBytes)
-        val writer = NonLoadingClassWriter(reader, 0)
-        val visitor = object : ClassVisitor(Opcodes.ASM9, writer) {
-            override fun visitMethod(
-                access: Int,
-                name: String,
-                descriptor: String,
-                signature: String?,
-                exceptions: Array<out String>?,
-            ): MethodVisitor? {
-                val newAccess = if ("$name$descriptor" == key) {
-                    (access and Opcodes.ACC_PRIVATE.inv()) or Opcodes.ACC_PUBLIC
-                } else {
-                    access
+        val writer = NonLoadingClassWriter(0, reader)
+        reader.accept(
+            object : ClassVisitor(APIVersion.ASM9, writer) {
+                override fun visitMethod(
+                    access: AccessFlag,
+                    name: Name,
+                    descriptor: Name,
+                    signature: String?,
+                    exceptions: List<Name>,
+                ): MethodVisitor? {
+                    val newAccess = if ("$name$descriptor" == key) {
+                        (access and AccessFlag.PRIVATE.inv()) or AccessFlag.PUBLIC
+                    } else {
+                        access
+                    }
+                    return super.visitMethod(newAccess, name, descriptor, signature, exceptions)
                 }
-                return super.visitMethod(newAccess, name, descriptor, signature, exceptions)
-            }
-        }
-        reader.accept(visitor, 0)
+            },
+        )
         return writer.toByteArray()
     }
 
     /** The exact synthetic-constructor-overload descriptor Kotlin generates for an externally-callable no-value-arg constructor on an otherwise-private-constructor sealed/abstract class ([moduleClass]'s [superInitDescriptor]). */
-    const val DEFAULT_CONSTRUCTOR_MARKER_DESC: String = "(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"
+    val DEFAULT_CONSTRUCTOR_MARKER_DESC: Name = Name("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V")
 
     /** How [moduleClass] loads ONE real argument value for its `super(...)` call. [descriptor] is the JVM
      *  type the loaded value has, and must equal the matching super-constructor parameter descriptor. */
@@ -281,20 +280,20 @@ object ClassFileEditor {
         internalName: Name,
         interfaces: List<Name>,
         superInternalName: Name = OBJECT_INTERNAL_NAME,
-        superInitDescriptor: Name = Name("()V"),
+        superInitDescriptor: Name = JvmNames.NO_ARG_VOID_DESCRIPTOR,
         superInitArgs: List<SuperCtorArg> = [],
         build: Emitter.() -> Unit,
     ): ByteArray {
-        val superInitParams = Type.getMethodType(superInitDescriptor).argumentTypes.map { Name(it.descriptor) }
+        val superInitParams = Type.getMethodType(superInitDescriptor).argumentTypes.map { it.descriptor }
         require(superInitParams == superInitArgs.map { it.descriptor }) {
             "moduleClass's super-init argument plan must match $superInternalName.<init>$superInitDescriptor " +
                 "exactly: expected $superInitParams, got ${superInitArgs.map { it.descriptor }}"
         }
-        val selfDescriptor = "L$internalName;"
+        val selfDescriptor = Name("L$internalName;")
         return with(NonLoadingClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 CLASS_VERSION,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
                 internalName,
                 null,
                 superInternalName,
@@ -302,31 +301,31 @@ object ClassFileEditor {
             )
 
             visitField(
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-                "MODULE$",
+                AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
+                JvmNames.MODULE_FIELD,
                 selfDescriptor,
                 null,
                 null,
             )
 
-            with(visitMethod(Opcodes.ACC_PRIVATE, "<init>", "()V", null, null)) {
+            visitMethod(AccessFlag.PRIVATE, CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR)?.run {
                 visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcode.ALOAD, 0)
                 for (arg in superInitArgs) {
                     when (arg) {
                         is SuperCtorArg.ConstNull -> {
-                            visitInsn(Opcodes.ACONST_NULL)
+                            visitInsn(Opcode.ACONST_NULL)
                         }
 
                         is SuperCtorArg.HostGetter -> {
                             visitFieldInsn(
-                                Opcodes.GETSTATIC,
+                                Opcode.GETSTATIC,
                                 arg.hostInternalName,
-                                Name("INSTANCE"),
+                                JvmNames.INSTANCE,
                                 Name("L${arg.hostInternalName};"),
                             )
                             visitMethodInsn(
-                                Opcodes.INVOKEVIRTUAL,
+                                Opcode.INVOKEVIRTUAL,
                                 arg.hostInternalName,
                                 arg.getterName,
                                 Name("()${arg.descriptor}"),
@@ -336,13 +335,13 @@ object ClassFileEditor {
 
                         is SuperCtorArg.HostStaticAccessor -> {
                             visitFieldInsn(
-                                Opcodes.GETSTATIC,
+                                Opcode.GETSTATIC,
                                 arg.hostInternalName,
-                                Name("INSTANCE"),
+                                JvmNames.INSTANCE,
                                 Name("L${arg.hostInternalName};"),
                             )
                             visitMethodInsn(
-                                Opcodes.INVOKESTATIC,
+                                Opcode.INVOKESTATIC,
                                 arg.ownerInternalName,
                                 arg.accessorName,
                                 Name("(L${arg.paramInternalName};)${arg.descriptor}"),
@@ -351,43 +350,43 @@ object ClassFileEditor {
                         }
 
                         is SuperCtorArg.HostPrivateField -> {
-                            visitLdcInsn(Type.getObjectType(arg.ownerInternalName.toString()))
-                            visitLdcInsn(arg.fieldName.toString())
+                            visitLdcInsn(Type.getObjectType(arg.ownerInternalName))
+                            visitLdcInsn(arg.fieldName)
                             visitMethodInsn(
-                                Opcodes.INVOKEVIRTUAL,
+                                Opcode.INVOKEVIRTUAL,
                                 Name("java/lang/Class"),
                                 Name("getDeclaredField"),
                                 Name("(Ljava/lang/String;)Ljava/lang/reflect/Field;"),
                                 false,
                             )
-                            visitInsn(Opcodes.DUP)
-                            visitInsn(Opcodes.ICONST_1)
+                            visitInsn(Opcode.DUP)
+                            visitInsn(Opcode.ICONST_1)
                             visitMethodInsn(
-                                Opcodes.INVOKEVIRTUAL,
+                                Opcode.INVOKEVIRTUAL,
                                 Name("java/lang/reflect/Field"),
                                 Name("setAccessible"),
                                 Name("(Z)V"),
                                 false,
                             )
                             visitFieldInsn(
-                                Opcodes.GETSTATIC,
+                                Opcode.GETSTATIC,
                                 arg.hostInternalName,
-                                Name("INSTANCE"),
+                                JvmNames.INSTANCE,
                                 Name("L${arg.hostInternalName};"),
                             )
                             visitMethodInsn(
-                                Opcodes.INVOKEVIRTUAL,
+                                Opcode.INVOKEVIRTUAL,
                                 Name("java/lang/reflect/Field"),
                                 Name("get"),
                                 Name("(Ljava/lang/Object;)Ljava/lang/Object;"),
                                 false,
                             )
-                            visitTypeInsn(Opcodes.CHECKCAST, Type.getType(arg.descriptor.toString()).internalName)
+                            visitTypeInsn(Opcode.CHECKCAST, Type.getType(arg.descriptor).internalName)
                         }
                     }
                 }
-                visitMethodInsn(Opcodes.INVOKESPECIAL, superInternalName, CONSTRUCTOR_NAME, superInitDescriptor, false)
-                visitInsn(Opcodes.RETURN)
+                visitMethodInsn(Opcode.INVOKESPECIAL, superInternalName, CONSTRUCTOR_NAME, superInitDescriptor, false)
+                visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
@@ -395,20 +394,20 @@ object ClassFileEditor {
             // build() runs BEFORE <clinit> is written (not after, as a first read of the old code might
             // suggest) so any Emitter.appendToClinit registrations are known before <clinit>'s RETURN is
             // emitted — see the object KDoc.
-            val declared = mutableSetOf("<init>()V", "<clinit>()V", $$"MODULE$$$selfDescriptor")
+            val declared = ["<init>()V", "<clinit>()V", $$"MODULE$$$selfDescriptor"].map { Name(it) }
             val emitter = Emitter(this, declared)
             emitter.build()
 
-            with(visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)) {
+            visitMethod(AccessFlag.STATIC, JvmNames.CLINIT, JvmNames.NO_ARG_VOID_DESCRIPTOR)?.run {
                 visitCode()
-                visitTypeInsn(Opcodes.NEW, internalName.toString())
-                visitInsn(Opcodes.DUP)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, internalName.toString(), "<init>", "()V", false)
-                visitFieldInsn(Opcodes.PUTSTATIC, internalName.toString(), "MODULE$", selfDescriptor)
+                visitTypeInsn(Opcode.NEW, internalName)
+                visitInsn(Opcode.DUP)
+                visitMethodInsn(Opcode.INVOKESPECIAL, internalName, CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR, false)
+                visitFieldInsn(Opcode.PUTSTATIC, internalName, JvmNames.MODULE_FIELD, selfDescriptor)
                 for (append in emitter.clinitAppends) {
                     append()
                 }
-                visitInsn(Opcodes.RETURN)
+                visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
@@ -451,14 +450,16 @@ object ClassFileEditor {
      * here touches a method body or adds a member, so there are no frames or maxs to recompute; a straight
      * reader-to-writer copy plus one extra `visitPermittedSubclass` call is the whole change.
      */
-    fun addPermittedSubclass(classBytes: ByteArray, permittedSubclass: String): PermittedSubclassPatch {
+    fun addPermittedSubclass(classBytes: ByteArray, permittedSubclass: Name): PermittedSubclassPatch {
         var sawAttribute = false
         var alreadyPresent = false
-        readDeclaredMembers(
-            ClassReader(classBytes),
+        ClassReader(classBytes).visit(
             onPermittedSubclass = { permittedSubclassName ->
                 sawAttribute = true
-                if (permittedSubclassName.toString() == permittedSubclass) alreadyPresent = true
+                if (permittedSubclassName == permittedSubclass) {
+                    alreadyPresent = true
+                    return@visit
+                }
             },
         )
         return when {
@@ -472,14 +473,15 @@ object ClassFileEditor {
 
             else -> {
                 val reader = ClassReader(classBytes)
-                val writer = ClassWriter(reader, 0)
-                val visitor = object : ClassVisitor(Opcodes.ASM9, writer) {
-                    override fun visitEnd() {
-                        super.visitPermittedSubclass(permittedSubclass)
-                        super.visitEnd()
-                    }
-                }
-                reader.accept(visitor, 0)
+                val writer = ClassWriter(0, reader)
+                reader.accept(
+                    object : ClassVisitor(APIVersion.ASM9, writer) {
+                        override fun visitEnd() {
+                            super.visitPermittedSubclass(permittedSubclass)
+                            super.visitEnd()
+                        }
+                    },
+                )
                 PermittedSubclassPatch.Patched(writer.toByteArray())
             }
         }

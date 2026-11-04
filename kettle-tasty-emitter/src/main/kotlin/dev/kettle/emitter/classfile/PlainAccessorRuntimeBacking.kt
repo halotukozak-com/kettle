@@ -1,16 +1,14 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.ClassReader
+import dev.kettle.emitter.Opcode
+import dev.kettle.emitter.Type
 import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinGetterName
 import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinSetterName
-import dev.kettle.emitter.visitFieldInsn
-import dev.kettle.emitter.visitMethodInsn
 import dev.kettle.util.Name
 import dev.kettle.util.plus
 import dev.kettle.util.replaceFirstChar
 import dev.kettle.util.substring
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.Opcodes
-import org.objectweb.asm.Type
 
 /**
  * Generates real, executable JVM bytecode for a PLAIN (non-case, non-enum) Kotlin class's own constructor
@@ -58,20 +56,20 @@ internal object PlainAccessorRuntimeBacking {
     private fun startsWithIsPrefix(name: Name): Boolean =
         name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
 
-    private const val OBJECT_INTERNAL_NAME = "java/lang/Object"
+    private val OBJECT_INTERNAL_NAME = Name("java/lang/Object")
     private const val MAX_SUPERCLASS_CHAIN_HOPS = 16
 
     /** Final, non-private instance methods declared anywhere up [rootClassBytes]' superclass chain, as far
      *  as [hostClassBytes] can read it. A subclass that re-declares one of these fails to load with
      *  IncompatibleClassChangeError, and kotlinc's own final Java-interop bridges (`size()` over
      *  `getSize()`) already dispatch virtually to the subclass's getter, so no accessor is needed there. */
-    private fun inheritedFinalMethods(rootClassBytes: ByteArray, hostClassBytes: (String) -> ByteArray?): Set<Name> {
+    private fun inheritedFinalMethods(rootClassBytes: ByteArray, hostClassBytes: (Name) -> ByteArray?): Set<Name> {
         val firstHostBytes = ClassReader(rootClassBytes)
             .superName
-            ?.takeIf { it != OBJECT_INTERNAL_NAME }
+            .takeIf { it != OBJECT_INTERNAL_NAME }
             ?.let(hostClassBytes)
         return generateSequence(firstHostBytes) { bytes ->
-            ClassReader(bytes).superName?.takeIf { it != OBJECT_INTERNAL_NAME }?.let(hostClassBytes)
+            ClassReader(bytes).superName.takeIf { it != OBJECT_INTERNAL_NAME }?.let(hostClassBytes)
         }.take(MAX_SUPERCLASS_CHAIN_HOPS)
             .flatMap { ClassMemberTable.read(it).finalInstanceMethods }
             .toSet()
@@ -127,7 +125,7 @@ internal object PlainAccessorRuntimeBacking {
     fun apply(
         spec: RuntimeBackingSpec.PlainAccessors,
         rootClassBytes: ByteArray,
-        hostClassBytes: (String) -> ByteArray? = { null },
+        hostClassBytes: (Name) -> ByteArray? = { null },
     ): BackingResult<ByteArray> {
         val root = spec.rootInternalName
         val table = ClassMemberTable.read(rootClassBytes)
@@ -182,15 +180,15 @@ internal object PlainAccessorRuntimeBacking {
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
             for (accessor in accessorsToWrite) {
                 method(accessor.name, Name("()${accessor.descriptor}")) {
-                    visitVarInsn(Opcodes.ALOAD, 0)
+                    visitVarInsn(Opcode.ALOAD, 0)
                     when (accessor) {
                         is ResolvedAccessor.Field -> {
-                            visitFieldInsn(Opcodes.GETFIELD, root, accessor.name, accessor.descriptor)
+                            visitFieldInsn(Opcode.GETFIELD, root, accessor.name, accessor.descriptor)
                         }
 
                         is ResolvedAccessor.Getter -> {
                             visitMethodInsn(
-                                Opcodes.INVOKEVIRTUAL,
+                                Opcode.INVOKEVIRTUAL,
                                 root,
                                 accessor.getterMethodName,
                                 Name("()${accessor.descriptor}"),
@@ -198,7 +196,7 @@ internal object PlainAccessorRuntimeBacking {
                             )
                         }
                     }
-                    visitInsn(Type.getType(accessor.descriptor.toString()).getOpcode(Opcodes.IRETURN))
+                    visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcode.IRETURN))
                 }
             }
             for (setter in settersToWrite) {
@@ -212,16 +210,16 @@ internal object PlainAccessorRuntimeBacking {
                 // substitution suffices -- no need for RuntimeBackingSpec's own general per-character
                 // scalaJvmOperatorName encoder.
                 method(Name($$"$${setter.name}_$eq"), Name("(${setter.descriptor})V")) {
-                    visitVarInsn(Opcodes.ALOAD, 0)
-                    visitVarInsn(Type.getType(setter.descriptor.toString()).getOpcode(Opcodes.ILOAD), 1)
+                    visitVarInsn(Opcode.ALOAD, 0)
+                    visitVarInsn(Type.getType(setter.descriptor).getOpcode(Opcode.ILOAD), 1)
                     when (setter) {
                         is ResolvedSetter.Field -> {
-                            visitFieldInsn(Opcodes.PUTFIELD, root, setter.name, setter.descriptor)
+                            visitFieldInsn(Opcode.PUTFIELD, root, setter.name, setter.descriptor)
                         }
 
                         is ResolvedSetter.Setter -> {
                             visitMethodInsn(
-                                Opcodes.INVOKEVIRTUAL,
+                                Opcode.INVOKEVIRTUAL,
                                 root,
                                 setter.setterMethodName,
                                 Name("(${setter.descriptor})V"),
@@ -229,7 +227,7 @@ internal object PlainAccessorRuntimeBacking {
                             )
                         }
                     }
-                    visitInsn(Opcodes.RETURN)
+                    visitInsn(Opcode.RETURN)
                 }
             }
         }

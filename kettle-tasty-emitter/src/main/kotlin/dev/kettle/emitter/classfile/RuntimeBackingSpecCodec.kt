@@ -228,7 +228,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
                 } else {
                     droppedParamDescriptors.joinToString(",")
                 }
-            )
+                )
     }
     // One line per value-class member bridge. Descriptors never contain a space.
     val valueClassMemberBridges = if (spec is ValueClassMemberBridgeRoot) spec.valueClassMemberBridges else []
@@ -260,7 +260,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
     var module: String? = null
     var simple: String? = null
     val accessors = mutableListOf<Accessor>()
-    val entries = mutableListOf<String>()
+    val entries = mutableListOf<Name>()
     val forwarders = mutableListOf<Forwarder>()
     val suspendForwarders = mutableListOf<Forwarder>()
     val defaultForwarders = mutableListOf<DefaultForwarder>()
@@ -303,7 +303,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
             }
 
             line.startsWith("entry ") -> {
-                entries += line.removePrefix("entry ")
+                entries += Name(line.removePrefix("entry "))
             }
 
             line.startsWith("parent ") -> {
@@ -353,9 +353,9 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
 
                     else -> throw IllegalArgumentException("malformed defaultforward line '$line'")
                 }
-                val droppedParamDescriptors = if (parts[6].isEmpty()) [] else parts[6].split(",")
-                val (companionOuter, companionField) = suffixes[SidecarSuffixTag.COMPANION]
-                    ?.let { it[0] to it[1] } ?: (null to null)
+                val droppedParamDescriptors = if (parts[6].isEmpty()) [] else parts[6].split(",").map { Name(it) }
+                val [companionOuter, companionField] = suffixes[SidecarSuffixTag.COMPANION]
+                    ?.let { Name(it[0]) to Name(it[1]) } ?: (null to null)
                 val name = Name(parts[0])
                 defaultForwarders += DefaultForwarder(
                     name = name,
@@ -365,8 +365,8 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     receiverSource = receiverSource,
                     mask = parts[4].toInt(),
                     droppedParamDescriptors = droppedParamDescriptors,
-                    companionOuterInternalName = companionOuter?.let { Name(it) },
-                    companionFieldName = companionField?.let { Name(it) },
+                    companionOuterInternalName = companionOuter,
+                    companionFieldName = companionField,
                     hostName = suffixes[SidecarSuffixTag.HOST]?.single()?.let { Name(it) } ?: name,
                 )
             }
@@ -399,16 +399,16 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
 
                     else -> throw IllegalArgumentException("malformed operatoralias line '$line'")
                 }
-                val (companionOuter, companionField) = suffixes[SidecarSuffixTag.COMPANION]
-                    ?.let { it[0] to it[1] } ?: (null to null)
+                val [companionOuter, companionField] = suffixes[SidecarSuffixTag.COMPANION]
+                    ?.let { Name(it[0]) to Name(it[1]) } ?: (null to null)
                 operatorAliases += OperatorAlias(
                     name = Name(parts[0]),
                     descriptor = Name(parts[1]),
                     hostInternalName = Name(parts[2]),
                     realMethodName = Name(parts[3]),
                     receiverSource = receiverSource,
-                    companionOuterInternalName = companionOuter?.let(Name::invoke),
-                    companionFieldName = companionField?.let(Name::invoke),
+                    companionOuterInternalName = companionOuter,
+                    companionFieldName = companionField,
                 )
             }
 

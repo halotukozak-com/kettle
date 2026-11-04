@@ -1,14 +1,14 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.AccessFlag
+import dev.kettle.emitter.ClassReader
+import dev.kettle.emitter.MethodVisitor
+import dev.kettle.emitter.Opcode
+import dev.kettle.emitter.Type
 import dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBacking.resolve
 import dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBacking.widenErasedCtor
-import dev.kettle.emitter.visitMethodInsn
 import dev.kettle.util.Name
 import dev.kettle.util.plus
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
-import org.objectweb.asm.Type
 
 /**
  * Patches one real INSTANCE method per [RuntimeBackingSpec.valueClassErasureForwarders] entry directly
@@ -52,14 +52,14 @@ internal object ValueClassErasureBridgeRuntimeBacking {
         forwarder: RuntimeBackingSpec.ValueClassErasureForwarder,
         target: Name,
     ) = with(mv) {
-        visitVarInsn(Opcodes.ALOAD, 0)
+        visitVarInsn(Opcode.ALOAD, 0)
         var slot = 1
-        for (argType in Type.getArgumentTypes(forwarder.descriptor.toString())) {
-            visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
+        for (argType in Type.getArgumentTypes(forwarder.descriptor)) {
+            visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             slot += argType.size
         }
-        visitMethodInsn(Opcodes.INVOKEVIRTUAL, forwarder.hostInternalName, target, forwarder.descriptor, false)
-        visitInsn(Type.getReturnType(forwarder.descriptor.toString()).getOpcode(Opcodes.IRETURN))
+        visitMethodInsn(Opcode.INVOKEVIRTUAL, forwarder.hostInternalName, target, forwarder.descriptor, false)
+        visitInsn(Type.getReturnType(forwarder.descriptor).getOpcode(Opcode.IRETURN))
     }
 
     /**
@@ -67,12 +67,11 @@ internal object ValueClassErasureBridgeRuntimeBacking {
      * (never [ClassMemberTable], which tracks only staticness) since only the constructor-widening check
      * below needs the full access int, and only for exactly two method keys.
      */
-    private fun methodAccessFlags(bytes: ByteArray, keys: Set<String>): Map<String, Int> = buildMap {
-        readDeclaredMembers(
-            ClassReader(bytes),
+    private fun methodAccessFlags(bytes: ByteArray, keys: Set<String>): Map<String, AccessFlag> = buildMap {
+        ClassReader(bytes).visit(
             onMethod = { access, name, descriptor ->
                 val key = "$name$descriptor"
-                if (key in keys) put(key, access)
+                if (key in keys) this[key] = access
             },
         )
     }
@@ -86,21 +85,24 @@ internal object ValueClassErasureBridgeRuntimeBacking {
      * fires only for the "private but no measured twin" case -- "already public" is silently a no-op, not
      * a skip reason (nothing went wrong, nothing to do).
      */
-    private fun widenErasedCtor(spec: RuntimeBackingSpec.ValueClassErasureBridge, bytes: ByteArray): BackingResult<ByteArray?> {
+    private fun widenErasedCtor(
+        spec: RuntimeBackingSpec.ValueClassErasureBridge,
+        bytes: ByteArray,
+    ): BackingResult<ByteArray?> {
         val ctorDesc = spec.erasedCtorDescriptor ?: return BackingResult.Backed(null)
         val ctorKey = "<init>$ctorDesc"
         val twinDescriptor = "(" +
-            Type.getArgumentTypes(ctorDesc.toString()).joinToString("") { it.descriptor } +
+            Type.getArgumentTypes(ctorDesc).joinToString("") { it.descriptor } +
             "Lkotlin/jvm/internal/DefaultConstructorMarker;)V"
         val twinKey = "<init>$twinDescriptor"
         val flags = methodAccessFlags(bytes, [ctorKey, twinKey])
         val ctorAccess = flags[ctorKey]
-        if (ctorAccess != null && ctorAccess and Opcodes.ACC_PUBLIC != 0) {
+        if (ctorAccess != null && ctorAccess.isPublic) {
             return BackingResult.Backed(null)
         }
         val twinAccess = flags[twinKey]
-        val measuredShape = ctorAccess != null && ctorAccess and Opcodes.ACC_PRIVATE != 0 &&
-            twinAccess != null && twinAccess and Opcodes.ACC_PUBLIC != 0
+        val measuredShape = ctorAccess != null && ctorAccess.isPrivate &&
+            twinAccess != null && twinAccess.isPublic
         return if (measuredShape) {
             BackingResult.Backed(ClassFileEditor.widenToPublic(bytes, ctorKey))
         } else {
@@ -123,7 +125,10 @@ internal object ValueClassErasureBridgeRuntimeBacking {
      * actually happened -- a spec carrying only a ctor descriptor must not fall into the "no forwarders"
      * skip below.
      */
-    fun apply(spec: RuntimeBackingSpec.ValueClassErasureBridge, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
+    fun apply(
+        spec: RuntimeBackingSpec.ValueClassErasureBridge,
+        rootClassBytes: ByteArray,
+    ): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
         var ctorWidened = false
         var bytes = rootClassBytes

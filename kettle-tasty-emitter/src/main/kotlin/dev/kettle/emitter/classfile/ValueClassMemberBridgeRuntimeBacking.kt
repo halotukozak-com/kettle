@@ -1,12 +1,10 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.visitFieldInsn
-import dev.kettle.emitter.visitMethodInsn
+import dev.kettle.emitter.MethodVisitor
+import dev.kettle.emitter.Opcode
+import dev.kettle.emitter.Type
 import dev.kettle.util.Name
 import dev.kettle.util.plus
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
-import org.objectweb.asm.Type
 
 /**
  * Patches one real INSTANCE method per [RuntimeBackingSpec.valueClassMemberBridges] entry directly onto a
@@ -78,12 +76,9 @@ internal object ValueClassMemberBridgeRuntimeBacking {
 
                     else -> {
                         val staticDescriptor = Name(
-                            "(" + fieldDescriptor +
-                                Type
-                                    .getArgumentTypes(
-                                        bridge.descriptor.toString(),
-                                    ).joinToString("") { it.descriptor } + ")" +
-                                Type.getReturnType(bridge.descriptor.toString()).descriptor,
+                            "($fieldDescriptor" +
+                                Type.getArgumentTypes(bridge.descriptor).joinToString("") { it.descriptor } + ")" +
+                                Type.getReturnType(bridge.descriptor).descriptor,
                         )
                         val statics = scan(static = true, staticDescriptor)
                         when {
@@ -104,34 +99,36 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         }
     }
 
-    /** Emits [bridge]'s whole body into [mv]: `ALOAD 0`; `GETFIELD` the underlying value ONLY when
+    /** Emits [bridge]'s whole body into [this@emitBody]: `ALOAD 0`; `GETFIELD` the underlying value ONLY when
      *  [target] is a static twin (shape 1, [Target.fieldDescriptor] non-null); load every declared
      *  parameter from local slots; `INVOKEVIRTUAL`/`INVOKESTATIC` [target]; return [bridge]'s own return
      *  type (never [target]'s, which is always identical here by construction). */
-    fun emitBody(
-        mv: MethodVisitor,
+    fun MethodVisitor.emitBody(
         bridge: RuntimeBackingSpec.ValueClassMemberBridge,
         target: Target,
     ) {
-        with(mv) {
-            visitVarInsn(Opcodes.ALOAD, 0)
-            if (target.fieldDescriptor != null) {
-                visitFieldInsn(Opcodes.GETFIELD, bridge.hostInternalName, bridge.underlyingFieldName, target.fieldDescriptor)
-            }
-            var slot = 1
-            for (argType in Type.getArgumentTypes(bridge.descriptor.toString())) {
-                visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
-                slot += argType.size
-            }
-            visitMethodInsn(
-                if (target.fieldDescriptor == null) Opcodes.INVOKEVIRTUAL else Opcodes.INVOKESTATIC,
+        visitVarInsn(Opcode.ALOAD, 0)
+        if (target.fieldDescriptor != null) {
+            visitFieldInsn(
+                Opcode.GETFIELD,
                 bridge.hostInternalName,
-                target.methodName,
-                target.methodDescriptor,
-                false,
+                bridge.underlyingFieldName,
+                target.fieldDescriptor,
             )
-            visitInsn(Type.getReturnType(bridge.descriptor.toString()).getOpcode(Opcodes.IRETURN))
         }
+        var slot = 1
+        for (argType in Type.getArgumentTypes(bridge.descriptor)) {
+            visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
+            slot += argType.size
+        }
+        visitMethodInsn(
+            if (target.fieldDescriptor == null) Opcode.INVOKEVIRTUAL else Opcode.INVOKESTATIC,
+            bridge.hostInternalName,
+            target.methodName,
+            target.methodDescriptor,
+            false,
+        )
+        visitInsn(Type.getReturnType(bridge.descriptor).getOpcode(Opcode.IRETURN))
     }
 
     /**
@@ -144,7 +141,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
      */
     fun apply(
         spec: RuntimeBackingSpec.ValueClassMemberBridgeRoot,
-        rootClassBytes: ByteArray
+        rootClassBytes: ByteArray,
     ): BackingResult<RootBytesWithSkips> {
         val table = ClassMemberTable.read(rootClassBytes)
         val skipped = mutableListOf<String>()
@@ -170,9 +167,9 @@ internal object ValueClassMemberBridgeRuntimeBacking {
             )
         }
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes) {
-            for ((bridge, target) in ready) {
+            for ([bridge, target] in ready) {
                 method(bridge.name, bridge.descriptor) {
-                    emitBody(this, bridge, target)
+                    this.emitBody(bridge, target)
                 }
             }
         }

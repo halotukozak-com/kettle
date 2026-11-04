@@ -197,28 +197,28 @@ class JvmDescriptorsTest {
 
     @Test
     fun `boxedInternalName maps every primitive to its box type and null for a reference descriptor`() {
-        assertEquals("java/lang/Boolean", JvmDescriptors.boxedInternalName("Z"))
-        assertEquals("java/lang/Byte", JvmDescriptors.boxedInternalName("B"))
-        assertEquals("java/lang/Character", JvmDescriptors.boxedInternalName("C"))
-        assertEquals("java/lang/Short", JvmDescriptors.boxedInternalName("S"))
-        assertEquals("java/lang/Integer", JvmDescriptors.boxedInternalName("I"))
-        assertEquals("java/lang/Long", JvmDescriptors.boxedInternalName("J"))
-        assertEquals("java/lang/Float", JvmDescriptors.boxedInternalName("F"))
-        assertEquals("java/lang/Double", JvmDescriptors.boxedInternalName("D"))
-        assertNull(JvmDescriptors.boxedInternalName("Ljava/lang/String;"))
+        assertEquals(Name("java/lang/Boolean"), JvmDescriptors.boxedInternalName(Name("Z")))
+        assertEquals(Name("java/lang/Byte"), JvmDescriptors.boxedInternalName(Name("B")))
+        assertEquals(Name("java/lang/Character"), JvmDescriptors.boxedInternalName(Name("C")))
+        assertEquals(Name("java/lang/Short"), JvmDescriptors.boxedInternalName(Name("S")))
+        assertEquals(Name("java/lang/Integer"), JvmDescriptors.boxedInternalName(Name("I")))
+        assertEquals(Name("java/lang/Long"), JvmDescriptors.boxedInternalName(Name("J")))
+        assertEquals(Name("java/lang/Float"), JvmDescriptors.boxedInternalName(Name("F")))
+        assertEquals(Name("java/lang/Double"), JvmDescriptors.boxedInternalName(Name("D")))
+        assertNull(JvmDescriptors.boxedInternalName(Name("Ljava/lang/String;")))
     }
 
     @Test
     fun `boxesRunTimeUnboxMethod maps every primitive and null for a reference descriptor`() {
-        assertEquals("unboxToBoolean", JvmDescriptors.boxesRunTimeUnboxMethod("Z"))
-        assertEquals("unboxToByte", JvmDescriptors.boxesRunTimeUnboxMethod("B"))
-        assertEquals("unboxToChar", JvmDescriptors.boxesRunTimeUnboxMethod("C"))
-        assertEquals("unboxToShort", JvmDescriptors.boxesRunTimeUnboxMethod("S"))
-        assertEquals("unboxToInt", JvmDescriptors.boxesRunTimeUnboxMethod("I"))
-        assertEquals("unboxToLong", JvmDescriptors.boxesRunTimeUnboxMethod("J"))
-        assertEquals("unboxToFloat", JvmDescriptors.boxesRunTimeUnboxMethod("F"))
-        assertEquals("unboxToDouble", JvmDescriptors.boxesRunTimeUnboxMethod("D"))
-        assertNull(JvmDescriptors.boxesRunTimeUnboxMethod("Ljava/lang/String;"))
+        assertEquals(Name("unboxToBoolean"), JvmDescriptors.boxesRunTimeUnboxMethod(Name("Z")))
+        assertEquals(Name("unboxToByte"), JvmDescriptors.boxesRunTimeUnboxMethod(Name("B")))
+        assertEquals(Name("unboxToChar"), JvmDescriptors.boxesRunTimeUnboxMethod(Name("C")))
+        assertEquals(Name("unboxToShort"), JvmDescriptors.boxesRunTimeUnboxMethod(Name("S")))
+        assertEquals(Name("unboxToInt"), JvmDescriptors.boxesRunTimeUnboxMethod(Name("I")))
+        assertEquals(Name("unboxToLong"), JvmDescriptors.boxesRunTimeUnboxMethod(Name("J")))
+        assertEquals(Name("unboxToFloat"), JvmDescriptors.boxesRunTimeUnboxMethod(Name("F")))
+        assertEquals(Name("unboxToDouble"), JvmDescriptors.boxesRunTimeUnboxMethod(Name("D")))
+        assertNull(JvmDescriptors.boxesRunTimeUnboxMethod(Name("Ljava/lang/String;")))
     }
 
     // descriptorOf/methodDescriptor gain a defaulted

@@ -13,11 +13,11 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
+import dev.kettle.emitter.ClassVisitor
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_CODE
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_DEBUG
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_FRAMES
+
 
 /**
  * Proves [CompanionFieldRuntimeBacking] (COMPANION-01): a `@JvmField`-hoisted Kotlin companion constant's
@@ -44,41 +44,34 @@ class CompanionFieldRuntimeBackingTest {
         isStatic: Boolean = true,
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
         visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
-            signalInternalName,
-            null,
-            "java/lang/Object",
-            null,
+            ClassFileVersion.V1_8,
+            AccessFlag.PUBLIC or AccessFlag.SUPER,
+            Name(signalInternalName),
+            superName = Name("java/lang/Object"),
         )
-        val access = Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or (if (isStatic) Opcodes.ACC_STATIC else 0)
-        visitField(access, fieldName, fieldDescriptor, null, null)
+        val access = AccessFlag.PUBLIC or AccessFlag.FINAL or (if (isStatic) AccessFlag.STATIC else AccessFlag(0))
+        visitField(access, Name(fieldName), Name(fieldDescriptor))
         visitEnd()
         toByteArray()
     }
 
     /** Records the exact instruction stream [CompanionFieldRuntimeBacking.emitBody] writes, as printable strings. */
-    private class Recorder : MethodVisitor(Opcodes.ASM9) {
+    private class Recorder : MethodVisitor(APIVersion.ASM9) {
         val insns = mutableListOf<String>()
 
-        override fun visitFieldInsn(
-            opcode: Int,
-            owner: String,
-            name: String,
-            descriptor: String,
-        ) {
+        override fun visitFieldInsn(opcode: Opcode, owner: Name, name: Name, descriptor: Name) {
             insns += "${opcodeName(opcode)} $owner.$name $descriptor"
         }
 
-        override fun visitInsn(opcode: Int) {
+        override fun visitInsn(opcode: Opcode) {
             insns += opcodeName(opcode)
         }
 
         companion {
-            private fun opcodeName(op: Int): String = when (op) {
-                Opcodes.GETSTATIC -> "GETSTATIC"
-                Opcodes.ARETURN -> "ARETURN"
-                Opcodes.IRETURN -> "IRETURN"
+            private fun opcodeName(op: Opcode): String = when (op) {
+                Opcode.GETSTATIC -> "GETSTATIC"
+                Opcode.ARETURN -> "ARETURN"
+                Opcode.IRETURN -> "IRETURN"
                 else -> "OP_$op"
             }
         }
@@ -92,19 +85,13 @@ class CompanionFieldRuntimeBackingTest {
     ): Boolean {
         var found = false
         ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    mName: String,
-                    mDescriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    if (mName == name && mDescriptor == descriptor) found = true
+            object : ClassVisitor(APIVersion.ASM9) {
+                override fun visitMethod(access: AccessFlag, mName: Name, mDescriptor: Name, signature: String?, exceptions: List<Name>): MethodVisitor? {
+                    if (mName.toString() == name && mDescriptor.toString() == descriptor) found = true
                     return null
                 }
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+            SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,
         )
         return found
     }
@@ -179,7 +166,7 @@ class CompanionFieldRuntimeBackingTest {
         )
         val hostBytes = signalHostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == signalInternalName) {
+            ifOrNull(host == Name(signalInternalName)) {
                 hostBytes
             }
         }

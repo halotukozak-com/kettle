@@ -357,7 +357,7 @@ object RuntimeBackingPass {
                                         if (Files.exists(parentClassFile)) {
                                             val patch = ClassFileEditor.addPermittedSubclass(
                                                 Files.readAllBytes(parentClassFile),
-                                                module.toString(),
+                                                module,
                                             )
                                             if (patch is ClassFileEditor.PermittedSubclassPatch.Patched) {
                                                 Files.write(parentClassFile, patch.classBytes)

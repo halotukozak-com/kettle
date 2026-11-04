@@ -1,7 +1,8 @@
 package dev.kettle.emitter.classfile
 
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
+import dev.kettle.emitter.MethodVisitor
+import dev.kettle.emitter.Opcode
+import dev.kettle.util.Name
 
 /**
  * The JVM-correct zero/null dummy for a DROPPED default-argument parameter's [descriptor] — the real value
@@ -10,12 +11,12 @@ import org.objectweb.asm.Opcodes
  * push. Shared by [DefaultForwarderRuntimeBacking] and [CtorDefaultForwarderRuntimeBacking], which
  * previously each carried their own byte-identical private copy.
  */
-internal fun MethodVisitor.pushDummy(descriptor: String) {
-    when (descriptor) {
-        "J" -> visitInsn(Opcodes.LCONST_0)
-        "F" -> visitInsn(Opcodes.FCONST_0)
-        "D" -> visitInsn(Opcodes.DCONST_0)
-        "I", "Z", "B", "S", "C" -> visitInsn(Opcodes.ICONST_0)
-        else -> visitInsn(Opcodes.ACONST_NULL)
+internal fun MethodVisitor.pushDummy(descriptor: Name) {
+    when (descriptor.toString()) {
+        "J" -> visitInsn(Opcode.LCONST_0)
+        "F" -> visitInsn(Opcode.FCONST_0)
+        "D" -> visitInsn(Opcode.DCONST_0)
+        "I", "Z", "B", "S", "C" -> visitInsn(Opcode.ICONST_0)
+        else -> visitInsn(Opcode.ACONST_NULL)
     }
 }

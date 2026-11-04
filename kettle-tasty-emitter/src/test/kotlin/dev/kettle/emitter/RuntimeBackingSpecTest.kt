@@ -157,7 +157,7 @@ class RuntimeBackingSpecTest {
         assertEquals("kettle/sample/Color", spec.rootInternalName.toString())
         assertEquals($$"kettle/sample/Color$", spec.moduleInternalName?.toString())
         assertEquals("Color", spec.simpleName.toString())
-        assertEquals(listOf("RED", "GREEN", "BLUE"), spec.entryNames)
+        assertEquals(listOf(Name("RED"), Name("GREEN"), Name("BLUE")), spec.entryNames)
     }
 
     @Test
@@ -398,7 +398,7 @@ class RuntimeBackingSpecTest {
                         defaultMethodDescriptor = Name($$"(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;"),
                         receiverSource = DefaultReceiverSource.NONE,
                         mask = 1,
-                        droppedParamDescriptors = ["Ljava/lang/String;"],
+                        droppedParamDescriptors = [Name("Ljava/lang/String;")],
                     ),
                 ],
             ),
@@ -430,7 +430,7 @@ class RuntimeBackingSpecTest {
                         defaultMethodDescriptor = Name("(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;"),
                         receiverSource = DefaultReceiverSource.NONE,
                         mask = 1,
-                        droppedParamDescriptors = ["Lkettle/sample/Cfg;"],
+                        droppedParamDescriptors = [Name("Lkettle/sample/Cfg;")],
                     ),
                     RuntimeBackingSpec.DefaultForwarder(
                         name = Name("apply"),
@@ -440,7 +440,7 @@ class RuntimeBackingSpecTest {
                         defaultMethodDescriptor = Name($$"(Lkettle/sample/Widget$Companion;ILjava/lang/Object;)Lkettle/sample/Widget;"),
                         receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
                         mask = 1,
-                        droppedParamDescriptors = ["I"],
+                        droppedParamDescriptors = [Name("I")],
                         companionOuterInternalName = Name("kettle/sample/Widget"),
                         companionFieldName = Name("Companion"),
                     ),
@@ -1186,7 +1186,7 @@ class RuntimeBackingSpecTest {
         )
         assertEquals(DefaultReceiverSource.NONE, forwarder.receiverSource)
         assertEquals(2, forwarder.mask)
-        assertEquals(listOf("Ljava/lang/String;"), forwarder.droppedParamDescriptors)
+        assertEquals(listOf(Name("Ljava/lang/String;")), forwarder.droppedParamDescriptors)
     }
 
     private val tagConsumer = Scala3TypeRef(pkg, Name("TagConsumer"))
@@ -1283,7 +1283,7 @@ class RuntimeBackingSpecTest {
             forwarder.defaultMethodDescriptor,
         )
         assertEquals(Name("(Ljava/lang/String;)Lkettle/sample/Point;"), forwarder.descriptor)
-        assertEquals(listOf("Lkettle/sample/Point;"), forwarder.droppedParamDescriptors)
+        assertEquals(listOf(Name("Lkettle/sample/Point;")), forwarder.droppedParamDescriptors)
         assertEquals(DefaultReceiverSource.NONE, forwarder.receiverSource)
     }
 
@@ -1468,7 +1468,7 @@ class RuntimeBackingSpecTest {
             Name("(Lkettle/sample/Cache;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)Ljava/lang/String;"),
             forwarder.defaultMethodDescriptor,
         )
-        assertEquals(listOf("Lkettle/sample/Cache;"), forwarder.droppedParamDescriptors)
+        assertEquals(listOf(Name("Lkettle/sample/Cache;")), forwarder.droppedParamDescriptors)
         assertEquals(1, forwarder.mask)
     }
 
@@ -1493,7 +1493,7 @@ class RuntimeBackingSpecTest {
             Name("(Lkotlin/jvm/functions/Function1;IILjava/lang/Object;)I"),
             forwarder.defaultMethodDescriptor,
         )
-        assertEquals(listOf("Lkotlin/jvm/functions/Function1;"), forwarder.droppedParamDescriptors)
+        assertEquals(listOf(Name("Lkotlin/jvm/functions/Function1;")), forwarder.droppedParamDescriptors)
         assertEquals(1, forwarder.mask)
     }
 
@@ -1575,7 +1575,7 @@ class RuntimeBackingSpecTest {
             defaultMethodDescriptor = Name("(Lkettle/sample/Box;IIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
             mask = 2,
-            droppedParamDescriptors = listOf("I"),
+            droppedParamDescriptors = listOf(Name("I")),
         )
         val withCompanion = plain.copy(
             receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
@@ -1600,7 +1600,7 @@ class RuntimeBackingSpecTest {
             defaultMethodDescriptor = Name("(Lkettle/sample/LocalDate;Lkettle/sample/TimeZone;ILjava/lang/Object;)Lkettle/sample/Instant;"),
             receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
             mask = 1,
-            droppedParamDescriptors = listOf("Lkettle/sample/TimeZone;"),
+            droppedParamDescriptors = listOf(Name("Lkettle/sample/TimeZone;")),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
             rootInternalName = Name("kettle/sample/F"),
@@ -1623,7 +1623,7 @@ class RuntimeBackingSpecTest {
             defaultMethodDescriptor = Name("(IILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 1,
-            droppedParamDescriptors = listOf("I"),
+            droppedParamDescriptors = listOf(Name("I")),
         )
         val aloadThis = RuntimeBackingSpec.DefaultForwarder(
             name = Name("resize"),
@@ -1632,7 +1632,7 @@ class RuntimeBackingSpecTest {
             defaultMethodDescriptor = Name("(Lkettle/sample/Box;IIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
             mask = 2,
-            droppedParamDescriptors = listOf("I"),
+            droppedParamDescriptors = listOf(Name("I")),
         )
         val getstaticInstance = RuntimeBackingSpec.DefaultForwarder(
             name = Name("greet"),
@@ -1641,7 +1641,7 @@ class RuntimeBackingSpecTest {
             defaultMethodDescriptor = Name("(Lkettle/sample/Origin;IIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.GETSTATIC_INSTANCE,
             mask = 2,
-            droppedParamDescriptors = listOf("I"),
+            droppedParamDescriptors = listOf(Name("I")),
         )
         val getstaticCompanion = RuntimeBackingSpec.DefaultForwarder(
             name = Name("make"),
@@ -1650,7 +1650,7 @@ class RuntimeBackingSpecTest {
             defaultMethodDescriptor = Name("(Lkettle/sample/Point;IIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
             mask = 2,
-            droppedParamDescriptors = listOf("I"),
+            droppedParamDescriptors = listOf(Name("I")),
             companionOuterInternalName = Name("kettle/sample/Point"),
             companionFieldName = Name("Companion"),
         )

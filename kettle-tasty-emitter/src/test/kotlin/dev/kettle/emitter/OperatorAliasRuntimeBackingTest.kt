@@ -318,7 +318,7 @@ class OperatorAliasRuntimeBackingTest {
         )
         val hostBytes = stubOpsHostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == "kettle/sample/OpsHost") {
+            ifOrNull(host == Name("kettle/sample/OpsHost")) {
                 hostBytes
             }
         }

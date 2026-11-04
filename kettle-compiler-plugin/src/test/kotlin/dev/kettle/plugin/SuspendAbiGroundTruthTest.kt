@@ -46,8 +46,11 @@ class SuspendAbiGroundTruthTest {
                 ClassReader(Files.readAllBytes(classFile)).accept(
                     object : ClassVisitor(Opcodes.ASM9) {
                         override fun visitMethod(
-                            access: Int, name: String, descriptor: String,
-                            signature: String?, exceptions: Array<out String>?,
+                            access: Int,
+                            name: String,
+                            descriptor: String,
+                            signature: String?,
+                            exceptions: Array<out String>?,
                         ): MethodVisitor? {
                             found.merge(name, descriptor) { a, b ->
                                 error("method name '$name' is not unique in this fixture: '$a' vs '$b'")
@@ -100,7 +103,9 @@ class SuspendAbiGroundTruthTest {
     }
 
     @Test
-    fun `SC1 -- a primitive-returning suspend fun still erases its return to Object`(@TempDir tmp: Path) {
+    fun `SC1 -- a primitive-returning suspend fun still erases its return to Object`(
+        @TempDir tmp: Path
+    ) {
         val descriptors = descriptorsOf(tmp, "SuspendAbi.kt" to fixture)
         assertEquals(
             "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
@@ -150,15 +155,23 @@ class SuspendAbiGroundTruthTest {
         ClassReader(binaryName).accept(
             object : ClassVisitor(Opcodes.ASM9) {
                 override fun visit(
-                    version: Int, a: Int, name: String, signature: String?,
-                    superName_: String?, interfaces: Array<out String>?,
+                    version: Int,
+                    a: Int,
+                    name: String,
+                    signature: String?,
+                    superName_: String?,
+                    interfaces: Array<out String>?,
                 ) {
-                    access = a; superName = superName_
+                    access = a
+                    superName = superName_
                 }
 
                 override fun visitMethod(
-                    a: Int, name: String, descriptor: String,
-                    signature: String?, exceptions: Array<out String>?,
+                    a: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
                 ): MethodVisitor? {
                     methods += Triple(name, descriptor, a)
                     return null
@@ -199,7 +212,8 @@ class SuspendAbiGroundTruthTest {
     @Test
     fun `SC2 -- the accessor really returns the singleton CoroutineSingletons COROUTINE_SUSPENDED`() {
         val facadeClass = Class.forName("kotlin.coroutines.intrinsics.IntrinsicsKt")
-        val handle = MethodHandles.publicLookup()
+        val handle = MethodHandles
+            .publicLookup()
             .findStatic(facadeClass, "getCOROUTINE_SUSPENDED", MethodType.methodType(Any::class.java))
         val first = handle.invoke() as Any
         val second = handle.invoke() as Any
@@ -210,8 +224,10 @@ class SuspendAbiGroundTruthTest {
         )
         assertEquals("kotlin.coroutines.intrinsics.CoroutineSingletons", first.javaClass.name)
         assertEquals("COROUTINE_SUSPENDED", first.toString())
-        val enumConstant = Class.forName("kotlin.coroutines.intrinsics.CoroutineSingletons")
-            .getField("COROUTINE_SUSPENDED").get(null)
+        val enumConstant = Class
+            .forName("kotlin.coroutines.intrinsics.CoroutineSingletons")
+            .getField("COROUTINE_SUSPENDED")
+            .get(null)
         assertSame(enumConstant, first, "the accessor must return the real enum constant, not a copy")
     }
 
@@ -225,7 +241,8 @@ class SuspendAbiGroundTruthTest {
      */
     @Test
     fun `SC2 -- plain core reflection on the facade is NOT a valid access path (named trap for Phase 50)`() {
-        val m = Class.forName("kotlin.coroutines.intrinsics.IntrinsicsKt")
+        val m = Class
+            .forName("kotlin.coroutines.intrinsics.IntrinsicsKt")
             .getMethod("getCOROUTINE_SUSPENDED")
         assertEquals("kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsKt", m.declaringClass.name)
         assertThrows(IllegalAccessException::class.java) { m.invoke(null) }

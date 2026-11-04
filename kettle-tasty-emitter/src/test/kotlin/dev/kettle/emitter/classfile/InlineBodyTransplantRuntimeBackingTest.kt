@@ -1,14 +1,19 @@
 package dev.kettle.emitter.classfile
 
-import org.objectweb.asm.ClassWriter
 import dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Ok
 import dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Skip
 import dev.kettle.emitter.support.InMemoryClassLoader
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
+import dev.kettle.emitter.AccessFlag
+import dev.kettle.emitter.APIVersion
+import dev.kettle.emitter.ClassFileVersion
+import dev.kettle.emitter.ClassWriter
+import dev.kettle.emitter.MethodVisitor
+import dev.kettle.emitter.Opcode
+import dev.kettle.model.scala3.CONSTRUCTOR_NAME
+import dev.kettle.util.Name
 import java.lang.reflect.Modifier
 
 /**
@@ -28,35 +33,27 @@ class InlineBodyTransplantRuntimeBackingTest {
     private fun stubMathHelperBytes(): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
-                Opcodes.V1_8,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-                "kettle/sample/MathHelper",
-                null,
-                "java/lang/Object",
-                null,
+                ClassFileVersion.V1_8,
+                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+                Name("kettle/sample/MathHelper"),
+                superName = Name("java/lang/Object"),
             )
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+            with(visitMethod(AccessFlag.PUBLIC, Name("<init>"), Name("()V"))!!) {
                 visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), Name("<init>"), Name("()V"), false)
+                visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
             with(
-                visitMethod(
-                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-                    "doubleIt",
-                    "(I)I",
-                    null,
-                    null,
-                ),
+                visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL, Name("doubleIt"), Name("(I)I"))!!,
             ) {
                 visitCode()
-                visitVarInsn(Opcodes.ILOAD, 0)
-                visitInsn(Opcodes.ICONST_2)
-                visitInsn(Opcodes.IMUL)
-                visitInsn(Opcodes.IRETURN)
+                visitVarInsn(Opcode.ILOAD, 0)
+                visitInsn(Opcode.ICONST_2)
+                visitInsn(Opcode.IMUL)
+                visitInsn(Opcode.IRETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
@@ -70,28 +67,26 @@ class InlineBodyTransplantRuntimeBackingTest {
      *  areturn` body `javap` showed on the real, unmodified jar. */
     private fun stubCompanionBytes(
         body: MethodVisitor.() -> Unit = {
-            visitVarInsn(Opcodes.ILOAD, 1)
-            visitMethodInsn(Opcodes.INVOKESTATIC, "kettle/sample/MathHelper", "doubleIt", "(I)I", false)
-            visitInsn(Opcodes.IRETURN)
+            visitVarInsn(Opcode.ILOAD, 1)
+            visitMethodInsn(Opcode.INVOKESTATIC, Name("kettle/sample/MathHelper"), Name("doubleIt"), Name("(I)I"), false)
+            visitInsn(Opcode.IRETURN)
         }
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
         visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-            "kettle/sample/Companion",
-            null,
-            "java/lang/Object",
-            null,
+            ClassFileVersion.V1_8,
+            AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+            Name("kettle/sample/Companion"),
+            superName = Name("java/lang/Object"),
         )
-        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+        with(visitMethod(AccessFlag.PUBLIC, Name("<init>"), Name("()V"))!!) {
             visitCode()
-            visitVarInsn(Opcodes.ALOAD, 0)
-            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-            visitInsn(Opcodes.RETURN)
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), Name("<init>"), Name("()V"), false)
+            visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
         }
-        with(visitMethod(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "wrap", "(I)I", null, null)) {
+        with(visitMethod(AccessFlag.PRIVATE or AccessFlag.FINAL, Name("wrap"), Name("(I)I"))!!) {
             visitCode()
             val endLabel = org.objectweb.asm.Label()
             body()
@@ -100,7 +95,7 @@ class InlineBodyTransplantRuntimeBackingTest {
             // and the real cause of this mechanism's own earlier bug (a trailing label was wrongly treated as
             // "more code after the return", rejecting every single-return transplant target outright).
             visitLabel(endLabel)
-            visitLocalVariable("this", "Lkettle/sample/Companion;", null, endLabel, endLabel, 0)
+            visitLocalVariable(Name("this"), Name("Lkettle/sample/Companion;"), null, endLabel, endLabel, 0)
             visitMaxs(0, 0)
             visitEnd()
         }
@@ -108,8 +103,8 @@ class InlineBodyTransplantRuntimeBackingTest {
         toByteArray()
     }
 
-    private fun hostBytesOf(vararg entries: Pair<String, ByteArray>): (String) -> ByteArray? {
-        val map = entries.toMap()
+    private fun hostBytesOf(vararg entries: Pair<String, ByteArray>): (Name) -> ByteArray? {
+        val map = entries.associate { (name, bytes) -> Name(name) to bytes }
         return { internalName -> map[internalName] }
     }
 
@@ -120,9 +115,9 @@ class InlineBodyTransplantRuntimeBackingTest {
             "kettle/sample/Companion" to stubCompanionBytes(),
         )
         val result = InlineBodyTransplantRuntimeBacking.capture(
-            "kettle/sample/Companion",
-            "wrap",
-            "(I)I",
+            Name("kettle/sample/Companion"),
+            Name("wrap"),
+            Name("(I)I"),
             hostBytes,
         )
         check(result is Ok) { "expected a successful capture, got $result" }
@@ -134,25 +129,23 @@ class InlineBodyTransplantRuntimeBackingTest {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
         with(cw) {
             visit(
-                Opcodes.V1_8,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-                "kettle/sample/Transplanted",
-                null,
-                "java/lang/Object",
-                null,
+                ClassFileVersion.V1_8,
+                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+                Name("kettle/sample/Transplanted"),
+                superName = Name("java/lang/Object"),
             )
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+            with(visitMethod(AccessFlag.PUBLIC, Name("<init>"), Name("()V"))!!) {
                 visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitInsn(Opcodes.RETURN)
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), Name("<init>"), Name("()V"), false)
+                visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
-            with(visitMethod(Opcodes.ACC_PUBLIC, "wrap", "(I)I", null, null)) {
+            with(visitMethod(AccessFlag.PUBLIC, Name("wrap"), Name("(I)I"))!!) {
                 visitCode()
                 ops.forEach { it(this) }
-                visitInsn(Opcodes.IRETURN)
+                visitInsn(Opcode.IRETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
@@ -160,7 +153,7 @@ class InlineBodyTransplantRuntimeBackingTest {
         }
 
         val loader = classLoader(
-            "kettle/sample/MathHelper" to hostBytes("kettle/sample/MathHelper")!!,
+            "kettle/sample/MathHelper" to hostBytes(Name("kettle/sample/MathHelper"))!!,
             "kettle/sample/Transplanted" to cw.toByteArray(),
         )
         val cls = Class.forName("kettle.sample.Transplanted", true, loader)
@@ -175,14 +168,14 @@ class InlineBodyTransplantRuntimeBackingTest {
         val hostBytes = hostBytesOf(
             "kettle/sample/MathHelper" to stubMathHelperBytes(),
             "kettle/sample/Companion" to stubCompanionBytes(body = {
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitInsn(Opcodes.POP)
-                visitVarInsn(Opcodes.ILOAD, 1)
-                visitMethodInsn(Opcodes.INVOKESTATIC, "kettle/sample/MathHelper", "doubleIt", "(I)I", false)
-                visitInsn(Opcodes.IRETURN)
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitInsn(Opcode.POP)
+                visitVarInsn(Opcode.ILOAD, 1)
+                visitMethodInsn(Opcode.INVOKESTATIC, Name("kettle/sample/MathHelper"), Name("doubleIt"), Name("(I)I"), false)
+                visitInsn(Opcode.IRETURN)
             }),
         )
-        val result = InlineBodyTransplantRuntimeBacking.capture("kettle/sample/Companion", "wrap", "(I)I", hostBytes)
+        val result = InlineBodyTransplantRuntimeBacking.capture(Name("kettle/sample/Companion"), Name("wrap"), Name("(I)I"), hostBytes)
         check(result is Skip) { "expected a skip, got $result" }
         assertTrue(result.reason.contains("slot 0"), result.reason)
     }
@@ -193,25 +186,23 @@ class InlineBodyTransplantRuntimeBackingTest {
             val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
             with(cw) {
                 visit(
-                    Opcodes.V1_8,
-                    Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
-                    "kettle/sample/PrivateHelper",
-                    null,
-                    "java/lang/Object",
-                    null,
+                    ClassFileVersion.V1_8,
+                    AccessFlag.PUBLIC or AccessFlag.SUPER,
+                    Name("kettle/sample/PrivateHelper"),
+                    superName = Name("java/lang/Object"),
                 )
-                with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+                with(visitMethod(AccessFlag.PUBLIC, Name("<init>"), Name("()V"))!!) {
                     visitCode()
-                    visitVarInsn(Opcodes.ALOAD, 0)
-                    visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                    visitInsn(Opcodes.RETURN)
+                    visitVarInsn(Opcode.ALOAD, 0)
+                    visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), Name("<init>"), Name("()V"), false)
+                    visitInsn(Opcode.RETURN)
                     visitMaxs(0, 0)
                     visitEnd()
                 }
-                with(visitMethod(Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC, "secret", "(I)I", null, null)) {
+                with(visitMethod(AccessFlag.PRIVATE or AccessFlag.STATIC, Name("secret"), Name("(I)I"))!!) {
                     visitCode()
-                    visitVarInsn(Opcodes.ILOAD, 0)
-                    visitInsn(Opcodes.IRETURN)
+                    visitVarInsn(Opcode.ILOAD, 0)
+                    visitInsn(Opcode.IRETURN)
                     visitMaxs(0, 0)
                     visitEnd()
                 }
@@ -222,12 +213,12 @@ class InlineBodyTransplantRuntimeBackingTest {
         val hostBytes = hostBytesOf(
             "kettle/sample/PrivateHelper" to privateHelper,
             "kettle/sample/Companion" to stubCompanionBytes(body = {
-                visitVarInsn(Opcodes.ILOAD, 1)
-                visitMethodInsn(Opcodes.INVOKESTATIC, "kettle/sample/PrivateHelper", "secret", "(I)I", false)
-                visitInsn(Opcodes.IRETURN)
+                visitVarInsn(Opcode.ILOAD, 1)
+                visitMethodInsn(Opcode.INVOKESTATIC, Name("kettle/sample/PrivateHelper"), Name("secret"), Name("(I)I"), false)
+                visitInsn(Opcode.IRETURN)
             }),
         )
-        val result = InlineBodyTransplantRuntimeBacking.capture("kettle/sample/Companion", "wrap", "(I)I", hostBytes)
+        val result = InlineBodyTransplantRuntimeBacking.capture(Name("kettle/sample/Companion"), Name("wrap"), Name("(I)I"), hostBytes)
         check(result is Skip) { "expected a skip, got $result" }
         assertTrue(result.reason.contains("non-public"), result.reason)
     }
@@ -236,9 +227,9 @@ class InlineBodyTransplantRuntimeBackingTest {
     fun `no matching private instance method on the host is a located skip`() {
         val hostBytes = hostBytesOf("kettle/sample/MathHelper" to stubMathHelperBytes())
         val result = InlineBodyTransplantRuntimeBacking.capture(
-            "kettle/sample/MathHelper",
-            "doubleIt",
-            "(I)I",
+            Name("kettle/sample/MathHelper"),
+            Name("doubleIt"),
+            Name("(I)I"),
             hostBytes,
         )
         check(result is Skip) { "expected a skip, got $result" }

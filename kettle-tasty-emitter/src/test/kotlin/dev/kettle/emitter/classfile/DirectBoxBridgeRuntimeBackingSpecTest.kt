@@ -2,7 +2,15 @@
 
 package dev.kettle.emitter.classfile
 
-import org.objectweb.asm.ClassWriter
+import dev.kettle.emitter.APIVersion
+import dev.kettle.emitter.AccessFlag
+import dev.kettle.emitter.ClassFileVersion
+import dev.kettle.emitter.ClassReader
+import dev.kettle.emitter.ClassVisitor
+import dev.kettle.emitter.ClassWriter
+import dev.kettle.emitter.MethodVisitor
+import dev.kettle.emitter.Opcode
+import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
@@ -13,10 +21,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 
 /**
@@ -47,33 +51,21 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     ): List<String> {
         val insns = mutableListOf<String>()
         ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? = ifOrNull(name == methodName && descriptor == methodDescriptor) {
-                    object : MethodVisitor(Opcodes.ASM9) {
-                        override fun visitVarInsn(opcode: Int, varIndex: Int) {
+            object : ClassVisitor(APIVersion.ASM9) {
+                override fun visitMethod(access: AccessFlag, name: Name, descriptor: Name, signature: String?, exceptions: List<Name>): MethodVisitor? = ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
+                    object : MethodVisitor(APIVersion.ASM9) {
+                        override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
                             insns += "VAR_$opcode $varIndex"
                         }
 
-                        override fun visitInsn(opcode: Int) {
+                        override fun visitInsn(opcode: Opcode) {
                             insns += "INSN_$opcode"
                         }
 
-                        override fun visitMethodInsn(
-                            opcode: Int,
-                            owner: String,
-                            name: String,
-                            descriptor: String,
-                            isInterface: Boolean,
-                        ) {
+                        override fun visitMethodInsn(opcode: Opcode, owner: Name, name: Name, descriptor: Name, isInterface: Boolean) {
                             val op = when (opcode) {
-                                Opcodes.INVOKESTATIC -> "INVOKESTATIC"
-                                Opcodes.INVOKEVIRTUAL -> "INVOKEVIRTUAL"
+                                Opcode.INVOKESTATIC -> "INVOKESTATIC"
+                                Opcode.INVOKEVIRTUAL -> "INVOKEVIRTUAL"
                                 else -> "OP_$opcode"
                             }
                             insns += "$op $owner.$name$descriptor"
@@ -81,7 +73,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
                     }
                 }
             },
-            0,
         )
         return insns
     }
@@ -96,29 +87,29 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         methodDescriptor: String,
         isStatic: Boolean,
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+        visit(ClassFileVersion.V1_8, AccessFlag.PUBLIC or AccessFlag.SUPER, Name(internalName), superName = Name("java/lang/Object"))
 
-        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+        with(visitMethod(AccessFlag.PUBLIC, Name("<init>"), Name("()V"))!!) {
             visitCode()
-            visitVarInsn(Opcodes.ALOAD, 0)
-            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-            visitInsn(Opcodes.RETURN)
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), Name("<init>"), Name("()V"), false)
+            visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
         }
 
-        val access = Opcodes.ACC_PUBLIC or (if (isStatic) Opcodes.ACC_STATIC else 0)
-        with(visitMethod(access, methodName, methodDescriptor, null, null)) {
+        val access = AccessFlag.PUBLIC or (if (isStatic) AccessFlag.STATIC else AccessFlag(0))
+        with(visitMethod(access, Name(methodName), Name(methodDescriptor))!!) {
             visitCode()
             when (Type.getReturnType(methodDescriptor).sort) {
                 Type.OBJECT, Type.ARRAY -> {
-                    visitInsn(Opcodes.ACONST_NULL)
-                    visitInsn(Opcodes.ARETURN)
+                    visitInsn(Opcode.ACONST_NULL)
+                    visitInsn(Opcode.ARETURN)
                 }
 
                 Type.BOOLEAN -> {
-                    visitInsn(Opcodes.ICONST_0)
-                    visitInsn(Opcodes.IRETURN)
+                    visitInsn(Opcode.ICONST_0)
+                    visitInsn(Opcode.IRETURN)
                 }
 
                 else -> {
@@ -220,17 +211,17 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         )
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == bridge.hostInternalName.toString()) { hostBytes }
+            ifOrNull(host == bridge.hostInternalName) { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
 
         val insns = instructionsOf(result.value.moduleBytes, "f", bridge.descriptor.toString())
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ILOAD} 1",
+                "VAR_${Opcode.ILOAD} 1",
                 "INVOKESTATIC ${bridge.hostInternalName}.f${bridge.hostDescriptor}",
                 "INVOKESTATIC kotlin/Result.box-impl(Ljava/lang/Object;)Lkotlin/Result;",
-                "INSN_${Opcodes.ARETURN}",
+                "INSN_${Opcode.ARETURN}",
             ),
             insns,
         )
@@ -255,17 +246,17 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         )
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == bridge.hostInternalName.toString()) { hostBytes }
+            ifOrNull(host == bridge.hostInternalName) { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
 
         val insns = instructionsOf(result.value.moduleBytes, "g", bridge.descriptor.toString())
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 1",
+                "VAR_${Opcode.ALOAD} 1",
                 "INVOKEVIRTUAL kotlin/Result.unbox-impl()Ljava/lang/Object;",
                 "INVOKESTATIC ${bridge.hostInternalName}.g${bridge.hostDescriptor}",
-                "INSN_${Opcodes.IRETURN}",
+                "INSN_${Opcode.IRETURN}",
             ),
             insns,
         )
@@ -298,11 +289,11 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val insns = instructionsOf(result.value.rootBytes, "f", bridge.descriptor.toString())
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "VAR_${Opcodes.ILOAD} 1",
+                "VAR_${Opcode.ALOAD} 0",
+                "VAR_${Opcode.ILOAD} 1",
                 "INVOKEVIRTUAL kettle/sample/Container.f(I)Ljava/lang/Object;",
                 "INVOKESTATIC kotlin/Result.box-impl(Ljava/lang/Object;)Lkotlin/Result;",
-                "INSN_${Opcodes.ARETURN}",
+                "INSN_${Opcode.ARETURN}",
             ),
             insns,
         )
@@ -318,28 +309,20 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         methodDescriptor: String,
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
         visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER or Opcodes.ACC_ABSTRACT,
-            internalName,
-            null,
-            "java/lang/Object",
-            null,
+            ClassFileVersion.V1_8,
+            AccessFlag.PUBLIC or AccessFlag.SUPER or AccessFlag.ABSTRACT,
+            Name(internalName),
+            superName = Name("java/lang/Object"),
         )
-        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+        with(visitMethod(AccessFlag.PUBLIC, Name("<init>"), Name("()V"))!!) {
             visitCode()
-            visitVarInsn(Opcodes.ALOAD, 0)
-            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-            visitInsn(Opcodes.RETURN)
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), Name("<init>"), Name("()V"), false)
+            visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
         }
-        visitMethod(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT,
-            methodName,
-            methodDescriptor,
-            null,
-            null,
-        ).visitEnd()
+        visitMethod(AccessFlag.PUBLIC or AccessFlag.ABSTRACT, Name(methodName), Name(methodDescriptor))!!.visitEnd()
         visitEnd()
         toByteArray()
     }
@@ -374,12 +357,12 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val insns = instructionsOf(result.value.rootBytes, bridge.hostName.toString(), bridge.hostDescriptor.toString())
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "VAR_${Opcodes.LLOAD} 1",
-                "VAR_${Opcodes.ALOAD} 3",
+                "VAR_${Opcode.ALOAD} 0",
+                "VAR_${Opcode.LLOAD} 1",
+                "VAR_${Opcode.ALOAD} 3",
                 "INVOKESTATIC kotlin/Result.box-impl(Ljava/lang/Object;)Lkotlin/Result;",
                 "INVOKEVIRTUAL kettle/sample/Container.f${bridge.descriptor}",
-                "INSN_${Opcodes.RETURN}",
+                "INSN_${Opcode.RETURN}",
             ),
             insns,
         )
@@ -429,7 +412,10 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             .single()
         val bridge = spec.facade.directBoxBridges.single { it.name == Name("flatMapR") }
         assertEquals(Name("(Lkotlin/Result;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;"), bridge.descriptor)
-        assertEquals(Name("(Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;"), bridge.hostDescriptor)
+        assertEquals(
+            Name("(Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;"),
+            bridge.hostDescriptor,
+        )
         assertEquals(setOf(0), bridge.paramBridgedIndices)
     }
 
@@ -525,19 +511,19 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         )
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == bridge.hostInternalName.toString()) { hostBytes }
+            ifOrNull(host == bridge.hostInternalName) { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
 
         val insns = instructionsOf(result.value.moduleBytes, "flatMapR", bridge.descriptor.toString())
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 1",
+                "VAR_${Opcode.ALOAD} 1",
                 "INVOKEVIRTUAL kotlin/Result.unbox-impl()Ljava/lang/Object;",
-                "VAR_${Opcodes.ALOAD} 2",
+                "VAR_${Opcode.ALOAD} 2",
                 "INVOKESTATIC ${bridge.hostInternalName}.flatMapR${bridge.hostDescriptor}",
                 "INVOKESTATIC kotlin/Result.box-impl(Ljava/lang/Object;)Lkotlin/Result;",
-                "INSN_${Opcodes.ARETURN}",
+                "INSN_${Opcode.ARETURN}",
             ),
             insns,
         )

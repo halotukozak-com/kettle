@@ -1,16 +1,17 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.ClassReader
+import dev.kettle.emitter.MethodVisitor
+import dev.kettle.emitter.Opcode
+import dev.kettle.emitter.Type
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.BOX_IMPL_DESCRIPTOR
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.RESULT_INTERNAL_NAME
 import dev.kettle.util.Name
 import dev.kettle.util.assume
 
 import dev.kettle.util.reason
-import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Label
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
-import org.objectweb.asm.Type
+
 
 /**
  * Shared body-emission + real-host verification for [RuntimeBackingSpec.DirectBoxBridge]: a
@@ -38,11 +39,11 @@ internal object DirectBoxBridgeRuntimeBacking {
     /** [apply]'s payload, for [RuntimeBackingSpec.DirectBoxBridgeRoot] (patches a real root class
      *  directly). [rootBytes] is the augmented root class. */
 
-    private const val RESULT_INTERNAL_NAME = "kotlin/Result"
-    private const val BOX_IMPL_DESCRIPTOR = "(Ljava/lang/Object;)Lkotlin/Result;"
-    private const val UNBOX_IMPL_DESCRIPTOR = "()Ljava/lang/Object;"
-    private const val COROUTINE_SUSPENDED_OWNER = "kotlin/coroutines/intrinsics/IntrinsicsKt"
-    private const val GET_COROUTINE_SUSPENDED_DESCRIPTOR = "()Ljava/lang/Object;"
+    private val RESULT_INTERNAL_NAME = Name("kotlin/Result")
+    private val BOX_IMPL_DESCRIPTOR = Name("(Ljava/lang/Object;)Lkotlin/Result;")
+    private val UNBOX_IMPL_DESCRIPTOR = Name("()Ljava/lang/Object;")
+    private val COROUTINE_SUSPENDED_OWNER = Name("kotlin/coroutines/intrinsics/IntrinsicsKt")
+    private val GET_COROUTINE_SUSPENDED_DESCRIPTOR = Name("()Ljava/lang/Object;")
 
     /**
      * Substitutes `Ljava/lang/Object;` at [paramIndices] -- 0-based positions in [descriptor]'s own
@@ -56,20 +57,20 @@ internal object DirectBoxBridgeRuntimeBacking {
      * [paramIndices] is empty, so every non-bridged forwarder's `hostDescriptor` stays byte-identical to
      * before.
      */
-    fun substituteObjectAt(descriptor: Name, paramIndices: Set<Int>): String {
-        if (paramIndices.isEmpty()) return descriptor.toString()
+    fun substituteObjectAt(descriptor: Name, paramIndices: Set<Int>): Name {
+        if (paramIndices.isEmpty()) return descriptor
         val methodType = Type.getMethodType(descriptor)
         val params = methodType.argumentTypes.mapIndexed { index, type ->
-            if (index in paramIndices) "Ljava/lang/Object;" else type.descriptor
+            if (index in paramIndices) Name("Ljava/lang/Object;") else type.descriptor
         }
-        return "(${params.joinToString("")})${methodType.returnType.descriptor}"
+        return Name("(${params.joinToString("")})${methodType.returnType.descriptor}")
     }
 
     /** `INVOKEVIRTUAL kotlin/Result.unbox-impl` on the current top-of-stack value -- the identical
      *  unboxing step [emitBody] performs for an ordinary function's own bridged parameter, reused verbatim
      *  by a suspend forwarder's own parameter-loading loop ([ModuleFacadeRuntimeBacking]). */
     fun MethodVisitor.emitUnboxImpl() {
-        visitMethodInsn(Opcodes.INVOKEVIRTUAL, RESULT_INTERNAL_NAME, "unbox-impl", UNBOX_IMPL_DESCRIPTOR, false)
+        visitMethodInsn(Opcode.INVOKEVIRTUAL, RESULT_INTERNAL_NAME, JvmNames.UNBOX_IMPL, UNBOX_IMPL_DESCRIPTOR, false)
     }
 
     /**
@@ -84,20 +85,20 @@ internal object DirectBoxBridgeRuntimeBacking {
      * plain `emitReturn` exactly when [RuntimeBackingSpec.Forwarder.directBridgeReturn] is set.
      */
     fun MethodVisitor.emitSuspendCheckedBoxReturn() {
-        visitInsn(Opcodes.DUP)
+        visitInsn(Opcode.DUP)
         visitMethodInsn(
-            Opcodes.INVOKESTATIC,
+            Opcode.INVOKESTATIC,
             COROUTINE_SUSPENDED_OWNER,
-            "getCOROUTINE_SUSPENDED",
+            Name("getCOROUTINE_SUSPENDED"),
             GET_COROUTINE_SUSPENDED_DESCRIPTOR,
             false,
         )
         val notSuspended = Label()
-        visitJumpInsn(Opcodes.IF_ACMPNE, notSuspended)
-        visitInsn(Opcodes.ARETURN)
+        visitJumpInsn(Opcode.IF_ACMPNE, notSuspended)
+        visitInsn(Opcode.ARETURN)
         visitLabel(notSuspended)
-        visitMethodInsn(Opcodes.INVOKESTATIC, RESULT_INTERNAL_NAME, "box-impl", BOX_IMPL_DESCRIPTOR, false)
-        visitInsn(Opcodes.ARETURN)
+        visitMethodInsn(Opcode.INVOKESTATIC, RESULT_INTERNAL_NAME, JvmNames.BOX_IMPL, BOX_IMPL_DESCRIPTOR, false)
+        visitInsn(Opcode.ARETURN)
     }
 
     /**
@@ -135,10 +136,13 @@ internal object DirectBoxBridgeRuntimeBacking {
     fun isPublicTarget(bridge: RuntimeBackingSpec.DirectBoxBridge, hostClassBytes: ByteArray): Boolean {
         val key = "${bridge.hostName}${bridge.hostDescriptor}"
         var found = false
-        readDeclaredMembers(
-            ClassReader(hostClassBytes),
-            onMethod = { access, n, d ->
-                if ("$n$d" == key && access and Opcodes.ACC_PUBLIC != 0) found = true
+        ClassReader(hostClassBytes).visit(
+            onMethod = { access, name, descriptor ->
+                if ("$name$descriptor" == key && access.isPublic) {
+                    found = true
+                    return@visit
+                }
+
             },
         )
         return found
@@ -160,9 +164,9 @@ internal object DirectBoxBridgeRuntimeBacking {
             op()
         }
         if (bridge.returnBridged) {
-            visitMethodInsn(Opcodes.INVOKESTATIC, RESULT_INTERNAL_NAME, "box-impl", BOX_IMPL_DESCRIPTOR, false)
+            visitMethodInsn(Opcode.INVOKESTATIC, RESULT_INTERNAL_NAME, JvmNames.BOX_IMPL, BOX_IMPL_DESCRIPTOR, false)
         }
-        visitInsn(Type.getReturnType(bridge.descriptor.toString()).getOpcode(Opcodes.IRETURN))
+        visitInsn(Type.getReturnType(bridge.descriptor).getOpcode(Opcode.IRETURN))
     }
 
     /**
@@ -180,24 +184,24 @@ internal object DirectBoxBridgeRuntimeBacking {
             DefaultReceiverSource.NONE -> {}
 
             DefaultReceiverSource.ALOAD_THIS -> {
-                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcode.ALOAD, 0)
             }
 
             DefaultReceiverSource.GETSTATIC_INSTANCE -> {
                 visitFieldInsn(
-                    Opcodes.GETSTATIC,
-                    bridge.hostInternalName.toString(),
-                    "INSTANCE",
-                    "L${bridge.hostInternalName};",
+                    Opcode.GETSTATIC,
+                    bridge.hostInternalName,
+                    Name("INSTANCE"),
+                    Name("L${bridge.hostInternalName};"),
                 )
             }
 
             DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
                 visitCompanionFieldGetStatic(
-                    bridge.name.toString(),
-                    bridge.companionOuterInternalName?.toString(),
-                    bridge.companionFieldName?.toString(),
-                    "L${bridge.hostInternalName};",
+                    bridge.name,
+                    bridge.companionOuterInternalName,
+                    bridge.companionFieldName,
+                    Name("L${bridge.hostInternalName};"),
                 )
             }
 
@@ -213,13 +217,13 @@ internal object DirectBoxBridgeRuntimeBacking {
         }
 
         var slot = 1
-        for ([index, argType] in Type.getArgumentTypes(bridge.descriptor.toString()).withIndex()) {
-            visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
+        for ([index, argType] in Type.getArgumentTypes(bridge.descriptor).withIndex()) {
+            visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             if (index in bridge.paramBridgedIndices) {
                 visitMethodInsn(
-                    Opcodes.INVOKEVIRTUAL,
+                    Opcode.INVOKEVIRTUAL,
                     RESULT_INTERNAL_NAME,
-                    "unbox-impl",
+                    JvmNames.UNBOX_IMPL,
                     UNBOX_IMPL_DESCRIPTOR,
                     false,
                 )
@@ -235,22 +239,22 @@ internal object DirectBoxBridgeRuntimeBacking {
         // facade) are always a real, concrete, non-interface class, so they keep invokevirtual.
         val targetIsInterfaceMethod = bridge.receiverSource == DefaultReceiverSource.ALOAD_THIS && hostIsInterface
         val invokeOpcode = when {
-            bridge.receiverSource == DefaultReceiverSource.NONE -> Opcodes.INVOKESTATIC
-            targetIsInterfaceMethod -> Opcodes.INVOKEINTERFACE
-            else -> Opcodes.INVOKEVIRTUAL
+            bridge.receiverSource == DefaultReceiverSource.NONE -> Opcode.INVOKESTATIC
+            targetIsInterfaceMethod -> Opcode.INVOKEINTERFACE
+            else -> Opcode.INVOKEVIRTUAL
         }
         visitMethodInsn(
             invokeOpcode,
-            bridge.hostInternalName.toString(),
-            bridge.hostName.toString(),
-            bridge.hostDescriptor.toString(),
+            bridge.hostInternalName,
+            bridge.hostName,
+            bridge.hostDescriptor,
             targetIsInterfaceMethod,
         )
 
         if (bridge.returnBridged) {
-            visitMethodInsn(Opcodes.INVOKESTATIC, RESULT_INTERNAL_NAME, "box-impl", BOX_IMPL_DESCRIPTOR, false)
+            visitMethodInsn(Opcode.INVOKESTATIC, RESULT_INTERNAL_NAME, JvmNames.BOX_IMPL, BOX_IMPL_DESCRIPTOR, false)
         }
-        visitInsn(Type.getReturnType(bridge.descriptor.toString()).getOpcode(Opcodes.IRETURN))
+        visitInsn(Type.getReturnType(bridge.descriptor).getOpcode(Opcode.IRETURN))
     }
 
     /**
@@ -267,29 +271,32 @@ internal object DirectBoxBridgeRuntimeBacking {
      */
     fun MethodVisitor.emitReverseBody(
         bridge: RuntimeBackingSpec.DirectBoxBridge,
-        ownerInternalName: String,
+        ownerInternalName: Name,
         ownerIsInterface: Boolean,
     ) {
-        visitVarInsn(Opcodes.ALOAD, 0)
+        visitVarInsn(Opcode.ALOAD, 0)
         var slot = 1
-        for ([index, argType] in Type.getArgumentTypes(bridge.hostDescriptor.toString()).withIndex()) {
-            visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
+        for ([index, argType] in Type.getArgumentTypes(bridge.hostDescriptor).withIndex()) {
+            visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             if (index in bridge.paramBridgedIndices) {
-                visitMethodInsn(Opcodes.INVOKESTATIC, RESULT_INTERNAL_NAME, "box-impl", BOX_IMPL_DESCRIPTOR, false)
+                visitMethodInsn(Opcode.INVOKESTATIC, RESULT_INTERNAL_NAME, JvmNames.BOX_IMPL, BOX_IMPL_DESCRIPTOR, false)
             }
             slot += argType.size
         }
         visitMethodInsn(
-            if (ownerIsInterface) Opcodes.INVOKEINTERFACE else Opcodes.INVOKEVIRTUAL,
+            if (ownerIsInterface) Opcode.INVOKEINTERFACE else Opcode.INVOKEVIRTUAL,
             ownerInternalName,
-            bridge.name.toString(),
-            bridge.descriptor.toString(),
+            bridge.name,
+            bridge.descriptor,
             ownerIsInterface,
         )
         if (bridge.returnBridged) {
-            visitMethodInsn(Opcodes.INVOKEVIRTUAL, RESULT_INTERNAL_NAME, "unbox-impl", UNBOX_IMPL_DESCRIPTOR, false)
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL, RESULT_INTERNAL_NAME,
+                JvmNames.UNBOX_IMPL, UNBOX_IMPL_DESCRIPTOR, false,
+            )
         }
-        visitInsn(Type.getReturnType(bridge.hostDescriptor.toString()).getOpcode(Opcodes.IRETURN))
+        visitInsn(Type.getReturnType(bridge.hostDescriptor).getOpcode(Opcode.IRETURN))
     }
 
     /** True when [name]+[descriptor] is declared `ACC_ABSTRACT` on [classBytes], built via the shared
@@ -300,12 +307,15 @@ internal object DirectBoxBridgeRuntimeBacking {
         descriptor: Name,
     ): Boolean {
         var found = false
-        readDeclaredMembers(
-            ClassReader(classBytes),
+        ClassReader(classBytes).visit(
             onMethod = { access, n, d ->
-                if (n == name && d == descriptor && access and Opcodes.ACC_ABSTRACT != 0) found = true
+                if (name == n && descriptor == d && access.isAbstract) {
+                    found = true
+                    return@visit
+                }
             },
         )
+
         return found
     }
 
@@ -330,7 +340,10 @@ internal object DirectBoxBridgeRuntimeBacking {
      * unaffected, while a NEW subclass overriding only the typed method now inherits a working
      * implementation of the erased one too.
      */
-    fun apply(spec: RuntimeBackingSpec.DirectBoxBridgeRoot, rootClassBytes: ByteArray): BackingResult<RootBytesWithSkips> {
+    fun apply(
+        spec: RuntimeBackingSpec.DirectBoxBridgeRoot,
+        rootClassBytes: ByteArray,
+    ): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
         val ok = spec.directBoxBridges.filter { bridge ->
             val reason = verify(bridge, rootClassBytes)
@@ -346,7 +359,7 @@ internal object DirectBoxBridgeRuntimeBacking {
             )
         }
 
-        val hostIsInterface = ClassReader(rootClassBytes).access and Opcodes.ACC_INTERFACE != 0
+        val hostIsInterface = ClassReader(rootClassBytes).access.isInterface
         val reverseTargets = ok.filter { bridge ->
             bridge.receiverSource == DefaultReceiverSource.ALOAD_THIS &&
                 isAbstractMember(rootClassBytes, bridge.hostName, bridge.hostDescriptor)
@@ -364,7 +377,7 @@ internal object DirectBoxBridgeRuntimeBacking {
             }
             for (bridge in reverseTargets) {
                 method(bridge.hostName, bridge.hostDescriptor) {
-                    emitReverseBody(bridge, spec.rootInternalName.toString(), hostIsInterface)
+                    emitReverseBody(bridge, spec.rootInternalName, hostIsInterface)
                 }
             }
         }
