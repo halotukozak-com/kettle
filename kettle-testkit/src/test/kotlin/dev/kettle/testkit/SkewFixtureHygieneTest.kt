@@ -16,10 +16,10 @@ import java.util.zip.ZipFile
 
 /**
  * Grep-hard proof that the version-skew fixture (`kettle.skew.*`) is a genuinely un-Kettled, plain-kotlinc
- * jar -- built three times, by three genuinely different kotlinc builds (the pinned kotlinc, via the
- * ordinary Kotlin Gradle Plugin build, plus two real `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler`
- * `JavaExec` invocations for the older lines) -- and that all three builds carry pairwise-different
- * `@Metadata` format versions. Every jar also carries one curated fixture per construct category: data
+ * jar -- built once per Kotlin-matrix line by genuinely different kotlinc builds (the pinned kotlinc, via
+ * the ordinary Kotlin Gradle Plugin build, plus real `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler`
+ * `JavaExec` invocations for the older lines) -- and that every build carries a pairwise-different
+ * `@Metadata` format version. Every jar also carries one curated fixture per construct category: data
  * class, enum, generics, sealed hierarchy, suspend fn, value class, and KMP expect/actual. Ships in CI as a
  * regression guard.
  */
@@ -27,6 +27,11 @@ class SkewFixtureHygieneTest {
     private val kt24JarPath: Path = Path.of(
         System.getProperty("kettle.skewFixture.kt24.jar")
             ?: error("kettle.skewFixture.kt24.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test"),
+    )
+
+    private val kt21JarPath: Path = Path.of(
+        System.getProperty("kettle.skewFixture.kt21.jar")
+            ?: error("kettle.skewFixture.kt21.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test"),
     )
 
     private val kt20JarPath: Path = Path.of(
@@ -41,6 +46,7 @@ class SkewFixtureHygieneTest {
 
     private val allJars: List<Pair<String, Path>> = [
         "kt24" to kt24JarPath,
+        "kt21" to kt21JarPath,
         "kt20" to kt20JarPath,
         "kt19" to kt19JarPath,
     ]
@@ -86,7 +92,7 @@ class SkewFixtureHygieneTest {
     }
 
     @Test
-    fun `all three skew jars exist, carry kettle-skew-Pair2 and no dev-kettle entry`() {
+    fun `every skew jar exists, carries kettle-skew-Pair2 and no dev-kettle entry`() {
         allJars.forEach { (label, jar) ->
             assertTrue(Files.exists(jar), "$label skew fixture jar does not exist: $jar")
             val names = entryNames(jar)
@@ -148,7 +154,7 @@ class SkewFixtureHygieneTest {
     }
 
     @Test
-    fun `all three skew jars are genuinely unsigned and single-release`() {
+    fun `every skew jar is genuinely unsigned and single-release`() {
         allJars.forEach { (label, jar) ->
             val names = entryNames(jar)
             assertTrue(
@@ -163,27 +169,35 @@ class SkewFixtureHygieneTest {
     }
 
     /**
-     * The same `kettle/skew/Pair2` source compiled by three kotlinc builds carries three pairwise-different
-     * `@Metadata` format versions.
+     * The same `kettle/skew/Pair2` source compiled by every kotlinc line carries a pairwise-different
+     * `@Metadata` format version.
      */
     @Test
-    fun `the three builds carry pairwise-different @Metadata mv arrays`() {
+    fun `every kotlinc line's build carries a pairwise-different @Metadata mv array`() {
         val kt24Mv = metadataVersionOf(kt24JarPath)
+        val kt21Mv = metadataVersionOf(kt21JarPath)
         val kt20Mv = metadataVersionOf(kt20JarPath)
         val kt19Mv = metadataVersionOf(kt19JarPath)
 
         println("[SkewFixtureHygieneTest] MEASURED @Metadata mv on kettle/skew/Pair2:")
         println("  pinned kotlinc              -> mv=$kt24Mv")
+        println("  real K2JVMCompiler 2.1.x    -> mv=$kt21Mv")
         println("  real K2JVMCompiler 2.0.x    -> mv=$kt20Mv")
         println("  real K2JVMCompiler 1.9.x    -> mv=$kt19Mv")
 
         assertNotNull(kt24Mv)
+        assertNotNull(kt21Mv)
         assertNotNull(kt20Mv)
         assertNotNull(kt19Mv)
         assertEquals(
             2,
             kt24Mv.first(),
             "expected the pinned kotlinc build's mv to start with major 2, got $kt24Mv",
+        )
+        assertEquals(
+            listOf(2, 1, 0),
+            kt21Mv,
+            "expected the real kotlinc 2.1.x build's mv to be [2, 1, 0], got $kt21Mv",
         )
         assertEquals(
             listOf(2, 0, 0),
@@ -196,13 +210,13 @@ class SkewFixtureHygieneTest {
             "expected the real kotlinc 1.9.x build's mv to be [1, 9, 0], got $kt19Mv",
         )
         assertEquals(
-            3,
-            setOf(kt24Mv, kt20Mv, kt19Mv).size,
-            "expected all three mv arrays to be pairwise different: kt24=$kt24Mv kt20=$kt20Mv kt19=$kt19Mv",
+            4,
+            setOf(kt24Mv, kt21Mv, kt20Mv, kt19Mv).size,
+            "expected all four mv arrays to be pairwise different: kt24=$kt24Mv kt21=$kt21Mv kt20=$kt20Mv kt19=$kt19Mv",
         )
-        // All three must sit at or below the pinned reader ceiling so readLenient reads them cleanly.
+        // Every mv must sit at or below the pinned reader ceiling so readLenient reads them cleanly.
         assertTrue(
-            kt24Mv.first() <= 2 && kt20Mv.first() <= 2 && kt19Mv.first() <= 2,
+            kt24Mv.first() <= 2 && kt21Mv.first() <= 2 && kt20Mv.first() <= 2 && kt19Mv.first() <= 2,
             "every mv major must be <= 2 (the pinned reader ceiling)",
         )
     }
