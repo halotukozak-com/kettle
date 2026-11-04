@@ -1,5 +1,42 @@
 # Milestones
 
+## v2.9 Kotlin Version Matrix Extension (Shipped: 2026-11-04)
+
+**Phases completed:** 6 phases (108-113), 16 plans, 98 commits, 160 files changed (46536 insertions, 442
+deletions). Timeline: 2026-11-03 → 2026-11-04 (under 24 hours).
+
+**Delivered:** Extended Kettle's tested Kotlin version matrix from 2 to 7 real lines (1.9.25/2.0.21/2.1.21/
+2.2.21/2.3.21/2.4.21/current 2.5.0-Beta2), matching the rigor v2.2's Kotlin Version Matrix milestone
+established for the original 1.9.25/2.0.21/current-line set.
+
+**Key accomplishments:**
+1. Corrected stale docs (`docs/COMPATIBILITY.md`'s current-line row, `printResolvedVersions` worked
+   example, README toolchain row) to the real, current `gradle.properties` state (Phase 108, KTMATRIX-08).
+2. Froze Kotlin 2.4.x as its own permanent representative line (`testKt24`), independent of wherever the
+   "current line" slot moves next (Phase 109, KTMATRIX-01).
+3. Added Kotlin 2.1.x as a new representative line, and collapsed three hand-duplicated Gradle blocks into
+   one shared, parametrized `registerKotlinLineTestTask` helper (Phase 110, KTMATRIX-02/05).
+4. Added Kotlin 2.2.x as a new representative line, with an explicit, documented decision on threading
+   `-Xcontext-parameters` per line (Phase 111, KTMATRIX-03).
+5. Added Kotlin 2.3.x as a new representative line, reusing Phase 111's opt-in-flag decision verbatim
+   rather than re-litigating it (Phase 112, KTMATRIX-04).
+6. Widened CI's grep-assertion gates to enforce every tested Kotlin line, rewrote `docs/COMPATIBILITY.md`
+   with real measured counts for all 7 lines, and honestly disclosed the current line's kctfork/Kotlin
+   version skew (no kctfork release targets 2.5.x yet) rather than hiding it (Phase 113, KTMATRIX-06/07/09).
+
+**Milestone audit:** `passed` — 9/9 requirements satisfied, 6/6 phases independently verified, zero
+critical cross-phase gaps, 6/6 Nyquist-compliant. A fully independent cross-phase integration re-check
+confirmed all 7 Kotlin lines wired end-to-end (fresh `printResolvedVersions`, `testAllKotlinLines
+--dry-run`, CI-gate reruns, two fresh detached-worktree test reruns matching baselines byte-for-byte) with
+zero drift between code and docs. See `.planning/milestones/v2.9-MILESTONE-AUDIT.md`.
+
+**Known tech debt (non-blocking, tracked for future milestones):** KTMATRIX-09's current-line kctfork skew
+remains open by design (KTMATRIX-10/11 queued as v2 requirements); two cosmetic VALIDATION.md frontmatter
+staleness items (Phases 108/109); hosted-CI confirmation of the widened "Build and test" step not yet run
+(requires a push).
+
+---
+
 ## v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes (Shipped: 2026-10-27)
 
 **Phases completed:** 5 phases (103-107), 15 plans, 88 commits, 229 files changed (16583 insertions, 2545

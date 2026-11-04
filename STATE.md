@@ -8,7 +8,29 @@ milestone_name: v2.9 Kotlin Version Matrix Extension -- started 2026-11-03 immed
   AskUserQuestion, a full GSD milestone (not a quick property-only change) to extend the tested Kotlin
   version matrix (v2.2, Phases 74-77) with representative lines for 2.1.x/2.2.x/2.3.x and a frozen 2.4.x
   line, after confirming via kettle-milestone-prelude that the working tree was clean and tests passed.
-status: "Phase 113 (CI + Docs Wrap-Up) FULLY CLOSED 2026-11-04 -- 3/3 plans complete (113-01..113-03),
+status: "v2.9 Kotlin Version Matrix Extension SHIPPED 2026-11-04 -- milestone audit PASSED (9/9 requirements
+  satisfied, 6/6 phases independently verified via gsd-verifier, zero critical cross-phase gaps, a fully
+  independent gsd-integration-checker re-verification confirmed all 7 Kotlin lines wired end-to-end with
+  zero drift between code and docs: fresh printResolvedVersions, testAllKotlinLines --dry-run, both CI grep
+  gates re-run exit 0, two fresh detached-worktree test reruns (testKt21 598/0, testKt23 665/0) matching
+  baselines byte-for-byte). Milestone archived entirely by hand (gsd-tools milestone complete NOT run,
+  per this project's own standing tooling-hazard precedent, reconfirmed again this milestone after a NEW
+  observed failure mode: gsd-tools commit --files was found to commit the WHOLE index rather than scoping
+  to --files, swept in 11 files of a concurrent peer session's uncommitted emitter-\>emitter/asm
+  restructure into a phase-113 verification commit; fixed via git reset --soft to the pre-commit SHA plus
+  a plain git commit -- <path>, zero content lost, recorded as a standing feedback memory). .planning/v2.9-
+  MILESTONE-AUDIT.md written then moved to .planning/milestones/v2.9-MILESTONE-AUDIT.md; ROADMAP.md
+  collapsed to a one-line v2.9 entry plus a SHIPPED <details> block (full detail archived to
+  milestones/v2.9-ROADMAP.md, 635 -> 490 lines); REQUIREMENTS.md archived to milestones/v2.9-
+  REQUIREMENTS.md (archive header prepended) and the original deleted (fresh one awaits /gsd:new-
+  milestone); all six phase directories (108-113) moved to milestones/v2.9-phases/; MILESTONES.md and
+  PROJECT.md given full entries (PROJECT.md's own full evolution review: Core Value sentence added,
+  9 Validated-requirement bullets appended, KTMATRIX-10/11 added to Active as v2.10+ candidates, five new
+  Key Decisions rows, Current Milestone section replaced with Current State naming the next milestone's
+  already-known standing priority -- the idiomatic-Kotlin/production-readiness audit, not yet formally
+  scoped). NEXT STEP: /gsd:new-milestone to formally scope that next milestone.
+
+  Previously: Phase 113 (CI + Docs Wrap-Up) FULLY CLOSED 2026-11-04 -- 3/3 plans complete (113-01..113-03),
   KTMATRIX-06/KTMATRIX-07/KTMATRIX-09 all Validated -- v2.9's LAST roadmapped phase, all 6 phases now
   CLOSED, all 9 v1 requirements Validated. Plan 113-01 widened testAllKotlinLines (dependsOn all seven
   test tasks, dry-run confirms 7, 0 config-cache problems), printResolvedVersions (full seven-entry
@@ -2679,7 +2701,7 @@ status: "Phase 113 (CI + Docs Wrap-Up) FULLY CLOSED 2026-11-04 -- 3/3 plans comp
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
-stopped_at: Phase 113 FULLY CLOSED 2026-11-04 (3/3 plans complete, KTMATRIX-06/KTMATRIX-07/KTMATRIX-09 all Validated) -- v2.9's LAST roadmapped phase; all 6 phases CLOSED, all 9 v1 requirements Validated. See .planning/phases/113-ci-docs-wrap-up/113-GATE-EVIDENCE.md, 113-03-SUMMARY.md, and deferred-items.md. NEXT STEP: /gsd:audit-milestone (v2.9 milestone audit, not yet run).
+stopped_at: v2.9 Kotlin Version Matrix Extension SHIPPED 2026-11-04 -- milestone audit PASSED (9/9 requirements, 6/6 phases verified), archived entirely by hand to .planning/milestones/v2.9-*. NEXT STEP: /gsd:new-milestone (next milestone's standing priority already known: idiomatic-Kotlin/production-readiness audit, not yet formally scoped).
   last_updated: "2026-11-04T12:30:00.000Z"  # Plan 113-03 complete, Phase 113 closed, v2.9 roadmap fully complete
   last_activity: 2026-11-04 — Executed plan 113-03 (phase-closing gate + validation, autonomous, 2 tasks) top to bottom. Task 1 re-ran both CI grep gates on the final tree (both exit=0), reconfirmed the seven-entry printResolvedVersions matrix, confirmed the dry-run SKIPPED count for testAllKotlinLines = 7, ran the whole-phase scope guard from 452e0176 to HEAD (exactly seven allowed files changed -- ci.yml, README.md, both build.gradle.kts files, both docs, libs.versions.toml -- zero src/, ledger, buildSrc, or gradle.properties edits, nothing under the peer session's classfile/ directory), and confirmed plan 01's seven-line gate commit (cd2f87f1) still valid (git diff --stat cd2f87f1..HEAD outside .planning/docs/README.md empty, no second seven-line run needed); wrote 113-GATE-EVIDENCE.md (PHASE113-GATE: PASS, all four ROADMAP success criteria PASS with quoted evidence, a seven-row No-regression table), finalized 113-VALIDATION.md (status: complete, wave_0_complete: true, every row green, Measured Results + Scope Decision sections added), and wrote deferred-items.md (six disclosed items); committed ef06c44f. Task 2 ticked KTMATRIX-06/07/09 [x] Validated in REQUIREMENTS.md (traceability + coverage counts updated, 6/9 -> 9/9, Pending: 0); ROADMAP.md hand-edited (Phase 113 checkbox, all three 113-0N Plans-list entries, Progress row 0/3 -> 3/3 Complete). STATE.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule), including the progress: frontmatter block (total_plans 13 -> 16, completed_phases 5 -> 6, completed_plans 13 -> 16, percent 83 -> 100). The pre-existing uncommitted edits under kettle-tasty-emitter/.../classfile/ and .../asm/ (a concurrent peer session's own in-progress work) were never staged, stashed, reset, or touched.
 
