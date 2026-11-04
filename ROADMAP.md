@@ -565,7 +565,12 @@ whether to thread the `-Xcontext-parameters` opt-in flag.
      excluded (flag omitted) — never silently defaulted.
   3. That decision and its reasoning are recorded in a durable, discoverable location (docs or a code comment
      at the flag's own call site), not encoded only in which tests happen to be excluded.
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 111-01-PLAN.md — Wire testKt22 (2.2.21 + kctfork 0.9.0) via the shared helper; jar re-probe, -Xcontext-parameters smoke, default-test baseline, flag-off first run classified
+- [ ] 111-02-PLAN.md — Decision: thread -Xcontext-parameters on 2.2.x via a per-line contextParametersNeedFlag parameter + one shared reader used by the six context-fixture helpers; flag-on testKt22 green with an empirical kt22.txt
+- [ ] 111-03-PLAN.md — Correct kt21.txt's "stable from 2.2" prose; fresh six-run no-regression gate (19/20/21/24/default flag off, 22 flag on); GATE-EVIDENCE + VALIDATION finalized
 
 ### Phase 112: Kotlin 2.3.x Line
 

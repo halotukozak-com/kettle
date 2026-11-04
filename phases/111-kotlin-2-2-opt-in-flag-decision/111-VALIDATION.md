@@ -48,12 +48,15 @@ created: 2026-11-04
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 111-01-01 | 01 | 1 | KTMATRIX-03 | config | `grep -q 'kettleKotlinLine22Version=2.2.21' gradle.properties`; `grep -q kctfork-core-kt22 gradle/libs.versions.toml`; `test -f kettle-compiler-plugin/kotlin-line-exclusions/kt22.txt` | ❌ W0 | ⬜ pending |
-| 111-01-02 | 01 | 1 | KTMATRIX-03 | structural (grep) | `grep -c '^registerKotlinLineTestTask(' kettle-compiler-plugin/build.gradle.kts` = 5 | ❌ until wired | ⬜ pending |
-| 111-01-03 | 01 | 1 | KTMATRIX-03 | integration (first signal) | `./gradlew :kettle-compiler-plugin:testKt22 --rerun` (background, polled), JUnit XML as source of truth | ✅ after wiring | ⬜ pending |
-| 111-02-01 | 02 | 2 | KTMATRIX-03 | structural (grep) + doc | `grep -n 'contextParametersFlag\|Xcontext-parameters' kettle-compiler-plugin/build.gradle.kts kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/*.kt` shows the decision recorded at the mechanism's own definition site | ❌ W0 | ⬜ pending |
-| 111-02-02 | 02 | 2 | KTMATRIX-03 | integration (no regression) | fresh `--rerun` on `testKt19`/`testKt20`/`testKt21`/`testKt24`/`test` (flag off for all), diffed empty against pre-change baselines | ✅ tasks exist | ⬜ pending |
-| 111-02-03 | 02 | 2 | KTMATRIX-03 | integration (flag on) | fresh `./gradlew :kettle-compiler-plugin:testKt22 --rerun` with flag threaded, JUnit XML counts recorded, `kt22.txt` populated from genuine remaining failures only | ✅ after 111-02-01 | ⬜ pending |
+| 111-01-01 | 01 | 1 | KTMATRIX-03 | measurement (jar probe, flag smoke, default-test baseline) | `head -1 evidence/test-default-pre.txt`; `grep -E '^VERDICT:' evidence/kt22-jar-probe.txt`; `grep -cE '^(ANSWER\|UNMEASURED) ' evidence/context-parameters-flag-smoke.txt` = 3 | ❌ W0 | ⬜ pending |
+| 111-01-02 | 01 | 1 | KTMATRIX-03 | config + structural + neutrality | `grep -c '^registerKotlinLineTestTask(' kettle-compiler-plugin/build.gradle.kts` = 5; `grep -cF 'kettleKotlinLine22Version=2.2.21' gradle.properties` = 1; `grep -c ': EMPTY' evidence/kt22-wiring-neutrality.txt` = 5 | ❌ W0 | ⬜ pending |
+| 111-01-03 | 01 | 1 | KTMATRIX-03 | integration (first signal, flag off) | `./gradlew :kettle-compiler-plugin:testKt22 --rerun` (background, polled); `head -3 evidence/testKt22-first-run.txt`; `grep -E '^(CTXFLAG\|OTHER)=' evidence/testKt22-first-run.txt` | ✅ after 111-01-02 | ⬜ pending |
+| 111-02-01 | 02 | 2 | KTMATRIX-03 | structural (grep) + doc + config cache | `grep -n contextParametersNeedFlag kettle-compiler-plugin/build.gradle.kts`; `grep -B12 'fun registerKotlinLineTestTask(' kettle-compiler-plugin/build.gradle.kts \| grep -c Preview` >= 1; dry-run cache-clean | ❌ W0 | ⬜ pending |
+| 111-02-02 | 02 | 2 | KTMATRIX-03 | integration (targeted, flag on kt22 / off default) | targeted `testKt22` + `test` `--tests` on the six classes; `grep default-six-class-diff evidence/flag-threading-targeted.txt` = EMPTY | ✅ after 111-02-01 | ⬜ pending |
+| 111-02-03 | 02 | 2 | KTMATRIX-03 | integration (full flag-on run + ledger) | `./gradlew :kettle-compiler-plugin:testKt22 --rerun`; `head -1 evidence/testKt22-final.txt` shows failures=0 errors=0; `evidence/testKt22-counts.txt` run/excluded/first_run_total | ✅ after 111-02-02 | ⬜ pending |
+| 111-03-01 | 03 | 3 | KTMATRIX-03 | doc (ledger prose only) | `grep -c 'stable with no flag only from Kotlin 2.2' kettle-compiler-plugin/kotlin-line-exclusions/kt21.txt` = 0; `cut -d'\|' -f1,2` diff vs pre-edit copy empty | ✅ | ⬜ pending |
+| 111-03-02 | 03 | 3 | KTMATRIX-03 | integration (no-regression gate) | fresh `--rerun` of `testKt19`/`testKt20`/`testKt21`/`testKt24`/`test` (flag off) diffed EMPTY vs baselines; `testKt22` diffed EMPTY vs `testKt22-final.txt`; dry-run cache-clean | ✅ | ⬜ pending |
+| 111-03-03 | 03 | 3 | KTMATRIX-03 | doc + scope guard | `head -5 111-GATE-EVIDENCE.md \| grep 'PHASE111-GATE:'`; scope-guard `git diff --stat $BASE..HEAD -- docs .github build.gradle.kts buildSrc README.md` empty | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -67,6 +70,8 @@ created: 2026-11-04
 - [ ] `kettle-compiler-plugin/build.gradle.kts` — add the `line = "22"` call site (reusing `compatPre22`+
   `compatKt20` compat seams and the narrower opt-in set, confirmed byte-identical shape to 2.1.21 via jar
   inspection); add the new defaulted boolean-flag-threading parameter, opted into only by `line = "22"`
+- [ ] `KettleCompilation.kt` -- one shared `contextParametersFlagArgs()` reader of `kettle.kctfork.contextParametersFlag`
+- [ ] Default `test` task per-testcase baseline captured before any shared test source changes (`evidence/test-default-pre.txt`)
 - [ ] Six test-helper files threaded with conditional `extraArgs` for `-Xcontext-parameters`:
   `ContextParameterAcceptanceTest.kt`, `ContextParameterIrProbeTest.kt`, `IrModuleExtractorTest.kt`,
   `SuspendAbiConstructionAcceptanceTest.kt`, `SuspendExtensionRuntimeRoundTripTest.kt`,
