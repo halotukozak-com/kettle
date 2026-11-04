@@ -54,8 +54,23 @@ class A1FixtureProofTest {
      * [A1Evidence] before rethrowing -- the Scala matrix leg and either the full stack trace of a thrown
      * `Throwable` or the full derivation report.
      */
-    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
-        val outcome = runCatching {
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar =
+        deriveWithEvidence(
+            baseName = baseName,
+            record = A1Evidence::record,
+            header = { appendLine("a1Fixture.jar = $a1FixtureJar") },
+            summary = { d ->
+                appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
+                d.frontEndDiagnostics.forEach { appendLine("  $it") }
+                appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
+                d.mapperUnsupported.forEach { appendLine("  ${it.render()}") }
+                appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+                appendLine(
+                    "total .tasty entries in the derived jar = " +
+                        "${DerivedTastyInspector.tastyEntries(d.jar).size}",
+                )
+            },
+        ) {
             DerivedJarAssembler.assemble(
                 plainJar = a1FixtureJar,
                 classpath = [kotlinStdlibJar],
@@ -63,32 +78,6 @@ class A1FixtureProofTest {
                 outJar = tmp.resolve("a1-fixture-derived.jar"),
             )
         }
-        val report = buildString {
-            appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-            appendLine("a1Fixture.jar = $a1FixtureJar")
-            outcome.fold(
-                onSuccess = { d ->
-                    appendLine("RESULT: derivation SUCCEEDED")
-                    appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
-                    d.frontEndDiagnostics.forEach { appendLine("  $it") }
-                    appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
-                    d.mapperUnsupported.forEach { appendLine("  ${it.render()}") }
-                    appendLine("skipped (${d.skipped.size}): ${d.skipped}")
-                    appendLine(
-                        "total .tasty entries in the derived jar = " +
-                            "${DerivedTastyInspector.tastyEntries(d.jar).size}",
-                    )
-                },
-                onFailure = { e ->
-                    appendLine("RESULT: derivation THREW ${e::class.qualifiedName}: ${e.message}")
-                    appendLine()
-                    appendLine(e.stackTraceToString())
-                },
-            )
-        }
-        A1Evidence.record(baseName, report)
-        return outcome.getOrThrow()
-    }
 
     // Anti-vacuity guard: the bug is malformed emission, not a refusal -- both trigger shapes' .tasty
     // entries are present and neither is refused by the mapper.
