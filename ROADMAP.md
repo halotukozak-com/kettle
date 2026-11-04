@@ -516,7 +516,7 @@ zero behavior change anywhere.
 Plans:
 - [x] 114-01-PLAN.md — DEDUP-01: shared OUTER_BASE_NAME + freshName in kettle-util (test-first), both extractors rewired (wave 1)
 - [ ] 114-02-PLAN.md — DEDUP-02: one splitClassName in new ClassNames.kt; extractor keeps its bare-name post-step (wave 2, after 01: shared file)
-- [ ] 114-03-PLAN.md — DEDUP-05: deriveWithEvidence test-scope helper replacing the 6 deriveRecording wrappers (wave 1)
+- [x] 114-03-PLAN.md — DEDUP-05: deriveWithEvidence test-scope helper replacing the 6 deriveRecording wrappers (wave 1)
 - [ ] 114-04-PLAN.md — closing gate: full 6-module base-vs-head per-test diff, evidence diff, scope guards, bookkeeping (wave 3)
 
 ### Phase 115: FunctionMapping.kt Decomposition
@@ -679,7 +679,7 @@ ID of its own.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 114. Early Low-Risk Deduplication | 1/4 | In progress | - |
+| 114. Early Low-Risk Deduplication | 2/4 | In progress | - |
 | 115. FunctionMapping.kt Decomposition | 0/TBD | Not started | - |
 | 116. ClassDefMapping.kt Decomposition + Companion Dedup | 0/TBD | Not started | - |
 | 117. ModuleMapping.kt Decomposition | 0/TBD | Not started | - |
