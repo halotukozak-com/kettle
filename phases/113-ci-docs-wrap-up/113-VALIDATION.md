@@ -1,9 +1,9 @@
 ---
 phase: 113
 slug: ci-docs-wrap-up
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-11-04
 ---
 
@@ -50,13 +50,13 @@ created: 2026-11-04
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 113-01-01 | 01 | 1 | KTMATRIX-06 | task-graph | `./gradlew :kettle-compiler-plugin:testAllKotlinLines --dry-run` (7 test tasks) + `./gradlew -q printResolvedVersions` (7-entry matrix) | ✅ | ⬜ pending |
-| 113-01-02 | 01 | 1 | KTMATRIX-06 | smoke | literal gate extracted from ci.yml exits 0; `ruby -ryaml` parse | ✅ | ⬜ pending |
-| 113-01-03 | 01 | 1 | KTMATRIX-06, KTMATRIX-09 | integration | one `testAllKotlinLines` run in a clean worktree, seven listings diffed against baselines; `dependencies --configuration testRuntimeClasspath` | ✅ | ⬜ pending |
-| 113-02-01 | 02 | 2 | KTMATRIX-07, KTMATRIX-09 | doc-content | compat-table gate exits 0; per-value `grep -qF` loop; `doc-counts.txt` cross-checks | ✅ | ⬜ pending |
-| 113-02-02 | 02 | 2 | KTMATRIX-07 | doc-content | per-string `grep -qF` loop on version-configuration.md; preserved sections diff empty | ✅ | ⬜ pending |
-| 113-03-01 | 03 | 3 | KTMATRIX-06, KTMATRIX-07, KTMATRIX-09 | smoke | both gates exit 0 on the final tree; scope-guard `git diff --stat` commands | ✅ | ⬜ pending |
-| 113-03-02 | 03 | 3 | KTMATRIX-06, KTMATRIX-07, KTMATRIX-09 | bookkeeping | `grep -F -- '- [x] **KTMATRIX-0N**'` and traceability rows | ✅ | ⬜ pending |
+| 113-01-01 | 01 | 1 | KTMATRIX-06 | task-graph | `./gradlew :kettle-compiler-plugin:testAllKotlinLines --dry-run` (7 test tasks) + `./gradlew -q printResolvedVersions` (7-entry matrix) | ✅ | ✅ green |
+| 113-01-02 | 01 | 1 | KTMATRIX-06 | smoke | literal gate extracted from ci.yml exits 0; `ruby -ryaml` parse | ✅ | ✅ green |
+| 113-01-03 | 01 | 1 | KTMATRIX-06, KTMATRIX-09 | integration | one `testAllKotlinLines` run in a clean worktree, seven listings diffed against baselines; `dependencies --configuration testRuntimeClasspath` | ✅ | ✅ green |
+| 113-02-01 | 02 | 2 | KTMATRIX-07, KTMATRIX-09 | doc-content | compat-table gate exits 0; per-value `grep -qF` loop; `doc-counts.txt` cross-checks | ✅ | ✅ green |
+| 113-02-02 | 02 | 2 | KTMATRIX-07 | doc-content | per-string `grep -qF` loop on version-configuration.md; preserved sections diff empty | ✅ | ✅ green |
+| 113-03-01 | 03 | 3 | KTMATRIX-06, KTMATRIX-07, KTMATRIX-09 | smoke | both gates exit 0 on the final tree; scope-guard `git diff --stat` commands | ✅ | ✅ green |
+| 113-03-02 | 03 | 3 | KTMATRIX-06, KTMATRIX-07, KTMATRIX-09 | bookkeeping | `grep -F -- '- [x] **KTMATRIX-0N**'` and traceability rows | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -77,13 +77,63 @@ Existing infrastructure covers all phase requirements: the seven test tasks, the
 
 ---
 
+## Measured Results
+
+Both CI grep-assertion gates, extracted verbatim from `.github/workflows/ci.yml` and run against the final
+committed tree (`001cf9eb` + this closing plan's own `.planning`-only commits): `exit=0` for both
+("Assert no Kotlin or Scala 3 version literal is hardcoded outside gradle.properties" and "Assert the
+compatibility table lists every tested version" — see `evidence/ci-gates-final.txt`).
+
+`./gradlew -q printResolvedVersions` final line:
+```
+kettleKotlinMatrix=1.9.25,2.0.21,2.1.21,2.2.21,2.3.21,2.4.21,2.5.0-Beta2
+```
+
+The seven `testAllKotlinLines` TOTAL lines (plan 01's one real run, every line reproducing its Phase 112 /
+Phase 109 baseline byte-for-byte; re-confirmed unchanged by this plan's own no-regression check):
+
+| Task | TOTAL |
+|---|---|
+| test (default) | `tests=666 failures=0 errors=0 skipped=0` |
+| testKt19 | `tests=579 failures=2 errors=0 skipped=0` |
+| testKt20 | `tests=593 failures=2 errors=0 skipped=0` |
+| testKt21 | `tests=598 failures=0 errors=0 skipped=0` |
+| testKt22 | `tests=629 failures=0 errors=0 skipped=0` |
+| testKt23 | `tests=665 failures=0 errors=0 skipped=0` |
+| testKt24 | `tests=666 failures=0 errors=0 skipped=0` |
+
+Full gate verdict and per-criterion evidence: `113-GATE-EVIDENCE.md` (`PHASE113-GATE: PASS`, all four
+ROADMAP success criteria PASS).
+
+## Scope Decision
+
+Deliberately left for later, not this phase (same list as `113-GATE-EVIDENCE.md`'s own Scope Decision and
+`deferred-items.md`):
+
+- The current-line kctfork/Kotlin skew itself (`KTMATRIX-09`'s disclosed gap) — no kctfork release targets
+  Kotlin 2.5.x yet; closing it for real is `KTMATRIX-11` (a v2 requirement, waits on an upstream release).
+- Consumer-side skew fixtures for the 2.2.21/2.3.21/2.4.21 lines — no real-kotlinc fixture exists for them;
+  disclosed as "not tested" in `docs/COMPATIBILITY.md`, not built here.
+- The inherited `testKt19`/`testKt20` `ResultValueClassRuntimeRoundTripTest` failures (2 each) — a
+  parse-level rejection pre-dating this phase (standing since Phase 110), disclosed in `docs/COMPATIBILITY.md`'s
+  "Not covered" section, not fixed here.
+- Renaming `compatPre22` (now holds only IR accessors shared with lines 19-23, no longer a "pre-2.2"
+  boundary) — a naming-hygiene candidate Phase 112 handed off; out of this plan's `.planning`-only scope
+  guard.
+- Re-measuring `-Xallow-holdsin-contract` on line 22 specifically — Phase 111 left it unthreaded on 2.2.21;
+  Phase 112 measured `NOT NEEDED` on 2.3.21/2.4.21/2.5.0-Beta2 but never re-measured 2.2.21 directly; a
+  candidate follow-up Phase 112 named, not acted on here.
+- Hosted-CI confirmation of the widened "Build and test" step — this phase's own Manual-Only Verification
+  row; requires a push, out of scope without the user's go-ahead.
+
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 60s for every task except the single seven-line gate
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 60s for every task except the single seven-line gate
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** approved — all four ROADMAP success criteria PASS (`113-GATE-EVIDENCE.md`), every
+Per-Task Verification Map row green, zero scope violations.
