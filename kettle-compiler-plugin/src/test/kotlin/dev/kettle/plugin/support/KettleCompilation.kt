@@ -170,3 +170,10 @@ internal fun KotlinCompilation.applyStdlibClasspathOverride() {
     kotlinStdLibJdkJar = null
     kotlinScriptRuntimeJar = null
 }
+
+/**
+ * `-Xcontext-parameters` when this line's Test task opts into the flag (lines where context parameters are
+ * still Preview), otherwise no arguments. Pass it as `extraArgs` for fixtures that use `context(...)` syntax.
+ */
+internal fun contextParametersFlagArgs(): List<String> =
+    if (System.getProperty("kettle.kctfork.contextParametersFlag") == "true") ["-Xcontext-parameters"] else []
