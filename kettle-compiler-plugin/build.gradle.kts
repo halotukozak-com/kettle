@@ -24,6 +24,7 @@ kotlin {
     }
     sourceSets.named("main") {
         kotlin.srcDir("src/compatKt24/kotlin")
+        kotlin.srcDir("src/compatPluginIdOverride/kotlin")
     }
 }
 
@@ -387,7 +388,7 @@ registerKotlinLineTestTask(
 )
 registerKotlinLineTestTask(
     line = "24",
-    compatSeamDirs = listOf("compatKt24"),
+    compatSeamDirs = listOf("compatKt24", "compatPluginIdOverride"),
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn, compilerConfigurationInternalsOptIn),
 )
