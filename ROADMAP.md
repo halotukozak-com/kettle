@@ -479,8 +479,9 @@ drift guard can only be satisfied by already-observed, not projected, results.
   with an explicit, documented decision on the `-Xcontext-parameters` opt-in flag. CLOSED 2026-11-04.
 - [x] **Phase 112: Kotlin 2.3.x Line** - 2.3.x is tested as a new representative line, applying Phase 111's
   opt-in-flag decision consistently. CLOSED 2026-11-04.
-- [ ] **Phase 113: CI + Docs Wrap-Up** - every tested Kotlin line is uniformly enforced by CI and accurately
+- [x] **Phase 113: CI + Docs Wrap-Up** - every tested Kotlin line is uniformly enforced by CI and accurately
   reflected in `docs/COMPATIBILITY.md`, with the current line's own kctfork/Kotlin skew honestly disclosed.
+  CLOSED 2026-11-04.
 
 ### Phase 108: Stale-Docs Correctness Fix
 
@@ -613,9 +614,9 @@ kctfork/Kotlin version skew honestly disclosed rather than silently left undocum
 **Plans**: 3 plans
 
 Plans:
-- [ ] 113-01-PLAN.md — testAllKotlinLines and printResolvedVersions over every line; CI grep gates and Build and test step over testKt19-24 (plus rewording the comments that keep the literal gate red); one testAllKotlinLines run in a clean worktree reproducing all seven baselines; fresh current-line classpath measurement.
-- [ ] 113-02-PLAN.md — COMPATIBILITY.md seven measured rows (new 2.1-2.4 rows, current 601->666, 1.9/2.0 rows re-measured), current-line kctfork skew disclosure, CI section; version-configuration.md Kotlin-line rewrite (six lines, six seam dirs); README kctfork row and key table.
-- [ ] 113-03-PLAN.md — Final local CI gates, whole-phase scope guard, GATE-EVIDENCE, VALIDATION finalized, hand-offs; hand-edited KTMATRIX-06/07/09 ticks and ROADMAP/STATE close.
+- [x] 113-01-PLAN.md — testAllKotlinLines and printResolvedVersions over every line; CI grep gates and Build and test step over testKt19-24 (plus rewording the comments that keep the literal gate red); one testAllKotlinLines run in a clean worktree reproducing all seven baselines; fresh current-line classpath measurement. COMPLETE 2026-11-04: `testAllKotlinLines` now `dependsOn` all seven test tasks (dry-run confirms 7, 0 config-cache problems); `printResolvedVersions` prints the full seven-entry `kettleKotlinMatrix`; both CI grep gates widened to all six lines, the literal gate green for the first time since the `kettleKotlinVersion` bump (fixed by rewording four literal-bearing comments, mechanism untouched); one real `testAllKotlinLines` run in a detached worktree (`BUILD FAILED in 1h 8m 22s`, failure caused only by the known testKt19/testKt20 pair) reproduced every Phase 112 baseline byte-for-byte (579/2, 593/2, 598/0, 629/0, 665/0, 666/0, 666/0); fresh current-line classpath evidence confirmed the predicted kctfork 0.14.0/kotlin-compiler-embeddable:2.4.20 skew. See `113-01-SUMMARY.md`.
+- [x] 113-02-PLAN.md — COMPATIBILITY.md seven measured rows (new 2.1-2.4 rows, current 601->666, 1.9/2.0 rows re-measured), current-line kctfork skew disclosure, CI section; version-configuration.md Kotlin-line rewrite (six lines, six seam dirs); README kctfork row and key table. COMPLETE 2026-11-04: `docs/COMPATIBILITY.md` rewritten to a seven-row measured table (every author-side cell traced through a new `doc-counts.txt` to a committed evidence file: 598/68, 629/37, 665/1, 666/0, plus corrected current-line 666 and corrected 1.9.25/2.0.21 rows 579/593), a "Known gap" section disclosing the current-line kctfork-vs-pin skew with the measured classpath quoted; `docs/version-configuration.md`'s Kotlin-line sections and seam-directory table rewritten for six frozen lines; `README.md`'s kctfork toolchain row and key table extended to all six lines; the CI compat-table gate exits 0 against the rewritten table. See `113-02-SUMMARY.md`.
+- [x] 113-03-PLAN.md — Final local CI gates, whole-phase scope guard, GATE-EVIDENCE, VALIDATION finalized, hand-offs; hand-edited KTMATRIX-06/07/09 ticks and ROADMAP/STATE close. COMPLETE 2026-11-04: both CI grep gates re-run on the final tree, both `exit=0`; `printResolvedVersions` reconfirmed the seven-entry matrix; the whole-phase scope guard (`452e0176..HEAD`) confirmed exactly the seven allowed files changed (`ci.yml`, `README.md`, both `build.gradle.kts` files, both docs, `libs.versions.toml`), zero `src/`/ledger/`buildSrc`/`gradle.properties` edits, and nothing under the peer session's `classfile/` directory; plan 01's seven-line gate commit (`cd2f87f1`) confirmed still valid (`git diff --stat cd2f87f1..HEAD` outside `.planning`/`docs`/`README.md` empty). `113-GATE-EVIDENCE.md` written (`PHASE113-GATE: PASS`, all four ROADMAP success criteria PASS with quoted evidence, seven-row no-regression table); `113-VALIDATION.md` finalized (`status: complete`, every row green, Measured Results + Scope Decision added); `deferred-items.md` written (six disclosed, out-of-scope items). KTMATRIX-06/07/09 ticked Validated in `REQUIREMENTS.md` (coverage 6/9 -> 9/9, v2.9 fully satisfied). See `113-03-SUMMARY.md`.
 
 ## Progress
 
@@ -631,4 +632,4 @@ Plans:
 | 110. Kotlin 2.1.x Line + Gradle-Wiring Parametrization | 4/4 | Complete | 2026-11-04 |
 | 111. Kotlin 2.2.x Line + Opt-In-Flag Decision | 3/3 | Complete | 2026-11-04 |
 | 112. Kotlin 2.3.x Line | 4/4 | Complete | 2026-11-04 |
-| 113. CI + Docs Wrap-Up | 0/3 | Not started | - |
+| 113. CI + Docs Wrap-Up | 3/3 | Complete | 2026-11-04 |

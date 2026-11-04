@@ -75,12 +75,19 @@ kctfork pairing — no "no usable pairing" case materialized).
   byte-for-byte (testKt19 579/2, testKt20 593/2, testKt24 666/0, testKt21 598/0), proving the shared
   mechanism serves the three pre-existing lines and the new 2.1.x line identically. Adding a further line now
   costs one call to the shared helper, not a duplicated ~60-line block.
-- [ ] **KTMATRIX-06**: CI's existing grep-assertion gates — "no Kotlin or Scala 3 version literal hardcoded
+- [x] **KTMATRIX-06**: CI's existing grep-assertion gates — "no Kotlin or Scala 3 version literal hardcoded
   outside `gradle.properties`" and "the compatibility table lists every tested version" — pass for all six
   Kotlin lines (1.9.25/2.0.21/2.1.21/2.2.21/2.3.21/2.4.21) plus the current line, and `testAllKotlinLines`
-  runs all six line suites together
-- [ ] **KTMATRIX-07**: `docs/COMPATIBILITY.md`'s table reflects real, measured pass/exclude counts for all
-  four new/frozen lines (never estimated), in the same format as the existing 1.9.25/2.0.21/current-line rows
+  runs all six line suites together. Validated 2026-11-04 by Phase 113: both local gate reproductions exit
+  `0` on the final tree (extracted verbatim from `.github/workflows/ci.yml`), and one real
+  `testAllKotlinLines` invocation ran all seven test tasks (`test`, `testKt19`..`testKt24`) together, every
+  TOTAL line reproducing its Phase 112/109 baseline byte-for-byte. See `113-GATE-EVIDENCE.md`.
+- [x] **KTMATRIX-07**: `docs/COMPATIBILITY.md`'s table reflects real, measured pass/exclude counts for all
+  four new/frozen lines (never estimated), in the same format as the existing 1.9.25/2.0.21/current-line rows.
+  Validated 2026-11-04 by Phase 113: the four measured rows (2.1.21 `598/68`, 2.2.21 `629/37`, 2.3.21
+  `665/1`, 2.4.21 `666/0`) plus the corrected current-line (`666`, not stale `601`) and corrected 1.9.25/
+  2.0.21 rows (`579`/`593` run, replacing the stale `514`/`528`), every number traced to its evidence file in
+  `doc-counts.txt`. See `113-GATE-EVIDENCE.md`.
 - [x] **KTMATRIX-08**: Stale version references are corrected: `docs/COMPATIBILITY.md`'s "current line" row
   (still reads `2.4.20`/kctfork `0.14.0`, superseded by the `2.5.0-Beta2` bump earlier this session) and
   `docs/version-configuration.md`'s stale `2.4.20` values (default-value cell and the `printResolvedVersions`
@@ -90,10 +97,14 @@ kctfork pairing — no "no usable pairing" case materialized).
   2026-11-03 by Phase 108 plan 108-01: all three value-only edits landed (COMPATIBILITY.md current-line row,
   version-configuration.md's 4 values, README.md's toolchain row), zero `2.4.20` occurrences remain outside
   README's deliberate `-PkotlinVersion=2.4.20` override example, and no key/label name was touched.
-- [ ] **KTMATRIX-09**: The current-line kctfork/Kotlin version skew — kctfork `0.14.0` (the newest release that
+- [x] **KTMATRIX-09**: The current-line kctfork/Kotlin version skew — kctfork `0.14.0` (the newest release that
   exists) bundles `kotlin-compiler-embeddable:2.4.20`, not the just-bumped `kettleKotlinVersion=2.5.0-Beta2` —
   is measured (confirm the actual resolved test classpath) and disclosed in `docs/COMPATIBILITY.md` as a known,
   out-of-scope gap, since no kctfork release yet targets Kotlin 2.5.x. Not silently left undocumented.
+  Validated 2026-11-04 by Phase 113: the measured `testRuntimeClasspath` shows `kotlin-compiler:2.5.0-Beta2`
+  (the pin) coexisting with kctfork `0.14.0`'s own unforced `kotlin-compiler-embeddable:2.4.20`, quoted
+  verbatim in `docs/COMPATIBILITY.md`'s "Known gap: the current line's in-process compiler" disclosure
+  section. See `113-GATE-EVIDENCE.md`.
 
 ## v2 Requirements
 
@@ -131,17 +142,17 @@ Which phases cover which requirements. Updated during roadmap creation.
 | KTMATRIX-05 | Phase 110 | Validated |
 | KTMATRIX-03 | Phase 111 | Validated |
 | KTMATRIX-04 | Phase 112 | Validated |
-| KTMATRIX-06 | Phase 113 | Pending |
-| KTMATRIX-07 | Phase 113 | Pending |
-| KTMATRIX-09 | Phase 113 | Pending |
+| KTMATRIX-06 | Phase 113 | Validated |
+| KTMATRIX-07 | Phase 113 | Validated |
+| KTMATRIX-09 | Phase 113 | Validated |
 
 **Coverage:**
 - v1 requirements: 9 total
 - Mapped to phases: 9/9 ✓
 - Unmapped: 0
-- Validated: 6 (KTMATRIX-08, KTMATRIX-01, KTMATRIX-02, KTMATRIX-05, KTMATRIX-03, KTMATRIX-04)
-- Pending: 3
+- Validated: 9 (KTMATRIX-08, KTMATRIX-01, KTMATRIX-02, KTMATRIX-05, KTMATRIX-03, KTMATRIX-04, KTMATRIX-06, KTMATRIX-07, KTMATRIX-09)
+- Pending: 0
 
 ---
 *Requirements defined: 2026-11-03*
-*Last updated: 2026-11-04 after Phase 112 plan 112-04 closed (KTMATRIX-04 Validated) — 5/9 -> 6/9 validated*
+*Last updated: 2026-11-04 after Phase 113 plan 113-03 closed (KTMATRIX-06/07/09 Validated) — 6/9 -> 9/9 validated, v2.9 milestone fully satisfied*
