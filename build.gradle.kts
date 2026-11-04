@@ -118,8 +118,24 @@ val kettleKotlinLine20Version: String =
     findTypedProperty<String>("kettleKotlinLine20Version")
         ?: error("kettleKotlinLine20Version is not set in gradle.properties")
 
+val kettleKotlinLine21Version: String =
+    findTypedProperty<String>("kettleKotlinLine21Version")
+        ?: error("kettleKotlinLine21Version is not set in gradle.properties")
+
+val kettleKotlinLine22Version: String =
+    findTypedProperty<String>("kettleKotlinLine22Version")
+        ?: error("kettleKotlinLine22Version is not set in gradle.properties")
+
+val kettleKotlinLine23Version: String =
+    findTypedProperty<String>("kettleKotlinLine23Version")
+        ?: error("kettleKotlinLine23Version is not set in gradle.properties")
+
+val kettleKotlinLine24Version: String =
+    findTypedProperty<String>("kettleKotlinLine24Version")
+        ?: error("kettleKotlinLine24Version is not set in gradle.properties")
+
 // The CURRENT line as CONFIGURED in gradle.properties, not the -P override -- the matrix is the configured
-// list of three lines, not whichever single leg this particular invocation happens to be running.
+// list of every line, not whichever single leg this particular invocation happens to be running.
 val kettleKotlinCurrentConfiguredVersion: String =
     findTypedProperty<String>("kettleKotlinVersion")
         ?: error("kettleKotlinVersion is not set in gradle.properties")
@@ -193,6 +209,10 @@ tasks.register("printResolvedVersions") {
     val stdlibVersionFile = kettleModelStdlibVersionFile
     val kotlinLine19 = kettleKotlinLine19Version
     val kotlinLine20 = kettleKotlinLine20Version
+    val kotlinLine21 = kettleKotlinLine21Version
+    val kotlinLine22 = kettleKotlinLine22Version
+    val kotlinLine23 = kettleKotlinLine23Version
+    val kotlinLine24 = kettleKotlinLine24Version
     val kotlinCurrentConfigured = kettleKotlinCurrentConfiguredVersion
     doLast {
         val stdlibVersion = stdlibVersionFile
@@ -204,6 +224,6 @@ tasks.register("printResolvedVersions") {
         println("kettleKotlinGradlePluginStdlib=$stdlibVersion")
         println("kettleScalaTestVersion=$scalaTestVersion")
         println("kettleScalaLtsVersion=$scalaLtsVersion")
-        println("kettleKotlinMatrix=$kotlinLine19,$kotlinLine20,$kotlinCurrentConfigured")
+        println("kettleKotlinMatrix=$kotlinLine19,$kotlinLine20,$kotlinLine21,$kotlinLine22,$kotlinLine23,$kotlinLine24,$kotlinCurrentConfigured")
     }
 }

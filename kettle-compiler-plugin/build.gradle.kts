@@ -36,8 +36,8 @@ val unsafeDuringIrConstructionOptIn = "org.jetbrains.kotlin.ir.symbols.UnsafeDur
 val compilerConfigurationInternalsOptIn = "org.jetbrains.kotlin.config.CompilerConfiguration.Internals"
 // compatPre22's IrCompat.kt still reads IrFunction.valueParameters/contextReceiverParametersCount/
 // extensionReceiverParameter directly (the pre-parameters-unification shape); the marker annotating those
-// members is present but unescalated at 2.1.21 and escalated to an opt-in-required error starting at
-// 2.2.21 -- only the lines still on the old accessor shape need it.
+// members is present but unescalated on the 2.1.x line and an opt-in-required error from the 2.2.x line
+// on -- only the lines still on the old accessor shape need it.
 val deprecatedForRemovalCompilerApiOptIn = "org.jetbrains.kotlin.DeprecatedForRemovalCompilerApi"
 
 kotlin.target.compilations.named("main") {
@@ -375,9 +375,9 @@ registerKotlinLineTestTask(
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
     embeddableCompilerOnlyAtTestRuntime = true,
 )
-// 2.2.x has 2.1.x's compat-seam shape (checked against the 2.2.21 compiler jar), but mainKt22 also needs
-// deprecatedForRemovalCompilerApiOptIn: the 2.2.21 jar escalates the old-accessor shape in compatPre22's
-// IrCompat.kt from a plain deprecation warning (still true at 2.1.21) to an opt-in-required error.
+// 2.2.x has 2.1.x's compat-seam shape (checked against the line-22 compiler jar), but mainKt22 also needs
+// deprecatedForRemovalCompilerApiOptIn: the line-22 jar escalates the old-accessor shape in compatPre22's
+// IrCompat.kt from a plain deprecation warning (still true on the 2.1.x line) to an opt-in-required error.
 registerKotlinLineTestTask(
     line = "22",
     compatSeamDirs = listOf("compatPre22", "compatKt20", "compatPluginIdDirect"),
@@ -387,7 +387,7 @@ registerKotlinLineTestTask(
     contextParametersNeedFlag = true,
 )
 // 2.3.x needs the override pluginId registrar (CompilerPluginRegistrar.getPluginId is abstract from 2.3.0) but
-// keeps 2.2.x's ungated message collector and pre-unification IR accessors, checked against the 2.3.21 jar.
+// keeps 2.2.x's ungated message collector and pre-unification IR accessors, checked against the line-23 compiler jar.
 registerKotlinLineTestTask(
     line = "23",
     compatSeamDirs = listOf("compatPre22", "compatKt20", "compatPluginIdOverride"),
@@ -402,11 +402,10 @@ registerKotlinLineTestTask(
     testOptIns = listOf(unsafeDuringIrConstructionOptIn, compilerConfigurationInternalsOptIn),
 )
 
-// A convenience aggregate for running the compiler-plugin suite on every Kotlin line in
-// gradle.properties in one invocation. Not wired into `check` -- deliberately left to be invoked
-// explicitly by CI or a developer, since running all three lines is slower than the default leg alone.
+// Runs the default suite and every frozen older line's suite in one invocation. Not wired into `check`:
+// the per-line suites each start a full in-process kotlinc, so the default leg alone stays fast.
 tasks.register("testAllKotlinLines") {
     group = "verification"
     description = "Runs the compiler-plugin suite on every Kotlin line in gradle.properties"
-    dependsOn("test", "testKt19", "testKt20")
+    dependsOn("test", "testKt19", "testKt20", "testKt21", "testKt22", "testKt23", "testKt24")
 }
