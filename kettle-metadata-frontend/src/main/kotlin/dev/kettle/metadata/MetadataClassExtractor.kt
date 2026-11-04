@@ -17,7 +17,9 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.Name
+import dev.kettle.util.OUTER_BASE_NAME
 import dev.kettle.util.asInstanceOf
+import dev.kettle.util.freshName
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import kotlin.metadata.ClassKind
@@ -33,11 +35,6 @@ import kotlin.metadata.isValue
 import kotlin.metadata.kind
 import kotlin.metadata.modality
 import kotlin.metadata.visibility
-
-/** Kettle's synthesized name for an `inner class`'s folded-in outer-instance constructor parameter --
- * mirrors `IrModuleExtractor.OUTER_BASE_NAME` exactly. Only the single-level, non-generic-outer case is
- * supported; `isOuterGeneric` is a located skip (the frozen mapper refuses it, same as the IR path). */
-private const val OUTER_BASE_NAME = "outer"
 
 /** Kotlin's 8 JVM-primitive-backed builtins, in metadata's slash-joined `ClassName` form, each mapped to the
  *  descriptor of its own JVM box -- what kotlinc compiles a member returning it as when that member overrides
@@ -221,9 +218,10 @@ class MetadataClassExtractor(
             val primaryCtor = kmClass.constructors.firstOrNull { !it.isSecondary }
             val declaredCtorParams = primaryCtor?.valueParameters.orEmpty().map { it.toKotlin() }
             val isInner = kmClass.isInner
+            // Only the single-level, non-generic-outer case is supported; isOuterGeneric is a located skip.
             val outerParam = ifOrNull(isInner && ownerInternalName != null) {
                 KValueParam(
-                    name = Name(outerParamName(declaredCtorParams.map { it.name.toString() })),
+                    name = Name(freshName(OUTER_BASE_NAME, declaredCtorParams.map { it.name.toString() })),
                     type = outerTypeRefOf(ownerInternalName),
                 )
             }
@@ -472,11 +470,6 @@ class MetadataClassExtractor(
                 }
             }.toSet()
     }
-
-    private fun outerParamName(takenNames: List<String>): String =
-        generateSequence(OUTER_BASE_NAME) { it + "_" }.first {
-            it !in takenNames
-        }
 
     /** Builds a [KTypeRef] purely from an ASM/JVM internal name (never a metadata `KmType`), converting the
      * owning-chain `$` to `.` to match [KTypeRef]'s own dot-nested simpleName convention. The only caller is
