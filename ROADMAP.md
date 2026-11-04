@@ -17,31 +17,20 @@ Kettle-quality TASTY out — a new `@Metadata`+bytecode extraction front-end fee
 `kettle-mapper` / `kettle-tasty-emitter` cores, a derived-jar emitter (the dependency's `.class` files patched
 with a `TASTY` attribute + the generated `.tasty` + runtime-backing classes), and a Gradle artifact-transform
 delivery step — gated by a measurement-first feasibility spike and validated against Arrow consumed as its own
-published jars. **v1.3** extends delivery beyond Gradle: the already build-tool-agnostic `kettle-consumer`
-headless CLI (unchanged from v1.2) gets a shared, tool-agnostic classifier/cache-key module, then new sbt and
-Mill plugins that hook each tool's own classpath-producing step the way the Gradle artifact transform did, plus
-an honest, documented answer for scala-cli (which exposes no post-resolution extension point at all) — gated by
-the same measurement-first spike discipline v1.2's Phase 19 established, this time for two new build tools
-instead of one. **v1.4** turns inward: five real Kettle engine gaps found while building `examples/
-consumer-showcase/` against real, unmodified Kotlin libraries (http4k, kotlinx-datetime, OkHttp) during v1.3 —
-a `data object` derivation crash, an unreplicated JVM multi-file-class merge, a `ByteArray` reference that
-poisons overload resolution for its whole method name, wrongly-abstract TASTY flags, and a genuinely corrupted
-derived classfile — get root-caused and fixed, deliberately lifting the `kettle-model`/`kettle-mapper`/
-`kettle-tasty-emitter`/`kettle-metadata-frontend` frozen-engine boundary for the first time since v1.2 Phase 22;
-a separately-discovered sixth family (the "A1" TASTY tag-confusion bug) is fixed too, and the milestone closes
-by bringing the Scala 3 test matrix current with the newly-released Scala 3.9.0 LTS. **v1.5** turns to the five
-real gaps navigated around (not fixed) in `examples/consumer-showcase` during v1.4, plus two closely-related,
-already-diagnosed items from the same generics/erasure and robustness surface — a per-unit `try/catch`
-robustness fix, http4k's typed `Lens` API's `owner = null` emission bug plus a bounded-method-type-parameter
-erasure mismatch, two companion-surface backing gaps (`Status`/`Response`), an unexposed Kotlin
-`$default`/`OverloadMarker` default-parameter bridge, and a `kotlin.Array<T>` generic-vararg gap — then removes
-every workaround from `examples/consumer-showcase` so its code is genuinely Kotlin-idiomatic end-to-end. **v1.7** closed
-the one remaining silent, unsound gap both front-ends shared: neither ever read `isSuspend`, so a Kotlin `suspend fun`
-derived as if it were an ordinary function instead of matching its real, CPS-transformed JVM ABI (`Continuation[T]`
-appended as a trailing context parameter, return type `T | COROUTINE_SUSPENDED`) — plus a new `kettle-runtime` bridge
-module so Scala code can actually invoke the derived facade. Scoped to "Level 1": any plain `suspend fun` mapped
-mechanically to its compiled ABI, with full `kotlinx-coroutines` primitives (`CoroutineScope`, `launch`/`async`, `Flow`,
-structured concurrency) explicitly deferred to v2.
+published jars. **v1.3** extends delivery beyond Gradle. **v1.4** turns inward, fixing five real Kettle engine gaps.
+**v1.5** closes five further engine gaps. **v1.6** is docs/test-speed only. **v1.7** adds Kotlin `suspend fun` support.
+**v2.0** closes the entire deferred-to-v2 backlog, including full `kotlinx-coroutines` primitives. **v2.1** extends to
+Kotlin Multiplatform's JVM `actual` target. **v2.2** builds a genuine 3-line Kotlin version test matrix. **v2.3** closes
+a `kotlin-reflect` gap. **v2.4** fixes three real runtime-backing bugs. **v2.5** closes 8 deferred fidelity gaps against
+real Arrow. **v2.6** sweeps 10 real published Kotlin/JVM libraries, disclosing 12 real engine gaps without fixing them
+in-milestone. **v2.7** closes 10 of those 12 gaps. **v2.8** closes the remaining 5 kotlinx-html/kotlinx-datetime
+residuals. **v2.9** extends the tested Kotlin version matrix from 2 to 7 real lines. **v2.10** is this milestone: a
+pure code-quality refactor pass — no new Kotlin construct support, no new tested version, no new engine behavior —
+seeded by a fresh Pass-1 cleanup audit (`.planning/research/v2.10-cleanup-audit.md`) finding oversized functions/files,
+duplication, missing semantic helpers, and comment slop across `kettle-mapper`, `kettle-tasty-emitter`,
+`kettle-compiler-plugin`, `kettle-metadata-frontend`, and `kettle-testkit`. Every phase's success criteria require a
+real before/after test re-run proving byte-identical pass/fail/skip counts per touched module, never just a
+successful compile.
 
 ## Milestones
 
@@ -85,6 +74,8 @@ structured concurrency) explicitly deferred to v2.
 - ✅ **v2.9 Kotlin Version Matrix Extension** — Phases 108-113 (SHIPPED 2026-11-04) — see
   [`.planning/milestones/v2.9-ROADMAP.md`](milestones/v2.9-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
+- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, roadmap
+  created 2026-11-04)
 
 ## Phases
 
@@ -449,6 +440,7 @@ Phase 105's cross-file merge). Closed all 5 real Kettle engine gap residuals Pha
 deliberately did not fix in v2.7, each reaching far beyond its originally-measured scope once fixed.
 
 </details>
+
 <details>
 <summary>✅ v2.9 Kotlin Version Matrix Extension (Phases 108-113) — SHIPPED 2026-11-04</summary>
 
@@ -473,18 +465,218 @@ current-line kctfork/Kotlin skew (KTMATRIX-09, tracked for a future milestone as
 
 </details>
 
+- [ ] **Phase 114: Early Low-Risk Deduplication** - Unify `outerParamName`/`splitClassName` across front
+  ends and replace ~30 duplicated `kettle-testkit` test-harness functions with one shared helper.
+- [ ] **Phase 115: FunctionMapping.kt Decomposition** - Split `KFunctionDecl.toScala3` into 8 named
+  cohesive helper functions, zero behavior change.
+- [ ] **Phase 116: ClassDefMapping.kt Decomposition + Companion Dedup** - Split `mapClassDef` and the
+  CLASS/INTERFACE `when`-branch into named helpers; extract the duplicated Mirror-surface-synthesis and
+  collision-merge blocks into shared helpers.
+- [ ] **Phase 117: ModuleMapping.kt Decomposition** - Split `resolveNameCollision`'s five independent
+  passes into named helper functions.
+- [ ] **Phase 118: ClassDefMapping.kt File Split** - Split the 1027-line file into three files under ~350
+  lines each, using the seams Phase 116 created.
+- [ ] **Phase 119: Front-End Extractor & Pickler Decomposition** - Unify `Scala3ObjectDef.moduleClass`'s
+  two parallel nested-object blocks; decompose `extractClass` in both the IR and metadata front ends.
+- [ ] **Phase 120: Semantic Helpers** - Replace raw structural/bit-mask checks with named extension
+  predicates (`isScalaArray`, ASM access-flag predicates), closing one latent `JvmErasure.kt` gap.
+- [ ] **Phase 121: Comment Cleanup** - Strip refactor-history/version-citation comments and trim repetitive
+  KDoc volume; comment-only diffs, zero code/assertion-line changes.
+- [ ] **Phase 122: Milestone Closure** - Whole-repo scope guard, full-module test re-run proving
+  byte-identical counts, `GATE-EVIDENCE.md`/`VALIDATION.md`, and requirements/roadmap/state bookkeeping.
+
+## Phase Details
+
+### Phase 114: Early Low-Risk Deduplication
+**Goal**: Eliminate the three smallest, most isolated duplication findings from the v2.10 cleanup audit —
+`outerParamName`/`OUTER_BASE_NAME` duplicated across `kettle-compiler-plugin` and `kettle-metadata-frontend`,
+`splitClassName` duplicated within `kettle-metadata-frontend`, and the pervasive `derive`/`deriveRecording`
+test-harness pattern independently redefined in ~30 `kettle-testkit` test files — with zero behavior change
+anywhere.
+**Depends on**: Nothing (first phase)
+**Requirements**: DEDUP-01, DEDUP-02, DEDUP-05
+**Success Criteria** (what must be TRUE):
+  1. `outerParamName`/`OUTER_BASE_NAME` exists exactly once, in `kettle-util`, used by both
+     `kettle-compiler-plugin`'s `IrModuleExtractor.kt` and `kettle-metadata-frontend`'s
+     `MetadataClassExtractor.kt` — zero duplicate definitions remain.
+  2. `splitClassName` exists exactly once in `kettle-metadata-frontend`, called from both
+     `MetadataClassExtractor.kt` and `MetadataTypeMapperImpl.kt`.
+  3. A single shared, parameterized `kettle-testkit` helper replaces the ~30 independently-defined
+     `derive`/`deriveRecording` test-harness functions; every affected test file's own assertions are
+     byte-identical to before.
+  4. A real before/after test re-run for every touched module (`kettle-util`, `kettle-compiler-plugin`,
+     `kettle-metadata-frontend`, `kettle-testkit`, and every module whose tests call the consolidated
+     harness) produces identical pass/fail/skip counts to the pre-change baseline.
+  5. `git diff` shows zero touches under `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/
+     {classfile,asm}/`.
+**Plans**: TBD
+
+### Phase 115: FunctionMapping.kt Decomposition
+**Goal**: `KFunctionDecl.toScala3` (~510 lines, the largest function in scope) is split into named,
+cohesive helper functions by concern, with zero behavior change.
+**Depends on**: Nothing (independent of Phase 114)
+**Requirements**: REFACTOR-01
+**Success Criteria** (what must be TRUE):
+  1. `KFunctionDecl.toScala3` is decomposed into the 8 named helpers identified by the audit:
+     `refuseUnsupportedShapes`, `erasePrimarySignature`, `computeDirectResultBridges`,
+     `refuseCompoundingShapes`, `buildPrimaryDefDef`, `synthesizeDefaultOverloads`,
+     `synthesizeOperatorAlias`, `synthesizeJvmNameAlias`.
+  2. A real before/after test re-run for `kettle-mapper` and every downstream-dependent module
+     (`kettle-tasty-emitter`, `kettle-compiler-plugin`, `kettle-metadata-frontend`, `kettle-consumer`,
+     `kettle-testkit`) produces byte-identical pass/fail/skip counts to the pre-change baseline.
+  3. `git diff` shows production-logic changes confined to `FunctionMapping.kt` (plus any file-local test
+     file, if one exists) — no other `src/main` file changes.
+**Plans**: TBD
+
+### Phase 116: ClassDefMapping.kt Decomposition + Companion Dedup
+**Goal**: `KClassDecl.mapClassDef` and `mapTopLevelClass`'s `CLASS, INTERFACE` branch are split into named
+helpers, and the two duplicated companion-synthesis blocks (Mirror-surface synthesis, collision-merge) are
+each extracted into one shared helper — with zero behavior change. This phase must land before Phase 118,
+which splits the resulting file along the seams it creates.
+**Depends on**: Nothing (independent of Phases 114/115/117, but is itself a dependency of Phase 118)
+**Requirements**: REFACTOR-02, REFACTOR-03, DEDUP-03, DEDUP-04
+**Success Criteria** (what must be TRUE):
+  1. `KClassDecl.mapClassDef` is decomposed into the 6 named helpers identified by the audit:
+     `validateValueClassShape`, `mapParentsAndInterfaces`, `mapCtorParams`,
+     `synthesizeCtorDefaultOverloads`, `diagnoseSecondaryConstructors`, `computeSealedAnnotations`.
+  2. `KClassDecl.mapTopLevelClass`'s `CLASS, INTERFACE` branch is decomposed into its 3 named helpers:
+     `emittableNestedDecls`, `sealedChildObjects`, `buildCompanionObjectDef`.
+  3. The ~14-line Mirror-surface-synthesis block duplicated between `mapDataClassCompanion` and
+     `nestedCaseCompanion` exists as one shared helper function, called from both sites.
+  4. The collision-merge-into-existing-companion pattern duplicated between `mapDataClassCompanion` and
+     `mapValueClassCompanion` exists as one shared helper function, called from both sites.
+  5. A real before/after test re-run for `kettle-mapper` and every downstream-dependent module produces
+     byte-identical pass/fail/skip counts to the pre-change baseline.
+**Plans**: TBD
+
+### Phase 117: ModuleMapping.kt Decomposition
+**Goal**: `resolveNameCollision`'s five independent passes are split into named helper functions, with zero
+behavior change.
+**Depends on**: Nothing (independent of every other phase)
+**Requirements**: REFACTOR-07
+**Success Criteria** (what must be TRUE):
+  1. `resolveNameCollision` is decomposed into 5 named private helpers: value-vs-value collision refusal,
+     property/method erasure-clash filtering, ownership-backfill pass, method migration pass, value
+     migration pass.
+  2. A real before/after test re-run for `kettle-mapper` and every downstream-dependent module produces
+     byte-identical pass/fail/skip counts to the pre-change baseline.
+  3. `git diff` shows production-logic changes confined to `ModuleMapping.kt`.
+**Plans**: TBD
+
+### Phase 118: ClassDefMapping.kt File Split
+**Goal**: The 1027-line `ClassDefMapping.kt` (the largest main-source file outside `pickle/`) is split into
+three files under ~350 lines each, using the seams Phase 116 already created.
+**Depends on**: Phase 116 (REFACTOR-02, REFACTOR-03, DEDUP-03, DEDUP-04 must land first — this split is
+built on their resulting function/helper boundaries)
+**Requirements**: REFACTOR-08
+**Success Criteria** (what must be TRUE):
+  1. `ClassDefMapping.kt` (plain/data/value class mapping), `CompanionSynthesis.kt` (companion/Mirror
+     synthesis), and `NestedClassRouting.kt` (nested-class routing) each exist as separate files, each
+     under ~350 lines.
+  2. Every function moved retains its exact signature and logic from Phase 116's state — this phase is a
+     pure file relocation, not a further behavior change.
+  3. A real before/after test re-run for `kettle-mapper` and every downstream-dependent module produces
+     byte-identical pass/fail/skip counts to the pre-change (post-Phase-116) baseline.
+**Plans**: TBD
+
+### Phase 119: Front-End Extractor & Pickler Decomposition
+**Goal**: `Scala3ObjectDef.moduleClass`'s two near-parallel paired-vs-standalone nested-object blocks are
+unified into one private helper, and `extractClass` in both the IR front end and the metadata front end are
+each split into named, mirroring helper functions — with zero behavior change.
+**Depends on**: Nothing (independent of the `kettle-mapper` cluster in Phases 114-118, and independent of
+itself — REFACTOR-04/05/06 touch three unrelated files)
+**Requirements**: REFACTOR-04, REFACTOR-05, REFACTOR-06
+**Success Criteria** (what must be TRUE):
+  1. `Scala3ObjectDef.moduleClass`'s paired-vs-standalone nested-object handling (`Scala3TreePickler.kt`)
+     is unified into one private helper (e.g. `nestedObjectMembers`), called once instead of two separately
+     inline blocks.
+  2. `extractClass` in `IrModuleExtractor.kt` is decomposed into its 3 named helpers: ctor-param +
+     outer-param-folding extraction, secondary-constructor extraction, JVM-internal-name computation.
+  3. `extractClass` in `MetadataClassExtractor.kt` is decomposed mirroring the same shape.
+  4. A real before/after test re-run for `kettle-tasty-emitter`, `kettle-compiler-plugin`,
+     `kettle-metadata-frontend`, and every downstream-dependent module produces byte-identical pass/fail/
+     skip counts to the pre-change baseline.
+  5. `git diff` shows zero touches under `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/
+     {classfile,asm}/`.
+**Plans**: TBD
+
+### Phase 120: Semantic Helpers
+**Goal**: Raw structural type-shape checks and ASM access-flag bit-tests are replaced with named semantic
+extension predicates, with zero behavior change outside one explicitly-disclosed, narrow gap closure.
+**Depends on**: Phase 115 (REFACTOR-01) and Phase 119 (REFACTOR-04) — `HELPER-01` touches
+`FunctionMapping.kt` and `Scala3TreePickler.kt`, which those phases also touch; sequencing after avoids
+line-range conflicts.
+**Requirements**: HELPER-01, HELPER-02, HELPER-03
+**Success Criteria** (what must be TRUE):
+  1. A `Scala3TypeRef.isScalaArray` extension replaces all 3 independently-derived raw
+     `packageName`/`simpleName` checks for "is this `scala.Array[_]`" in `Scala3TreePickler.kt`,
+     `FunctionMapping.kt`, and `JvmErasure.kt`.
+  2. `JvmErasure.kt:103`'s previously-missing `packageName == Name("scala")` check is now present (closed
+     as a disclosed side effect of criterion 1, not a silent behavior change) — any test whose assertions
+     depend on the old, looser check is identified by name and re-measured, not silently absorbed.
+  3. Named ASM access-flag extension predicates (`MethodNode.isStatic`, `ClassNode.isInterfaceFlag`,
+     `ClassNode.isAnnotationClass`) replace all 6 raw `(x.access and Opcodes.ACC_Y) ==/!= 0` bit-tests in
+     `kettle-metadata-frontend`.
+  4. A named compound access-flag predicate (e.g. `MethodNode.isInstanceVisible`) replaces
+     `InheritedPropertyNames.kt:137`'s raw `(access and (ACC_STATIC or ACC_PRIVATE)) == 0` bit-mask.
+  5. A real before/after test re-run for every touched module produces byte-identical pass/fail/skip
+     counts to the pre-change baseline, except the one documented, named exception in criterion 2.
+**Plans**: TBD
+
+### Phase 121: Comment Cleanup
+**Goal**: Refactor-history-narrative and version/milestone-citation comments are rewritten to state only
+the current, present-tense rule; repetitive per-field/per-call-site KDoc volume is trimmed — comment-only
+changes, zero code or assertion-line changes.
+**Depends on**: Phases 115, 116, 117, 118, 119 (touches `FunctionMapping.kt`, `ClassDefMapping.kt`,
+`Scala3TreePickler.kt`, and others those phases also restructure; sequencing after they land avoids merge
+noise on files mid-refactor)
+**Requirements**: COMMENT-01, COMMENT-02, COMMENT-03
+**Success Criteria** (what must be TRUE):
+  1. All 10 named refactor-history/version-citation comments from the audit (`FunctionMapping.kt`,
+     `ClassDefMapping.kt`, `KotlinJarClassifier.kt`, `UnsupportedFeature.kt`, `Scala3TypeMapping.kt`,
+     `KotlinDecls.kt`) are rewritten to state only the current rule — no "used to", "before this fix",
+     "was removed once", or bare version-label strings remain.
+  2. `Scala3Tree.kt`'s per-field KDoc on `Scala3DefDef`/`Scala3ObjectDef` states each field's own meaning
+     once, with a single pointer to `Scala3TreePickler`'s own KDoc for the mechanism "why" — no
+     verbatim-repeated boilerplate across sibling fields.
+  3. `Scala3TreePickler.kt`'s repeated per-call-site `*GroundTruthTest`/`*AcceptanceTest` citation trailers
+     are consolidated to state the proof pointer once (class KDoc or a short glossary comment), not
+     repeated at every call site.
+  4. `git diff` for every file touched in this phase shows comment-only changes — zero touches to
+     assertion or code lines.
+  5. A real before/after test re-run for every touched module produces byte-identical pass/fail/skip
+     counts (trivially expected since no executable code changed, but verified rather than assumed).
+**Plans**: TBD
+
+### Phase 122: Milestone Closure — Scope Guard & Validation
+**Goal**: Confirm the entire v2.10 milestone's diff is a pure, behavior-preserving refactor across every
+phase, and close out all bookkeeping.
+**Depends on**: Phases 114, 115, 116, 117, 118, 119, 120, 121 (all prior phases)
+**Requirements**: None new — this phase validates all 19 v1 requirements together, it owns no requirement
+ID of its own.
+**Success Criteria** (what must be TRUE):
+  1. A whole-repo scope guard confirms zero behavior-affecting `src/main` changes beyond the phases'
+     declared refactors, and confirms zero touches anywhere under `kettle-tasty-emitter/src/main/kotlin/
+     dev/kettle/emitter/{classfile,asm}/` across the entire milestone's commit range.
+  2. A fresh, full-module test re-run across every module touched by any v2.10 phase produces
+     byte-identical pass/fail/skip counts to the milestone's own pre-change baseline, with the one
+     documented Phase 120 (`HELPER-01`) exception explicitly named, not hidden.
+  3. `GATE-EVIDENCE.md` and `VALIDATION.md` exist, recording the before/after counts per module with
+     quoted evidence.
+  4. `REQUIREMENTS.md` shows all 19 v1 requirements ticked `[x]` complete with their phase mapping, and
+     `ROADMAP.md`/`STATE.md` reflect the milestone's final, closed state.
+**Plans**: TBD
+
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 103. kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix | 3/3 | Complete | 2026-10-24 |
-| 104. kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix | 4/4 | Complete | 2026-10-24 |
-| 105. kotlinx-html — Property/Function Name-Split Resolution or Disclosure | 2/2 | Complete | - |
-| 106. kotlinx-html — html/FIDELITY-01 Curried-Call-Shape Mechanism (Research-Gated) | 4/4 | Complete | 2026-10-26 |
-| 107. kotlinx-datetime/ktor-client-core — UtcOffset/HttpClient Reachability (Research-First) | 2/2 | Complete | 2026-10-26 |
-| 108. Stale-Docs Correctness Fix | 1/1 | Complete | 2026-11-03 |
-| 109. Kotlin 2.4.x Freeze | 1/1 | Complete | 2026-11-04 |
-| 110. Kotlin 2.1.x Line + Gradle-Wiring Parametrization | 4/4 | Complete | 2026-11-04 |
-| 111. Kotlin 2.2.x Line + Opt-In-Flag Decision | 3/3 | Complete | 2026-11-04 |
-| 112. Kotlin 2.3.x Line | 4/4 | Complete | 2026-11-04 |
-| 113. CI + Docs Wrap-Up | 3/3 | Complete | 2026-11-04 |
+| 114. Early Low-Risk Deduplication | 0/TBD | Not started | - |
+| 115. FunctionMapping.kt Decomposition | 0/TBD | Not started | - |
+| 116. ClassDefMapping.kt Decomposition + Companion Dedup | 0/TBD | Not started | - |
+| 117. ModuleMapping.kt Decomposition | 0/TBD | Not started | - |
+| 118. ClassDefMapping.kt File Split | 0/TBD | Not started | - |
+| 119. Front-End Extractor & Pickler Decomposition | 0/TBD | Not started | - |
+| 120. Semantic Helpers | 0/TBD | Not started | - |
+| 121. Comment Cleanup | 0/TBD | Not started | - |
+| 122. Milestone Closure | 0/TBD | Not started | - |
