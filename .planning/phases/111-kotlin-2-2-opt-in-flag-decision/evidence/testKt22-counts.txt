@@ -1,0 +1,35 @@
+first_run_total=666
+excluded=37
+run=629
+check: first_run_total - excluded = run (666 - 37 = 629) -- holds
+run equals testKt22-final.txt's TOTAL tests= (629) -- holds
+
+## per-category entry counts (kt22.txt non-comment lines)
+
+      1 CONSTRUCT-ABSENT
+      3 K1-BEHAVIOURAL
+      8 OTHER
+
+(the 8 OTHER lines ledger 33 testcases: 5 whole classes at 5/6/6/6/7 methods each, plus
+ArrowSourceFixtureTest's 2 of 3 methods and support.ArrowEmittedClasspathSmokeTest's 1 method)
+
+## flag recovery
+
+flag_off_ctxflag=32
+flag_on_ctxflag_recovered=31
+
+(32 CTXFLAG failures measured flag-off in testKt22-first-run.txt; 31 now PASS with
+-Xcontext-parameters threaded; the 32nd, ContextParameterIrProbeTest's own no-flag test, is
+deliberately compiled without the flag on every line and is ledgered CONSTRUCT-ABSENT here --
+the honest, by-design outcome, not a recovery failure)
+
+## vs kt21.txt (31 entries)
+
+vs_kt21: kt22.txt has 12 entries (1 CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL, 8 OTHER) vs kt21.txt's 31 (28
+CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL). The whole context-parameter CONSTRUCT-ABSENT family (19 of kt21's 28
+entries) disappeared on kt22 because the flag is threaded here instead of excluded -- only the single
+deliberately flag-free no-flag test remains. The Arrow family did NOT disappear as kt21 predicted it would
+"unconditionally" once stdlib moved to 2.2.21: it persists on kt22, reclassified from CONSTRUCT-ABSENT
+(kt21's ExperimentalExtendedContracts annotation, absent pre-2.2) to OTHER (kt22's holdsIn contract body,
+gated by a different, unthreaded -Xallow-holdsin-contract flag -- see deferred-items.md item 1). The 3
+K1-BEHAVIOURAL entries are identical in both ledgers (same ground-truth tests, same measured diagnostics).
