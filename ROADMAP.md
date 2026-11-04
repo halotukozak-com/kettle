@@ -475,8 +475,8 @@ drift guard can only be satisfied by already-observed, not projected, results.
 - [x] **Phase 110: Kotlin 2.1.x Line + Gradle-Wiring Parametrization** - 2.1.x is tested as a new
   representative line, added through one shared parametrized Gradle mechanism instead of hand-duplicated
   copy-paste.
-- [ ] **Phase 111: Kotlin 2.2.x Line + Opt-In-Flag Decision** - 2.2.x is tested as a new representative line,
-  with an explicit, documented decision on the `-Xcontext-parameters` opt-in flag.
+- [x] **Phase 111: Kotlin 2.2.x Line + Opt-In-Flag Decision** - 2.2.x is tested as a new representative line,
+  with an explicit, documented decision on the `-Xcontext-parameters` opt-in flag. CLOSED 2026-11-04.
 - [ ] **Phase 112: Kotlin 2.3.x Line** - 2.3.x is tested as a new representative line, applying Phase 111's
   opt-in-flag decision consistently.
 - [ ] **Phase 113: CI + Docs Wrap-Up** - every tested Kotlin line is uniformly enforced by CI and accurately
@@ -568,9 +568,9 @@ whether to thread the `-Xcontext-parameters` opt-in flag.
 **Plans**: 3 plans
 
 Plans:
-- [ ] 111-01-PLAN.md — Wire testKt22 (2.2.21 + kctfork 0.9.0) via the shared helper; jar re-probe, -Xcontext-parameters smoke, default-test baseline, flag-off first run classified
-- [ ] 111-02-PLAN.md — Decision: thread -Xcontext-parameters on 2.2.x via a per-line contextParametersNeedFlag parameter + one shared reader used by the six context-fixture helpers; flag-on testKt22 green with an empirical kt22.txt
-- [ ] 111-03-PLAN.md — Correct kt21.txt's "stable from 2.2" prose; fresh six-run no-regression gate (19/20/21/24/default flag off, 22 flag on); GATE-EVIDENCE + VALIDATION finalized
+- [x] 111-01-PLAN.md — Wire testKt22 (2.2.21 + kctfork 0.9.0) via the shared helper; jar re-probe, -Xcontext-parameters smoke, default-test baseline, flag-off first run classified. COMPLETE 2026-11-04: fifth `registerKotlinLineTestTask(line = "22", ...)` call site added (reusing `compatPre22`+`compatKt20`), one extra opt-in marker the real jar required beyond the research's prediction (`deprecatedForRemovalCompilerApiOptIn`), the same classpath-collision fix Phase 110 found on line 21 (`embeddableCompilerOnlyAtTestRuntime = true`), fresh default-test baseline (666/0, none existed before this phase), flag-off testKt22 first run classified CTXFLAG=32/OTHER=36. See `111-01-SUMMARY.md`.
+- [x] 111-02-PLAN.md — Decision: thread -Xcontext-parameters on 2.2.x via a per-line contextParametersNeedFlag parameter + one shared reader used by the six context-fixture helpers; flag-on testKt22 green with an empirical kt22.txt. COMPLETE 2026-11-04: `contextParametersNeedFlag` parameter added with its decision comment at `registerKotlinLineTestTask`'s own definition, `contextParametersFlagArgs()` added to `KettleCompilation.kt`, six context-fixture helpers routed through it, 31/32 flag-gated failures recovered, `kt22.txt` empirically populated (12 entries: 1 CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL, 8 OTHER covering the unrelated vendored-Arrow `holdsIn`-contract gate), `testKt22` re-run green (629/0). See `111-02-SUMMARY.md`.
+- [x] 111-03-PLAN.md — Correct kt21.txt's "stable from 2.2" prose; fresh six-run no-regression gate (19/20/21/24/default flag off, 22 flag on); GATE-EVIDENCE + VALIDATION finalized. COMPLETE 2026-11-04: `kt21.txt`'s two context-parameter entries corrected to the verified Preview-2.2.0/Stable-2.4.0 timeline (prose-only, exclusion targets/categories byte-identical); same-tree fresh `--rerun` of testKt19/20/21/24/default reproduced every baseline byte-for-byte (579/2, 593/2, 598/0, 666/0, 666/0) and testKt22 reproduced its final green result (629/0); scope-guard diff (docs/.github/build.gradle.kts/buildSrc/README.md/kt19.txt/kt20.txt/kt24.txt, `testAllKotlinLines` block, `src/main`, `IrParameterKind` in any compat seam) clean across the whole phase; `111-GATE-EVIDENCE.md` written (`PHASE111-GATE: PASS`, SC1-SC3 each with quoted evidence); `111-VALIDATION.md` finalized (`status: complete`, every row green); hand-off sections appended to `deferred-items.md` for Phase 112 (`contextParametersNeedFlag = true` on line 23, same decision block on `kt23.txt`, the unthreaded `-Xallow-holdsin-contract` gate) and Phase 113 (CI/docs wrap-up). KTMATRIX-03 ticked in REQUIREMENTS.md. See `111-03-SUMMARY.md`.
 
 ### Phase 112: Kotlin 2.3.x Line
 
@@ -618,6 +618,6 @@ kctfork/Kotlin version skew honestly disclosed rather than silently left undocum
 | 108. Stale-Docs Correctness Fix | 1/1 | Complete | 2026-11-03 |
 | 109. Kotlin 2.4.x Freeze | 1/1 | Complete | 2026-11-04 |
 | 110. Kotlin 2.1.x Line + Gradle-Wiring Parametrization | 4/4 | Complete | 2026-11-04 |
-| 111. Kotlin 2.2.x Line + Opt-In-Flag Decision | 0/TBD | Not started | - |
+| 111. Kotlin 2.2.x Line + Opt-In-Flag Decision | 3/3 | Complete | 2026-11-04 |
 | 112. Kotlin 2.3.x Line | 0/TBD | Not started | - |
 | 113. CI + Docs Wrap-Up | 0/TBD | Not started | - |
