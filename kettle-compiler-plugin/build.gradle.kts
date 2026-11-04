@@ -230,6 +230,7 @@ fun registerKotlinLineTestTask(
     compatSeamDirs: List<String>,
     mainOptIns: List<String>,
     testOptIns: List<String>,
+    embeddableCompilerOnlyAtTestRuntime: Boolean = false,
 ) {
     val versionProperty = "kettleKotlinLine${line}Version"
     val lineVersion: String = findTypedProperty<String>(versionProperty)
@@ -281,6 +282,14 @@ fun registerKotlinLineTestTask(
         }
     }
     testSourceSet.resources.setSrcDirs(listOf("src/test/resources"))
+    // kctfork's ComponentRegistrar bridge is compiled against kotlin-compiler-embeddable's relocated intellij
+    // types. When Gradle orders the plain kotlin-compiler jar first, its same-named but unshaded
+    // ComponentRegistrar wins and kctfork fails with AbstractMethodError; compilation still sees the plain jar.
+    if (embeddableCompilerOnlyAtTestRuntime) {
+        configurations.named("${testName}RuntimeClasspath") {
+            exclude(mapOf("group" to "org.jetbrains.kotlin", "module" to "kotlin-compiler"))
+        }
+    }
     // The shared test suite uses `internal` members of main (the compat seam, resolveOutputDir()).
     kotlin.target.compilations.named(testName) {
         associateWith(kotlin.target.compilations.getByName(mainName))
@@ -347,6 +356,7 @@ registerKotlinLineTestTask(
     compatSeamDirs = listOf("compatPre22", "compatKt20"),
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
+    embeddableCompilerOnlyAtTestRuntime = true,
 )
 registerKotlinLineTestTask(
     line = "24",
