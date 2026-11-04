@@ -70,9 +70,9 @@ completed: 2026-11-05
 Each task was committed atomically:
 
 1. **Task 1: Fresh before/after full-suite run of all 6 modules in isolated worktrees** - no separate commit (produced only scratchpad evidence under the executor's own scratch dir; no repo files changed)
-2. **Task 2: Scope guards, success-criterion greps, requirements reconciliation, SUMMARY** - `(pending, see below)` (docs)
+2. **Task 2: Scope guards, success-criterion greps, requirements reconciliation, SUMMARY** - `948fc43e` (docs)
 
-**Plan metadata:** same commit as Task 2 (this SUMMARY + REQUIREMENTS.md, per the plan's own explicit-pathspec instruction).
+**Plan metadata:** same commit as Task 2 (`948fc43e`, this SUMMARY + REQUIREMENTS.md, per the plan's own explicit-pathspec instruction).
 
 ## Files Created/Modified
 
@@ -168,4 +168,14 @@ None - no external service configuration required.
 
 ## Self-Check: PASSED
 
-(see below, after commit hash is recorded)
+- Commit `948fc43e` resolves in `git log`; `PHASE_BASE` (`616d4c77`) and `PHASE_HEAD` (`229b0ede`) both
+  resolve via `git cat-file -e`.
+- `.planning/phases/115-functionmapping-kt-decomposition/115-05-SUMMARY.md` exists on disk (this file).
+- `git diff -- .planning/REQUIREMENTS.md` (pre-commit) touched only the `REFACTOR-01` checkbox line and its
+  traceability-table row; re-confirmed `grep -c "^- \[x\] \*\*REFACTOR-01\*\*"` == 1 and
+  `grep -cE "^- \[x\] \*\*REFACTOR-0[2-8]\*\*"` == 0 post-commit.
+- All 6 modules' base/head test/failure/error/skip counts and the 4-line kettle-mapper case-list diff were
+  re-confirmed live from the fresh JUnit XML under the two detached worktrees during this session, not
+  copied from an earlier draft.
+- Both worktrees (`wt-base`, `wt-head`) removed with `git worktree remove --force` after this plan's own
+  verification completed; `git worktree list` showed only the main worktree afterward.
