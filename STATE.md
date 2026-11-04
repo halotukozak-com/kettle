@@ -2898,11 +2898,14 @@ progress:
   # Plan 114-02 (DEDUP-02: shared splitClassName in new ClassNames.kt) completed 2026-11-04.
   # completed_plans 2 -> 3. total_phases/completed_phases unchanged -- Phase 114 not yet closed (114-04
   # still open). percent stays phase-based (completed_phases/total_phases = 0/9 = 0).
+  # Plan 114-04 (closing gate: full 6-module before/after test re-run, scope guards, requirements
+  # reconciliation) completed 2026-11-04. completed_plans 3 -> 4. Phase 114 now CLOSED -- completed_phases
+  # 0 -> 1. percent recomputed phase-based (completed_phases/total_phases = 1/9 = 11).
   total_phases: 9
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 4
-  completed_plans: 3
-  percent: 0
+  completed_plans: 4
+  percent: 11
 ---
 
 # Project State
@@ -3070,8 +3073,41 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 114 (Early Low-Risk Deduplication)
-IN PROGRESS 2026-11-04 -- plans 114-01, 114-02, 114-03 of 4 complete (DEDUP-01, DEDUP-02, DEDUP-05).** Plan
-114-02 merged the two private `splitClassName` functions in `kettle-metadata-frontend` (one in
+FULLY CLOSED 2026-11-04 -- all 4/4 plans complete (DEDUP-01, DEDUP-02, DEDUP-05 all Validated).** Plan
+114-04 (closing gate) ran the full `114-VALIDATION.md` test suite of all 6 touched/dependent modules
+(`kettle-util`, `kettle-metadata-frontend`, `kettle-compiler-plugin`, `kettle-testkit`, `kettle-consumer`,
+`kettle-tasty-emitter`) in two isolated detached worktrees, one at `PHASE_BASE` (`c3a3a3e6`, the
+`docs(114): create phase plan` commit) and one at `PHASE_HEAD` (`635e2128`, the last 114-0{1,2,3} commit at
+this plan's own start): all 12 logs (`^BUILD` line present, base/head verdicts agreeing per module),
+per-testcase JUnit XML status lists byte-identical across all 6 modules except for the 11 new, all-PASS
+tests this phase added (5 `FreshNamesTest` in `kettle-util`, 6 `SplitClassNameTest` in
+`kettle-metadata-frontend`); `kettle-testkit`'s one pre-existing failure
+(`MultiFileFacadeFixtureTest`'s deliberately-RED marker test, unrelated to DEDUP) reproduced identically on
+both sides. Normalized (worktree-root/temp-dir/JVM-hash/stack-frame-stripped) `diff -r` across the 5
+`114-03`-migrated evidence directories found one content difference (a TASTY file header's per-run random
+`UUID:` line, in `TargetNameSpikeTest`'s own untouched evidence output) -- confirmed pre-existing Scala 3
+compiler nondeterminism, not a regression, by rerunning that same untouched test a THIRD time on
+`PHASE_BASE` and observing yet another distinct UUID. Re-ran every scope/definition-count guard twice: once
+against the fixed `PHASE_HEAD`, once against the actual current `HEAD` (two bookkeeping-only commits,
+`12787152`/`e5caff4a`, landed from 114-02's own concurrent STATE.md-corruption fix while this plan's Gradle
+gate ran in the background -- disclosed, zero `src`/`test` files touched by either, so the already-run gate
+stayed valid). Both guards clean on both ranges: zero touches under
+`kettle-tasty-emitter/.../emitter/{classfile,asm}/`; the whole-phase file-set diff a strict subset of the
+plans' own declared `files_modified` lists; exactly one definition each of `OUTER_BASE_NAME` (`kettle-util`),
+`splitClassName` (`kettle-metadata-frontend/ClassNames.kt`), and `deriveWithEvidence` (`kettle-testkit`,
+7 call-site files). Wrote `114-04-SUMMARY.md` (self-checked PASSED); ticked `DEDUP-01`/`DEDUP-02`/`DEDUP-05`
+`[x]` Complete in `REQUIREMENTS.md` (traceability rows updated too; confirmed `git diff PHASE_BASE --
+REQUIREMENTS.md` was empty before this plan's own edit, so this is the only phase-114 commit touching it).
+`ROADMAP.md` hand-edited (Phase 114 checkbox, all four `114-0N` Plans-list entries, the Progress table row
+`3/4 In progress` -> `4/4 Complete 2026-11-04`, the v2.10 one-line milestone-summary entry updated to "1/9
+phases complete"), and this file hand-edited throughout (per this project's own standing tooling-hazard
+precedent -- `gsd-tools state`/`roadmap` write subcommands still not run, confirmed again this plan after
+114-02's own fresh STATE.md-corruption incident from those exact subcommands). Committed `389128f6`
+(`docs(114-04)`, explicit pathspec, only the SUMMARY + REQUIREMENTS.md). Both detached worktrees removed;
+`git worktree list` confirmed clean (only the main worktree) before and after this plan. **Next step:**
+`/gsd:plan-phase 115` (FunctionMapping.kt Decomposition).
+
+Previously: Plan 114-02 merged the two private `splitClassName` functions in `kettle-metadata-frontend` (one in
 `MetadataClassExtractor.kt`, one in `MetadataTypeMapperImpl.kt`) into a single new `internal fun
 splitClassName(ClassName): SplitClassName` in a new `ClassNames.kt`. Correction of the phase's own seeding
 audit (confirmed by this plan, per its own frontmatter wording): the two bodies were NOT behavior-identical
