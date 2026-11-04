@@ -8,7 +8,42 @@ milestone_name: v2.9 Kotlin Version Matrix Extension -- started 2026-11-03 immed
   AskUserQuestion, a full GSD milestone (not a quick property-only change) to extend the tested Kotlin
   version matrix (v2.2, Phases 74-77) with representative lines for 2.1.x/2.2.x/2.3.x and a frozen 2.4.x
   line, after confirming via kettle-milestone-prelude that the working tree was clean and tests passed.
-status: "Phase 111 (Kotlin 2.2.x Line + Opt-In-Flag Decision) FULLY CLOSED 2026-11-04 -- 3/3 plans
+status: "Phase 112 (Kotlin 2.3.x Line) FULLY CLOSED 2026-11-04 -- 4/4 plans complete (112-01..112-04),
+  KTMATRIX-04 Validated. Plans 112-01/112-02 split two shared compat-seam directories ahead of wiring
+  (override-form pluginId registrar into compatPluginIdOverride, shared with line 24; non-override
+  pluginId registrar out of compatPre22 into compatPluginIdDirect, shared with lines 19-22), each proven a
+  strict no-op on its pre-existing consumers before line 23 was wired -- 112-02 needed a plan revision
+  after an earlier attempt hit CLASSIFIER_REDECLARATION wiring line 23 directly. testKt23 (2.3.21 + kctfork
+  0.12.1, a 3-patch override, the largest in this matrix) became the sixth registerKotlinLineTestTask call
+  site; its first real run (no flags) measured 666/32, zero classpath collision, all 32 failures
+  classified family=CONTEXT-PARAMETERS. Plan 112-03 smoke-measured -Xallow-holdsin-contract on real
+  kotlinc 2.3.21/2.4.21/2.5.0-Beta2 (DECISION: NOT NEEDED -- already redundant on every version, diverging
+  from the plan's own predicted THREAD outcome), threaded contextParametersNeedFlag = true onto line 23
+  reusing Phase 111's exact mechanism (recovering all 8 ContextParameterAcceptanceTest cases), then proved
+  both decisions a strict no-op on testKt19/20/21/22/24/default via a fresh six-run gate, every TOTAL
+  matching its established baseline byte-for-byte. Plan 112-04 (closing plan, 2 tasks) ran a fresh flag-on
+  testKt23 --rerun: 666/1 (only ContextParameterIrProbeTest's own deliberately flag-free probe), populated
+  kt23.txt with that single CONSTRUCT-ABSENT entry (identical target/category to kt22.txt's own entry,
+  2.2.x->2.3.x substituted), re-ran to green (665/0, committed 9f7ad62f) -- every K1-BEHAVIOURAL and
+  vendored-Arrow testcase that kt22.txt had to exclude instead PASSED unflagged on 2.3.21, a genuinely
+  measured, disclosed divergence (holdsIn already redundant on this line), not a silent inconsistency. Ran
+  the whole-phase scope guard (docs/.github/buildSrc/README.md/build.gradle.kts/kt19-22,24
+  ledgers/testAllKotlinLines/src/main/IrParameterKind) empty, confirmed the compatPre22->compatPluginIdDirect
+  rename exactly R100, and confirmed the regression-evidence base ($REG..HEAD) touched only kt23.txt
+  outside .planning. Wrote 112-GATE-EVIDENCE.md (PHASE112-GATE: PASS, SC1/SC2 each with quoted evidence,
+  a Compat-seam split section, a mandatory six-row No-regression table), finalized 112-VALIDATION.md
+  (status: complete, wave_0_complete: true, every row green, Measured Results + Scope Decision sections
+  added), and appended hand-off sections to deferred-items.md for Phase 113 (CI/docs wrap-up, inheriting
+  Phase 111's own list plus this phase's own three compat-seam-paragraph corrections) and a candidate
+  follow-up (re-measure -Xallow-holdsin-contract on line 22 specifically), committed f5ce6bb9. Wrote and
+  self-checked 112-04-SUMMARY.md. KTMATRIX-04 ticked [x] Validated in REQUIREMENTS.md (traceability table
+  row flipped, coverage counts 5/9 -> 6/9); ROADMAP.md hand-edited (Phase 112 checkbox, all four 112-0N
+  Plans-list entries, Progress row 0/TBD -> 4/4 Complete). STATE.md hand-edited throughout per this
+  project's own discipline (gsd-tools state/roadmap write subcommands not run, per
+  kettle-gsd-phase-workflow skill's tooling-hazard rule). The pre-existing uncommitted
+  RuntimeBackingSpecBuilders.kt edit was never staged, stashed, or reverted.
+
+  Previously: Phase 111 (Kotlin 2.2.x Line + Opt-In-Flag Decision) FULLY CLOSED 2026-11-04 -- 3/3 plans
   complete (111-01..111-03), KTMATRIX-03 Validated. Plans 111-01/111-02 (deferring all bookkeeping to this
   closing plan, per their own <output> instruction) wired testKt22 (2.2.21 + kctfork 0.9.0, fifth
   registerKotlinLineTestTask call site, one extra opt-in marker beyond the research's prediction, the same
@@ -2601,9 +2636,11 @@ status: "Phase 111 (Kotlin 2.2.x Line + Opt-In-Flag Decision) FULLY CLOSED 2026-
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
-stopped_at: Phase 111 FULLY CLOSED 2026-11-04 (3/3 plans complete, KTMATRIX-03 Validated). Phase 112 (Kotlin 2.3.x Line) is next, not yet planned. See .planning/phases/111-kotlin-2-2-opt-in-flag-decision/111-GATE-EVIDENCE.md, 111-03-SUMMARY.md, and deferred-items.md. NEXT STEP: /gsd:plan-phase 112.
-  last_updated: "2026-11-04T06:15:00.000Z"  # Plan 111-03 complete, Phase 111 closed
-  last_activity: 2026-11-04 — Executed plan 111-03 (phase-closing gate + validation, autonomous, 3 tasks) top to bottom. Task 1 corrected kt21.txt's two context-parameter entries' disproved "stable with no flag only from Kotlin 2.2" claim to the verified Preview-2.2.0/Stable-2.4.0 timeline (prose only; cut -d'|' -f1,2 diff vs pre-edit copy empty, line counts unchanged); committed b02024f0. Task 2 re-measured all six gate tasks fresh on the final tree, strictly one at a time, each freshness-checked (0 stale XML files) and diffed against its baseline: testKt19 BUILD FAILED in 9m 25s (579/2, EMPTY diff), testKt20 BUILD FAILED in 9m 4s (593/2, EMPTY diff), testKt21 BUILD SUCCESSFUL in 9m 30s (598/0, EMPTY diff -- also proving Task 1's prose fix a no-op), testKt24 BUILD SUCCESSFUL in 11m 21s (666/0, EMPTY diff), test (default) BUILD SUCCESSFUL in 11m 47s (666/0, EMPTY diff), testKt22 BUILD SUCCESSFUL in 9m 59s (629/0, EMPTY diff vs testKt22-final.txt); committed 00048e0b. The tree fingerprint never moved across the whole gate; a --dry-run config-cache check across all six tasks was BUILD SUCCESSFUL with zero cache-problem lines. Task 3 ran the scope-guard diff across the whole phase (docs/.github/build.gradle.kts/buildSrc/README.md/kt19.txt/kt20.txt/kt24.txt, testAllKotlinLines block, src/main, IrParameterKind -- all empty/zero; the only src-adjacent changes are three comment-only compat-seam range widenings plus the six context-fixture test helpers and KettleCompilation.kt), wrote 111-GATE-EVIDENCE.md (PHASE111-GATE: PASS, SC1-SC3 each PASS with quoted evidence plus a mandatory No-regression table), finalized 111-VALIDATION.md (status: complete, wave_0_complete: true, every row green, Measured Results + Scope Decision sections added), and appended hand-off sections to deferred-items.md for Phase 112 (contextParametersNeedFlag = true on line 23, same decision block on kt23.txt, the unthreaded -Xallow-holdsin-contract gate) and Phase 113; committed 3d4a6132. Wrote and self-checked 111-03-SUMMARY.md. KTMATRIX-03 ticked [x] Validated in REQUIREMENTS.md (traceability + coverage counts updated, 4/9 -> 5/9); ROADMAP.md hand-edited (Phase 111 checkbox, all three 111-0N Plans-list entries, Progress row 0/TBD -> 3/3 Complete). STATE.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule). The pre-existing uncommitted RuntimeBackingSpecBuilders.kt edit was never staged, stashed, or reverted.
+stopped_at: Phase 112 FULLY CLOSED 2026-11-04 (4/4 plans complete, KTMATRIX-04 Validated). Phase 113 (CI + Docs Wrap-Up) is next, not yet planned. See .planning/phases/112-kotlin-2-3-line/112-GATE-EVIDENCE.md, 112-04-SUMMARY.md, and deferred-items.md. NEXT STEP: /gsd:plan-phase 113.
+  last_updated: "2026-11-04T11:23:00.000Z"  # Plan 112-04 complete, Phase 112 closed
+  last_activity: 2026-11-04 — Executed plan 112-04 (phase-closing gate + validation, autonomous, 2 tasks) top to bottom. Task 1 ran a fresh flag-on testKt23 --rerun (666/1, only ContextParameterIrProbeTest's own deliberately flag-free probe), populated kt23.txt with that single CONSTRUCT-ABSENT entry (identical target/category to kt22.txt's own entry, 2.2.x->2.3.x substituted), re-ran to green (665/0); committed 9f7ad62f. Task 2 ran the whole-phase scope guard (docs/.github/buildSrc/README.md/build.gradle.kts/kt19-22,24 ledgers/testAllKotlinLines/src/main/IrParameterKind -- all empty/zero; the compatPre22->compatPluginIdDirect rename confirmed exactly R100; the regression-evidence base ($REG..HEAD) touched only kt23.txt outside .planning), wrote 112-GATE-EVIDENCE.md (PHASE112-GATE: PASS, SC1/SC2 each with quoted evidence, a Compat-seam split section, a mandatory six-row No-regression table), finalized 112-VALIDATION.md (status: complete, wave_0_complete: true, every row green, Measured Results + Scope Decision sections added), and appended hand-off sections to deferred-items.md for Phase 113 and a candidate follow-up (re-measure -Xallow-holdsin-contract on line 22); committed f5ce6bb9. Wrote and self-checked 112-04-SUMMARY.md. KTMATRIX-04 ticked [x] Validated in REQUIREMENTS.md (traceability + coverage counts updated, 5/9 -> 6/9); ROADMAP.md hand-edited (Phase 112 checkbox, all four 112-0N Plans-list entries, Progress row 0/TBD -> 4/4 Complete). STATE.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule). The pre-existing uncommitted RuntimeBackingSpecBuilders.kt edit was never staged, stashed, or reverted.
+
+  Previously: 2026-11-04 — Executed plan 111-03 (phase-closing gate + validation, autonomous, 3 tasks) top to bottom. Task 1 corrected kt21.txt's two context-parameter entries' disproved "stable with no flag only from Kotlin 2.2" claim to the verified Preview-2.2.0/Stable-2.4.0 timeline (prose only; cut -d'|' -f1,2 diff vs pre-edit copy empty, line counts unchanged); committed b02024f0. Task 2 re-measured all six gate tasks fresh on the final tree, strictly one at a time, each freshness-checked (0 stale XML files) and diffed against its baseline: testKt19 BUILD FAILED in 9m 25s (579/2, EMPTY diff), testKt20 BUILD FAILED in 9m 4s (593/2, EMPTY diff), testKt21 BUILD SUCCESSFUL in 9m 30s (598/0, EMPTY diff -- also proving Task 1's prose fix a no-op), testKt24 BUILD SUCCESSFUL in 11m 21s (666/0, EMPTY diff), test (default) BUILD SUCCESSFUL in 11m 47s (666/0, EMPTY diff), testKt22 BUILD SUCCESSFUL in 9m 59s (629/0, EMPTY diff vs testKt22-final.txt); committed 00048e0b. The tree fingerprint never moved across the whole gate; a --dry-run config-cache check across all six tasks was BUILD SUCCESSFUL with zero cache-problem lines. Task 3 ran the scope-guard diff across the whole phase (docs/.github/build.gradle.kts/buildSrc/README.md/kt19.txt/kt20.txt/kt24.txt, testAllKotlinLines block, src/main, IrParameterKind -- all empty/zero; the only src-adjacent changes are three comment-only compat-seam range widenings plus the six context-fixture test helpers and KettleCompilation.kt), wrote 111-GATE-EVIDENCE.md (PHASE111-GATE: PASS, SC1-SC3 each PASS with quoted evidence plus a mandatory No-regression table), finalized 111-VALIDATION.md (status: complete, wave_0_complete: true, every row green, Measured Results + Scope Decision sections added), and appended hand-off sections to deferred-items.md for Phase 112 (contextParametersNeedFlag = true on line 23, same decision block on kt23.txt, the unthreaded -Xallow-holdsin-contract gate) and Phase 113; committed 3d4a6132. Wrote and self-checked 111-03-SUMMARY.md. KTMATRIX-03 ticked [x] Validated in REQUIREMENTS.md (traceability + coverage counts updated, 4/9 -> 5/9); ROADMAP.md hand-edited (Phase 111 checkbox, all three 111-0N Plans-list entries, Progress row 0/TBD -> 3/3 Complete). STATE.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule). The pre-existing uncommitted RuntimeBackingSpecBuilders.kt edit was never staged, stashed, or reverted.
 
   Previously: Phase 110 FULLY CLOSED 2026-11-04 (4/4 plans complete, KTMATRIX-02 and KTMATRIX-05 both Validated). Plan 110-04 (closing plan, 2 tasks) re-measured all four Kotlin-line test tasks fresh on the final tree, one at a time: testKt19 BUILD FAILED in 9m 23s (579/2, EMPTY diff), testKt20 BUILD FAILED in 9m 18s (593/2, EMPTY diff), testKt24 BUILD SUCCESSFUL in 11m 17s (666/0, EMPTY diff), testKt21 BUILD SUCCESSFUL in 9m 28s (598/0, EMPTY diff vs testKt21-final.txt) -- every line reproduced its baseline byte-for-byte; committed 7a32fa12. The tree fingerprint never moved across the whole gate; a --dry-run config-cache check across all four line tasks plus :test/:kettle-testkit:test was BUILD SUCCESSFUL with zero cache-problem lines. Task 2 ran the scope-guard diff (docs/.github/build.gradle.kts/buildSrc/README.md/kt19.txt/kt20.txt/kt24.txt since before 110-01, all empty; testAllKotlinLines block untouched; the only src-adjacent changes across the whole phase are three comment-only compat-seam range widenings), wrote 110-GATE-EVIDENCE.md (PHASE110-GATE: PASS, SC1-SC4 each PASS with quoted evidence), finalized 110-VALIDATION.md (status: complete, wave_0_complete: true, every row green, kctfork-core-kt21 corrected 0.7.0 -> 0.7.1), and appended a CI/docs wrap-up hand-off section to deferred-items.md; committed 4973c2e7. Wrote and self-checked 110-04-SUMMARY.md; committed 28a05b28. KTMATRIX-02 and KTMATRIX-05 ticked [x] Validated in REQUIREMENTS.md (traceability + coverage counts updated, 2/9 -> 4/9); ROADMAP.md hand-edited (Phase 110 checkbox, 110-04 Plans-list entry, Progress row 3/4 -> 4/4 Complete). STATE.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule). The pre-existing uncommitted RuntimeBackingSpecBuilders.kt edit was never staged, stashed, or reverted.
 
@@ -2749,13 +2786,15 @@ progress:
   # (backfilled). Phase 110 CLOSED 2026-11-04 -- 4/4 plans (110-01..110-04), KTMATRIX-02/KTMATRIX-05 both
   # Validated. total_plans +4 (2 -> 6). completed_phases +1 (2 -> 3). completed_plans +4 (2 -> 6).
   # Phase 111 CLOSED 2026-11-04 -- 3/3 plans (111-01..111-03), KTMATRIX-03 Validated. total_plans +3
-  # (6 -> 9). completed_phases +1 (3 -> 4). completed_plans +3 (6 -> 9). Phases 112-113 not yet planned
-  # (TBD plan counts). percent recomputed from completed_phases/total_phases (4/6 = 67%).
+  # (6 -> 9). completed_phases +1 (3 -> 4). completed_plans +3 (6 -> 9).
+  # Phase 112 CLOSED 2026-11-04 -- 4/4 plans (112-01..112-04), KTMATRIX-04 Validated. total_plans +4
+  # (9 -> 13). completed_phases +1 (4 -> 5). completed_plans +4 (9 -> 13). Phase 113 not yet planned
+  # (TBD plan count). percent recomputed from completed_phases/total_phases (5/6 = 83%).
   total_phases: 6
-  completed_phases: 4
-  total_plans: 9
-  completed_plans: 9
-  percent: 67
+  completed_phases: 5
+  total_plans: 13
+  completed_plans: 13
+  percent: 83
 ---
 
 # Project State
@@ -2922,7 +2961,57 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.9 Kotlin Version Matrix Extension: Phase 111 (Kotlin 2.2.x Line + Opt-In-Flag Decision) FULLY
+**v2.9 Kotlin Version Matrix Extension: Phase 112 (Kotlin 2.3.x Line) FULLY CLOSED 2026-11-04 — 4/4
+plans complete, `KTMATRIX-04` Validated.** Plans 112-01/112-02 split two shared compat-seam directories
+ahead of wiring line 23 -- the override-form `pluginId` registrar out of `compatKt24` into the new shared
+`compatPluginIdOverride` (also consumed by line 24), and the non-override `pluginId` registrar out of
+`compatPre22` into the new shared `compatPluginIdDirect` (also consumed by lines 19-22) -- each split
+proven a strict no-op on its pre-existing consumers before `testKt23` was wired (112-02 needed a plan
+revision after an earlier attempt wiring line 23 directly hit `CLASSIFIER_REDECLARATION`). `testKt23`
+(2.3.21 forced over kctfork 0.12.1's bundled 2.3.0, a 3-patch override, the largest in this matrix) became
+the sixth `registerKotlinLineTestTask` call site; its first real run (no flags) measured `666/32`, zero
+classpath collision, all 32 failures classified `family=CONTEXT-PARAMETERS`, zero `UNEXPLAINED`. Plan
+112-03 smoke-measured `-Xallow-holdsin-contract` on real `kotlinc` 2.3.21/2.4.21/2.5.0-Beta2
+(`DECISION: NOT NEEDED` -- already redundant on every version measured, diverging from the plan's own
+predicted THREAD outcome, genuine measurement discipline), threaded `contextParametersNeedFlag = true`
+onto line 23 reusing Phase 111's exact mechanism (recovering all 8 `ContextParameterAcceptanceTest`
+cases), then proved both decisions a strict no-op on `testKt19`/`20`/`21`/`22`/`24`/default `test` via a
+fresh six-run gate, every TOTAL matching its established baseline byte-for-byte. Plan 112-04 (the phase's
+closing plan, 2 tasks) ran a fresh flag-on `testKt23 --rerun`: `tests=666 failures=1` (only
+`ContextParameterIrProbeTest`'s own deliberately flag-free probe), populated `kt23.txt` with that single
+`CONSTRUCT-ABSENT` entry (identical target/category to `kt22.txt`'s own entry, `2.2.x->2.3.x`
+substituted), re-ran to green (`tests=665 failures=0 errors=0 skipped=0`). Committed `9f7ad62f`. Every
+K1-BEHAVIOURAL ground-truth test and every vendored-Arrow testcase that `kt22.txt` had to exclude instead
+PASSED unflagged on 2.3.21 -- a genuinely measured, disclosed divergence (`holdsIn` already redundant on
+this line), not a silent inconsistency. Task 2 ran the whole-phase scope guard from the parent of 112-01's
+first commit (`7108ab81`) to HEAD: `docs`, `.github`, `build.gradle.kts`, `buildSrc`, `README.md`, and
+`kt19.txt`/`kt20.txt`/`kt21.txt`/`kt22.txt`/`kt24.txt` all show zero diff; the `testAllKotlinLines` block
+shows zero added/removed lines; `git diff --stat -- 'kettle-*/src/main'` is EMPTY; `git diff -M` on
+`compatPre22`/`compatKt20`/`compatPluginIdDirect` shows only two `//` range-comment pairs (`-> 1.9.x-2.3.x`
+/`2.0.x-2.3.x`); `git diff -M --name-status` confirms the `compatPre22`->`compatPluginIdDirect` rename is
+exactly one `R100` plus one comment-only `M` on `ir/IrCompat.kt`; `IrParameterKind` appears in no compat
+seam; `git diff --stat 0cb1da4a..HEAD -- . ':(exclude).planning'` lists only `kt23.txt` (the
+regression-evidence base stayed valid, no six-run repeat needed) -- then wrote `112-GATE-EVIDENCE.md`
+(`PHASE112-GATE: PASS (disclosed: one unthreaded-by-design kt22 Arrow holdsIn difference, inherited
+pre-existing kt19/kt20 failure pair)`, SC1/SC2 each with quoted evidence, a Compat-seam split section, a
+mandatory six-row No-regression table), finalized `112-VALIDATION.md` (`status: complete`,
+`wave_0_complete: true`, every Per-Task Verification Map row flipped to `✅ green`, every Wave 0 checklist
+item ticked, plus new Measured-Results/Scope-Decision sections), and appended hand-off sections to
+`deferred-items.md` for Phase 113 (CI/docs wrap-up, inheriting Phase 111's own list plus three
+compat-seam-paragraph corrections) and a candidate follow-up (re-measure `-Xallow-holdsin-contract` on
+line 22 specifically). Committed `f5ce6bb9`. Wrote and self-checked `112-04-SUMMARY.md`. `KTMATRIX-04`
+ticked `[x]` Validated in `REQUIREMENTS.md` (traceability table row flipped, coverage counts
+`5/9 -> 6/9`); `ROADMAP.md` hand-edited (Phase 112 checkbox, all four `112-0N` Plans-list entries, and the
+Progress table row `0/TBD -> 4/4 Complete`). This file hand-edited throughout per this project's own
+discipline (`gsd-tools` state/roadmap write subcommands not run, per `kettle-gsd-phase-workflow` skill's
+tooling-hazard rule) -- including the `progress:` frontmatter block (`total_plans 9 -> 13`,
+`completed_phases 4 -> 5`, `completed_plans 9 -> 13`, `percent 67 -> 83`). The pre-existing uncommitted
+edit to `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpecBuilders.kt`
+was never staged, stashed, or reverted throughout this plan. See
+`.planning/phases/112-kotlin-2-3-line/112-GATE-EVIDENCE.md` and `112-04-SUMMARY.md`.
+**Next step:** Phase 113 (CI + Docs Wrap-Up) is next, not yet planned -- run `/gsd:plan-phase 113`.
+
+Previously: **v2.9 Kotlin Version Matrix Extension: Phase 111 (Kotlin 2.2.x Line + Opt-In-Flag Decision) FULLY
 CLOSED 2026-11-04 — 3/3 plans complete, `KTMATRIX-03` Validated.** Plans 111-01/111-02 wired `testKt22`
 (2.2.21 + kctfork 0.9.0, the fifth `registerKotlinLineTestTask` call site, one extra opt-in marker beyond
 the research's "zero new opt-in markers" prediction, the same `embeddableCompilerOnlyAtTestRuntime`
