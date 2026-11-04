@@ -129,31 +129,31 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| REFACTOR-01 | TBD | Pending |
-| REFACTOR-02 | TBD | Pending |
-| REFACTOR-03 | TBD | Pending |
-| REFACTOR-04 | TBD | Pending |
-| REFACTOR-05 | TBD | Pending |
-| REFACTOR-06 | TBD | Pending |
-| REFACTOR-07 | TBD | Pending |
-| REFACTOR-08 | TBD | Pending |
-| DEDUP-01 | TBD | Pending |
-| DEDUP-02 | TBD | Pending |
-| DEDUP-03 | TBD | Pending |
-| DEDUP-04 | TBD | Pending |
-| DEDUP-05 | TBD | Pending |
-| HELPER-01 | TBD | Pending |
-| HELPER-02 | TBD | Pending |
-| HELPER-03 | TBD | Pending |
-| COMMENT-01 | TBD | Pending |
-| COMMENT-02 | TBD | Pending |
-| COMMENT-03 | TBD | Pending |
+| REFACTOR-01 | Phase 115 | Pending |
+| REFACTOR-02 | Phase 116 | Pending |
+| REFACTOR-03 | Phase 116 | Pending |
+| REFACTOR-04 | Phase 119 | Pending |
+| REFACTOR-05 | Phase 119 | Pending |
+| REFACTOR-06 | Phase 119 | Pending |
+| REFACTOR-07 | Phase 117 | Pending |
+| REFACTOR-08 | Phase 118 | Pending |
+| DEDUP-01 | Phase 114 | Pending |
+| DEDUP-02 | Phase 114 | Pending |
+| DEDUP-03 | Phase 116 | Pending |
+| DEDUP-04 | Phase 116 | Pending |
+| DEDUP-05 | Phase 114 | Pending |
+| HELPER-01 | Phase 120 | Pending |
+| HELPER-02 | Phase 120 | Pending |
+| HELPER-03 | Phase 120 | Pending |
+| COMMENT-01 | Phase 121 | Pending |
+| COMMENT-02 | Phase 121 | Pending |
+| COMMENT-03 | Phase 121 | Pending |
 
 **Coverage:**
 - v1 requirements: 19 total
-- Mapped to phases: 0 (roadmap not yet created)
-- Unmapped: 19 ⚠️ (expected — roadmapper runs next)
+- Mapped to phases: 19 (roadmap created 2026-11-04, Phases 114-122)
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-11-04*
-*Last updated: 2026-11-04 after initial definition, seeded by `.planning/research/v2.10-cleanup-audit.md`*
+*Last updated: 2026-11-04 after roadmap creation (Phases 114-122) — 19/19 requirements mapped, zero orphans, zero duplicates*

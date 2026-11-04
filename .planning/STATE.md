@@ -8,11 +8,26 @@ milestone_name: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit -- 
   string/structural checks. Explicitly its own milestone, not folded into v2.9. A concurrent peer session is
   migrating kettle-tasty-emitter/.../emitter/{classfile,asm}/ from a hand-rolled ASM wrapper to the real ASM
   library (uncommitted) -- this milestone's own audit/research explicitly disclaims that directory.
-status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit STARTED 2026-11-04 immediately after
-  v2.9 shipped. Defining requirements via a repo-wide codebase audit (cleanup candidates with file:line,
-  per kettle-gsd-phase-workflow's post-milestone-audit three-pass structure), explicitly excluding
-  kettle-tasty-emitter/.../emitter/{classfile,asm}/ (a concurrent peer session's own in-progress ASM-wrapper
-  migration). NEXT STEP: roadmap creation once requirements are scoped.
+status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: ROADMAP CREATED 2026-11-04 -- 9
+  phases (114-122) covering all 19 v1 requirements (REFACTOR-01..08, DEDUP-01..05, HELPER-01..03,
+  COMMENT-01..03), phase numbering continuing from v2.9's own Phase 113 close. Pure refactor milestone --
+  every phase's success criteria require a real before/after test re-run proving byte-identical pass/fail/
+  skip counts per touched module, never just a successful compile; kettle-tasty-emitter/.../emitter/
+  {classfile,asm}/ stays explicitly out of scope (concurrent peer session's own in-progress ASM-wrapper
+  migration). NEXT STEP: /gsd:plan-phase 114 (Early Low-Risk Deduplication).
+
+  Previously: 2026-11-04 -- REQUIREMENTS.md defined (19 v1 requirements across 4 categories: REFACTOR-01..08
+  function/file decomposition, DEDUP-01..05 duplication elimination, HELPER-01..03 semantic helpers,
+  COMMENT-01..03 comment cleanup), seeded by .planning/research/v2.10-cleanup-audit.md's fresh Pass-1
+  cleanup audit (file:line detail for every finding). gsd-roadmapper then derived phase structure from
+  those 19 requirements: Phase 114 (DEDUP-01/02/05, early low-risk dedup), Phase 115 (REFACTOR-01,
+  FunctionMapping.kt decomposition), Phase 116 (REFACTOR-02/03 + DEDUP-03/04, ClassDefMapping.kt
+  decomposition + companion dedup), Phase 117 (REFACTOR-07, ModuleMapping.kt decomposition), Phase 118
+  (REFACTOR-08, ClassDefMapping.kt file split, depends on Phase 116), Phase 119 (REFACTOR-04/05/06,
+  pickler/extractor decomposition), Phase 120 (HELPER-01/02/03, semantic helpers, depends on Phases
+  115/119), Phase 121 (COMMENT-01/02/03, comment-only cleanup, depends on Phases 115-119), Phase 122
+  (milestone closure -- whole-repo scope guard, full-module test re-run, GATE-EVIDENCE.md/VALIDATION.md,
+  bookkeeping). ROADMAP.md/STATE.md/REQUIREMENTS.md traceability all written immediately, not draft.
 
   Previously: v2.9 Kotlin Version Matrix Extension SHIPPED 2026-11-04 -- milestone audit PASSED (9/9 requirements
   satisfied, 6/6 phases independently verified via gsd-verifier, zero critical cross-phase gaps, a fully
@@ -2871,7 +2886,9 @@ progress:
   # Validated, milestone audit passed, archived to .planning/milestones/v2.9-*.
   # v2.10 PRODUCTION-READINESS / IDIOMATIC-KOTLIN REFACTOR AUDIT STARTED 2026-11-04 -- reset to the new
   # milestone's own scope. total_phases unknown until the roadmapper runs; reset to 0 in the meantime.
-  total_phases: 0
+  # v2.10 ROADMAP CREATED 2026-11-04 -- 9 phases (114-122), 0 plans authored yet (plan-phase not yet run
+  # for any v2.10 phase). total_phases 0 -> 9.
+  total_phases: 9
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -3042,7 +3059,33 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.9 Kotlin Version Matrix Extension: Phase 113 (CI + Docs Wrap-Up) FULLY CLOSED 2026-11-04 — 3/3
+**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: ROADMAP CREATED 2026-11-04 -- 9 phases
+(114-122), 0 plans authored yet.** `gsd-roadmapper` read `PROJECT.md`'s Current Milestone section,
+`REQUIREMENTS.md`'s 19 v1 requirements (`REFACTOR-01..08`, `DEDUP-01..05`, `HELPER-01..03`,
+`COMMENT-01..03`), `.planning/research/v2.10-cleanup-audit.md`'s file:line detail, and `MILESTONES.md`'s
+confirmation that v2.9 ended at Phase 113 -- phase numbering starts at 114. Derived 9 phases from the
+requirements' natural file/module clusters and dependency order (per the orchestrator's own grouping
+guidance): Phase 114 (Early Low-Risk Deduplication -- `DEDUP-01`/`DEDUP-02`/`DEDUP-05`, independent, no
+dependencies), Phase 115 (`FunctionMapping.kt` Decomposition -- `REFACTOR-01`, independent), Phase 116
+(`ClassDefMapping.kt` Decomposition + Companion Dedup -- `REFACTOR-02`/`REFACTOR-03`/`DEDUP-03`/`DEDUP-04`,
+independent, but must land before Phase 118), Phase 117 (`ModuleMapping.kt` Decomposition -- `REFACTOR-07`,
+independent), Phase 118 (`ClassDefMapping.kt` File Split -- `REFACTOR-08`, depends on Phase 116), Phase 119
+(Front-End Extractor & Pickler Decomposition -- `REFACTOR-04`/`REFACTOR-05`/`REFACTOR-06`, independent of
+the mapper cluster), Phase 120 (Semantic Helpers -- `HELPER-01`/`HELPER-02`/`HELPER-03`, depends on Phases
+115/119 for conflict-free file overlap), Phase 121 (Comment Cleanup --
+`COMMENT-01`/`COMMENT-02`/`COMMENT-03`, depends on Phases 115-119 landing first to avoid merge noise), Phase
+122 (Milestone Closure -- whole-repo scope guard, full-module test re-run,
+`GATE-EVIDENCE.md`/`VALIDATION.md`, requirements/roadmap/state bookkeeping, depends on all prior phases).
+100% requirement coverage confirmed (19/19 mapped, zero orphans, zero duplicates). Every phase's success
+criteria require a real before/after test re-run proving byte-identical pass/fail/skip counts per touched
+module (the one documented exception: Phase 120's `HELPER-01` deliberately closes `JvmErasure.kt:103`'s
+latent `isScalaArray` gap as a named, disclosed side effect, not absorbed silently into "identical"); zero
+diff anywhere under `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/{classfile,asm}/` is a standing
+scope guard baked into every phase. `ROADMAP.md`, `STATE.md` (this file), and `REQUIREMENTS.md`'s
+traceability table all written immediately, not left as a draft. **Next step:** `/gsd:plan-phase 114` (Early
+Low-Risk Deduplication).
+
+Previously: **v2.9 Kotlin Version Matrix Extension: Phase 113 (CI + Docs Wrap-Up) FULLY CLOSED 2026-11-04 — 3/3
 plans complete, `KTMATRIX-06`/`KTMATRIX-07`/`KTMATRIX-09` all Validated — v2.9's LAST roadmapped phase, all
 6 phases now CLOSED, all 9 v1 requirements Validated.** Plan 113-01 widened `testAllKotlinLines`
 (`dependsOn` all seven test tasks, `--dry-run` confirms 7, 0 configuration-cache problems),
