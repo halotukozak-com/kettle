@@ -2888,10 +2888,14 @@ progress:
   # milestone's own scope. total_phases unknown until the roadmapper runs; reset to 0 in the meantime.
   # v2.10 ROADMAP CREATED 2026-11-04 -- 9 phases (114-122), 0 plans authored yet (plan-phase not yet run
   # for any v2.10 phase). total_phases 0 -> 9.
+  # Phase 114 PLANNED 2026-11-04 -- 4 real PLAN.md files authored (114-01..114-04). total_plans 0 -> 4.
+  # Plan 114-01 (DEDUP-01: shared OUTER_BASE_NAME + freshName in kettle-util) completed 2026-11-04.
+  # completed_plans 0 -> 1. total_phases/completed_phases unchanged -- Phase 114 not yet closed (114-02,
+  # 114-03, 114-04 still open). percent stays phase-based (completed_phases/total_phases = 0/9 = 0).
   total_phases: 9
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_plans: 4
+  completed_plans: 1
   percent: 0
 ---
 
@@ -3059,7 +3063,32 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: ROADMAP CREATED 2026-11-04 -- 9 phases
+**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 114 (Early Low-Risk Deduplication)
+IN PROGRESS 2026-11-04 -- plan 114-01 of 4 complete (DEDUP-01).** Plan 114-01 unified the two
+byte-identical copies of `OUTER_BASE_NAME`/`outerParamName` (one in `kettle-compiler-plugin`'s
+`IrModuleExtractor`, one in `kettle-metadata-frontend`'s `MetadataClassExtractor`) into a single new
+`kettle-util/src/main/kotlin/dev/kettle/util/FreshNames.kt` (`OUTER_BASE_NAME` + `freshName(base,
+takenNames)`), test-first per the phase's own Wave 0 decision (`kettle-util`'s first unit test,
+`FreshNamesTest`, 5 cases, pinning `freshName`'s collision behavior directly). Both front ends rewired
+onto the shared helper and both local copies deleted; `RECEIVER_BASE_NAME`/`receiverName` (a second,
+separate fresh-name duplicate) deliberately left untouched, as DEDUP-01's own wording names only
+`outerParamName`/`OUTER_BASE_NAME` (recorded as a follow-up candidate in `114-01-SUMMARY.md`). Zero
+behavior change confirmed by a fresh, cache-cleared detached-worktree test re-run of every touched module:
+`kettle-util:test` (5/0/0/0, RED-then-GREEN), `kettle-metadata-frontend:test` (145/0/0/0), the four
+targeted `kettle-compiler-plugin` InnerClass* classes (12/0/0/0, 6/0/0/0, 4/0/0/0, 4/0/0/0), and
+`kettle-testkit`'s `InnerClassConsumerProofTest` (4/0/0/0) -- all green on first run, matching the phase's
+own success criterion 4. Committed `efaaa457`/`f33c0be1`/`904daec3`, each touching only its own declared
+`files_modified` paths in a shared worktree carrying ~68 foreign-dirty files from a concurrent peer
+session's in-progress `kettle-tasty-emitter/.../emitter/{classfile,asm}/` migration (never staged or
+touched; scope guard `git diff --name-only <phase-base>..HEAD -- .../classfile .../asm` confirmed empty).
+This plan ran in wave 1 alongside plan 114-03 (`DEDUP-05`) in the same working tree; `files_modified` sets
+were disjoint and each plan used its own detached worktree for Gradle runs. `114-01-SUMMARY.md` written and
+self-checked (PASSED). `REQUIREMENTS.md`'s `DEDUP-01` row deliberately left Pending -- per this project's
+own "Requirement ticks" convention, only Phase 114's closing plan (114-04) ticks requirements, after the
+full phase's cross-module before/after gate runs. **Next step:** continue Phase 114 -- plans 114-02
+(DEDUP-02) and 114-03 (DEDUP-05) to completion, then 114-04 (closing gate).
+
+Previously: **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: ROADMAP CREATED 2026-11-04 -- 9 phases
 (114-122), 0 plans authored yet.** `gsd-roadmapper` read `PROJECT.md`'s Current Milestone section,
 `REQUIREMENTS.md`'s 19 v1 requirements (`REFACTOR-01..08`, `DEDUP-01..05`, `HELPER-01..03`,
 `COMMENT-01..03`), `.planning/research/v2.10-cleanup-audit.md`'s file:line detail, and `MILESTONES.md`'s
