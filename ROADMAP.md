@@ -548,7 +548,7 @@ cohesive helper functions by concern, with zero behavior change.
 **Plans**: 5 plans
 
 Plans:
-- [ ] 115-01-PLAN.md — GREEN-first pins for the two hazards; extract refuseUnsupportedShapes + computeDirectResultBridges
+- [x] 115-01-PLAN.md — GREEN-first pins for the two hazards; extract refuseUnsupportedShapes + computeDirectResultBridges
 - [ ] 115-02-PLAN.md — rename broad flag to valueClassInSignature; extract erasePrimarySignature + refuseCompoundingShapes
 - [ ] 115-03-PLAN.md — extract buildPrimaryDefDef + synthesizeDefaultOverloads (short-circuit return stays in toScala3)
 - [ ] 115-04-PLAN.md — extract synthesizeOperatorAlias + synthesizeJvmNameAlias; final orchestration review
@@ -698,7 +698,7 @@ ID of its own.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 114. Early Low-Risk Deduplication | 4/4 | Complete | 2026-11-04 |
-| 115. FunctionMapping.kt Decomposition | 0/TBD | Not started | - |
+| 115. FunctionMapping.kt Decomposition | 1/5 | In progress | - |
 | 116. ClassDefMapping.kt Decomposition + Companion Dedup | 0/TBD | Not started | - |
 | 117. ModuleMapping.kt Decomposition | 0/TBD | Not started | - |
 | 118. ClassDefMapping.kt File Split | 0/TBD | Not started | - |

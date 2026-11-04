@@ -8,13 +8,25 @@ milestone_name: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit -- 
   string/structural checks. Explicitly its own milestone, not folded into v2.9. A concurrent peer session is
   migrating kettle-tasty-emitter/.../emitter/{classfile,asm}/ from a hand-rolled ASM wrapper to the real ASM
   library (uncommitted) -- this milestone's own audit/research explicitly disclaims that directory.
-status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: ROADMAP CREATED 2026-11-04 -- 9
+status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 115 (REFACTOR-01,
+  FunctionMapping.kt decomposition) IN PROGRESS 2026-11-04 -- plan 115-01 complete (2 GREEN-first
+  regression pins, run against the UNMODIFIED production code first, for the context-parameter
+  short-circuit and the return-only value-class alias-gating hazards this phase's own research found,
+  then the refuseUnsupportedShapes and computeDirectResultBridges/DirectResultBridges extractions out
+  of KFunctionDecl.toScala3, in call order, zero behavior change -- kettle-mapper 433/433 green,
+  baseline 429 + 4 new; the main worktree's own kettle-mapper:test run is broken by a concurrent peer
+  session's uncommitted kettle-util/Name.kt edit, so every compile/test verification ran in a detached
+  worktree per this project's own standing contingency, and every commit was made in the main tree).
+  4 plans remain (115-02..115-05); REFACTOR-01 stays Pending in REQUIREMENTS.md until 115-05, the
+  closing plan, ticks it. NEXT STEP: continue Phase 115 execution with plan 115-02.
+
+  Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: ROADMAP CREATED 2026-11-04 -- 9
   phases (114-122) covering all 19 v1 requirements (REFACTOR-01..08, DEDUP-01..05, HELPER-01..03,
   COMMENT-01..03), phase numbering continuing from v2.9's own Phase 113 close. Pure refactor milestone --
   every phase's success criteria require a real before/after test re-run proving byte-identical pass/fail/
   skip counts per touched module, never just a successful compile; kettle-tasty-emitter/.../emitter/
   {classfile,asm}/ stays explicitly out of scope (concurrent peer session's own in-progress ASM-wrapper
-  migration). NEXT STEP: /gsd:plan-phase 114 (Early Low-Risk Deduplication).
+  migration).
 
   Previously: 2026-11-04 -- REQUIREMENTS.md defined (19 v1 requirements across 4 categories: REFACTOR-01..08
   function/file decomposition, DEDUP-01..05 duplication elimination, HELPER-01..03 semantic helpers,
@@ -2901,10 +2913,17 @@ progress:
   # Plan 114-04 (closing gate: full 6-module before/after test re-run, scope guards, requirements
   # reconciliation) completed 2026-11-04. completed_plans 3 -> 4. Phase 114 now CLOSED -- completed_phases
   # 0 -> 1. percent recomputed phase-based (completed_phases/total_phases = 1/9 = 11).
+  # Phase 115 (REFACTOR-01, FunctionMapping.kt decomposition) PLANNED 2026-11-04 -- 5 real PLAN.md files
+  # authored (115-01..115-05), not previously counted into total_plans. total_plans +5 (4 -> 9).
+  # Plan 115-01 (2 GREEN-first regression pins for the context-parameter short-circuit and return-only
+  # value-class alias-gating hazards, then the refuseUnsupportedShapes/computeDirectResultBridges
+  # extractions) completed 2026-11-04. completed_plans +1 (4 -> 5). total_phases/completed_phases
+  # unchanged -- Phase 115 not yet closed (115-02..115-05 still open). percent stays phase-based
+  # (completed_phases/total_phases = 1/9 = 11).
   total_phases: 9
   completed_phases: 1
-  total_plans: 4
-  completed_plans: 4
+  total_plans: 9
+  completed_plans: 5
   percent: 11
 ---
 
