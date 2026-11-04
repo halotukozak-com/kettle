@@ -546,7 +546,7 @@ mechanism rather than a fifth hand-duplicated copy-paste block.
 **Plans**: 4 plans (strictly sequential, waves 1-4 -- every plan runs real Gradle test tasks in the same tree)
 
 Plans:
-- [ ] 110-01-PLAN.md — Fresh pre-refactor baseline for testKt19/20/24, collapse the three per-line blocks into one `registerKotlinLineTestTask` function, prove identical dependency graph + per-testcase results
+- [x] 110-01-PLAN.md — Fresh pre-refactor baseline for testKt19/20/24, collapse the three per-line blocks into one `registerKotlinLineTestTask` function, prove identical dependency graph + per-testcase results. COMPLETE 2026-11-04: fresh pre-refactor baselines (testKt19 579/2 failures, testKt20 593/2 failures -- both the pre-existing `ResultValueClassRuntimeRoundTripTest` pair, logged in `deferred-items.md`; testKt24 666/0) and fresh post-refactor re-runs are per-testcase IDENTICAL on all three lines; dependency-graph diff empty; `--dry-run` cache-clean; `--rerun-tasks --no-build-cache` compile of all eight touched compilations green. See `110-01-SUMMARY.md`.
 - [ ] 110-02-PLAN.md — Add the 2.1.21/kctfork 0.7.0 line by one call (compatPre22 + reused compatKt20, UnsafeDuringIrConstructionAPI-only opt-ins), run testKt21 for real, populate kt21.txt from observed failures
 - [ ] 110-03-PLAN.md — Consumer side: real kotlinc 2.1.21 skew-fixture jar in kettle-testkit (seven construct categories), SkewFixtureHygieneTest/VersionSkewConsumerProofTest extended TDD-first
 - [ ] 110-04-PLAN.md — Fresh four-line gate on the final tree, 110-GATE-EVIDENCE.md, finalized 110-VALIDATION.md, hand-off list for the CI/docs wrap-up phase
@@ -612,7 +612,7 @@ kctfork/Kotlin version skew honestly disclosed rather than silently left undocum
 | 107. kotlinx-datetime/ktor-client-core — UtcOffset/HttpClient Reachability (Research-First) | 2/2 | Complete | 2026-10-26 |
 | 108. Stale-Docs Correctness Fix | 1/1 | Complete | 2026-11-03 |
 | 109. Kotlin 2.4.x Freeze | 1/1 | Complete | 2026-11-04 |
-| 110. Kotlin 2.1.x Line + Gradle-Wiring Parametrization | 0/TBD | Not started | - |
+| 110. Kotlin 2.1.x Line + Gradle-Wiring Parametrization | 1/4 | In Progress | - |
 | 111. Kotlin 2.2.x Line + Opt-In-Flag Decision | 0/TBD | Not started | - |
 | 112. Kotlin 2.3.x Line | 0/TBD | Not started | - |
 | 113. CI + Docs Wrap-Up | 0/TBD | Not started | - |
