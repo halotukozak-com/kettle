@@ -38,9 +38,11 @@ created: 2026-11-04
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 115-01-* | 01 | 1 | REFACTOR-01 | compile | `./gradlew :kettle-mapper:compileKotlin :kettle-mapper:compileTestKotlin --rerun` | ✅ | ⬜ pending |
-| 115-01-* | 01 | 1 | REFACTOR-01 | integration | `./gradlew :kettle-mapper:test --rerun` (35-file hand-built-fixture suite) | ✅ | ⬜ pending |
-| 115-02-* | 02 (closing) | 2 | REFACTOR-01 | acceptance | `./gradlew :kettle-compiler-plugin:test --rerun` and `./gradlew :kettle-tasty-emitter:test --rerun` | ✅ | ⬜ pending |
+| 115-01-* | 01 | 1 | REFACTOR-01 | compile+regression | `./gradlew :kettle-mapper:compileKotlin :kettle-mapper:test --rerun` (4 new GREEN-first regression tests + 35-file hand-built-fixture suite; extracts refuseUnsupportedShapes + computeDirectResultBridges) | ✅ | ⬜ pending |
+| 115-02-* | 02 | 2 | REFACTOR-01 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (valueClassMangledHost→valueClassInSignature rename; extracts erasePrimarySignature + refuseCompoundingShapes) | ✅ | ⬜ pending |
+| 115-03-* | 03 | 3 | REFACTOR-01 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (extracts buildPrimaryDefDef + synthesizeDefaultOverloads; non-local `return [primary]` stays inside toScala3) | ✅ | ⬜ pending |
+| 115-04-* | 04 | 4 | REFACTOR-01 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (extracts synthesizeOperatorAlias + synthesizeJvmNameAlias; re-verifies single return/valueClassMangledHost occurrence) | ✅ | ⬜ pending |
+| 115-05-* | 05 (closing) | 5 | REFACTOR-01 | acceptance | Two-detached-worktree before/after gate: `:kettle-mapper:test`, `:kettle-compiler-plugin:test`, `:kettle-tasty-emitter:test`, `:kettle-consumer:test`, `:kettle-testkit:test`, `:kettle-metadata-frontend:test` (control), all `--rerun --continue`; scope guard + REFACTOR-01 ticked | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
