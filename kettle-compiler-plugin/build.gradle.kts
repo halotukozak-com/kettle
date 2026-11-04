@@ -357,20 +357,20 @@ fun registerKotlinLineTestTask(
 // The 1.9 line has neither opt-in marker; only the 2.4 line's compiler has CompilerConfiguration.Internals.
 registerKotlinLineTestTask(
     line = "19",
-    compatSeamDirs = listOf("compatPre22", "compatKt19"),
+    compatSeamDirs = listOf("compatPre22", "compatKt19", "compatPluginIdDirect"),
     mainOptIns = emptyList(),
     testOptIns = emptyList(),
 )
 registerKotlinLineTestTask(
     line = "20",
-    compatSeamDirs = listOf("compatPre22", "compatKt20"),
+    compatSeamDirs = listOf("compatPre22", "compatKt20", "compatPluginIdDirect"),
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
 )
 // 2.1.x keeps 2.0.x's CommonConfigurationKeys message collector, so it shares compatKt20.
 registerKotlinLineTestTask(
     line = "21",
-    compatSeamDirs = listOf("compatPre22", "compatKt20"),
+    compatSeamDirs = listOf("compatPre22", "compatKt20", "compatPluginIdDirect"),
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
     embeddableCompilerOnlyAtTestRuntime = true,
@@ -380,7 +380,7 @@ registerKotlinLineTestTask(
 // IrCompat.kt from a plain deprecation warning (still true at 2.1.21) to an opt-in-required error.
 registerKotlinLineTestTask(
     line = "22",
-    compatSeamDirs = listOf("compatPre22", "compatKt20"),
+    compatSeamDirs = listOf("compatPre22", "compatKt20", "compatPluginIdDirect"),
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn, deprecatedForRemovalCompilerApiOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
     embeddableCompilerOnlyAtTestRuntime = true,
