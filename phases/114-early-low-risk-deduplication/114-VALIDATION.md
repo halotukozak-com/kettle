@@ -2,8 +2,8 @@
 phase: 114
 slug: early-low-risk-deduplication
 status: draft
-nyquist_compliant: false
-wave_0_complete: false
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-11-04
 ---
 
@@ -38,10 +38,16 @@ created: 2026-11-04
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 114-01-* | 01 | 1 | DEDUP-01 | unit/acceptance | `./gradlew :kettle-compiler-plugin:test --tests "*InnerClassIrProbeTest*" --tests "*InnerClassExtractionTest*" --tests "*InnerClassAcceptanceTest*" --tests "*InnerClassDifferentialTest*"` | ✅ | ⬜ pending |
+| 114-01-01 | 01 | 1 | DEDUP-01 | unit (new) | `./gradlew :kettle-util:test --rerun` (FreshNamesTest, written first) | W0 (created by task) | ⬜ pending |
+| 114-01-02 | 01 | 1 | DEDUP-01 | unit/acceptance | `./gradlew :kettle-compiler-plugin:test --tests "*InnerClassIrProbeTest*" --tests "*InnerClassExtractionTest*" --tests "*InnerClassAcceptanceTest*" --tests "*InnerClassDifferentialTest*"` | ✅ | ⬜ pending |
 | 114-01-* | 01 | 1 | DEDUP-01 | acceptance | `./gradlew :kettle-testkit:test --tests "*InnerClassConsumerProofTest*"` | ✅ | ⬜ pending |
-| 114-02-* | 02 | 1 | DEDUP-02 | acceptance | `./gradlew :kettle-metadata-frontend:test` (full module — no dedicated `SplitClassNameTest` exists; see Wave 0 gap below) | ⚠️ partial — W0 | ⬜ pending |
+| 114-02-01 | 02 | 2 | DEDUP-02 | unit (new) | `./gradlew :kettle-metadata-frontend:test --tests "*SplitClassNameTest*" --rerun` (written first) | W0 (created by task) | ⬜ pending |
+| 114-02-02 | 02 | 2 | DEDUP-02 | unit/acceptance | `./gradlew :kettle-metadata-frontend:test --rerun` (full module, per-test status diff vs PHASE_BASE) | ✅ | ⬜ pending |
 | 114-03-* | 03 | 1 | DEDUP-05 | acceptance | `./gradlew :kettle-testkit:test --tests "*CompanionFixtureTest*" --tests "*VarargFixtureTest*" --tests "*DataObjectFixtureTest*" --tests "*A1FixtureProofTest*" --tests "*DefaultBridgeFixtureTest*" --tests "*Http4kConsumerProofTest*"` | ✅ | ⬜ pending |
+
+| 114-04-* | 04 | 3 | DEDUP-01/02/05 | full gate | full suite command, one module per `--rerun`, base worktree vs head worktree per-testcase diff + evidence diff | ✅ | ⬜ pending |
+
+All Gradle runs happen in detached worktrees (`git worktree add --detach`), never the main tree, because the main tree carries a concurrent session's uncommitted edits. PHASE_BASE = the `docs(114): create phase plan` commit.
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -49,8 +55,8 @@ created: 2026-11-04
 
 ## Wave 0 Requirements
 
-- [ ] Optional: a small unit test in `kettle-metadata-frontend` directly exercising `splitClassName`'s two current behaviors (bare vs. dot-qualified) before merging — makes the "zero behavior change" claim for DEDUP-02 independently verifiable rather than inferred only from whole-module extraction tests. The planner decides whether to require this or accept the existing indirect coverage as sufficient, and states the decision explicitly in the plan.
-- [ ] Optional: `kettle-util`'s first unit test, covering `freshName`/`OUTER_BASE_NAME` directly (the module currently has zero test files — DEDUP-01 adds real logic there for the first time). The planner decides whether to add this or rely entirely on the two consuming modules' existing acceptance tests as proof, and states the decision explicitly.
+- [x] DECIDED (114-02 Task 1): ADD `SplitClassNameTest`, written before the merge, pinning both the dot-qualified type-reference shape and the bare declaration shape. Original note — Optional: a small unit test in `kettle-metadata-frontend` directly exercising `splitClassName`'s two current behaviors (bare vs. dot-qualified) before merging — makes the "zero behavior change" claim for DEDUP-02 independently verifiable rather than inferred only from whole-module extraction tests. The planner decides whether to require this or accept the existing indirect coverage as sufficient, and states the decision explicitly in the plan.
+- [x] DECIDED (114-01 Task 1): ADD `FreshNamesTest`, written before `FreshNames.kt`. Original note — Optional: `kettle-util`'s first unit test, covering `freshName`/`OUTER_BASE_NAME` directly (the module currently has zero test files — DEDUP-01 adds real logic there for the first time). The planner decides whether to add this or rely entirely on the two consuming modules' existing acceptance tests as proof, and states the decision explicitly.
 - None for DEDUP-05 — the 6 `deriveRecording` sites already have full acceptance-test coverage exercising the exact code path being refactored.
 
 ---
