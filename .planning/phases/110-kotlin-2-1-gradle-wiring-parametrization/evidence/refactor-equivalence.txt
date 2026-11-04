@@ -17,3 +17,37 @@ Both testKt19 and testKt20's 2 failures are the pre-existing ResultValueClassRun
 (OrdinaryResult.kt fixture parse failure), matching the stale 2026-10-25 XML counts named in the plan's own
 "Baseline facts" -- re-measured fresh here, not trusted from the stale file. Recorded in deferred-items.md,
 not fixed in this phase.
+
+Refactor commit (registerKotlinLineTestTask + 3 call sites): 67ff1ffcdb57f69cf3a393ee2ecf61f5876a3816
+Post-refactor tree fingerprint (same command as above, re-checked immediately before and after the
+post-refactor runs): ce5432ffc2c7eccc8543828d8e076a477d4ab7fa5c43a0b16f044c44024470d5 -- equal to the
+pre-refactor value; the unrelated uncommitted edit did not move between the two measurement windows.
+
+testKt19 post: TOTAL tests=579 failures=2 errors=0 skipped=0
+testKt20 post: TOTAL tests=593 failures=2 errors=0 skipped=0
+testKt24 post: TOTAL tests=666 failures=0 errors=0 skipped=0
+
+Post-refactor BUILD lines (fresh --rerun, one line at a time, same tree as the pre-refactor runs plus only
+the registerKotlinLineTestTask commit):
+  testKt19: BUILD FAILED in 9m 33s (same 2 test failures)
+  testKt20: BUILD FAILED in 9m 11s (same 2 test failures)
+  testKt24: BUILD SUCCESSFUL in 11m 57s
+
+testKt19 per-testcase diff: EMPTY
+testKt20 per-testcase diff: EMPTY
+testKt24 per-testcase diff: EMPTY
+
+Dependency-graph equivalence (./gradlew :kettle-compiler-plugin:dependencies --console=plain, pre vs post,
+Gradle's own BUILD/timing/configuration-cache-status lines excluded on both sides): diff printed nothing.
+
+Configuration-cache check (./gradlew :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20
+:kettle-compiler-plugin:testKt24 --dry-run --console=plain, post-refactor): BUILD SUCCESSFUL, zero
+"configuration cache problem" / "problems were found" lines.
+
+Compile gate (compileKotlin/compileTestKotlin plus every per-line compileMainKt<line>Kotlin/
+compileTestKt<line>Kotlin, --rerun-tasks --no-build-cache, post-refactor): BUILD SUCCESSFUL in 55s, zero
+"^e: " lines.
+
+Verdict: the refactor is empirically behaviour-neutral on all three pre-existing lines -- identical
+per-testcase results, identical totals, identical resolved dependency graph, cache-clean, all eight touched
+compilations compile.
