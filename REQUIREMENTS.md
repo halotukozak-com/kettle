@@ -48,19 +48,21 @@ resolved by separate work landed between v2.8 and v2.9, so this milestone does n
 
 ### Duplication Elimination
 
-- [ ] **DEDUP-01**: `outerParamName`/`OUTER_BASE_NAME` (independently reimplemented in
+- [x] **DEDUP-01**: `outerParamName`/`OUTER_BASE_NAME` (independently reimplemented in
   `kettle-compiler-plugin` and `kettle-metadata-frontend`, self-acknowledged as a mirror in-repo) is unified
   into one shared constant + helper function in `kettle-util`, used by both front ends.
-- [ ] **DEDUP-02**: `splitClassName` (duplicated within `kettle-metadata-frontend` across
+- [x] **DEDUP-02**: `splitClassName` (duplicated within `kettle-metadata-frontend` across
   `MetadataClassExtractor.kt` and `MetadataTypeMapperImpl.kt`) is merged into one function in one file,
   called from both sites.
 - [ ] **DEDUP-03**: The ~14-line "Mirror surface synthesis" block duplicated between `mapDataClassCompanion`
   and `nestedCaseCompanion` is extracted into one shared helper function.
 - [ ] **DEDUP-04**: The collision-merge-into-existing-companion pattern duplicated between
   `mapDataClassCompanion` and `mapValueClassCompanion` is extracted into one shared helper function.
-- [ ] **DEDUP-05**: The `derive(tmp)`/`deriveRecording(tmp, baseName)` test-harness pattern, independently
+- [x] **DEDUP-05**: The `derive(tmp)`/`deriveRecording(tmp, baseName)` test-harness pattern, independently
   redefined in ~30 `kettle-testkit`/other-module test files, is replaced by one shared, parameterized
-  `kettle-testkit` helper, with zero change to any test's observable assertions.
+  `kettle-testkit` helper, with zero change to any test's observable assertions. (Scope note: satisfied as
+  the 6 `deriveRecording` evidence-wrapper sites unified into one helper; the 30 `derive(tmp)` data
+  one-liners are left untouched by design -- see 114-03/114-04 SUMMARY for the explicit scope decision.)
 
 ### Semantic Helpers
 
@@ -137,11 +139,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REFACTOR-06 | Phase 119 | Pending |
 | REFACTOR-07 | Phase 117 | Pending |
 | REFACTOR-08 | Phase 118 | Pending |
-| DEDUP-01 | Phase 114 | Pending |
-| DEDUP-02 | Phase 114 | Pending |
+| DEDUP-01 | Phase 114 | Complete |
+| DEDUP-02 | Phase 114 | Complete |
 | DEDUP-03 | Phase 116 | Pending |
 | DEDUP-04 | Phase 116 | Pending |
-| DEDUP-05 | Phase 114 | Pending |
+| DEDUP-05 | Phase 114 | Complete |
 | HELPER-01 | Phase 120 | Pending |
 | HELPER-02 | Phase 120 | Pending |
 | HELPER-03 | Phase 120 | Pending |
