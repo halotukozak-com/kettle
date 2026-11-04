@@ -386,6 +386,14 @@ registerKotlinLineTestTask(
     embeddableCompilerOnlyAtTestRuntime = true,
     contextParametersNeedFlag = true,
 )
+// 2.3.x needs the override pluginId registrar (CompilerPluginRegistrar.getPluginId is abstract from 2.3.0) but
+// keeps 2.2.x's ungated message collector and pre-unification IR accessors, checked against the 2.3.21 jar.
+registerKotlinLineTestTask(
+    line = "23",
+    compatSeamDirs = listOf("compatPre22", "compatKt20", "compatPluginIdOverride"),
+    mainOptIns = listOf(unsafeDuringIrConstructionOptIn, deprecatedForRemovalCompilerApiOptIn),
+    testOptIns = listOf(unsafeDuringIrConstructionOptIn),
+)
 registerKotlinLineTestTask(
     line = "24",
     compatSeamDirs = listOf("compatKt24", "compatPluginIdOverride"),

@@ -8,7 +8,7 @@ import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.resolve.annotations.JVM_STATIC_ANNOTATION_FQ_NAME
 import org.jetbrains.kotlin.ir.types.isNullable as irIsNullable
 
-// 1.9.x-2.2.x: pre-parameters-unification shape -- context parameters are the leading N entries of
+// 1.9.x-2.3.x: pre-parameters-unification shape -- context parameters are the leading N entries of
 // valueParameters, in source declaration order.
 internal fun IrFunction.regularParameters(): List<IrValueParameter> =
     valueParameters.drop(contextReceiverParametersCount)
