@@ -1,0 +1,84 @@
+# testKt22 wiring neutrality (measured 2026-11-04)
+
+Method: for each of the five pre-existing configurations, captured
+`./gradlew :kettle-compiler-plugin:dependencies --configuration <C> --console=plain` before and after
+adding the fifth `registerKotlinLineTestTask(line = "22", ...)` call site, then diffed both outputs after
+dropping Gradle's own status lines
+(`grep -v -E '^(BUILD |[0-9]+ actionable task|Configuration cache entry|Reusing configuration cache|Calculating task graph|Starting a Gradle Daemon)'`).
+The one non-dependency line dropped (`Starting a Gradle Daemon, 1 busy Daemon could not be reused...`) is a
+Gradle-daemon-pool notice unrelated to dependency resolution, not a dependency difference.
+
+testKt19RuntimeClasspath: EMPTY
+testKt20RuntimeClasspath: EMPTY
+testKt21RuntimeClasspath: EMPTY
+testKt24RuntimeClasspath: EMPTY
+testRuntimeClasspath: EMPTY
+
+## testKt22RuntimeClasspath resolved versions
+
+./gradlew :kettle-compiler-plugin:dependencies --configuration testKt22RuntimeClasspath
+BUILD SUCCESSFUL in 2s
+
++--- dev.zacsweers.kctfork:core:0.9.0
++--- org.jetbrains.kotlin:kotlin-compiler:2.2.21
+|    +--- org.jetbrains.kotlin:kotlin-compiler-embeddable:2.2.20 -> 2.2.21
+
+dev.zacsweers.kctfork:core resolves to 0.9.0 (the pinned catalog alias).
+org.jetbrains.kotlin:kotlin-compiler resolves to 2.2.21 (the pinned line version).
+org.jetbrains.kotlin:kotlin-compiler-embeddable resolves to 2.2.21 (bumped up from kctfork 0.9.0's own
+requested 2.2.20, because the shared function's resolutionStrategy forces every module whose name starts
+with "kotlin-compiler" -- which includes "kotlin-compiler-embeddable" -- to the line's pinned version; the
+same forcing behaviour already observed for kt24's 2.4.20 -> 2.4.21 override).
+Plain org.jetbrains.kotlin:kotlin-compiler IS also present on this configuration's classpath (both the
+plain compiler jar, needed at test runtime via testKt22Implementation, and kotlin-compiler-embeddable, via
+kctfork's own dependency) -- the same two-jar shape Task 3 must check the resolved ORDER of before
+classifying any mass AbstractMethodError.
+
+## Dry-run (configuration cache)
+
+./gradlew :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 :kettle-compiler-plugin:testKt21 :kettle-compiler-plugin:testKt22 :kettle-compiler-plugin:testKt24 :kettle-compiler-plugin:test --dry-run --console=plain
+BUILD SUCCESSFUL
+zero configuration-cache problem lines (grep -ni 'configuration cache problem\|problems were found' printed nothing)
+
+## Compile gate
+
+First attempt (mainOptIns = listOf(unsafeDuringIrConstructionOptIn) only, per the research's prediction):
+./gradlew :kettle-compiler-plugin:compileMainKt22Kotlin :kettle-compiler-plugin:compileTestKt22Kotlin --console=plain
+BUILD FAILED in 33s, 5 compile errors, all in compatPre22's IrCompat.kt (lines 14/14/17/17/19):
+"This compiler API is deprecated and will be removed soon."
+With -Xrender-internal-diagnostic-names added temporarily for diagnosis (reverted after), the diagnostic id
+is [OPT_IN_USAGE_ERROR]. Decompiling the real 2.2.21 jar's IrFunction.class
+(getValueParameters$annotations/getContextReceiverParametersCount$annotations/
+getExtensionReceiverParameter$annotations) shows RuntimeVisibleAnnotations carrying
+org.jetbrains.kotlin.DeprecatedForRemovalCompilerApi(deprecatedSince=_2_1_20) -- itself annotated
+kotlin.RequiresOptIn (confirmed via javap on the extracted DeprecatedForRemovalCompilerApi.class). The same
+class exists in the 2.1.21 jar too, but the matching 2.1.21 IrFunction.class getters carry only the plain
+`Deprecated: true` JVM flag with NO RuntimeVisibleAnnotations for that marker -- the annotation was added
+to these three members between 2.1.21 and 2.2.21, escalating them from a warning-level deprecation to an
+opt-in-required error. kt24's own IrCompat.kt (compatKt24) already uses the new
+IrFunction.parameters/IrParameterKind API and never touches these three members, so it never hits this.
+
+DEVIATION (Rule 3 -- auto-fix blocking issue, not an architectural change): mainKt22 cannot compile at all
+without opting into this marker, since this plan's own scope guard forbids adopting the new
+parameters/IrParameterKind API on this line. Fixed by reusing the EXACT existing mechanism this function
+already provides for this purpose (the mainOptIns/testOptIns list, the same one already carrying
+unsafeDuringIrConstructionOptIn/compilerConfigurationInternalsOptIn) -- one more already-JetBrains-defined
+marker string added to line 22's own mainOptIns list only: `deprecatedForRemovalCompilerApiOptIn =
+"org.jetbrains.kotlin.DeprecatedForRemovalCompilerApi"`. No new compat-seam directory, no new Kettle-defined
+marker, no adoption of the new IR API -- only line 22's own mainOptIns list gained one entry. testOptIns is
+unaffected: compatPre22/IrCompat.kt is part of the MAIN source set only; test code (e.g.
+VarargIrProbeTest.kt) calls the already-wrapped regularParameters()/contextParameters()/etc. helpers, which
+do not themselves carry the opt-in requirement. This corrects 111-RESEARCH.md's "zero new opt-in markers"
+claim and the 111-01-PLAN.md acceptance criterion that expected `mainOptIns = testOptIns =
+listOf(unsafeDuringIrConstructionOptIn)` with no compilerConfigurationInternalsOptIn-equivalent -- the real
+jar evidence (measured here, not assumed) requires one additional, already-existing JetBrains marker on
+mainOptIns only.
+
+Second attempt (mainOptIns = listOf(unsafeDuringIrConstructionOptIn, deprecatedForRemovalCompilerApiOptIn)):
+./gradlew :kettle-compiler-plugin:compileMainKt22Kotlin :kettle-compiler-plugin:compileTestKt22Kotlin --rerun --console=plain
+BUILD SUCCESSFUL in 1m 16s
+zero `^e: ` compiler error lines
+
+Re-confirmed after the fix: the dry-run (Task 2 step 6) was re-run and still BUILD SUCCESSFUL with zero
+configuration-cache problem lines; all five pre-existing configurations' dependency trees were re-diffed
+against their original pre-edit snapshots and are still EMPTY.
