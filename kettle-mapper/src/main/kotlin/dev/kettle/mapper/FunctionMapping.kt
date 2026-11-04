@@ -59,138 +59,7 @@ internal fun KFunctionDecl.toScala3(
 
         val mappedTypeParams = refuseUnsupportedShapes(fullName, ownerIsValueClass)
 
-        // A table-stakes `@JvmInline value class` at a DIRECT non-nullable return
-        // position erases to its underlying primitive/String; every other value-class shape (generic,
-        // nullable, non-primitive underlying, nested) falls through to the unchanged unrepresentableReason
-        // refusal.
-        val erasedReturn = Scala3TypeMapping.tableStakesValueClassUnderlying(returnType)
-
-        if (erasedReturn == null) {
-            mapper.refuseAndAbortIfUnrepresentable(returnType, "function", fullName)
-        }
-
-        // Kotlin context parameters become a leading Scala 3 `using` clause. Each is
-        // gated by the same representability machinery every other parameter gets -- an unrepresentable
-        // context type refuses the whole function with a diagnostic rather than emitting a broken clause.
-        // Measurement found EXTENSION_WITH_USING_IS_REPRODUCIBLE == true: the context+extension-receiver
-        // combination needs no refusal here -- real scalac's own using-clause TASTY shape for it is exactly
-        // what Kettle's existing receiverClause/splitClause/clause pickler machinery already produces once
-        // a leading context clause is prepended.
-        val contextParams = contextParameters.map { (name, type) ->
-            if (!Scala3TypeMapping.PLAIN_IDENTIFIER.matches(name)) {
-                mapper.refuseAndAbort(
-                    UnsupportedConstruct.NON_IDENTIFIER_NAME,
-                    "contextual function",
-                    fullName,
-                    "its context parameter name '$name' is not a plain identifier",
-                )
-            }
-            mapper.refuseAndAbortIfUnrepresentable(type, "contextual function", fullName)
-            Scala3Param(name, type.toScala3())
-        }
-
-        // Same direct-position erase as a value parameter -- a receiver is an ordinary leading
-        // parameter at the real compiled ABI, so a table-stakes value class receiver (Meters, no
-        // own type params, no interface) must erase here too, not fall through to class-derivation
-        // representability: erasing is the already-proven, forwarder-backed path; boxing a value
-        // class into a position kotlinc itself never boxes would typecheck from Scala and throw at
-        // runtime, exactly the hazard this whole mechanism exists to avoid.
-        val erasedReceiver = extensionReceiver?.let { Scala3TypeMapping.tableStakesValueClassUnderlying(it.type) }
-        val receiverParam: Scala3Param? = extensionReceiver?.let { receiver ->
-            if (erasedReceiver == null) {
-                // Same machinery as every other type reference: a generic (applied) receiver type
-                // such as `Either<A, B>` is rejected here, not specially handled — this is a
-                // pre-existing limit, not specific to extension functions.
-                val receiverReason = Scala3TypeMapping.unrepresentableReason(receiver.type)
-                if (receiverReason != null) {
-                    mapper.refuseAndAbort(
-                        Scala3TypeMapping.unrepresentableConstruct(receiver.type)!!,
-                        "extension function",
-                        fullName,
-                        receiverReason,
-                    )
-                }
-            }
-            if (valueParameters.any { it.name == receiver.name }) {
-                mapper.refuseAndAbort(
-                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                    "extension function",
-                    fullName,
-                    "its receiver name '${receiver.name}' collides with one of its own parameters",
-                )
-            }
-            Scala3Param(receiver.name, erasedReceiver ?: receiver.type.toScala3())
-        }
-
-        var valueClassMangledHost = erasedReturn != null || erasedReceiver != null
-        // MEASURED: the real compiled host name is mangled only by a PARAMETER-position erasure --
-        // a return-only erasure (`fun mint(raw: Long): UserId`) compiles to a plain, unmangled name.
-        // Tracked separately from `valueClassMangledHost` (which stays return-inclusive, driving the
-        // unrelated suspend/default-argument refusals below) to pick the correct host-name lookup.
-        var realHostNameMangled = erasedReceiver != null
-        val params = valueParameters.mapIndexed { index, vp ->
-            // Same direct-position erase as the return type above.
-            val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(vp.type)
-            if (erased == null) {
-                mapper.refuseAndAbortIfUnrepresentable(vp.type, "function", fullName)
-            } else {
-                valueClassMangledHost = true
-                realHostNameMangled = true
-            }
-            // A NULLABLE value-class parameter is boxed, not erased -- but real kotlinc still
-            // name-mangles it exactly like a direct-position one (measured: `show-YmLhRnQ`). Only a
-            // RETURN position skips the mangle (return type never participates in JVM overload
-            // resolution), so this check is parameter-scoped, mirroring the erase check above.
-            if (erased == null && vp.type.isValueClass && vp.type.isNullable) {
-                valueClassMangledHost = true
-                realHostNameMangled = true
-            }
-
-            if (vp.isVararg && index != valueParameters.lastIndex) {
-                mapper.refuseAndAbort(
-                    UnsupportedConstruct.OTHER,
-                    "function",
-                    fullName,
-                    "its vararg parameter '${vp.name}' is not the last parameter; Scala 3 requires a " +
-                        "repeated parameter to be last in its clause",
-                )
-            }
-
-            // A value-class-erased repeated parameter is unmeasured and outside this phase's locked
-            // scope -- mapper.refuse rather than pickle a shape nothing has proven.
-            if (erased != null && vp.isVararg) {
-                mapper.refuseAndAbort(
-                    UnsupportedConstruct.VALUE_CLASS,
-                    "function",
-                    fullName,
-                    "its vararg parameter '${vp.name}' erases to a @JvmInline value class underlying " +
-                        "type; a value-class-erased repeated parameter is not yet representable",
-                )
-            }
-
-            // Abstract member, direct Result param: no DirectBoxBridge to hide behind, so pickle
-            // the real raw-erased Object type directly instead of Result[T].
-            val mapped =
-                erased ?: if (isAbstract && vp.type.dottedName == Name("kotlin.Result") && !vp.type.isNullable) {
-                    Scala3TypeRef.OBJECT
-                } else {
-                    vp.type.toScala3()
-                }
-            if (vp.isVararg && mapped.simpleName == Name("Array") && mapped.typeArguments.singleOrNull()?.let {
-                    it.packageName == Name("scala") && it.simpleName in KotlinToScala3Mapper.SCALA_PRIMITIVE_NAMES
-                } ?: false
-            ) {
-                mapper.refuseAndAbort(
-                    UnsupportedConstruct.OTHER,
-                    "function",
-                    fullName,
-                    "its vararg parameter '${vp.name}' has a JVM-primitive element type; only " +
-                        "reference element types are supported",
-                )
-            }
-
-            Scala3Param(vp.name, mapped, isVararg = vp.isVararg)
-        }
+        val signature = erasePrimarySignature(fullName)
 
         val bridges = computeDirectResultBridges()
 
@@ -198,7 +67,7 @@ internal fun KFunctionDecl.toScala3(
         // gap -- the reduced-arity default overload would need its own mangled-name resolution AND kotlinc's
         // `<name>$default` is itself mangled; deferred. Refuse the whole function with a located diagnostic
         // rather than emit a forwarder that cannot resolve.
-        if (valueClassMangledHost && valueParameters.any { it.hasDefault }) {
+        if (signature.valueClassInSignature && valueParameters.any { it.hasDefault }) {
             mapper.refuseAndAbort(
                 UnsupportedConstruct.VALUE_CLASS,
                 "function",
@@ -211,7 +80,7 @@ internal fun KFunctionDecl.toScala3(
         // The interaction between the trailing Continuation parameter and kotlinc's own
         // `<name>$default` mask-based overload synthesis has not been measured against a real
         // fixture -- refusing the whole function rather than emitting an unverified
-        // shape, mirroring the valueClassMangledHost+default precedent immediately above.
+        // shape, mirroring the value-class+default refusal immediately above.
         if (isSuspend && valueParameters.any { it.hasDefault }) {
             mapper.refuseAndAbort(
                 UnsupportedConstruct.SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING,
@@ -231,7 +100,7 @@ internal fun KFunctionDecl.toScala3(
         // and its forwarder is silently SKIPPED, even though the function's own TASTY signature would
         // otherwise still be emitted (a real, measured NoSuchMethodError-shaped trap). Refused here,
         // before emission, mirroring the suspend+default-argument refusal immediately above.
-        if (isSuspend && valueClassMangledHost) {
+        if (isSuspend && signature.valueClassInSignature) {
             mapper.refuseAndAbort(
                 UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING,
                 "function",
@@ -245,7 +114,7 @@ internal fun KFunctionDecl.toScala3(
 
         // A kotlin.Any return needs nothing special: the real host boxes the value itself and returns
         // an Object. A bare type-parameter return stays refused -- its boxing depends on the call site.
-        if (valueClassMangledHost && returnType.isTypeParameterRef) {
+        if (signature.valueClassInSignature && returnType.isTypeParameterRef) {
             mapper.refuseAndAbort(
                 UnsupportedConstruct.VALUE_CLASS,
                 "function",
@@ -258,8 +127,8 @@ internal fun KFunctionDecl.toScala3(
         // Scala3DefDef's own invariants THROW on a collision; a throw inside the mapper is not a
         // diagnostic, it aborts the whole module. Refuse explicitly, in the mapper's own established
         // mapper.refuse-and-return-null style, before ever constructing the Scala3DefDef.
-        if (contextParams.any { cp -> params.any { it.name == cp.name } } ||
-            (receiverParam != null && contextParams.any { it.name == receiverParam.name })
+        if (signature.contextParams.any { cp -> signature.params.any { it.name == cp.name } } ||
+            (signature.receiverParam != null && signature.contextParams.any { it.name == signature.receiverParam.name })
         ) {
             mapper.refuseAndAbort(
                 UnsupportedConstruct.MEMBER_NAME_COLLISION,
@@ -279,7 +148,7 @@ internal fun KFunctionDecl.toScala3(
             Scala3Param(Name($$"$completion"), Scala3TypeRef.continuation(returnType.toScala3()))
         }
 
-        val valueClassMemberBridge = ownerIsValueClass && (!hasDispatchableTwin || realHostNameMangled)
+        val valueClassMemberBridge = ownerIsValueClass && (!hasDispatchableTwin || signature.realHostNameMangled)
         if (valueClassMemberBridge && hasDispatchableTwin) {
             valueClassMemberBridgeGap("is a name-mangled @JvmInline value class member")?.let { reason ->
                 mapper.refuseAndAbort(UnsupportedConstruct.VALUE_CLASS_MEMBER_BRIDGE, "function", fullName, reason)
@@ -288,7 +157,7 @@ internal fun KFunctionDecl.toScala3(
 
         val primary = Scala3DefDef(
             name = name,
-            returnType = erasedReturn
+            returnType = signature.erasedReturn
                 ?: (
                     if (isAbstract && returnType.dottedName == Name("kotlin.Result") && !returnType.isNullable) {
                         Scala3TypeRef.OBJECT
@@ -297,13 +166,13 @@ internal fun KFunctionDecl.toScala3(
                     }
                 ),
             typeParams = mappedTypeParams,
-            receiverParam = receiverParam,
-            contextParams = contextParams,
-            params = params,
+            receiverParam = signature.receiverParam,
+            contextParams = signature.contextParams,
+            params = signature.params,
             hasParamClause = true,
             jvmOwnerInternalName = jvmOwnerInternalName,
             jvmOwnerIsStatic = jvmOwnerIsStatic,
-            valueClassMangledHost = realHostNameMangled,
+            valueClassMangledHost = signature.realHostNameMangled,
             isAbstract = isAbstract,
             jvmMethodName = jvmMethodName,
             suspendClause = trailingUsingParam?.let(::SuspendClause),
@@ -319,22 +188,22 @@ internal fun KFunctionDecl.toScala3(
         // shared `$default` static bridge; only `primary` (the unchanged full-arity def) stays
         // deferred. `params`/`fn.valueParameters` are the same length and order (the loop above
         // builds `params` by iterating `fn.valueParameters` 1:1), so index-aligning them is safe.
-        if (contextParams.isNotEmpty()) {
+        if (signature.contextParams.isNotEmpty()) {
             return [primary]
         }
         val forwarders = mutableListOf<Scala3DefDef>()
 
-        if (receiverParam == null || jvmOwnerIsStatic) {
+        if (signature.receiverParam == null || jvmOwnerIsStatic) {
             // A strict TRAILING run of Kotlin default-valued value
             // parameters gets one extra Scala-callable overload per dropped suffix length.
             val trailingDefaultRun = valueParameters.asReversed().takeWhile { it.hasDefault }.size
             if (trailingDefaultRun > 0) {
                 forwarders += (1..trailingDefaultRun).map { dropCount ->
-                    val keepCount = params.size - dropCount
-                    val droppedParams = params.subList(keepCount, params.size).toNonEmpty()
-                    val mask = (keepCount until params.size).sumOf { 1 shl it }
+                    val keepCount = signature.params.size - dropCount
+                    val droppedParams = signature.params.subList(keepCount, signature.params.size).toNonEmpty()
+                    val mask = (keepCount until signature.params.size).sumOf { 1 shl it }
                     primary.copy(
-                        params = params.subList(0, keepCount).toList(),
+                        params = signature.params.subList(0, keepCount).toList(),
                         isAbstract = false,
                         synthesis = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
                         // A dropped-suffix overload's own params list shrinks -- keep only indices
@@ -364,16 +233,16 @@ internal fun KFunctionDecl.toScala3(
             // candidate, never displaces one of them. Over KotlinToScala3Mapper.MAX_DEFAULT_SUBSET_CANDIDATES
             // candidates, only the single-index siblings are generated, exactly as before --
             // silently, with no new diagnostic.
-            val trailingRunStart = params.size - trailingDefaultRun
+            val trailingRunStart = signature.params.size - trailingDefaultRun
             val nonTrailingDefaulted = (0 until trailingRunStart).filter { valueParameters[it].hasDefault }
             val suffixes = listOf(emptySet<Int>()) +
-                (1..trailingDefaultRun).map { k -> (params.size - k until params.size).toSet() }
+                (1..trailingDefaultRun).map { k -> (signature.params.size - k until signature.params.size).toSet() }
 
             fun forwarderDropping(dropped: Set<Int>): Scala3DefDef = primary.copy(
-                params = params.filterIndexed { i, _ -> i !in dropped },
+                params = signature.params.filterIndexed { i, _ -> i !in dropped },
                 isAbstract = false,
                 synthesis = Scala3DefaultForward(
-                    droppedParams = dropped.sorted().map { params[it] }.toNonEmpty(),
+                    droppedParams = dropped.sorted().map { signature.params[it] }.toNonEmpty(),
                     mask = dropped.sumOf { 1 shl it },
                 ),
                 // Generalizes the single-index safety clamp above to an arbitrary dropped SET:
@@ -394,7 +263,7 @@ internal fun KFunctionDecl.toScala3(
             // absence breaks no existing one.
             val lastParam = valueParameters.lastOrNull()
             if (trailingDefaultRun >= 2 && lastParam != null && lastParam.type.isKotlinFunctionType()) {
-                val blockIndex = params.size - 1
+                val blockIndex = signature.params.size - 1
                 val occupied = (listOf(primary) + forwarders).mapTo(mutableSetOf()) { it.jvmOverloadKey }
                 for (k in 1 until trailingDefaultRun) {
                     val candidate = forwarderDropping((blockIndex - k until blockIndex).toSet())
@@ -419,7 +288,7 @@ internal fun KFunctionDecl.toScala3(
         // interface's own abstract member (needs `INVOKEINTERFACE`) -- unverified, out of this
         // alias's own narrow scope. Also excludes a marked bridge member of either shape: an alias would
         // INVOKEVIRTUAL a method that only exists after the emitter's own bridge patching runs.
-        if (!isAbstract && isOperator && !valueClassMangledHost && !valueClassMemberBridge) {
+        if (!isAbstract && isOperator && !signature.valueClassInSignature && !valueClassMemberBridge) {
             KotlinToScala3Mapper.OPERATOR_ALIAS_MAP[name]?.let { aliasName ->
                 // Scala 3's prefix-unary convention (`-v`, `!v`) requires the method be declared with NO
                 // parameter clause AT ALL -- `def unary_-: Vec`, never `def unary_-(): Vec` -- ground-truth
@@ -468,7 +337,7 @@ internal fun KFunctionDecl.toScala3(
         // exactly the same never-resolves shape, measured via a real derive of `render`: it silently
         // skips a redundant, nonexistent alias while the primary, plain-named `render` forwarder
         // itself already resolves and executes correctly.
-        if (!isAbstract && !valueClassMemberBridge && !realHostNameMangled) {
+        if (!isAbstract && !valueClassMemberBridge && !signature.realHostNameMangled) {
             jvmMethodName?.let { realJvmName ->
                 forwarders += primary.copy(name = realJvmName)
             }
@@ -543,6 +412,161 @@ private fun KFunctionDecl.refuseUnsupportedShapes(fullName: Name, ownerIsValueCl
         )
     }
     return mappedTypeParams
+}
+
+private data class ErasedPrimarySignature(
+    val erasedReturn: Scala3TypeRef?,
+    val contextParams: List<Scala3Param>,
+    val receiverParam: Scala3Param?,
+    val valueClassInSignature: Boolean,
+    val realHostNameMangled: Boolean,
+    val params: List<Scala3Param>,
+)
+
+/** Maps the return type, context parameters, receiver and value parameters, erasing direct value-class positions. */
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+private fun KFunctionDecl.erasePrimarySignature(fullName: Name): ErasedPrimarySignature {
+    // A table-stakes `@JvmInline value class` at a DIRECT non-nullable return
+    // position erases to its underlying primitive/String; every other value-class shape (generic,
+    // nullable, non-primitive underlying, nested) falls through to the unchanged unrepresentableReason
+    // refusal.
+    val erasedReturn = Scala3TypeMapping.tableStakesValueClassUnderlying(returnType)
+
+    if (erasedReturn == null) {
+        mapper.refuseAndAbortIfUnrepresentable(returnType, "function", fullName)
+    }
+
+    // Kotlin context parameters become a leading Scala 3 `using` clause. Each is
+    // gated by the same representability machinery every other parameter gets -- an unrepresentable
+    // context type refuses the whole function with a diagnostic rather than emitting a broken clause.
+    // Measurement found EXTENSION_WITH_USING_IS_REPRODUCIBLE == true: the context+extension-receiver
+    // combination needs no refusal here -- real scalac's own using-clause TASTY shape for it is exactly
+    // what Kettle's existing receiverClause/splitClause/clause pickler machinery already produces once
+    // a leading context clause is prepended.
+    val contextParams = contextParameters.map { (name, type) ->
+        if (!Scala3TypeMapping.PLAIN_IDENTIFIER.matches(name)) {
+            mapper.refuseAndAbort(
+                UnsupportedConstruct.NON_IDENTIFIER_NAME,
+                "contextual function",
+                fullName,
+                "its context parameter name '$name' is not a plain identifier",
+            )
+        }
+        mapper.refuseAndAbortIfUnrepresentable(type, "contextual function", fullName)
+        Scala3Param(name, type.toScala3())
+    }
+
+    // Same direct-position erase as a value parameter -- a receiver is an ordinary leading
+    // parameter at the real compiled ABI, so a table-stakes value class receiver (Meters, no
+    // own type params, no interface) must erase here too, not fall through to class-derivation
+    // representability: erasing is the already-proven, forwarder-backed path; boxing a value
+    // class into a position kotlinc itself never boxes would typecheck from Scala and throw at
+    // runtime, exactly the hazard this whole mechanism exists to avoid.
+    val erasedReceiver = extensionReceiver?.let { Scala3TypeMapping.tableStakesValueClassUnderlying(it.type) }
+    val receiverParam: Scala3Param? = extensionReceiver?.let { receiver ->
+        if (erasedReceiver == null) {
+            // Same machinery as every other type reference: a generic (applied) receiver type
+            // such as `Either<A, B>` is rejected here, not specially handled — this is a
+            // pre-existing limit, not specific to extension functions.
+            val receiverReason = Scala3TypeMapping.unrepresentableReason(receiver.type)
+            if (receiverReason != null) {
+                mapper.refuseAndAbort(
+                    Scala3TypeMapping.unrepresentableConstruct(receiver.type)!!,
+                    "extension function",
+                    fullName,
+                    receiverReason,
+                )
+            }
+        }
+        if (valueParameters.any { it.name == receiver.name }) {
+            mapper.refuseAndAbort(
+                UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                "extension function",
+                fullName,
+                "its receiver name '${receiver.name}' collides with one of its own parameters",
+            )
+        }
+        Scala3Param(receiver.name, erasedReceiver ?: receiver.type.toScala3())
+    }
+
+    var valueClassInSignature = erasedReturn != null || erasedReceiver != null
+    // MEASURED: the real compiled host name is mangled only by a PARAMETER-position erasure --
+    // a return-only erasure (`fun mint(raw: Long): UserId`) compiles to a plain, unmangled name.
+    // Tracked separately from `valueClassInSignature` (which stays return-inclusive, driving the
+    // unrelated suspend/default-argument refusals below) to pick the correct host-name lookup.
+    var realHostNameMangled = erasedReceiver != null
+    val params = valueParameters.mapIndexed { index, vp ->
+        // Same direct-position erase as the return type above.
+        val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(vp.type)
+        if (erased == null) {
+            mapper.refuseAndAbortIfUnrepresentable(vp.type, "function", fullName)
+        } else {
+            valueClassInSignature = true
+            realHostNameMangled = true
+        }
+        // A NULLABLE value-class parameter is boxed, not erased -- but real kotlinc still
+        // name-mangles it exactly like a direct-position one (measured: `show-YmLhRnQ`). Only a
+        // RETURN position skips the mangle (return type never participates in JVM overload
+        // resolution), so this check is parameter-scoped, mirroring the erase check above.
+        if (erased == null && vp.type.isValueClass && vp.type.isNullable) {
+            valueClassInSignature = true
+            realHostNameMangled = true
+        }
+
+        if (vp.isVararg && index != valueParameters.lastIndex) {
+            mapper.refuseAndAbort(
+                UnsupportedConstruct.OTHER,
+                "function",
+                fullName,
+                "its vararg parameter '${vp.name}' is not the last parameter; Scala 3 requires a " +
+                    "repeated parameter to be last in its clause",
+            )
+        }
+
+        // A value-class-erased repeated parameter is unmeasured and outside this phase's locked
+        // scope -- mapper.refuse rather than pickle a shape nothing has proven.
+        if (erased != null && vp.isVararg) {
+            mapper.refuseAndAbort(
+                UnsupportedConstruct.VALUE_CLASS,
+                "function",
+                fullName,
+                "its vararg parameter '${vp.name}' erases to a @JvmInline value class underlying " +
+                    "type; a value-class-erased repeated parameter is not yet representable",
+            )
+        }
+
+        // Abstract member, direct Result param: no DirectBoxBridge to hide behind, so pickle
+        // the real raw-erased Object type directly instead of Result[T].
+        val mapped =
+            erased ?: if (isAbstract && vp.type.dottedName == Name("kotlin.Result") && !vp.type.isNullable) {
+                Scala3TypeRef.OBJECT
+            } else {
+                vp.type.toScala3()
+            }
+        if (vp.isVararg && mapped.simpleName == Name("Array") && mapped.typeArguments.singleOrNull()?.let {
+                it.packageName == Name("scala") && it.simpleName in KotlinToScala3Mapper.SCALA_PRIMITIVE_NAMES
+            } ?: false
+        ) {
+            mapper.refuseAndAbort(
+                UnsupportedConstruct.OTHER,
+                "function",
+                fullName,
+                "its vararg parameter '${vp.name}' has a JVM-primitive element type; only " +
+                    "reference element types are supported",
+            )
+        }
+
+        Scala3Param(vp.name, mapped, isVararg = vp.isVararg)
+    }
+
+    return ErasedPrimarySignature(
+        erasedReturn = erasedReturn,
+        contextParams = contextParams,
+        receiverParam = receiverParam,
+        valueClassInSignature = valueClassInSignature,
+        realHostNameMangled = realHostNameMangled,
+        params = params,
+    )
 }
 
 private data class DirectResultBridges(
