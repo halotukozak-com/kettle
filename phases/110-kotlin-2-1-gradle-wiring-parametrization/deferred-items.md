@@ -21,3 +21,67 @@ This reproduces the stale 2026-10-25 XML counts the plan's own "Baseline facts" 
 trusted from the old file. Out of scope for this phase (Gradle-wiring refactor only, no fixture-source
 edits); the equivalence bar for this plan is identical pre/post results, not zero failures. Not ledgered in
 `kotlin-line-exclusions/kt19.txt` or `kt20.txt` per this plan's own scope guard.
+
+## BLOCKING: testKt21 fails almost universally -- kctfork 0.7.0's ComponentRegistrar bridge is incompatible
+## with this module's dependency wiring on the 2.1.x line (plan 110-02, Task 2)
+
+A real, fresh `./gradlew :kettle-compiler-plugin:testKt21 --rerun` run (after plan 110-02 Task 1's four-line
+wiring landed, commit `80f29dca`) measured `TOTAL tests=644 failures=601 errors=0 skipped=0` -- not a small
+set of API-ABSENT/CONSTRUCT-ABSENT exclusions, but a near-total collapse. Every failure has the identical
+first line:
+
+```
+java.lang.IllegalStateException: the Kotlin fixture did not compile — fix the fixture, not the assertion:
+...
+e: The provided plugin com.tschuchort.compiletesting.MainComponentRegistrar is not compatible with this version of compiler.
+java.lang.AbstractMethodError: Receiver class com.tschuchort.compiletesting.MainComponentRegistrar does not
+define or inherit an implementation of the resolved method 'abstract void registerProjectComponents(com.intellij.mock.MockProject,
+org.jetbrains.kotlin.config.CompilerConfiguration)' of interface org.jetbrains.kotlin.compiler.plugin.ComponentRegistrar.
+	at org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment$Companion.registerExtensionsFromPlugins$cli_base(KotlinCoreEnvironment.kt:751)
+```
+
+Full XML-derived list: `evidence/testKt21-first-run.txt` (601/644 FAILED, all with this message).
+
+**Root cause, confirmed, not hypothesised:**
+- `javap` on `com/tschuchort/compiletesting/MainComponentRegistrar.class` inside `kctfork-core-0.7.0.jar`
+  shows it `extends CompilerPluginRegistrar implements ComponentRegistrar`, with
+  `registerProjectComponents(org.jetbrains.kotlin.com.intellij.mock.MockProject, CompilerConfiguration)` --
+  the **shaded** `MockProject` type from `kotlin-compiler-embeddable`.
+- `registerKotlinLineTestTask` (unchanged, per this plan's own scope guard) adds the **plain**
+  `org.jetbrains.kotlin:kotlin-compiler:$lineVersion` to every line's main/test `Implementation`
+  configurations, in addition to kctfork's own transitive `kotlin-compiler-embeddable`. The plain jar's
+  `ComponentRegistrar` interface declares the SAME method with the **unshaded** `com.intellij.mock.MockProject`
+  type -- a different erasure, same interface name. Whichever copy wins classpath/ServiceLoader resolution at
+  the `KotlinCoreEnvironment` call site determines whether `MainComponentRegistrar`'s compiled override
+  matches -- and here it does not, hence `AbstractMethodError`.
+- Upstream confirmation: `https://github.com/ZacSweers/kotlin-compile-testing/issues/310` is the EXACT same
+  stack trace and message, filed against kctfork `0.7.0` + Kotlin `2.1.0`, closed with the fix "use
+  `kotlin-compiler-embeddable`, not plain `kotlin-compiler`, on the classpath."
+- **This is not a version-skew artifact of the 2.1.21 override.** Diagnostic-only (never committed): with
+  `kettleKotlinLine21Version` temporarily set to `2.1.0` -- kctfork `0.7.0`'s own exact native pin, zero
+  override gap -- the identical `AbstractMethodError` reproduced on a single-class targeted run
+  (`ActualDeclarationKindAcceptanceTest`). The failure is inherent to pairing kctfork `0.7.0`/`0.7.1` (same
+  `MainComponentRegistrar` shape, confirmed via Maven Central + GitHub release body: `0.7.1` bundles
+  `kotlin-compiler-embeddable:2.1.10`, the actual last 2.1.x-targeted kctfork release) with this module's
+  existing per-line dependency wiring, which adds the plain `kotlin-compiler` artifact for every line.
+  `kctfork-core-kt20` (`0.6.0`, same dual `ComponentRegistrar`+`CompilerPluginRegistrar` shape, verified by the
+  same `javap`) and `kctfork-core-kt19`/`kt24` do not hit this, so the trigger is specific to how Kotlin
+  2.1.x's compiler-plugin-loading path resolves the two co-present `ComponentRegistrar` classes, not to the
+  override mechanism plan 110-01 built or to anything this plan's call site parameters can express.
+
+**Why this is not auto-fixed in this plan:** the only fix path identified (stop adding the plain
+`kotlin-compiler` dependency, or otherwise ensure only the embeddable `ComponentRegistrar` resolves, for the
+2.1.x line) requires editing `registerKotlinLineTestTask`'s dependency-wiring body or giving it a new
+per-line knob -- exactly what this plan's own SCOPE GUARD forbids ("Do NOT edit the body of
+`registerKotlinLineTestTask` or the three existing call sites... STOP and report rather than special-casing
+a line inside it"). Task 1's wiring (the fourth call site, the pins, the compat-seam comment widening) is
+unaffected and already committed (`80f29dca`); Task 2 (the real `testKt21` run + ledger population) is
+blocked pending a scope decision on how to fix `registerKotlinLineTestTask` itself, or an alternative kctfork
+pairing. Candidates for that decision: (a) give the per-line dependency wiring an opt-out/override knob so
+the 2.1.x call site can omit the plain `kotlin-compiler` artifact or force-exclude its `ComponentRegistrar`
+class; (b) confirm whether `kctfork-core-kt21 = 0.7.1` (not `0.7.0`) -- the actual final 2.1.x-targeted
+release, one patch later, same `MainComponentRegistrar` shape -- changes the outcome (untested, since it
+still requires editing shared wiring or the literal pin plan 110-02's own `must_haves` fixed at `0.7.0`); (c)
+some other kctfork-side workaround (for example forcing `kotlin-compiler-embeddable`'s `ComponentRegistrar`
+to resolve first via a classpath-ordering fix inside the shared function). None of these are plan-110-02-
+scope changes; this is a plan-authoring/architectural decision.
