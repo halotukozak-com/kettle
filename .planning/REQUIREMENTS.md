@@ -19,7 +19,7 @@ resolved by separate work landed between v2.8 and v2.9, so this milestone does n
 
 ### Function/File Decomposition
 
-- [ ] **REFACTOR-01**: `KFunctionDecl.toScala3` (`kettle-mapper/.../FunctionMapping.kt`, ~510 lines) is split
+- [x] **REFACTOR-01**: `KFunctionDecl.toScala3` (`kettle-mapper/.../FunctionMapping.kt`, ~510 lines) is split
   into named helper functions by cohesive group (refusal gates, signature erasure, direct-result-bridge
   detection, compounding-shape refusals, primary DefDef construction, default-overload synthesis, operator-
   alias synthesis, JvmName-alias synthesis), with zero behavior change.
@@ -131,7 +131,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| REFACTOR-01 | Phase 115 | Pending |
+| REFACTOR-01 | Phase 115 | Complete |
 | REFACTOR-02 | Phase 116 | Pending |
 | REFACTOR-03 | Phase 116 | Pending |
 | REFACTOR-04 | Phase 119 | Pending |
