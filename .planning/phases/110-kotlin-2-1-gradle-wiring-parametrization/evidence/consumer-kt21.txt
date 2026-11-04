@@ -1,0 +1,36 @@
+Consumer-side measurement for Kotlin 2.1.21 (kt21), kettle-testkit's real-kotlinc skew-fixture route.
+
+Build: ./gradlew :kettle-testkit:skewFixtureKt21Jar --console=plain -> BUILD SUCCESSFUL in 28s.
+unzip -l kettle-testkit/build/libs/*skew-fixture-kt21*.jar | grep -c 'kettle/skew/' -> 12.
+
+Config-cache check: ./gradlew :kettle-testkit:test --dry-run | grep -i 'configuration cache problem\|problems were found'
+-> no output (cache-clean).
+
+Test run: ./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.SkewFixtureHygieneTest' \
+  --tests 'dev.kettle.testkit.consumer.VersionSkewConsumerProofTest' --rerun --console=plain
+-> BUILD SUCCESSFUL in 28s.
+
+Per-class JUnit XML (kettle-testkit/build/test-results/test/):
+  TEST-dev.kettle.testkit.SkewFixtureHygieneTest.xml: tests="6" skipped="0" failures="0" errors="0"
+  TEST-dev.kettle.testkit.consumer.VersionSkewConsumerProofTest.xml: tests="8" skipped="0" failures="0" errors="0"
+
+kt21 testcases (VersionSkewConsumerProofTest, both PASSED -- self-closing <testcase>, no <failure>/<error>):
+  the skew jar built by each kotlinc line is consumed correctly (or cleanly skipped-with-diagnostic)[kt21] -- PASSED
+  -Ycheck-all passes on the real older-line kotlinc skew jars' generated TASTY[kt21] -- PASSED
+
+Measured @Metadata mv on kettle/skew/Pair2 (SkewFixtureHygieneTest system-out):
+  real K2JVMCompiler 2.1.x    -> mv=[2, 1, 0]
+
+VersionSkewConsumerProofTest system-out, outcome lines for kt21:
+  [VersionSkewConsumerProofTest] kt21 OUTCOME (a) CONSUMED CORRECTLY on Scala 3.9.0: 2|2|7|A3|By|6|5|jvm
+  [VersionSkewConsumerProofTest] kt21 OUTCOME (a) CONSUMED CORRECTLY on Scala 3.9.0: 2|2|7|A3|By|6|5|jvm
+  -Ycheck:all PASSED on Scala 3.9.0 for the kt21 skew TASTY
+
+categories=data class, enum, generics, sealed hierarchy, suspend fn, value class, KMP expect/actual: present in kt21 jar
+(SkewFixtureHygieneTest's "every jar carries one curated fixture per construct category" test PASSED, which covers kt21
+via the shared allJars list.)
+
+Result: the real kotlinc 2.1.21 skew jar (all seven construct categories) is derived by the real production
+DerivedJarAssembler and consumed correctly by a real Scala 3 consumer, both under plain -Werror and under
+-Werror -Ycheck:all, on the single Scala leg (3.9.0) -- OUTCOME (a) on both parametrized cases, not the (b)
+fallback. kt24/kt20/kt19 cases in the same run are unchanged and still pass (see testcases list above).

@@ -36,7 +36,7 @@ val kettlePinnedKotlinVersion: String =
     findTypedProperty<String>("kettleKotlinVersion")
         ?: error("kettleKotlinVersion (gradle.properties) is not set")
 
-// The two older real-kotlinc lines (gradle.properties) used by the version-skew fixture below -- never a
+// The older real-kotlinc lines (gradle.properties) used by the version-skew fixture below -- never a
 // hardcoded literal, mirroring kettlePinnedKotlinVersion's own pattern.
 val kettleKotlinLine19Version: String =
     findTypedProperty<String>("kettleKotlinLine19Version")
@@ -44,6 +44,9 @@ val kettleKotlinLine19Version: String =
 val kettleKotlinLine20Version: String =
     findTypedProperty<String>("kettleKotlinLine20Version")
         ?: error("kettleKotlinLine20Version (gradle.properties) is not set")
+val kettleKotlinLine21Version: String =
+    findTypedProperty<String>("kettleKotlinLine21Version")
+        ?: error("kettleKotlinLine21Version (gradle.properties) is not set")
 
 // The plain-kotlinc toy library the consumer-side spike points Kettle at. Its own
 // source set so that "this build has no dev.kettle dependency" is grep-assertable in one place, and so
@@ -390,10 +393,11 @@ val kotlinPinnedStdlib = detachedJarProbe("kotlinPinnedStdlib")
 // every prior fixture package). ONE pair of source trees (JVM + common), compiled to a jar by every
 // Kotlin-matrix line's real kotlinc, out-of-process via JavaExec + K2JVMCompiler in -Xmulti-platform mode:
 //  * skewFixtureKt24Jar -- the pinned line (kettleKotlinVersion), using kotlinPinnedCompiler/Stdlib.
+//  * skewFixtureKt21Jar -- the kettleKotlinLine21Version line.
 //  * skewFixtureKt20Jar -- the kettleKotlinLine20Version line.
 //  * skewFixtureKt19Jar -- the kettleKotlinLine19Version line.
-// All three share the exact same sources and CLI shape; only the compiler/stdlib coordinates (and the
-// derived -language-version/-api-version for the two older lines) differ. Every mv sits at or below the
+// Every line shares the exact same sources and CLI shape; only the compiler/stdlib coordinates (and the
+// derived -language-version/-api-version for the older lines) differ. Every mv sits at or below the
 // pinned reader ceiling, so readLenient reads all of them cleanly.
 
 // Registers one real-kotlinc version-skew build: a JavaExec task invoking K2JVMCompiler directly against
@@ -485,6 +489,8 @@ val kotlin19Compiler = resolvableProbe("kotlin19Compiler")
 val kotlin19Stdlib = detachedJarProbe("kotlin19Stdlib")
 val kotlin20Compiler = resolvableProbe("kotlin20Compiler")
 val kotlin20Stdlib = detachedJarProbe("kotlin20Stdlib")
+val kotlin21Compiler = resolvableProbe("kotlin21Compiler")
+val kotlin21Stdlib = detachedJarProbe("kotlin21Stdlib")
 
 val skewFixtureKt24Jar = registerRealKotlincSkewBuild(
     "Kt24", kotlinPinnedCompiler, kotlinPinnedStdlib, kettlePinnedKotlinVersion,
@@ -497,6 +503,10 @@ val skewFixtureKt19Jar = registerRealKotlincSkewBuild(
 val skewFixtureKt20Jar = registerRealKotlincSkewBuild(
     "Kt20", kotlin20Compiler, kotlin20Stdlib, kettleKotlinLine20Version,
     languageVersion = kettleKotlinLine20Version.split('.').take(2).joinToString("."),
+)
+val skewFixtureKt21Jar = registerRealKotlincSkewBuild(
+    "Kt21", kotlin21Compiler, kotlin21Stdlib, kettleKotlinLine21Version,
+    languageVersion = kettleKotlinLine21Version.split('.').take(2).joinToString("."),
 )
 
 // A ninth, PARALLEL plain-kotlinc
@@ -983,6 +993,8 @@ dependencies {
     "kotlin19Stdlib"("org.jetbrains.kotlin:kotlin-stdlib:$kettleKotlinLine19Version")
     "kotlin20Compiler"("org.jetbrains.kotlin:kotlin-compiler-embeddable:$kettleKotlinLine20Version")
     "kotlin20Stdlib"("org.jetbrains.kotlin:kotlin-stdlib:$kettleKotlinLine20Version")
+    "kotlin21Compiler"("org.jetbrains.kotlin:kotlin-compiler-embeddable:$kettleKotlinLine21Version")
+    "kotlin21Stdlib"("org.jetbrains.kotlin:kotlin-stdlib:$kettleKotlinLine21Version")
 
     // The pinned kotlinc ($kettlePinnedKotlinVersion) + matching stdlib, resolved from Maven Central,
     // for the real multiplatform actual-typealias fixture above.
@@ -1065,6 +1077,7 @@ tasks.test {
     inputs.files(arrowGlueFixtureJar).withPropertyName("arrowGlueFixtureJar")
     inputs.files(koinModuleFixtureJar).withPropertyName("koinModuleFixtureJar")
     inputs.files(skewFixtureKt24Jar).withPropertyName("skewFixtureKt24Jar")
+    inputs.files(skewFixtureKt21Jar).withPropertyName("skewFixtureKt21Jar")
     inputs.files(skewFixtureKt20Jar).withPropertyName("skewFixtureKt20Jar")
     inputs.files(skewFixtureKt19Jar).withPropertyName("skewFixtureKt19Jar")
     inputs.files(reachFixtureJar).withPropertyName("reachFixtureJar")
@@ -1119,6 +1132,7 @@ tasks.test {
     val arrowGlueFixtureJarFile = arrowGlueFixtureJar.flatMap { it.archiveFile }
     val koinModuleFixtureJarFile = koinModuleFixtureJar.flatMap { it.archiveFile }
     val skewFixtureKt24JarFile = skewFixtureKt24Jar.flatMap { it.archiveFile }
+    val skewFixtureKt21JarFile = skewFixtureKt21Jar.flatMap { it.archiveFile }
     val skewFixtureKt20JarFile = skewFixtureKt20Jar.flatMap { it.archiveFile }
     val skewFixtureKt19JarFile = skewFixtureKt19Jar.flatMap { it.archiveFile }
     val reachFixtureJarFile = reachFixtureJar.flatMap { it.archiveFile }
@@ -1197,6 +1211,8 @@ tasks.test {
                     koinModuleFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.skewFixture.kt24.jar=" +
                     skewFixtureKt24JarFile.get().asFile.absolutePath,
+                "-Dkettle.skewFixture.kt21.jar=" +
+                    skewFixtureKt21JarFile.get().asFile.absolutePath,
                 "-Dkettle.skewFixture.kt20.jar=" +
                     skewFixtureKt20JarFile.get().asFile.absolutePath,
                 "-Dkettle.skewFixture.kt19.jar=" +
