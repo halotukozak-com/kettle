@@ -1,6 +1,7 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
+import dev.kettle.plugin.support.contextParametersFlagArgs
 import dev.kettle.testkit.ScalaOracle
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -63,7 +64,11 @@ class ResultValueClassRuntimeRoundTripTest {
         fun fixture(
             tmp: Path,
             @Language("kotlin") source: String = FIXTURE_SOURCE
-        ) = KettleEmittedClasspath.from(tmp, "OrdinaryResult.kt" to source.trimIndent())
+        ) = KettleEmittedClasspath.from(
+            tmp,
+            "OrdinaryResult.kt" to source.trimIndent(),
+            extraArgs = contextParametersFlagArgs(),
+        )
 
         /** [ordinaryResultOk]/[ordinaryResultFail]/[ordinaryResultParam]'s own ordinary same-named
          *  [dev.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder] attempt used to be built regardless

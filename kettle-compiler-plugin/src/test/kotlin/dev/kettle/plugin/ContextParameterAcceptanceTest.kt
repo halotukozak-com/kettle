@@ -2,6 +2,7 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
+import dev.kettle.plugin.support.contextParametersFlagArgs
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import org.intellij.lang.annotations.Language
@@ -98,11 +99,13 @@ class ContextParameterAcceptanceTest {
         private fun fixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
             tmp,
             "Ctx.kt" to CTX_FIXTURE.trimIndent(),
+            extraArgs = contextParametersFlagArgs(),
         )
 
         private fun memberFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
             tmp,
             "CtxMember.kt" to CTX_MEMBER_FIXTURE.trimIndent(),
+            extraArgs = contextParametersFlagArgs(),
         )
 
         private fun compile(

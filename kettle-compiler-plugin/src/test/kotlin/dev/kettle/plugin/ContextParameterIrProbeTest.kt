@@ -1,6 +1,7 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.contextParametersFlagArgs
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
@@ -32,9 +33,13 @@ import org.junit.jupiter.api.Test
  */
 @OptIn(UnsafeDuringIrConstructionAPI::class)
 class ContextParameterIrProbeTest {
-    private fun captureIrModule(fileName: String, source: String): IrModuleFragment {
+    private fun captureIrModule(
+        fileName: String,
+        source: String,
+        extraArgs: List<String> = contextParametersFlagArgs(),
+    ): IrModuleFragment {
         var captured: IrModuleFragment? = null
-        val result = KettleCompilation.compile(fileName to source, onIrModule = { captured = it })
+        val result = KettleCompilation.compile(fileName to source, onIrModule = { captured = it }, extraArgs = extraArgs)
         check(result.success) { "reference compile failed:\n" + result.messages }
         return captured ?: error("onIrModule never fired for fixture $fileName")
     }
@@ -104,9 +109,8 @@ class ContextParameterIrProbeTest {
 
     @Test
     fun `context parameters compile with no extra compiler flag under the pinned kotlin-compiler`() {
-        // KettleCompilation.compile is invoked with NO extra compiler args anywhere in this class -- a
-        // successful capture below is itself the proof MEASURED_REQUIRES_NO_COMPILER_FLAG is true.
-        val module = captureIrModule("Context.kt", CONTEXT_SOURCE)
+        // Compiled with no extra compiler args, so a successful capture proves no flag is needed on this line.
+        val module = captureIrModule("Context.kt", CONTEXT_SOURCE, extraArgs = [])
         assertTrue(MEASURED_REQUIRES_NO_COMPILER_FLAG)
         val greet = module.allFunctions().named("greet")
         assertEquals(1, greet.parameters.count { it.kind == IrParameterKind.Context })
