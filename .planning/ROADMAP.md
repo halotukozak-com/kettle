@@ -545,7 +545,14 @@ cohesive helper functions by concern, with zero behavior change.
      `kettle-testkit`) produces byte-identical pass/fail/skip counts to the pre-change baseline.
   3. `git diff` shows production-logic changes confined to `FunctionMapping.kt` (plus any file-local test
      file, if one exists) — no other `src/main` file changes.
-**Plans**: TBD
+**Plans**: 5 plans
+
+Plans:
+- [ ] 115-01-PLAN.md — GREEN-first pins for the two hazards; extract refuseUnsupportedShapes + computeDirectResultBridges
+- [ ] 115-02-PLAN.md — rename broad flag to valueClassInSignature; extract erasePrimarySignature + refuseCompoundingShapes
+- [ ] 115-03-PLAN.md — extract buildPrimaryDefDef + synthesizeDefaultOverloads (short-circuit return stays in toScala3)
+- [ ] 115-04-PLAN.md — extract synthesizeOperatorAlias + synthesizeJvmNameAlias; final orchestration review
+- [ ] 115-05-PLAN.md — fresh two-worktree before/after gate (6 modules), scope guards, REFACTOR-01 bookkeeping
 
 ### Phase 116: ClassDefMapping.kt Decomposition + Companion Dedup
 **Goal**: `KClassDecl.mapClassDef` and `mapTopLevelClass`'s `CLASS, INTERFACE` branch are split into named
