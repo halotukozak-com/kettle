@@ -9,7 +9,21 @@ milestone_name: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit -- 
   migrating kettle-tasty-emitter/.../emitter/{classfile,asm}/ from a hand-rolled ASM wrapper to the real ASM
   library (uncommitted) -- this milestone's own audit/research explicitly disclaims that directory.
 status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 115 (REFACTOR-01,
-  FunctionMapping.kt decomposition) IN PROGRESS 2026-11-04 -- plan 115-01 complete (2 GREEN-first
+  FunctionMapping.kt decomposition) IN PROGRESS 2026-11-04 -- plan 115-02 complete (renamed the broad
+  'signature touches a value class anywhere' local from valueClassMangledHost to valueClassInSignature
+  everywhere in KFunctionDecl.toScala3, resolving its name collision with the unchanged
+  Scala3DefDef.valueClassMangledHost field, then extracted ErasedPrimarySignature/erasePrimarySignature
+  -- the largest output surface, mapping return/context-params/receiver/value-params and erasing direct
+  value-class positions -- and its first consumer refuseCompoundingShapes, in call order, zero behavior
+  change -- kettle-mapper 433/433 green, identical to 115-01's end state; same detached-worktree
+  contingency as 115-01 for every compile/test run, concurrent peer session's kettle-util/Name.kt edit
+  still untouched). Disclosed: Task 1's own commit (161d915e) is missing the required Co-Authored-By
+  trailer (oversight; the sandbox's git-destructive-action classifier denied the immediate --amend fix) --
+  code/tests/bookkeeping unaffected. 3 plans remain (115-03..115-05); REFACTOR-01 stays Pending in
+  REQUIREMENTS.md until 115-05, the closing plan, ticks it. NEXT STEP: continue Phase 115 execution with
+  plan 115-03.
+
+  Previously: plan 115-01 complete (2 GREEN-first
   regression pins, run against the UNMODIFIED production code first, for the context-parameter
   short-circuit and the return-only value-class alias-gating hazards this phase's own research found,
   then the refuseUnsupportedShapes and computeDirectResultBridges/DirectResultBridges extractions out
@@ -17,8 +31,6 @@ status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 115
   baseline 429 + 4 new; the main worktree's own kettle-mapper:test run is broken by a concurrent peer
   session's uncommitted kettle-util/Name.kt edit, so every compile/test verification ran in a detached
   worktree per this project's own standing contingency, and every commit was made in the main tree).
-  4 plans remain (115-02..115-05); REFACTOR-01 stays Pending in REQUIREMENTS.md until 115-05, the
-  closing plan, ticks it. NEXT STEP: continue Phase 115 execution with plan 115-02.
 
   Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: ROADMAP CREATED 2026-11-04 -- 9
   phases (114-122) covering all 19 v1 requirements (REFACTOR-01..08, DEDUP-01..05, HELPER-01..03,
@@ -2920,10 +2932,15 @@ progress:
   # extractions) completed 2026-11-04. completed_plans +1 (4 -> 5). total_phases/completed_phases
   # unchanged -- Phase 115 not yet closed (115-02..115-05 still open). percent stays phase-based
   # (completed_phases/total_phases = 1/9 = 11).
+  # Plan 115-02 (renamed the broad valueClassMangledHost local to valueClassInSignature, then the
+  # ErasedPrimarySignature/erasePrimarySignature and refuseCompoundingShapes extractions) completed
+  # 2026-11-04. completed_plans +1 (5 -> 6). total_phases/completed_phases unchanged -- Phase 115 not
+  # yet closed (115-03..115-05 still open). percent stays phase-based (completed_phases/total_phases =
+  # 1/9 = 11).
   total_phases: 9
   completed_phases: 1
   total_plans: 9
-  completed_plans: 5
+  completed_plans: 6
   percent: 11
 ---
 
