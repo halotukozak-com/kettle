@@ -230,12 +230,20 @@ tasks.test {
 // against it. The task name is the only selector -- -PkotlinVersion never reaches these source sets.
 // Requires kettleKotlinLine<line>Version (gradle.properties), the kctfork-core-kt<line> catalog alias and
 // kotlin-line-exclusions/kt<line>.txt.
+//
+// contextParametersNeedFlag: context parameters are Preview on 2.2.x and 2.3.x (they compile only with
+// -Xcontext-parameters) and Stable from 2.4.0. A line passing true runs its tests with
+// kettle.kctfork.contextParametersFlag=true, and the context-parameter fixture helpers then add
+// -Xcontext-parameters to their kctfork compiles, so those tests run on that line instead of being
+// ledger-excluded. This module already builds with other preview flags (-Xcollection-literals,
+// -Xreturn-value-checker=full), so the flag is threaded rather than the tests excluded.
 fun registerKotlinLineTestTask(
     line: String,
     compatSeamDirs: List<String>,
     mainOptIns: List<String>,
     testOptIns: List<String>,
     embeddableCompilerOnlyAtTestRuntime: Boolean = false,
+    contextParametersNeedFlag: Boolean = false,
 ) {
     val versionProperty = "kettleKotlinLine${line}Version"
     val lineVersion: String = findTypedProperty<String>(versionProperty)
@@ -325,6 +333,9 @@ fun registerKotlinLineTestTask(
                 excludeTestsMatching("dev.kettle.plugin." + target.replace('#', '.'))
             }
         }
+        if (contextParametersNeedFlag) {
+            systemProperty("kettle.kctfork.contextParametersFlag", "true")
+        }
         // Captured at configuration time: the provider below is serialized by the configuration cache.
         // The two jars are picked by file-name prefix since the FileCollection's order is not guaranteed.
         val kctforkFixtureFiles = files(kctforkFixture)
@@ -372,6 +383,7 @@ registerKotlinLineTestTask(
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn, deprecatedForRemovalCompilerApiOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
     embeddableCompilerOnlyAtTestRuntime = true,
+    contextParametersNeedFlag = true,
 )
 registerKotlinLineTestTask(
     line = "24",
