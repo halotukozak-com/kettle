@@ -1,0 +1,19 @@
+Phase 110 plan 01 -- refactor equivalence record (registerKotlinLineTestTask)
+
+Base commit (pre-refactor, build.gradle.kts unmodified): c4630f8fa02544d294781dfabeae36db0c9a8c07
+Tree fingerprint (git diff HEAD -- . ':(exclude).planning' | shasum -a 256), unrelated uncommitted edits only:
+  ce5432ffc2c7eccc8543828d8e076a477d4ab7fa5c43a0b16f044c44024470d5
+
+testKt19 pre: TOTAL tests=579 failures=2 errors=0 skipped=0
+testKt20 pre: TOTAL tests=593 failures=2 errors=0 skipped=0
+testKt24 pre: TOTAL tests=666 failures=0 errors=0 skipped=0
+
+Pre-refactor BUILD lines (fresh --rerun, one line at a time):
+  testKt19: BUILD FAILED in 9m 54s (2 test failures, not a compile/configuration error)
+  testKt20: BUILD FAILED in 9m 29s (2 test failures, not a compile/configuration error)
+  testKt24: BUILD SUCCESSFUL in 11m 32s
+
+Both testKt19 and testKt20's 2 failures are the pre-existing ResultValueClassRuntimeRoundTripTest pair
+(OrdinaryResult.kt fixture parse failure), matching the stale 2026-10-25 XML counts named in the plan's own
+"Baseline facts" -- re-measured fresh here, not trusted from the stale file. Recorded in deferred-items.md,
+not fixed in this phase.
