@@ -551,7 +551,7 @@ Plans:
 - [x] 115-01-PLAN.md — GREEN-first pins for the two hazards; extract refuseUnsupportedShapes + computeDirectResultBridges
 - [x] 115-02-PLAN.md — rename broad flag to valueClassInSignature; extract erasePrimarySignature + refuseCompoundingShapes
 - [x] 115-03-PLAN.md — extract buildPrimaryDefDef + synthesizeDefaultOverloads (short-circuit return stays in toScala3)
-- [ ] 115-04-PLAN.md — extract synthesizeOperatorAlias + synthesizeJvmNameAlias; final orchestration review
+- [x] 115-04-PLAN.md — extract synthesizeOperatorAlias + synthesizeJvmNameAlias; final orchestration review
 - [ ] 115-05-PLAN.md — fresh two-worktree before/after gate (6 modules), scope guards, REFACTOR-01 bookkeeping
 
 ### Phase 116: ClassDefMapping.kt Decomposition + Companion Dedup
@@ -698,7 +698,7 @@ ID of its own.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 114. Early Low-Risk Deduplication | 4/4 | Complete | 2026-11-04 |
-| 115. FunctionMapping.kt Decomposition | 3/5 | In progress | - |
+| 115. FunctionMapping.kt Decomposition | 4/5 | In progress | - |
 | 116. ClassDefMapping.kt Decomposition + Companion Dedup | 0/TBD | Not started | - |
 | 117. ModuleMapping.kt Decomposition | 0/TBD | Not started | - |
 | 118. ClassDefMapping.kt File Split | 0/TBD | Not started | - |

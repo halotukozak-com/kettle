@@ -9,7 +9,26 @@ milestone_name: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit -- 
   migrating kettle-tasty-emitter/.../emitter/{classfile,asm}/ from a hand-rolled ASM wrapper to the real ASM
   library (uncommitted) -- this milestone's own audit/research explicitly disclaims that directory.
 status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 115 (REFACTOR-01,
-  FunctionMapping.kt decomposition) IN PROGRESS 2026-11-04 -- plan 115-03 complete (extracted
+  FunctionMapping.kt decomposition) IN PROGRESS 2026-11-04 -- plan 115-04 complete (extracted
+  synthesizeOperatorAlias and synthesizeJvmNameAlias -- the last two groups -- out of
+  KFunctionDecl.toScala3; both gated on their own explicitly-passed flag (valueClassInSignature /
+  realHostNameMangled) plus primary.valueClassMemberBridge, never on primary.valueClassMangledHost,
+  exactly the De Morgan negation of the originals; toScala3's own forwarders assembly rewritten from
+  .toMutableList() + two if/forwarders += blocks to synthesizeDefaultOverloads(...) +
+  listOfNotNull(synthesizeOperatorAlias(...), synthesizeJvmNameAlias(...)) -- zero behavior change,
+  kettle-mapper 433/433 green, identical to 115-03's end state; same detached-worktree contingency as
+  115-01..115-03 for every compile/test run, concurrent peer session's kettle-util/Name.kt edit still
+  untouched). toScala3 is now 53 lines (declaration through }.orEmpty()), an orchestration of all 8
+  helpers in original order; Task 2's own review (call/definition order, comment-preservation diff
+  against PLAN01_START, import/compiler-warning diff, line count, scope guard) found every check already
+  satisfied after Task 1, so no second edit or commit was needed. valueClassMangledHost occurs exactly
+  once in the whole file (the Scala3DefDef constructor argument inside buildPrimaryDefDef); both 115-01
+  return-only value-class pins confirmed PASS by direct JUnit-XML inspection. 1 plan remains (115-05, the
+  closing plan); REFACTOR-01 stays Pending in REQUIREMENTS.md until 115-05 ticks it. NEXT STEP: continue
+  Phase 115 execution with plan 115-05 (fresh two-worktree before/after gate across all 6 dependent
+  modules, scope guards, REFACTOR-01 bookkeeping).
+
+  Previously: plan 115-03 complete (extracted
   buildPrimaryDefDef -- the name-collision refusal, the trailing suspend clause, the value-class
   member-bridge refusal, and the Scala3DefDef construction itself, in original order, returning only
   Scala3DefDef -- then synthesizeDefaultOverloads -- the trailing-suffix drops, the non-trailing-subset
@@ -23,9 +42,7 @@ status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 115
   valueClassMemberBridge outside toScala3 (it fed two downstream alias-gate reads the plan's own
   interface spec did not thread through); fixed in Task 1 by reading primary.valueClassMemberBridge at
   both call sites instead, exactly as the plan's own objective text pre-announced -- no behavior change,
-  Scala3DefDef's init block only validates the field, never rewrites it. 2 plans remain (115-04..115-05);
-  REFACTOR-01 stays Pending in REQUIREMENTS.md until 115-05, the closing plan, ticks it. NEXT STEP:
-  continue Phase 115 execution with plan 115-04.
+  Scala3DefDef's init block only validates the field, never rewrites it.
 
   Previously: plan 115-02 complete (renamed the broad
   'signature touches a value class anywhere' local from valueClassMangledHost to valueClassInSignature
@@ -2957,10 +2974,14 @@ progress:
   # preserved) completed 2026-11-04. completed_plans +1 (6 -> 7). total_phases/completed_phases
   # unchanged -- Phase 115 not yet closed (115-04..115-05 still open). percent stays phase-based
   # (completed_phases/total_phases = 1/9 = 11).
+  # Plan 115-04 (synthesizeOperatorAlias + synthesizeJvmNameAlias extractions, toScala3 reduced to a
+  # 53-line orchestration of all 8 helpers) completed 2026-11-04. completed_plans +1 (7 -> 8).
+  # total_phases/completed_phases unchanged -- Phase 115 not yet closed (115-05 still open). percent
+  # stays phase-based (completed_phases/total_phases = 1/9 = 11).
   total_phases: 9
   completed_phases: 1
   total_plans: 9
-  completed_plans: 7
+  completed_plans: 8
   percent: 11
 ---
 
