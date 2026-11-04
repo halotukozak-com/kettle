@@ -2792,6 +2792,47 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 **v2.9 Kotlin Version Matrix Extension: Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring
+Parametrization), plan 110-02 BLOCKED 2026-11-04 — 1/4 plans done, phase OPEN, Task 2 needs an
+architectural decision before it can continue.** Plan 110-02's Task 1 (the pins, the header-only
+`kt21.txt`, the fourth `registerKotlinLineTestTask(line = "21", ...)` call reusing `compatPre22`+
+`compatKt20`, the three widened compat-seam comments) landed clean and is committed (`80f29dca`):
+`gradle.properties`/`gradle/libs.versions.toml` gained the literal `kettleKotlinLine21Version=2.1.21` /
+`kctfork-core-kt21=0.7.0` pins, dependency resolution confirmed `2.1.21`+`kctfork:core:0.7.0` (unchanged
+under `-PkotlinVersion=2.4.21`), and both `compileMainKt21Kotlin`/`compileTestKt21Kotlin` are `BUILD
+SUCCESSFUL` with zero `kt21.txt` entries needed at compile time. Task 2's real `./gradlew
+:kettle-compiler-plugin:testKt21 --rerun` run then measured `tests=644 failures=601 errors=0 skipped=0` —
+not a handful of API-ABSENT exclusions but a near-total collapse, EVERY failure sharing one root cause:
+`com.tschuchort.compiletesting.MainComponentRegistrar` (kctfork `0.7.0`'s `ComponentRegistrar`+
+`CompilerPluginRegistrar` dual-interface bridge) throws `AbstractMethodError` against
+`KotlinCoreEnvironment$Companion.registerExtensionsFromPlugins$cli_base` on this Kotlin line, because the
+shared `registerKotlinLineTestTask` function (plan 110-01, unchanged, per this plan's own scope guard) adds
+the PLAIN `org.jetbrains.kotlin:kotlin-compiler` artifact to every line's classpath alongside kctfork's own
+transitive `kotlin-compiler-embeddable`, and on the 2.1.x line the plain jar's unshaded-`MockProject`
+`ComponentRegistrar` interface copy wins over the shaded-`MockProject` one `MainComponentRegistrar` actually
+implements — confirmed via `javap` on the real `kctfork-core-0.7.0.jar` AND via the exact matching upstream
+report (`github.com/ZacSweers/kotlin-compile-testing` issue `#310`, same stack trace, same kctfork/Kotlin
+pairing, closed with "use `kotlin-compiler-embeddable`, not plain `kotlin-compiler`"). A diagnostic-only,
+never-committed probe (`kettleKotlinLine21Version` temporarily set to `2.1.0`, kctfork `0.7.0`'s own exact
+native pin, zero override gap) reproduced the IDENTICAL `AbstractMethodError` on a single targeted test,
+proving this is NOT a version-skew artifact of the `2.1.21` override — it is inherent to pairing kctfork
+`0.7.0`/`0.7.1` (same `MainComponentRegistrar` shape, confirmed by `javap` and by Maven Central/GitHub-release
+checks: `0.7.1` bundles `kotlin-compiler-embeddable:2.1.10`, the real final 2.1.x-targeted kctfork release)
+with this module's EXISTING per-line dependency wiring. `kctfork-core-kt19`/`kt20`/`kt24` do not hit this
+(including `kt20`'s `0.6.0`, same dual-interface `MainComponentRegistrar` shape, verified the same way), so
+the trigger is specific to Kotlin 2.1.x's own compiler-plugin-loading path, not to the override mechanism
+itself. The only fix paths found all require editing `registerKotlinLineTestTask`'s dependency-wiring body or
+its literal `kctfork-core-kt21` version pin — both explicitly out of this plan's own SCOPE GUARD ("Do NOT
+edit the body of `registerKotlinLineTestTask`... STOP and report rather than special-casing a line inside
+it"). Full root-cause writeup, the three candidate fix directions (a per-line dependency-exclusion knob in
+the shared function; `kctfork-core-kt21 = 0.7.1` instead of `0.7.0`, untested; some other classpath-ordering
+fix inside the shared function), and the measured evidence are in
+`.planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/deferred-items.md` (BLOCKING section) and
+`evidence/testKt21-first-run.txt`. Commits: `80f29dca` (Task 1 wiring), `05d461e0` (the blocking finding,
+docs-only). **Next step:** a human or planner decision on which fix direction to take for
+`registerKotlinLineTestTask`'s dependency wiring (or the `kctfork-core-kt21` pin), then resume plan 110-02
+Task 2 from this point — the Task 1 wiring itself needs no rework.
+
+Previously: **v2.9 Kotlin Version Matrix Extension: Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring
 Parametrization), plan 110-01 COMPLETE 2026-11-04 — 1/4 plans done, phase still OPEN.** Plan 110-01
 (refactor only, deliberately does NOT yet add the 2.1.x line -- that is plan 110-02's job) measured fresh
 `--rerun` pre-refactor baselines for `testKt19`/`testKt20`/`testKt24` on the unmodified build script
