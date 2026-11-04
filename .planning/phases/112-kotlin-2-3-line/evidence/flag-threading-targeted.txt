@@ -1,0 +1,9 @@
+TOTAL tests=8 failures=0 errors=0 skipped=0
+dev.kettle.plugin.ContextParameterAcceptanceTest # a Kotlin class-member context-parameter function executes from Scala 3 with the context supplied by given(Path) | PASSED
+dev.kettle.plugin.ContextParameterAcceptanceTest # a contextual extension function -- the context+extension-receiver combination -- executes correctly, MAPPED per 10-04's verdict(Path) | PASSED
+dev.kettle.plugin.ContextParameterAcceptanceTest # a function with two context parameters executes with both context parameters supplied by given(Path) | PASSED
+dev.kettle.plugin.ContextParameterAcceptanceTest # a negative control -- removing the given from scope genuinely fails to compile(Path) | PASSED
+dev.kettle.plugin.ContextParameterAcceptanceTest # a top-level context-parameter function executes with the context supplied by an implicit given(Path) | PASSED
+dev.kettle.plugin.ContextParameterAcceptanceTest # a zero-own-parameter contextual function executes with the context supplied by given(Path) | PASSED
+dev.kettle.plugin.ContextParameterAcceptanceTest # the fixture compiles through the real Kettle plugin with zero Kettle warnings(Path) | PASSED
+dev.kettle.plugin.ContextParameterAcceptanceTest # the same context-parameter function executes with an explicit using application(Path) | PASSED
