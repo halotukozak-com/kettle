@@ -34,10 +34,22 @@ kctfork pairing — no "no usable pairing" case materialized).
   `DerivedJarAssembler` and a real Scala 3 consumer — both parametrized `VersionSkewConsumerProofTest` kt21
   cases land in OUTCOME (a) CONSUMED CORRECTLY under `-Werror` and `-Werror -Ycheck:all`. Full evidence:
   `.planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/110-GATE-EVIDENCE.md`.
-- [ ] **KTMATRIX-03**: Kettle tests Kotlin 2.2.x as a new representative line (final patch `2.2.21`, kctfork
+- [x] **KTMATRIX-03**: Kettle tests Kotlin 2.2.x as a new representative line (final patch `2.2.21`, kctfork
   `0.9.0`), with an explicit, documented decision on whether to thread the `-Xcontext-parameters` opt-in flag
   (context parameters are Preview, not Stable, on this line) versus leaving the gated construct categories
-  excluded — recorded as a decision, not silently defaulted
+  excluded — recorded as a decision, not silently defaulted. Validated 2026-11-04 by Phase 111 (closing plan
+  111-03): `kettleKotlinLine22Version=2.2.21` paired with `kctfork-core-kt22 = 0.9.0`, wired as the fifth
+  `registerKotlinLineTestTask` call site. The decision — thread `-Xcontext-parameters` on this line rather
+  than ledger-excluding its context-parameter tests — is recorded at the function's own definition site
+  (`build.gradle.kts`'s `contextParametersNeedFlag` doc comment) and in `kt22.txt`'s header. A fresh
+  `testKt22 --rerun` on the final tree measured `BUILD SUCCESSFUL in 9m 59s`, JUnit XML `tests=629
+  failures=0 errors=0 skipped=0`, with a 12-entry empirically-populated `kt22.txt` (1 CONSTRUCT-ABSENT, 3
+  K1-BEHAVIOURAL, 8 OTHER covering a separately-gated, unthreaded vendored-Arrow `holdsIn`-contract finding,
+  disclosed not fixed). The pre-existing `kt21.txt`'s disproved "stable from Kotlin 2.2" claim was corrected
+  to the verified Preview-2.2.0/Stable-2.4.0 timeline (prose only). A same-tree fresh gate of
+  testKt19/20/21/24/default reproduced every established baseline byte-for-byte, proving the flag mechanism
+  a strict no-op off line 22. Full evidence:
+  `.planning/phases/111-kotlin-2-2-opt-in-flag-decision/111-GATE-EVIDENCE.md`.
 - [ ] **KTMATRIX-04**: Kettle tests Kotlin 2.3.x as a new representative line (final patch `2.3.21`, kctfork
   `0.12.1`), applying KTMATRIX-03's opt-in-flag decision consistently rather than re-litigating it
 - [x] **KTMATRIX-05**: The per-line Gradle wiring in `kettle-compiler-plugin/build.gradle.kts` (source sets,
@@ -104,7 +116,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | KTMATRIX-01 | Phase 109 | Validated |
 | KTMATRIX-02 | Phase 110 | Validated |
 | KTMATRIX-05 | Phase 110 | Validated |
-| KTMATRIX-03 | Phase 111 | Pending |
+| KTMATRIX-03 | Phase 111 | Validated |
 | KTMATRIX-04 | Phase 112 | Pending |
 | KTMATRIX-06 | Phase 113 | Pending |
 | KTMATRIX-07 | Phase 113 | Pending |
@@ -114,9 +126,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 - v1 requirements: 9 total
 - Mapped to phases: 9/9 ✓
 - Unmapped: 0
-- Validated: 4 (KTMATRIX-08, KTMATRIX-01, KTMATRIX-02, KTMATRIX-05)
-- Pending: 5
+- Validated: 5 (KTMATRIX-08, KTMATRIX-01, KTMATRIX-02, KTMATRIX-05, KTMATRIX-03)
+- Pending: 4
 
 ---
 *Requirements defined: 2026-11-03*
-*Last updated: 2026-11-04 after Phase 110 plan 110-04 closed (KTMATRIX-02, KTMATRIX-05 Validated) — 2/9 -> 4/9 validated*
+*Last updated: 2026-11-04 after Phase 111 plan 111-03 closed (KTMATRIX-03 Validated) — 4/9 -> 5/9 validated*
