@@ -9,7 +9,25 @@ milestone_name: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit -- 
   migrating kettle-tasty-emitter/.../emitter/{classfile,asm}/ from a hand-rolled ASM wrapper to the real ASM
   library (uncommitted) -- this milestone's own audit/research explicitly disclaims that directory.
 status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 115 (REFACTOR-01,
-  FunctionMapping.kt decomposition) IN PROGRESS 2026-11-04 -- plan 115-02 complete (renamed the broad
+  FunctionMapping.kt decomposition) IN PROGRESS 2026-11-04 -- plan 115-03 complete (extracted
+  buildPrimaryDefDef -- the name-collision refusal, the trailing suspend clause, the value-class
+  member-bridge refusal, and the Scala3DefDef construction itself, in original order, returning only
+  Scala3DefDef -- then synthesizeDefaultOverloads -- the trailing-suffix drops, the non-trailing-subset
+  loop, and the trailing-lambda overloads, in original order -- out of KFunctionDecl.toScala3, in call
+  order, zero behavior change -- kettle-mapper 433/433 green, identical to 115-02's end state; same
+  detached-worktree contingency as 115-01/115-02 for every compile/test run, concurrent peer session's
+  kettle-util/Name.kt edit still untouched). The ONE non-local return (`return [primary]`, the
+  context-parameter short-circuit) stays physically inside toScala3's own inlined nullable/context body,
+  confirmed by grep: exactly 1 match in the file, between toScala3's own declaration and the first
+  }.orEmpty() after it. Disclosed: buildPrimaryDefDef's extraction stranded the local
+  valueClassMemberBridge outside toScala3 (it fed two downstream alias-gate reads the plan's own
+  interface spec did not thread through); fixed in Task 1 by reading primary.valueClassMemberBridge at
+  both call sites instead, exactly as the plan's own objective text pre-announced -- no behavior change,
+  Scala3DefDef's init block only validates the field, never rewrites it. 2 plans remain (115-04..115-05);
+  REFACTOR-01 stays Pending in REQUIREMENTS.md until 115-05, the closing plan, ticks it. NEXT STEP:
+  continue Phase 115 execution with plan 115-04.
+
+  Previously: plan 115-02 complete (renamed the broad
   'signature touches a value class anywhere' local from valueClassMangledHost to valueClassInSignature
   everywhere in KFunctionDecl.toScala3, resolving its name collision with the unchanged
   Scala3DefDef.valueClassMangledHost field, then extracted ErasedPrimarySignature/erasePrimarySignature
@@ -19,9 +37,7 @@ status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 115
   contingency as 115-01 for every compile/test run, concurrent peer session's kettle-util/Name.kt edit
   still untouched). Disclosed: Task 1's own commit (161d915e) is missing the required Co-Authored-By
   trailer (oversight; the sandbox's git-destructive-action classifier denied the immediate --amend fix) --
-  code/tests/bookkeeping unaffected. 3 plans remain (115-03..115-05); REFACTOR-01 stays Pending in
-  REQUIREMENTS.md until 115-05, the closing plan, ticks it. NEXT STEP: continue Phase 115 execution with
-  plan 115-03.
+  code/tests/bookkeeping unaffected.
 
   Previously: plan 115-01 complete (2 GREEN-first
   regression pins, run against the UNMODIFIED production code first, for the context-parameter
@@ -2937,10 +2953,14 @@ progress:
   # 2026-11-04. completed_plans +1 (5 -> 6). total_phases/completed_phases unchanged -- Phase 115 not
   # yet closed (115-03..115-05 still open). percent stays phase-based (completed_phases/total_phases =
   # 1/9 = 11).
+  # Plan 115-03 (buildPrimaryDefDef + synthesizeDefaultOverloads extractions, non-local-return hazard
+  # preserved) completed 2026-11-04. completed_plans +1 (6 -> 7). total_phases/completed_phases
+  # unchanged -- Phase 115 not yet closed (115-04..115-05 still open). percent stays phase-based
+  # (completed_phases/total_phases = 1/9 = 11).
   total_phases: 9
   completed_phases: 1
   total_plans: 9
-  completed_plans: 6
+  completed_plans: 7
   percent: 11
 ---
 
