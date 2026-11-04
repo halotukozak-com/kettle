@@ -74,8 +74,8 @@ successful compile.
 - ✅ **v2.9 Kotlin Version Matrix Extension** — Phases 108-113 (SHIPPED 2026-11-04) — see
   [`.planning/milestones/v2.9-ROADMAP.md`](milestones/v2.9-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, roadmap
-  created 2026-11-04)
+- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 1/9
+  phases complete — Phase 114 closed 2026-11-04, 4/4 plans, DEDUP-01/DEDUP-02/DEDUP-05 Validated)
 
 ## Phases
 
@@ -465,7 +465,7 @@ current-line kctfork/Kotlin skew (KTMATRIX-09, tracked for a future milestone as
 
 </details>
 
-- [ ] **Phase 114: Early Low-Risk Deduplication** - Unify `outerParamName`/`splitClassName` across front
+- [x] **Phase 114: Early Low-Risk Deduplication** - Unify `outerParamName`/`splitClassName` across front
   ends and replace ~30 duplicated `kettle-testkit` test-harness functions with one shared helper.
 - [ ] **Phase 115: FunctionMapping.kt Decomposition** - Split `KFunctionDecl.toScala3` into 8 named
   cohesive helper functions, zero behavior change.
@@ -517,7 +517,18 @@ Plans:
 - [x] 114-01-PLAN.md — DEDUP-01: shared OUTER_BASE_NAME + freshName in kettle-util (test-first), both extractors rewired (wave 1)
 - [x] 114-02-PLAN.md — DEDUP-02: one splitClassName in new ClassNames.kt; extractor keeps its bare-name post-step (wave 2, after 01: shared file)
 - [x] 114-03-PLAN.md — DEDUP-05: deriveWithEvidence test-scope helper replacing the 6 deriveRecording wrappers (wave 1)
-- [ ] 114-04-PLAN.md — closing gate: full 6-module base-vs-head per-test diff, evidence diff, scope guards, bookkeeping (wave 3)
+- [x] 114-04-PLAN.md — closing gate: full 6-module base-vs-head per-test diff, evidence diff, scope guards, bookkeeping (wave 3)
+
+**Phase 114 CLOSED 2026-11-04 — all 4/4 plans complete, DEDUP-01/DEDUP-02/DEDUP-05 Validated.** The
+before/after gate (`114-04-SUMMARY.md`) ran the full test suite of all 6 modules (`kettle-util`,
+`kettle-metadata-frontend`, `kettle-compiler-plugin`, `kettle-testkit`, `kettle-consumer`,
+`kettle-tasty-emitter`) in two isolated detached worktrees (`PHASE_BASE` `c3a3a3e6` vs `PHASE_HEAD`
+`635e2128`): byte-identical per-testcase PASS/FAIL/SKIP status on every module, with only the 11 new,
+passing tests this phase added (5 `FreshNamesTest`, 6 `SplitClassNameTest`). Zero touches under
+`kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/{classfile,asm}/`; the whole phase's file-set
+diff is a subset of the plans' own declared `files_modified` lists. One evidence-directory content
+diff (a TASTY header UUID in an untouched test's recorded output) confirmed as pre-existing Scala 3
+compiler nondeterminism, not a regression. All 5 success criteria hold.
 
 ### Phase 115: FunctionMapping.kt Decomposition
 **Goal**: `KFunctionDecl.toScala3` (~510 lines, the largest function in scope) is split into named,
@@ -679,7 +690,7 @@ ID of its own.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 114. Early Low-Risk Deduplication | 3/4 | In progress | - |
+| 114. Early Low-Risk Deduplication | 4/4 | Complete | 2026-11-04 |
 | 115. FunctionMapping.kt Decomposition | 0/TBD | Not started | - |
 | 116. ClassDefMapping.kt Decomposition + Companion Dedup | 0/TBD | Not started | - |
 | 117. ModuleMapping.kt Decomposition | 0/TBD | Not started | - |
