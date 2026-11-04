@@ -1,14 +1,20 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.9
-milestone_name: v2.9 Kotlin Version Matrix Extension -- started 2026-11-03 immediately after fixing a
-  version-skew regression cascade in the same session (kettleKotlinVersion bumped to 2.5.0-Beta2,
-  kotlin-metadata-jvm bumped to match, a jvmOwnerInternalName/jvmFacadeInternalName Name-vs-String
-  regression reverted, ~35 silent assertEquals(String, Name) sites fixed). User explicitly chose, via
-  AskUserQuestion, a full GSD milestone (not a quick property-only change) to extend the tested Kotlin
-  version matrix (v2.2, Phases 74-77) with representative lines for 2.1.x/2.2.x/2.3.x and a frozen 2.4.x
-  line, after confirming via kettle-milestone-prelude that the working tree was clean and tests passed.
-status: "v2.9 Kotlin Version Matrix Extension SHIPPED 2026-11-04 -- milestone audit PASSED (9/9 requirements
+milestone: v2.10
+milestone_name: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit -- started 2026-11-04
+  immediately after v2.9 shipped and archived. Scope confirmed by the user during v2.9's own kickoff
+  (2026-11-03): plain idiomatic Kotlin over clever constructs, smaller functions/files, less duplication,
+  cut comment volume repo-wide, semantic extension helpers (isConstructor etc.) in place of raw
+  string/structural checks. Explicitly its own milestone, not folded into v2.9. A concurrent peer session is
+  migrating kettle-tasty-emitter/.../emitter/{classfile,asm}/ from a hand-rolled ASM wrapper to the real ASM
+  library (uncommitted) -- this milestone's own audit/research explicitly disclaims that directory.
+status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit STARTED 2026-11-04 immediately after
+  v2.9 shipped. Defining requirements via a repo-wide codebase audit (cleanup candidates with file:line,
+  per kettle-gsd-phase-workflow's post-milestone-audit three-pass structure), explicitly excluding
+  kettle-tasty-emitter/.../emitter/{classfile,asm}/ (a concurrent peer session's own in-progress ASM-wrapper
+  migration). NEXT STEP: roadmap creation once requirements are scoped.
+
+  Previously: v2.9 Kotlin Version Matrix Extension SHIPPED 2026-11-04 -- milestone audit PASSED (9/9 requirements
   satisfied, 6/6 phases independently verified via gsd-verifier, zero critical cross-phase gaps, a fully
   independent gsd-integration-checker re-verification confirmed all 7 Kotlin lines wired end-to-end with
   zero drift between code and docs: fresh printResolvedVersions, testAllKotlinLines --dry-run, both CI grep
@@ -2701,7 +2707,7 @@ status: "v2.9 Kotlin Version Matrix Extension SHIPPED 2026-11-04 -- milestone au
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
-stopped_at: v2.9 Kotlin Version Matrix Extension SHIPPED 2026-11-04 -- milestone audit PASSED (9/9 requirements, 6/6 phases verified), archived entirely by hand to .planning/milestones/v2.9-*. NEXT STEP: /gsd:new-milestone (next milestone's standing priority already known: idiomatic-Kotlin/production-readiness audit, not yet formally scoped).
+stopped_at: v2.10 started 2026-11-04 -- defining requirements via repo-wide codebase audit. Previously: v2.9 SHIPPED 2026-11-04, archived entirely by hand to .planning/milestones/v2.9-*.
   last_updated: "2026-11-04T12:30:00.000Z"  # Plan 113-03 complete, Phase 113 closed, v2.9 roadmap fully complete
   last_activity: 2026-11-04 — Executed plan 113-03 (phase-closing gate + validation, autonomous, 2 tasks) top to bottom. Task 1 re-ran both CI grep gates on the final tree (both exit=0), reconfirmed the seven-entry printResolvedVersions matrix, confirmed the dry-run SKIPPED count for testAllKotlinLines = 7, ran the whole-phase scope guard from 452e0176 to HEAD (exactly seven allowed files changed -- ci.yml, README.md, both build.gradle.kts files, both docs, libs.versions.toml -- zero src/, ledger, buildSrc, or gradle.properties edits, nothing under the peer session's classfile/ directory), and confirmed plan 01's seven-line gate commit (cd2f87f1) still valid (git diff --stat cd2f87f1..HEAD outside .planning/docs/README.md empty, no second seven-line run needed); wrote 113-GATE-EVIDENCE.md (PHASE113-GATE: PASS, all four ROADMAP success criteria PASS with quoted evidence, a seven-row No-regression table), finalized 113-VALIDATION.md (status: complete, wave_0_complete: true, every row green, Measured Results + Scope Decision sections added), and wrote deferred-items.md (six disclosed items); committed ef06c44f. Task 2 ticked KTMATRIX-06/07/09 [x] Validated in REQUIREMENTS.md (traceability + coverage counts updated, 6/9 -> 9/9, Pending: 0); ROADMAP.md hand-edited (Phase 113 checkbox, all three 113-0N Plans-list entries, Progress row 0/3 -> 3/3 Complete). STATE.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule), including the progress: frontmatter block (total_plans 13 -> 16, completed_phases 5 -> 6, completed_plans 13 -> 16, percent 83 -> 100). The pre-existing uncommitted edits under kettle-tasty-emitter/.../classfile/ and .../asm/ (a concurrent peer session's own in-progress work) were never staged, stashed, reset, or touched.
 
@@ -2861,11 +2867,15 @@ progress:
   # roadmapped phase -- all 6 phases CLOSED, all 9 v1 requirements Validated. v2.9 MILESTONE ENGINEERING
   # COMPLETE 2026-11-04, audit PENDING (not yet run; this field's own convention is to await the audit
   # before any "MILESTONE COMPLETE AND ARCHIVED" line, same as every prior milestone).
-  total_phases: 6
-  completed_phases: 6
-  total_plans: 16
-  completed_plans: 16
-  percent: 100
+  # v2.9 MILESTONE COMPLETE AND ARCHIVED 2026-11-04 -- 6/6 phases, 16/16 plans, 9/9 requirements
+  # Validated, milestone audit passed, archived to .planning/milestones/v2.9-*.
+  # v2.10 PRODUCTION-READINESS / IDIOMATIC-KOTLIN REFACTOR AUDIT STARTED 2026-11-04 -- reset to the new
+  # milestone's own scope. total_phases unknown until the roadmapper runs; reset to 0 in the meantime.
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
