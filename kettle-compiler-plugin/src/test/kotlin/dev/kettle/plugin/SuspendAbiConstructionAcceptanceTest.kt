@@ -2,6 +2,7 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
+import dev.kettle.plugin.support.contextParametersFlagArgs
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import org.intellij.lang.annotations.Language
@@ -108,7 +109,11 @@ class SuspendAbiConstructionAcceptanceTest {
         fun fixture(
             tmp: Path,
             @Language("kotlin") source: String = FIXTURE_SOURCE
-        ): KettleEmittedOutput = KettleEmittedClasspath.from(tmp, "Suspend.kt" to source.trimIndent())
+        ): KettleEmittedOutput = KettleEmittedClasspath.from(
+            tmp,
+            "Suspend.kt" to source.trimIndent(),
+            extraArgs = contextParametersFlagArgs(),
+        )
 
         fun compileConsumer(
             tmp: Path,

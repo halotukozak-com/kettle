@@ -1,0 +1,57 @@
+# Targeted proof that threading -Xcontext-parameters recovers testKt22's 32 CTXFLAG failures without
+# moving any result on the default `test` task for the same six classes.
+
+## testKt22, flag ON, six context-fixture classes only
+
+TOTAL tests=87 failures=1 errors=0 skipped=0
+BUILD: BUILD FAILED in 1m 12s (expected -- the one remaining failure is the deliberately flag-free test below)
+
+First-run (flag OFF) CTXFLAG rows now PASSED with the flag threaded:
+
+ContextParameterAcceptanceTest # a Kotlin class-member context-parameter function executes from Scala 3 with the context supplied by given(Path) | PASSED
+ContextParameterAcceptanceTest # a contextual extension function -- the context+extension-receiver combination -- executes correctly, MAPPED per 10-04's verdict(Path) | PASSED
+ContextParameterAcceptanceTest # a function with two context parameters executes with both context parameters supplied by given(Path) | PASSED
+ContextParameterAcceptanceTest # a negative control -- removing the given from scope genuinely fails to compile(Path) | PASSED
+ContextParameterAcceptanceTest # a top-level context-parameter function executes with the context supplied by an implicit given(Path) | PASSED
+ContextParameterAcceptanceTest # a zero-own-parameter contextual function executes with the context supplied by given(Path) | PASSED
+ContextParameterAcceptanceTest # the fixture compiles through the real Kettle plugin with zero Kettle warnings(Path) | PASSED
+ContextParameterAcceptanceTest # the same context-parameter function executes with an explicit using application(Path) | PASSED
+ContextParameterIrProbeTest # a function with both a context parameter and an extension receiver carries exactly one of each() | PASSED
+ContextParameterIrProbeTest # a plain function with the same first parameter type carries zero Context parameters -- negative control() | PASSED
+ContextParameterIrProbeTest # parameter order is Context before ExtensionReceiver before Regular() | PASSED
+ContextParameterIrProbeTest # the context parameter's resolved IR name is measured, not assumed, and is a plain identifier() | PASSED
+ContextParameterIrProbeTest # two context parameters preserve Kotlin source declaration order() | PASSED
+IrModuleExtractorTest # a context parameter and an extension receiver both extract, without misclassification() | PASSED
+IrModuleExtractorTest # a context parameter with no own value parameters still extracts with hasParameterClause true() | PASSED
+IrModuleExtractorTest # a plain function with a same-typed leading parameter extracts zero context parameters -- negative control() | PASSED
+IrModuleExtractorTest # a property whose getter carries a context parameter is skipped, not emitted with the wrong arity() | PASSED
+IrModuleExtractorTest # a real Kotlin context parameter extracts into contextParameters with the real IR name, in scope() | PASSED
+IrModuleExtractorTest # two context parameters extract in Kotlin source order() | PASSED
+ResultValueClassRuntimeRoundTripTest # Result receivers derive with zero skips and zero warnings(Path) | PASSED
+ResultValueClassRuntimeRoundTripTest # Result receivers execute from a real Scala call(Path) | PASSED
+SuspendAbiConstructionAcceptanceTest # SC4 scenario 2 -- a leading context parameter PLUS the trailing suspend continuation on the SAME function(Path) | PASSED
+SuspendAbiConstructionAcceptanceTest # suspend fun answer() Int returns 42 on a real JVM via FutureContinuation(Path) | PASSED
+SuspendAbiConstructionAcceptanceTest # suspend fun greetString() String returns hi -- the reference-return differential half of SC3(Path) | PASSED
+SuspendAbiConstructionAcceptanceTest # suspend fun triple(x) composes correctly with a non-empty ordinary param clause on a real JVM(Path) | PASSED
+SuspendExtensionRuntimeRoundTripTest # SC1 -- the Kettle facade forwarder descriptor equals kotlinc's own host descriptor, receiver leading, continuation trailing(Path) | PASSED
+SuspendExtensionRuntimeRoundTripTest # SC2 did-not-suspend -- arity-0 suspend extension returns 42 and the Future is already complete(Path) | PASSED
+SuspendExtensionRuntimeRoundTripTest # SC2 did-not-suspend -- context param, receiver and trailing continuation all on one function(Path) | PASSED
+SuspendExtensionRuntimeRoundTripTest # SC2 did-not-suspend -- suspend extension with own params composes receiver and ordinary clause(Path) | PASSED
+SuspendExtensionRuntimeRoundTripTest # SC2 did-suspend-and-resumed -- a primitive-returning suspend extension genuinely suspends and resumes on another thread(Path) | PASSED
+SuspendExtensionRuntimeRoundTripTest # SC2 did-suspend-and-resumed -- a reference-returning suspend extension with own params resumes with the real value(Path) | PASSED
+
+Still FAILED on testKt22 with the flag threaded (expected, by design -- this test deliberately compiles with
+NO extra compiler args on every line, so on 2.2.x it must fail honestly):
+
+ContextParameterIrProbeTest # context parameters compile with no extra compiler flag under the pinned kotlin-compiler() | FAILED
+
+32 CTXFLAG rows from testKt22-first-run.txt total; 31 now PASSED with the flag, 1 stays FAILED by design.
+
+## default `test` task, flag OFF, same six classes
+
+TOTAL tests=87 failures=0 errors=0 skipped=0
+BUILD: BUILD SUCCESSFUL in 1m 14s
+
+default-six-class-diff: EMPTY (sorted rows for these six classes are byte-identical between
+evidence/test-default-pre.txt and this run's fresh XML; the default `test` task never receives
+kettle.kctfork.contextParametersFlag, so its behaviour is unchanged)

@@ -7,6 +7,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleCompilationResult
+import dev.kettle.plugin.support.contextParametersFlagArgs
 import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -35,8 +36,8 @@ private val STAR_SOURCE = """
 """.trimIndent()
 
 class IrModuleExtractorTest {
-    private fun extract(fileName: String, source: String): KFileDecl {
-        val result = KettleCompilation.compile(fileName to source)
+    private fun extract(fileName: String, source: String, extraArgs: List<String> = []): KFileDecl {
+        val result = KettleCompilation.compile(fileName to source, extraArgs = extraArgs)
         check(result.success) { "compilation failed:\n" + result.messages }
         return result.extractedModules
             .single()
@@ -771,7 +772,7 @@ class IrModuleExtractorTest {
 
     @Test
     fun `a real Kotlin context parameter extracts into contextParameters with the real IR name, in scope`() {
-        val file = extract("Context1.kt", CONTEXT_SOURCE)
+        val file = extract("Context1.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
         val greet = file.topLevelFunctions.single { it.name == Name("greet") }
         assertEquals(listOf(Name("logger")), greet.contextParameters.map { it.name })
         assertEquals(
@@ -788,14 +789,14 @@ class IrModuleExtractorTest {
 
     @Test
     fun `two context parameters extract in Kotlin source order`() {
-        val file = extract("Context2.kt", CONTEXT_SOURCE)
+        val file = extract("Context2.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
         val greetTwo = file.topLevelFunctions.single { it.name == Name("greetTwo") }
         assertEquals(listOf(Name("logger"), Name("extra")), greetTwo.contextParameters.map { it.name })
     }
 
     @Test
     fun `a context parameter and an extension receiver both extract, without misclassification`() {
-        val file = extract("Context3.kt", CONTEXT_SOURCE)
+        val file = extract("Context3.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
         val described = file.topLevelFunctions.single { it.name == Name("described") }
         assertEquals(listOf(Name("logger")), described.contextParameters.map { it.name })
         assertTrue(described.extensionReceiver != null)
@@ -805,7 +806,7 @@ class IrModuleExtractorTest {
 
     @Test
     fun `a context parameter with no own value parameters still extracts with hasParameterClause true`() {
-        val file = extract("Context4.kt", CONTEXT_SOURCE)
+        val file = extract("Context4.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
         val noOwnParams = file.topLevelFunctions.single { it.name == Name("noOwnParams") }
         assertEquals(listOf(Name("logger")), noOwnParams.contextParameters.map { it.name })
         assertTrue(noOwnParams.valueParameters.isEmpty())
@@ -814,7 +815,7 @@ class IrModuleExtractorTest {
 
     @Test
     fun `a plain function with a same-typed leading parameter extracts zero context parameters -- negative control`() {
-        val file = extract("Context5.kt", CONTEXT_SOURCE)
+        val file = extract("Context5.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
         val plain = file.topLevelFunctions.single { it.name == Name("plain") }
         assertTrue(plain.contextParameters.isEmpty())
         assertEquals(listOf(Name("logger"), Name("name")), plain.valueParameters.map { it.name })
@@ -822,7 +823,7 @@ class IrModuleExtractorTest {
 
     @Test
     fun `a property whose getter carries a context parameter is skipped, not emitted with the wrong arity`() {
-        val file = extract("Context6.kt", CONTEXT_SOURCE)
+        val file = extract("Context6.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
         val holder = file.classes.single { it.simpleName == Name("Holder") }
         assertTrue(holder.properties.none { it.name == Name("summary") })
     }
