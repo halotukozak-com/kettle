@@ -1694,6 +1694,100 @@
 
 ---
 
+## Milestone: v2.9 — Kotlin Version Matrix Extension
+
+**Shipped:** 2026-11-04
+**Phases:** 6 (108-113) | **Plans:** 16
+
+### What Was Built
+- Corrected stale docs (`docs/COMPATIBILITY.md`'s current-line row, `printResolvedVersions` worked example,
+  README toolchain row) to the real, current `gradle.properties` state before any new-line work started
+  (Phase 108, KTMATRIX-08).
+- Froze Kotlin 2.4.x as its own permanent representative line (`testKt24`), confirming the mechanism still
+  works on an already-measured configuration before spending effort on genuinely unknown lines (Phase 109,
+  KTMATRIX-01).
+- Added Kotlin 2.1.x as a new representative line, and collapsed three hand-duplicated per-line Gradle
+  blocks (`testKt19`/`testKt20`/the new line) into one shared, parametrized `registerKotlinLineTestTask`
+  function — proven identical dependency graph and per-testcase results before and after the refactor
+  (Phase 110, KTMATRIX-02/05).
+- Added Kotlin 2.2.x as a new representative line, with an explicit, documented decision on threading
+  `-Xcontext-parameters` per line (made once, reused rather than re-litigated on every subsequent line)
+  (Phase 111, KTMATRIX-03).
+- Added Kotlin 2.3.x as a new representative line, reusing Phase 111's opt-in-flag decision verbatim, while
+  still independently smoke-measuring a separate, genuinely line-specific flag question
+  (`-Xallow-holdsin-contract`, found NOT NEEDED) rather than assuming the reuse covered everything
+  (Phase 112, KTMATRIX-04).
+- Widened CI's grep-assertion gates and the "Build and test" step to enforce every one of the 7 tested
+  Kotlin lines, ran one real `testAllKotlinLines` invocation (1h8m) reproducing every established baseline
+  byte-for-byte, rewrote `docs/COMPATIBILITY.md`/`docs/version-configuration.md`/`README.md` with real
+  measured counts for all 7 lines, and honestly disclosed the current line's kctfork/Kotlin version skew
+  (no kctfork release targets 2.5.x yet) rather than hiding it (Phase 113, KTMATRIX-06/07/09).
+
+### What Worked
+- **Sequencing a standalone stale-docs fix (108) and an already-measured-configuration freeze (109) before
+  any genuinely new line**, confirming the overall mechanism still worked with near-zero risk, before
+  spending the milestone's real research/measurement budget on the three genuinely unknown lines.
+- **Collapsing three hand-duplicated Gradle blocks into one parametrized helper exactly when the third
+  near-identical copy was about to be created (Phase 110)**, rather than either refactoring prematurely
+  (before two real examples existed) or deferring the refactor past a third copy-paste.
+- **Making the `-Xcontext-parameters` opt-in-flag decision exactly once (Phase 111) and treating its reuse
+  on Phase 112 as a hypothesis to re-verify, not an assumption** — the reuse held, but Phase 112 still found
+  and recorded a second, genuinely different flag question on the same line, preventing a false sense that
+  "flag decisions are now settled forever."
+- **Disclosure over a forced fix for KTMATRIX-09** (no kctfork release targets Kotlin 2.5.x yet) — the
+  milestone closed honestly rather than waiting indefinitely on an upstream release or forcing a broken
+  version override.
+
+### What Was Inefficient
+- **A background-run executor's own nested Gradle test run produced several false "completed" status
+  signals** during Plan 113-01's ~1h8m real `testAllKotlinLines` run — `ListAgents`/task-notifications
+  repeatedly showed "completed" while the agent was still genuinely waiting on its own background build,
+  requiring disk-state cross-checks (commit count, SUMMARY.md existence, evidence-file mtime) each time
+  rather than trusting the status label.
+- **`gsd-tools commit --files <path>` was discovered, for the first time, to commit the ENTIRE git index
+  rather than scoping to `--files`'s pathspec** — not the previously-known STATE.md/ROADMAP.md corruption
+  class, but a related, newly-observed failure mode of a different `gsd-tools` subcommand. It swept 11
+  files of a concurrent peer session's uncommitted work (an `emitter`→`emitter/asm` restructure) into a
+  Phase 113 verification commit, and a follow-up `git commit --amend` with no pathspec repeated the exact
+  same mistake before being caught.
+
+### Patterns Established
+- **"Make a cross-cutting decision once, reuse it explicitly on the next instance, but still independently
+  re-verify any adjacent, genuinely line-specific question"** is now the standing shape for any per-line
+  compiler-flag or compatibility decision in this version matrix (KTMATRIX-03 → KTMATRIX-04's own
+  `-Xallow-holdsin-contract` smoke-measurement).
+- **`gsd-tools commit --files` and `git commit --amend` are now both confirmed NOT index-pathspec-safe** —
+  neither may be trusted to scope a commit to specific paths in a working tree with any other staged/dirty
+  files; a direct `git commit -m "..." -- <explicit paths>` (with `git reset --soft` first if an amend
+  already swept in foreign files) is the only confirmed-safe pattern, extending the standing
+  `git-commit-scope-control` discipline to a concrete, previously-untested failure mode.
+
+### Key Lessons
+1. A parametrized-helper refactor is best timed at the THIRD near-identical copy about to be created, not
+   before (insufficient evidence of the real shared shape) or after (more drift to reconcile).
+2. Reusing a prior decision verbatim on a new instance is correct, but reuse should be re-verified against
+   that instance's OWN independent measurement wherever a plausible adjacent question exists — reuse is not
+   a license to stop measuring.
+3. Any `gsd-tools` subcommand that writes git history or git state deserves the same default distrust as
+   the already-known STATE.md/ROADMAP.md corruption class, even when its symptom looks completely different
+   (committing too much, rather than truncating a file) — verify its actual output against an explicit
+   pathspec/diffstat every time, not just for the three or four previously-denylisted subcommands.
+
+### Cost Observations
+- 98 commits, 160 files changed, +46,536/-442 lines over 2026-11-03 → 2026-11-04 (under 24 hours) — the
+  insertion count is dominated by committed Gradle test-result/evidence artifacts from the real
+  `testAllKotlinLines` run (Phase 113-01), not source code growth.
+- Zero new production modules; all six phases touched Gradle build scripts, CI config, docs, and the
+  compiler-plugin's own test-task wiring — no `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/
+  `kettle-metadata-frontend` `src/main` file touched anywhere in the milestone.
+- `gsd-tools milestone complete` was NOT invoked at all for this milestone's archival (continuing the now
+  eleven-milestone-long avoidance precedent) — PROJECT.md/ROADMAP.md/REQUIREMENTS.md/STATE.md/MILESTONES.md
+  archival and collapse all done entirely by hand, this time reinforced by a NEW concrete incident
+  (`gsd-tools commit --files`'s index-scoping failure, caught and fixed within the same turn via
+  `git reset --soft` + an explicit-pathspec commit, zero content lost).
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -1717,6 +1811,7 @@
 | v2.6 | one (dense, 3 days) | 5 (89-93) | First purely diagnostic "sweep and disclose" milestone — a binding, user-confirmed Rule-1/Rule-3 scope override forbade fixing any real engine gap found while sweeping 10 real libraries, verified (not just asserted) at close via a milestone-wide, 2-source-independent zero-engine-fix commit-range audit that found exactly 3 pre-existing-bug-fix commits and zero sweep-disclosure fixes across all 81 commits; introduced the "foundation-lock + construct-category-diverse discovery waves + dedicated re-confirmation wave + closing disclosure/collision/blanket-gate phase" shape, bounding a 10-library sweep to 5 phase closes instead of 10+; the same shared-test-infra symptom (`ConsumerJarOracle.kotlinStdlibJar` mis-resolution) recurred independently across two different sweep waves (90, 91) before being named as one recurring cross-cutting item rather than two separate one-offs; a full parallel-worktree wave was wiped by a session restart and had to be redispatched fresh rather than resumed, the costliest single interruption of the milestone; a user-issued mid-milestone stop was honored exactly (let the one in-flight verifier finish, no new dispatch) before resuming on explicit confirmation; `complete-milestone`'s own archival step done entirely by hand again, continuing the now nine-milestone-long avoidance precedent |
 | v2.7 | one (dense, 4 days) | 9 (94-102) | First fix milestone to directly follow a diagnostic sweep (v2.6 → v2.7) with every root cause already precisely named and located before planning began, closing 10 of 12 disclosed items with zero mid-milestone rescoping; introduced research-gating a fix whose outcome was genuinely uncertain (Phase 101: Kettle bug vs. upstream `scalac`/Dotty limitation) before attempting it, confirming a real fixable bug rather than a disclosed non-fix; three phases (100-102) executed via manual wave orchestration instead of the full `/gsd:execute-phase` skill silently skipped their automatic phase-close `gsd-verifier` spawn, caught only at milestone-audit time and backfilled with 3 retroactive verifier runs — the FIRST time a gap of this specific shape (missing VERIFICATION.md from a manually-orchestrated phase, not a research/plan gap) was found; `gsd-tools milestone complete` corrupted `STATE.md`'s history block on this run too (2,359 → 17 lines), caught via the same standing `git diff` mitigation, now confirmed recurring independently across FOUR separate milestones (v1.3, v1.5, v2.0, v2.7); a fix's own measured bonus (Phase 102's merge pass also consolidating a genuine pre-existing Arrow collision) was disclosed with its exact cause rather than silently absorbed or chased as extra scope |
 | v2.8 | one (dense, 3 days) | 5 (103-107) | Second consecutive fix milestone closing a prior milestone's own disclosed residuals (v2.7 → v2.8), this time with zero phases needing manual wave orchestration — every phase ran through the full `/gsd:execute-phase` skill; TWO phases (104, 105) measured a real premise correction during research before any fix was designed, each recorded at the top of that phase's own ROADMAP/research entry rather than absorbed silently; a SECOND research-gated fix (Phase 106, mirroring v2.7 Phase 101) landed a deliberately narrowed, precisely-disclosed partial fix per its own pre-authorized "hypothesis to verify" framing; this milestone's audit ran a fully independent `gsd-verifier` pass against EVERY phase for the first time ever (not just a backfill for phases that skipped the normal flow) — two of those five independent passes (105, 107) stalled mid-task on a lost background-process notification across a session restart and needed a resume or fresh relaunch; `gsd-tools milestone complete` corrupted `STATE.md`'s history block on this run too (6,431 → 8 lines), now confirmed recurring independently across FIVE separate milestones (v1.3, v1.5, v2.0, v2.7, v2.8) — recovered this time via a plain file copy from `git show HEAD:` rather than `git checkout`, since the auto-mode classifier blocked the destructive-looking git command itself |
+| v2.9 | one (dense, <1 day) | 6 (108-113) | First milestone scoped purely as test-infrastructure breadth (version-matrix coverage), not engine fidelity — zero `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend` `src/main` files touched across all six phases; a parametrized-Gradle-helper refactor (Phase 110) timed deliberately at the third near-identical copy about to be created; a cross-cutting compiler-flag decision (Phase 111's `-Xcontext-parameters` opt-in) made once and reused verbatim (Phase 112) while still independently re-measuring an adjacent, genuinely line-specific question rather than assuming the reuse settled everything; `gsd-tools milestone complete` was never attempted at all this time (the auto-mode classifier pre-emptively denied it as "Irreversible Local Destruction," consistent with the now ten-milestone-long avoidance precedent) — but a DIFFERENT `gsd-tools` subcommand (`commit --files`) was newly found to fail the same way in spirit (uncontrolled git-state mutation, committing the whole index instead of scoping to its own pathspec argument), caught and fixed in the same turn via `git reset --soft` + an explicit-pathspec commit |
 
 ### Cumulative Quality
 
@@ -1739,6 +1834,7 @@
 | v2.6 | One reserved full blanket gate (`./gradlew build --continue`, Phase 93 only, not per-wave) held at exactly the 3 corrected pre-existing failure clusters with zero regression across the whole milestone's diff; each sweep-wave phase's own real-JVM smoke test suite (per-library value-asserted assertions against the real `DerivedJarAssembler` output) passed its measured floor on both Scala 3 matrix legs for every non-aborting library, honestly short of the floor only where a disclosed engine gap blocked it | Rung-3 (real derive → real `scalac` compile → real JVM execution) for all 10 swept libraries' floor assertions — 2 FULL PASS, 7 honest PARTIAL (each with precisely named, disclosed residuals), 1 BLOCKED (a derivation-crash-level abort, not a library-specific defect); zero requirements rounded up; `AllLibrariesCollisionTest.kt` confirmed zero package-namespace collision across all 9 derivable libraries on one shared classpath | Zero new production modules AND — uniquely — zero Kettle engine `src/main` changes anywhere in the diff, by design: a milestone-wide, 2-source-independent commit-range audit confirmed every one of the 12 disclosed findings was left unfixed, with exactly 3 unrelated pre-existing-bug-fix commits found instead |
 | v2.7 | A fresh, cache-cleared 7-module gate at Phase 102's own close (`102-GATE-EVIDENCE.md`) read `PHASE102-GATE: PASS`: 2511 tests, 1 failure, 0 errors, 1 standing skip — the one failure (`ArrowModuleCompileSmokeTest`'s Arrow ratchet baseline) independently re-confirmed non-regressive by reproducing it at the strict pre-phase base commit; a full-repo fresh gate at the milestone audit (1764 passed, 1 failed, same attributed cause) confirmed it was the ONLY failure across the whole 9-phase diff | Rung-3 (real derive → real `scalac` compile → real JVM execution) for all 12 requirements against their real published libraries (`kotlinx-serialization-json`, `exposed-core`, `moshi-kotlin`, `kotlinx-collections-immutable`, `koin-core`, `kotlin-logging`, `kotlinx-html`); zero requirements rounded up; the milestone audit's integration checker confirmed all 12 requirements WIRED with zero orphans and zero cross-phase regressions | Zero new production modules — all fix surface lived inside existing `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` classes (`KotlinDecls.kt`, `KotlinToScala3Mapper.kt`, metadata extractors, runtime-backing specs) plus shared test-infra (`ConsumerJarOracle`); Phase 100's `hasDispatchableTwin` widening and Phase 102's `mergeCrossFileToplevelCollisions` pass confirmed coexisting in `KotlinToScala3Mapper.kt` at non-overlapping line ranges with zero interference |
 | v2.8 | Each phase's own fresh, cache-cleared module gate (103-107's own `*-GATE-EVIDENCE.md`) read PASS; Phase 107's own fresh worktree-isolated `:kettle-testkit:test` run (369 tests, 1 failure, 1 skip) independently reproduced its one failure (`KoinCoreRealLibraryConsumerProofTest`) byte-for-byte on the pre-v2.8 base commit, confirmed pre-existing not a regression; the milestone audit did not need to re-run the full gate itself, since Phase 107's own run was already fresh within the same session | Rung-3 (real derive → real `scalac` compile → real JVM execution) for all 5 requirements against their real published libraries (`kotlinx-html-jvm:0.12.0`, `kotlinx-datetime-jvm:0.8.0`, `ktor-client-core-jvm:3.6.0`, plus the cross-library reach measured in exposed-core/koin-core/kotlin-logging/ktor-client-core/kotlinx-serialization-core); zero requirements rounded up; HTMLDSL-04 explicitly disclosed as narrowed per its own pre-authorized scope note, not forced; the milestone audit's integration checker traced Phase 105/106's shared `KotlinToScala3Mapper.kt` edit at the code level and confirmed no structural collision (strictly ordered, overload-key-driven pipeline) | Zero new production modules — all fix surface lived inside existing `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend` classes (`RuntimeBackingSpec.kt`, `JvmDescriptors.kt`, `KTypeRef`'s star-substitution rule shared by `MetadataTypeMapper`/`IrModuleExtractor`, `KotlinToScala3Mapper.kt`'s merge and overload-collision passes); Phase 105's `mergeCrossFileToplevelCollisions` and Phase 106's trailing-block overload generation confirmed non-colliding by direct call-graph trace (per-file mapping completes before cross-file merge runs) |
+| v2.9 | One real `./gradlew :kettle-compiler-plugin:testAllKotlinLines --no-build-cache --continue` run (Phase 113-01, 1h8m22s) reproduced every one of the 7 lines' established baselines byte-for-byte (579/2, 593/2, 598/0, 629/0, 665/0, 666/0, 666/0); the milestone audit independently re-ran two of the seven lines (testKt21, testKt23) fresh in a detached worktree and reproduced both exactly (598/0, 665/0) | Not a fidelity milestone — no rung-3 Kotlin-construct proof required; the bar instead was test-infrastructure breadth: 7 real Kotlin lines (not estimated) each with a real kctfork version pairing, a measured pass/exclude count, and a working CI gate; zero requirements rounded up, KTMATRIX-09 explicitly disclosed as an open, not-yet-fixable gap (no kctfork release targets 2.5.x) rather than forced | Zero new production modules — all new surface area is Gradle build-script wiring (`registerKotlinLineTestTask`, `gradle/libs.versions.toml` pins), CI YAML, and documentation; zero `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend` `src/main` files touched anywhere in the milestone |
 
 ### Top Lessons (Verified Across Milestones)
 
