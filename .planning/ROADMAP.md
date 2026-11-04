@@ -610,7 +610,12 @@ kctfork/Kotlin version skew honestly disclosed rather than silently left undocum
   4. `docs/COMPATIBILITY.md` explicitly discloses, with the actually-measured resolved test classpath, that
      the current line's kctfork `0.14.0` bundles `kotlin-compiler-embeddable:2.4.20` rather than the pinned
      `kettleKotlinVersion=2.5.0-Beta2` — a known, out-of-scope gap, not silently left undocumented.
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 113-01-PLAN.md — testAllKotlinLines and printResolvedVersions over every line; CI grep gates and Build and test step over testKt19-24 (plus rewording the comments that keep the literal gate red); one testAllKotlinLines run in a clean worktree reproducing all seven baselines; fresh current-line classpath measurement.
+- [ ] 113-02-PLAN.md — COMPATIBILITY.md seven measured rows (new 2.1-2.4 rows, current 601->666, 1.9/2.0 rows re-measured), current-line kctfork skew disclosure, CI section; version-configuration.md Kotlin-line rewrite (six lines, six seam dirs); README kctfork row and key table.
+- [ ] 113-03-PLAN.md — Final local CI gates, whole-phase scope guard, GATE-EVIDENCE, VALIDATION finalized, hand-offs; hand-edited KTMATRIX-06/07/09 ticks and ROADMAP/STATE close.
 
 ## Progress
 
@@ -626,4 +631,4 @@ kctfork/Kotlin version skew honestly disclosed rather than silently left undocum
 | 110. Kotlin 2.1.x Line + Gradle-Wiring Parametrization | 4/4 | Complete | 2026-11-04 |
 | 111. Kotlin 2.2.x Line + Opt-In-Flag Decision | 3/3 | Complete | 2026-11-04 |
 | 112. Kotlin 2.3.x Line | 4/4 | Complete | 2026-11-04 |
-| 113. CI + Docs Wrap-Up | 0/TBD | Not started | - |
+| 113. CI + Docs Wrap-Up | 0/3 | Not started | - |
