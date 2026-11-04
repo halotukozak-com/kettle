@@ -24,8 +24,10 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.Name
+import dev.kettle.util.OUTER_BASE_NAME
 import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assume
+import dev.kettle.util.freshName
 import dev.kettle.util.holds
 
 import dev.kettle.util.nn
@@ -89,9 +91,6 @@ class IrModuleExtractor {
 
         /** Kettle's synthesized extension-receiver name when Kotlin's own IR name is not a legal identifier. */
         const val RECEIVER_BASE_NAME: String = "self"
-
-        /** Kettle's synthesized name for an `inner class`'s folded-in outer-instance constructor parameter. */
-        const val OUTER_BASE_NAME: String = "outer"
 
         private val PLAIN_IDENTIFIER = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -242,7 +241,7 @@ class IrModuleExtractor {
                 ?.dispatchReceiver()
                 ?.let { dispatch ->
                     KValueParam(
-                        name = Name(outerParamName(declaredCtorParams.map { it.name.toString() })),
+                        name = Name(freshName(OUTER_BASE_NAME, declaredCtorParams.map { it.name.toString() })),
                         type = dispatch.type.toKotlin(),
                     )
                 }
@@ -467,19 +466,6 @@ class IrModuleExtractor {
         val base = if (PLAIN_IDENTIFIER.matches(raw)) raw else RECEIVER_BASE_NAME
         return generateSequence(base) { it + "_" }.first { it !in takenNames }
     }
-
-    /**
-     * The name Kettle gives an `inner class`'s folded-in outer-instance constructor parameter. Follows
-     * [receiverName]'s own rationale: the `DispatchReceiver` parameter's IR name is a compiler-internal
-     * synthetic (`<this>`, verified by `InnerClassIrProbeTest`), never a legal Scala identifier, so it is
-     * never reused — a deterministic [OUTER_BASE_NAME] is synthesized instead, with `_` appended as many
-     * times as needed to avoid colliding with a name in [takenNames].
-     */
-    private fun outerParamName(takenNames: List<String>): String =
-        generateSequence(OUTER_BASE_NAME) { it + "_" }.first {
-            it !in
-                takenNames
-        }
 
     /**
      * Kotlin extension PROPERTIES are a separate construct not handled here: a property's getter may

@@ -15,7 +15,7 @@ import java.util.zip.ZipFile
 
 /**
  * The FIRST genuine code-exercise of the metadata front-end's `$outer`-parameter synthesis
- * (`MetadataClassExtractor.OUTER_BASE_NAME` / `isOuterGeneric` -- "fully general but UNTESTED" per its own
+ * (`dev.kettle.util.OUTER_BASE_NAME` / `isOuterGeneric` -- "fully general but UNTESTED" per its own
  * KDoc until now). Drives the REAL `kettle-consumer` production [DerivedJarAssembler] over the plain,
  * un-Kettled `reachFixture` jar (`kettle.reach.*`) and records a THREE-WAY outcome per the "refuse more,
  * ship less" framing:
