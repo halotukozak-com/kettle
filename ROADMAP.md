@@ -74,8 +74,9 @@ successful compile.
 - ✅ **v2.9 Kotlin Version Matrix Extension** — Phases 108-113 (SHIPPED 2026-11-04) — see
   [`.planning/milestones/v2.9-ROADMAP.md`](milestones/v2.9-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 1/9
-  phases complete — Phase 114 closed 2026-11-04, 4/4 plans, DEDUP-01/DEDUP-02/DEDUP-05 Validated)
+- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 2/9
+  phases complete — Phase 114 closed 2026-11-04, 4/4 plans, DEDUP-01/DEDUP-02/DEDUP-05 Validated; Phase 115
+  closed 2026-11-05, 5/5 plans, REFACTOR-01 Complete)
 
 ## Phases
 
@@ -467,7 +468,7 @@ current-line kctfork/Kotlin skew (KTMATRIX-09, tracked for a future milestone as
 
 - [x] **Phase 114: Early Low-Risk Deduplication** - Unify `outerParamName`/`splitClassName` across front
   ends and replace ~30 duplicated `kettle-testkit` test-harness functions with one shared helper.
-- [ ] **Phase 115: FunctionMapping.kt Decomposition** - Split `KFunctionDecl.toScala3` into 8 named
+- [x] **Phase 115: FunctionMapping.kt Decomposition** - Split `KFunctionDecl.toScala3` into 8 named
   cohesive helper functions, zero behavior change.
 - [ ] **Phase 116: ClassDefMapping.kt Decomposition + Companion Dedup** - Split `mapClassDef` and the
   CLASS/INTERFACE `when`-branch into named helpers; extract the duplicated Mirror-surface-synthesis and
@@ -552,7 +553,7 @@ Plans:
 - [x] 115-02-PLAN.md — rename broad flag to valueClassInSignature; extract erasePrimarySignature + refuseCompoundingShapes
 - [x] 115-03-PLAN.md — extract buildPrimaryDefDef + synthesizeDefaultOverloads (short-circuit return stays in toScala3)
 - [x] 115-04-PLAN.md — extract synthesizeOperatorAlias + synthesizeJvmNameAlias; final orchestration review
-- [ ] 115-05-PLAN.md — fresh two-worktree before/after gate (6 modules), scope guards, REFACTOR-01 bookkeeping
+- [x] 115-05-PLAN.md — fresh two-worktree before/after gate (6 modules), scope guards, REFACTOR-01 bookkeeping
 
 ### Phase 116: ClassDefMapping.kt Decomposition + Companion Dedup
 **Goal**: `KClassDecl.mapClassDef` and `mapTopLevelClass`'s `CLASS, INTERFACE` branch are split into named
@@ -698,7 +699,7 @@ ID of its own.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 114. Early Low-Risk Deduplication | 4/4 | Complete | 2026-11-04 |
-| 115. FunctionMapping.kt Decomposition | 4/5 | In progress | - |
+| 115. FunctionMapping.kt Decomposition | 5/5 | Complete | 2026-11-05 |
 | 116. ClassDefMapping.kt Decomposition + Companion Dedup | 0/TBD | Not started | - |
 | 117. ModuleMapping.kt Decomposition | 0/TBD | Not started | - |
 | 118. ClassDefMapping.kt File Split | 0/TBD | Not started | - |
