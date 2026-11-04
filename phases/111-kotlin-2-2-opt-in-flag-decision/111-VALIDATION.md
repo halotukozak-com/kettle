@@ -1,9 +1,9 @@
 ---
 phase: 111
 slug: kotlin-2-2-opt-in-flag-decision
-status: draft
+status: complete
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-11-04
 ---
 
@@ -48,15 +48,15 @@ created: 2026-11-04
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 111-01-01 | 01 | 1 | KTMATRIX-03 | measurement (jar probe, flag smoke, default-test baseline) | `head -1 evidence/test-default-pre.txt`; `grep -E '^VERDICT:' evidence/kt22-jar-probe.txt`; `grep -cE '^(ANSWER\|UNMEASURED) ' evidence/context-parameters-flag-smoke.txt` = 3 | ❌ W0 | ⬜ pending |
-| 111-01-02 | 01 | 1 | KTMATRIX-03 | config + structural + neutrality | `grep -c '^registerKotlinLineTestTask(' kettle-compiler-plugin/build.gradle.kts` = 5; `grep -cF 'kettleKotlinLine22Version=2.2.21' gradle.properties` = 1; `grep -c ': EMPTY' evidence/kt22-wiring-neutrality.txt` = 5 | ❌ W0 | ⬜ pending |
-| 111-01-03 | 01 | 1 | KTMATRIX-03 | integration (first signal, flag off) | `./gradlew :kettle-compiler-plugin:testKt22 --rerun` (background, polled); `head -3 evidence/testKt22-first-run.txt`; `grep -E '^(CTXFLAG\|OTHER)=' evidence/testKt22-first-run.txt` | ✅ after 111-01-02 | ⬜ pending |
-| 111-02-01 | 02 | 2 | KTMATRIX-03 | structural (grep) + doc + config cache | `grep -n contextParametersNeedFlag kettle-compiler-plugin/build.gradle.kts`; `grep -B12 'fun registerKotlinLineTestTask(' kettle-compiler-plugin/build.gradle.kts \| grep -c Preview` >= 1; dry-run cache-clean | ❌ W0 | ⬜ pending |
-| 111-02-02 | 02 | 2 | KTMATRIX-03 | integration (targeted, flag on kt22 / off default) | targeted `testKt22` + `test` `--tests` on the six classes; `grep default-six-class-diff evidence/flag-threading-targeted.txt` = EMPTY | ✅ after 111-02-01 | ⬜ pending |
-| 111-02-03 | 02 | 2 | KTMATRIX-03 | integration (full flag-on run + ledger) | `./gradlew :kettle-compiler-plugin:testKt22 --rerun`; `head -1 evidence/testKt22-final.txt` shows failures=0 errors=0; `evidence/testKt22-counts.txt` run/excluded/first_run_total | ✅ after 111-02-02 | ⬜ pending |
-| 111-03-01 | 03 | 3 | KTMATRIX-03 | doc (ledger prose only) | `grep -c 'stable with no flag only from Kotlin 2.2' kettle-compiler-plugin/kotlin-line-exclusions/kt21.txt` = 0; `cut -d'\|' -f1,2` diff vs pre-edit copy empty | ✅ | ⬜ pending |
-| 111-03-02 | 03 | 3 | KTMATRIX-03 | integration (no-regression gate) | fresh `--rerun` of `testKt19`/`testKt20`/`testKt21`/`testKt24`/`test` (flag off) diffed EMPTY vs baselines; `testKt22` diffed EMPTY vs `testKt22-final.txt`; dry-run cache-clean | ✅ | ⬜ pending |
-| 111-03-03 | 03 | 3 | KTMATRIX-03 | doc + scope guard | `head -5 111-GATE-EVIDENCE.md \| grep 'PHASE111-GATE:'`; scope-guard `git diff --stat $BASE..HEAD -- docs .github build.gradle.kts buildSrc README.md` empty | ✅ | ⬜ pending |
+| 111-01-01 | 01 | 1 | KTMATRIX-03 | measurement (jar probe, flag smoke, default-test baseline) | `head -1 evidence/test-default-pre.txt`; `grep -E '^VERDICT:' evidence/kt22-jar-probe.txt`; `grep -cE '^(ANSWER\|UNMEASURED) ' evidence/context-parameters-flag-smoke.txt` = 3 | ❌ W0 | ✅ green |
+| 111-01-02 | 01 | 1 | KTMATRIX-03 | config + structural + neutrality | `grep -c '^registerKotlinLineTestTask(' kettle-compiler-plugin/build.gradle.kts` = 5; `grep -cF 'kettleKotlinLine22Version=2.2.21' gradle.properties` = 1; `grep -c ': EMPTY' evidence/kt22-wiring-neutrality.txt` = 5 | ❌ W0 | ✅ green |
+| 111-01-03 | 01 | 1 | KTMATRIX-03 | integration (first signal, flag off) | `./gradlew :kettle-compiler-plugin:testKt22 --rerun` (background, polled); `head -3 evidence/testKt22-first-run.txt`; `grep -E '^(CTXFLAG\|OTHER)=' evidence/testKt22-first-run.txt` | ✅ after 111-01-02 | ✅ green |
+| 111-02-01 | 02 | 2 | KTMATRIX-03 | structural (grep) + doc + config cache | `grep -n contextParametersNeedFlag kettle-compiler-plugin/build.gradle.kts`; `grep -B12 'fun registerKotlinLineTestTask(' kettle-compiler-plugin/build.gradle.kts \| grep -c Preview` >= 1; dry-run cache-clean | ❌ W0 | ✅ green |
+| 111-02-02 | 02 | 2 | KTMATRIX-03 | integration (targeted, flag on kt22 / off default) | targeted `testKt22` + `test` `--tests` on the six classes; `grep default-six-class-diff evidence/flag-threading-targeted.txt` = EMPTY | ✅ after 111-02-01 | ✅ green |
+| 111-02-03 | 02 | 2 | KTMATRIX-03 | integration (full flag-on run + ledger) | `./gradlew :kettle-compiler-plugin:testKt22 --rerun`; `head -1 evidence/testKt22-final.txt` shows failures=0 errors=0; `evidence/testKt22-counts.txt` run/excluded/first_run_total | ✅ after 111-02-02 | ✅ green |
+| 111-03-01 | 03 | 3 | KTMATRIX-03 | doc (ledger prose only) | `grep -c 'stable with no flag only from Kotlin 2.2' kettle-compiler-plugin/kotlin-line-exclusions/kt21.txt` = 0; `cut -d'\|' -f1,2` diff vs pre-edit copy empty | ✅ | ✅ green |
+| 111-03-02 | 03 | 3 | KTMATRIX-03 | integration (no-regression gate) | fresh `--rerun` of `testKt19`/`testKt20`/`testKt21`/`testKt24`/`test` (flag off) diffed EMPTY vs baselines; `testKt22` diffed EMPTY vs `testKt22-final.txt`; dry-run cache-clean | ✅ | ✅ green |
+| 111-03-03 | 03 | 3 | KTMATRIX-03 | doc + scope guard | `head -5 111-GATE-EVIDENCE.md \| grep 'PHASE111-GATE:'`; scope-guard `git diff --stat $BASE..HEAD -- docs .github build.gradle.kts buildSrc README.md` empty | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -64,21 +64,28 @@ created: 2026-11-04
 
 ## Wave 0 Requirements
 
-- [ ] `gradle.properties` — add `kettleKotlinLine22Version=2.2.21`
-- [ ] `gradle/libs.versions.toml` — add `kctfork-core-kt22` catalog alias pinned to `0.9.0`
-- [ ] `kettle-compiler-plugin/kotlin-line-exclusions/kt22.txt` — create, header-only, zero entries
-- [ ] `kettle-compiler-plugin/build.gradle.kts` — add the `line = "22"` call site (reusing `compatPre22`+
-  `compatKt20` compat seams and the narrower opt-in set, confirmed byte-identical shape to 2.1.21 via jar
-  inspection); add the new defaulted boolean-flag-threading parameter, opted into only by `line = "22"`
-- [ ] `KettleCompilation.kt` -- one shared `contextParametersFlagArgs()` reader of `kettle.kctfork.contextParametersFlag`
-- [ ] Default `test` task per-testcase baseline captured before any shared test source changes (`evidence/test-default-pre.txt`)
-- [ ] Six test-helper files threaded with conditional `extraArgs` for `-Xcontext-parameters`:
+- [x] `gradle.properties` — add `kettleKotlinLine22Version=2.2.21`
+- [x] `gradle/libs.versions.toml` — add `kctfork-core-kt22` catalog alias pinned to `0.9.0`
+- [x] `kettle-compiler-plugin/kotlin-line-exclusions/kt22.txt` — created header-only by 111-01, empirically
+  populated (12 entries) by 111-02; its decision header cites 111-02's own real measurement
+- [x] `kettle-compiler-plugin/build.gradle.kts` — the `line = "22"` call site added (reusing `compatPre22`+
+  `compatKt20` compat seams, confirmed byte-identical shape to 2.1.21 via jar inspection, plus one
+  additional opt-in marker the real jar required -- `deprecatedForRemovalCompilerApiOptIn`, a disclosed
+  deviation from the research's "zero new opt-in markers" prediction); the `contextParametersNeedFlag`
+  defaulted boolean parameter added, opted into only by `line = "22"`
+- [x] `KettleCompilation.kt` -- `contextParametersFlagArgs()`, the single shared reader of
+  `kettle.kctfork.contextParametersFlag`
+- [x] Default `test` task per-testcase baseline captured before any shared test source changes
+  (`evidence/test-default-pre.txt`, `tests=666 failures=0 errors=0 skipped=0`) -- reproduced byte-for-byte
+  by this plan's own fresh `gate-test-default.txt`
+- [x] Six test-helper files threaded with conditional `extraArgs` for `-Xcontext-parameters`:
   `ContextParameterAcceptanceTest.kt`, `ContextParameterIrProbeTest.kt`, `IrModuleExtractorTest.kt`,
   `SuspendAbiConstructionAcceptanceTest.kt`, `SuspendExtensionRuntimeRoundTripTest.kt`,
   `ResultValueClassRuntimeRoundTripTest.kt`
-- [ ] One-line smoke measurement: does `kotlinc` on kt24/default error/warn/silently-accept an unrecognized
-  `-Xcontext-parameters` flag (answers Open Question 2 before it can surface as confusing regression)
-- [ ] Framework install: none — JUnit 5 / Gradle `Test` task infrastructure already fully in place
+- [x] One-line smoke measurement: `evidence/context-parameters-flag-smoke.txt`'s ANSWER lines show the flag
+  is a hard compile error without it on 2.2.21 (Preview), and merely a redundant-argument warning on
+  2.4.21/2.5.0-Beta2 (Stable) -- answers Open Question 2, no confusing silent-accept behavior
+- [x] Framework install: none — JUnit 5 / Gradle `Test` task infrastructure already fully in place
 
 ---
 
@@ -86,6 +93,43 @@ created: 2026-11-04
 
 All phase behaviors have automated verification (real Gradle test task runs, grep-checked structural/config
 wiring, doc-presence checks for the decision record).
+
+---
+
+## Measured Results (plan 111-03's own fresh six-run gate, final tree)
+
+| Line/task | TOTAL | vs. baseline |
+|-----------|-------|--------------|
+| testKt19 | `tests=579 failures=2 errors=0 skipped=0` | EMPTY diff vs Phase 110 `gate-testKt19.txt` |
+| testKt20 | `tests=593 failures=2 errors=0 skipped=0` | EMPTY diff vs Phase 110 `gate-testKt20.txt` |
+| testKt21 | `tests=598 failures=0 errors=0 skipped=0` | EMPTY diff vs Phase 110 `gate-testKt21.txt` |
+| testKt24 | `tests=666 failures=0 errors=0 skipped=0` | EMPTY diff vs Phase 110 `gate-testKt24.txt` |
+| test (default) | `tests=666 failures=0 errors=0 skipped=0` | EMPTY diff vs `evidence/test-default-pre.txt` |
+| testKt22 (flag on) | `tests=629 failures=0 errors=0 skipped=0` | EMPTY diff vs `evidence/testKt22-final.txt` |
+
+The flag mechanism (`contextParametersNeedFlag`) is a strict no-op on every line except 22: five of six
+TOTAL lines reproduce pre-phase baselines byte-for-byte, and testKt22 reproduces plan 02's own final green
+result. See `111-GATE-EVIDENCE.md` for full per-criterion evidence.
+
+## Scope Decision
+
+Deliberately left for a later phase, not this one:
+- `testAllKotlinLines` still depends only on `test`/`testKt19`/`testKt20`, CI's grep-assertion gates do not
+  yet enumerate 2.1.21/2.2.21/2.4.21, `docs/COMPATIBILITY.md` has no 2.2.21 row, and
+  `printResolvedVersions`'s `kettleKotlinMatrix` label omits 2.2.x -- all handed to Phase 113 (CI/docs
+  wrap-up), unchanged from Phase 110's own hand-off plus this phase's own additions to the same list.
+- No consumer-side kotlinc-2.2 skew fixture: `KTMATRIX-03`'s wording names only the author-side `testKt22`
+  line and the opt-in-flag decision, unlike `KTMATRIX-02`'s explicit consumer-side requirement.
+- `IrFunction.getParameters()`/`IrParameterKind` (the unified parameter-list IR shape) remain
+  present-but-unadopted at 2.2.21 -- `mainKt22` deliberately stays on the pre-unification
+  `compatPre22`/`compatKt20` compat seam.
+- The `compatPre22` directory name is now stale for four lines (1.9.x through 2.2.x all share it) --
+  renaming is deferred until Phase 112's 2.3.x line shows which lines actually share a seam.
+- The 2.1.x line is not given the flag: its own ledger names `-Xcontext-parameters`, but whether threading
+  works there is unmeasured and outside `KTMATRIX-02`'s (Phase 110's) own requirement wording.
+- `-Xallow-holdsin-contract` (the vendored Arrow fixture's second, separate preview-flag gate, 33 testcases
+  ledgered `OTHER` in `kt22.txt`) is not threaded by this phase's decision -- handed to Phase 112 via
+  `deferred-items.md`, since that line's own vendored Arrow source will very likely hit the identical gate.
 
 ---
 
@@ -98,4 +142,5 @@ wiring, doc-presence checks for the decision record).
 - [x] Feedback latency documented as several minutes per line (real builds, ~6 total) — inherent to phase nature
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** approved 2026-11-04
+**Approval:** approved 2026-11-04 (planning). **Closed:** 2026-11-04 (plan 111-03, `PHASE111-GATE: PASS`,
+see `111-GATE-EVIDENCE.md`).
