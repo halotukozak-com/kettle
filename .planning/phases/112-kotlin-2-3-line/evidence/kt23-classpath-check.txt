@@ -1,0 +1,26 @@
+# testKt23 classpath-collision check (measured on the first real --rerun, flag off)
+
+AbstractMethodError failures: 0
+Total failures + errors (TOTAL line): 32
+
+No AbstractMethodError stack to quote -- the grep against every TEST-*.xml's <failure>/<error>
+elements for the string "AbstractMethodError" returned zero matches.
+
+## testKt23RuntimeClasspath dependency order (./gradlew :kettle-compiler-plugin:dependencies
+## --configuration testKt23RuntimeClasspath --console=plain)
+
++--- org.jetbrains.kotlin:kotlin-compiler:2.3.21                                  (declared first)
+...
++--- dev.zacsweers.kctfork:core:0.12.1
+|    +--- ...
+|    +--- org.jetbrains.kotlin:kotlin-compiler-embeddable:2.3.0 -> 2.3.21         (declared second,
+|                                                                                   nested under kctfork-core)
+
+The plain `kotlin-compiler` artifact is declared before `kotlin-compiler-embeddable` in the
+dependency-tree print order -- the same declared order line 22 had before its own
+embeddableCompilerOnlyAtTestRuntime fix. Despite that, this run shows zero AbstractMethodError
+failures, so the declared order alone does not predict the collision; the actual resolved
+runtime-classpath file order (not reproduced here) evidently still resolves embeddable first, or
+kctfork 0.12.1's bridge class tolerates either order on this line.
+
+VERDICT: no collision -- knob not applied
