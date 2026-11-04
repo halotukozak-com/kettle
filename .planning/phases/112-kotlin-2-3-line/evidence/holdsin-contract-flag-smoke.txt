@@ -1,0 +1,71 @@
+# -Xallow-holdsin-contract flag smoke test (measured 2026-11-04)
+
+Fixtures (compiled with cwd = a scratch smoke/ dir):
+
+Holds.kt:
+  @file:OptIn(ExperimentalContracts::class, ExperimentalExtendedContracts::class)
+  sealed interface Opt
+  object NoneOpt : Opt
+  inline fun Opt.onNone(action: () -> Unit) {
+      contract {
+          callsInPlace(action, InvocationKind.AT_MOST_ONCE)
+          (this@onNone is NoneOpt) holdsIn action
+      }
+      if (this is NoneOpt) action()
+  }
+
+Plain.kt:
+  fun plain(): Int = 1
+
+kotlinc zips downloaded from
+https://github.com/JetBrains/kotlin/releases/download/v<VER>/kotlin-compiler-<VER>.zip for each VER.
+
+## 2.3.21
+
+(a) kotlinc Holds.kt -d out-2.3.21-noflag
+exit=0
+(no output)
+
+(b) kotlinc -Xallow-holdsin-contract Holds.kt -d out-2.3.21-flag
+exit=0
+warning: the argument '-Xallow-holdsin-contract' is redundant for the current language version 2.3.
+
+(c) kotlinc -Xallow-holdsin-contract Plain.kt -d out-2.3.21-plainflag
+exit=0
+warning: the argument '-Xallow-holdsin-contract' is redundant for the current language version 2.3.
+
+ANSWER 2.3.21: flag accepted with warning: the argument '-Xallow-holdsin-contract' is redundant for the current language version 2.3.; no-flag Holds.kt compiles
+
+## 2.4.21
+
+(a) kotlinc Holds.kt -d out-2.4.21-noflag
+exit=0
+(no output)
+
+(b) kotlinc -Xallow-holdsin-contract Holds.kt -d out-2.4.21-flag
+exit=0
+warning: the argument '-Xallow-holdsin-contract' is redundant for the current language version 2.4.
+
+(c) kotlinc -Xallow-holdsin-contract Plain.kt -d out-2.4.21-plainflag
+exit=0
+warning: the argument '-Xallow-holdsin-contract' is redundant for the current language version 2.4.
+
+ANSWER 2.4.21: flag accepted with warning: the argument '-Xallow-holdsin-contract' is redundant for the current language version 2.4.; no-flag Holds.kt compiles
+
+## 2.5.0-Beta2
+
+(a) kotlinc Holds.kt -d out-2.5.0-Beta2-noflag
+exit=0
+(no output)
+
+(b) kotlinc -Xallow-holdsin-contract Holds.kt -d out-2.5.0-Beta2-flag
+exit=0
+warning: the argument '-Xallow-holdsin-contract' is redundant for the current language version 2.5.
+
+(c) kotlinc -Xallow-holdsin-contract Plain.kt -d out-2.5.0-Beta2-plainflag
+exit=0
+warning: the argument '-Xallow-holdsin-contract' is redundant for the current language version 2.5.
+
+ANSWER 2.5.0-Beta2: flag accepted with warning: the argument '-Xallow-holdsin-contract' is redundant for the current language version 2.5.; no-flag Holds.kt compiles
+
+DECISION: NOT NEEDED on 2.3.21 -- no flag, no mechanism
