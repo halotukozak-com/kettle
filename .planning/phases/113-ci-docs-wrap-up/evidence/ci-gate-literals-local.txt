@@ -1,0 +1,63 @@
+Local reproduction of ci.yml's two grep-assertion gates, extracted verbatim via the gate_script helper
+(.planning/phases/113-ci-docs-wrap-up/113-01-PLAN.md's <interfaces>), run against the committed tree after
+this plan's Task 2 edit to .github/workflows/ci.yml.
+
+=== gate-literals.sh (step "Assert no Kotlin or Scala 3 version literal is hardcoded outside gradle.properties") ===
+
+set -euo pipefail
+KOTLIN=$(grep -E '^kettleKotlinVersion=' gradle.properties | cut -d= -f2)
+KOTLIN19=$(grep -E '^kettleKotlinLine19Version=' gradle.properties | cut -d= -f2)
+KOTLIN20=$(grep -E '^kettleKotlinLine20Version=' gradle.properties | cut -d= -f2)
+KOTLIN21=$(grep -E '^kettleKotlinLine21Version=' gradle.properties | cut -d= -f2)
+KOTLIN22=$(grep -E '^kettleKotlinLine22Version=' gradle.properties | cut -d= -f2)
+KOTLIN23=$(grep -E '^kettleKotlinLine23Version=' gradle.properties | cut -d= -f2)
+KOTLIN24=$(grep -E '^kettleKotlinLine24Version=' gradle.properties | cut -d= -f2)
+LTS=$(grep -E '^kettleScalaLtsVersion=' gradle.properties | cut -d= -f2)
+LATEST=$(grep -E '^kettleScalaLatestVersion=' gradle.properties | cut -d= -f2)
+for v in "$KOTLIN" "$KOTLIN19" "$KOTLIN20" "$KOTLIN21" "$KOTLIN22" "$KOTLIN23" "$KOTLIN24" "$LTS" "$LATEST"; do
+  [ -n "$v" ] || { echo "a version key is missing from gradle.properties" >&2; exit 1; }
+done
+OFFENDERS=$(grep -rnF -e "$KOTLIN" -e "$KOTLIN19" -e "$KOTLIN20" -e "$KOTLIN21" -e "$KOTLIN22" -e "$KOTLIN23" -e "$KOTLIN24" -e "$LTS" -e "$LATEST" \
+  settings.gradle.kts build.gradle.kts gradle/libs.versions.toml \
+  .github/workflows/ci.yml kettle-*/build.gradle.kts \
+  | grep -v '^gradle/libs.versions.toml:.*\(tastyCore\|kotlinMetadataJvm\|tastyQuery\)' || true)
+if [ -n "$OFFENDERS" ]; then
+  echo "Version literals must live only in gradle.properties. Offenders:" >&2
+  echo "$OFFENDERS" >&2
+  exit 1
+fi
+
+--- output ---
+(empty stdout/stderr)
+
+--- exit code ---
+exit=0
+
+This is the first green run of this gate since the kettleKotlinVersion bump to 2.5.0-Beta2 landed. At
+commit 452e0176 (before this plan) the same script (over only the two older-line keys) exited 1 with one
+offender: `gradle/libs.versions.toml:48:# Bumped 2.4.0 -> 2.5.0-Beta2 to track kettleKotlinVersion's own
+bump to 2.5.0-Beta2: ...`, a comment that named the pinned kettleKotlinVersion value. Task 1 of this plan
+reworded that comment (and three others in kettle-compiler-plugin/build.gradle.kts naming 2.1.21/2.2.21/
+2.3.21) to name no version literal, which is why this now-widened gate passes.
+
+=== gate-compat-table.sh (step "Assert the compatibility table lists every tested version") ===
+
+set -euo pipefail
+for k in kettleKotlinLine19Version kettleKotlinLine20Version kettleKotlinLine21Version kettleKotlinLine22Version kettleKotlinLine23Version kettleKotlinLine24Version kettleKotlinVersion kettleScalaLtsVersion kettleScalaLatestVersion; do
+  v=$(grep -E "^$k=" gradle.properties | cut -d= -f2)
+  grep -qF "$v" docs/COMPATIBILITY.md || { echo "docs/COMPATIBILITY.md does not mention $k=$v" >&2; exit 1; }
+done
+if grep -qi 'currently maintained' docs/COMPATIBILITY.md; then
+  echo "docs/COMPATIBILITY.md must not describe older Kotlin lines as 'currently maintained'" >&2
+  exit 1
+fi
+
+--- output ---
+docs/COMPATIBILITY.md does not mention kettleKotlinLine21Version=2.1.21
+
+--- exit code ---
+exit=1
+
+Expected per the plan: red only on the four not-yet-documented keys (kettleKotlinLine21Version through
+kettleKotlinLine24Version); docs/COMPATIBILITY.md's four new rows are plan 02's own scope, not this plan's.
+No surprise -- this is the exact predicted result.
