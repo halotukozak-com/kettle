@@ -41,47 +41,15 @@ class VarargFixtureTest {
         outJar = tmp.resolve("vararg-fixture-derived.jar"),
     )
 
-    /**
-     * Wraps [derive] in `runCatching`, records via [VarargEvidence] before rethrowing -- the Scala
-     * matrix leg, the fixture jar path, and either the full stack trace of the thrown `Throwable` or the
-     * full derivation report. Recording always happens before any assertion or rethrow so a red run never
-     * destroys its own evidence.
-     */
-    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
-        val outcome = runCatching { derive(tmp) }
-        val report = buildString {
-            appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-            appendLine("fixture jar: $varargFixtureJar")
-            appendLine()
-            outcome.fold(
-                onSuccess = { d ->
-                    appendLine("RESULT: derivation SUCCEEDED")
-                    appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
-                    d.frontEndDiagnostics.forEach { appendLine("  $it") }
-                    appendLine("skipped (${d.skipped.size}): ${d.skipped}")
-                    appendLine(
-                        "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
-                            "alreadyAttributed=${d.report.alreadyAttributed.size} " +
-                            "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
-                            "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
-                    )
-                    appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
-                    d.mapperUnsupported.forEach { appendLine("  $it") }
-                    appendLine(
-                        "derived .tasty entries: " +
-                            DerivedTastyInspector.tastyEntries(d.jar).keys.sorted(),
-                    )
-                },
-                onFailure = { e ->
-                    appendLine("RESULT: derivation THREW ${e::class.qualifiedName}: ${e.message}")
-                    appendLine()
-                    appendLine(e.stackTraceToString())
-                },
-            )
-        }
-        VarargEvidence.record(baseName, report)
-        return outcome.getOrThrow()
-    }
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar =
+        deriveWithEvidence(
+            baseName = baseName,
+            record = VarargEvidence::record,
+            header = {
+                appendLine("fixture jar: $varargFixtureJar")
+                appendLine()
+            },
+        ) { derive(tmp) }
 
     /**
      * Resolves the `kettle.vararg` file's own derived module-facade class -- its real internal name, read

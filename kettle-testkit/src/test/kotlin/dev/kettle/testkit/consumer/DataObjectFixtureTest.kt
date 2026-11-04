@@ -48,47 +48,15 @@ class DataObjectFixtureTest {
         outJar = tmp.resolve("data-object-fixture-derived.jar"),
     )
 
-    /**
-     * Wraps [derive] in `runCatching`, records via [DataObjectEvidence] before rethrowing -- the Scala
-     * matrix leg, the fixture jar path, and either the full stack trace of a thrown `Throwable` or the
-     * full derivation report. Recording always happens before any assertion or rethrow so a red run never
-     * destroys its own evidence.
-     */
-    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
-        val outcome = runCatching { derive(tmp) }
-        val report = buildString {
-            appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-            appendLine("fixture jar: $dataObjectFixtureJar")
-            appendLine()
-            outcome.fold(
-                onSuccess = { d ->
-                    appendLine("RESULT: derivation SUCCEEDED")
-                    appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
-                    d.frontEndDiagnostics.forEach { appendLine("  $it") }
-                    appendLine("skipped (${d.skipped.size}): ${d.skipped}")
-                    appendLine(
-                        "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
-                            "alreadyAttributed=${d.report.alreadyAttributed.size} " +
-                            "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
-                            "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
-                    )
-                    appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
-                    d.mapperUnsupported.forEach { appendLine("  $it") }
-                    appendLine(
-                        "derived .tasty entries: " +
-                            DerivedTastyInspector.tastyEntries(d.jar).keys.sorted(),
-                    )
-                },
-                onFailure = { e ->
-                    appendLine("RESULT: derivation THREW ${e::class.qualifiedName}: ${e.message}")
-                    appendLine()
-                    appendLine(e.stackTraceToString())
-                },
-            )
-        }
-        DataObjectEvidence.record(baseName, report)
-        return outcome.getOrThrow()
-    }
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar =
+        deriveWithEvidence(
+            baseName = baseName,
+            record = DataObjectEvidence::record,
+            header = {
+                appendLine("fixture jar: $dataObjectFixtureJar")
+                appendLine()
+            },
+        ) { derive(tmp) }
 
     private fun classBytesFromFixtureJar(entry: String): ByteArray = ZipFile(dataObjectFixtureJar.toFile()).use { zip ->
         val e = zip.getEntry(entry) ?: error("no $entry entry in $dataObjectFixtureJar")
