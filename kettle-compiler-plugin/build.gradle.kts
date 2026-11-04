@@ -33,6 +33,11 @@ kotlin {
 // src/main.
 val unsafeDuringIrConstructionOptIn = "org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI"
 val compilerConfigurationInternalsOptIn = "org.jetbrains.kotlin.config.CompilerConfiguration.Internals"
+// compatPre22's IrCompat.kt still reads IrFunction.valueParameters/contextReceiverParametersCount/
+// extensionReceiverParameter directly (the pre-parameters-unification shape); the marker annotating those
+// members is present but unescalated at 2.1.21 and escalated to an opt-in-required error starting at
+// 2.2.21 -- only the lines still on the old accessor shape need it.
+val deprecatedForRemovalCompilerApiOptIn = "org.jetbrains.kotlin.DeprecatedForRemovalCompilerApi"
 
 kotlin.target.compilations.named("main") {
     compileTaskProvider.configure {
@@ -357,6 +362,15 @@ registerKotlinLineTestTask(
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
     embeddableCompilerOnlyAtTestRuntime = true,
+)
+// 2.2.x has 2.1.x's compat-seam shape (checked against the 2.2.21 compiler jar), but mainKt22 also needs
+// deprecatedForRemovalCompilerApiOptIn: the 2.2.21 jar escalates the old-accessor shape in compatPre22's
+// IrCompat.kt from a plain deprecation warning (still true at 2.1.21) to an opt-in-required error.
+registerKotlinLineTestTask(
+    line = "22",
+    compatSeamDirs = listOf("compatPre22", "compatKt20"),
+    mainOptIns = listOf(unsafeDuringIrConstructionOptIn, deprecatedForRemovalCompilerApiOptIn),
+    testOptIns = listOf(unsafeDuringIrConstructionOptIn),
 )
 registerKotlinLineTestTask(
     line = "24",
