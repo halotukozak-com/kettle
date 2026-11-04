@@ -1,0 +1,46 @@
+flag_on_first_run_total=666
+excluded=1
+run=665
+check: flag_on_first_run_total - excluded = run (666 - 1 = 665) -- holds
+run equals testKt23-final.txt's TOTAL tests= (665) -- holds
+
+## per-category entry counts (kt23.txt non-comment lines)
+
+      1 CONSTRUCT-ABSENT
+
+(the single CONSTRUCT-ABSENT entry ledgers exactly 1 testcase: ContextParameterIrProbeTest's own
+deliberately flag-free probe)
+
+## flag-off (plan 02's first-run, no flags) vs flag-on (this plan's first run) per family
+
+flag_off_total=666 flag_off_failures=32 (testKt23-first-signal-classified.txt: all 32 family=CONTEXT-PARAMETERS)
+flag_on_total=666 flag_on_failures=1 (this plan's testKt23-flag-on-first-run.txt)
+
+31 of the 32 flag-off CONTEXT-PARAMETERS failures are recovered once -Xcontext-parameters is threaded
+(contextParametersNeedFlag = true, plan 03). The 32nd, ContextParameterIrProbeTest's own no-flag probe,
+is deliberately compiled WITHOUT the flag on every line to measure which lines need one -- the honest,
+by-design outcome, not a recovery failure. Zero K1-BEHAVIOURAL and zero Arrow/holdsIn failures appeared
+in this plan's own flag-on run: every AbstractMemberDefaultGroundTruthTest/SuspendClassMemberRuntimeRoundTripTest
+ground-truth case and every ArrowEitherAcceptanceTest/ArrowOptionAcceptanceTest/ArrowIorAcceptanceTest/
+ArrowExtensionFunctionAcceptanceTest/ArrowModuleCompileSmokeTest/ArrowSourceFixtureTest/
+support.ArrowEmittedClasspathSmokeTest case PASSED, confirming plan 03's holdsIn-contract
+"DECISION: NOT NEEDED on 2.3.21" measurement end to end, under real test execution, not only the
+isolated kotlinc smoke fixture.
+
+## vs kt22.txt (12 entries)
+
+vs_kt22: kt22.txt has 12 entries (1 CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL, 8 OTHER covering 33 Arrow
+testcases) vs kt23.txt's 1 entry (1 CONSTRUCT-ABSENT). The context-parameter CONSTRUCT-ABSENT entry
+(ContextParameterIrProbeTest's own no-flag probe) is IDENTICAL between the two ledgers -- same target,
+same category, substituting only "2.2.x"->"2.3.x" and "testKt22"->"testKt23" in the reason text --
+CTX-BLOCK-MATCHES. The 3 K1-BEHAVIOURAL ground-truth entries on kt22.txt do not reappear on kt23.txt:
+AbstractMemberDefaultGroundTruthTest's two cases and SuspendClassMemberRuntimeRoundTripTest's one case
+all measured PASSED on this line's own flag-on run, a genuinely different (not copied, not assumed)
+outcome from kt22's own measured FAILED result -- 2.3.21's default-bridge placement and suspend
+member-descriptor shape happen to agree with the "current"-line ground truth these tests are pinned to,
+where 2.2.21's did not. The 8 OTHER (Arrow holdsIn) entries on kt22.txt also do not reappear on
+kt23.txt, for the separately-measured reason plan 03 already recorded: -Xallow-holdsin-contract is
+NOT NEEDED on 2.3.21 (the real kotlinc already accepts the holdsIn contract unflagged), so every vendored
+Arrow testcase that kt22.txt had to exclude under OTHER instead PASSES here with zero exclusion -- a
+deliberate, measured divergence between the two lines' Arrow treatment, not an oversight (see
+112-VALIDATION.md's Scope Decision and deferred-items.md).
