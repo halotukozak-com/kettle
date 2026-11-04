@@ -89,78 +89,10 @@ internal fun KFunctionDecl.toScala3(
             signature.receiverParam,
             jvmOwnerIsStatic,
             bridges.directBridgeParamIndices,
-        ).toMutableList()
-
-        // A Kotlin `operator`-flagged function whose name matches a recognized Scala operator
-        // convention (measured by javap: the compiled JVM method name is UNCHANGED by `operator`, e.g.
-        // `plus`/`get`/`invoke` -- Scala instead relies on the METHOD NAME matching its own symbolic/
-        // `apply`/`update` conventions) gets one extra alias forwarding to the real, unchanged, plain-named
-        // method. Deliberately excludes `contains` (Scala already calls a plain-named `contains` method
-        // directly, no alias needed) and `compareTo`/`rangeTo`/`plusAssign`-style compound-assignment
-        // operators (a different Scala mechanism -- `Ordered`, `Range`, `var`-rebinding -- not a simple
-        // rename; a separate, larger problem if ever revisited).
-        // An operator alias forwarding to a name-mangled value-class method is out of
-        // table-stakes scope (the alias would need the same .class-scan resolution); skip it.
-        // Still excludes an ABSTRACT member -- unlike a default-value overload's `$default`
-        // INVOKESTATIC bounce, `OperatorAliasRuntimeBacking.emitBody` always emits a hardcoded,
-        // unconditional `INVOKEVIRTUAL` to the real method, which is invalid bytecode against an
-        // interface's own abstract member (needs `INVOKEINTERFACE`) -- unverified, out of this
-        // alias's own narrow scope. Also excludes a marked bridge member of either shape: an alias would
-        // INVOKEVIRTUAL a method that only exists after the emitter's own bridge patching runs.
-        if (!isAbstract && isOperator && !signature.valueClassInSignature && !primary.valueClassMemberBridge) {
-            KotlinToScala3Mapper.OPERATOR_ALIAS_MAP[name]?.let { aliasName ->
-                // Scala 3's prefix-unary convention (`-v`, `!v`) requires the method be declared with NO
-                // parameter clause AT ALL -- `def unary_-: Vec`, never `def unary_-(): Vec` -- ground-truth
-                // measured (real scalac 3.x, OperatorOverloadAcceptanceTest): a paramful nullary alias
-                // rejects bare prefix syntax ("method unary_- ... must be called with () argument"),
-                // forcing callers to write `v.unary_-()` explicitly instead. This mirrors the SAME
-                // hasParamClause = false idiom CaseClassSynthesis/EnumSynthesis already use for their own
-                // genuinely-nullary synthesized members (toString/hashCode/productArity/...) -- every OTHER
-                // Kotlin-derived member, including this SAME function's own primary plain-named copy, keeps
-                // hasParamClause = true unconditionally (Kotlin call syntax always uses explicit parens,
-                // even for a zero-arg method).
-                // EXCEPT when `primary` itself is a Kotlin EXTENSION function (receiverParam != null):
-                // Scala3DefDef's own invariant requires hasParamClause = true whenever a receiver is
-                // present -- a real kotlin-stdlib crash (operator fun T.unaryMinus() declared as an
-                // extension) hit this exact combination (BISECT probe, minimal fix only).
-                val isUnaryAlias = aliasName.startsWith("unary_")
-                forwarders += primary.copy(
-                    name = aliasName,
-                    synthesis = Scala3OperatorAlias(name),
-                    hasParamClause = !isUnaryAlias || primary.receiverParam != null,
-                )
-            }
-        }
-
-        // An @JvmName-renamed declaration is reachable in real Kotlin bytecode under a name the
-        // Kotlin source never spells (http4k's `@JvmName("create") operator fun invoke`). Expose that REAL name as
-        // an additional, ordinarily-named Scala member pointing at the SAME declaration -- without this, `create`
-        // is absent from the derived .tasty's own names table and a Scala consumer's `Response.create(...)` fails
-        // to COMPILE, not merely at runtime (measured). Deliberately NOT gated on `fn.isOperator`:
-        // @JvmName divergence is independent of the operator modifier. Still excludes an ABSTRACT
-        // member for the same reason as the operator alias above: this alternate-named alias is
-        // unverified against an abstract member's real ABI, and out of its own narrow scope.
-        // Also excludes a marked value-class member bridge (either shape): unlike a genuine, author-
-        // chosen `@JvmName` divergence, `jvmMethodName` here is kotlinc's OWN internal ABI-mangling
-        // hash suffix -- a nonsensical, redundant extra Scala member to expose -- and a `.copy()`
-        // alias inherits `valueClassMemberBridge = true` too, which would mark a SECOND bridge
-        // candidate whose own name IS the real mangled name; `ValueClassMemberBridgeRuntimeBacking`'s
-        // resolve() always looks for a FURTHER `<hostName>-<hash>` suffix beyond `hostName`, so that
-        // second candidate can never resolve (measured against a real kotlin.time.Duration
-        // proof -- every arithmetic member's alias entry produced a spurious skip).
-        // Same reasoning applies to `realHostNameMangled` (an ORDINARY function/member whose own
-        // PARAMETER directly erases to a value class's underlying, e.g. `render`/`twice`/`metersRaw`):
-        // its `jvmMethodName` is ALSO kotlinc's own mangle, not an author `@JvmName`, and
-        // `ModuleFacadeRuntimeBacking`'s `KOTLIN_VALUE_CLASS_MANGLED` resolution for THIS alias would
-        // scan for a further `<hostName>-<hash>` suffix beyond the already-mangled `hostName` --
-        // exactly the same never-resolves shape, measured via a real derive of `render`: it silently
-        // skips a redundant, nonexistent alias while the primary, plain-named `render` forwarder
-        // itself already resolves and executes correctly.
-        if (!isAbstract && !primary.valueClassMemberBridge && !signature.realHostNameMangled) {
-            jvmMethodName?.let { realJvmName ->
-                forwarders += primary.copy(name = realJvmName)
-            }
-        }
+        ) + listOfNotNull(
+            synthesizeOperatorAlias(primary, signature.valueClassInSignature),
+            synthesizeJvmNameAlias(primary, signature.realHostNameMangled),
+        )
 
         // Refuse any synthesized overload whose JVM-erased signature collides with an earlier
         // entry of the same name (e.g. `fun clash(a, b = 1, c, d = 2)` -- drop-d and drop-b both erase to
@@ -647,6 +579,76 @@ private fun KFunctionDecl.synthesizeDefaultOverloads(
     }
 
     return forwarders
+}
+
+// A Kotlin `operator`-flagged function whose name matches a recognized Scala operator
+// convention (measured by javap: the compiled JVM method name is UNCHANGED by `operator`, e.g.
+// `plus`/`get`/`invoke` -- Scala instead relies on the METHOD NAME matching its own symbolic/
+// `apply`/`update` conventions) gets one extra alias forwarding to the real, unchanged, plain-named
+// method. Deliberately excludes `contains` (Scala already calls a plain-named `contains` method
+// directly, no alias needed) and `compareTo`/`rangeTo`/`plusAssign`-style compound-assignment
+// operators (a different Scala mechanism -- `Ordered`, `Range`, `var`-rebinding -- not a simple
+// rename; a separate, larger problem if ever revisited).
+// An operator alias forwarding to a name-mangled value-class method is out of
+// table-stakes scope (the alias would need the same .class-scan resolution); skip it.
+// Still excludes an ABSTRACT member -- unlike a default-value overload's `$default`
+// INVOKESTATIC bounce, `OperatorAliasRuntimeBacking.emitBody` always emits a hardcoded,
+// unconditional `INVOKEVIRTUAL` to the real method, which is invalid bytecode against an
+// interface's own abstract member (needs `INVOKEINTERFACE`) -- unverified, out of this
+// alias's own narrow scope. Also excludes a marked bridge member of either shape: an alias would
+// INVOKEVIRTUAL a method that only exists after the emitter's own bridge patching runs.
+private fun KFunctionDecl.synthesizeOperatorAlias(primary: Scala3DefDef, valueClassInSignature: Boolean): Scala3DefDef? {
+    if (isAbstract || !isOperator || valueClassInSignature || primary.valueClassMemberBridge) return null
+    val aliasName = KotlinToScala3Mapper.OPERATOR_ALIAS_MAP[name] ?: return null
+    // Scala 3's prefix-unary convention (`-v`, `!v`) requires the method be declared with NO
+    // parameter clause AT ALL -- `def unary_-: Vec`, never `def unary_-(): Vec` -- ground-truth
+    // measured (real scalac 3.x, OperatorOverloadAcceptanceTest): a paramful nullary alias
+    // rejects bare prefix syntax ("method unary_- ... must be called with () argument"),
+    // forcing callers to write `v.unary_-()` explicitly instead. This mirrors the SAME
+    // hasParamClause = false idiom CaseClassSynthesis/EnumSynthesis already use for their own
+    // genuinely-nullary synthesized members (toString/hashCode/productArity/...) -- every OTHER
+    // Kotlin-derived member, including this SAME function's own primary plain-named copy, keeps
+    // hasParamClause = true unconditionally (Kotlin call syntax always uses explicit parens,
+    // even for a zero-arg method).
+    // EXCEPT when `primary` itself is a Kotlin EXTENSION function (receiverParam != null):
+    // Scala3DefDef's own invariant requires hasParamClause = true whenever a receiver is
+    // present -- a real kotlin-stdlib crash (operator fun T.unaryMinus() declared as an
+    // extension) hit this exact combination (BISECT probe, minimal fix only).
+    val isUnaryAlias = aliasName.startsWith("unary_")
+    return primary.copy(
+        name = aliasName,
+        synthesis = Scala3OperatorAlias(name),
+        hasParamClause = !isUnaryAlias || primary.receiverParam != null,
+    )
+}
+
+// An @JvmName-renamed declaration is reachable in real Kotlin bytecode under a name the
+// Kotlin source never spells (http4k's `@JvmName("create") operator fun invoke`). Expose that REAL name as
+// an additional, ordinarily-named Scala member pointing at the SAME declaration -- without this, `create`
+// is absent from the derived .tasty's own names table and a Scala consumer's `Response.create(...)` fails
+// to COMPILE, not merely at runtime (measured). Deliberately NOT gated on `fn.isOperator`:
+// @JvmName divergence is independent of the operator modifier. Still excludes an ABSTRACT
+// member for the same reason as the operator alias above: this alternate-named alias is
+// unverified against an abstract member's real ABI, and out of its own narrow scope.
+// Also excludes a marked value-class member bridge (either shape): unlike a genuine, author-
+// chosen `@JvmName` divergence, `jvmMethodName` here is kotlinc's OWN internal ABI-mangling
+// hash suffix -- a nonsensical, redundant extra Scala member to expose -- and a `.copy()`
+// alias inherits `valueClassMemberBridge = true` too, which would mark a SECOND bridge
+// candidate whose own name IS the real mangled name; `ValueClassMemberBridgeRuntimeBacking`'s
+// resolve() always looks for a FURTHER `<hostName>-<hash>` suffix beyond `hostName`, so that
+// second candidate can never resolve (measured against a real kotlin.time.Duration
+// proof -- every arithmetic member's alias entry produced a spurious skip).
+// Same reasoning applies to `realHostNameMangled` (an ORDINARY function/member whose own
+// PARAMETER directly erases to a value class's underlying, e.g. `render`/`twice`/`metersRaw`):
+// its `jvmMethodName` is ALSO kotlinc's own mangle, not an author `@JvmName`, and
+// `ModuleFacadeRuntimeBacking`'s `KOTLIN_VALUE_CLASS_MANGLED` resolution for THIS alias would
+// scan for a further `<hostName>-<hash>` suffix beyond the already-mangled `hostName` --
+// exactly the same never-resolves shape, measured via a real derive of `render`: it silently
+// skips a redundant, nonexistent alias while the primary, plain-named `render` forwarder
+// itself already resolves and executes correctly.
+private fun KFunctionDecl.synthesizeJvmNameAlias(primary: Scala3DefDef, realHostNameMangled: Boolean): Scala3DefDef? {
+    if (isAbstract || primary.valueClassMemberBridge || realHostNameMangled) return null
+    return jvmMethodName?.let { realJvmName -> primary.copy(name = realJvmName) }
 }
 
 context(mapper: KotlinToScala3Mapper)
