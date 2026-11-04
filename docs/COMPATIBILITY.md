@@ -9,9 +9,13 @@ which line it is testing against.
 
 | Kotlin line | Kind | Scala 3 versions | Consumer-side (derive from a published jar) | Author-side compiler plugin |
 |---|---|---|---|---|
-| `1.9.25` | representative line (1.9.x) | `3.9.0` | tested: all seven fixture construct categories | tested in this repository via kctfork `0.4.1`: 514 tests run, 74 excluded (57 use language/stdlib features absent in 1.9, 17 depend on the K1 front end's different behaviour), 2 test files not compiled; not yet published, see below |
-| `2.0.21` | representative line (2.0.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.6.0`: 528 run, 60 excluded (57 + 3), 2 files not compiled; not yet published |
-| `2.5.0-Beta2` | current line (Kettle's own build version) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.14.0`: full suite (601), nothing excluded; published |
+| `1.9.25` | representative line (1.9.x) | `3.9.0` | tested: all seven construct categories | tested in this repository via kctfork `0.4.1`: 579 run, 2 known failures (see Not covered), 74 excluded (57 CONSTRUCT-ABSENT, 17 K1-BEHAVIOURAL), 2 files not compiled; not yet published, see below |
+| `2.0.21` | representative line (2.0.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.6.0`: 593 run, 2 known failures (see Not covered), 60 excluded (57 CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL), 2 files not compiled; not yet published |
+| `2.1.21` | representative line (2.1.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.7.1`: 598 run, 68 excluded (65 CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL), 0 files not compiled; not yet published |
+| `2.2.21` | representative line (2.2.x) | `3.9.0` | not tested (no real-kotlinc fixture for this line) | tested via kctfork `0.9.0`, with `-Xcontext-parameters` passed: 629 run, 37 excluded (1 CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL, 33 OTHER — vendored Arrow's `holdsIn` contract, gated on this line), 0 files not compiled; not yet published |
+| `2.3.21` | representative line (2.3.x) | `3.9.0` | not tested (no real-kotlinc fixture for this line) | tested via kctfork `0.12.1` (bundles 2.3.0, forced to the exact `2.3.21` patch), with `-Xcontext-parameters` passed: 665 run, 1 excluded (1 CONSTRUCT-ABSENT), 0 files not compiled; not yet published |
+| `2.4.21` | representative line (2.4.x) | `3.9.0` | not tested (no real-kotlinc fixture for this line) | tested via kctfork `0.14.0` (forced to the exact `2.4.21` patch): 666 run, nothing excluded, 0 files not compiled; not yet published |
+| `2.5.0-Beta2` | current line (Kettle's own build version) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.14.0`: full suite (666), nothing excluded; published (see the in-process compiler note below) |
 
 The Scala 3 LTS floor and latest version are the same release today, so every Kotlin line is tested against
 that one Scala 3 version.
@@ -20,22 +24,56 @@ Every cell above is a real test run on every CI build, not a claim read off rele
 
 ## What "representative line" means
 
-Each older Kotlin minor line is represented by one fixed patch release — the final patch of that minor line
-(`1.9.25` for 1.9.x, `2.0.21` for 2.0.x). These are deliberately pinned historical test targets: they do not
-move when Kotlin ships new releases. Listing a line here says nothing about whether JetBrains still supports
-or patches it — Kettle makes no claim either way. Other patch releases of the same minor line are expected to
-behave the same but are not tested. The current line moves forward with routine Kotlin upgrades, together
-with its kctfork pairing.
+Each older Kotlin minor line is represented by one fixed patch release — the final patch of that minor line:
+`1.9.25` for 1.9.x, `2.0.21` for 2.0.x, `2.1.21` for 2.1.x, `2.2.21` for 2.2.x, `2.3.21` for 2.3.x, and
+`2.4.21` for 2.4.x. These are deliberately pinned historical test targets: they do not move when Kotlin ships
+new releases. Listing a line here says nothing about whether JetBrains still supports or patches it — Kettle
+makes no claim either way. Other patch releases of the same minor line are expected to behave the same but
+are not tested. The current line moves forward with routine Kotlin upgrades, together with its kctfork
+pairing.
+
+## Known gap: the current line's in-process compiler
+
+The pinned `kettleKotlinVersion` (`2.5.0-Beta2`) drives the compiler-plugin SPI and puts
+`kotlin-compiler:2.5.0-Beta2` on the default test classpath. kctfork `0.14.0`, the newest kctfork release,
+pulls in its own, unforced `kotlin-compiler-embeddable:2.4.20` as a transitive dependency, and kctfork drives
+that embeddable compiler in-process — so the default suite's in-process compiler is one minor behind the
+pin. The two artifacts have different Maven coordinates (`kotlin-compiler` vs `kotlin-compiler-embeddable`),
+so Gradle's conflict resolution never reconciles them, which is also why no version-literal grep catches
+this.
+
+Measured with `./gradlew -q :kettle-compiler-plugin:dependencies --configuration testRuntimeClasspath`:
+
+```
++--- org.jetbrains.kotlin:kotlin-compiler:2.5.0-Beta2
+...
++--- dev.zacsweers.kctfork:core:0.14.0
+|    ...
+|    +--- org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.20
+|    |    +--- org.jetbrains.kotlin:kotlin-build-tools-api:2.4.20 -> 2.5.0-Beta2
+|    |    +--- org.jetbrains.kotlin:kotlin-stdlib:2.4.20 -> 2.5.0-Beta2 (*)
+```
+
+No kctfork release targets Kotlin 2.5.x yet, so there is nothing to pair with: forcing an override onto a
+compiler kctfork itself has never built against would trade a disclosed, known skew for an undiagnosed one.
+Closing this gap waits on an upstream kctfork release that supports 2.5.x; see
+[`version-configuration.md`](version-configuration.md)'s "Known ceiling" section.
 
 ## Not covered
 
-- Kotlin `2.1.x`, `2.2.x`, `2.3.x` are not tested.
 - The published `dev.kettle:kettle-compiler-plugin` artifact is built for the current Kotlin line only — the
-  1.9 and 2.0 plugin builds are compiled and tested in this repository but not published, so an author-side
-  build on Kotlin 1.9/2.0 does not get a matching plugin yet.
+  older-line (1.9–2.4) plugin builds are compiled and tested in this repository but not published, so an
+  author-side build on any older line does not get a matching published plugin yet.
 - The excluded compiler-plugin tests on older lines are listed with reasons in
-  `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt` and `kt20.txt`.
-- Scala 3 versions other than the ones in the table above are not tested.
+  `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt` through `kt24.txt`.
+- Consumer-side derivation is not tested on the `2.2.x`, `2.3.x` or `2.4.x` lines (no real-kotlinc skew
+  fixture exists for them).
+- `testKt19` and `testKt20` each report 2 failures by design:
+  `ResultValueClassRuntimeRoundTripTest`'s "Result receivers derive with zero skips and zero warnings" and
+  "Result receivers execute from a real Scala call" cases fail because the 1.9.x/2.0.x front end rejects the
+  fixture's `context(...)` declaration at parse level. Those two CI tasks report failures until that fixture
+  is reworked for those two lines.
+- Scala 3 versions other than the one in the table above are not tested.
 
 ## How CI runs the matrix
 
@@ -43,13 +81,13 @@ CI runs one `build` job per distinct Scala 3 version among `kettleScalaLtsVersio
 Each job runs:
 
 ```
-./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 --continue -PscalaTestVersion=<version>
+./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 :kettle-compiler-plugin:testKt21 :kettle-compiler-plugin:testKt22 :kettle-compiler-plugin:testKt23 :kettle-compiler-plugin:testKt24 --continue -PscalaTestVersion=<version>
 ```
 
-`build` covers the consumer-side fixtures for all three Kotlin lines and the current-line plugin suite; the
-two extra tasks cover the plugin suite on the older lines. So every Kotlin line meets every Scala 3 version
-without a separate Kotlin job axis. Locally, `./gradlew :kettle-compiler-plugin:testAllKotlinLines` runs all
-three plugin suites.
+`build` covers the consumer-side fixtures and the current-line plugin suite; the six extra tasks cover the
+plugin suite on every older line. So every Kotlin line meets every Scala 3 version without a separate Kotlin
+job axis. Locally, `./gradlew :kettle-compiler-plugin:testAllKotlinLines` runs the default suite and all six
+line suites in one invocation.
 
 ## Where the versions come from
 
