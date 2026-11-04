@@ -2791,7 +2791,32 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.9 Kotlin Version Matrix Extension: Phase 109 (Kotlin 2.4.x Freeze), 1/1 plan COMPLETE
+**v2.9 Kotlin Version Matrix Extension: Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring
+Parametrization), plan 110-01 COMPLETE 2026-11-04 — 1/4 plans done, phase still OPEN.** Plan 110-01
+(refactor only, deliberately does NOT yet add the 2.1.x line -- that is plan 110-02's job) measured fresh
+`--rerun` pre-refactor baselines for `testKt19`/`testKt20`/`testKt24` on the unmodified build script
+(`testKt19` 579 tests/2 failures, `testKt20` 593 tests/2 failures -- both the same pre-existing
+`ResultValueClassRuntimeRoundTripTest` pair, an `OrdinaryResult.kt` fixture parse defect, logged to this
+phase's own `deferred-items.md` rather than fixed; `testKt24` 666 tests/0 failures), then collapsed the three
+hand-duplicated per-line Gradle blocks (`mainKt<line>`/`testKt<line>` source sets, the
+`resolutionStrategy.eachDependency` version pin, the `kctforkFixtureKt<line>` probe, the registered
+`testKt<line>` `Test` task) into one parametrized `registerKotlinLineTestTask(line, compatSeamDirs,
+mainOptIns, testOptIns)` function plus three 4-argument call sites, then re-measured all three lines fresh
+again and confirmed the per-testcase PASSED/FAILED list and the totals are byte-identical pre vs post on
+every line, the resolved `:kettle-compiler-plugin:dependencies` graph is unchanged, `--dry-run` stayed
+configuration-cache-clean, and a `--rerun-tasks --no-build-cache` compile of all eight touched compilations
+is green. The pre-existing uncommitted `kettle-tasty-emitter/.../RuntimeBackingSpecBuilders.kt` edit (not
+this plan's own) was never staged, stashed, or touched, and its own diff fingerprint
+(`ce5432ff...`) was re-confirmed unchanged at every measurement checkpoint across all six real test runs.
+`ROADMAP.md` hand-edited (110-01 Plans-list entry, Progress table row -> 1/4 In Progress); neither
+`KTMATRIX-02` nor `KTMATRIX-05` ticked in `REQUIREMENTS.md` -- per this project's own "only the closing plan
+of a multi-plan phase ticks a spanning requirement" rule, both stay Pending until 110-04 closes the phase.
+Commits: `1fee46d5` (pre-refactor baseline evidence), `67ff1ffc` (the refactor itself), `3701e686`
+(post-refactor equivalence evidence). See
+`.planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/110-01-SUMMARY.md` and `deferred-items.md`.
+Plan 110-02 (add the real 2.1.21/kctfork-0.7.0 line through the new helper) is next, not yet started.
+
+Previously: **v2.9 Kotlin Version Matrix Extension: Phase 109 (Kotlin 2.4.x Freeze), 1/1 plan COMPLETE
 2026-11-04 — CLOSED.** Single-plan phase; plan 109-01 reused the already-measured, already-green
 `2.4.20`/kctfork-`0.14.0` configuration at the final `2.4.x` patch: added `kettleKotlinLine24Version=2.4.21`
 (`gradle.properties`) and the literal (never `version.ref`) `kctfork-core-kt24 = 0.14.0` catalog alias
