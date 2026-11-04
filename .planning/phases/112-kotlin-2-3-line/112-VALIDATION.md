@@ -16,6 +16,14 @@ created: 2026-11-04
 > carried-forward) context-parameters flag threading. A second, genuinely new decision (whether to thread
 > `-Xallow-holdsin-contract` for the vendored Arrow fixture) must also be made and documented this phase.
 
+> Planner note 2 (2026-11-04, plan-phase): the phase is split into four sequential plans: 01 compat-seam split +
+> regression proof, 02 line-23 wiring + first signal (no flags), 03 smoke + both flags + six-line no-regression proof,
+> 04 flag-on ledger + phase close. Two planning-time corrections to the research: (a) the default `main` source set
+> also compiles `src/compatKt24/kotlin`, so the split touches the default line too and plan 01 re-proves default
+> `test` as well as `testKt24`; (b) `KettleEmittedClasspath.fromFiles` has no `extraArgs` parameter, and
+> `KettleCompilation.compileFiles` has about twelve non-Arrow callers, so `-Xallow-holdsin-contract` is threaded via a
+> new `extraArgs` parameter at the three vendored-Arrow call sites only, not inside `compileFiles`.
+
 > Per-phase validation contract for feedback sampling during execution.
 
 ---
@@ -59,12 +67,16 @@ created: 2026-11-04
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 112-01-01 | 01 | 1 | KTMATRIX-04 | integration (refactor-first proof) | compat-seam split extracted, `./gradlew :kettle-compiler-plugin:testKt24 --rerun` diffed empty against Phase 111's `gate-testKt24.txt` BEFORE line 23 is wired | ❌ W0 | ⬜ pending |
-| 112-01-02 | 01 | 1 | KTMATRIX-04 | config | `grep -q 'kettleKotlinLine23Version=2.3.21' gradle.properties`; `grep -q kctfork-core-kt23 gradle/libs.versions.toml`; `test -f kt23.txt` with decision header | ❌ W0 | ⬜ pending |
-| 112-01-03 | 01 | 1 | KTMATRIX-04 | integration (first signal) | `./gradlew :kettle-compiler-plugin:testKt23 --rerun` (background, polled), JUnit XML as source of truth | ✅ after wiring | ⬜ pending |
-| 112-02-01 | 02 | 2 | KTMATRIX-04 | structural (grep) + doc | `grep -c 'contextParametersNeedFlag = true'` = 2 (lines 22, 23); `-Xallow-holdsin-contract` decision recorded at its own threading site and in kt23.txt header | ❌ W0 | ⬜ pending |
-| 112-02-02 | 02 | 2 | KTMATRIX-04 | integration (no regression) | fresh `--rerun` on 19/20/21/22/24/default (both flags off for all), diffed empty against pre-change baselines | ✅ tasks exist | ⬜ pending |
-| 112-02-03 | 02 | 2 | KTMATRIX-04 | integration (flags on) | fresh `./gradlew :kettle-compiler-plugin:testKt23 --rerun` with both flags threaded, `kt23.txt` populated from genuine remaining failures only | ✅ after 112-02-01 | ⬜ pending |
+| 112-01-01 | 01 | 1 | KTMATRIX-04 | jar probe (no Gradle) | `grep -F 'getPluginId 2.3.21=abstract' evidence/kt23-jar-probe.txt` (+ 2.2.21=absent, 2.4.21=abstract, MessageCollectorAccess 2.3.21=absent) | ❌ W0 | ⬜ pending |
+| 112-01-02 | 01 | 1 | KTMATRIX-04 | compile (refactor) | override RegistrarCompat.kt moved to `src/compatPluginIdOverride`; default main + line 24 wired; `compileKotlin compileMainKt24Kotlin compileTestKt24Kotlin compileMainKt22Kotlin compileMainKt19Kotlin` BUILD SUCCESSFUL | ❌ W0 | ⬜ pending |
+| 112-01-03 | 01 | 1 | KTMATRIX-04 | integration (refactor-first proof) | `./gradlew :kettle-compiler-plugin:testKt24 --rerun` and `:test --rerun`, each diffed empty against Phase 111's `gate-testKt24.txt` / `gate-test-default.txt` (666/0) BEFORE line 23 is wired | ✅ tasks exist | ⬜ pending |
+| 112-02-01 | 02 | 2 | KTMATRIX-04 | config + compile | `grep -Fx 'kettleKotlinLine23Version=2.3.21' gradle.properties`; `kctfork-core-kt23` = 0.12.1; kt23.txt header-only; `compileMainKt23Kotlin compileTestKt23Kotlin` BUILD SUCCESSFUL | ❌ W0 | ⬜ pending |
+| 112-02-02 | 02 | 2 | KTMATRIX-04 | integration (first signal, no flags) | `./gradlew :kettle-compiler-plugin:testKt23 --rerun` (background, polled); collision VERDICT; `grep -c 'family=UNEXPLAINED'` = 0 | ✅ after 112-02-01 | ⬜ pending |
+| 112-03-01 | 03 | 3 | KTMATRIX-04 | kotlinc smoke (no Gradle) | `grep -c '^DECISION: ' evidence/holdsin-contract-flag-smoke.txt` = 1, `ANSWER 2.3.21:` present | ❌ W0 | ⬜ pending |
+| 112-03-02 | 03 | 3 | KTMATRIX-04 | structural (grep) + targeted run | `grep -c 'contextParametersNeedFlag = true'` = 2; `holdsInContractNeedFlag = true` = 1 (line 23); kt23 ctx block = kt22 block with 2.2.x->2.3.x; `testKt23 --tests ArrowSourceFixtureTest --tests ContextParameterAcceptanceTest --rerun` green | ✅ after 112-02 | ⬜ pending |
+| 112-03-03 | 03 | 3 | KTMATRIX-04 | integration (no regression) | fresh `--rerun` of testKt19/20/21/22/24/default, each diffed empty against Phase 111's gate files (579/2, 593/2, 598/0, 629/0, 666/0, 666/0) | ✅ tasks exist | ⬜ pending |
+| 112-04-01 | 04 | 4 | KTMATRIX-04 | integration (flags on, final) | fresh `./gradlew :kettle-compiler-plugin:testKt23 --rerun` -> BUILD SUCCESSFUL, failures=0 errors=0; every kt23.txt entry matches a measured FAILED row | ✅ after 112-03 | ⬜ pending |
+| 112-04-02 | 04 | 4 | KTMATRIX-04 | git scope guard + doc | phase-wide `git diff --stat` scope guard empty; `$REG..HEAD` touches only kt23.txt outside `.planning`; `PHASE112-GATE:` line present | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 

@@ -1,5 +1,11 @@
 # Phase 112: Kotlin 2.3.x Line - Research
 
+> Superseded-in-part note (2026-11-04, plan-phase, by reading the source): (1) `KettleEmittedClasspath.fromFiles`
+> does NOT already take `extraArgs` (only `from` does), and `KettleCompilation.compileFiles` has about twelve non-Arrow
+> callers, so the flag goes through a new `extraArgs` parameter at the three vendored-Arrow call sites, not inside
+> `compileFiles`. (2) `src/compatKt24/kotlin` is also added to the default `main` source set, not only to line 24's
+> call, so the split must update both. The plans, not this file, are the source executors follow.
+
 **Researched:** 2026-11-04
 **Domain:** Gradle multi-version Kotlin-compiler-plugin test matrix (kctfork-driven), applying an
 already-made opt-in-flag decision to a new line, plus one genuinely new compat-seam cliff this research

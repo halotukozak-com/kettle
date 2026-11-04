@@ -585,7 +585,13 @@ consistently rather than re-litigating it.
   2. `kotlin-line-exclusions/kt23.txt` exists as its own empirically-populated exclusion ledger, applying the
      same context-parameter opt-in-flag treatment Phase 111 decided, with zero unexplained inconsistency
      between the two lines' treatment of that construct category.
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 112-01-PLAN.md — Re-probe 2.2.21/2.3.21/2.4.21 jars; move the override `pluginId` RegistrarCompat.kt into shared `src/compatPluginIdOverride` (default main + line 24); prove testKt24 and default test unchanged (666/0) before line 23 exists
+- [ ] 112-02-PLAN.md — Pin 2.3.21 + kctfork 0.12.1, header-only kt23.txt, sixth registerKotlinLineTestTask call (no flags); first real testKt23 run, classpath-collision verdict, every failure classified
+- [ ] 112-03-PLAN.md — Smoke-measure -Xallow-holdsin-contract and decide; thread contextParametersNeedFlag (inherited) + holdsInContractNeedFlag on line 23; decision records; fresh no-regression proof on 19/20/21/22/24/default
+- [ ] 112-04-PLAN.md — Flag-on testKt23 run, kt23.txt from measured failures, green re-run; scope guard, GATE-EVIDENCE, VALIDATION finalized, Phase 113 hand-off, KTMATRIX-04 tick
 
 ### Phase 113: CI + Docs Wrap-Up
 
