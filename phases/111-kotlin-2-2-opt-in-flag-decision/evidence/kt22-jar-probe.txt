@@ -1,0 +1,44 @@
+# kt22 jar/POM re-probe (measured 2026-11-04, not taken from 111-RESEARCH.md)
+
+## 2.2.x version list (Maven Central kotlin-compiler maven-metadata.xml)
+
+curl -sf https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-compiler/maven-metadata.xml | grep -o '<version>2\.2\.[0-9]*</version>'
+<version>2.2.0</version>
+<version>2.2.10</version>
+<version>2.2.20</version>
+<version>2.2.21</version>
+
+2.2.21 is the last 2.2.x version listed.
+
+## kctfork 0.9.0 POM bundled kotlin-compiler-embeddable version
+
+curl -sf https://repo1.maven.org/maven2/dev/zacsweers/kctfork/core/0.9.0/core-0.9.0.pom | grep -A2 'kotlin-compiler-embeddable'
+      <artifactId>kotlin-compiler-embeddable</artifactId>
+      <version>2.2.20</version>
+      <scope>compile</scope>
+
+kctfork 0.9.0 bundles kotlin-compiler-embeddable:2.2.20 -- a 1-patch override against the forced
+kotlin-compiler:2.2.21 pin, the same shape already proven safe for the 2.4.20 -> 2.4.21 override.
+
+## kotlin-compiler-2.2.21.jar entry/javap inspection
+
+Downloaded: https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-compiler/2.2.21/kotlin-compiler-2.2.21.jar
+
+unzip -l kotlin-compiler-2.2.21.jar | grep -F 'CompilerConfiguration$Internals'
+-> no match (ABSENT)
+
+unzip -l kotlin-compiler-2.2.21.jar | grep -F 'UnsafeDuringIrConstructionAPI'
+      776  02-01-1980 00:00   org/jetbrains/kotlin/ir/symbols/UnsafeDuringIrConstructionAPI.class
+-> PRESENT
+
+unzip -l kotlin-compiler-2.2.21.jar | grep -F 'MessageCollectorAccess'
+-> no match (ABSENT)
+
+javap -p org/jetbrains/kotlin/compiler/plugin/CompilerPluginRegistrar.class | grep -iE 'pluginId|PluginId'
+-> no match (no pluginId/PluginId member at all)
+
+javap -p org/jetbrains/kotlin/config/CommonConfigurationKeys.class | grep -i 'MESSAGE_COLLECTOR'
+  public static final org.jetbrains.kotlin.config.CompilerConfigurationKey<org.jetbrains.kotlin.cli.common.messages.MessageCollector> MESSAGE_COLLECTOR_KEY;
+-> PRESENT
+
+VERDICT: same shape as 2.1.21 (compatPre22+compatKt20, UnsafeDuringIrConstructionAPI only)
