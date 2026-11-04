@@ -2,3 +2,10 @@
 # CATEGORY: API-ABSENT (excluded from the source set, Kotlin file never compiled on this line),
 # CONSTRUCT-ABSENT, K1-BEHAVIOURAL, FIXTURE-CLASSPATH, CEILING, OTHER (excluded via test filter).
 # Every entry must carry a reason -- no silent exclusions.
+#
+# Context parameters are Preview on Kotlin 2.3.x (compile only with -Xcontext-parameters) and Stable from
+# 2.4.0. Decision: this line threads the flag instead of excluding the context-parameter tests --
+# testKt23 sets kettle.kctfork.contextParametersFlag=true (contextParametersNeedFlag in build.gradle.kts),
+# and the context-parameter fixture helpers pass -Xcontext-parameters to their kctfork compiles.
+# A real kotlinc 2.3.21 smoke run measured holdsIn contracts compiling with zero diagnostics and no
+# -Xallow-holdsin-contract flag; no threading mechanism is needed on this line for the vendored Arrow tests.

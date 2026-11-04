@@ -393,6 +393,7 @@ registerKotlinLineTestTask(
     compatSeamDirs = listOf("compatPre22", "compatKt20", "compatPluginIdOverride"),
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn, deprecatedForRemovalCompilerApiOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
+    contextParametersNeedFlag = true,
 )
 registerKotlinLineTestTask(
     line = "24",
