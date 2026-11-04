@@ -1,0 +1,45 @@
+Fresh KTMATRIX-09 classpath evidence: the default/current-line test task's testRuntimeClasspath, measured in
+a detached worktree at commit a6d2c5b4 (this plan's Task 2 commit), via:
+
+  ./gradlew -q :kettle-compiler-plugin:dependencies --configuration testRuntimeClasspath
+
+Worktree commit: a6d2c5b4 (ci(113-01): enforce every Kotlin line in the grep gates and the build step)
+
+=== grep -n 'kotlin-compiler' ===
+
+30:+--- org.jetbrains.kotlin:kotlin-compiler:2.5.0-Beta2
+48:|    +--- org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.20
+
+=== grep -n 'kctfork' ===
+
+42:+--- dev.zacsweers.kctfork:core:0.14.0
+
+=== 6-line excerpt around the kotlin-compiler-embeddable line under dev.zacsweers.kctfork:core ===
+
++--- dev.zacsweers.kctfork:core:0.14.0
+|    +--- com.google.auto.service:auto-service-annotations:1.1.1
+|    +--- com.squareup.okio:okio:3.18.2
+|    |    \--- com.squareup.okio:okio-jvm:3.18.2
+|    |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.1.21 -> 2.5.0-Beta2 (*)
+|    +--- io.github.classgraph:classgraph:4.8.195
+|    +--- org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.20
+|    |    +--- org.jetbrains.kotlin:kotlin-build-tools-api:2.4.20 -> 2.5.0-Beta2
+|    |    +--- org.jetbrains.kotlin:kotlin-stdlib:2.4.20 -> 2.5.0-Beta2 (*)
+
+=== gradle.properties ===
+
+$ grep '^kettleKotlinVersion=' gradle.properties
+kettleKotlinVersion=2.5.0-Beta2
+
+=== Reading ===
+
+The measured values exactly match the research's prediction: kotlin-compiler:2.5.0-Beta2 (the pinned
+kettleKotlinVersion) coexists on the same classpath with an unforced, transitively-pulled
+kotlin-compiler-embeddable:2.4.20 from kctfork:core:0.14.0 -- its own kotlin-build-tools-api/kotlin-stdlib
+edges are bumped to 2.5.0-Beta2 by ordinary conflict resolution, but the embeddable-compiler artifact
+itself stays at 2.4.20 because nothing forces it (kotlin-compiler and kotlin-compiler-embeddable are
+different artifact names, so Gradle's conflict resolution never unifies them). kctfork 0.14.0 is the
+newest kctfork release and does not yet target 2.5.x at all, so the in-process compiler kctfork actually
+drives on the default/current line is one minor behind the nominal kettleKotlinVersion pin. This is the
+measurement plan 02 will transcribe into docs/COMPATIBILITY.md's disclosure of the current-line kctfork
+skew (KTMATRIX-09); no kctfork release pairs with 2.5.x yet (KTMATRIX-11, deferred).
