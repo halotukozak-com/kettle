@@ -75,11 +75,26 @@ _No plan-metadata commit yet - this SUMMARY.md and STATE.md updates are committe
 
 ## Deviations from Plan
 
-None - plan executed exactly as written. The plan's own interfaces section (file contents, line numbers, import lines) matched the actual code read at execution time with no drift.
+The code changes (Tasks 1-2) executed exactly as written -- the plan's own interfaces section (file contents, line numbers, import lines) matched the actual code read at execution time with no drift.
+
+### Auto-fixed Issues
+
+**1. [Rule 3 - Blocking] Restored STATE.md frontmatter corrupted by gsd-tools state write subcommands**
+- **Found during:** bookkeeping, after the code tasks were already committed
+- **Issue:** this executor initially ran `gsd-tools state advance-plan`/`update-progress`/`record-metric`/`record-session` to update STATE.md, per the generic executor workflow's default instructions. On this project's real (very large, narrative-frontmatter) STATE.md, these subcommands are buggy: they replaced the entire historical frontmatter (milestone/status/stopped_at/progress comment log, ~2900 lines) with a bogus generic placeholder (`milestone: v1.1`), and separately overwrote two unrelated archival body lines in place ("Stopped at: Phase 62..." and "Last session: ...104-04 closing plan") instead of appending new entries. This was committed in `635e2128` before being caught.
+- **Fix:** restored `.planning/STATE.md` verbatim from the pre-corruption commit (`135f239d`), then re-applied only the two legitimate hand-edits this project's own established convention uses per plan (the `progress:` frontmatter comment-log line + `completed_plans` bump, and the `Current Position` narrative paragraph) -- matching the "no gsd-tools state write subcommand invoked" precedent explicitly recorded in plans 114-01 (`9a72167c`) and 114-03 (`135f239d`)'s own commit messages. Also fixed `ROADMAP.md`'s Phase 114 progress-table row formatting (`gsd-tools roadmap update-plan-progress` left it malformed, `In Progress|  |`) and ticked the `114-02-PLAN.md` checkbox that subcommand had left unticked.
+- **Files modified:** `.planning/STATE.md`, `.planning/ROADMAP.md`
+- **Verification:** `git diff 135f239d -- .planning/STATE.md` and `git diff 135f239d -- .planning/ROADMAP.md` now show only the two intended hand-edits per file, matching the shape of the 114-01/114-03 precedent commits exactly.
+- **Committed in:** `12787152` (separate fix commit, not amended into the prior one, per this project's "always create NEW commits" rule)
+
+---
+
+**Total deviations:** 1 auto-fixed (1 blocking -- a tooling hazard, not a code defect)
+**Impact on plan:** No impact on the DEDUP-02 code change itself (Tasks 1-2, commits `6653437c`/`90118003`/`a4b74226`, unaffected). This is a bookkeeping-only correction; future executors on this project should follow the already-established convention and skip `gsd-tools state`/`roadmap` write subcommands entirely in favor of hand-editing STATE.md/ROADMAP.md, as 114-01 and 114-03 already did.
 
 ## Issues Encountered
 
-None.
+See "Deviations from Plan" above -- the one issue encountered (gsd-tools STATE.md corruption) was also the one deviation, since fixing it required an unplanned corrective action.
 
 ## User Setup Required
 
