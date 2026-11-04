@@ -341,6 +341,13 @@ registerKotlinLineTestTask(
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
 )
+// 2.1.x keeps 2.0.x's CommonConfigurationKeys message collector, so it shares compatKt20.
+registerKotlinLineTestTask(
+    line = "21",
+    compatSeamDirs = listOf("compatPre22", "compatKt20"),
+    mainOptIns = listOf(unsafeDuringIrConstructionOptIn),
+    testOptIns = listOf(unsafeDuringIrConstructionOptIn),
+)
 registerKotlinLineTestTask(
     line = "24",
     compatSeamDirs = listOf("compatKt24"),

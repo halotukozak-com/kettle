@@ -68,6 +68,7 @@ kctfork-core = { module = "dev.zacsweers.kctfork:core", version.ref = "kctfork" 
 # kettle-kctfork-version-pairing skill's own "hard compatibility cliff" finding).
 kctfork-core-kt19 = { module = "dev.zacsweers.kctfork:core", version = "0.4.1" }
 kctfork-core-kt20 = { module = "dev.zacsweers.kctfork:core", version = "0.6.0" }
+kctfork-core-kt21 = { module = "dev.zacsweers.kctfork:core", version = "0.7.0" }
 kctfork-core-kt24 = { module = "dev.zacsweers.kctfork:core", version = "0.14.0" }
 asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlinMetadataJvm" }
