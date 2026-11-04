@@ -490,9 +490,11 @@ current-line kctfork/Kotlin skew (KTMATRIX-09, tracked for a future milestone as
 ### Phase 114: Early Low-Risk Deduplication
 **Goal**: Eliminate the three smallest, most isolated duplication findings from the v2.10 cleanup audit —
 `outerParamName`/`OUTER_BASE_NAME` duplicated across `kettle-compiler-plugin` and `kettle-metadata-frontend`,
-`splitClassName` duplicated within `kettle-metadata-frontend`, and the pervasive `derive`/`deriveRecording`
-test-harness pattern independently redefined in ~30 `kettle-testkit` test files — with zero behavior change
-anywhere.
+`splitClassName` duplicated within `kettle-metadata-frontend`, and the `deriveRecording` test-harness
+pattern independently redefined across 6 `kettle-testkit` test files (of ~30 total `derive(tmp)`/
+`deriveRecording` call sites; research found the other ~24 are plain one-line `derive(tmp)` calls with no
+shared logic to extract, so DEDUP-05 is scoped to the 6 genuinely duplicated `deriveRecording` sites) — with
+zero behavior change anywhere.
 **Depends on**: Nothing (first phase)
 **Requirements**: DEDUP-01, DEDUP-02, DEDUP-05
 **Success Criteria** (what must be TRUE):
@@ -501,9 +503,9 @@ anywhere.
      `MetadataClassExtractor.kt` — zero duplicate definitions remain.
   2. `splitClassName` exists exactly once in `kettle-metadata-frontend`, called from both
      `MetadataClassExtractor.kt` and `MetadataTypeMapperImpl.kt`.
-  3. A single shared, parameterized `kettle-testkit` helper replaces the ~30 independently-defined
-     `derive`/`deriveRecording` test-harness functions; every affected test file's own assertions are
-     byte-identical to before.
+  3. A single shared `kettle-testkit` helper (`deriveWithEvidence`) replaces the 6 independently-defined
+     `deriveRecording` test-harness functions; every affected test file's own assertions are byte-identical
+     to before. The other ~24 plain `derive(tmp)` one-liners are left as-is (no shared logic to extract).
   4. A real before/after test re-run for every touched module (`kettle-util`, `kettle-compiler-plugin`,
      `kettle-metadata-frontend`, `kettle-testkit`, and every module whose tests call the consolidated
      harness) produces identical pass/fail/skip counts to the pre-change baseline.
