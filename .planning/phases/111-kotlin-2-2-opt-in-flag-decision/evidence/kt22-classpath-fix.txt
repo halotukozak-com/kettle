@@ -1,0 +1,41 @@
+# testKt22 classpath-order fix (measured 2026-11-04)
+
+testKt22's first real --rerun (flag off) failed 272 of 278 reported testcases with AbstractMethodError,
+the same classpath-collision class of bug Phase 110 found and fixed on line 21
+(kettle-kotlin-compiler-line-onboarding skill step 7).
+
+## Classpath order check (same method as kt21-classpath-fix.txt: a scratch init script registering a
+## diagnostic-only task that prints each line's resolved testKt<line>.classpath file-name order)
+
+Before the fix:
+LINE 19: 13:core-0.4.1.jar 16:kotlin-compiler-embeddable-1.9.25.jar 17:kotlin-compiler-1.9.25.jar
+LINE 20: 13:core-0.6.0.jar 16:kotlin-compiler-embeddable-2.0.21.jar 17:kotlin-compiler-2.0.21.jar
+LINE 21: 13:core-0.7.1.jar 16:kotlin-compiler-embeddable-2.1.21.jar
+LINE 22: 13:core-0.9.0.jar 16:kotlin-compiler-2.2.21.jar 17:kotlin-compiler-embeddable-2.2.21.jar
+LINE 24: 13:core-0.14.0.jar 16:kotlin-compiler-2.4.21.jar 17:kotlin-compiler-embeddable-2.4.21.jar
+
+LINE 22 orders the plain kotlin-compiler-2.2.21.jar (index 16) BEFORE kotlin-compiler-embeddable-2.2.21.jar
+(index 17) -- the exact same collision shape kt21 had pre-fix. kctfork's ComponentRegistrar bridge is
+compiled against kotlin-compiler-embeddable's relocated intellij types; with the plain jar's same-named
+but unshaded ComponentRegistrar winning, kctfork fails with AbstractMethodError.
+
+## Fix applied
+
+Added `embeddableCompilerOnlyAtTestRuntime = true,` to the `line = "22"` call site -- the same existing,
+already-proven per-line knob Phase 110 added for line 21, excluding plain org.jetbrains.kotlin:kotlin-compiler
+from testKt22RuntimeClasspath only.
+
+## Re-verification after the fix
+
+Dry-run (configuration cache):
+./gradlew :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 :kettle-compiler-plugin:testKt21 :kettle-compiler-plugin:testKt22 :kettle-compiler-plugin:testKt24 :kettle-compiler-plugin:test --dry-run --console=plain
+BUILD SUCCESSFUL in 13s
+zero configuration-cache problem lines
+
+Five other configurations' dependency trees, re-diffed against their original pre-Task-2-edit snapshots
+(same grep-filtered diff method as kt22-wiring-neutrality.txt):
+testKt19RuntimeClasspath: EMPTY
+testKt20RuntimeClasspath: EMPTY
+testKt21RuntimeClasspath: EMPTY
+testKt24RuntimeClasspath: EMPTY
+testRuntimeClasspath: EMPTY
