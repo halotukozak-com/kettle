@@ -3149,8 +3149,41 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 114 (Early Low-Risk Deduplication)
-FULLY CLOSED 2026-11-04 -- all 4/4 plans complete (DEDUP-01, DEDUP-02, DEDUP-05 all Validated).** Plan
+**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 115 (FunctionMapping.kt Decomposition)
+FULLY CLOSED 2026-11-05 -- all 5/5 plans complete (REFACTOR-01 Complete).** Plan 115-05 (closing gate) ran a
+fresh two-detached-worktree before/after gate across all 6 ROADMAP-SC2 modules (`kettle-mapper`,
+`kettle-compiler-plugin`, `kettle-tasty-emitter`, `kettle-consumer`, `kettle-testkit`,
+`kettle-metadata-frontend` as control), one Gradle invocation per module per tree, `--rerun --continue`.
+`PHASE_BASE` = `616d4c77` (`docs(115): create phase plan`); `PHASE_HEAD` = `229b0ede` (`docs(115): complete
+plan 04`) -- deliberately NOT literal `HEAD`, because an unrelated, already-committed, concurrent session's
+ASM-wrapper migration (`f06e4903`) landed on top of the phase's own last commit before this plan started;
+that commit was disclosed, never touched, and excluded from every diff/guard range. All 12 logs showed a
+`^BUILD` line with base/head verdicts agreeing per module (`kettle-testkit` `FAILED`/`FAILED` -- its one
+pre-existing `MultiFileFacadeFixtureTest` RED marker, already disclosed by Phase 114's own gate; the other 5
+`SUCCESSFUL`/`SUCCESSFUL`). Per-testcase JUnit XML status lists byte-identical across all 6 modules except
+exactly 4 new, all-PASS lines in `kettle-mapper` (429 -> 433, the 115-01 regression pins); every other
+module's tests/failures/errors/skipped counts matched exactly. Freshness check (`--rerun` actually executed)
+printed 0. File-scope guards all clean: zero touches under `kettle-tasty-emitter/.../emitter/{classfile,
+asm}/` (and zero under `kettle-tasty-emitter` at all); `*/src/main/*` diff resolved to exactly
+`FunctionMapping.kt`; the whole-phase file-set diff a strict subset of the plans' own declared paths.
+Content greps on `git show PHASE_HEAD:...FunctionMapping.kt` confirmed all 8 named helpers declared exactly
+once, `return [primary]` occurring exactly once (physically inside `toScala3`), `valueClassMangledHost`
+occurring exactly once (never read off `primary`). Disclosed tooling snag: the first launch of both gate
+scripts used an unbraced `:$m:test`, which zsh's colon-modifier parameter expansion rewrote to
+`:kettle-mapperest` identically on both sides before any test ran (no evidence lost); relaunched with braced
+`:${m}:test` and reran clean. Ticked `REFACTOR-01` `[x]` Complete in `REQUIREMENTS.md` (checkbox +
+traceability row; confirmed the diff touched only those two lines). `ROADMAP.md` hand-edited (Phase 115
+checkbox, the 115-05 Plans-list entry, the Progress table row `4/5 In progress` -> `5/5 Complete
+2026-11-05`, the v2.10 one-line milestone-summary entry updated to "2/9 phases complete"), and this file
+hand-edited throughout (same standing tooling-hazard precedent as Phase 114 -- `gsd-tools state`/`roadmap`
+write subcommands still not run). Committed `(docs(115-05), explicit pathspec, only the SUMMARY +
+REQUIREMENTS.md)`. Both detached worktrees removed; `git worktree list` confirmed clean (only the main
+worktree) before and after this plan. The foreign `f06e4903` commit remains untouched and is the next
+session's own concern, not this phase's. **Next step:** `/gsd:plan-phase 116` (ClassDefMapping.kt
+Decomposition + Companion Dedup).
+
+Previously: v2.10 Phase 114 (Early Low-Risk Deduplication) FULLY CLOSED 2026-11-04 -- all 4/4 plans complete
+(DEDUP-01, DEDUP-02, DEDUP-05 all Validated). Plan
 114-04 (closing gate) ran the full `114-VALIDATION.md` test suite of all 6 touched/dependent modules
 (`kettle-util`, `kettle-metadata-frontend`, `kettle-compiler-plugin`, `kettle-testkit`, `kettle-consumer`,
 `kettle-tasty-emitter`) in two isolated detached worktrees, one at `PHASE_BASE` (`c3a3a3e6`, the
