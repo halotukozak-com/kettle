@@ -20,6 +20,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.model.scala3.SuspendClause
+import dev.kettle.util.BreakContext
 import dev.kettle.util.Name
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
@@ -56,62 +57,7 @@ internal fun KFunctionDecl.toScala3(
     context(location) {
         val fullName = Name("$ownerFullName.$name")
 
-        // Previously an UNUSED registry entry -- reified functions were
-        // silently mapped as ordinary generic methods with no refusal at all: a `reified` type parameter
-        // is achieved ENTIRELY by kotlinc inlining the function's SOURCE at every call site; its own
-        // separately-compiled fallback method (kept for Java interop) carries no runtime type info a Scala
-        // caller could ever supply, so calling it directly -- unavoidable, since Scala cannot inline Kotlin
-        // source -- throws at runtime (measured: a real InvocationTargetException) rather than doing
-        // anything useful. Refused here, before any other mapping, so the whole function is excluded from
-        // TASTY with a located, categorised warning instead of being silently exposed as a runtime trap.
-        if (typeParameters.any { it.isReified }) {
-            mapper.refuseAndAbort(
-                UnsupportedConstruct.REIFIED_TYPE_PARAMETER,
-                "function",
-                fullName,
-                "has a reified type parameter -- only reachable via kotlinc's own source inlining, which " +
-                    "a Scala caller can never trigger; the compiled fallback method has no representable " +
-                    "runtime shape",
-            )
-        }
-
-        // A value class's own static-only member ships behind a patched instance bridge; only the
-        // shapes that bridge does not cover stay refused. Gated on ownerIsValueClass (matching this
-        // check's two siblings below) because hasDispatchableTwin=false also means "a plain/companion
-        // object's own static-only member" since the extractor-side fix widened that fact -- that
-        // shape is bridged entirely differently (jvmOwnerIsStatic, no value-class erasure involved) and
-        // must never hit this value-class-specific refusal.
-        if (ownerIsValueClass && !hasDispatchableTwin) {
-            valueClassMemberBridgeGap("is a static-only @JvmInline value class member")?.let { reason ->
-                mapper.refuseAndAbort(UnsupportedConstruct.VALUE_CLASS_MEMBER_BRIDGE, "function", fullName, reason)
-            }
-        }
-
-        // A method-level type parameter is representable -- measurement showed the DEFDEF-level
-        // TYPEPARAM's flags match constructorLevelTypeParam's shape exactly (no PRIVATE/LOCAL/variance), so
-        // Scala3TreePickler needs no new writer, only this mapper-gate change. Reuse mapTypeParam, which
-        // already refuses+diagnoses an unrepresentable bound or a multiple-upper-bounds shape via the
-        // UnsupportedFeature registry. Kotlin method type parameters are always KVariance.INVARIANT (declaration-site variance
-        // is a class-level construct in Kotlin), so mapVariance needs no special-casing here.
-        val mappedTypeParams = typeParameters.map { param ->
-            param.toScala3(fullName, ownerIsMethod = true).nn()
-        }
-        if (isOutOfScope) {
-            mapper.refuseAndAbort(
-                UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE,
-                "function",
-                fullName,
-                "uses parameter kinds $skippedParameterKinds, which Kettle cannot represent",
-            )
-        }
-        if (!Scala3TypeMapping.PLAIN_IDENTIFIER.matches(name)) {
-            mapper.refuseAndAbort(
-                UnsupportedConstruct.NON_IDENTIFIER_NAME,
-                "function",
-                fullName,
-                "name is not a plain identifier",
-            )
-        }
+        val mappedTypeParams = refuseUnsupportedShapes(fullName, ownerIsValueClass)
 
         // A table-stakes `@JvmInline value class` at a DIRECT non-nullable return
         // position erases to its underlying primitive/String; every other value-class shape (generic,
@@ -246,32 +192,7 @@ internal fun KFunctionDecl.toScala3(
             Scala3Param(vp.name, mapped, isVararg = vp.isVararg)
         }
 
-        // A DIRECT, non-nullable kotlin.Result<T> reference -- the position real kotlinc compiles
-        // to a bare java.lang.Object, never box-impl'd. Computed from the ORIGINAL KTypeRef (still
-        // nullability-aware), before .toScala3() drops it -- a nullable or generic-argument-nested
-        // Result position (kotlinc already boxes those itself) deliberately stays unmarked. Result
-        // is always excluded from tableStakesValueClassUnderlying (erasedReturn/erased above are
-        // always null for it), so no interaction with the value-class erase path exists here.
-        // Scoped to concrete members only -- an abstract member has no forwarder to bridge.
-        val directBridgeReturn = !isAbstract && returnType.dottedName == Name("kotlin.Result") && !returnType.isNullable
-        val directBridgeParamIndices = if (isAbstract) {
-            []
-        } else {
-            valueParameters
-                .asSequence()
-                .withIndex()
-                .filter { [_, vp] -> vp.type.dottedName == Name("kotlin.Result") && !vp.type.isNullable }
-                .map { it.index }
-                .toSet()
-        }
-        // The receiver is the same direct position, checked against the ORIGINAL extensionReceiver's
-        // KTypeRef for the identical reason: a nullable or generic-argument-nested receiver is already
-        // boxed by kotlinc itself. Scoped to concrete members only, same as the return/param siblings
-        // above -- an abstract member has no forwarder to bridge.
-        val receiverType = extensionReceiver?.type
-        val directBridgeReceiver =
-            !isAbstract && receiverType != null && receiverType.dottedName == Name("kotlin.Result") &&
-                !receiverType.isNullable
+        val bridges = computeDirectResultBridges()
 
         // A value-class-mangled function with a Kotlin default parameter is a documented narrow
         // gap -- the reduced-arity default overload would need its own mangled-name resolution AND kotlinc's
@@ -386,9 +307,9 @@ internal fun KFunctionDecl.toScala3(
             isAbstract = isAbstract,
             jvmMethodName = jvmMethodName,
             suspendClause = trailingUsingParam?.let(::SuspendClause),
-            directBridgeReturn = directBridgeReturn,
-            directBridgeParamIndices = directBridgeParamIndices,
-            directBridgeReceiver = directBridgeReceiver,
+            directBridgeReturn = bridges.directBridgeReturn,
+            directBridgeParamIndices = bridges.directBridgeParamIndices,
+            directBridgeReceiver = bridges.directBridgeReceiver,
             valueClassMemberBridge = valueClassMemberBridge,
         )
 
@@ -422,7 +343,7 @@ internal fun KFunctionDecl.toScala3(
                         // (it forwards through kotlinc's own $default bounce, a different real host
                         // ABI entirely) -- this is purely a safety clamp, not a behavior this
                         // sibling needs.
-                        directBridgeParamIndices = directBridgeParamIndices.filter { it < keepCount }.toSet(),
+                        directBridgeParamIndices = bridges.directBridgeParamIndices.filter { it < keepCount }.toSet(),
                     )
                 }
             }
@@ -458,7 +379,7 @@ internal fun KFunctionDecl.toScala3(
                 // Generalizes the single-index safety clamp above to an arbitrary dropped SET:
                 // every bridged index that is itself dropped is excluded, and every surviving
                 // index shifts down by however many dropped indices precede it.
-                directBridgeParamIndices = directBridgeParamIndices
+                directBridgeParamIndices = bridges.directBridgeParamIndices
                     .filter { it !in dropped }
                     .map { i -> i - dropped.count { it < i } }
                     .toSet(),
@@ -561,6 +482,104 @@ internal fun KFunctionDecl.toScala3(
         (listOf(primary) + forwarders).resolveDefaultOverloadCollisions(ownerFullName)
     }
 }.orEmpty()
+
+/** Refuses the function shapes Kettle cannot represent at all, and returns its mapped type parameters. */
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+private fun KFunctionDecl.refuseUnsupportedShapes(fullName: Name, ownerIsValueClass: Boolean): List<Scala3TypeParam> {
+    // Previously an UNUSED registry entry -- reified functions were
+    // silently mapped as ordinary generic methods with no refusal at all: a `reified` type parameter
+    // is achieved ENTIRELY by kotlinc inlining the function's SOURCE at every call site; its own
+    // separately-compiled fallback method (kept for Java interop) carries no runtime type info a Scala
+    // caller could ever supply, so calling it directly -- unavoidable, since Scala cannot inline Kotlin
+    // source -- throws at runtime (measured: a real InvocationTargetException) rather than doing
+    // anything useful. Refused here, before any other mapping, so the whole function is excluded from
+    // TASTY with a located, categorised warning instead of being silently exposed as a runtime trap.
+    if (typeParameters.any { it.isReified }) {
+        mapper.refuseAndAbort(
+            UnsupportedConstruct.REIFIED_TYPE_PARAMETER,
+            "function",
+            fullName,
+            "has a reified type parameter -- only reachable via kotlinc's own source inlining, which " +
+                "a Scala caller can never trigger; the compiled fallback method has no representable " +
+                "runtime shape",
+        )
+    }
+
+    // A value class's own static-only member ships behind a patched instance bridge; only the
+    // shapes that bridge does not cover stay refused. Gated on ownerIsValueClass (matching this
+    // check's two siblings below) because hasDispatchableTwin=false also means "a plain/companion
+    // object's own static-only member" since the extractor-side fix widened that fact -- that
+    // shape is bridged entirely differently (jvmOwnerIsStatic, no value-class erasure involved) and
+    // must never hit this value-class-specific refusal.
+    if (ownerIsValueClass && !hasDispatchableTwin) {
+        valueClassMemberBridgeGap("is a static-only @JvmInline value class member")?.let { reason ->
+            mapper.refuseAndAbort(UnsupportedConstruct.VALUE_CLASS_MEMBER_BRIDGE, "function", fullName, reason)
+        }
+    }
+
+    // A method-level type parameter is representable -- measurement showed the DEFDEF-level
+    // TYPEPARAM's flags match constructorLevelTypeParam's shape exactly (no PRIVATE/LOCAL/variance), so
+    // Scala3TreePickler needs no new writer, only this mapper-gate change. Reuse mapTypeParam, which
+    // already refuses+diagnoses an unrepresentable bound or a multiple-upper-bounds shape via the
+    // UnsupportedFeature registry. Kotlin method type parameters are always KVariance.INVARIANT (declaration-site variance
+    // is a class-level construct in Kotlin), so mapVariance needs no special-casing here.
+    val mappedTypeParams = typeParameters.map { param ->
+        param.toScala3(fullName, ownerIsMethod = true).nn()
+    }
+    if (isOutOfScope) {
+        mapper.refuseAndAbort(
+            UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE,
+            "function",
+            fullName,
+            "uses parameter kinds $skippedParameterKinds, which Kettle cannot represent",
+        )
+    }
+    if (!Scala3TypeMapping.PLAIN_IDENTIFIER.matches(name)) {
+        mapper.refuseAndAbort(
+            UnsupportedConstruct.NON_IDENTIFIER_NAME,
+            "function",
+            fullName,
+            "name is not a plain identifier",
+        )
+    }
+    return mappedTypeParams
+}
+
+private data class DirectResultBridges(
+    val directBridgeReturn: Boolean,
+    val directBridgeParamIndices: Set<Int>,
+    val directBridgeReceiver: Boolean,
+)
+
+private fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
+    // A DIRECT, non-nullable kotlin.Result<T> reference -- the position real kotlinc compiles
+    // to a bare java.lang.Object, never box-impl'd. Computed from the ORIGINAL KTypeRef (still
+    // nullability-aware), before .toScala3() drops it -- a nullable or generic-argument-nested
+    // Result position (kotlinc already boxes those itself) deliberately stays unmarked. Result
+    // is always excluded from tableStakesValueClassUnderlying (erasedReturn/erased above are
+    // always null for it), so no interaction with the value-class erase path exists here.
+    // Scoped to concrete members only -- an abstract member has no forwarder to bridge.
+    val directBridgeReturn = !isAbstract && returnType.dottedName == Name("kotlin.Result") && !returnType.isNullable
+    val directBridgeParamIndices = if (isAbstract) {
+        []
+    } else {
+        valueParameters
+            .asSequence()
+            .withIndex()
+            .filter { [_, vp] -> vp.type.dottedName == Name("kotlin.Result") && !vp.type.isNullable }
+            .map { it.index }
+            .toSet()
+    }
+    // The receiver is the same direct position, checked against the ORIGINAL extensionReceiver's
+    // KTypeRef for the identical reason: a nullable or generic-argument-nested receiver is already
+    // boxed by kotlinc itself. Scoped to concrete members only, same as the return/param siblings
+    // above -- an abstract member has no forwarder to bridge.
+    val receiverType = extensionReceiver?.type
+    val directBridgeReceiver =
+        !isAbstract && receiverType != null && receiverType.dottedName == Name("kotlin.Result") &&
+            !receiverType.isNullable
+    return DirectResultBridges(directBridgeReturn, directBridgeParamIndices, directBridgeReceiver)
+}
 
 context(mapper: KotlinToScala3Mapper)
 internal fun KPropertyDecl.toScala3(
