@@ -100,3 +100,21 @@ change. The fix is `registerKotlinLineTestTask` gaining one defaulted parameter,
 release). A fresh `--rerun` of 19/20/24 after the fix measured per-testcase results identical to their
 110-01 post baselines (579/2, 593/2, 666/0), and the smoke-probe class that was 7/7 `AbstractMethodError`
 before the fix passed 7/7 after it.
+
+## Handed to the CI/docs wrap-up phase (Phase 113)
+
+Phase 110's closing plan (110-04) deliberately left these for Phase 113, recorded identically in
+`110-VALIDATION.md`'s Scope Decision and `110-GATE-EVIDENCE.md`'s Scope Decision:
+
+- `testAllKotlinLines` still depends only on `test`, `testKt19`, `testKt20` -- not yet extended to depend on
+  `testKt21`/`testKt24`.
+- CI's grep-assertion gates ("no Kotlin or Scala 3 version literal hardcoded outside `gradle.properties`";
+  "the compatibility table lists every tested version") do not yet enumerate `2.1.21`/`2.4.21`.
+- `docs/COMPATIBILITY.md` does not yet list a `2.1.21` row (or a `2.4.21` row).
+- The root `printResolvedVersions` Gradle task's `kettleKotlinMatrix` output label does not yet list the
+  2.1.x/2.4.x lines.
+- Research finding, not adopted in this phase: `IrFunction.parameters`/`IrParameterKind` (the unified
+  parameter-list IR shape) already exist at Kotlin 2.1.21 -- confirmed by `ExtensionReceiverIrProbeTest`
+  passing clean on kt21 where it is API-ABSENT-excluded on kt20 -- but `mainKt21` deliberately stayed on
+  the pre-unification `compatPre22`/`compatKt20` compat seam rather than adopting the newer shape or adding
+  a fresh `compatKt21/` copy. A future compat-seam simplification candidate, not a KTMATRIX requirement.
