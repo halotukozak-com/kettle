@@ -1,13 +1,13 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.ClassReader
+import dev.kettle.emitter.MethodVisitor
+import dev.kettle.emitter.Opcode
+import dev.kettle.emitter.Type
 import dev.kettle.util.Name
 import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.reason
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
-import org.objectweb.asm.Type
 
 /**
  * Shared body-emission + real-host verification for [RuntimeBackingSpec.DefaultForwarder]: a
@@ -75,30 +75,30 @@ internal object DefaultForwarderRuntimeBacking {
      * silently wrong result whenever the permuted parameters share a JVM type, a `VerifyError` otherwise.
      */
     fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.DefaultForwarder, hostIsInterface: Boolean = false) {
-        val defaultArgTypes = Type.getArgumentTypes(forwarder.defaultMethodDescriptor.toString())
+        val defaultArgTypes = Type.getArgumentTypes(forwarder.defaultMethodDescriptor)
 
         when (forwarder.receiverSource) {
             DefaultReceiverSource.NONE -> {}
 
             DefaultReceiverSource.ALOAD_THIS -> {
-                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcode.ALOAD, 0)
             }
 
             DefaultReceiverSource.GETSTATIC_INSTANCE -> {
                 visitFieldInsn(
-                    Opcodes.GETSTATIC,
-                    forwarder.hostInternalName.toString(),
-                    "INSTANCE",
-                    "L${forwarder.hostInternalName};",
+                    Opcode.GETSTATIC,
+                    forwarder.hostInternalName,
+                    JvmNames.INSTANCE,
+                    Name("L${forwarder.hostInternalName};"),
                 )
             }
 
             DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
                 visitCompanionFieldGetStatic(
-                    forwarder.name.toString(),
-                    forwarder.companionOuterInternalName?.toString(),
-                    forwarder.companionFieldName?.toString(),
-                    "L${forwarder.hostInternalName};",
+                    forwarder.name,
+                    forwarder.companionOuterInternalName,
+                    forwarder.companionFieldName,
+                    Name("L${forwarder.hostInternalName};"),
                 )
             }
 
@@ -106,7 +106,7 @@ internal object DefaultForwarderRuntimeBacking {
             // parameter lands on an instance method whose slot 0 is `this`) IS the receiver -- never
             // `this`/`GETSTATIC`, the only shapes every other case above reads from.
             DefaultReceiverSource.LOAD_LEADING_PARAM -> {
-                visitVarInsn(defaultArgTypes[0].getOpcode(Opcodes.ILOAD), 1)
+                visitVarInsn(defaultArgTypes[0].getOpcode(Opcode.ILOAD), 1)
             }
         }
 
@@ -129,20 +129,20 @@ internal object DefaultForwarderRuntimeBacking {
                 droppedIndex++
             } else {
                 val argType = defaultArgTypes[receiverCount + i]
-                visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
+                visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
                 slot += argType.size
             }
         }
         visitLdcInsn(forwarder.mask)
-        visitInsn(Opcodes.ACONST_NULL)
+        visitInsn(Opcode.ACONST_NULL)
         visitMethodInsn(
-            Opcodes.INVOKESTATIC,
-            forwarder.hostInternalName.toString(),
-            $$"$${forwarder.hostName}$default",
-            forwarder.defaultMethodDescriptor.toString(),
+            Opcode.INVOKESTATIC,
+            forwarder.hostInternalName,
+            Name($$"$${forwarder.hostName}$default"),
+            forwarder.defaultMethodDescriptor,
             hostIsInterface,
         )
-        visitInsn(Type.getReturnType(forwarder.defaultMethodDescriptor.toString()).getOpcode(Opcodes.IRETURN))
+        visitInsn(Type.getReturnType(forwarder.defaultMethodDescriptor).getOpcode(Opcode.IRETURN))
     }
 
     /**
@@ -166,7 +166,7 @@ internal object DefaultForwarderRuntimeBacking {
         rootClassBytes: ByteArray,
         hostClassBytes: (String) -> ByteArray? = { null },
     ): BackingResult<RootBytesWithSkips> {
-        val rootIsInterface = ClassReader(rootClassBytes).access and Opcodes.ACC_INTERFACE != 0
+        val rootIsInterface = ClassReader(rootClassBytes).access.isInterface
         val skipped = mutableListOf<String>()
         val ok = spec.defaultForwarders.mapNotNull { forwarder ->
             val rootReason = verify(forwarder, rootClassBytes)
@@ -190,7 +190,7 @@ internal object DefaultForwarderRuntimeBacking {
         }
 
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
-            for ((forwarder, hostIsInterface) in ok) {
+            for ([forwarder, hostIsInterface] in ok) {
                 method(forwarder.name, forwarder.descriptor) {
                     emitBody(forwarder, hostIsInterface = hostIsInterface)
                 }

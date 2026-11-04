@@ -40,7 +40,7 @@ object JvmDescriptors {
         Name("scala.Nothing") to Name("Ljava/lang/Void;"),
     )
 
-    private val UNBOX_METHODS: Map<String, String> = mapOf(
+    private val UNBOX_METHODS: Map<Name, Name> = mapOf(
         "Z" to "unboxToBoolean",
         "B" to "unboxToByte",
         "C" to "unboxToChar",
@@ -49,9 +49,9 @@ object JvmDescriptors {
         "J" to "unboxToLong",
         "F" to "unboxToFloat",
         "D" to "unboxToDouble",
-    )
+    ).map { (key, value) -> Name(key) to Name(value) }.toMap()
 
-    private val BOXED_INTERNAL_NAMES: Map<String, String> = mapOf(
+    private val BOXED_INTERNAL_NAMES: Map<Name, Name> = mapOf(
         "Z" to "java/lang/Boolean",
         "B" to "java/lang/Byte",
         "C" to "java/lang/Character",
@@ -60,7 +60,7 @@ object JvmDescriptors {
         "J" to "java/lang/Long",
         "F" to "java/lang/Float",
         "D" to "java/lang/Double",
-    )
+    ).map { (key, value) -> Name(key) to Name(value) }.toMap()
 
     /**
      * The JVM internal name of [ref], e.g. `kettle/sample/Point`. Never called for a type-param ref.
@@ -123,8 +123,8 @@ object JvmDescriptors {
     )
 
     /** `"I"` -> `"java/lang/Integer"`; null when [descriptor] is not primitive. */
-    fun boxedInternalName(descriptor: String): String? = BOXED_INTERNAL_NAMES[descriptor]
+    fun boxedInternalName(descriptor: Name): Name? = BOXED_INTERNAL_NAMES[descriptor]
 
     /** The `scala.runtime.BoxesRunTime` unbox method for a primitive [descriptor], or null. */
-    fun boxesRunTimeUnboxMethod(descriptor: String): String? = UNBOX_METHODS[descriptor]
+    fun boxesRunTimeUnboxMethod(descriptor: Name): Name? = UNBOX_METHODS[descriptor]
 }

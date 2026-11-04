@@ -1,8 +1,8 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.Opcode
+import dev.kettle.emitter.Type
 import dev.kettle.util.Name
-import org.objectweb.asm.Opcodes
-import org.objectweb.asm.Type
 
 /**
  * Patches a derived `@JvmInline value class`'s companion module with its ONLY real construction path: a
@@ -34,9 +34,9 @@ internal object ValueClassRuntimeBacking {
 
         val augmented = ClassFileEditor.augment(moduleClassBytes) {
             method(Name("apply"), applyDescriptor) {
-                visitVarInsn(Type.getType(underlying.descriptor.toString()).getOpcode(Opcodes.ILOAD), 1)
-                visitMethodInsn(Opcodes.INVOKESTATIC, root.toString(), "box-impl", applyDescriptor.toString(), false)
-                visitInsn(Opcodes.ARETURN)
+                visitVarInsn(Type.getType(underlying.descriptor).getOpcode(Opcode.ILOAD), 1)
+                visitMethodInsn(Opcode.INVOKESTATIC, root, JvmNames.BOX_IMPL, applyDescriptor, false)
+                visitInsn(Opcode.ARETURN)
             }
         }
         return BackingResult.Backed(Applied(augmented))

@@ -1,16 +1,15 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.visitMethodInsn
+import dev.kettle.emitter.ClassReader
+import dev.kettle.emitter.MethodVisitor
+import dev.kettle.emitter.Opcode
+import dev.kettle.emitter.Type
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.isConstructor
 import dev.kettle.util.Name
 import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.reason
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
-import org.objectweb.asm.Type
 
 /**
  * Shared body-emission + real-host verification for [RuntimeBackingSpec.CtorDefaultForwarder]: a
@@ -33,10 +32,9 @@ internal object CtorDefaultForwarderRuntimeBacking {
      *  with [DefaultForwarderRuntimeBacking.readStaticMembers]'s own shape), built via the shared
      *  [readDeclaredMembers] walker. */
     private fun readInstanceInitDescriptors(classBytes: ByteArray): Map<Name, Boolean> = buildMap {
-        readDeclaredMembers(
-            ClassReader(classBytes),
+        ClassReader(classBytes).visit(
             onMethod = { access, name, descriptor ->
-                if (name.isConstructor) this[descriptor] = access and Opcodes.ACC_STATIC == 0
+                if (name.isConstructor) this[descriptor] = !access.isStatic
             },
         )
     }
@@ -84,9 +82,9 @@ internal object CtorDefaultForwarderRuntimeBacking {
      * `INVOKESTATIC` into a static `$default` — no such method ever exists for a constructor).
      */
     fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.CtorDefaultForwarder, rootInternalName: Name) {
-        visitVarInsn(Opcodes.ALOAD, 0)
+        visitVarInsn(Opcode.ALOAD, 0)
 
-        val originalArgTypes = Type.getArgumentTypes(forwarder.defaultCtorDescriptor.toString())
+        val originalArgTypes = Type.getArgumentTypes(forwarder.defaultCtorDescriptor)
         // The real marker+mask <init>'s trailing two arguments are always (int mask, DefaultConstructorMarker).
         val originalParamCount = originalArgTypes.size - 2
         require(
@@ -100,18 +98,24 @@ internal object CtorDefaultForwarderRuntimeBacking {
         var droppedIndex = 0
         for (i in 0 until originalParamCount) {
             if (forwarder.mask and (1 shl i) != 0) {
-                pushDummy(forwarder.droppedParamDescriptors[droppedIndex].toString())
+                pushDummy(forwarder.droppedParamDescriptors[droppedIndex])
                 droppedIndex++
             } else {
                 val argType = originalArgTypes[i]
-                visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
+                visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
                 slot += argType.size
             }
         }
         visitLdcInsn(forwarder.mask)
-        visitInsn(Opcodes.ACONST_NULL)
-        visitMethodInsn(Opcodes.INVOKESPECIAL, rootInternalName, CONSTRUCTOR_NAME, forwarder.defaultCtorDescriptor, false)
-        visitInsn(Opcodes.RETURN)
+        visitInsn(Opcode.ACONST_NULL)
+        visitMethodInsn(
+            Opcode.INVOKESPECIAL,
+            rootInternalName,
+            CONSTRUCTOR_NAME,
+            forwarder.defaultCtorDescriptor,
+            false,
+        )
+        visitInsn(Opcode.RETURN)
     }
 
     /**

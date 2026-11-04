@@ -1,12 +1,14 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.AccessFlag
+import dev.kettle.emitter.ClassReader
+import dev.kettle.emitter.MethodVisitor
+import dev.kettle.emitter.Opcode
+import dev.kettle.emitter.Type
 import dev.kettle.emitter.classfile.EnumRuntimeBacking.pushInt
 import dev.kettle.emitter.classfile.EnumRuntimeBacking.throwIndexOutOfBounds
+import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.util.Name
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
-import org.objectweb.asm.Type
 
 /**
  * Generates real, executable JVM bytecode for the Scala 3 enum runtime protocol: the module class
@@ -44,18 +46,24 @@ internal object EnumRuntimeBacking {
 
     /** The shared IOOBE block: `NEW ...; DUP; ILOAD indexSlot; Integer.toString; <init>(String); ATHROW`. */
     private fun MethodVisitor.throwIndexOutOfBounds(indexSlot: Int) {
-        visitTypeInsn(Opcodes.NEW, "java/lang/IndexOutOfBoundsException")
-        visitInsn(Opcodes.DUP)
-        visitVarInsn(Opcodes.ILOAD, indexSlot)
-        visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/Integer", "toString", "(I)Ljava/lang/String;", false)
+        visitTypeInsn(Opcode.NEW, Name("java/lang/IndexOutOfBoundsException"))
+        visitInsn(Opcode.DUP)
+        visitVarInsn(Opcode.ILOAD, indexSlot)
         visitMethodInsn(
-            Opcodes.INVOKESPECIAL,
-            "java/lang/IndexOutOfBoundsException",
-            "<init>",
-            "(Ljava/lang/String;)V",
+            Opcode.INVOKESTATIC,
+            Name("java/lang/Integer"),
+            Name("toString"),
+            Name("(I)Ljava/lang/String;"),
             false,
         )
-        visitInsn(Opcodes.ATHROW)
+        visitMethodInsn(
+            Opcode.INVOKESPECIAL,
+            Name("java/lang/IndexOutOfBoundsException"),
+            CONSTRUCTOR_NAME,
+            Name("(Ljava/lang/String;)V"),
+            false,
+        )
+        visitInsn(Opcode.ATHROW)
     }
 
     // ---- Task 1: the Color$ module class ----
@@ -68,63 +76,69 @@ internal object EnumRuntimeBacking {
      * derived here, for the same reason [CaseClassRuntimeBacking.moduleClass] takes `ctorDescriptor`:
      * [apply] computes it from kotlinc's REAL class, and both halves must agree byte for byte.
      */
-    fun moduleClass(spec: RuntimeBackingSpec.EnumClass, rootDescriptor: String): ByteArray {
+    fun moduleClass(spec: RuntimeBackingSpec.EnumClass, rootDescriptor: Name): ByteArray {
         val root = Type.getType(rootDescriptor).internalName
         val module = requireNotNull(spec.moduleInternalName) { "$root: an EnumClass spec always has a module" }
         val entryNames = spec.entryNames
-        val arrayDescriptor = "[$rootDescriptor"
+        val arrayDescriptor = Name("[$rootDescriptor")
 
         return ClassFileEditor.moduleClass(
             module,
             [MIRROR_SUM_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             for (name in entryNames) {
-                field(Name(name), Name(rootDescriptor), Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL)
+                field(name, rootDescriptor, AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL)
             }
 
             // Aliases MODULE$'s case fields onto kotlinc's OWN real, already-constructed enum constants —
             // there is nothing for Kettle to construct, only to copy a reference.
             appendToClinit {
                 for (name in entryNames) {
-                    visitFieldInsn(Opcodes.GETSTATIC, root, name, rootDescriptor)
-                    visitFieldInsn(Opcodes.PUTSTATIC, module.toString(), name, rootDescriptor)
+                    visitFieldInsn(Opcode.GETSTATIC, root, name, rootDescriptor)
+                    visitFieldInsn(Opcode.PUTSTATIC, module, name, rootDescriptor)
                 }
             }
 
             method(Name("values"), Name("()$arrayDescriptor")) {
                 pushInt(entryNames.size)
-                visitTypeInsn(Opcodes.ANEWARRAY, root)
+                visitTypeInsn(Opcode.ANEWARRAY, root)
                 entryNames.forEachIndexed { index, name ->
-                    visitInsn(Opcodes.DUP)
+                    visitInsn(Opcode.DUP)
                     pushInt(index)
-                    visitFieldInsn(Opcodes.GETSTATIC, module.toString(), name, rootDescriptor)
-                    visitInsn(Opcodes.AASTORE)
+                    visitFieldInsn(Opcode.GETSTATIC, module, name, rootDescriptor)
+                    visitInsn(Opcode.AASTORE)
                 }
-                visitInsn(Opcodes.ARETURN)
+                visitInsn(Opcode.ARETURN)
             }
 
             // Delegates straight to kotlinc's OWN Enum.valueOf-backed static, which already throws the
             // right IllegalArgumentException for an unknown name — no Kettle-added catch.
             method(Name("valueOf"), Name("(Ljava/lang/String;)$rootDescriptor")) {
-                visitVarInsn(Opcodes.ALOAD, 1)
-                visitMethodInsn(Opcodes.INVOKESTATIC, root, "valueOf", "(Ljava/lang/String;)$rootDescriptor", false)
-                visitInsn(Opcodes.ARETURN)
+                visitVarInsn(Opcode.ALOAD, 1)
+                visitMethodInsn(
+                    Opcode.INVOKESTATIC,
+                    root,
+                    Name("valueOf"),
+                    Name("(Ljava/lang/String;)$rootDescriptor"),
+                    false,
+                )
+                visitInsn(Opcode.ARETURN)
             }
 
             // Array index-out-of-bounds from AALOAD is exactly IndexOutOfBoundsException (a superclass of
             // ArrayIndexOutOfBoundsException) — no manual bounds check needed.
             method(Name("fromOrdinal"), Name("(I)$rootDescriptor")) {
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKEVIRTUAL, module.toString(), "values", "()$arrayDescriptor", false)
-                visitVarInsn(Opcodes.ILOAD, 1)
-                visitInsn(Opcodes.AALOAD)
-                visitInsn(Opcodes.ARETURN)
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitMethodInsn(Opcode.INVOKEVIRTUAL, module, Name("values"), Name("()$arrayDescriptor"), false)
+                visitVarInsn(Opcode.ILOAD, 1)
+                visitInsn(Opcode.AALOAD)
+                visitInsn(Opcode.ARETURN)
             }
 
             method(Name("ordinal"), Name("($rootDescriptor)I")) {
-                visitVarInsn(Opcodes.ALOAD, 1)
-                visitMethodInsn(Opcodes.INVOKEVIRTUAL, root, "ordinal", "()I", false)
-                visitInsn(Opcodes.IRETURN)
+                visitVarInsn(Opcode.ALOAD, 1)
+                visitMethodInsn(Opcode.INVOKEVIRTUAL, root, Name("ordinal"), Name("()I"), false)
+                visitInsn(Opcode.IRETURN)
             }
 
             // The bridge is not optional — same reasoning as CaseClassRuntimeBacking's fromProduct bridge:
@@ -132,13 +146,13 @@ internal object EnumRuntimeBacking {
             method(
                 Name("ordinal"),
                 Name("(Ljava/lang/Object;)I"),
-                access = Opcodes.ACC_PUBLIC or Opcodes.ACC_BRIDGE or Opcodes.ACC_SYNTHETIC,
+                access = AccessFlag.PUBLIC or AccessFlag.BRIDGE or AccessFlag.SYNTHETIC,
             ) {
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitVarInsn(Opcodes.ALOAD, 1)
-                visitTypeInsn(Opcodes.CHECKCAST, root)
-                visitMethodInsn(Opcodes.INVOKEVIRTUAL, module.toString(), "ordinal", "($rootDescriptor)I", false)
-                visitInsn(Opcodes.IRETURN)
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitVarInsn(Opcode.ALOAD, 1)
+                visitTypeInsn(Opcode.CHECKCAST, root)
+                visitMethodInsn(Opcode.INVOKEVIRTUAL, module, Name("ordinal"), Name("($rootDescriptor)I"), false)
+                visitInsn(Opcode.IRETURN)
             }
         }
     }
@@ -147,10 +161,11 @@ internal object EnumRuntimeBacking {
 
     /** name -> true for every declared static field of the root's own descriptor, built via the shared
      *  [readDeclaredMembers] walker. */
-    private fun readEntryFieldNames(rootClassBytes: ByteArray, rootDescriptor: Name): Set<String> = buildSet {
-        readDeclaredMembers(
-            ClassReader(rootClassBytes),
-            onField = { _, name, descriptor -> if (descriptor == rootDescriptor) this += name.toString() },
+    private fun readEntryFieldNames(rootClassBytes: ByteArray, rootDescriptor: Name): Set<Name> = buildSet {
+        ClassReader(rootClassBytes).visit(
+            onField = { _, name, descriptor ->
+                if (descriptor == rootDescriptor) this += name
+            },
         )
     }
 
@@ -180,14 +195,14 @@ internal object EnumRuntimeBacking {
             addInterfaces = [PRODUCT_INTERNAL_NAME, SCALA_ENUM_INTERNAL_NAME],
         ) {
             method(Name("canEqual"), Name("(Ljava/lang/Object;)Z")) {
-                visitVarInsn(Opcodes.ALOAD, 1)
-                visitTypeInsn(Opcodes.INSTANCEOF, root.toString())
-                visitInsn(Opcodes.IRETURN)
+                visitVarInsn(Opcode.ALOAD, 1)
+                visitTypeInsn(Opcode.INSTANCEOF, root)
+                visitInsn(Opcode.IRETURN)
             }
 
             method(Name("productArity"), Name("()I")) {
                 pushInt(0)
-                visitInsn(Opcodes.IRETURN)
+                visitInsn(Opcode.IRETURN)
             }
 
             // Every call throws — arity is always 0 for the parameterless enums this covers (see file
@@ -197,19 +212,19 @@ internal object EnumRuntimeBacking {
             }
 
             method(Name("productPrefix"), Name("()Ljava/lang/String;")) {
-                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
-                    Opcodes.INVOKEVIRTUAL,
-                    JAVA_LANG_ENUM_INTERNAL_NAME.toString(),
-                    "name",
-                    "()Ljava/lang/String;",
+                    Opcode.INVOKEVIRTUAL,
+                    JAVA_LANG_ENUM_INTERNAL_NAME,
+                    Name("name"),
+                    Name("()Ljava/lang/String;"),
                     false,
                 )
-                visitInsn(Opcodes.ARETURN)
+                visitInsn(Opcode.ARETURN)
             }
         }
 
-        val moduleBytes = moduleClass(spec, rootDescriptor.toString())
+        val moduleBytes = moduleClass(spec, rootDescriptor)
         return BackingResult.Backed(Applied(augmentedRoot, moduleBytes))
     }
 }

@@ -2,6 +2,15 @@
 
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.APIVersion
+import dev.kettle.emitter.AccessFlag
+import dev.kettle.emitter.ClassReader
+import dev.kettle.emitter.ClassVisitor
+import dev.kettle.emitter.MethodVisitor
+import dev.kettle.emitter.Opcode
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_CODE
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_DEBUG
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_FRAMES
 import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
@@ -19,12 +28,9 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
-import org.objectweb.asm.Type
+import dev.kettle.emitter.ClassFileVersion
+import dev.kettle.emitter.ClassWriter
+import dev.kettle.emitter.Type
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -237,7 +243,13 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         descriptor: String,
         hostName: String = name,
         underlyingFieldName: String = "v",
-    ) = RuntimeBackingSpec.ValueClassMemberBridge(Name(name), Name(descriptor), ROOT, Name(hostName), Name(underlyingFieldName))
+    ) = RuntimeBackingSpec.ValueClassMemberBridge(
+        Name(name),
+        Name(descriptor),
+        ROOT,
+        Name(hostName),
+        Name(underlyingFieldName),
+    )
 
     private fun specFor(vararg bridges: RuntimeBackingSpec.ValueClassMemberBridge) =
         RuntimeBackingSpec.ValueClassMemberBridgeRoot(
@@ -250,41 +262,39 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     private data class StubMethod(
         val name: String,
         val descriptor: String,
-        val isStatic: Boolean
+        val isStatic: Boolean,
     )
 
-    private fun stubReturn(mv: MethodVisitor, returnType: Type) = with(mv) {
-        when (returnType.sort) {
-            Type.VOID -> {
-                visitInsn(Opcodes.RETURN)
+    private fun MethodVisitor.stubReturn(returnType: Type): Unit = when (returnType.sort) {
+            Type.Sort.VOID -> {
+                visitInsn(Opcode.RETURN)
             }
 
-            Type.OBJECT, Type.ARRAY -> {
-                visitInsn(Opcodes.ACONST_NULL)
-                visitInsn(Opcodes.ARETURN)
+            Type.Sort.OBJECT, Type.Sort.ARRAY -> {
+                visitInsn(Opcode.ACONST_NULL)
+                visitInsn(Opcode.ARETURN)
             }
 
-            Type.LONG -> {
-                visitInsn(Opcodes.LCONST_0)
-                visitInsn(Opcodes.LRETURN)
+            Type.Sort.LONG -> {
+                visitInsn(Opcode.LCONST_0)
+                visitInsn(Opcode.LRETURN)
             }
 
-            Type.DOUBLE -> {
-                visitInsn(Opcodes.DCONST_0)
-                visitInsn(Opcodes.DRETURN)
+            Type.Sort.DOUBLE -> {
+                visitInsn(Opcode.DCONST_0)
+                visitInsn(Opcode.DRETURN)
             }
 
-            Type.FLOAT -> {
-                visitInsn(Opcodes.FCONST_0)
-                visitInsn(Opcodes.FRETURN)
+            Type.Sort.FLOAT -> {
+                visitInsn(Opcode.FCONST_0)
+                visitInsn(Opcode.FRETURN)
             }
 
             else -> {
-                visitInsn(Opcodes.ICONST_0)
-                visitInsn(Opcodes.IRETURN)
+                visitInsn(Opcode.ICONST_0)
+                visitInsn(Opcode.IRETURN)
             }
         }
-    }
 
     /** A minimal, real, loadable class named [internalName] declaring [fields] (all private instance
      *  fields) and [methods] (each a stub body just returning a zero/null sentinel of its own return type)
@@ -296,32 +306,30 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         methods: List<StubMethod> = [],
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
         visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-            internalName.toString(),
-            null,
-            "java/lang/Object",
-            null,
+            ClassFileVersion.V1_8,
+            AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+            internalName,
+            superName = Name("java/lang/Object"),
         )
 
-        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+        with(visitMethod(AccessFlag.PUBLIC, Name("<init>"), Name("()V"))!!) {
             visitCode()
-            visitVarInsn(Opcodes.ALOAD, 0)
-            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-            visitInsn(Opcodes.RETURN)
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), Name("<init>"), Name("()V"), false)
+            visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
         }
 
         for (field in fields) {
-            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, field, "D", null, null)
+            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, Name(field), Name("D"))
         }
 
-        for (m in methods) {
-            val access = Opcodes.ACC_PUBLIC or (if (m.isStatic) Opcodes.ACC_STATIC else 0)
-            val mv = visitMethod(access, m.name, m.descriptor, null, null)
+        for ((name, descriptor, isStatic) in methods) {
+            val access = AccessFlag.PUBLIC or (if (isStatic) AccessFlag.STATIC else AccessFlag(0))
+            val mv = visitMethod(access, Name(name), Name(descriptor))!!
             mv.visitCode()
-            stubReturn(mv, Type.getReturnType(m.descriptor))
+            mv.stubReturn(Type.getReturnType(Name(descriptor)))
             with(mv) {
                 visitMaxs(0, 0)
                 visitEnd()
@@ -335,54 +343,54 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     private fun instructionsOf(
         classBytes: ByteArray,
         methodName: String,
-        methodDescriptor: String
+        methodDescriptor: String,
     ): List<String> {
         val insns = mutableListOf<String>()
         ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
+            object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
+                    access: AccessFlag,
+                    name: Name,
+                    descriptor: Name,
                     signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? = ifOrNull(name == methodName && descriptor == methodDescriptor) {
-                    object : MethodVisitor(Opcodes.ASM9) {
-                        override fun visitVarInsn(opcode: Int, varIndex: Int) {
-                            insns += "VAR_$opcode $varIndex"
-                        }
-
-                        override fun visitInsn(opcode: Int) {
-                            insns += "INSN_$opcode"
-                        }
-
-                        override fun visitFieldInsn(
-                            opcode: Int,
-                            owner: String,
-                            name: String,
-                            descriptor: String
-                        ) {
-                            insns += "FIELD_$opcode $owner.$name:$descriptor"
-                        }
-
-                        override fun visitMethodInsn(
-                            opcode: Int,
-                            owner: String,
-                            name: String,
-                            descriptor: String,
-                            isInterface: Boolean,
-                        ) {
-                            val op = when (opcode) {
-                                Opcodes.INVOKESTATIC -> "INVOKESTATIC"
-                                Opcodes.INVOKEVIRTUAL -> "INVOKEVIRTUAL"
-                                else -> "OP_$opcode"
+                    exceptions: List<Name>,
+                ): MethodVisitor? =
+                    ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
+                        object : MethodVisitor(APIVersion.ASM9) {
+                            override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
+                                insns += "VAR_$opcode $varIndex"
                             }
-                            insns += "$op $owner.$name$descriptor"
+
+                            override fun visitInsn(opcode: Opcode) {
+                                insns += "INSN_$opcode"
+                            }
+
+                            override fun visitFieldInsn(
+                                opcode: Opcode,
+                                owner: Name,
+                                name: Name,
+                                descriptor: Name,
+                            ) {
+                                insns += "FIELD_$opcode $owner.$name:$descriptor"
+                            }
+
+                            override fun visitMethodInsn(
+                                opcode: Opcode,
+                                owner: Name,
+                                name: Name,
+                                descriptor: Name,
+                                isInterface: Boolean,
+                            ) {
+                                val op = when (opcode) {
+                                    Opcode.INVOKESTATIC -> "INVOKESTATIC"
+                                    Opcode.INVOKEVIRTUAL -> "INVOKEVIRTUAL"
+                                    else -> "OP_$opcode"
+                                }
+                                insns += "$op $owner.$name$descriptor"
+                            }
                         }
                     }
-                }
             },
-            0,
         )
         return insns
     }
@@ -390,27 +398,27 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     private fun isStaticMethod(
         classBytes: ByteArray,
         methodName: String,
-        methodDescriptor: String
+        methodDescriptor: String,
     ): Boolean {
         var static = false
         var found = false
         ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
+            object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
+                    access: AccessFlag,
+                    name: Name,
+                    descriptor: Name,
                     signature: String?,
-                    exceptions: Array<out String>?,
+                    exceptions: List<Name>,
                 ): MethodVisitor? {
-                    if (name == methodName && descriptor == methodDescriptor) {
+                    if (name.toString() == methodName && descriptor.toString() == methodDescriptor) {
                         found = true
-                        static = access and Opcodes.ACC_STATIC != 0
+                        static = access.isStatic
                     }
                     return null
                 }
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+            SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,
         )
         check(found) { "method $methodName$methodDescriptor not found in patched class" }
         return static
@@ -427,11 +435,11 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "FIELD_${Opcodes.GETFIELD} $ROOT.v:D",
-                "VAR_${Opcodes.DLOAD} 1",
+                "VAR_${Opcode.ALOAD} 0",
+                "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
+                "VAR_${Opcode.DLOAD} 1",
                 "INVOKESTATIC $ROOT.plus-AbCdEf1(DD)D",
-                "INSN_${Opcodes.DRETURN}",
+                "INSN_${Opcode.DRETURN}",
             ),
             instructionsOf(result.value.rootBytes, "plus", "(D)D"),
         )
@@ -449,12 +457,12 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "FIELD_${Opcodes.GETFIELD} $ROOT.v:D",
-                "VAR_${Opcodes.DLOAD} 1",
-                "VAR_${Opcodes.DLOAD} 3",
+                "VAR_${Opcode.ALOAD} 0",
+                "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
+                "VAR_${Opcode.DLOAD} 1",
+                "VAR_${Opcode.DLOAD} 3",
                 "INVOKESTATIC $ROOT.between-Zz9(DDD)D",
-                "INSN_${Opcodes.DRETURN}",
+                "INSN_${Opcode.DRETURN}",
             ),
             instructionsOf(result.value.rootBytes, "between", "(DD)D"),
         )
@@ -471,10 +479,10 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "FIELD_${Opcodes.GETFIELD} $ROOT.v:D",
+                "VAR_${Opcode.ALOAD} 0",
+                "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
                 "INVOKESTATIC $ROOT.label-Qq1(D)Ljava/lang/String;",
-                "INSN_${Opcodes.ARETURN}",
+                "INSN_${Opcode.ARETURN}",
             ),
             instructionsOf(result.value.rootBytes, "label", "()Ljava/lang/String;"),
         )
@@ -491,11 +499,11 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "FIELD_${Opcodes.GETFIELD} $ROOT.v:D",
-                "VAR_${Opcodes.ILOAD} 1",
+                "VAR_${Opcode.ALOAD} 0",
+                "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
+                "VAR_${Opcode.ILOAD} 1",
                 "INVOKESTATIC $ROOT.scaled-impl(DI)D",
-                "INSN_${Opcodes.DRETURN}",
+                "INSN_${Opcode.DRETURN}",
             ),
             instructionsOf(result.value.rootBytes, "scaled", "(I)D"),
         )
@@ -519,21 +527,21 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "FIELD_${Opcodes.GETFIELD} $ROOT.v:D",
-                "VAR_${Opcodes.ILOAD} 1",
+                "VAR_${Opcode.ALOAD} 0",
+                "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
+                "VAR_${Opcode.ILOAD} 1",
                 "INVOKESTATIC $ROOT.times-Uw1(DI)D",
-                "INSN_${Opcodes.DRETURN}",
+                "INSN_${Opcode.DRETURN}",
             ),
             instructionsOf(result.value.rootBytes, "times", "(I)D"),
         )
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "FIELD_${Opcodes.GETFIELD} $ROOT.v:D",
-                "VAR_${Opcodes.DLOAD} 1",
+                "VAR_${Opcode.ALOAD} 0",
+                "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
+                "VAR_${Opcode.DLOAD} 1",
                 "INVOKESTATIC $ROOT.times-Uw1(DD)D",
-                "INSN_${Opcodes.DRETURN}",
+                "INSN_${Opcode.DRETURN}",
             ),
             instructionsOf(result.value.rootBytes, "times", "(D)D"),
         )
@@ -554,10 +562,10 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         // grep-able verbatim: INVOKEVIRTUAL kettle/sample/Meters.compareTo-LRDsOJo(D)I
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "VAR_${Opcodes.DLOAD} 1",
+                "VAR_${Opcode.ALOAD} 0",
+                "VAR_${Opcode.DLOAD} 1",
                 "INVOKEVIRTUAL kettle/sample/Meters.compareTo-LRDsOJo(D)I",
-                "INSN_${Opcodes.IRETURN}",
+                "INSN_${Opcode.IRETURN}",
             ),
             insns,
         )
@@ -580,15 +588,15 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         val insns = instructionsOf(result.value.rootBytes, "compareTo", "(D)I")
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "VAR_${Opcodes.DLOAD} 1",
+                "VAR_${Opcode.ALOAD} 0",
+                "VAR_${Opcode.DLOAD} 1",
                 "INVOKEVIRTUAL $ROOT.compareTo-LRDsOJo(D)I",
-                "INSN_${Opcodes.IRETURN}",
+                "INSN_${Opcode.IRETURN}",
             ),
             insns,
         )
         assertTrue(insns.none { it.startsWith("INVOKESTATIC") }, "must not fall back to the static twin: $insns")
-        assertTrue(insns.none { it.startsWith("FIELD_${Opcodes.GETFIELD}") }, "must not GETFIELD: $insns")
+        assertTrue(insns.none { it.startsWith("FIELD_${Opcode.GETFIELD}") }, "must not GETFIELD: $insns")
     }
 
     @Test
@@ -605,10 +613,10 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "VAR_${Opcodes.DLOAD} 1",
+                "VAR_${Opcode.ALOAD} 0",
+                "VAR_${Opcode.DLOAD} 1",
                 "INVOKEVIRTUAL $ROOT.compareTo-LRDsOJo(D)I",
-                "INSN_${Opcodes.IRETURN}",
+                "INSN_${Opcode.IRETURN}",
             ),
             instructionsOf(result.value.rootBytes, "compareTo", "(D)I"),
         )
@@ -630,10 +638,10 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "VAR_${Opcodes.ALOAD} 1",
+                "VAR_${Opcode.ALOAD} 0",
+                "VAR_${Opcode.ALOAD} 1",
                 "INVOKEVIRTUAL $ROOT.describe-Hh2(Ljava/lang/String;)Ljava/lang/String;",
-                "INSN_${Opcodes.ARETURN}",
+                "INSN_${Opcode.ARETURN}",
             ),
             instructionsOf(result.value.rootBytes, "describe", "(Ljava/lang/String;)Ljava/lang/String;"),
         )
@@ -710,11 +718,11 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         assertEquals(1, result.value.skipped.size, "expected exactly one skip reason: ${result.value.skipped}")
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "FIELD_${Opcodes.GETFIELD} $ROOT.v:D",
-                "VAR_${Opcodes.DLOAD} 1",
+                "VAR_${Opcode.ALOAD} 0",
+                "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
+                "VAR_${Opcode.DLOAD} 1",
                 "INVOKESTATIC $ROOT.plus-A(DD)D",
-                "INSN_${Opcodes.DRETURN}",
+                "INSN_${Opcode.DRETURN}",
             ),
             instructionsOf(result.value.rootBytes, "plus", "(D)D"),
         )
@@ -738,20 +746,20 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "FIELD_${Opcodes.GETFIELD} $ROOT.v:D",
-                "VAR_${Opcodes.DLOAD} 1",
+                "VAR_${Opcode.ALOAD} 0",
+                "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
+                "VAR_${Opcode.DLOAD} 1",
                 "INVOKESTATIC $ROOT.plus-A(DD)D",
-                "INSN_${Opcodes.DRETURN}",
+                "INSN_${Opcode.DRETURN}",
             ),
             instructionsOf(result.value.rootBytes, "plus", "(D)D"),
         )
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "VAR_${Opcodes.DLOAD} 1",
+                "VAR_${Opcode.ALOAD} 0",
+                "VAR_${Opcode.DLOAD} 1",
                 "INVOKEVIRTUAL $ROOT.compareTo-A(D)I",
-                "INSN_${Opcodes.IRETURN}",
+                "INSN_${Opcode.IRETURN}",
             ),
             instructionsOf(result.value.rootBytes, "compareTo", "(D)I"),
         )
@@ -788,7 +796,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
     @Test
     fun `pass integration -- RuntimeBackingPass patches a real class from its sidecar`(
-        @TempDir tempDir: Path
+        @TempDir tempDir: Path,
     ) {
         val root = buildRootBytes(
             ROOT,

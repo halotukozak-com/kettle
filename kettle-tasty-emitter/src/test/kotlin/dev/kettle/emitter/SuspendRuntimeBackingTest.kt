@@ -2,7 +2,7 @@
 
 package dev.kettle.emitter
 
-import org.objectweb.asm.ClassWriter
+import dev.kettle.emitter.ClassVisitor
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
@@ -24,11 +24,7 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.Label
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
 import org.objectweb.asm.util.CheckClassAdapter
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -69,25 +65,17 @@ class SuspendRuntimeBackingTest {
     private fun stubSuspKtBytes(): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
-                Opcodes.V1_8,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-                "kettle/sample/SuspKt",
-                null,
-                "java/lang/Object",
-                null,
+                ClassFileVersion.V1_8,
+                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+                Name("kettle/sample/SuspKt"),
+                superName = Name("java/lang/Object"),
             )
             with(
-                visitMethod(
-                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-                    "answer",
-                    "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-                    null,
-                    null,
-                ),
+                visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL, Name("answer"), Name("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"))!!,
             ) {
                 visitCode()
                 visitLdcInsn("sentinel")
-                visitInsn(Opcodes.ARETURN)
+                visitInsn(Opcode.ARETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
@@ -135,7 +123,7 @@ class SuspendRuntimeBackingTest {
         // this forwarder against a real (hand-built) host class and emits it with ZERO skips.
         val hostBytes = stubSuspKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == "kettle/sample/SuspKt") { hostBytes }
+            ifOrNull(host == Name("kettle/sample/SuspKt")) { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
@@ -156,7 +144,7 @@ class SuspendRuntimeBackingTest {
         assertEquals("sentinel", returned)
 
         val verifyOutput = StringWriter()
-        CheckClassAdapter.verify(ClassReader(result.value.moduleBytes), false, PrintWriter(verifyOutput))
+        CheckClassAdapter.verify(org.objectweb.asm.ClassReader(result.value.moduleBytes), false, PrintWriter(verifyOutput))
         assertTrue(verifyOutput.toString().isBlank(), "CheckClassAdapter output was: $verifyOutput")
     }
 
@@ -183,7 +171,7 @@ class SuspendRuntimeBackingTest {
         )
         val hostBytes = stubSuspKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == "kettle/sample/SuspKt") { hostBytes }
+            ifOrNull(host == Name("kettle/sample/SuspKt")) { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
@@ -219,19 +207,17 @@ class SuspendRuntimeBackingTest {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
         with(cw) {
             visit(
-                Opcodes.V1_8,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-                "kettle/sample/SuspKt",
-                null,
-                "java/lang/Object",
-                null,
+                ClassFileVersion.V1_8,
+                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+                Name("kettle/sample/SuspKt"),
+                superName = Name("java/lang/Object"),
             )
             visitEnd()
         }
         val brokenHostBytes = cw.toByteArray()
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == "kettle/sample/SuspKt") { brokenHostBytes }
+            ifOrNull(host == Name("kettle/sample/SuspKt")) { brokenHostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.value.skippedMembers.size, "skips were: ${result.value.skippedMembers}")
@@ -253,40 +239,26 @@ class SuspendRuntimeBackingTest {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
         with(cw) {
             visit(
-                Opcodes.V1_8,
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-                "kettle/sample/SuspKt",
-                null,
-                "java/lang/Object",
-                null,
+                ClassFileVersion.V1_8,
+                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+                Name("kettle/sample/SuspKt"),
+                superName = Name("java/lang/Object"),
             )
             with(
-                visitMethod(
-                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-                    "greet",
-                    "(Ljava/lang/String;)Ljava/lang/String;",
-                    null,
-                    null,
-                ),
+                visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, Name("greet"), Name("(Ljava/lang/String;)Ljava/lang/String;"))!!,
             ) {
                 visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitInsn(Opcodes.ARETURN)
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitInsn(Opcode.ARETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
             with(
-                visitMethod(
-                    Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-                    "answer",
-                    "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-                    null,
-                    null,
-                ),
+                visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, Name("answer"), Name("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"))!!,
             ) {
                 visitCode()
                 visitLdcInsn("sentinel")
-                visitInsn(Opcodes.ARETURN)
+                visitInsn(Opcode.ARETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
@@ -305,7 +277,7 @@ class SuspendRuntimeBackingTest {
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == "kettle/sample/SuspKt") { hostBytes }
+            ifOrNull(host == Name("kettle/sample/SuspKt")) { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
@@ -383,24 +355,18 @@ class SuspendRuntimeBackingTest {
 
         fun nameOf(label: Label): String = labelNames.getOrPut(label) { "L${labelNames.size}" }
         ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? = ifOrNull(name == methodName && descriptor == methodDescriptor) {
-                    object : MethodVisitor(Opcodes.ASM9) {
-                        override fun visitVarInsn(opcode: Int, varIndex: Int) {
+            object : ClassVisitor(APIVersion.ASM9) {
+                override fun visitMethod(access: AccessFlag, name: Name, descriptor: Name, signature: String?, exceptions: List<Name>): MethodVisitor? = ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
+                    object : MethodVisitor(APIVersion.ASM9) {
+                        override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
                             insns += "VAR_$opcode $varIndex"
                         }
 
-                        override fun visitInsn(opcode: Int) {
+                        override fun visitInsn(opcode: Opcode) {
                             insns += "INSN_$opcode"
                         }
 
-                        override fun visitJumpInsn(opcode: Int, label: Label) {
+                        override fun visitJumpInsn(opcode: Opcode, label: Label) {
                             insns += "JUMP_$opcode ${nameOf(label)}"
                         }
 
@@ -408,16 +374,10 @@ class SuspendRuntimeBackingTest {
                             insns += "LABEL ${nameOf(label)}"
                         }
 
-                        override fun visitMethodInsn(
-                            opcode: Int,
-                            owner: String,
-                            name: String,
-                            descriptor: String,
-                            isInterface: Boolean,
-                        ) {
+                        override fun visitMethodInsn(opcode: Opcode, owner: Name, name: Name, descriptor: Name, isInterface: Boolean) {
                             val op = when (opcode) {
-                                Opcodes.INVOKESTATIC -> "INVOKESTATIC"
-                                Opcodes.INVOKEVIRTUAL -> "INVOKEVIRTUAL"
+                                Opcode.INVOKESTATIC -> "INVOKESTATIC"
+                                Opcode.INVOKEVIRTUAL -> "INVOKEVIRTUAL"
                                 else -> "OP_$opcode"
                             }
                             insns += "$op $owner.$name$descriptor"
@@ -425,7 +385,6 @@ class SuspendRuntimeBackingTest {
                     }
                 }
             },
-            0,
         )
         return insns
     }
@@ -440,25 +399,17 @@ class SuspendRuntimeBackingTest {
         returned: MethodVisitor.() -> Unit,
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
         visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-            internalName.toString(),
-            null,
-            "java/lang/Object",
-            null,
+            ClassFileVersion.V1_8,
+            AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+            Name(internalName.toString()),
+            superName = Name("java/lang/Object"),
         )
         with(
-            visitMethod(
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-                methodName.toString(),
-                methodDescriptor.toString(),
-                null,
-                null,
-            ),
+            visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL, Name(methodName.toString()), Name(methodDescriptor.toString()))!!,
         ) {
             visitCode()
             returned()
-            visitInsn(Opcodes.ARETURN)
+            visitInsn(Opcode.ARETURN)
             visitMaxs(0, 0)
             visitEnd()
         }
@@ -528,7 +479,10 @@ class SuspendRuntimeBackingTest {
         // (VarargOverloadDisambiguation.descriptorsOf), regardless of the declared return type -- Boolean
         // never leaks through here even though the bridge only touches the PARAMETER position.
         assertEquals(Name("(Lkotlin/Result;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"), forwarder.descriptor)
-        assertEquals(Name("(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"), forwarder.hostDescriptor)
+        assertEquals(
+            Name("(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
+            forwarder.hostDescriptor,
+        )
         assertFalse(forwarder.directBridgeReturn)
         assertEquals(setOf(0), forwarder.directBridgeParamIndices)
     }
@@ -561,10 +515,10 @@ class SuspendRuntimeBackingTest {
 
         val hostBytes = stubResultHostBytes(forwarder.hostInternalName, forwarder.hostName, forwarder.hostDescriptor) {
             visitLdcInsn(42)
-            visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/Integer", "valueOf", "(I)Ljava/lang/Integer;", false)
+            visitMethodInsn(Opcode.INVOKESTATIC, Name("java/lang/Integer"), Name("valueOf"), Name("(I)Ljava/lang/Integer;"), false)
         }
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == forwarder.hostInternalName.toString()) {
+            ifOrNull(host == forwarder.hostInternalName) {
                 hostBytes
             }
         }
@@ -574,16 +528,16 @@ class SuspendRuntimeBackingTest {
         val insns = instructionsOf(result.value.moduleBytes, "resultOkSync", forwarder.descriptor.toString())
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ILOAD} 1",
-                "VAR_${Opcodes.ALOAD} 2",
+                "VAR_${Opcode.ILOAD} 1",
+                "VAR_${Opcode.ALOAD} 2",
                 "INVOKESTATIC ${forwarder.hostInternalName}.resultOkSync${forwarder.hostDescriptor}",
-                "INSN_${Opcodes.DUP}",
+                "INSN_${Opcode.DUP}",
                 "INVOKESTATIC kotlin/coroutines/intrinsics/IntrinsicsKt.getCOROUTINE_SUSPENDED()Ljava/lang/Object;",
-                "JUMP_${Opcodes.IF_ACMPNE} L0",
-                "INSN_${Opcodes.ARETURN}",
+                "JUMP_${Opcode.IF_ACMPNE} L0",
+                "INSN_${Opcode.ARETURN}",
                 "LABEL L0",
                 "INVOKESTATIC kotlin/Result.box-impl(Ljava/lang/Object;)Lkotlin/Result;",
-                "INSN_${Opcodes.ARETURN}",
+                "INSN_${Opcode.ARETURN}",
             ),
             insns,
         )
@@ -620,10 +574,10 @@ class SuspendRuntimeBackingTest {
         // the bridge only touches the PARAMETER position in this test, so the forwarder's own emitted return
         // is a plain, unmodified ARETURN.
         val hostBytes = stubResultHostBytes(forwarder.hostInternalName, forwarder.hostName, forwarder.hostDescriptor) {
-            visitInsn(Opcodes.ACONST_NULL)
+            visitInsn(Opcode.ACONST_NULL)
         }
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == forwarder.hostInternalName.toString()) {
+            ifOrNull(host == forwarder.hostInternalName) {
                 hostBytes
             }
         }
@@ -633,11 +587,11 @@ class SuspendRuntimeBackingTest {
         val insns = instructionsOf(result.value.moduleBytes, "resultParam", forwarder.descriptor.toString())
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 1",
+                "VAR_${Opcode.ALOAD} 1",
                 "INVOKEVIRTUAL kotlin/Result.unbox-impl()Ljava/lang/Object;",
-                "VAR_${Opcodes.ALOAD} 2",
+                "VAR_${Opcode.ALOAD} 2",
                 "INVOKESTATIC ${forwarder.hostInternalName}.resultParam${forwarder.hostDescriptor}",
-                "INSN_${Opcodes.ARETURN}",
+                "INSN_${Opcode.ARETURN}",
             ),
             insns,
         )
@@ -658,7 +612,7 @@ class SuspendRuntimeBackingTest {
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == forwarder.hostInternalName.toString()) {
+            ifOrNull(host == forwarder.hostInternalName) {
                 hostBytes
             }
         }
@@ -667,10 +621,10 @@ class SuspendRuntimeBackingTest {
         val insns = instructionsOf(result.value.moduleBytes, "answer", forwarder.descriptor.toString())
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ILOAD} 1",
-                "VAR_${Opcodes.ALOAD} 2",
+                "VAR_${Opcode.ILOAD} 1",
+                "VAR_${Opcode.ALOAD} 2",
                 "INVOKESTATIC ${forwarder.hostInternalName}.answer${forwarder.hostDescriptor}",
-                "INSN_${Opcodes.ARETURN}",
+                "INSN_${Opcode.ARETURN}",
             ),
             insns,
         )
@@ -707,10 +661,10 @@ class SuspendRuntimeBackingTest {
         val syncHostBytes =
             stubResultHostBytes(forwarder.hostInternalName, forwarder.hostName, forwarder.hostDescriptor) {
                 visitLdcInsn(42)
-                visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/Integer", "valueOf", "(I)Ljava/lang/Integer;", false)
+                visitMethodInsn(Opcode.INVOKESTATIC, Name("java/lang/Integer"), Name("valueOf"), Name("(I)Ljava/lang/Integer;"), false)
             }
         val syncResult = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == forwarder.hostInternalName.toString()) {
+            ifOrNull(host == forwarder.hostInternalName) {
                 syncHostBytes
             }
         }
@@ -730,7 +684,7 @@ class SuspendRuntimeBackingTest {
         assertEquals("Success(42)", boxed.toString())
 
         val verifyOutput = StringWriter()
-        CheckClassAdapter.verify(ClassReader(syncResult.value.moduleBytes), false, PrintWriter(verifyOutput))
+        CheckClassAdapter.verify(org.objectweb.asm.ClassReader(syncResult.value.moduleBytes), false, PrintWriter(verifyOutput))
         assertTrue(verifyOutput.toString().isBlank(), "CheckClassAdapter output was: $verifyOutput")
 
         // Host branch 2: a genuine suspension -- returns the REAL COROUTINE_SUSPENDED sentinel, which must
@@ -738,16 +692,10 @@ class SuspendRuntimeBackingTest {
         // value comparison, matching evidence/62.2-01's own measured invokeSuspend shape.
         val suspendedHostBytes =
             stubResultHostBytes(forwarder.hostInternalName, forwarder.hostName, forwarder.hostDescriptor) {
-                visitMethodInsn(
-                    Opcodes.INVOKESTATIC,
-                    "kotlin/coroutines/intrinsics/IntrinsicsKt",
-                    "getCOROUTINE_SUSPENDED",
-                    "()Ljava/lang/Object;",
-                    false,
-                )
+                visitMethodInsn(Opcode.INVOKESTATIC, Name("kotlin/coroutines/intrinsics/IntrinsicsKt"), Name("getCOROUTINE_SUSPENDED"), Name("()Ljava/lang/Object;"), false)
             }
         val suspendedResult = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == forwarder.hostInternalName.toString()) {
+            ifOrNull(host == forwarder.hostInternalName) {
                 suspendedHostBytes
             }
         }

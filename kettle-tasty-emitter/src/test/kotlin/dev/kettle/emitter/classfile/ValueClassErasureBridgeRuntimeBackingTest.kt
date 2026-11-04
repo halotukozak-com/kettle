@@ -15,12 +15,20 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
-import org.objectweb.asm.Type
+import dev.kettle.emitter.APIVersion
+import dev.kettle.emitter.AccessFlag
+import dev.kettle.emitter.ClassFileVersion
+import dev.kettle.emitter.ClassReader
+import dev.kettle.emitter.ClassVisitor
+import dev.kettle.emitter.ClassWriter
+import dev.kettle.emitter.MethodVisitor
+import dev.kettle.emitter.Opcode
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_CODE
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_DEBUG
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_FRAMES
+import dev.kettle.emitter.Type
+import dev.kettle.model.scala3.CONSTRUCTOR_NAME
+
 
 /**
  * [RuntimeBackingSpec.allFor] builds one root-direct [RuntimeBackingSpec.ValueClassErasureBridge] spec
@@ -139,39 +147,39 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val name: String,
         val descriptor: String,
         val isStatic: Boolean = false,
-        /** Overrides the default `ACC_PUBLIC`(`|ACC_STATIC`) access -- needed to build a PRIVATE `<init>`
+        /** Overrides the default `PUBLIC`(`|STATIC`) access -- needed to build a PRIVATE `<init>`
          *  overload for the constructor-widening tests below. */
-        val access: Int? = null,
+        val access: AccessFlag? = null,
     )
 
     private fun MethodVisitor.stubReturn(returnType: Type) = when (returnType.sort) {
-        Type.VOID -> {
-            visitInsn(Opcodes.RETURN)
+        Type.Sort.VOID -> {
+            visitInsn(Opcode.RETURN)
         }
 
-        Type.OBJECT, Type.ARRAY -> {
-            visitInsn(Opcodes.ACONST_NULL)
-            visitInsn(Opcodes.ARETURN)
+        Type.Sort.OBJECT, Type.Sort.ARRAY -> {
+            visitInsn(Opcode.ACONST_NULL)
+            visitInsn(Opcode.ARETURN)
         }
 
-        Type.LONG -> {
-            visitInsn(Opcodes.LCONST_0)
-            visitInsn(Opcodes.LRETURN)
+        Type.Sort.LONG -> {
+            visitInsn(Opcode.LCONST_0)
+            visitInsn(Opcode.LRETURN)
         }
 
-        Type.DOUBLE -> {
-            visitInsn(Opcodes.DCONST_0)
-            visitInsn(Opcodes.DRETURN)
+        Type.Sort.DOUBLE -> {
+            visitInsn(Opcode.DCONST_0)
+            visitInsn(Opcode.DRETURN)
         }
 
-        Type.FLOAT -> {
-            visitInsn(Opcodes.FCONST_0)
-            visitInsn(Opcodes.FRETURN)
+        Type.Sort.FLOAT -> {
+            visitInsn(Opcode.FCONST_0)
+            visitInsn(Opcode.FRETURN)
         }
 
         else -> {
-            visitInsn(Opcodes.ICONST_0)
-            visitInsn(Opcodes.IRETURN)
+            visitInsn(Opcode.ICONST_0)
+            visitInsn(Opcode.IRETURN)
         }
     }
 
@@ -185,32 +193,31 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         methods: List<StubMethod> = [],
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
         visit(
-            Opcodes.V1_8,
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
-            internalName.toString(),
+            ClassFileVersion.V1_8,
+            AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+            internalName,
             null,
-            "java/lang/Object",
-            null,
+            Name("java/lang/Object"),
         )
 
-        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+        with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR)!!) {
             visitCode()
-            visitVarInsn(Opcodes.ALOAD, 0)
-            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-            visitInsn(Opcodes.RETURN)
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR, false)
+            visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
         }
 
         for (field in fields) {
-            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, field, "D", null, null)
+            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, Name(field), Name("D"), null, null)
         }
 
         for (m in methods) {
-            val access = m.access ?: (Opcodes.ACC_PUBLIC or (if (m.isStatic) Opcodes.ACC_STATIC else 0))
-            val mv = visitMethod(access, m.name, m.descriptor, null, null)
+            val access = m.access ?: (AccessFlag.PUBLIC or (if (m.isStatic) AccessFlag.STATIC else AccessFlag(0)))
+            val mv = visitMethod(access, Name(m.name), Name(m.descriptor))!!
             mv.visitCode()
-            mv.stubReturn(Type.getReturnType(m.descriptor))
+            mv.stubReturn(Type.getReturnType(Name(m.descriptor)))
             with(mv) {
                 visitMaxs(0, 0)
                 visitEnd()
@@ -228,33 +235,33 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     ): List<String> {
         val insns = mutableListOf<String>()
         ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
+            object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
+                    access: AccessFlag,
+                    name: Name,
+                    descriptor: Name,
                     signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? = ifOrNull(name == methodName && descriptor == methodDescriptor) {
-                    object : MethodVisitor(Opcodes.ASM9) {
-                        override fun visitVarInsn(opcode: Int, varIndex: Int) {
+                    exceptions: List<Name>,
+                ): MethodVisitor? = ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
+                    object : MethodVisitor(APIVersion.ASM9) {
+                        override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
                             insns += "VAR_$opcode $varIndex"
                         }
 
-                        override fun visitInsn(opcode: Int) {
+                        override fun visitInsn(opcode: Opcode) {
                             insns += "INSN_$opcode"
                         }
 
                         override fun visitMethodInsn(
-                            opcode: Int,
-                            owner: String,
-                            name: String,
-                            descriptor: String,
+                            opcode: Opcode,
+                            owner: Name,
+                            name: Name,
+                            descriptor: Name,
                             isInterface: Boolean,
                         ) {
                             val op = when (opcode) {
-                                Opcodes.INVOKESTATIC -> "INVOKESTATIC"
-                                Opcodes.INVOKEVIRTUAL -> "INVOKEVIRTUAL"
+                                Opcode.INVOKESTATIC -> "INVOKESTATIC"
+                                Opcode.INVOKEVIRTUAL -> "INVOKEVIRTUAL"
                                 else -> "OP_$opcode"
                             }
                             insns += "$op $owner.$name$descriptor"
@@ -262,7 +269,6 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                     }
                 }
             },
-            0,
         )
         return insns
     }
@@ -272,22 +278,22 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         classBytes: ByteArray,
         name: String,
         descriptor: String,
-    ): Int? {
-        var found: Int? = null
+    ): AccessFlag? {
+        var found: AccessFlag? = null
         ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
+            object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
-                    access: Int,
-                    methodName: String,
-                    methodDescriptor: String,
+                    access: AccessFlag,
+                    methodName: Name,
+                    methodDescriptor: Name,
                     signature: String?,
-                    exceptions: Array<out String>?,
+                    exceptions: List<Name>,
                 ): MethodVisitor? {
-                    if (methodName == name && methodDescriptor == descriptor) found = access
+                    if (methodName.toString() == name && methodDescriptor.toString() == descriptor) found = access
                     return null
                 }
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+            SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,
         )
         return found
     }
@@ -300,22 +306,22 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         var static = false
         var found = false
         ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
+            object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
+                    access: AccessFlag,
+                    name: Name,
+                    descriptor: Name,
                     signature: String?,
-                    exceptions: Array<out String>?,
+                    exceptions: List<Name>,
                 ): MethodVisitor? {
-                    if (name == methodName && descriptor == methodDescriptor) {
+                    if (name.toString() == methodName && descriptor.toString() == methodDescriptor) {
                         found = true
-                        static = access and Opcodes.ACC_STATIC != 0
+                        static = access.isStatic
                     }
                     return null
                 }
             },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+            SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,
         )
         check(found) { "method $methodName$methodDescriptor not found in patched class" }
         return static
@@ -328,10 +334,10 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "VAR_${Opcodes.DLOAD} 1",
+                "VAR_${Opcode.ALOAD} 0",
+                "VAR_${Opcode.DLOAD} 1",
                 "INVOKEVIRTUAL $ROOT.lengthPlusOne-WBzxQrk(D)D",
-                "INSN_${Opcodes.DRETURN}",
+                "INSN_${Opcode.DRETURN}",
             ),
             instructionsOf(result.value.rootBytes, "lengthPlusOne", "(D)D"),
         )
@@ -346,11 +352,11 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
-                "VAR_${Opcodes.DLOAD} 1",
-                "VAR_${Opcodes.ILOAD} 3",
+                "VAR_${Opcode.ALOAD} 0",
+                "VAR_${Opcode.DLOAD} 1",
+                "VAR_${Opcode.ILOAD} 3",
                 "INVOKEVIRTUAL $ROOT.scaled-Qq1(DI)D",
-                "INSN_${Opcodes.DRETURN}",
+                "INSN_${Opcode.DRETURN}",
             ),
             instructionsOf(result.value.rootBytes, "scaled", "(DI)D"),
         )
@@ -431,9 +437,9 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
+                "VAR_${Opcode.ALOAD} 0",
                 "INVOKEVIRTUAL $ROOT.getLm-OiqZhf4()D",
-                "INSN_${Opcodes.DRETURN}",
+                "INSN_${Opcode.DRETURN}",
             ),
             instructionsOf(result.value, "lm", "()D"),
         )
@@ -459,9 +465,9 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(
             listOf(
-                "VAR_${Opcodes.ALOAD} 0",
+                "VAR_${Opcode.ALOAD} 0",
                 "INVOKEVIRTUAL $ROOT.getLm()D",
-                "INSN_${Opcodes.DRETURN}",
+                "INSN_${Opcode.DRETURN}",
             ),
             instructionsOf(result.value, "lm", "()D"),
         )
@@ -550,18 +556,18 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(
             ROOT,
             methods = [
-                StubMethod("<init>", "(D)V", access = Opcodes.ACC_PRIVATE),
-                StubMethod("<init>", "(D$MARKER_DESC)V", access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC),
+                StubMethod("<init>", "(D)V", access = AccessFlag.PRIVATE),
+                StubMethod("<init>", "(D$MARKER_DESC)V", access = AccessFlag.PUBLIC or AccessFlag.SYNTHETIC),
                 StubMethod("other", "(I)I"),
             ],
         )
         val originalOther = instructionsOf(root, "other", "(I)I")
         val widened = ClassFileEditor.widenToPublic(root, "<init>(D)V")
         val widenedCtorAccess = accessFlagsOf(widened, "<init>", "(D)V")!!
-        assertTrue(widenedCtorAccess and Opcodes.ACC_PUBLIC != 0, "the widened ctor must be public")
-        assertTrue(widenedCtorAccess and Opcodes.ACC_PRIVATE == 0, "the widened ctor must no longer be private")
+        assertTrue(widenedCtorAccess.isPublic, "the widened ctor must be public")
+        assertTrue(!widenedCtorAccess.isPrivate, "the widened ctor must no longer be private")
         assertEquals(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC,
+            AccessFlag.PUBLIC or AccessFlag.SYNTHETIC,
             accessFlagsOf(widened, "<init>", "(D$MARKER_DESC)V"),
             "the marker twin's own access must stay untouched",
         )
@@ -597,16 +603,16 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(
             ROOT,
             methods = [
-                StubMethod("<init>", "(D)V", access = Opcodes.ACC_PRIVATE),
-                StubMethod("<init>", "(D$MARKER_DESC)V", access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC),
+                StubMethod("<init>", "(D)V", access = AccessFlag.PRIVATE),
+                StubMethod("<init>", "(D$MARKER_DESC)V", access = AccessFlag.PUBLIC or AccessFlag.SYNTHETIC),
             ],
         )
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
         val ctorAccess = accessFlagsOf(result.value.rootBytes, "<init>", "(D)V")!!
-        assertTrue(ctorAccess and Opcodes.ACC_PUBLIC != 0)
-        assertTrue(ctorAccess and Opcodes.ACC_PRIVATE == 0)
+        assertTrue(ctorAccess.isPublic)
+        assertTrue(!ctorAccess.isPrivate)
     }
 
     @Test
@@ -614,8 +620,8 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(
             ROOT,
             methods = [
-                StubMethod("<init>", "(D)V", access = Opcodes.ACC_PRIVATE),
-                StubMethod("<init>", "(D$MARKER_DESC)V", access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC),
+                StubMethod("<init>", "(D)V", access = AccessFlag.PRIVATE),
+                StubMethod("<init>", "(D$MARKER_DESC)V", access = AccessFlag.PUBLIC or AccessFlag.SYNTHETIC),
                 StubMethod("lengthPlusOne-WBzxQrk", "(D)D"),
             ],
         )
@@ -626,25 +632,25 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
         val ctorAccess = accessFlagsOf(result.value.rootBytes, "<init>", "(D)V")!!
-        assertTrue(ctorAccess and Opcodes.ACC_PUBLIC != 0)
+        assertTrue(ctorAccess.isPublic)
         val table = ClassMemberTable.read(result.value.rootBytes)
         assertTrue(Name("lengthPlusOne(D)D") in table.methods)
     }
 
     @Test
     fun `apply located-skips a private erased ctor with no marker twin, leaving its flags unchanged`() {
-        val root = buildRootBytes(ROOT, methods = [StubMethod("<init>", "(D)V", access = Opcodes.ACC_PRIVATE)])
+        val root = buildRootBytes(ROOT, methods = [StubMethod("<init>", "(D)V", access = AccessFlag.PRIVATE)])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
         assertTrue(result.reason.contains("<init>(D)V"), "reason was: ${result.reason}")
         assertTrue(result.reason.contains("DefaultConstructorMarker"), "reason was: ${result.reason}")
         val ctorAccess = accessFlagsOf(root, "<init>", "(D)V")!!
-        assertTrue(ctorAccess and Opcodes.ACC_PRIVATE != 0, "the ctor's own flags must stay unchanged")
+        assertTrue(ctorAccess.isPrivate, "the ctor's own flags must stay unchanged")
     }
 
     @Test
     fun `apply is a silent no-op (not a skip reason) when the erased ctor is already public, but still skips overall with no forwarders`() {
-        val root = buildRootBytes(ROOT, methods = [StubMethod("<init>", "(D)V", access = Opcodes.ACC_PUBLIC)])
+        val root = buildRootBytes(ROOT, methods = [StubMethod("<init>", "(D)V", access = AccessFlag.PUBLIC)])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
         check(result is BackingResult.Skipped) { "expected Skipped (nothing to back at all), got $result" }
         assertTrue(
@@ -658,8 +664,8 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(
             ROOT,
             methods = [
-                StubMethod("<init>", "(D)V", access = Opcodes.ACC_PRIVATE),
-                StubMethod("<init>", "(D$MARKER_DESC)V", access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC),
+                StubMethod("<init>", "(D)V", access = AccessFlag.PRIVATE),
+                StubMethod("<init>", "(D$MARKER_DESC)V", access = AccessFlag.PUBLIC or AccessFlag.SYNTHETIC),
             ],
         )
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)

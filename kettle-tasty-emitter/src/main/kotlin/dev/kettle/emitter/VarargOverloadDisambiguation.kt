@@ -6,6 +6,8 @@ import dev.kettle.emitter.classfile.JvmDescriptors
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.Name
+import dev.kettle.util.removeSuffix
+import dev.kettle.util.removePrefix
 import dev.kettle.util.catchToNull
 import dev.kettle.util.substringAfterLast
 
@@ -71,7 +73,7 @@ internal object VarargOverloadDisambiguation {
                 effectiveReturn,
                 typeParamBounds,
             )
-            ForwarderDescriptors(facade, host, Name(arrayDescriptor.removePrefix("[L").removeSuffix(";").toString()))
+            ForwarderDescriptors(facade, host, arrayDescriptor.removePrefix("[L").removeSuffix(";"))
         }
     }
 

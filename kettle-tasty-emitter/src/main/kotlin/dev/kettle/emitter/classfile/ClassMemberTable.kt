@@ -1,12 +1,17 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.ClassReader
+import dev.kettle.emitter.ClassVisitor
+import dev.kettle.emitter.FieldVisitor
+import dev.kettle.emitter.MethodVisitor
+import dev.kettle.emitter.Opcode
+import dev.kettle.emitter.ParsingOptions
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_CODE
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_FRAMES
+import dev.kettle.emitter.ParsingOptions.Companion.SKIP_DEBUG
 import dev.kettle.util.Name
 import dev.kettle.util.removeSuffix
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.FieldVisitor
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
+
 
 /**
  * A one-pass ASM read of a class's own declared methods (name+descriptor -> static), instance fields
@@ -43,18 +48,13 @@ internal class ClassMemberTable(
             val methods = mutableMapOf<Name, Boolean>()
             val instanceFields = mutableMapOf<Name, Name>()
             val finalInstanceMethods = mutableSetOf<Name>()
-            readDeclaredMembers(
-                ClassReader(classBytes),
+            ClassReader(classBytes).visit(
                 onField = { access, name, descriptor ->
-                    if (access and Opcodes.ACC_STATIC == 0) instanceFields[name] = descriptor
+                    if (!access.isStatic) instanceFields[name] = descriptor
                 },
                 onMethod = { access, name, descriptor ->
-                    methods[Name("$name$descriptor")] = access and Opcodes.ACC_STATIC != 0
-                    if (
-                        access and Opcodes.ACC_FINAL != 0 &&
-                        access and Opcodes.ACC_STATIC == 0 &&
-                        access and Opcodes.ACC_PRIVATE == 0
-                    ) {
+                    methods[Name("$name$descriptor")] = access.isStatic
+                    if (access.isFinal && !access.isStatic && !access.isPrivate) {
                         finalInstanceMethods += Name("$name$descriptor")
                     }
                 },
@@ -65,53 +65,6 @@ internal class ClassMemberTable(
 }
 
 /**
- * One ASM pass over [reader]'s declared fields, methods and (optionally) `PermittedSubclasses` entries,
- * visiting neither code nor debug info nor frames -- the single read-back mechanism shared by every "what
- * does this class already declare" scan in this package: [ClassMemberTable.read] above,
- * [CaseClassRuntimeBacking]'s `readHostShape` and `readRootShape`, [ModuleFacadeRuntimeBacking]'s own
- * `readHostShape`/`declaresInstanceField`/`resolveSuperInit`/`getterSourcedSuperInit`, [ClassFileEditor]'s
- * `declaredMembersOf`/`addPermittedSubclass`, and each `*RuntimeBacking` file's own member/field scan. Each
- * caller passes only the callback(s) its own shape needs; every callback defaults to a no-op.
- */
-internal fun readDeclaredMembers(
-    reader: ClassReader,
-    onField: (access: Int, name: Name, descriptor: Name) -> Unit = { _, _, _ -> },
-    onMethod: (access: Int, name: Name, descriptor: Name) -> Unit = { _, _, _ -> },
-    onPermittedSubclass: (permittedSubclassName: Name) -> Unit = {},
-) {
-    reader.accept(
-        object : ClassVisitor(Opcodes.ASM9) {
-            override fun visitField(
-                access: Int,
-                name: String,
-                descriptor: String,
-                signature: String?,
-                value: Any?,
-            ): FieldVisitor? {
-                onField(access, Name(name), Name(descriptor))
-                return null
-            }
-
-            override fun visitMethod(
-                access: Int,
-                name: String,
-                descriptor: String,
-                signature: String?,
-                exceptions: Array<out String>?,
-            ): MethodVisitor? {
-                onMethod(access, Name(name), Name(descriptor))
-                return null
-            }
-
-            override fun visitPermittedSubclass(permittedSubclassName: String) {
-                onPermittedSubclass(Name(permittedSubclassName))
-            }
-        },
-        ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
-    )
-}
-
-/**
  * `GETSTATIC <companionOuterInternalName>.<companionFieldName> : <descriptor>` -- the receiver load every
  * `DefaultReceiverSource.GETSTATIC_COMPANION_FIELD` branch needs, shared by
  * [DefaultForwarderRuntimeBacking], [OperatorAliasRuntimeBacking] and [DirectBoxBridgeRuntimeBacking]. Both
@@ -119,12 +72,12 @@ internal fun readDeclaredMembers(
  * legitimately missing value, hence the loud [requireNotNull] rather than a graceful skip.
  */
 internal fun MethodVisitor.visitCompanionFieldGetStatic(
-    name: String,
-    companionOuterInternalName: String?,
-    companionFieldName: String?,
-    descriptor: String,
+    name: Name,
+    companionOuterInternalName: Name?,
+    companionFieldName: Name?,
+    descriptor: Name,
 ) = visitFieldInsn(
-    Opcodes.GETSTATIC,
+    Opcode.GETSTATIC,
     requireNotNull(companionOuterInternalName) {
         "$name: GETSTATIC_COMPANION_FIELD needs a companionOuterInternalName"
     },

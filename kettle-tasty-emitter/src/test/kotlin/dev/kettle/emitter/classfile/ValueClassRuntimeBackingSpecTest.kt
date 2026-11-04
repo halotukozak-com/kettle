@@ -17,9 +17,13 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.MethodVisitor
+import dev.kettle.emitter.APIVersion
+import dev.kettle.emitter.AccessFlag
+import dev.kettle.emitter.ClassReader
+import dev.kettle.emitter.ClassVisitor
+import dev.kettle.emitter.MethodVisitor
+import dev.kettle.emitter.Opcode
+
 import org.objectweb.asm.Opcodes
 
 /**
@@ -49,37 +53,36 @@ class ValueClassRuntimeBackingSpecTest {
     ): List<String> {
         val insns = mutableListOf<String>()
         ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
+            object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
+                    access: AccessFlag,
+                    name: Name,
+                    descriptor: Name,
                     signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? = ifOrNull(name == methodName && descriptor == methodDescriptor) {
-                    object : MethodVisitor(Opcodes.ASM9) {
-                        override fun visitVarInsn(opcode: Int, varIndex: Int) {
+                    exceptions: List<Name>,
+                ): MethodVisitor? = ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
+                    object : MethodVisitor(APIVersion.ASM9) {
+                        override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
                             insns += "VAR_$opcode $varIndex"
                         }
 
-                        override fun visitInsn(opcode: Int) {
+                        override fun visitInsn(opcode: Opcode) {
                             insns += "INSN_$opcode"
                         }
 
                         override fun visitMethodInsn(
-                            opcode: Int,
-                            owner: String,
-                            name: String,
-                            descriptor: String,
+                            opcode: Opcode,
+                            owner: Name,
+                            name: Name,
+                            descriptor: Name,
                             isInterface: Boolean,
                         ) {
-                            val op = if (opcode == Opcodes.INVOKESTATIC) "INVOKESTATIC" else "OP_$opcode"
+                            val op = if (opcode == Opcode.INVOKESTATIC) "INVOKESTATIC" else "OP_$opcode"
                             insns += "$op $owner.$name$descriptor"
                         }
                     }
                 }
             },
-            0,
         )
         return insns
     }

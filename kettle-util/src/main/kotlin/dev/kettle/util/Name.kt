@@ -28,16 +28,16 @@ value class Name @PublishedApi internal constructor(private val value: String) :
     override fun compareTo(other: Name): Int = value compareTo other.value
 
 
-    @Deprecated("Name is never empty")
+    @Deprecated("Name is never empty", ReplaceWith("false"))
     inline fun isEmpty(): Boolean = false
 
-    @Deprecated("Name is never empty")
+    @Deprecated("Name is never empty", ReplaceWith("true"))
     inline fun isNotEmpty(): Boolean = true
 
-    @Deprecated("Name is never blank")
+    @Deprecated("Name is never blank", ReplaceWith("false"))
     inline fun isBlank(): Boolean = false
 
-    @Deprecated("Name is never blank")
+    @Deprecated("Name is never blank", ReplaceWith("true"))
     inline fun isNotBlank(): Boolean = true
 }
 
@@ -83,7 +83,13 @@ inline fun Name.replaceFirstChar(transform: (Char) -> Char) =
 inline fun Name.removeSuffix(suffix: CharSequence): Name =
     mkSafe(this.toString().removeSuffix(suffix))
 
+inline fun Name.removePrefix(prefix: CharSequence): Name =
+    mkSafe(this.toString().removePrefix(prefix))
+
 inline operator fun Name.plus(other: String): Name = mkUnsafe(this.toString() + other)
 
 inline operator fun Name.plus(other: Name): Name = this + other.toString()
 
+
+fun Name.removeSurrounding(prefix: CharSequence, suffix: CharSequence): Name =
+    mkSafe(this.toString().removeSurrounding(prefix, suffix))

@@ -1,13 +1,9 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.ClassReader
 import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.reason
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.FieldVisitor
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
 
 /**
  * Suspend-specific real-host descriptor verification for [RuntimeBackingSpec.SuspendForward.suspendForwarders]
@@ -27,10 +23,9 @@ import org.objectweb.asm.Opcodes
 internal object SuspendRuntimeBacking {
     /** name+descriptor -> true when declared `ACC_STATIC`, built via the shared [readDeclaredMembers] walker. */
     private fun readMembers(classBytes: ByteArray): Map<String, Boolean> = buildMap {
-        readDeclaredMembers(
-            ClassReader(classBytes),
+        ClassReader(classBytes).visit(
             onMethod = { access, name, descriptor ->
-                this["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
+                this["$name$descriptor"] = access.isStatic
             },
         )
     }

@@ -88,7 +88,7 @@ sealed interface RuntimeBackingSpec {
         override val rootInternalName: Name,
         override val moduleInternalName: Name?,
         override val simpleName: Name,
-        val entryNames: List<String> = [],
+        val entryNames: List<Name> = [],
     ) : RuntimeBackingSpec
 
     /**
@@ -284,7 +284,7 @@ sealed interface RuntimeBackingSpec {
          *  trailing suffix) — [mask] says which original positions they occupy, and
          *  [DefaultForwarderRuntimeBacking.emitBody] interleaves them accordingly. A correctly-shaped dummy
          *  (0/0L/0.0f/0.0d/`aconst_null`) is pushed for each. */
-        val droppedParamDescriptors: List<String>,
+        val droppedParamDescriptors: List<Name>,
         /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [Forwarder.companionOuterInternalName]. */
         val companionOuterInternalName: Name? = null,
         /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [Forwarder.companionFieldName]. */

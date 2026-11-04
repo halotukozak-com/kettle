@@ -2,7 +2,6 @@
 
 package dev.kettle.emitter
 
-import org.objectweb.asm.ClassWriter
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.CaseClassRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
@@ -16,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.InvocationTargetException
@@ -100,7 +100,7 @@ class CaseClassRuntimeBackingTest {
             visitField(
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
                 "Companion",
-                "Lkettle/sample/Point\$Companion;",
+                $$"Lkettle/sample/Point$Companion;",
                 null,
                 null,
             )
@@ -206,7 +206,7 @@ class CaseClassRuntimeBackingTest {
     fun `moduleClass emits a companion field-backed handle forwarder with no skips`() {
         val fieldForwarder = RuntimeBackingSpec.FieldForwarder(
             name = Name("Companion"),
-            descriptor = Name("()Lkettle/sample/Point\$Companion;"),
+            descriptor = Name($$"()Lkettle/sample/Point$Companion;"),
             fieldOwnerInternalName = Name("kettle/sample/Point"),
             fieldName = Name("Companion"),
         )
@@ -222,7 +222,7 @@ class CaseClassRuntimeBackingTest {
             spec,
             pointCtorDescriptor,
             hostClassBytes = { host ->
-                ifOrNull(host == "kettle/sample/Point") {
+                ifOrNull(host == Name("kettle/sample/Point")) {
                     stubPointWithCompanionFieldBytes()
                 }
             },
@@ -231,8 +231,8 @@ class CaseClassRuntimeBackingTest {
         assertTrue(skipped.isEmpty(), "unexpected skips: $skipped")
         val facts = ClassFileFacts.read(bytes)
         assertTrue(
-            facts.hasMethod("Companion", "()Lkettle/sample/Point\$Companion;"),
-            "module class did not declare a Companion()Lkettle/sample/Point\$Companion; forwarder",
+            facts.hasMethod("Companion", $$"()Lkettle/sample/Point$Companion;"),
+            $$"module class did not declare a Companion()Lkettle/sample/Point$Companion; forwarder",
         )
     }
 

@@ -68,7 +68,7 @@ class PermittedSubclassesExtractionTest {
         val tree = classNamed(result, "Tree")
 
         assertEquals(
-            setOf("kettle/nested/Tree\$Leaf", "kettle/nested/Tree\$Branch"),
+            setOf($$"kettle/nested/Tree$Leaf", $$"kettle/nested/Tree$Branch"),
             tree.permittedSubclasses.toSet(),
         )
     }

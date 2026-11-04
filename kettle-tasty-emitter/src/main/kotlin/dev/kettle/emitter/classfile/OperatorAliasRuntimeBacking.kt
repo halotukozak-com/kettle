@@ -1,12 +1,12 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.MethodVisitor
+import dev.kettle.emitter.Opcode
+import dev.kettle.emitter.Type
 import dev.kettle.util.Name
 import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.reason
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
-import org.objectweb.asm.Type
 
 /**
  * Shared body-emission + real-host verification for [RuntimeBackingSpec.OperatorAlias]: an
@@ -76,24 +76,24 @@ internal object OperatorAliasRuntimeBacking {
             DefaultReceiverSource.NONE -> {}
 
             DefaultReceiverSource.ALOAD_THIS -> {
-                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcode.ALOAD, 0)
             }
 
             DefaultReceiverSource.GETSTATIC_INSTANCE -> {
                 visitFieldInsn(
-                    Opcodes.GETSTATIC,
-                    alias.hostInternalName.toString(),
-                    "INSTANCE",
-                    "L${alias.hostInternalName};",
+                    Opcode.GETSTATIC,
+                    alias.hostInternalName,
+                    JvmNames.INSTANCE,
+                    Name("L${alias.hostInternalName};"),
                 )
             }
 
             DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
                 visitCompanionFieldGetStatic(
-                    alias.name.toString(),
-                    alias.companionOuterInternalName?.toString(),
-                    alias.companionFieldName?.toString(),
-                    "L${alias.hostInternalName};",
+                    alias.name,
+                    alias.companionOuterInternalName,
+                    alias.companionFieldName,
+                    Name("L${alias.hostInternalName};"),
                 )
             }
 
@@ -109,18 +109,18 @@ internal object OperatorAliasRuntimeBacking {
         }
 
         var slot = 1
-        for (argType in Type.getArgumentTypes(alias.descriptor.toString())) {
-            visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
+        for (argType in Type.getArgumentTypes(alias.descriptor)) {
+            visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             slot += argType.size
         }
         visitMethodInsn(
-            Opcodes.INVOKEVIRTUAL,
-            alias.hostInternalName.toString(),
-            alias.realMethodName.toString(),
-            alias.descriptor.toString(),
+            Opcode.INVOKEVIRTUAL,
+            alias.hostInternalName,
+            alias.realMethodName,
+            alias.descriptor,
             false,
         )
-        visitInsn(Type.getReturnType(alias.descriptor.toString()).getOpcode(Opcodes.IRETURN))
+        visitInsn(Type.getReturnType(alias.descriptor).getOpcode(Opcode.IRETURN))
     }
 
     /**
@@ -134,7 +134,7 @@ internal object OperatorAliasRuntimeBacking {
      */
     fun apply(
         spec: RuntimeBackingSpec.OperatorAliasRoot,
-        rootClassBytes: ByteArray
+        rootClassBytes: ByteArray,
     ): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
         val ok = spec.operatorAliases.filter { alias ->
