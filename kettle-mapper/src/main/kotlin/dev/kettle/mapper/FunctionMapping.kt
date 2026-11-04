@@ -65,62 +65,13 @@ internal fun KFunctionDecl.toScala3(
 
         refuseCompoundingShapes(fullName, signature.valueClassInSignature)
 
-        // Scala3DefDef's own invariants THROW on a collision; a throw inside the mapper is not a
-        // diagnostic, it aborts the whole module. Refuse explicitly, in the mapper's own established
-        // mapper.refuse-and-return-null style, before ever constructing the Scala3DefDef.
-        if (signature.contextParams.any { cp -> signature.params.any { it.name == cp.name } } ||
-            (signature.receiverParam != null && signature.contextParams.any { it.name == signature.receiverParam.name })
-        ) {
-            mapper.refuseAndAbort(
-                UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                "contextual function",
-                fullName,
-                "one of its context parameter names collides with its receiver or one of its own parameters",
-            )
-        }
-
-        // The pickler-side machinery builds a trailing `using Continuation[T]` clause for this --
-        // T is the function's own real (possibly value-class-erased) return type, never the
-        // pickler's own `T | CoroutineSuspended` wrap (that stays Scala3TreePickler's job). `$completion`
-        // is a fixed, Kettle-synthesized identifier that can never collide with a Kotlin-sourced name
-        // (Kotlin identifiers cannot start with `$` followed by a reserved word this way in source, and
-        // this is never a real Kotlin-sourced parameter name).
-        val trailingUsingParam = ifOrNull(isSuspend) {
-            Scala3Param(Name($$"$completion"), Scala3TypeRef.continuation(returnType.toScala3()))
-        }
-
-        val valueClassMemberBridge = ownerIsValueClass && (!hasDispatchableTwin || signature.realHostNameMangled)
-        if (valueClassMemberBridge && hasDispatchableTwin) {
-            valueClassMemberBridgeGap("is a name-mangled @JvmInline value class member")?.let { reason ->
-                mapper.refuseAndAbort(UnsupportedConstruct.VALUE_CLASS_MEMBER_BRIDGE, "function", fullName, reason)
-            }
-        }
-
-        val primary = Scala3DefDef(
-            name = name,
-            returnType = signature.erasedReturn
-                ?: (
-                    if (isAbstract && returnType.dottedName == Name("kotlin.Result") && !returnType.isNullable) {
-                        Scala3TypeRef.OBJECT
-                    } else {
-                        returnType.toScala3()
-                    }
-                ),
-            typeParams = mappedTypeParams,
-            receiverParam = signature.receiverParam,
-            contextParams = signature.contextParams,
-            params = signature.params,
-            hasParamClause = true,
-            jvmOwnerInternalName = jvmOwnerInternalName,
-            jvmOwnerIsStatic = jvmOwnerIsStatic,
-            valueClassMangledHost = signature.realHostNameMangled,
-            isAbstract = isAbstract,
-            jvmMethodName = jvmMethodName,
-            suspendClause = trailingUsingParam?.let(::SuspendClause),
-            directBridgeReturn = bridges.directBridgeReturn,
-            directBridgeParamIndices = bridges.directBridgeParamIndices,
-            directBridgeReceiver = bridges.directBridgeReceiver,
-            valueClassMemberBridge = valueClassMemberBridge,
+        val primary = buildPrimaryDefDef(
+            fullName,
+            jvmOwnerIsStatic,
+            ownerIsValueClass,
+            mappedTypeParams,
+            signature,
+            bridges,
         )
 
         // Default-value overloads: no context parameter, and EITHER no extension receiver OR a
@@ -229,7 +180,7 @@ internal fun KFunctionDecl.toScala3(
         // interface's own abstract member (needs `INVOKEINTERFACE`) -- unverified, out of this
         // alias's own narrow scope. Also excludes a marked bridge member of either shape: an alias would
         // INVOKEVIRTUAL a method that only exists after the emitter's own bridge patching runs.
-        if (!isAbstract && isOperator && !signature.valueClassInSignature && !valueClassMemberBridge) {
+        if (!isAbstract && isOperator && !signature.valueClassInSignature && !primary.valueClassMemberBridge) {
             KotlinToScala3Mapper.OPERATOR_ALIAS_MAP[name]?.let { aliasName ->
                 // Scala 3's prefix-unary convention (`-v`, `!v`) requires the method be declared with NO
                 // parameter clause AT ALL -- `def unary_-: Vec`, never `def unary_-(): Vec` -- ground-truth
@@ -278,7 +229,7 @@ internal fun KFunctionDecl.toScala3(
         // exactly the same never-resolves shape, measured via a real derive of `render`: it silently
         // skips a redundant, nonexistent alias while the primary, plain-named `render` forwarder
         // itself already resolves and executes correctly.
-        if (!isAbstract && !valueClassMemberBridge && !signature.realHostNameMangled) {
+        if (!isAbstract && !primary.valueClassMemberBridge && !signature.realHostNameMangled) {
             jvmMethodName?.let { realJvmName ->
                 forwarders += primary.copy(name = realJvmName)
             }
@@ -609,6 +560,75 @@ private fun KFunctionDecl.refuseCompoundingShapes(fullName: Name, valueClassInSi
                 "returned value class is boxed depends on the call site's type argument",
         )
     }
+}
+
+/** Builds the full-arity DefDef every synthesized overload and alias is copied from. */
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+private fun KFunctionDecl.buildPrimaryDefDef(
+    fullName: Name,
+    jvmOwnerIsStatic: Boolean,
+    ownerIsValueClass: Boolean,
+    mappedTypeParams: List<Scala3TypeParam>,
+    signature: ErasedPrimarySignature,
+    bridges: DirectResultBridges,
+): Scala3DefDef {
+    // Scala3DefDef's own invariants THROW on a collision; a throw inside the mapper is not a
+    // diagnostic, it aborts the whole module. Refuse explicitly, in the mapper's own established
+    // mapper.refuse-and-return-null style, before ever constructing the Scala3DefDef.
+    if (signature.contextParams.any { cp -> signature.params.any { it.name == cp.name } } ||
+        (signature.receiverParam != null && signature.contextParams.any { it.name == signature.receiverParam.name })
+    ) {
+        mapper.refuseAndAbort(
+            UnsupportedConstruct.MEMBER_NAME_COLLISION,
+            "contextual function",
+            fullName,
+            "one of its context parameter names collides with its receiver or one of its own parameters",
+        )
+    }
+
+    // The pickler-side machinery builds a trailing `using Continuation[T]` clause for this --
+    // T is the function's own real (possibly value-class-erased) return type, never the
+    // pickler's own `T | CoroutineSuspended` wrap (that stays Scala3TreePickler's job). `$completion`
+    // is a fixed, Kettle-synthesized identifier that can never collide with a Kotlin-sourced name
+    // (Kotlin identifiers cannot start with `$` followed by a reserved word this way in source, and
+    // this is never a real Kotlin-sourced parameter name).
+    val trailingUsingParam = ifOrNull(isSuspend) {
+        Scala3Param(Name($$"$completion"), Scala3TypeRef.continuation(returnType.toScala3()))
+    }
+
+    val valueClassMemberBridge = ownerIsValueClass && (!hasDispatchableTwin || signature.realHostNameMangled)
+    if (valueClassMemberBridge && hasDispatchableTwin) {
+        valueClassMemberBridgeGap("is a name-mangled @JvmInline value class member")?.let { reason ->
+            mapper.refuseAndAbort(UnsupportedConstruct.VALUE_CLASS_MEMBER_BRIDGE, "function", fullName, reason)
+        }
+    }
+
+    return Scala3DefDef(
+        name = name,
+        returnType = signature.erasedReturn
+            ?: (
+                if (isAbstract && returnType.dottedName == Name("kotlin.Result") && !returnType.isNullable) {
+                    Scala3TypeRef.OBJECT
+                } else {
+                    returnType.toScala3()
+                }
+            ),
+        typeParams = mappedTypeParams,
+        receiverParam = signature.receiverParam,
+        contextParams = signature.contextParams,
+        params = signature.params,
+        hasParamClause = true,
+        jvmOwnerInternalName = jvmOwnerInternalName,
+        jvmOwnerIsStatic = jvmOwnerIsStatic,
+        valueClassMangledHost = signature.realHostNameMangled,
+        isAbstract = isAbstract,
+        jvmMethodName = jvmMethodName,
+        suspendClause = trailingUsingParam?.let(::SuspendClause),
+        directBridgeReturn = bridges.directBridgeReturn,
+        directBridgeParamIndices = bridges.directBridgeParamIndices,
+        directBridgeReceiver = bridges.directBridgeReceiver,
+        valueClassMemberBridge = valueClassMemberBridge,
+    )
 }
 
 context(mapper: KotlinToScala3Mapper)
