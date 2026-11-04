@@ -21,19 +21,35 @@ kctfork pairing — no "no usable pairing" case materialized).
   real fresh `./gradlew :kettle-compiler-plugin:testKt24 --rerun` run measured `BUILD SUCCESSFUL in 11m 30s`
   with JUnit XML `tests=666, failures=0, errors=0, skipped=0` — `kt24.txt` stays header-only, zero new
   exclusions, exactly as expected.
-- [ ] **KTMATRIX-02**: Kettle tests Kotlin 2.1.x as a new representative line (final patch `2.1.21`, kctfork
+- [x] **KTMATRIX-02**: Kettle tests Kotlin 2.1.x as a new representative line (final patch `2.1.21`, kctfork
   `0.7.0`), producing a real, measured consumer-side (all seven fixture construct categories) and author-side
-  (`testKt21`) pass/exclude count, with a named exclusion ledger (`kt21.txt`) for any genuine incompatibility
+  (`testKt21`) pass/exclude count, with a named exclusion ledger (`kt21.txt`) for any genuine incompatibility.
+  Validated 2026-11-04 by Phase 110 plan 110-04 (closing a 4-plan phase): `kettleKotlinLine21Version=2.1.21`
+  paired with `kctfork-core-kt21 = 0.7.1` (the real final 2.1.x-targeted kctfork release — a one-patch
+  correction from the `0.7.0` planning-time guess, measured and re-pinned by plan 110-02 after it found the
+  real root cause). Author side: fresh `testKt21 --rerun` on the final tree measured `BUILD SUCCESSFUL in 9m
+  28s`, JUnit XML `tests=598 failures=0 errors=0 skipped=0`, with a 31-entry empirically-populated
+  `kt21.txt` (28 `CONSTRUCT-ABSENT`, 3 `K1-BEHAVIOURAL`, covering 68 excluded testcases). Consumer side: a
+  real `kotlinc` 2.1.21 skew-fixture jar (all seven construct categories) driven through the real
+  `DerivedJarAssembler` and a real Scala 3 consumer — both parametrized `VersionSkewConsumerProofTest` kt21
+  cases land in OUTCOME (a) CONSUMED CORRECTLY under `-Werror` and `-Werror -Ycheck:all`. Full evidence:
+  `.planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/110-GATE-EVIDENCE.md`.
 - [ ] **KTMATRIX-03**: Kettle tests Kotlin 2.2.x as a new representative line (final patch `2.2.21`, kctfork
   `0.9.0`), with an explicit, documented decision on whether to thread the `-Xcontext-parameters` opt-in flag
   (context parameters are Preview, not Stable, on this line) versus leaving the gated construct categories
   excluded — recorded as a decision, not silently defaulted
 - [ ] **KTMATRIX-04**: Kettle tests Kotlin 2.3.x as a new representative line (final patch `2.3.21`, kctfork
   `0.12.1`), applying KTMATRIX-03's opt-in-flag decision consistently rather than re-litigating it
-- [ ] **KTMATRIX-05**: The per-line Gradle wiring in `kettle-compiler-plugin/build.gradle.kts` (source sets,
+- [x] **KTMATRIX-05**: The per-line Gradle wiring in `kettle-compiler-plugin/build.gradle.kts` (source sets,
   `resolutionStrategy.eachDependency` version override, test task, exclusion-ledger read) is refactored into
   one parametrized mechanism before or while the four new lines are added, replacing hand-duplicated
-  copy-paste blocks
+  copy-paste blocks. Validated 2026-11-04 by Phase 110 plan 110-04: `kettle-compiler-plugin/build.gradle.kts`
+  defines `registerKotlinLineTestTask` exactly once and calls it exactly four times (19/20/24/21), with
+  `resolutionStrategy.eachDependency` and `tasks.register<Test>(` each appearing exactly once in the file. A
+  fresh, same-tree `--rerun` gate of all four lines reproduced every established per-testcase baseline
+  byte-for-byte (testKt19 579/2, testKt20 593/2, testKt24 666/0, testKt21 598/0), proving the shared
+  mechanism serves the three pre-existing lines and the new 2.1.x line identically. Adding a further line now
+  costs one call to the shared helper, not a duplicated ~60-line block.
 - [ ] **KTMATRIX-06**: CI's existing grep-assertion gates — "no Kotlin or Scala 3 version literal hardcoded
   outside `gradle.properties`" and "the compatibility table lists every tested version" — pass for all six
   Kotlin lines (1.9.25/2.0.21/2.1.21/2.2.21/2.3.21/2.4.21) plus the current line, and `testAllKotlinLines`
@@ -86,8 +102,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|
 | KTMATRIX-08 | Phase 108 | Validated |
 | KTMATRIX-01 | Phase 109 | Validated |
-| KTMATRIX-02 | Phase 110 | Pending |
-| KTMATRIX-05 | Phase 110 | Pending |
+| KTMATRIX-02 | Phase 110 | Validated |
+| KTMATRIX-05 | Phase 110 | Validated |
 | KTMATRIX-03 | Phase 111 | Pending |
 | KTMATRIX-04 | Phase 112 | Pending |
 | KTMATRIX-06 | Phase 113 | Pending |
@@ -98,9 +114,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 - v1 requirements: 9 total
 - Mapped to phases: 9/9 ✓
 - Unmapped: 0
-- Validated: 2 (KTMATRIX-08, KTMATRIX-01)
-- Pending: 7
+- Validated: 4 (KTMATRIX-08, KTMATRIX-01, KTMATRIX-02, KTMATRIX-05)
+- Pending: 5
 
 ---
 *Requirements defined: 2026-11-03*
-*Last updated: 2026-11-04 after Phase 109 plan 109-01 closed (KTMATRIX-01 Validated) — 1/9 -> 2/9 validated*
+*Last updated: 2026-11-04 after Phase 110 plan 110-04 closed (KTMATRIX-02, KTMATRIX-05 Validated) — 2/9 -> 4/9 validated*

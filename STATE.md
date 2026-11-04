@@ -8,7 +8,34 @@ milestone_name: v2.9 Kotlin Version Matrix Extension -- started 2026-11-03 immed
   AskUserQuestion, a full GSD milestone (not a quick property-only change) to extend the tested Kotlin
   version matrix (v2.2, Phases 74-77) with representative lines for 2.1.x/2.2.x/2.3.x and a frozen 2.4.x
   line, after confirming via kettle-milestone-prelude that the working tree was clean and tests passed.
-status: "Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) plan 110-03 COMPLETE 2026-11-04 --
+status: "Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) FULLY CLOSED 2026-11-04 -- 4/4 plans
+  complete (110-01..110-04), KTMATRIX-02 and KTMATRIX-05 both Validated. Plan 110-04 (closing plan, 2
+  tasks) re-measured all four Kotlin-line test tasks fresh on the final tree, one at a time: testKt19
+  BUILD FAILED in 9m 23s (tests=579 failures=2, the pre-existing ResultValueClassRuntimeRoundTripTest
+  pair, EMPTY diff vs testKt19-pre.txt), testKt20 BUILD FAILED in 9m 18s (tests=593 failures=2, EMPTY diff
+  vs testKt20-pre.txt), testKt24 BUILD SUCCESSFUL in 11m 17s (tests=666 failures=0, EMPTY diff vs
+  testKt24-pre.txt), testKt21 BUILD SUCCESSFUL in 9m 28s (tests=598 failures=0, EMPTY diff vs
+  testKt21-final.txt) -- every line reproduced its established baseline byte-for-byte, committed 7a32fa12.
+  The tree fingerprint (ce5432ffc2c7eccc8543828d8e076a477d4ab7fa5c43a0b16f044c44024470d5) never moved
+  across the gate; a --dry-run config-cache check on all four line tasks plus :test/:kettle-testkit:test
+  was BUILD SUCCESSFUL with zero cache-problem lines. The scope-guard diff (docs/.github/
+  build.gradle.kts/buildSrc/README.md/kt19.txt/kt20.txt/kt24.txt since before 110-01) was empty; the only
+  src-adjacent files touched across the whole phase are the three expected comment-only compat-seam range
+  widenings (1.9.x/2.0.x -> 1.9.x-2.1.x / 2.0.x-2.1.x). Wrote 110-GATE-EVIDENCE.md (PHASE110-GATE: PASS,
+  one section per ROADMAP success criterion SC1-SC4), finalized 110-VALIDATION.md (status: complete,
+  wave_0_complete: true, every Per-Task Verification Map row green, kctfork-core-kt21 corrected 0.7.0 ->
+  0.7.1 to match the real shipped pin), and appended a \"Handed to the CI/docs wrap-up phase\" section to
+  deferred-items.md (testAllKotlinLines, CI grep gates, docs/COMPATIBILITY.md, printResolvedVersions --
+  all for Phase 113), committed 4973c2e7. Wrote 110-04-SUMMARY.md (self-check passed), committed 28a05b28.
+  KTMATRIX-02 and KTMATRIX-05 both ticked [x] Validated in REQUIREMENTS.md (traceability table rows
+  flipped to Validated, coverage counts 2/9 -> 4/9); ROADMAP.md hand-edited (Phase 110 checkbox, 110-04
+  Plans-list entry, Progress table row 3/4 -> 4/4 Complete). This file hand-edited throughout per this
+  project's own discipline (gsd-tools state/roadmap write subcommands not run, per
+  kettle-gsd-phase-workflow skill's tooling-hazard rule). The pre-existing uncommitted edit to
+  kettle-tasty-emitter's RuntimeBackingSpecBuilders.kt was never staged, stashed, or reverted throughout
+  this plan. NEXT STEP: Phase 111 (Kotlin 2.2.x Line + Opt-In-Flag Decision) is next, not yet planned.
+
+  Previously: \"Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) plan 110-03 COMPLETE 2026-11-04 --
   3/4 plans done, phase still OPEN. Closed the CONSUMER-side half of KTMATRIX-02: extended
   SkewFixtureHygieneTest and VersionSkewConsumerProofTest to require a real kotlinc 2.1.x skew jar
   (kt21JarPath/kt21Jar mirroring the existing kt20 entries, mv=[2, 1, 0] expectation, the pairwise-different
@@ -2537,9 +2564,9 @@ status: "Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) plan 110-
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
-stopped_at: Phase 110 plan 110-03 COMPLETE 2026-11-04 (2 tasks, both committed). Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) remains OPEN -- plan 110-04 (closing plan) remains. See .planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/110-03-SUMMARY.md. NEXT STEP: execute plan 110-04.
-  last_updated: "2026-11-04T03:42:10.000Z"  # Plan 110-03 complete
-  last_activity: 2026-11-04 — Executed plan 110-03 (consumer-side KTMATRIX-02, autonomous, 2 tasks) top to bottom. Task 1 (RED) extended SkewFixtureHygieneTest and VersionSkewConsumerProofTest to require a real kotlinc 2.1.x skew jar (kt21JarPath/kt21Jar mirroring kt20, mv=[2,1,0] expectation, pairwise-different set size widened 3->4, "kt21" added to both ValueSource lists), confirmed BUILD FAILED for the right reason ("kettle.skewFixture.kt21.jar is not set", zero compile errors), committed 2f4d10ca. Task 2 (GREEN) wired kettle-testkit/build.gradle.kts: kettleKotlinLine21Version val, kotlin21Compiler/kotlin21Stdlib probes, a fourth registerRealKotlincSkewBuild("Kt21", ...) call mirroring kt20's call site exactly (helper itself untouched, kt24 lines unchanged), the two dependency coordinates, and the three tasks.test wiring sites for -Dkettle.skewFixture.kt21.jar; committed c01cc73e. Measured GREEN: skewFixtureKt21Jar BUILD SUCCESSFUL (12 kettle/skew/ entries); config-cache dry-run clean; targeted rerun BUILD SUCCESSFUL (SkewFixtureHygieneTest 6/0, VersionSkewConsumerProofTest 8/0); both parametrized kt21 cases land in OUTCOME (a) CONSUMED CORRECTLY (2|2|7|A3|By|6|5|jvm) under both -Werror and -Werror -Ycheck:all; kt24/kt20/kt19 unchanged. Recorded in evidence/consumer-kt21.txt. Neither KTMATRIX-02 nor KTMATRIX-05 ticked (only 110-04 ticks them). The pre-existing uncommitted RuntimeBackingSpecBuilders.kt edit was never staged, stashed, or reverted. STATE.md/ROADMAP.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule).
+stopped_at: Phase 110 FULLY CLOSED 2026-11-04 (4/4 plans complete, KTMATRIX-02 and KTMATRIX-05 both Validated). Phase 111 (Kotlin 2.2.x Line + Opt-In-Flag Decision) is next, not yet planned. See .planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/110-GATE-EVIDENCE.md, 110-04-SUMMARY.md, and deferred-items.md. NEXT STEP: /gsd:plan-phase 111.
+  last_updated: "2026-11-04T04:32:19.000Z"  # Plan 110-04 complete, Phase 110 closed
+  last_activity: 2026-11-04 — Executed plan 110-04 (phase-closing gate + validation, autonomous, 2 tasks) top to bottom. Task 1 re-measured all four Kotlin-line test tasks fresh on the final tree, strictly one at a time, each freshness-checked (0 stale XML files) and diffed against its established baseline: testKt19 BUILD FAILED in 9m 23s (579/2, EMPTY diff), testKt20 BUILD FAILED in 9m 18s (593/2, EMPTY diff), testKt24 BUILD SUCCESSFUL in 11m 17s (666/0, EMPTY diff), testKt21 BUILD SUCCESSFUL in 9m 28s (598/0, EMPTY diff vs testKt21-final.txt) -- every line reproduced its baseline byte-for-byte; committed 7a32fa12. The tree fingerprint never moved across the whole gate; a --dry-run config-cache check across all four line tasks plus :test/:kettle-testkit:test was BUILD SUCCESSFUL with zero cache-problem lines. Task 2 ran the scope-guard diff (docs/.github/build.gradle.kts/buildSrc/README.md/kt19.txt/kt20.txt/kt24.txt since before 110-01, all empty; testAllKotlinLines block untouched; the only src-adjacent changes across the whole phase are three comment-only compat-seam range widenings), wrote 110-GATE-EVIDENCE.md (PHASE110-GATE: PASS, SC1-SC4 each PASS with quoted evidence), finalized 110-VALIDATION.md (status: complete, wave_0_complete: true, every row green, kctfork-core-kt21 corrected 0.7.0 -> 0.7.1), and appended a CI/docs wrap-up hand-off section to deferred-items.md; committed 4973c2e7. Wrote and self-checked 110-04-SUMMARY.md; committed 28a05b28. KTMATRIX-02 and KTMATRIX-05 ticked [x] Validated in REQUIREMENTS.md (traceability + coverage counts updated, 2/9 -> 4/9); ROADMAP.md hand-edited (Phase 110 checkbox, 110-04 Plans-list entry, Progress row 3/4 -> 4/4 Complete). STATE.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule). The pre-existing uncommitted RuntimeBackingSpecBuilders.kt edit was never staged, stashed, or reverted.
 
   Previously: Phase 110 plan 110-02 COMPLETE 2026-11-04 (Task 2 + Task 3 of 4; Task 1 was already complete). Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) remained OPEN -- plan 110-03 (consumer-side KTMATRIX-02) and 110-04 (closing plan) remained. See .planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/110-02-SUMMARY.md and deferred-items.md. (2026-11-04 — Resumed plan 110-02 (Task 1 already complete, committed 80f29dca) and executed Task 2 + Task 3. Task 2 fixed testKt21's AbstractMethodError: registerKotlinLineTestTask gained one additive, default-false embeddableCompilerOnlyAtTestRuntime parameter that excludes module kotlin-compiler from testKt21RuntimeClasspath only; proved testKt19/20/24 byte-identical (dependency trees, classpath order, per-testcase results) before and after; re-pinned kctfork-core-kt21 0.7.0 -> 0.7.1; committed b0e78d41 + 016ace69. Task 3 ran the real testKt21 --rerun (tests=666 failures=68 errors=0, zero AbstractMethodError), classified every failure into a 31-entry kt21.txt (ExperimentalExtendedContracts / context(...) parameter syntax, both stable only from Kotlin 2.2, plus the standing K1-BEHAVIOURAL trio), disclosed that ResultValueClassRuntimeRoundTripTest's receiver pair is a genuinely NEW kt21 finding rather than the kt19/kt20 pre-existing bug (different diagnostic text), then re-ran to BUILD SUCCESSFUL tests=598 failures=0; committed 9d59adab. Neither KTMATRIX-02 nor KTMATRIX-05 ticked (only 110-04 ticks them). STATE.md/ROADMAP.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule).)
 
@@ -2670,11 +2697,25 @@ progress:
   # milestone's own scope, per this field's own established per-milestone-reset convention.
   # v2.8 ROADMAP CREATED 2026-10-24 -- 5 phases (103-107), one per requirement. total_phases 0 -> 5.
   # total_plans/completed_plans/completed_phases stay 0 -- plan-phase not yet run for any v2.8 phase.
-  total_phases: 5
-  completed_phases: 5
-  total_plans: 15
-  completed_plans: 15
-  percent: 100
+  # v2.8 MILESTONE COMPLETE AND ARCHIVED 2026-10-27 -- 5/5 phases, 15/15 plans, 5/5 requirements
+  # Validated, milestone audit passed, archived to .planning/milestones/v2.8-*.
+  # v2.9 KOTLIN VERSION MATRIX EXTENSION STARTED 2026-11-03 -- reset to the new milestone's own scope,
+  # per this field's own established per-milestone-reset convention. This reset comment was missing from
+  # this block until Phase 110 plan 110-04's own closing bookkeeping caught it (the block had stayed at
+  # v2.8's stale 5/5/15/15/100% values through Phases 108-109's own closes); backfilled here from
+  # ROADMAP.md's own Progress table, which WAS kept current at every phase close. v2.9's ROADMAP has 6
+  # phases (108-113), one per requirement group, matching REQUIREMENTS.md's 9 v1 requirements.
+  # total_phases 0 -> 6. Phase 108 CLOSED 2026-11-03 (1/1 plan, KTMATRIX-08), Phase 109 CLOSED 2026-11-04
+  # (1/1 plan, KTMATRIX-01). total_plans 0 -> 2, completed_phases 0 -> 2, completed_plans 0 -> 2
+  # (backfilled). Phase 110 CLOSED 2026-11-04 -- 4/4 plans (110-01..110-04), KTMATRIX-02/KTMATRIX-05 both
+  # Validated. total_plans +4 (2 -> 6). completed_phases +1 (2 -> 3). completed_plans +4 (2 -> 6).
+  # Phases 111-113 not yet planned (TBD plan counts). percent recomputed from completed_phases/
+  # total_phases (3/6 = 50%).
+  total_phases: 6
+  completed_phases: 3
+  total_plans: 6
+  completed_plans: 6
+  percent: 50
 ---
 
 # Project State
@@ -2842,6 +2883,48 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 **v2.9 Kotlin Version Matrix Extension: Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring
+Parametrization) FULLY CLOSED 2026-11-04 — 4/4 plans complete, `KTMATRIX-02` and `KTMATRIX-05` both
+Validated.** Plan 110-04 (the phase's closing plan, 2 tasks) re-measured every Kotlin-line test task
+fresh, on the final tree, strictly one at a time: `testKt19` `BUILD FAILED in 9m 23s`
+(`tests=579 failures=2 errors=0 skipped=0`, the pre-existing `ResultValueClassRuntimeRoundTripTest` pair,
+EMPTY diff vs `evidence/testKt19-pre.txt`); `testKt20` `BUILD FAILED in 9m 18s`
+(`tests=593 failures=2 errors=0 skipped=0`, EMPTY diff vs `testKt20-pre.txt`); `testKt24`
+`BUILD SUCCESSFUL in 11m 17s` (`tests=666 failures=0 errors=0 skipped=0`, EMPTY diff vs
+`testKt24-pre.txt`); `testKt21` `BUILD SUCCESSFUL in 9m 28s` (`tests=598 failures=0 errors=0 skipped=0`,
+EMPTY diff vs `testKt21-final.txt`) -- every line reproduced its established baseline byte-for-byte.
+Committed `7a32fa12`. The tree fingerprint
+(`ce5432ffc2c7eccc8543828d8e076a477d4ab7fa5c43a0b16f044c44024470d5`) never moved across the whole gate; a
+`--dry-run` configuration-cache check across all four line tasks plus `:test`/`:kettle-testkit:test` was
+`BUILD SUCCESSFUL in 4s` with zero cache-problem lines. Task 2 ran the scope-guard diff from the parent
+of 110-01's first commit to HEAD -- `docs`, `.github`, `build.gradle.kts`, `buildSrc`, `README.md`, and
+all three pre-existing `kt19.txt`/`kt20.txt`/`kt24.txt` ledgers all show zero diff; the
+`testAllKotlinLines` block in `build.gradle.kts` shows zero added/removed lines; the only `src/main`-
+adjacent files touched across the whole phase are three expected comment-only compat-seam range
+widenings (`1.9.x/2.0.x` -> `1.9.x-2.1.x`/`2.0.x-2.1.x` in `MessageCollectorCompat.kt`,
+`RegistrarCompat.kt`, `IrCompat.kt`); `IrParameterKind` does not appear in `compatPre22`/`compatKt20` --
+then wrote `110-GATE-EVIDENCE.md` (`PHASE110-GATE: PASS (disclosed: none)`, one section per ROADMAP
+success criterion SC1-SC4, each with quoted fresh evidence), finalized `110-VALIDATION.md`
+(`status: complete`, `wave_0_complete: true`, every Per-Task Verification Map row flipped to `✅ green`,
+every Wave 0 checklist item ticked with the compat-seam reuse decision and the `kctfork-core-kt21`
+`0.7.0 -> 0.7.1` correction recorded explicitly, plus new Measured-results/Scope-Decision sections), and
+appended a "Handed to the CI/docs wrap-up phase" section to `deferred-items.md` (naming
+`testAllKotlinLines`, the CI grep gates, `docs/COMPATIBILITY.md`, and `printResolvedVersions` for Phase
+113). Committed `4973c2e7`. Wrote and self-checked `110-04-SUMMARY.md`. Committed `28a05b28`.
+`KTMATRIX-02` and `KTMATRIX-05` ticked `[x]` Validated in `REQUIREMENTS.md` (traceability table rows
+flipped, coverage counts `2/9 -> 4/9`); `ROADMAP.md` hand-edited (Phase 110 checkbox, the `110-04`
+Plans-list entry, and the Progress table row `3/4 -> 4/4 Complete`). This file hand-edited throughout
+per this project's own discipline (`gsd-tools` state/roadmap write subcommands not run, per
+`kettle-gsd-phase-workflow` skill's tooling-hazard rule) -- including backfilling the `progress:`
+frontmatter block's own missing v2.9 reset (it had stayed at v2.8's stale `5/5/15/15/100%` values through
+Phases 108-109's own closes; now `6/3/6/6/50%` -- see the `progress:` field's own comment trail). The
+pre-existing uncommitted edit to
+`kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpecBuilders.kt` was
+never staged, stashed, or reverted throughout this plan. See
+`.planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/110-GATE-EVIDENCE.md` and
+`110-04-SUMMARY.md`. **Next step:** Phase 111 (Kotlin 2.2.x Line + Opt-In-Flag Decision) is next, not yet
+planned -- run `/gsd:plan-phase 111`.
+
+Previously: **v2.9 Kotlin Version Matrix Extension: Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring
 Parametrization), plan 110-03 COMPLETE 2026-11-04 — 3/4 plans done, phase still OPEN.** Closed the
 CONSUMER-side half of `KTMATRIX-02`: Task 1 (RED) extended `SkewFixtureHygieneTest` and
 `VersionSkewConsumerProofTest` to require a real kotlinc 2.1.x skew jar -- `kt21JarPath`/`kt21Jar`
