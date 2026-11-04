@@ -8,7 +8,30 @@ milestone_name: v2.9 Kotlin Version Matrix Extension -- started 2026-11-03 immed
   AskUserQuestion, a full GSD milestone (not a quick property-only change) to extend the tested Kotlin
   version matrix (v2.2, Phases 74-77) with representative lines for 2.1.x/2.2.x/2.3.x and a frozen 2.4.x
   line, after confirming via kettle-milestone-prelude that the working tree was clean and tests passed.
-status: "Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) plan 110-02 COMPLETE 2026-11-04 --
+status: "Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) plan 110-03 COMPLETE 2026-11-04 --
+  3/4 plans done, phase still OPEN. Closed the CONSUMER-side half of KTMATRIX-02: extended
+  SkewFixtureHygieneTest and VersionSkewConsumerProofTest to require a real kotlinc 2.1.x skew jar
+  (kt21JarPath/kt21Jar mirroring the existing kt20 entries, mv=[2, 1, 0] expectation, the pairwise-different
+  check widened from set size 3 to 4), confirmed RED for the right reason (BUILD FAILED,
+  \"kettle.skewFixture.kt21.jar is not set\", zero compile errors), committed 2f4d10ca. Then wired
+  kettle-testkit/build.gradle.kts: kettleKotlinLine21Version val, kotlin21Compiler/kotlin21Stdlib probes, a
+  fourth registerRealKotlincSkewBuild(\"Kt21\", ...) call (the helper itself untouched) mirroring the kt20
+  call site at every site (dependency coordinates, tasks.test inputs/captured val/-D line), committed
+  c01cc73e. Measured GREEN: ./gradlew :kettle-testkit:skewFixtureKt21Jar BUILD SUCCESSFUL (12
+  kettle/skew/ entries); a config-cache dry-run on :kettle-testkit:test prints no problem line; the
+  targeted rerun of both test classes -> BUILD SUCCESSFUL, SkewFixtureHygieneTest tests=6/failures=0,
+  VersionSkewConsumerProofTest tests=8/failures=0. Both parametrized kt21 cases (plain -Werror and
+  -Werror -Ycheck:all) land in OUTCOME (a) CONSUMED CORRECTLY (2|2|7|A3|By|6|5|jvm), not the accepted
+  OUTCOME (b) fallback -- all seven construct categories round-trip through the real DerivedJarAssembler
+  and a real Scala 3 consumer. kt24/kt20/kt19 cases in the same run are unchanged. Recorded in
+  .planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/evidence/consumer-kt21.txt. Neither
+  KTMATRIX-02 nor KTMATRIX-05 ticked, per this plan's own <output> instruction -- only phase 110's closing
+  plan (110-04) ticks them. The pre-existing uncommitted edit to kettle-tasty-emitter's
+  RuntimeBackingSpecBuilders.kt was never staged, stashed, or reverted. Next: plan 110-04 is the phase's
+  closing plan -- both the author-side (110-02) and consumer-side (110-03) measurements for the 2.1.x line
+  are complete.
+
+  Previously: \"Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) plan 110-02 COMPLETE 2026-11-04 --
   resumed after Task 1 (committed 80f29dca) and its Task 2 blocker; Task 2 and Task 3 both executed and
   committed (b0e78d41, 016ace69, 9d59adab). Task 2 fixed the AbstractMethodError via revision 2's
   mechanism: registerKotlinLineTestTask gained one additive, default-false embeddableCompilerOnlyAtTestRuntime
@@ -2514,9 +2537,11 @@ status: "Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) plan 110-
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
-stopped_at: Phase 110 plan 110-02 COMPLETE 2026-11-04 (Task 2 + Task 3 of 4; Task 1 was already complete). Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) remains OPEN -- plan 110-03 (consumer-side KTMATRIX-02) and 110-04 (closing plan) remain. See .planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/110-02-SUMMARY.md and deferred-items.md. NEXT STEP: execute plan 110-03.
-  last_updated: "2026-11-04T03:30:00.000Z"  # Plan 110-02 complete
-  last_activity: 2026-11-04 — Resumed plan 110-02 (Task 1 already complete, committed 80f29dca) and executed Task 2 + Task 3. Task 2 fixed testKt21's AbstractMethodError: registerKotlinLineTestTask gained one additive, default-false embeddableCompilerOnlyAtTestRuntime parameter that excludes module kotlin-compiler from testKt21RuntimeClasspath only; proved testKt19/20/24 byte-identical (dependency trees, classpath order, per-testcase results) before and after; re-pinned kctfork-core-kt21 0.7.0 -> 0.7.1; committed b0e78d41 + 016ace69. Task 3 ran the real testKt21 --rerun (tests=666 failures=68 errors=0, zero AbstractMethodError), classified every failure into a 31-entry kt21.txt (ExperimentalExtendedContracts / context(...) parameter syntax, both stable only from Kotlin 2.2, plus the standing K1-BEHAVIOURAL trio), disclosed that ResultValueClassRuntimeRoundTripTest's receiver pair is a genuinely NEW kt21 finding rather than the kt19/kt20 pre-existing bug (different diagnostic text), then re-ran to BUILD SUCCESSFUL tests=598 failures=0; committed 9d59adab. Neither KTMATRIX-02 nor KTMATRIX-05 ticked (only 110-04 ticks them). STATE.md/ROADMAP.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule).
+stopped_at: Phase 110 plan 110-03 COMPLETE 2026-11-04 (2 tasks, both committed). Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) remains OPEN -- plan 110-04 (closing plan) remains. See .planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/110-03-SUMMARY.md. NEXT STEP: execute plan 110-04.
+  last_updated: "2026-11-04T03:42:10.000Z"  # Plan 110-03 complete
+  last_activity: 2026-11-04 — Executed plan 110-03 (consumer-side KTMATRIX-02, autonomous, 2 tasks) top to bottom. Task 1 (RED) extended SkewFixtureHygieneTest and VersionSkewConsumerProofTest to require a real kotlinc 2.1.x skew jar (kt21JarPath/kt21Jar mirroring kt20, mv=[2,1,0] expectation, pairwise-different set size widened 3->4, "kt21" added to both ValueSource lists), confirmed BUILD FAILED for the right reason ("kettle.skewFixture.kt21.jar is not set", zero compile errors), committed 2f4d10ca. Task 2 (GREEN) wired kettle-testkit/build.gradle.kts: kettleKotlinLine21Version val, kotlin21Compiler/kotlin21Stdlib probes, a fourth registerRealKotlincSkewBuild("Kt21", ...) call mirroring kt20's call site exactly (helper itself untouched, kt24 lines unchanged), the two dependency coordinates, and the three tasks.test wiring sites for -Dkettle.skewFixture.kt21.jar; committed c01cc73e. Measured GREEN: skewFixtureKt21Jar BUILD SUCCESSFUL (12 kettle/skew/ entries); config-cache dry-run clean; targeted rerun BUILD SUCCESSFUL (SkewFixtureHygieneTest 6/0, VersionSkewConsumerProofTest 8/0); both parametrized kt21 cases land in OUTCOME (a) CONSUMED CORRECTLY (2|2|7|A3|By|6|5|jvm) under both -Werror and -Werror -Ycheck:all; kt24/kt20/kt19 unchanged. Recorded in evidence/consumer-kt21.txt. Neither KTMATRIX-02 nor KTMATRIX-05 ticked (only 110-04 ticks them). The pre-existing uncommitted RuntimeBackingSpecBuilders.kt edit was never staged, stashed, or reverted. STATE.md/ROADMAP.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule).
+
+  Previously: Phase 110 plan 110-02 COMPLETE 2026-11-04 (Task 2 + Task 3 of 4; Task 1 was already complete). Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) remained OPEN -- plan 110-03 (consumer-side KTMATRIX-02) and 110-04 (closing plan) remained. See .planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/110-02-SUMMARY.md and deferred-items.md. (2026-11-04 — Resumed plan 110-02 (Task 1 already complete, committed 80f29dca) and executed Task 2 + Task 3. Task 2 fixed testKt21's AbstractMethodError: registerKotlinLineTestTask gained one additive, default-false embeddableCompilerOnlyAtTestRuntime parameter that excludes module kotlin-compiler from testKt21RuntimeClasspath only; proved testKt19/20/24 byte-identical (dependency trees, classpath order, per-testcase results) before and after; re-pinned kctfork-core-kt21 0.7.0 -> 0.7.1; committed b0e78d41 + 016ace69. Task 3 ran the real testKt21 --rerun (tests=666 failures=68 errors=0, zero AbstractMethodError), classified every failure into a 31-entry kt21.txt (ExperimentalExtendedContracts / context(...) parameter syntax, both stable only from Kotlin 2.2, plus the standing K1-BEHAVIOURAL trio), disclosed that ResultValueClassRuntimeRoundTripTest's receiver pair is a genuinely NEW kt21 finding rather than the kt19/kt20 pre-existing bug (different diagnostic text), then re-ran to BUILD SUCCESSFUL tests=598 failures=0; committed 9d59adab. Neither KTMATRIX-02 nor KTMATRIX-05 ticked (only 110-04 ticks them). STATE.md/ROADMAP.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule).)
 
   Previously: Phase 109 FULLY CLOSED 2026-11-04 (1/1 plan complete, KTMATRIX-01 Validated). Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) is next, not yet planned. See .planning/phases/109-kotlin-2-4-freeze/109-01-SUMMARY.md and deferred-items.md. (2026-11-04 — Executed Phase 109 plan 109-01 (Kotlin 2.4.x freeze, autonomous, 3 tasks) top to bottom. Added kettleKotlinLine24Version=2.4.21 (gradle.properties) and the literal kctfork-core-kt24=0.14.0 catalog alias, a header-only kt24.txt ledger, and a fourth hand-duplicated mainKt24/testKt24 Gradle block (kettle-compiler-plugin/build.gradle.kts) selected by task name alone, independent of -PkotlinVersion, each committed alone with an explicit pathspec (5745f596, 7b2dc7cf, 1fd1f529). A real fresh ./gradlew :kettle-compiler-plugin:testKt24 --rerun run measured BUILD SUCCESSFUL in 11m 30s, JUnit XML 666 tests/0 failures/0 errors -- kt24.txt stays header-only, reproducing the already-green 2.4.20/kctfork-0.14.0 configuration's zero-exclusion result at 2.4.21. deferred-items.md records kettle-testkit's own Kt24-naming staleness (bound to the moving kettleKotlinVersion, left untouched) and the Phase-113-owned CI/docs wrap-up. KTMATRIX-01 ticked Validated in REQUIREMENTS.md; ROADMAP.md hand-edited (Phase 109 checkbox + 109-01 Plans-list entry + Progress table row). STATE.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule).)
 
@@ -2817,6 +2842,37 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 **v2.9 Kotlin Version Matrix Extension: Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring
+Parametrization), plan 110-03 COMPLETE 2026-11-04 — 3/4 plans done, phase still OPEN.** Closed the
+CONSUMER-side half of `KTMATRIX-02`: Task 1 (RED) extended `SkewFixtureHygieneTest` and
+`VersionSkewConsumerProofTest` to require a real kotlinc 2.1.x skew jar -- `kt21JarPath`/`kt21Jar`
+mirroring the existing `kt20` entries exactly, a `mv=[2, 1, 0]` expectation, the pairwise-different check
+widened from set size 3 to 4, and `"kt21"` added to both `@ValueSource` lists -- and confirmed `BUILD
+FAILED` for the right reason (`kettle.skewFixture.kt21.jar is not set`, zero `^e: ` compile errors).
+Committed `2f4d10ca`. Task 2 (GREEN) wired `kettle-testkit/build.gradle.kts`: the `kettleKotlinLine21Version`
+val, `kotlin21Compiler`/`kotlin21Stdlib` probes, a fourth `registerRealKotlincSkewBuild("Kt21", ...)` call
+mirroring the `kt20` call site at every wiring site (the helper itself untouched; the `kt24` lines
+unchanged, confirmed via a `git diff` grep for removed `Kt24`/`kt24` lines, zero matches), the two
+Maven-coordinate dependency lines, and the three `tasks.test` sites (`inputs.files`, the captured
+`Provider<RegularFile>`, the `-D` line). Committed `c01cc73e`. Measured GREEN:
+`./gradlew :kettle-testkit:skewFixtureKt21Jar` -> `BUILD SUCCESSFUL` (the jar carries 12 `kettle/skew/`
+entries); a configuration-cache dry-run on `:kettle-testkit:test` prints no cache-problem line; the targeted
+rerun of both test classes -> `BUILD SUCCESSFUL`, `SkewFixtureHygieneTest tests=6 failures=0 errors=0`,
+`VersionSkewConsumerProofTest tests=8 failures=0 errors=0`, both XML files newer than the pre-launch marker.
+Both parametrized `VersionSkewConsumerProofTest` kt21 cases land in **OUTCOME (a) CONSUMED CORRECTLY**
+(`2|2|7|A3|By|6|5|jvm`) under plain `-Werror` and under `-Werror -Ycheck:all` -- not the accepted OUTCOME
+(b) fallback -- so all seven construct categories (data class, enum, generics, sealed hierarchy, suspend
+fn, value class, KMP expect/actual) round-trip through the real production `DerivedJarAssembler` and a real
+Scala 3 consumer on a real JVM. `kt24`/`kt20`/`kt19` cases in the same run are unchanged. Recorded in
+`.planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/evidence/consumer-kt21.txt`. Neither
+`KTMATRIX-02` nor `KTMATRIX-05` ticked, per this plan's own `<output>` instruction -- only phase 110's
+closing plan (110-04) ticks them. The pre-existing uncommitted edit to
+`kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpecBuilders.kt` was never
+staged, stashed, or reverted. See
+`.planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/110-03-SUMMARY.md`. **Next step:** plan
+110-04 is the phase's closing plan -- both the author-side (110-02) and consumer-side (110-03) measurements
+for the 2.1.x line are complete and committed.
+
+Previously: **v2.9 Kotlin Version Matrix Extension: Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring
 Parametrization), plan 110-02 COMPLETE 2026-11-04 — 2/4 plans done, phase still OPEN.** Resumed after
 Task 1 (committed `80f29dca`, unchanged, see the "Previously" block below for its own record) and its
 Task 2 blocker. Task 2 fixed the real root cause -- a classpath-ORDER accident unique to the 2.1.x line
