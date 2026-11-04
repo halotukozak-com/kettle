@@ -1,0 +1,63 @@
+# -Xcontext-parameters flag smoke test (measured 2026-11-04)
+
+Fixtures (compiled with cwd = a scratch smoke/ dir):
+
+Ctx.kt:
+  class Logger { fun log(m: String): String = m }
+  context(logger: Logger) fun greet(): String = logger.log("hi")
+
+Plain.kt:
+  fun plain(): Int = 1
+
+kotlinc zips downloaded from
+https://github.com/JetBrains/kotlin/releases/download/v<VER>/kotlin-compiler-<VER>.zip for each VER.
+
+## 2.2.21
+
+(a) kotlinc Ctx.kt -d out-2.2.21-noflag
+exit=1
+Ctx.kt:2:1: error: the feature "context parameters" is experimental and should be enabled explicitly. This can be done by supplying the compiler argument '-Xcontext-parameters', but note that no stability guarantees are provided.
+context(logger: Logger) fun greet(): String = logger.log("hi")
+^^^^^^^^^^^^^^^^^^^^^^^
+
+(b) kotlinc -Xcontext-parameters Ctx.kt -d out-2.2.21-flag
+exit=0
+(no output)
+
+(c) kotlinc -Xcontext-parameters Plain.kt -d out-2.2.21-plainflag
+exit=0
+(no output)
+
+ANSWER 2.2.21: flag accepted silently; no-flag Ctx.kt fails: the feature "context parameters" is experimental and should be enabled explicitly. This can be done by supplying the compiler argument '-Xcontext-parameters', but note that no stability guarantees are provided.
+
+## 2.4.21
+
+(a) kotlinc Ctx.kt -d out-2.4.21-noflag
+exit=0
+(no output)
+
+(b) kotlinc -Xcontext-parameters Ctx.kt -d out-2.4.21-flag
+exit=0
+warning: the argument '-Xcontext-parameters' is redundant for the current language version 2.4.
+
+(c) kotlinc -Xcontext-parameters Plain.kt -d out-2.4.21-plainflag
+exit=0
+warning: the argument '-Xcontext-parameters' is redundant for the current language version 2.4.
+
+ANSWER 2.4.21: flag accepted with warning: the argument '-Xcontext-parameters' is redundant for the current language version 2.4.; no-flag Ctx.kt compiles
+
+## 2.5.0-Beta2
+
+(a) kotlinc Ctx.kt -d out-2.5.0-Beta2-noflag
+exit=0
+(no output)
+
+(b) kotlinc -Xcontext-parameters Ctx.kt -d out-2.5.0-Beta2-flag
+exit=0
+warning: the argument '-Xcontext-parameters' is redundant for the current language version 2.5.
+
+(c) kotlinc -Xcontext-parameters Plain.kt -d out-2.5.0-Beta2-plainflag
+exit=0
+warning: the argument '-Xcontext-parameters' is redundant for the current language version 2.5.
+
+ANSWER 2.5.0-Beta2: flag accepted with warning: the argument '-Xcontext-parameters' is redundant for the current language version 2.5.; no-flag Ctx.kt compiles
