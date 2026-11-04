@@ -8,7 +8,30 @@ milestone_name: v2.9 Kotlin Version Matrix Extension -- started 2026-11-03 immed
   AskUserQuestion, a full GSD milestone (not a quick property-only change) to extend the tested Kotlin
   version matrix (v2.2, Phases 74-77) with representative lines for 2.1.x/2.2.x/2.3.x and a frozen 2.4.x
   line, after confirming via kettle-milestone-prelude that the working tree was clean and tests passed.
-status: "Phase 109 (Kotlin 2.4.x Freeze) CLOSED 2026-11-04 -- single-plan phase, 109-01 (3 tasks) executed
+status: "Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) plan 110-02 COMPLETE 2026-11-04 --
+  resumed after Task 1 (committed 80f29dca) and its Task 2 blocker; Task 2 and Task 3 both executed and
+  committed (b0e78d41, 016ace69, 9d59adab). Task 2 fixed the AbstractMethodError via revision 2's
+  mechanism: registerKotlinLineTestTask gained one additive, default-false embeddableCompilerOnlyAtTestRuntime
+  parameter that excludes module kotlin-compiler from testKt21RuntimeClasspath only; the 19/20/24 call sites
+  are untouched and proven byte-identical at the dependency-tree, classpath-order and per-testcase level
+  both before and after. kctfork-core-kt21 re-pinned 0.7.0 -> 0.7.1 (the real final 2.1.x-targeted release).
+  A fresh --rerun of testKt19/20/24 reproduced their 110-01 post baselines exactly (579/2, 593/2, 666/0),
+  and the smoke-probe class that was 7/7 AbstractMethodError went 7/7 green. Task 3 then ran the real
+  testKt21 --rerun: tests=666 failures=68 errors=0, zero AbstractMethodError, every failure classified from
+  its own compiler diagnostic into a 31-entry kt21.txt (28 CONSTRUCT-ABSENT -- ExperimentalExtendedContracts
+  in vendored Arrow and context(...) parameter syntax, both stable only from Kotlin 2.2; 3 K1-BEHAVIOURAL
+  ground-truth entries matching kt20.txt's own trio). One disclosed finding: ResultValueClassRuntimeRoundTripTest's
+  receiver pair fails on this line with a genuinely different diagnostic (an explicit -Xcontext-parameters
+  flag error, not the kt19/kt20 parse-level "Expecting comma" error on the same fixture line), so it is
+  ledgered as a real kt21 CONSTRUCT-ABSENT finding rather than counted as the pre-existing pair
+  (preexisting=0, not 2). After the ledger, a fresh --rerun measured BUILD SUCCESSFUL, tests=598 failures=0
+  errors=0 (cross-check: 666 - 68 excluded = 598 == run). Neither KTMATRIX-02 nor KTMATRIX-05 ticked, per
+  this plan's own <output> instruction -- only phase 110's closing plan (110-04) ticks them. For the
+  CI/docs wrap-up phase (113): 110-VALIDATION.md still names kctfork 0.7.0 and must be corrected to 0.7.1.
+  Next: plan 110-03 (the consumer-side half of KTMATRIX-02, kettle-testkit's real-kotlinc skew fixture) is
+  unaffected by this plan and can proceed independently; 110-04 is the phase's closing plan.
+
+  Previously: \"Phase 109 (Kotlin 2.4.x Freeze) CLOSED 2026-11-04 -- single-plan phase, 109-01 (3 tasks) executed
   top to bottom and committed atomically (5745f596, 7b2dc7cf, 1fd1f529). All 3 ROADMAP success criteria
   met: kettleKotlinLine24Version=2.4.21 (gradle.properties) and the literal kctfork-core-kt24=0.14.0 catalog
   alias added, fully decoupled from the moving kettleKotlinVersion/kctfork knobs; a fourth hand-duplicated
@@ -31,7 +54,7 @@ status: "Phase 109 (Kotlin 2.4.x Freeze) CLOSED 2026-11-04 -- single-plan phase,
   project's own discipline (gsd-tools roadmap/state write subcommands are NOT run, per the
   kettle-gsd-phase-workflow skill's tooling-hazard rule -- they truncate STATE.md and have mis-parsed this
   repo's own format in every prior phase). Next: Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring
-  Parametrization) is next, not yet planned -- run /gsd:plan-phase 110.
+  Parametrization) is next, not yet planned -- run /gsd:plan-phase 110.\"
 
   Previously: \"Phase 108 (Stale-Docs Correctness Fix) CLOSED 2026-11-03 -- single-plan phase, 108-01 (3 tasks)
   executed top to bottom and committed atomically (088ee920, ded44161, b91eebe1). All 3 ROADMAP success
@@ -2491,9 +2514,11 @@ status: "Phase 109 (Kotlin 2.4.x Freeze) CLOSED 2026-11-04 -- single-plan phase,
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
-stopped_at: Phase 109 FULLY CLOSED 2026-11-04 (1/1 plan complete, KTMATRIX-01 Validated). Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) is next, not yet planned. See .planning/phases/109-kotlin-2-4-freeze/109-01-SUMMARY.md and deferred-items.md. NEXT STEP: /gsd:plan-phase 110.
-  last_updated: "2026-11-04T00:06:00.000Z"  # Phase 109 closed
-  last_activity: 2026-11-04 — Executed Phase 109 plan 109-01 (Kotlin 2.4.x freeze, autonomous, 3 tasks) top to bottom. Added kettleKotlinLine24Version=2.4.21 (gradle.properties) and the literal kctfork-core-kt24=0.14.0 catalog alias, a header-only kt24.txt ledger, and a fourth hand-duplicated mainKt24/testKt24 Gradle block (kettle-compiler-plugin/build.gradle.kts) selected by task name alone, independent of -PkotlinVersion, each committed alone with an explicit pathspec (5745f596, 7b2dc7cf, 1fd1f529). A real fresh ./gradlew :kettle-compiler-plugin:testKt24 --rerun run measured BUILD SUCCESSFUL in 11m 30s, JUnit XML 666 tests/0 failures/0 errors -- kt24.txt stays header-only, reproducing the already-green 2.4.20/kctfork-0.14.0 configuration's zero-exclusion result at 2.4.21. deferred-items.md records kettle-testkit's own Kt24-naming staleness (bound to the moving kettleKotlinVersion, left untouched) and the Phase-113-owned CI/docs wrap-up. KTMATRIX-01 ticked Validated in REQUIREMENTS.md; ROADMAP.md hand-edited (Phase 109 checkbox + 109-01 Plans-list entry + Progress table row). STATE.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule).
+stopped_at: Phase 110 plan 110-02 COMPLETE 2026-11-04 (Task 2 + Task 3 of 4; Task 1 was already complete). Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) remains OPEN -- plan 110-03 (consumer-side KTMATRIX-02) and 110-04 (closing plan) remain. See .planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/110-02-SUMMARY.md and deferred-items.md. NEXT STEP: execute plan 110-03.
+  last_updated: "2026-11-04T03:30:00.000Z"  # Plan 110-02 complete
+  last_activity: 2026-11-04 — Resumed plan 110-02 (Task 1 already complete, committed 80f29dca) and executed Task 2 + Task 3. Task 2 fixed testKt21's AbstractMethodError: registerKotlinLineTestTask gained one additive, default-false embeddableCompilerOnlyAtTestRuntime parameter that excludes module kotlin-compiler from testKt21RuntimeClasspath only; proved testKt19/20/24 byte-identical (dependency trees, classpath order, per-testcase results) before and after; re-pinned kctfork-core-kt21 0.7.0 -> 0.7.1; committed b0e78d41 + 016ace69. Task 3 ran the real testKt21 --rerun (tests=666 failures=68 errors=0, zero AbstractMethodError), classified every failure into a 31-entry kt21.txt (ExperimentalExtendedContracts / context(...) parameter syntax, both stable only from Kotlin 2.2, plus the standing K1-BEHAVIOURAL trio), disclosed that ResultValueClassRuntimeRoundTripTest's receiver pair is a genuinely NEW kt21 finding rather than the kt19/kt20 pre-existing bug (different diagnostic text), then re-ran to BUILD SUCCESSFUL tests=598 failures=0; committed 9d59adab. Neither KTMATRIX-02 nor KTMATRIX-05 ticked (only 110-04 ticks them). STATE.md/ROADMAP.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule).
+
+  Previously: Phase 109 FULLY CLOSED 2026-11-04 (1/1 plan complete, KTMATRIX-01 Validated). Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring Parametrization) is next, not yet planned. See .planning/phases/109-kotlin-2-4-freeze/109-01-SUMMARY.md and deferred-items.md. (2026-11-04 — Executed Phase 109 plan 109-01 (Kotlin 2.4.x freeze, autonomous, 3 tasks) top to bottom. Added kettleKotlinLine24Version=2.4.21 (gradle.properties) and the literal kctfork-core-kt24=0.14.0 catalog alias, a header-only kt24.txt ledger, and a fourth hand-duplicated mainKt24/testKt24 Gradle block (kettle-compiler-plugin/build.gradle.kts) selected by task name alone, independent of -PkotlinVersion, each committed alone with an explicit pathspec (5745f596, 7b2dc7cf, 1fd1f529). A real fresh ./gradlew :kettle-compiler-plugin:testKt24 --rerun run measured BUILD SUCCESSFUL in 11m 30s, JUnit XML 666 tests/0 failures/0 errors -- kt24.txt stays header-only, reproducing the already-green 2.4.20/kctfork-0.14.0 configuration's zero-exclusion result at 2.4.21. deferred-items.md records kettle-testkit's own Kt24-naming staleness (bound to the moving kettleKotlinVersion, left untouched) and the Phase-113-owned CI/docs wrap-up. KTMATRIX-01 ticked Validated in REQUIREMENTS.md; ROADMAP.md hand-edited (Phase 109 checkbox + 109-01 Plans-list entry + Progress table row). STATE.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule).)
 
   Previously: Phase 108 FULLY CLOSED 2026-11-03 (1/1 plan complete, KTMATRIX-08 Validated). Phase 109 (Kotlin 2.4.x Freeze) is next, not yet planned. See .planning/phases/108-stale-docs-correctness-fix/108-01-SUMMARY.md and deferred-items.md. (2026-11-03 — Executed Phase 108 plan 108-01 (stale-docs correctness fix, autonomous, 3 tasks) top to bottom. Fixed docs/COMPATIBILITY.md's current-line row (2.4.20 -> 2.5.0-Beta2), docs/version-configuration.md's 4 printResolvedVersions-example values, and README.md's toolchain table row, each committed alone with an explicit pathspec (088ee920, ded44161, b91eebe1). Confirmed kettleKotlinGradlePluginStdlib/kettleKotlinMatrix are current build.gradle.kts output labels, not gradle.properties keys -- no rename. Docs-wide sweep confirmed no other stale 2.4.20 reference outside README's deliberately-kept -PkotlinVersion=2.4.20 override example. Reproduced both CI grep gates locally: this phase's own target gate ("compatibility table lists every tested version") is green; found and logged (not fixed, out of scope) one pre-existing "no hardcoded version literal" gate offender in gradle/libs.versions.toml:48, confirmed pre-dating this phase via git show on commit a76b41e0. KTMATRIX-08 ticked Validated in REQUIREMENTS.md; ROADMAP.md hand-edited (Phase 108 checkbox + 108-01 Plans-list entry + Progress table row).)
 
@@ -2792,6 +2817,35 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 **v2.9 Kotlin Version Matrix Extension: Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring
+Parametrization), plan 110-02 COMPLETE 2026-11-04 — 2/4 plans done, phase still OPEN.** Resumed after
+Task 1 (committed `80f29dca`, unchanged, see the "Previously" block below for its own record) and its
+Task 2 blocker. Task 2 fixed the real root cause -- a classpath-ORDER accident unique to the 2.1.x line
+(19/20 already resolve `kotlin-compiler-embeddable` first; 24's kctfork `0.14.0` carries no
+`ComponentRegistrar` bridge at all) -- by adding one additive, default-`false` parameter
+(`embeddableCompilerOnlyAtTestRuntime`) to `registerKotlinLineTestTask` that excludes module
+`org.jetbrains.kotlin:kotlin-compiler` from `testKt21RuntimeClasspath` only; the `19`/`20`/`24` call sites
+are untouched, and their dependency trees, classpath order, and fresh `--rerun` per-testcase results
+(`579/2`, `593/2`, `666/0`) all measured byte-identical before and after. `kctfork-core-kt21` re-pinned
+`0.7.0` -> `0.7.1` (the real final 2.1.x-targeted kctfork release). The smoke-probe class that was
+`7/7 AbstractMethodError` went `7/7` green. Committed `b0e78d41` (the fix) + `016ace69` (the regression
+proof). Task 3 then ran the real `testKt21 --rerun`: `tests=666 failures=68 errors=0`, zero
+`AbstractMethodError`, every failure classified from its own compiler diagnostic into a 31-entry
+`kt21.txt` (28 `CONSTRUCT-ABSENT` -- `ExperimentalExtendedContracts` in vendored Arrow and
+`context(...)` parameter syntax, both stable only from Kotlin 2.2; 3 `K1-BEHAVIOURAL` ground-truth
+entries matching `kt20.txt`'s own trio). One disclosed finding:
+`ResultValueClassRuntimeRoundTripTest`'s receiver pair fails here with a genuinely different diagnostic
+(an explicit `-Xcontext-parameters` flag error, not the kt19/kt20 parse-level "Expecting comma" error on
+the same fixture line), so it is ledgered as a real kt21 finding rather than counted as the pre-existing
+pair (`preexisting=0`, not 2). After the ledger, a fresh `--rerun` measured `BUILD SUCCESSFUL`,
+`tests=598 failures=0 errors=0` (cross-check: `666 - 68 excluded = 598 == run`). Committed `9d59adab`.
+Neither `KTMATRIX-02` nor `KTMATRIX-05` ticked, per this plan's own `<output>` instruction -- only
+phase 110's closing plan (110-04) ticks them. For the CI/docs wrap-up phase (113): `110-VALIDATION.md`
+still names kctfork `0.7.0` for the 2.1.x line and must be corrected to `0.7.1`. See
+`.planning/phases/110-kotlin-2-1-gradle-wiring-parametrization/110-02-SUMMARY.md`. **Next step:** plan
+110-03 (consumer-side `KTMATRIX-02`, kettle-testkit's real-kotlinc skew fixture) is unaffected by this
+plan and can proceed independently; 110-04 is the phase's closing plan.
+
+Previously: **v2.9 Kotlin Version Matrix Extension: Phase 110 (Kotlin 2.1.x Line + Gradle-Wiring
 Parametrization), plan 110-02 BLOCKED 2026-11-04 — 1/4 plans done, phase OPEN, Task 2 needs an
 architectural decision before it can continue.** Plan 110-02's Task 1 (the pins, the header-only
 `kt21.txt`, the fourth `registerKotlinLineTestTask(line = "21", ...)` call reusing `compatPre22`+
