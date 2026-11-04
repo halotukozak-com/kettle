@@ -679,7 +679,7 @@ ID of its own.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 114. Early Low-Risk Deduplication | 2/4 | In progress | - |
+| 114. Early Low-Risk Deduplication | 3/4 | In Progress|  |
 | 115. FunctionMapping.kt Decomposition | 0/TBD | Not started | - |
 | 116. ClassDefMapping.kt Decomposition + Companion Dedup | 0/TBD | Not started | - |
 | 117. ModuleMapping.kt Decomposition | 0/TBD | Not started | - |
