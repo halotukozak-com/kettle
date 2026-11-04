@@ -62,7 +62,7 @@ Full detail, including current frozen-boundary status per module: [`docs/MODULES
 | tasty-query                    | 1.9.0                                                                     |
 | tasty-core                     | 3.8.4                                                                     |
 | JUnit Jupiter                  | 5.14.4                                                                    |
-| kctfork                        | 0.14.0 (0.4.1 / 0.6.0 for the 1.9 / 2.0 test lines)                       |
+| kctfork                        | 0.14.0 (0.4.1 / 0.6.0 / 0.7.1 / 0.9.0 / 0.12.1 / 0.14.0 for the 1.9 / 2.0 / 2.1 / 2.2 / 2.3 / 2.4 test lines) |
 | sbt (kettle-sbt-plugin target) | 1.10.7 (sbt 1.x line; sbt 2.x out of scope, see `docs/FEATURE_PARITY.md`) |
 
 `tasty-core` is Kettle's own production compile dependency (see below) and deliberately stays at `3.8.4` even
@@ -77,6 +77,10 @@ release, and neither kctfork nor the Kotlin test framework are verified against 
 | `kettleKotlinVersion`          | The Kotlin Gradle Plugin applied to every module, `kotlin-compiler` (compiler-plugin SPI + the compiler kctfork drives), `kotlin-gradle-plugin-api`, and the `kettle.kotlinVersion` fixture system property | `-PkotlinVersion=<X>`        |
 | `kettleKotlinLine19Version`    | An older Kotlin line the test matrix compiles fixtures with and runs the compiler-plugin suite against; never used to build Kettle itself                                                                   | n/a (edit gradle.properties) |
 | `kettleKotlinLine20Version`    | An older Kotlin line the test matrix compiles fixtures with and runs the compiler-plugin suite against; never used to build Kettle itself                                                                   | n/a (edit gradle.properties) |
+| `kettleKotlinLine21Version`    | An older Kotlin line the test matrix compiles fixtures with and runs the compiler-plugin suite against; never used to build Kettle itself                                                                   | n/a (edit gradle.properties) |
+| `kettleKotlinLine22Version`    | An older Kotlin line the test matrix compiles fixtures with and runs the compiler-plugin suite against; never used to build Kettle itself                                                                   | n/a (edit gradle.properties) |
+| `kettleKotlinLine23Version`    | An older Kotlin line the test matrix compiles fixtures with and runs the compiler-plugin suite against; never used to build Kettle itself                                                                   | n/a (edit gradle.properties) |
+| `kettleKotlinLine24Version`    | An older Kotlin line the test matrix compiles fixtures with and runs the compiler-plugin suite against; never used to build Kettle itself                                                                   | n/a (edit gradle.properties) |
 | `kettleScalaLatestVersion`     | The default Scala 3 version the `scalaOracle` acceptance harness compiles and executes against                                                                                                              | `-PscalaTestVersion=<X>`     |
 | `kettleScalaLtsVersion`        | The CI matrix's LTS-floor leg                                                                                                                                                                               | `-PscalaTestVersion=<X>`     |
 
