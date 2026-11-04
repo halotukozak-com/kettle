@@ -14,8 +14,6 @@ import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assume
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
-import dev.kettle.util.replace
-import dev.kettle.util.substring
 import org.objectweb.asm.Opcodes
 import kotlin.metadata.ClassName
 import kotlin.metadata.KmClass
@@ -426,22 +424,6 @@ class MetadataTypeMapperImpl(
     private fun KmType.isKotlinAny(): Boolean {
         val c = classifier
         return c is KmClassifier.Class && c.name == KOTLIN_ANY_CLASS_NAME
-    }
-
-    /** Splits a metadata `ClassName` (slash-separated package, dot-nested simple name) on its LAST `/`,
-     * matching IR's own `classId.packageFqName`/`classId.relativeClassName` split exactly — a nested class's
-     * simple name stays dot-joined (`"Widget.Companion"`), never further split. A name with no `/` at all is
-     * in the default package. */
-    private data class SplitClassName(val packageName: Name?, val simpleName: Name)
-
-    private fun splitClassName(name: ClassName): SplitClassName {
-        val name = Name(name)
-        val slash = name.lastIndexOf('/')
-        return if (slash < 0) {
-            SplitClassName(null, name)
-        } else {
-            SplitClassName(name.substring(0, slash).replace('/', '.'), name.substring(slash + 1))
-        }
     }
 
     /**

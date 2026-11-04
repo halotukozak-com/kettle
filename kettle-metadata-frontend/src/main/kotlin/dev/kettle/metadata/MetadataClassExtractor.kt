@@ -20,6 +20,7 @@ import dev.kettle.util.Name
 import dev.kettle.util.OUTER_BASE_NAME
 import dev.kettle.util.asInstanceOf
 import dev.kettle.util.freshName
+import dev.kettle.util.substringAfterLast
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import kotlin.metadata.ClassKind
@@ -109,7 +110,9 @@ class MetadataClassExtractor(
         if (kmClass.kind == ClassKind.ANNOTATION_CLASS || kmClass.kind == ClassKind.ENUM_ENTRY) {
             diagnostics.skip(kmClass.name, "out of scope: ANNOTATION_CLASS/ENUM_ENTRY")
         }
-        val (packageName, simpleName) = splitClassName(kmClass.name)
+        // A declaration carries its bare simple name; type references keep the dot-qualified one.
+        val (packageName, qualifiedSimpleName) = splitClassName(kmClass.name)
+        val simpleName = qualifiedSimpleName.substringAfterLast('.')
         context(outerScope.push(kmClass.typeParameters)) {
             val kind = when (kmClass.kind) {
                 ClassKind.CLASS -> KDeclKind.CLASS
@@ -480,25 +483,6 @@ class MetadataClassExtractor(
         val packageName = ifOrNull (slash >= 0) { Name(ownerInternalName.substring(0, slash).replace('/', '.')) }
         val simpleName = (if (slash < 0) ownerInternalName else ownerInternalName.substring(slash + 1)).replace('$', '.')
         return KTypeRef(packageName = packageName, simpleName = Name(simpleName))
-    }
-
-    /**
-     * Splits a metadata `ClassName` into (packageName, bare relative simpleName) for a **declaration's own**
-     * [KClassDecl.simpleName] field. Deliberately not identical to [MetadataTypeMapperImpl]'s own private
-     * `splitClassName` (a **type reference**'s `KTypeRef.simpleName`, which correctly stays dot-qualified,
-     * e.g. `"Widget.Companion"`, so `KTypeRef.dottedName` prints the full path) -- this mirrors
-     * `IrModuleExtractor`'s own asymmetric convention: `extractClass`'s `KClassDecl.simpleName` reads
-     * `irClass.name.asString()` (bare, e.g. `"Companion"`), while `IrType.toKTypeRef`'s `KTypeRef.simpleName`
-     * reads `classId.relativeClassName.asString()` (dot-qualified). A nested class's own declaration must
-     * carry the bare simpleName on itself, not the dot-qualified one.
-     */
-    private data class SplitClassName(val packageName: Name?, val simpleName: Name)
-
-    private fun splitClassName(name: ClassName): SplitClassName {
-        val slash = name.lastIndexOf('/')
-        val packageName = ifOrNull (slash >= 0) { Name(name.substring(0, slash).replace('/', '.')) }
-        val tail = if (slash < 0) name else name.substring(slash + 1)
-        return SplitClassName(packageName, Name(tail.substringAfterLast('.')))
     }
 
     /** [KSourceLocation.UNKNOWN] when a class carries no `SourceFile` attribute at all, otherwise the real
