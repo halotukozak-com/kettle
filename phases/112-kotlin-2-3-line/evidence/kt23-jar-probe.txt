@@ -1,0 +1,80 @@
+Re-probe of the real 2.2.21 / 2.3.21 / 2.4.21 compiler jars and the kctfork 0.12.1 artifacts,
+run fresh for this phase (not taken from research).
+
+--- Command 1: last 2.3.x release ---
+$ curl -sf https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-compiler/maven-metadata.xml | grep -o '<version>2\.3\.[0-9]*</version>'
+<version>2.3.0</version>
+<version>2.3.10</version>
+<version>2.3.20</version>
+<version>2.3.21</version>
+
+--- Command 2: kctfork 0.12.1 bundled kotlin-compiler-embeddable version ---
+$ curl -sf https://repo1.maven.org/maven2/dev/zacsweers/kctfork/core/0.12.1/core-0.12.1.pom | grep -A2 kotlin-compiler-embeddable
+      <artifactId>kotlin-compiler-embeddable</artifactId>
+      <version>2.3.0</version>
+      <scope>compile</scope>
+
+--- Command 3: getPluginId() across 2.2.21 / 2.3.21 / 2.4.21 ---
+For each V in 2.2.21 2.3.21 2.4.21:
+$ curl -sfo kotlin-compiler-$V.jar https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-compiler/$V/kotlin-compiler-$V.jar
+$ unzip -o -q kotlin-compiler-$V.jar 'org/jetbrains/kotlin/compiler/plugin/CompilerPluginRegistrar.class' 'org/jetbrains/kotlin/ir/declarations/IrFunction.class' -d x-$V
+$ javap -p x-$V/org/jetbrains/kotlin/compiler/plugin/CompilerPluginRegistrar.class | grep -i pluginid || echo "getPluginId: absent"
+
+=== 2.2.21 ===
+getPluginId: absent
+
+=== 2.3.21 ===
+  public abstract java.lang.String getPluginId();
+
+=== 2.4.21 ===
+  public abstract java.lang.String getPluginId();
+
+--- Command 4a: 2.3.21 opt-in marker classes (regex grep, then fixed-string re-check per the
+    sandbox's ugrep-wrapper hazard) ---
+$ unzip -l kotlin-compiler-2.3.21.jar | grep -E 'MessageCollectorAccess|CompilerConfiguration\$Internals|UnsafeDuringIrConstructionAPI|DeprecatedForRemovalCompilerApi'
+     1490  02-01-1980 00:00   org/jetbrains/kotlin/DeprecatedForRemovalCompilerApi.class
+      781  02-01-1980 00:00   org/jetbrains/kotlin/ir/symbols/UnsafeDuringIrConstructionAPI.class
+
+Fixed-string re-check, one pattern at a time:
+--- MessageCollectorAccess ---
+(none)
+--- CompilerConfiguration$Internals ---
+(none)
+--- UnsafeDuringIrConstructionAPI ---
+      781  02-01-1980 00:00   org/jetbrains/kotlin/ir/symbols/UnsafeDuringIrConstructionAPI.class
+--- DeprecatedForRemovalCompilerApi ---
+     1490  02-01-1980 00:00   org/jetbrains/kotlin/DeprecatedForRemovalCompilerApi.class
+
+--- Command 4b: 2.3.21 IrFunction parameter accessors ---
+$ javap -p x-2.3.21/org/jetbrains/kotlin/ir/declarations/IrFunction.class | grep -E 'getValueParameters|getParameters|getContextReceiverParametersCount|getExtensionReceiverParameter'
+  public final java.util.List<org.jetbrains.kotlin.ir.declarations.IrValueParameter> getParameters();
+  public static void getParameters$annotations();
+  public final org.jetbrains.kotlin.ir.declarations.IrValueParameter getExtensionReceiverParameter();
+  public static void getExtensionReceiverParameter$annotations();
+  public final int getContextReceiverParametersCount();
+  public static void getContextReceiverParametersCount$annotations();
+  public final java.util.List<org.jetbrains.kotlin.ir.declarations.IrValueParameter> getValueParameters();
+  public static void getValueParameters$annotations();
+
+--- Command 5: kctfork-core 0.12.1 registrar/services artifacts ---
+$ curl -sfo kctfork-core-0.12.1.jar https://repo1.maven.org/maven2/dev/zacsweers/kctfork/core/0.12.1/core-0.12.1.jar
+$ unzip -l kctfork-core-0.12.1.jar | grep -E 'MainComponentRegistrar|META-INF/services'
+     1537  02-01-1980 00:00   com/tschuchort/compiletesting/MainComponentRegistrar$Companion.class
+     5117  02-01-1980 00:00   com/tschuchort/compiletesting/MainComponentRegistrar$ThreadLocalParameters.class
+     6289  02-01-1980 00:00   com/tschuchort/compiletesting/MainComponentRegistrar.class
+        0  02-01-1980 00:00   META-INF/services/
+       55  02-01-1980 00:00   META-INF/services/org.jetbrains.kotlin.compiler.plugin.CommandLineProcessor
+       53  02-01-1980 00:00   META-INF/services/org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar
+
+SUMMARY
+last-2.3.x=2.3.21
+kctfork-0.12.1-bundles=2.3.0
+getPluginId 2.2.21=absent
+getPluginId 2.3.21=abstract
+getPluginId 2.4.21=abstract
+MessageCollectorAccess 2.3.21=absent
+CompilerConfiguration$Internals 2.3.21=absent
+UnsafeDuringIrConstructionAPI 2.3.21=present
+DeprecatedForRemovalCompilerApi 2.3.21=present
+IrFunction 2.3.21 old accessors=present getParameters=present
+kctfork-0.12.1 MainComponentRegistrar=present services-file=present
