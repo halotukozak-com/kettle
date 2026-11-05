@@ -9,38 +9,27 @@ milestone_name: v2.11 Idiomatic-Kotlin & Readability Refactor II -- started 2026
   requireNotNull/exception-flow audit, semantic-helper-over-raw-check sweep. Full scope: PROJECT.md's
   "Current Milestone: v2.11" section and memory project_kettle_v2_11_refactor_workflow_decision.
 status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 124 (Model & Mapper Core Duplication
-  Cleanup) Plan 02 (ModuleMapping facade.fullName reuse + Scala3JvmBackedMember, DEDUP-07/DEDUP-03)
-  COMPLETE 2026-11-05. Rewrote all 6 of ModuleMapping.kt's MEMBER_NAME_COLLISION diagnostic subjects
-  (the `refuseValueValueCollisions`/`filterErasureClashes`/`migrateMethods` branches of
-  `mergeCrossFileToplevelCollisions`, plus 3 branches of `relocateCompanionNamedFactories`) from
-  `"$pkg.${facade.simpleName}.$x"` to `"${facade.fullName}.$x"` (or `originFacade.fullName`), pinned
-  GREEN-first by 5 new exact-name pin tests added across CrossFileToplevelMergeTest.kt (2) and
-  CompanionFactoryRelocationTest.kt (3) -- all 5 passed on the unmodified mapper before the rewrite and
-  stayed green after it (18/0 and 13/0 failures in both classes, both runs). Re-verified live (not from
-  memory) that `pkg` is unreachably null at all 6 sites: both functions are `internal` with `mapModule`
-  as their only caller repo-wide, and `KFileDecl.toScala3()` refuses an unnamed package via
-  `refuseAndAbort(UNNAMED_PACKAGE, ...)` before any facade unit is built. Also added
-  `sealed interface Scala3JvmBackedMember { val jvmOwnerIsStatic: Boolean }` to Scala3Tree.kt and made
-  `Scala3DefDef`/`Scala3ValDef` each implement it via a KDoc-less `override val jvmOwnerIsStatic: Boolean
-  = true` constructor parameter at the same position (every named-argument site, `.copy()`, and the
-  positional destructure in CompanionFactoryRelocationTest.kt all compile unchanged); recorded for Plan
-  03 that `grep -c 'jvmOwnerIsStatic: Boolean' Scala3Tree.kt` is now 3, not 1, since Kotlin requires each
-  data class to redeclare the constructor property even when overriding an interface's abstract one.
-  Scala3Tree.kt's own, separate, foreign uncommitted import-block hunk (from a different actively-running
-  session) was preserved byte-for-byte across this plan's commit via the hash-object/update-index
-  "own-hunks" procedure -- confirmed still ` M` and diff-identical to its pre-plan snapshot afterward.
-  `:kettle-model`/`:kettle-mapper`/`:kettle-tasty-emitter` compile gates and the targeted
-  CompanionFactoryRelocationTest/JvmStaticObjectMemberMappingTest run all `BUILD SUCCESSFUL` (13/0 and
-  4/0 failures). Did NOT tick DEDUP-03/DEDUP-07 in REQUIREMENTS.md, per this plan's own explicit
-  instruction (Plan 03 closes them after the phase gate passes) -- re-confirmed both still `[ ]` after
-  writing the summary. `ROADMAP.md` hand-edited (124-02-PLAN.md line ticked `[x]`, Phase 124 Progress row
-  to 2/3) since `gsd-tools roadmap update-plan-progress`/`state advance-plan` remain unreliable for this
-  repo's format (`state advance-plan` again failed: \"Cannot parse Current Plan or Total Plans in Phase
-  from STATE.md\"); this file hand-edited throughout per the same established discipline. Same broader
-  foreign-dirty footprint as Plan 01 disclosed (not fixed), still present, none overlapping this plan's
-  target files or lines. See .planning/phases/124-model-mapper-core-duplication-cleanup/124-02-SUMMARY.md.
-  NEXT STEP: Plan 124-03 (two-worktree before/after gate, scope guard, phase closure), which depends on
-  this plan's ModuleMapping.kt and Scala3Tree.kt changes having landed cleanly (confirmed).
+  Cleanup) FULLY CLOSED 2026-11-05 -- all 3/3 plans complete. Plan 03 (closing gate) ran the
+  two-detached-worktree before/after proof across the 4 gate modules, PHASE_BASE d2a0b546 vs PHASE_HEAD
+  ecae8e75: kettle-model/kettle-tasty-emitter byte-identical per-testcase (138 and 731 tests, zero diff);
+  kettle-util/kettle-mapper differ only by the disclosed pure additions (+4 QualifiedNameTest, +5
+  exact-name pin tests from Plan 02), every one PASS. The src scope guard resolved to exactly the phase's
+  8 declared files with zero foreign commits in range. All 5 downstream consumers of
+  dev.kettle.model.*/dev.kettle.mapper.* (including kettle-compiler-plugin) compile clean (main + test) on
+  PHASE_HEAD. The three success-criterion greps (jvmOwnerIsStatic declarations, ModuleMapping
+  re-derivation, single join helper) were re-run on PHASE_HEAD content and recorded, with Criterion 1's
+  premise correction (jvmOwnerIsStatic: Boolean appears 3x, not 1x -- Kotlin requires each data-class
+  constructor property redeclared in its own constructor; the contract+KDoc live once on the sealed
+  interface Scala3JvmBackedMember) carried into ROADMAP.md. DEDUP-03/DEDUP-07/DEDUP-08 all flipped to [x]
+  Complete in REQUIREMENTS.md; out-of-scope join/qualified-name sites (Scala3TypeRef.dottedName,
+  KettleClassFileWriter.kt's slash-path join, ModuleMapping.kt's 3 remaining nullable-pkg sites) recorded
+  in deferred-items.md, not dropped. ROADMAP.md hand-edited (124-03 line ticked [x], Phase 124 Progress
+  row to 3/3 Complete, phase checklist line ticked) and this file hand-edited throughout, since
+  gsd-tools roadmap update-plan-progress/state advance-plan remain unreliable for this repo's format.
+  Same broader foreign-dirty footprint Plans 01/02 disclosed (not fixed) remained present and untouched
+  throughout (git status --short count unchanged at 48 before and after). See 124-GATE-EVIDENCE.md,
+  deferred-items.md, 124-03-SUMMARY.md. NEXT STEP: /gsd:plan-phase 125 (Scala3TypeRef Sealed-Hierarchy
+  Remodel), which depends on Phase 124's Scala3Tree.kt changes having landed cleanly (confirmed).
 
   Previously: 2026-11-05 -- Phase 124 Plan 01 (qualifiedName helper + 6 package/simple-name join sites,
   DEDUP-08) COMPLETE. Added `dev.kettle.util.qualifiedName(packageName, simpleName)` to kettle-util (new
@@ -3475,52 +3464,28 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 **v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 124 (Model & Mapper Core Duplication Cleanup)
-Plan 02 COMPLETE 2026-11-05 -- 2/3 plans.** Rewrote all 6 of `ModuleMapping.kt`'s `MEMBER_NAME_COLLISION`
-diagnostic subjects from `"$pkg.${facade.simpleName}.$x"` to `"${facade.fullName}.$x"` (or
-`originFacade.fullName`), pinned GREEN-first by 5 new exact-name tests across
-`CrossFileToplevelMergeTest.kt` (2) and `CompanionFactoryRelocationTest.kt` (3) -- all passed on the
-unmodified mapper before the rewrite and stayed green after (18/0 and 13/0 failures, both classes, both
-runs). Re-verified live that `pkg` is unreachably null at all 6 sites (both functions `internal` with
-`mapModule` as sole caller; `KFileDecl.toScala3()` refuses an unnamed package before any facade is
-built). Added `sealed interface Scala3JvmBackedMember { val jvmOwnerIsStatic: Boolean }` to
-`Scala3Tree.kt`; `Scala3DefDef`/`Scala3ValDef` each implement it via a KDoc-less `override val
-jvmOwnerIsStatic: Boolean = true` constructor parameter at the same position (all named-argument sites,
-`.copy()`, and `CompanionFactoryRelocationTest.kt`'s positional destructure compile unchanged); recorded
-for Plan 03 that `grep -c 'jvmOwnerIsStatic: Boolean' Scala3Tree.kt` is now 3, not 1 (Kotlin requires
-each implementer to redeclare the constructor property). `Scala3Tree.kt`'s own foreign uncommitted
-import-block hunk (a different session) was preserved byte-for-byte via the hash-object/update-index
-"own-hunks" procedure -- confirmed still ` M` and diff-identical to its pre-plan snapshot afterward.
-`:kettle-model`/`:kettle-mapper`/`:kettle-tasty-emitter` compile gates and the targeted
-`CompanionFactoryRelocationTest`/`JvmStaticObjectMemberMappingTest` run all `BUILD SUCCESSFUL` (13/0 and
-4/0 failures). Did NOT tick `DEDUP-03`/`DEDUP-07` in `REQUIREMENTS.md`, per this plan's own explicit
-instruction (Plan 03 closes them after the phase gate) -- re-confirmed both still `[ ]`. `ROADMAP.md`
-hand-edited (124-02 line ticked `[x]`, Phase 124 Progress row to 2/3) and this file hand-edited
-throughout, since `gsd-tools roadmap update-plan-progress`/`state advance-plan` remain unreliable for
-this repo's own `STATE.md`/`ROADMAP.md` format (`state advance-plan` again failed: "Cannot parse Current
-Plan or Total Plans in Phase from STATE.md"). Same broader foreign-dirty footprint as Plan 01 disclosed
-(not fixed), still present, none overlapping this plan's target files or lines. See
-`.planning/phases/124-model-mapper-core-duplication-cleanup/124-02-SUMMARY.md`. **NEXT STEP:** Plan
-124-03 (two-worktree before/after gate, scope guard, phase closure), which depends on this plan's
-`ModuleMapping.kt` and `Scala3Tree.kt` changes having landed cleanly (confirmed).
-
-Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 124 Plan 01 COMPLETE 2026-11-05 --
-1/3 plans. Added `dev.kettle.util.qualifiedName(packageName, simpleName)`
-to kettle-util (new file, zero behavior change, 4-case `QualifiedNameTest` pin), then routed all 6
-previously-independent inline package/simple-name join sites through it: `Scala3ClassDef.fullName`,
-`Scala3ObjectDef.fullName`, `Scala3SourceUnit.fullName` in `Scala3Tree.kt`; `KTypeRef.dottedName`,
-`KClassDecl.fullName` in `KotlinDecls.kt`; `MinimalClassDef.fullName` in `kettle-tasty-emitter`. Two live,
-unrelated foreign uncommitted edits in `Scala3Tree.kt` (import-block reorder + `kotlin.contracts`
-additions) and `KotlinDecls.kt` (`KFileDecl.facadeBaseName` to `by lazy`), from a separate actively-running
-session, were preserved byte-for-byte across all three of this plan's commits via the hash-object/
-update-index "own-hunks" staging procedure -- confirmed both still ` M` and diff-empty against their
-pre-plan snapshot afterward. `:kettle-model:compileKotlin/:compileTestKotlin`, `:kettle-tasty-
-emitter:compileKotlin`, `:kettle-model:test` all `BUILD SUCCESSFUL` (138 `kettle-model` tests, 0
-failures/errors). Did NOT tick `DEDUP-08` in `REQUIREMENTS.md`, per this plan's own explicit instruction
-(Plan 03 closes it after the phase gate) -- re-confirmed still `[ ]`. Disclosed (not fixed) a much wider
-foreign-dirty footprint than the plan's own research snapshot named -- a separate session's in-progress
-ASM-wrapper/URLClassLoader migration spanning most of `kettle-tasty-emitter/emitter/{asm,classfile}/` plus
-2 `kettle-compiler-plugin` test files plus `NonEmptyString.kt` -- none overlapping this plan's target files
-or lines. See `.planning/phases/124-model-mapper-core-duplication-cleanup/124-01-SUMMARY.md`.
+FULLY CLOSED 2026-11-05 -- all 3/3 plans complete.** Plan 03 (closing gate) ran the two-detached-worktree
+before/after proof across the 4 gate modules, `PHASE_BASE` `d2a0b546` vs `PHASE_HEAD` `ecae8e75`:
+`kettle-model`/`kettle-tasty-emitter` byte-identical per-testcase (138 and 731 tests, zero diff);
+`kettle-util`/`kettle-mapper` differ only by the disclosed pure additions (+4 `QualifiedNameTest`, +5
+exact-name pin tests from Plan 02), every one `PASS`. The `src` scope guard resolved to exactly the
+phase's 8 declared files with zero foreign commits in range. All 5 downstream consumers of
+`dev.kettle.model.*`/`dev.kettle.mapper.*` (including `kettle-compiler-plugin`) compile clean (main +
+test) on `PHASE_HEAD`. The three success-criterion greps (`jvmOwnerIsStatic` declarations, `ModuleMapping`
+re-derivation, single join helper) were re-run on `PHASE_HEAD` content and recorded, with Criterion 1's
+premise correction (`jvmOwnerIsStatic: Boolean` appears 3x, not 1x -- Kotlin requires each data-class
+constructor property redeclared in its own constructor; the contract+KDoc live once on the sealed
+interface `Scala3JvmBackedMember`) carried into `ROADMAP.md`. `DEDUP-03`/`DEDUP-07`/`DEDUP-08` all flipped
+to `[x]` Complete in `REQUIREMENTS.md`; out-of-scope join/qualified-name sites (`Scala3TypeRef.dottedName`,
+`KettleClassFileWriter.kt`'s slash-path join, `ModuleMapping.kt`'s 3 remaining nullable-`pkg` sites)
+recorded in `deferred-items.md`, not dropped. `ROADMAP.md` hand-edited (124-03 line ticked `[x]`, Phase 124
+Progress row to 3/3 Complete, phase checklist line ticked) and this file hand-edited throughout, since
+`gsd-tools roadmap update-plan-progress`/`state advance-plan` remain unreliable for this repo's own
+`STATE.md`/`ROADMAP.md` format. Same broader foreign-dirty footprint Plans 01/02 disclosed (not fixed)
+remained present and untouched throughout (`git status --short` count unchanged at 48 before and after).
+See `124-GATE-EVIDENCE.md`, `deferred-items.md`, `124-03-SUMMARY.md`. **NEXT STEP:** `/gsd:plan-phase 125`
+(Scala3TypeRef Sealed-Hierarchy Remodel), which depends on Phase 124's `Scala3Tree.kt` changes having
+landed cleanly (confirmed).
 
 Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 123 (Test-Fixture & Production
 Duplication Cleanup) FULLY CLOSED 2026-11-05 -- all 4/4 plans complete. Plan 04 (closing gate) ran the
