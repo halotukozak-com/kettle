@@ -621,7 +621,13 @@ join-logic helper rather than reconciling two concurrent edits to the same decla
      `kettle-consumer`) produces identical pass/fail/skip counts to the pre-change baseline.
   5. `git diff` shows zero touches under `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/
      {classfile,asm}/`.
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 125-01-PLAN.md — GREEN-first pins: R2-R4 messages, ref-shape accessors, JvmErasure, pickler bytes per dispatch path
+- [ ] 125-02-PLAN.md — sealed Scala3TypeRef (TopLevel/TypeParam/Nested/Alias) + validating flat-shape factory + JvmErasure exhaustive match, one atomic commit
+- [ ] 125-03-PLAN.md — Scala3TreePickler.kt's 5 `packageName!!` replaced by exhaustive variant matching, byte-identical
+- [ ] 125-04-PLAN.md — two-worktree before/after gate, criterion corrections, deferred items, close INVARIANT-01
 
 ### Phase 126: Callback-Hell Reduction
 **Goal**: Each of the 5 cited nested-lambda/anonymous-object call chains is decomposed into named helper
@@ -724,7 +730,7 @@ ID of its own.
 |-------|----------------|--------|-----------|
 | 123. Test-Fixture & Production Duplication Cleanup | 4/4 | Complete | 2026-11-05 |
 | 124. Model & Mapper Core Duplication Cleanup | 3/3 | Complete | 2026-11-05 |
-| 125. Scala3TypeRef Sealed-Hierarchy Remodel | 0/TBD | Not started | - |
+| 125. Scala3TypeRef Sealed-Hierarchy Remodel | 0/4 | Planned | - |
 | 126. Callback-Hell Reduction | 0/TBD | Not started | - |
 | 127. Remaining requireNotNull/!!/require() Invariant Fixes | 0/TBD | Not started | - |
 | 128. Build Hygiene, Semantic Helper & Comment Cleanup | 0/TBD | Not started | - |
