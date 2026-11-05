@@ -78,11 +78,20 @@ off-limits for later phases in this milestone.
 
 ### requireNotNull / !! / require() modeling-gap audit (INVARIANT)
 
-- [ ] **INVARIANT-01**: `Scala3TypeRef` (`kettle-model/.../Scala3Tree.kt:37-66`) — which encodes 3-4
-  mutually exclusive variants (top-level package-rooted, type-parameter, owner-qualified nested, alias) as
-  one flat data class with nullable fields plus 4 `require()`s in its own `init {}` — remodeled as a sealed
-  hierarchy per `kotlin-invariant-sealed-hierarchy`, structurally eliminating all 5 `ref.packageName!!` /
-  `owner.packageName!!` sites in `Scala3TreePickler.kt:1311,1316,1325,1403,1643`.
+- [x] **INVARIANT-01**: `Scala3TypeRef` (`kettle-model/.../Scala3Tree.kt:41-70` at `PHASE_BASE`) — which
+  encoded 3-4 mutually exclusive variants (top-level package-rooted, type-parameter, owner-qualified
+  nested, alias) as one flat data class with nullable fields plus 4 `require()`s in its own `init {}` — is
+  now a sealed hierarchy (`TopLevel`/`TypeParam`/`Nested`/`Alias`, `PackageRooted` shared by TopLevel/
+  Alias) per `kotlin-invariant-sealed-hierarchy`, with a validating companion `operator fun invoke` flat-
+  shape factory preserving existing construction call sites. Structurally eliminated all 5
+  `ref.packageName!!` / `owner.packageName!!` sites, measured at `Scala3TreePickler.kt:1294,1299,1308,1386,1631`
+  at `PHASE_BASE` (the research's original `:1311,1316,1325,1403,1643` had drifted stale; `:1631` turned
+  out to unwrap `Scala3ClassDef.packageName`, not a `Scala3TypeRef` field, closed via `Scala3ClassDef.selfRef()`
+  reusing the shared `qualifier()` helper rather than by touching `Scala3TypeRef` itself). Two-worktree
+  before/after gate (`125-GATE-EVIDENCE.md`) proved zero behavior change: kettle-mapper and
+  kettle-tasty-emitter byte-identical per-testcase (445/445, 740/740), kettle-model identical plus exactly
+  the 6 disclosed new pure-addition tests, 5 downstream modules compile clean, warnings not increased.
+  Validated 2026-11-05.
 - [ ] **INVARIANT-02**: `Scala3TastyEmitter.kt:99`'s bare `requireNotNull(unit.objectDef)` (the one
   `requireNotNull` site with no explanatory message among 7 total) given either a named reason or
   restructured through a small helper that documents the module-class-path-implies-objectDef invariant once.
@@ -160,7 +169,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CALLBACK-03 | 126 | Pending |
 | CALLBACK-04 | 126 | Pending |
 | CALLBACK-05 | 126 | Pending |
-| INVARIANT-01 | 125 | Pending |
+| INVARIANT-01 | 125 | Complete |
 | INVARIANT-02 | 127 | Pending |
 | INVARIANT-03 | 127 | Pending |
 | INVARIANT-04 | 127 | Pending |

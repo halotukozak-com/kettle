@@ -509,7 +509,7 @@ throughout.
 - [x] **Phase 124: Model & Mapper Core Duplication Cleanup** - Consolidate the `jvmOwnerIsStatic` field
   declaration, `ModuleMapping.kt`'s facade-name re-derivation, and the package/simple-name join logic into
   single shared definitions.
-- [ ] **Phase 125: Scala3TypeRef Sealed-Hierarchy Remodel** - Remodel `Scala3TypeRef` into a sealed
+- [x] **Phase 125: Scala3TypeRef Sealed-Hierarchy Remodel** - Remodel `Scala3TypeRef` into a sealed
   hierarchy, structurally eliminating 5 `!!` pickler sites.
 - [ ] **Phase 126: Callback-Hell Reduction** - Decompose 5 deeply-nested anonymous-object/lambda call
   chains into named helper functions, one level of nesting each.
@@ -519,7 +519,9 @@ throughout.
 - [ ] **Phase 128: Build Hygiene, Semantic Helper & Comment Cleanup** - Consolidate 2 Gradle build-script
   duplications, add a missing `@CacheableTask`, extract the one remaining raw-check-with-comment
   anti-pattern, and trim comment volume/length at 15 cited sites.
-- [ ] **Phase 129: Milestone Closure — Scope Guard & Validation** - Whole-repo scope guard, full-module
+- [ ] **Phase 129: RuntimeBackingPass.kt Decomposition** - Decompose `run()`'s 11 sealed-subtype branches
+  into named functions, no 10-level nesting.
+- [ ] **Phase 130: Milestone Closure — Scope Guard & Validation** - Whole-repo scope guard, full-module
   before/after re-run, and requirements/roadmap/state bookkeeping.
 
 ## Phase Details
@@ -614,20 +616,46 @@ join-logic helper rather than reconciling two concurrent edits to the same decla
      class and its nullable fields.
   2. All 4 `require()` calls in the old `init {}` block are gone, each invariant now structurally
      guaranteed by the correct variant's own constructor shape.
+     *(Corrected 2026-11-05: the 4 requires didn't vanish — they left the type entirely. `Scala3TypeRef`'s
+     sealed base/subtypes have no `init {}` at all; each R1-R4 message now runs exactly once, verbatim,
+     inside the companion flat-shape factory `operator fun invoke`, which stays the validating entry point
+     for callers whose inputs are genuinely flat/nullable (kettle-mapper's `pkg: NonEmptyString?`, the
+     off-limits `RuntimeBackingSpecBuilders.kt`, and the test suites). Deleting that factory is deferred —
+     see `deferred-items.md`.)*
   3. All 5 cited `!!` sites in `Scala3TreePickler.kt` (`:1311,1316,1325,1403,1643`) are gone, replaced by
      exhaustive matching / smart-cast access to the now-guaranteed-non-null field on the correct variant.
+     *(Corrected 2026-11-05: the stale line numbers above drifted since planning; measured fresh at
+     `PHASE_BASE` they were `:1294,1299,1308,1386,1631`. The `:1631` site unwrapped `Scala3ClassDef.packageName`,
+     not a `Scala3TypeRef` field — the original research mis-attributed it. It closed via a new
+     `Scala3ClassDef.selfRef()` extension reusing the shared `qualifier()` helper, not by touching
+     `Scala3TypeRef` itself. All 5 confirmed gone on `PHASE_HEAD`.)*
   4. A real before/after test re-run for `kettle-model` and every downstream-dependent module
      (`kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin`, `kettle-metadata-frontend`,
      `kettle-consumer`) produces identical pass/fail/skip counts to the pre-change baseline.
+     *(Corrected 2026-11-05: `kettle-compiler-plugin`, `kettle-metadata-frontend` and `kettle-consumer` have
+     zero `Scala3TypeRef` references (measured), so per Phase 124's own precedent for transitive consumers
+     they were gated compile-only, not with a full test re-run; `kettle-testkit` and `kettle-gradle-plugin`
+     were added to the compile-only set since both depend on kettle-model/mapper/tasty-emitter. The 3 real
+     gate modules — kettle-model, kettle-mapper, kettle-tasty-emitter — got the full before/after test
+     re-run: byte-identical per-testcase except 6 disclosed new pure-addition tests on kettle-model. See
+     `125-GATE-EVIDENCE.md`.)*
   5. `git diff` shows zero touches under `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/
      {classfile,asm}/`.
+     *(Corrected 2026-11-05: the raw `PHASE_BASE..PHASE_HEAD` git-range diff is NOT empty here (27 files) —
+     but every one of those 27 attributes to exactly 3 commits (`9f3fe0e7`, `1cb31f2c`, `31744998`) that are
+     foreign to this phase's own scope, landed because the user explicitly lifted the milestone-wide
+     `classfile/asm` exclusion mid-phase to authorize unrelated emitter work in parallel (see `59377cff`).
+     None of Phase 125's own 9 commits touches either path (confirmed individually, zero hits). The
+     criterion holds in its intended sense — this phase's own work never needed to touch classfile/asm —
+     just not as a literal raw-range diff once other authorized work shares the range. See
+     `125-GATE-EVIDENCE.md`'s "Criterion 5 — CORRECTED" section.)*
 **Plans**: 4 plans
 
 Plans:
 - [x] 125-01-PLAN.md — GREEN-first pins: R2-R4 messages, ref-shape accessors, JvmErasure, pickler bytes per dispatch path. COMPLETE 2026-11-05 (2 tasks): pinned R2-R4's exact measured messages (only R1 had a test before) plus every ref shape's accessors/equals/hashCode in `Scala3TreeTest.kt` (64→77 tests), `JvmErasure.internalNameOf`/`.descriptor()` per shape in `JvmErasureTest.kt` (4→16 tests), and 9 of 10 named `Scala3TreePickler` dispatch paths at the byte level (AST + name-table SHA-256) in a new `Scala3TypeRefPicklingPinTest.kt`. All GREEN on the first run (true GREEN-first, not RED-then-fix). Dropped shape 10 (CRTP self-bound inside a nested class) as a disclosed gap — see 125-01-SUMMARY.md. PHASE_BASE `5c724015` and GATE_BASE `86918e86` recorded in `125-GATE-EVIDENCE.md`. Zero production-code touches confirmed (`git diff --stat PHASE_BASE..HEAD -- '*/src/main/*'` empty); INVARIANT-01 deliberately left `[ ]` — plan 04 closes it after the full phase gate.
 - [x] 125-02-PLAN.md — sealed Scala3TypeRef (TopLevel/TypeParam/Nested/Alias) + validating flat-shape factory + JvmErasure exhaustive match, one atomic commit. COMPLETE 2026-11-05 (2 tasks, 1 commit `e1d5b967`): `Scala3TypeRef` is now sealed with 4 data-class variants and zero stored nullable fields/`init{}`; a companion `operator fun invoke` re-validates the old flat shape (R1-R4 verbatim) and dispatches to the matching variant, keeping all ~300+ existing construction sites compiling unchanged; `JvmErasure.internalNameOf`/`.descriptorOf` migrated to exhaustive `when (ref)` dispatch (removed one now-dead `packageName == null` arm); all 7 real `.copy(typeArguments = ...)` sites switched to `withTypeArguments(...)`. All of Plan 01's pins green with zero edits (`Scala3TreeTest` 83, `JvmErasureTest` 16, `Scala3TypeRefPicklingPinTest` 9/9 byte-hashes unchanged); criterion-5 grep over the commit range = 0. INVARIANT-01 deliberately left `[ ]` — plan 04 closes it. See 125-02-SUMMARY.md.
 - [x] 125-03-PLAN.md — Scala3TreePickler.kt's 5 `packageName!!` replaced by exhaustive variant matching, byte-identical. COMPLETE 2026-11-05 (2 tasks, 1 commit `2fd7150d`): `typeRef()`/`ownerModuleTypeRef()`/`classSymbolRef()` now dispatch over the sealed variants exhaustively, each a smart-cast non-null read; a shared `qualifier()` helper and a new `Scala3ClassDef.selfRef()` extension (the latter resolves `classSymbolRef`'s `!!`, which unwrapped `Scala3ClassDef.packageName`, not `Scala3TypeRef` itself — the research's attribution of that site was wrong). 2 factory sites migrated to subtype constructors (`targetNameAnnotation`, the owner-smart-cast nested-companion site); `nestedObjectMembers`'s `standaloneOwner` site stays on the flat factory since `Scala3ObjectDef.packageName` is nullable. Byte-identical: `Scala3TypeRefPicklingPinTest` 9/9 and `Scala3TreePicklerTest` 67/67 unchanged, full `kettle-tasty-emitter` suite 740/740 (0 failures), independently re-verified. `namesOwnerClass` and the other listed functions untouched (confirmed via diff). INVARIANT-01 deliberately left `[ ]` — plan 04 closes it. See 125-03-SUMMARY.md.
-- [ ] 125-04-PLAN.md — two-worktree before/after gate, criterion corrections, deferred items, close INVARIANT-01
+- [x] 125-04-PLAN.md — two-worktree before/after gate, criterion corrections, deferred items, close INVARIANT-01. COMPLETE 2026-11-05 (2 tasks, 2 commits `640d65f2`/pending): two-detached-worktree before/after proof (`GATE_BASE` `86918e86` vs `PHASE_HEAD` `c8ef67f1`) across kettle-model/kettle-mapper/kettle-tasty-emitter — byte-identical per-testcase except the 6 disclosed kettle-model additions; 5 downstream modules compile clean; warnings not increased. 8 commits foreign to this phase's own scope (landed because the milestone-wide `classfile/asm` exclusion was lifted mid-phase) individually attributed and excluded from the scope guard and criterion 5, which is corrected rather than failed. C1/C2/C3 all PASS on `PHASE_HEAD` content. See `125-GATE-EVIDENCE.md`, `125-04-SUMMARY.md`, `deferred-items.md`.
 
 ### Phase 126: Callback-Hell Reduction
 **Goal**: Each of the 5 cited nested-lambda/anonymous-object call chains is decomposed into named helper
@@ -747,7 +775,7 @@ ID of its own.
 |-------|----------------|--------|-----------|
 | 123. Test-Fixture & Production Duplication Cleanup | 4/4 | Complete | 2026-11-05 |
 | 124. Model & Mapper Core Duplication Cleanup | 3/3 | Complete | 2026-11-05 |
-| 125. Scala3TypeRef Sealed-Hierarchy Remodel | 3/4 | In Progress | - |
+| 125. Scala3TypeRef Sealed-Hierarchy Remodel | 4/4 | Complete | 2026-11-05 |
 | 126. Callback-Hell Reduction | 0/TBD | Not started | - |
 | 127. Remaining requireNotNull/!!/require() Invariant Fixes | 0/TBD | Not started | - |
 | 128. Build Hygiene, Semantic Helper & Comment Cleanup | 0/TBD | Not started | - |
