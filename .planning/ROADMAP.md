@@ -655,11 +655,21 @@ built on their resulting function/helper boundaries)
   1. `ClassDefMapping.kt` (plain/data/value class mapping), `CompanionSynthesis.kt` (companion/Mirror
      synthesis), and `NestedClassRouting.kt` (nested-class routing) each exist as separate files, each
      under ~350 lines.
+     Premise correction (2026-11-05, planning): after Phase 116 the file is 1126 lines (40 imports), not 1027.
+     The cohesion-preserving, zero-widening partition measures 384 / 391 / 386 lines (ClassDefMapping /
+     CompanionSynthesis / NestedClassRouting, headers included) in a planning dry run. "~350" is treated as a
+     soft target: no fourth file and no further helper extraction (see 118-VALIDATION.md). The split also
+     updates one test baseline, `MirrorFormalValidationTest`'s list of `src/main` files that mention `Mirror`.
   2. Every function moved retains its exact signature and logic from Phase 116's state — this phase is a
      pure file relocation, not a further behavior change.
   3. A real before/after test re-run for `kettle-mapper` and every downstream-dependent module produces
      byte-identical pass/fail/skip counts to the pre-change (post-Phase-116) baseline.
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 118-01-PLAN.md — move companion/Mirror synthesis (incl. mapEnumClass) verbatim into CompanionSynthesis.kt; Mirror test baseline +1
+- [ ] 118-02-PLAN.md — move nested-class routing (incl. mapObjectDef) verbatim into NestedClassRouting.kt; final ClassDefMapping.kt imports
+- [ ] 118-03-PLAN.md — fresh two-worktree before/after gate (6 modules, empty diff expected), conservation proof, real line counts, REFACTOR-08 tick
 
 ### Phase 119: Front-End Extractor & Pickler Decomposition
 **Goal**: `Scala3ObjectDef.moduleClass`'s two near-parallel paired-vs-standalone nested-object blocks are
@@ -757,7 +767,7 @@ ID of its own.
 | 115. FunctionMapping.kt Decomposition | 5/5 | Complete | 2026-11-05 |
 | 116. ClassDefMapping.kt Decomposition + Companion Dedup | 6/6 | Complete | 2026-11-05 |
 | 117. ModuleMapping.kt Decomposition | 4/4 | Complete | 2026-11-05 |
-| 118. ClassDefMapping.kt File Split | 0/TBD | Not started | - |
+| 118. ClassDefMapping.kt File Split | 0/3 | Planned | - |
 | 119. Front-End Extractor & Pickler Decomposition | 0/TBD | Not started | - |
 | 120. Semantic Helpers | 0/TBD | Not started | - |
 | 121. Comment Cleanup | 0/TBD | Not started | - |
