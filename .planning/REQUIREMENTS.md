@@ -11,10 +11,15 @@ based on two parallel measurement audits (`.planning/research/v2.11-cleanup-audi
 
 ## v1 Requirements
 
-Requirements for this milestone. Each maps to roadmap phases. Scope excludes
-`kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/{classfile,asm}/` (uncommitted peer-session
-ASM-library migration, still in progress as of kickoff — confirmed via `git status --short` showing zero
-new commits past `f06e4903`).
+Requirements for this milestone. Each maps to roadmap phases. The `kettle-tasty-emitter/src/main/kotlin/
+dev/kettle/emitter/{classfile,asm}/` exclusion noted at kickoff (an uncommitted, concurrent-session
+ASM-library migration) was lifted 2026-11-05: the user confirmed that session was their own and no longer
+running, and asked for it to be finished. The migration (ASM-wrapper classes moved into a
+`dev.kettle.emitter.asm` subpackage, call sites updated) was completed, tested (`kettle-tasty-emitter:test`
+740/0, `kettle-compiler-plugin`'s 2 affected tests), and committed (`9f3fe0e7`, `e3b6322f`, `c97b1f8d`,
+`40e4207a`) — including fixing one real regression the mechanical `listOf(X)` -> `[X]` codemod introduced
+(`EnumRuntimeBackingTest.kt`'s `Path`-is-`Iterable<Path>` overload ambiguity). This directory is no longer
+off-limits for later phases in this milestone.
 
 ### Duplication (DEDUP)
 
@@ -106,18 +111,18 @@ new commits past `f06e4903`).
   (missing gap found during the v2.11 test-speed follow-up research; the task otherwise already qualifies
   for build-cache reuse).
 
+### Decomposition (DECOMP)
+
+- [ ] **DECOMP-01**: `RuntimeBackingPass.kt`'s single 385-line, 10-nesting-level `run()` function (11 sealed-
+  subtype branches, each needing extraction into its own private function) — lives inside
+  `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/`. Unblocked 2026-11-05: the directory's
+  concurrent-session ASM-wrapper migration (the blocker that deferred this to v2) is now finished and
+  committed (`9f3fe0e7`, `e3b6322f`, `c97b1f8d`, `40e4207a`). Re-measure line/branch counts fresh at kickoff
+  — they may have shifted during the migration.
+
 ## v2 Requirements (Blocked / Deferred)
 
 Acknowledged but not actionable this milestone — tracked for whenever their blocker clears.
-
-### Decomposition (blocked on a concurrent, unrelated migration)
-
-- **DECOMP-01**: `RuntimeBackingPass.kt`'s single 385-line, 10-nesting-level `run()` function (11 sealed-
-  subtype branches, each needing extraction into its own private function) — lives inside
-  `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/`, the directory still excluded this
-  milestone because the concurrent peer-session ASM-wrapper-to-real-ASM-library migration there remains
-  uncommitted (zero new commits past `f06e4903` as of kickoff). Re-check at the start of whichever milestone
-  follows v2.11.
 
 ### Structural sibling of INVARIANT-01
 
@@ -133,7 +138,6 @@ Explicitly excluded. Documented to prevent scope creep.
 |---------|--------|
 | Fixture-description boilerplate dedup | Already resolved — `FixtureDescription.kt` exists and is in use repo-wide; audit A confirmed no remaining duplication of this shape. |
 | The `require()` sites in `Scala3Tree.kt` (~53) / `KotlinDecls.kt` (~16) data-class `init{}` blocks, beyond the `Scala3TypeRef`/`KTypeRef` clusters | Audit B confirmed these are legitimate cross-field invariant guards (name-uniqueness, non-negative line numbers, parameter-clause consistency) — not a single either/or choice, not practically eliminable via sealed typing. |
-| Any change inside `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/{classfile,asm}/` other than what DECOMP-01 already names | Directory holds an unrelated, uncommitted, concurrent-session migration (ASM-wrapper → real ASM library); touching it risks merge collisions with work that is not this milestone's to finish. |
 | Re-running GSD's standard 4-domain domain research | This is a pure internal refactor/cleanup milestone against an already-validated engine, matching v2.10's own precedent of using targeted measurement agents instead. |
 
 ## Traceability
@@ -163,10 +167,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INVARIANT-05 | 127 | Pending |
 | HELPER-01 | 128 | Pending |
 | BUILD-01 | 128 | Pending |
+| DECOMP-01 | 129 | Pending |
 
 **Coverage:**
-- v1 requirements: 21 total
-- Mapped to phases: 21/21
+- v1 requirements: 22 total
+- Mapped to phases: 22/22
 - Unmapped: 0
 
 ---
