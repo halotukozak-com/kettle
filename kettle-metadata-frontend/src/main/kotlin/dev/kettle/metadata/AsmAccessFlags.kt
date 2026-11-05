@@ -7,6 +7,8 @@ import org.objectweb.asm.tree.MethodNode
 
 internal val MethodNode.isStatic: Boolean get() = (access and Opcodes.ACC_STATIC) != 0
 
+internal val MethodNode.isInstanceVisible: Boolean get() = !isStatic && (access and Opcodes.ACC_PRIVATE) == 0
+
 internal val InnerClassNode.isStatic: Boolean get() = (access and Opcodes.ACC_STATIC) != 0
 
 internal val ClassNode.isInterfaceFlag: Boolean get() = (access and Opcodes.ACC_INTERFACE) != 0

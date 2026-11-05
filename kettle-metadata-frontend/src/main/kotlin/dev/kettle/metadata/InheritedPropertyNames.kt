@@ -2,7 +2,6 @@ package dev.kettle.metadata
 
 import dev.kettle.util.Name
 import dev.kettle.util.asInstanceOf
-import org.objectweb.asm.Opcodes
 import kotlin.metadata.ClassName
 import kotlin.metadata.KmClass
 import kotlin.metadata.KmClassifier
@@ -134,7 +133,7 @@ internal class InheritedPropertyNames private constructor(
                                 .asSequence()
                                 .filter {
                                     it.desc.startsWith("()") &&
-                                        it.access and (Opcodes.ACC_STATIC or Opcodes.ACC_PRIVATE) == 0
+                                        it.isInstanceVisible
                                 }.mapTo(jvmNoArgMethodNames) { it.name }
                             listOfNotNull(node.superName).plus(node.interfaces.orEmpty()).forEach { pending += it }
                         }
