@@ -139,3 +139,9 @@ None - no external service configuration required.
 ---
 *Phase: 123-test-fixture-production-duplication-cleanup*
 *Completed: 2026-11-05*
+
+## Self-Check: PASSED
+
+- FOUND: `.planning/phases/123-test-fixture-production-duplication-cleanup/123-01-SUMMARY.md`
+- FOUND commits: `5fca028a`, `a56ed34b`, `87428361`, `6d3652e9`, `76f72116`, `6752dd3e`
+- `git worktree list` shows only the main tree; `wt-123-01`/`wt-123-01-base` were removed
