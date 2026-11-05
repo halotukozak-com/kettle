@@ -1,0 +1,171 @@
+# Requirements: Kettle — v2.11 Idiomatic-Kotlin & Readability Refactor II
+
+**Defined:** 2026-11-05
+**Core Value:** A Scala 3 project can add a Kotlin library as a dependency — whether built with Kettle
+(compiler-plugin path) or simply published as a plain jar (consumer-side path) — and `scalac` resolves and
+typechecks it directly from Kettle-generated TASTY, with no Java-interop fallback needed. v2.11 adds no new
+derivation capability; it continues v2.10's refactor/cleanup line of work (idiomatic Kotlin, smaller
+functions, less duplication, fewer/shorter comments) against the engine that already validates that bar,
+based on two parallel measurement audits (`.planning/research/v2.11-cleanup-audit-A.md`,
+`v2.11-cleanup-audit-B.md`) run fresh at kickoff.
+
+## v1 Requirements
+
+Requirements for this milestone. Each maps to roadmap phases. Scope excludes
+`kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/{classfile,asm}/` (uncommitted peer-session
+ASM-library migration, still in progress as of kickoff — confirmed via `git status --short` showing zero
+new commits past `f06e4903`).
+
+### Duplication (DEDUP)
+
+- [ ] **DEDUP-01**: `AnnotationNode.value`/`annotationValue` extraction logic (9 occurrences across 8 files:
+  `MetadataFixtures.kt:33`, `MetadataReader.kt:63` [production], `PerUnitEmissionRobustnessTest.kt:209`,
+  `ActualTypeAliasFixtureHygieneTest.kt:31`, `MultiFileClassGroundTruthTest.kt:41`,
+  `ContextReceiverTypesMeasurementTest.kt:28`, `KotlinxDatetimeConsumerProofTest.kt:40`,
+  `MultiFileFacadeFixtureTest.kt:38`) consolidated into one shared helper reused by all call sites.
+- [ ] **DEDUP-02**: `METADATA_DESC` constant (duplicated verbatim in 11 files) consolidated into a single
+  shared constant.
+- [ ] **DEDUP-03**: `jvmOwnerIsStatic` field declaration (duplicated at `Scala3Tree.kt:340,469`;
+  the check logic itself is NOT duplicated — only 1 real use site, `FunctionMapping.kt:496`) consolidated to
+  one declaration.
+- [ ] **DEDUP-04**: `URLClassLoader(` construction (23 sites across 14 files) routed through the existing,
+  currently-unused shared `InMemoryClassLoader.kt` helper.
+- [ ] **DEDUP-05**: The JUnit5-class-level-parallelism Gradle probe block, duplicated verbatim in
+  `kettle-mapper/build.gradle.kts:28-35`, `kettle-metadata-frontend/build.gradle.kts:35-42`, and
+  `kettle-model/build.gradle.kts:26-33`, consolidated into one shared `buildSrc` convention/function.
+- [ ] **DEDUP-06**: The toolchain-launcher line duplicated in `kettle-runtime/build.gradle.kts:68` and
+  `kettle-coroutines-runtime/build.gradle.kts:85` consolidated the same way.
+- [ ] **DEDUP-07**: `ModuleMapping.kt`'s 6 sites (`:104,132,186,335,358,382`) that re-derive
+  `"$pkg.${facade.simpleName}.$x"` instead of reusing the already-available `facade.fullName` rewritten to
+  reuse it.
+- [ ] **DEDUP-08**: The package/simple-name join logic
+  (`if (packageName == null) simpleName else NES("$packageName.$simpleName")`), independently reimplemented
+  5-6 times across `Scala3Tree.kt:676,794,841`, `KotlinDecls.kt:94,549`, and `MinimalClassDef.kt:16`,
+  consolidated into one shared helper.
+
+### Comment hygiene (COMMENT)
+
+- [ ] **COMMENT-01**: Comment count and length reduced at the 15 cited worst-offender sites — GSD
+  phase/plan-citation strings baked into `kettle-gradle-plugin`'s spike tests (e.g.
+  `MillClasspathOverrideProbeTest.kt:64,147,153,170`) and verbose prose in `kettle-testkit`'s consumer-proof
+  tests (e.g. `Http4kConsumerProofTest.kt:72,204-205,309`) — per `kettle-code-comment-hygiene`: keep only the
+  non-obvious "why", strip phase/plan/requirement-ID citations and refactor-history phrasing.
+
+### Callback-hell reduction (CALLBACK)
+
+- [ ] **CALLBACK-01**: `ClassFileFacts.kt`'s `referencesFrom` (lines 133-176; 6-7-level nested ASM
+  double-visitor, class-visitor returning an anonymous method-visitor) decomposed into named helper
+  functions so no single scope holds more than one anonymous-object override.
+- [ ] **CALLBACK-02**: `ClassFileFacts.kt`'s `readAll` (lines 118-127; 3-level `buildMap{}`/`use{}`/`forEach{}`
+  nesting) simplified to reduce the scope-function stack.
+- [ ] **CALLBACK-03**: `KotlinJarClassifier.kt`'s `isKotlinRuntimeJar` (lines 61-77; 3-level nested
+  `use{}`/`use{}`/`any{}` plus two sibling `any{}` calls joined by `||`) restructured so each boolean branch
+  is readable independently.
+- [ ] **CALLBACK-04**: `DerivedJarAssembler.kt`'s `assembleFromModule` COPY-FIRST explode block (lines 90-111;
+  nested `ZipFile.use{}` / `getInputStream.use{}` around a `for`/`if`/`else`) flattened or extracted into a
+  named helper.
+- [ ] **CALLBACK-05**: `ModuleMapping.kt`'s `migrateMethods` (lines 168-201; `for`/`if`/`buildList{}`/`for`/
+  `if`-`else`/`context{}` nesting) extracted into a named helper to flatten the control flow.
+
+### requireNotNull / !! / require() modeling-gap audit (INVARIANT)
+
+- [ ] **INVARIANT-01**: `Scala3TypeRef` (`kettle-model/.../Scala3Tree.kt:37-66`) — which encodes 3-4
+  mutually exclusive variants (top-level package-rooted, type-parameter, owner-qualified nested, alias) as
+  one flat data class with nullable fields plus 4 `require()`s in its own `init {}` — remodeled as a sealed
+  hierarchy per `kotlin-invariant-sealed-hierarchy`, structurally eliminating all 5 `ref.packageName!!` /
+  `owner.packageName!!` sites in `Scala3TreePickler.kt:1311,1316,1325,1403,1643`.
+- [ ] **INVARIANT-02**: `Scala3TastyEmitter.kt:99`'s bare `requireNotNull(unit.objectDef)` (the one
+  `requireNotNull` site with no explanatory message among 7 total) given either a named reason or
+  restructured through a small helper that documents the module-class-path-implies-objectDef invariant once.
+- [ ] **INVARIANT-03**: `NestedClassRouting.kt:187`'s `innerRefusalReason(this, bad)!!` — recomputed a second
+  time after the same call already gated the `filter` above it — replaced with a single captured value (e.g.
+  `.mapNotNull`), removing both the bare `!!` and the duplicate computation.
+- [ ] **INVARIANT-04**: `VarargOverloadDisambiguation.kt:109`'s `d.varargElementInternalName!!` (same
+  recompute-after-filter shape) replaced with a captured non-null value at the point of knowledge.
+- [ ] **INVARIANT-05**: `Scala3TypeMapping`'s two sibling nullable-returning functions
+  (`unrepresentableReason`/`unrepresentableConstruct`), whose agreement is enforced only by KDoc convention,
+  merged into one function returning a single nullable `UnrepresentableInfo(construct, reason)`-shaped
+  value, removing the bare `!!` at `FunctionMapping.kt:226` and `KotlinToScala3Mapper.kt:163`.
+
+### Semantic-helper-over-raw-check sweep (HELPER)
+
+- [ ] **HELPER-01**: `FunctionMapping.kt:615`'s `val isUnaryAlias = aliasName.startsWith("unary_")` (preceded
+  by an explanatory comment on Scala 3's prefix-unary convention) extracted into a named extension property
+  (e.g. `isUnaryOperatorAliasName`) matching the project's established `is*`-extension-property house style
+  (`AsmAccessFlags.kt`'s `MethodNode.isStatic`, `Scala3Tree.kt`'s `NonEmptyString.isConstructor`). Confirmed
+  by a repo-wide sweep (audit B) to be the **only** remaining instance of this anti-pattern shape in main
+  source — no other sites are in scope for this requirement.
+
+### Build hygiene (BUILD)
+
+- [ ] **BUILD-01**: `buildSrc/src/main/kotlin/DeriveKettleJar.kt`'s custom task annotated `@CacheableTask`
+  (missing gap found during the v2.11 test-speed follow-up research; the task otherwise already qualifies
+  for build-cache reuse).
+
+## v2 Requirements (Blocked / Deferred)
+
+Acknowledged but not actionable this milestone — tracked for whenever their blocker clears.
+
+### Decomposition (blocked on a concurrent, unrelated migration)
+
+- **DECOMP-01**: `RuntimeBackingPass.kt`'s single 385-line, 10-nesting-level `run()` function (11 sealed-
+  subtype branches, each needing extraction into its own private function) — lives inside
+  `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/`, the directory still excluded this
+  milestone because the concurrent peer-session ASM-wrapper-to-real-ASM-library migration there remains
+  uncommitted (zero new commits past `f06e4903` as of kickoff). Re-check at the start of whichever milestone
+  follows v2.11.
+
+### Structural sibling of INVARIANT-01
+
+- **INVARIANT-06**: `KTypeRef` (`kettle-model/.../KotlinDecls.kt:86-91`) carries the same nullable-field
+  tagged-union shape as `Scala3TypeRef`, on a smaller scale. Deferred pending the outcome of INVARIANT-01 —
+  apply the same sealed-hierarchy treatment only after that pattern is validated on the larger type.
+
+## Out of Scope
+
+Explicitly excluded. Documented to prevent scope creep.
+
+| Feature | Reason |
+|---------|--------|
+| Fixture-description boilerplate dedup | Already resolved — `FixtureDescription.kt` exists and is in use repo-wide; audit A confirmed no remaining duplication of this shape. |
+| The `require()` sites in `Scala3Tree.kt` (~53) / `KotlinDecls.kt` (~16) data-class `init{}` blocks, beyond the `Scala3TypeRef`/`KTypeRef` clusters | Audit B confirmed these are legitimate cross-field invariant guards (name-uniqueness, non-negative line numbers, parameter-clause consistency) — not a single either/or choice, not practically eliminable via sealed typing. |
+| Any change inside `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/{classfile,asm}/` other than what DECOMP-01 already names | Directory holds an unrelated, uncommitted, concurrent-session migration (ASM-wrapper → real ASM library); touching it risks merge collisions with work that is not this milestone's to finish. |
+| Re-running GSD's standard 4-domain domain research | This is a pure internal refactor/cleanup milestone against an already-validated engine, matching v2.10's own precedent of using targeted measurement agents instead. |
+
+## Traceability
+
+Which phases cover which requirements. Updated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| DEDUP-01 | TBD | Pending |
+| DEDUP-02 | TBD | Pending |
+| DEDUP-03 | TBD | Pending |
+| DEDUP-04 | TBD | Pending |
+| DEDUP-05 | TBD | Pending |
+| DEDUP-06 | TBD | Pending |
+| DEDUP-07 | TBD | Pending |
+| DEDUP-08 | TBD | Pending |
+| COMMENT-01 | TBD | Pending |
+| CALLBACK-01 | TBD | Pending |
+| CALLBACK-02 | TBD | Pending |
+| CALLBACK-03 | TBD | Pending |
+| CALLBACK-04 | TBD | Pending |
+| CALLBACK-05 | TBD | Pending |
+| INVARIANT-01 | TBD | Pending |
+| INVARIANT-02 | TBD | Pending |
+| INVARIANT-03 | TBD | Pending |
+| INVARIANT-04 | TBD | Pending |
+| INVARIANT-05 | TBD | Pending |
+| HELPER-01 | TBD | Pending |
+| BUILD-01 | TBD | Pending |
+
+**Coverage:**
+- v1 requirements: 21 total
+- Mapped to phases: 0 (populated by `gsd-roadmapper`)
+- Unmapped: 21 ⚠️ (expected until roadmap creation)
+
+---
+*Requirements defined: 2026-11-05*
+*Last updated: 2026-11-05 after synthesizing `.planning/research/v2.11-cleanup-audit-A.md`,
+`v2.11-cleanup-audit-B.md`, and the test-speed follow-up's `@CacheableTask` finding.*
