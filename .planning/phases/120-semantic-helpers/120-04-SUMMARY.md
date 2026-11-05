@@ -225,3 +225,9 @@ No corrected wording is needed for either premise correction.
 ---
 *Phase: 120-semantic-helpers*
 *Completed: 2026-11-05*
+
+## Self-Check: PASSED
+
+- FOUND: .planning/phases/120-semantic-helpers/120-04-SUMMARY.md
+- FOUND: .planning/phases/120-semantic-helpers/120-VALIDATION.md
+- FOUND: commit 1c5b99c0 (docs(120-04): phase 120 before/after gate evidence)
