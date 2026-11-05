@@ -9,7 +9,7 @@ import org.objectweb.asm.tree.ClassNode
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 
-private const val METADATA_DESC = "Lkotlin/Metadata;"
+const val METADATA_DESC = "Lkotlin/Metadata;"
 
 /** One compiled Kotlin/Java class, read once: its bytes, its ASM node, and its @Metadata (null if absent). */
 data class KotlinClassFile(
@@ -59,8 +59,9 @@ private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations
     it.desc == METADATA_DESC
 }
 
+/** The value stored under [key] in this annotation's flat `[key, value, ...]` list, or `null` if absent. */
 @Suppress("UNCHECKED_CAST")
-private fun <T> AnnotationNode.annotationValue(key: String): T? = nullable {
+fun <T> AnnotationNode.annotationValue(key: String): T? = nullable {
     val vs = values.nn()
     val index = (0..<vs.size / 2).firstOrNull { vs[it * 2] == key }.nn()
     vs[index * 2 + 1] as T?
