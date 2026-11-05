@@ -683,9 +683,9 @@ edits to the same file, though phase-sequential execution already guarantees thi
 **Plans**: 5 plans
 
 Plans:
-- [ ] 126-01-PLAN.md — ClassFileFacts.kt: `classFilesUnder` helper flattens `readAll` (CALLBACK-02); `referencesFrom`'s anonymous MethodVisitor becomes named `MemberRefMethodVisitor` (CALLBACK-01)
+- [x] 126-01-PLAN.md — ClassFileFacts.kt: `classFilesUnder` helper flattens `readAll` (CALLBACK-02); `referencesFrom`'s anonymous MethodVisitor becomes named `MemberRefMethodVisitor` (CALLBACK-01). COMPLETE 2026-11-05 (2 tasks, 1 commit `c2c50694`): `readAll` is now a single expression over a shared `classFilesUnder(rootDir)` helper (no `buildMap{}`/`use{}`/`forEach{}` stack); `referencesFrom`'s anonymous `ClassVisitor` holds exactly one override (`visitMethod`), returning a new named `private class MemberRefMethodVisitor` instead of a second anonymous `object : MethodVisitor`. `classFilesUnder` is reused by both functions, removing a duplicated `.class`-filter predicate. `ClassFileFactsTest` (7 tests: 3 on `referencesFrom`, 1 on `readAll`, 3 on `read`) identical before/after; verbatim-move proof over the moved override bodies showed `hits=1`; no new compiler warnings. `REQUIREMENTS.md` deliberately left untouched (CALLBACK-01/02 stay Pending) — plan 05 closes them after the full phase gate. See `126-01-SUMMARY.md`.
 - [ ] 126-02-PLAN.md — KotlinJarClassifier.kt: `isKotlinRuntimeJar`'s zip signals split into `hasRuntimeComponentManifestMarker`/`hasKotlinModuleEntry` (CALLBACK-03)
-- [ ] 126-03-PLAN.md — kettle-consumer DerivedJarAssembler.kt: COPY-FIRST explode block extracted into `explodeIntoWorkDir` (CALLBACK-04)
+- [x] 126-03-PLAN.md — kettle-consumer DerivedJarAssembler.kt: COPY-FIRST explode block extracted into `explodeIntoWorkDir` (CALLBACK-04). COMPLETE 2026-11-06 (1 task, 1 commit `86ac1378`): `assembleFromModule` no longer contains `ZipFile(`, `getInputStream`, or the signed/unsigned `if`/`else` -- it calls the single named helper `explodeIntoWorkDir(plainJar, work)`, placed beside its sibling `writeJarDeterministically`. `DerivedJarAssemblerTest` (9 tests) identical before/after; verbatim-move proof over both the comment and the block showed `hits=1` each; no new compiler warnings (0 `DerivedJarAssembler`-specific `w:` lines before and after). `REQUIREMENTS.md` deliberately left untouched (CALLBACK-04 stays Pending) -- plan 05 closes it after the full phase gate. See `126-03-SUMMARY.md`.
 - [ ] 126-04-PLAN.md — ModuleMapping.kt: sibling local `fun keptMovingMethods` flattens `migrateMethods` (CALLBACK-05)
 - [ ] 126-05-PLAN.md — two-worktree before/after gate over 8 modules, criterion corrections, deferred items, close CALLBACK-01..05
 
@@ -783,7 +783,7 @@ ID of its own.
 | 123. Test-Fixture & Production Duplication Cleanup | 4/4 | Complete | 2026-11-05 |
 | 124. Model & Mapper Core Duplication Cleanup | 3/3 | Complete | 2026-11-05 |
 | 125. Scala3TypeRef Sealed-Hierarchy Remodel | 4/4 | Complete | 2026-11-05 |
-| 126. Callback-Hell Reduction | 0/5 | Planned | - |
+| 126. Callback-Hell Reduction | 2/5 | In Progress | - |
 | 127. Remaining requireNotNull/!!/require() Invariant Fixes | 0/TBD | Not started | - |
 | 128. Build Hygiene, Semantic Helper & Comment Cleanup | 0/TBD | Not started | - |
 | 129. RuntimeBackingPass.kt Decomposition | 0/TBD | Not started | - |
