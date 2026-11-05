@@ -50,7 +50,7 @@ class DerivedStdlibSelfConsistencyTest {
     private data class LoadFailure(
         val className: String,
         val exceptionType: String,
-        val message: String?
+        val message: String?,
     )
 
     /** Loads (verify-only, `initialize = false`) every class of [jar] in an isolated
@@ -60,7 +60,7 @@ class DerivedStdlibSelfConsistencyTest {
      *  looks for. */
     private fun loadScan(jar: Path): List<LoadFailure> {
         val classNames = classNamesOf(jar)
-        val loader = urlClassLoaderOf(listOf(jar) + ScalaOracle.classpathEntries, ClassLoader.getPlatformClassLoader())
+        val loader = urlClassLoaderOf([jar] + ScalaOracle.classpathEntries, ClassLoader.getPlatformClassLoader())
         val failures = mutableListOf<LoadFailure>()
         for (className in classNames) {
             try {
@@ -70,7 +70,9 @@ class DerivedStdlibSelfConsistencyTest {
             }
         }
         println("[DerivedStdlibSelfConsistencyTest] $jar: classes=${classNames.size} failures=${failures.size}")
-        failures.forEach { println("  ${it.className}: ${it.exceptionType}: ${it.message}") }
+        for ((className, exceptionType, message) in failures) {
+            println("  $className: $exceptionType: $message")
+        }
         return failures
     }
 
