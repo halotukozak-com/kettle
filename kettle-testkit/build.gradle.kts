@@ -923,10 +923,10 @@ val kotlinxCoroutinesCoreProbe = resolvableProbe("kotlinxCoroutinesCoreProbe")
 
 dependencies {
     implementation(project(":kettle-model"))
+    implementation(project(":kettle-util"))
     implementation(libs.tasty.query)
     implementation(libs.asm)
 
-    testImplementation(project(":kettle-util"))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
     // DataEnumSealedFixtureHygieneTest: ClassNode-level InnerClasses/SourceFile reads
