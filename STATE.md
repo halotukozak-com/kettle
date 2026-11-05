@@ -8,36 +8,68 @@ milestone_name: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit -- 
   string/structural checks. Explicitly its own milestone, not folded into v2.9. A concurrent peer session is
   migrating kettle-tasty-emitter/.../emitter/{classfile,asm}/ from a hand-rolled ASM wrapper to the real ASM
   library (uncommitted) -- this milestone's own audit/research explicitly disclaims that directory.
-status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 119 (REFACTOR-04/05/06,
-  Front-End Extractor & Pickler Decomposition) FULLY CLOSED 2026-11-05 -- all 6/6 plans complete. Plan 119-06
-  (closing gate) ran a fresh two-detached-worktree before/after gate across all 6 dependent modules
-  (kettle-tasty-emitter, kettle-compiler-plugin, kettle-metadata-frontend, kettle-consumer, kettle-testkit,
-  kettle-mapper as control), PHASE_BASE 347256b5 vs PHASE_HEAD e1e84e56: byte-identical per-testcase JUnit
-  outcomes on all 6 modules apart from the 3 new passing pins this phase's 119-01/119-04 tripwire plans added
-  (kettle-tasty-emitter 729 -> 731, kettle-metadata-frontend 151 -> 152); kettle-testkit's one pre-existing
-  MultiFileFacadeFixtureTest RED marker (plus its paired ContextReuseCanaryTest SKIP) reproduced identically
-  on both sides, already disclosed by Phases 114-118's own gates. DataObjectFixtureTest (Open Question 3) was
-  re-measured fresh on this phase's own PHASE_BASE: both testcases PASS identically on base and head --
-  kettle-gradle-build-hygiene's 2026-10-17 standing-baseline entry for this class names a testcase wording
-  that no longer exists under it, a stale citation flagged for the user, not edited as part of this close.
-  All scope guards clean: zero touches under kettle-tasty-emitter/.../emitter/{classfile,asm}/; the
-  production-scope diff resolved to exactly the 3 target files (Scala3TreePickler.kt, IrModuleExtractor.kt,
-  MetadataClassExtractor.kt) plus the 2 new pin files. Measured enclosing-function sizes: moduleClass
-  82 -> 48 lines, IR extractClass 189 -> 136 lines, metadata extractClass 329 -> 315 lines. SC3 premise
-  correction: the metadata front end's "JVM-internal-name computation" is a one-line classFile.internalName
-  field read, not a real computation, so it mirrors the IR side's two constructor helpers by name
-  (extractPrimaryConstructorParams, extractSecondaryConstructors) rather than adding a third helper that
-  would be pure indirection; both metadata helpers carry context(location: KSourceLocation, scope:
-  TypeParameterScope), which the IR twins do not need, since both call KmValueParameter.toKotlin(). The
-  pickler unification (119-02) deliberately kept cls.owner for the paired slice rather than recomputing it
-  via Scala3TypeRef(obj.packageName, obj.simpleName) as research suggested, since Scala3ClassDef.owner is
-  nullable and the pickler accepts hand-built trees that could violate that equality -- confirmed sound by
-  gsd-plan-checker against the init block's actual invariant. Ticked REFACTOR-04, REFACTOR-05, REFACTOR-06
-  all [x] Complete in REQUIREMENTS.md. ROADMAP.md and this file hand-edited by the orchestrator after plan
-  119-06 (whose own protocol explicitly deferred STATE.md/ROADMAP.md edits to the orchestrator, matching
-  117-04/118-03's precedent). Both detached worktrees removed; `git worktree list` confirmed clean.
-  **Next step:** this was the last remaining unplanned phase in the kettle-mapper-independent cluster --
-  `/gsd:plan-phase 120` (Semantic Helpers, depends on Phase 115 and this phase's REFACTOR-04) is next.
+status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 120 (HELPER-01/02/03,
+  Semantic Helpers) FULLY CLOSED 2026-11-05 -- all 4/4 plans complete. Plan 120-04 (closing gate) ran a
+  fresh two-detached-worktree before/after gate across all 7 modules (kettle-model -- new to this
+  milestone's gate, kettle-mapper, kettle-compiler-plugin, kettle-tasty-emitter, kettle-consumer,
+  kettle-testkit, kettle-metadata-frontend), PHASE_BASE f29822ab vs PHASE_HEAD 51fbd447: byte-identical
+  per-testcase JUnit outcomes on all 7 modules except exactly one line, a pure addition in kettle-model
+  (137 -> 138 tests): JvmErasureTest#a type named Array outside package scala erases to its own class
+  descriptor PASS, absent at PHASE_BASE and present/passing at PHASE_HEAD -- not an existing test flipping
+  status. This is this phase's one named, disclosed exception: it pins a real, previously-latent gap (a
+  non-scala-package type named Array mis-erasing via JvmErasure.descriptorOf to a JVM array descriptor
+  instead of its own class descriptor), proven absent on unmodified code by plan 120-01's own RED run
+  (expected Lcom/example/Array; but was [I) before plan 120-02 closed it with the new Scala3TypeRef.isScalaArray
+  extension. kettle-testkit's one pre-existing MultiFileFacadeFixtureTest RED marker (plus its paired
+  ContextReuseCanaryTest SKIP) reproduced identically on both sides, already disclosed by Phases 114-119's
+  own gates. All scope guards clean: zero touches under kettle-tasty-emitter/.../emitter/{classfile,asm}/;
+  kettle-gradle-plugin's exclusion re-confirmed (zero references to JvmErasure/Scala3TypeRef/isScalaArray).
+  The production-scope diff resolved to exactly the 10 declared files (Scala3Tree.kt, JvmErasure.kt,
+  Scala3TreePickler.kt, FunctionMapping.kt, AsmAccessFlags.kt new, MetadataClassExtractor.kt,
+  AsmClassFacts.kt, ClasspathIndex.kt, MetadataTypeMapperImpl.kt, InheritedPropertyNames.kt) plus the 1 test
+  file (JvmErasureTest.kt). SC2 premise correction: the isScalaArray sites had different risk profiles, not
+  one uniform one -- Scala3TreePickler.kt already checked the scala package (verbatim-equivalent), FunctionMapping.kt's
+  looser check was never reachable with a non-scala type (only reached via vararg-produced Scala3TypeRef.array,
+  hard-coded to package scala), and only JvmErasure.kt's check was a real, unreachable-until-now gap. SC3
+  premise correction: the 6 claimed ASM bit-test sites actually need 5 predicate declarations covering 7
+  sites, not 3 predicates covering 6, because AsmClassFacts.nestingOf tests ACC_STATIC on an InnerClassNode,
+  not a MethodNode/ClassNode; kettle-tasty-emitter's AsmCode.kt was not reused (no dependency edge, and it
+  sits in this milestone's excluded emitter/asm/ directory) -- a fresh AsmAccessFlags.kt with 5 internal
+  predicates was written instead. Ticked HELPER-01, HELPER-02, HELPER-03 all [x] Complete in
+  REQUIREMENTS.md. ROADMAP.md and this file hand-edited by the orchestrator after plan 120-04 (whose own
+  protocol explicitly deferred STATE.md/ROADMAP.md edits to the orchestrator, matching 118-03/119-06's
+  precedent). Both detached worktrees removed; `git worktree list` confirmed clean.
+  **Next step:** `/gsd:plan-phase 121` (Comment Cleanup, depends on Phases 115-119 -- all now closed,
+  including this phase) is next.
+
+  Previously: v2.10 Phase 119 (REFACTOR-04/05/06, Front-End Extractor & Pickler Decomposition) FULLY CLOSED
+  2026-11-05 -- all 6/6 plans complete. Plan 119-06 (closing gate) ran a fresh two-detached-worktree
+  before/after gate across all 6 dependent modules (kettle-tasty-emitter, kettle-compiler-plugin,
+  kettle-metadata-frontend, kettle-consumer, kettle-testkit, kettle-mapper as control), PHASE_BASE
+  347256b5 vs PHASE_HEAD e1e84e56: byte-identical per-testcase JUnit outcomes on all 6 modules apart from
+  the 3 new passing pins this phase's 119-01/119-04 tripwire plans added (kettle-tasty-emitter 729 -> 731,
+  kettle-metadata-frontend 151 -> 152); kettle-testkit's one pre-existing MultiFileFacadeFixtureTest RED
+  marker (plus its paired ContextReuseCanaryTest SKIP) reproduced identically on both sides, already
+  disclosed by Phases 114-118's own gates. DataObjectFixtureTest (Open Question 3) was re-measured fresh on
+  this phase's own PHASE_BASE: both testcases PASS identically on base and head -- kettle-gradle-build-hygiene's
+  2026-10-17 standing-baseline entry for this class names a testcase wording that no longer exists under it,
+  a stale citation flagged for the user, not edited as part of this close. All scope guards clean: zero
+  touches under kettle-tasty-emitter/.../emitter/{classfile,asm}/; the production-scope diff resolved to
+  exactly the 3 target files (Scala3TreePickler.kt, IrModuleExtractor.kt, MetadataClassExtractor.kt) plus
+  the 2 new pin files. Measured enclosing-function sizes: moduleClass 82 -> 48 lines, IR extractClass
+  189 -> 136 lines, metadata extractClass 329 -> 315 lines. SC3 premise correction: the metadata front
+  end's "JVM-internal-name computation" is a one-line classFile.internalName field read, not a real
+  computation, so it mirrors the IR side's two constructor helpers by name (extractPrimaryConstructorParams,
+  extractSecondaryConstructors) rather than adding a third helper that would be pure indirection; both
+  metadata helpers carry context(location: KSourceLocation, scope: TypeParameterScope), which the IR twins
+  do not need, since both call KmValueParameter.toKotlin(). The pickler unification (119-02) deliberately
+  kept cls.owner for the paired slice rather than recomputing it via Scala3TypeRef(obj.packageName,
+  obj.simpleName) as research suggested, since Scala3ClassDef.owner is nullable and the pickler accepts
+  hand-built trees that could violate that equality -- confirmed sound by gsd-plan-checker against the init
+  block's actual invariant. Ticked REFACTOR-04, REFACTOR-05, REFACTOR-06 all [x] Complete in
+  REQUIREMENTS.md. ROADMAP.md and this file hand-edited by the orchestrator after plan 119-06 (whose own
+  protocol explicitly deferred STATE.md/ROADMAP.md edits to the orchestrator, matching 117-04/118-03's
+  precedent). Both detached worktrees removed; `git worktree list` confirmed clean.
 
   Previously: v2.10 Phase 118 (REFACTOR-08, ClassDefMapping.kt File Split) FULLY CLOSED 2026-11-05 -- all
   3/3 plans complete. Plan 118-03 (closing gate) ran a fresh two-detached-worktree before/after gate across
@@ -3220,9 +3252,50 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 119 (Front-End Extractor & Pickler
+**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 120 (Semantic Helpers) FULLY CLOSED
+2026-11-05 -- all 4/4 plans complete (HELPER-01/HELPER-02/HELPER-03 Complete).** Plan 120-04 (closing gate)
+ran a fresh two-detached-worktree before/after gate across all 7 modules (`kettle-model` -- new to this
+milestone's gate, `kettle-mapper`, `kettle-compiler-plugin`, `kettle-tasty-emitter`, `kettle-consumer`,
+`kettle-testkit`, `kettle-metadata-frontend`), one Gradle invocation per module per tree, `--rerun
+--continue`. `PHASE_BASE` = `f29822ab`; `PHASE_HEAD` = `51fbd447`. All 14 logs showed a `^BUILD` line with
+base/head verdicts agreeing per module (`kettle-testkit` `FAILED`/`FAILED` -- its one pre-existing
+`MultiFileFacadeFixtureTest` RED marker plus its paired `ContextReuseCanaryTest` SKIP, already disclosed by
+Phases 114-119's own gates; the other 6 `SUCCESSFUL`/`SUCCESSFUL`). Per-testcase JUnit XML status lists
+byte-identical across all 7 modules except exactly one line, a pure addition in `kettle-model` (137 -> 138
+tests): ``JvmErasureTest#a type named Array outside package scala erases to its own class descriptor``
+PASS, absent at `PHASE_BASE` and present/passing at `PHASE_HEAD` -- not an existing test flipping status.
+This is the phase's one named, disclosed exception: it pins a real, previously-latent gap (a
+non-`scala`-package type named `Array` mis-erasing via `JvmErasure.descriptorOf` to a JVM array descriptor
+instead of its own class descriptor), proven absent on unmodified code by plan 120-01's own RED run
+(`expected: <Lcom/example/Array;> but was: <[I>`) before plan 120-02 closed it with the new
+`Scala3TypeRef.isScalaArray` extension. File-scope guards all clean: zero touches under
+`kettle-tasty-emitter/.../emitter/{classfile,asm}/`; `kettle-gradle-plugin`'s exclusion re-confirmed (zero
+references to `JvmErasure`/`Scala3TypeRef`/`isScalaArray`). The production-scope diff resolved to exactly
+the 10 declared files (`Scala3Tree.kt`, `JvmErasure.kt`, `Scala3TreePickler.kt`, `FunctionMapping.kt`,
+`AsmAccessFlags.kt` new, `MetadataClassExtractor.kt`, `AsmClassFacts.kt`, `ClasspathIndex.kt`,
+`MetadataTypeMapperImpl.kt`, `InheritedPropertyNames.kt`) plus the 1 test file (`JvmErasureTest.kt`). SC2
+premise correction: the `isScalaArray` sites had different risk profiles, not one uniform one --
+`Scala3TreePickler.kt` already checked the `scala` package (verbatim-equivalent), `FunctionMapping.kt`'s
+looser check was never reachable with a non-`scala` type (only reached via vararg-produced
+`Scala3TypeRef.array`, hard-coded to package `scala`), and only `JvmErasure.kt`'s check was a real,
+unreachable-until-now gap -- independently confirmed by `gsd-plan-checker` against the actual source. SC3
+premise correction: the 6 claimed ASM bit-test sites actually need 5 predicate declarations covering 7
+sites, not 3 predicates covering 6, because `AsmClassFacts.nestingOf` tests `ACC_STATIC` on an ASM
+`InnerClassNode`, not a `MethodNode`/`ClassNode`; `kettle-tasty-emitter`'s `AsmCode.kt` was not reused (no
+dependency edge, and it sits in this milestone's excluded `emitter/asm/` directory) -- a fresh
+`AsmAccessFlags.kt` with 5 `internal` predicates was written instead. Ticked `HELPER-01`, `HELPER-02`,
+`HELPER-03` all `[x]` Complete in `REQUIREMENTS.md`. `ROADMAP.md` hand-edited by the orchestrator (Phase
+120 checkbox, all four `120-0N` Plans-list entries, the Progress table row `0/TBD Not started` -> `4/4
+Complete 2026-11-05`, the v2.10 one-line milestone-summary entry updated to "7/9 phases complete", a new
+closing paragraph added under the Phase 120 detail section) and this file hand-edited the same way, since
+plan 120-04's own `<protocol>` explicitly deferred STATE.md/ROADMAP.md edits to the orchestrator (matching
+118-03/119-06's precedent). Both detached worktrees removed; `git worktree list` confirmed clean (only the
+main worktree). **Next step:** `/gsd:plan-phase 121` (Comment Cleanup, depends on Phases 115-119 -- all now
+closed, including this phase) -- the next phase in sequence.
+
+Previously: v2.10 Phase 119 (Front-End Extractor & Pickler
 Decomposition) FULLY CLOSED 2026-11-05 -- all 6/6 plans complete (REFACTOR-04/REFACTOR-05/REFACTOR-06
-Complete).** Plan 119-06 (closing gate) ran a fresh two-detached-worktree before/after gate across all 6
+Complete). Plan 119-06 (closing gate) ran a fresh two-detached-worktree before/after gate across all 6
 dependent modules (`kettle-tasty-emitter`, `kettle-compiler-plugin`, `kettle-metadata-frontend`,
 `kettle-consumer`, `kettle-testkit`, `kettle-mapper` as control), one Gradle invocation per module per tree,
 `--rerun --continue`. `PHASE_BASE` = `347256b5`; `PHASE_HEAD` = `e1e84e56`. All 12 logs showed a `^BUILD`

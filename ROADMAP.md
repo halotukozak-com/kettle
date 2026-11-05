@@ -74,12 +74,13 @@ successful compile.
 - ✅ **v2.9 Kotlin Version Matrix Extension** — Phases 108-113 (SHIPPED 2026-11-04) — see
   [`.planning/milestones/v2.9-ROADMAP.md`](milestones/v2.9-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 6/9
+- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 7/9
   phases complete — Phase 114 closed 2026-11-04, 4/4 plans, DEDUP-01/DEDUP-02/DEDUP-05 Validated; Phase 115
   closed 2026-11-05, 5/5 plans, REFACTOR-01 Complete; Phase 116 closed 2026-11-05, 6/6 plans,
   REFACTOR-02/REFACTOR-03/DEDUP-03/DEDUP-04 Complete; Phase 117 closed 2026-11-05, 4/4 plans,
   REFACTOR-07 Complete; Phase 118 closed 2026-11-05, 3/3 plans, REFACTOR-08 Complete; Phase 119 closed
-  2026-11-05, 6/6 plans, REFACTOR-04/REFACTOR-05/REFACTOR-06 Complete)
+  2026-11-05, 6/6 plans, REFACTOR-04/REFACTOR-05/REFACTOR-06 Complete; Phase 120 closed 2026-11-05, 4/4
+  plans, HELPER-01/HELPER-02/HELPER-03 Complete)
 
 ## Phases
 
@@ -482,7 +483,7 @@ current-line kctfork/Kotlin skew (KTMATRIX-09, tracked for a future milestone as
   lines each), using the seams Phase 116 already created.
 - [x] **Phase 119: Front-End Extractor & Pickler Decomposition** - Unify `Scala3ObjectDef.moduleClass`'s
   two parallel nested-object blocks; decompose `extractClass` in both the IR and metadata front ends.
-- [ ] **Phase 120: Semantic Helpers** - Replace raw structural/bit-mask checks with named extension
+- [x] **Phase 120: Semantic Helpers** - Replace raw structural/bit-mask checks with named extension
   predicates (`isScalaArray`, ASM access-flag predicates), closing one latent `JvmErasure.kt` gap.
 - [ ] **Phase 121: Comment Cleanup** - Strip refactor-history/version-citation comments and trim repetitive
   KDoc volume; comment-only diffs, zero code/assertion-line changes.
@@ -773,10 +774,28 @@ line-range conflicts.
 **Plans**: 4 plans
 
 Plans:
-- [ ] 120-01-PLAN.md — RED-first JvmErasureTest pin: a non-scala type named Array erases to its own class descriptor (fails with [I on unmodified code)
-- [ ] 120-02-PLAN.md — add Scala3TypeRef.isScalaArray, apply at JvmErasure (flips 120-01 GREEN), Scala3TreePickler and FunctionMapping (behavior-neutral)
-- [ ] 120-03-PLAN.md — AsmAccessFlags.kt: 4 HELPER-02 predicates (incl. InnerClassNode.isStatic) + isInstanceVisible; rewire all 7 kettle-metadata-frontend bit-tests
-- [ ] 120-04-PLAN.md — fresh two-worktree before/after gate (7 modules, one named pure-addition exception), scope guards, HELPER-01/02/03 ticks
+- [x] 120-01-PLAN.md — RED-first JvmErasureTest pin: a non-scala type named Array erases to its own class descriptor (fails with [I on unmodified code)
+- [x] 120-02-PLAN.md — add Scala3TypeRef.isScalaArray, apply at JvmErasure (flips 120-01 GREEN), Scala3TreePickler and FunctionMapping (behavior-neutral)
+- [x] 120-03-PLAN.md — AsmAccessFlags.kt: 4 HELPER-02 predicates (incl. InnerClassNode.isStatic) + isInstanceVisible; rewire all 7 kettle-metadata-frontend bit-tests
+- [x] 120-04-PLAN.md — fresh two-worktree before/after gate (7 modules, one named pure-addition exception), scope guards, HELPER-01/02/03 ticks
+
+**Phase 120 CLOSED 2026-11-05 — all 4/4 plans complete, HELPER-01/HELPER-02/HELPER-03 all Complete.** The
+before/after gate (`120-04-SUMMARY.md`) ran the full test suite of all 7 modules (`kettle-model` — new to
+this milestone's gate, `kettle-mapper`, `kettle-compiler-plugin`, `kettle-tasty-emitter`, `kettle-consumer`,
+`kettle-testkit`, `kettle-metadata-frontend`) in two isolated detached worktrees (`PHASE_BASE` `f29822ab` vs
+`PHASE_HEAD` `51fbd447`): byte-identical per-testcase PASS/FAIL/SKIP status on every module except exactly
+one line — a pure addition in `kettle-model` (137 -> 138 tests), `JvmErasureTest#a type named Array outside
+package scala erases to its own class descriptor` PASS, absent at PHASE_BASE and present/passing at
+PHASE_HEAD, not an existing test flipping status. This is the one named exception SC5 allows: the gap it
+pins was proven absent on unmodified code by 120-01's own RED run (`expected: <Lcom/example/Array;> but was:
+<[I>`). `kettle-testkit`'s one pre-existing `MultiFileFacadeFixtureTest` RED marker (plus its paired
+`ContextReuseCanaryTest` SKIP) reproduced identically on both sides, already disclosed by Phases 114-119's
+own gates. Zero touches under `kettle-tasty-emitter/.../emitter/{classfile,asm}/`; `kettle-gradle-plugin`'s
+exclusion re-confirmed (zero references to `JvmErasure`/`Scala3TypeRef`/`isScalaArray`). The production-scope
+diff resolved to exactly the 10 declared files (`Scala3Tree.kt`, `JvmErasure.kt`, `Scala3TreePickler.kt`,
+`FunctionMapping.kt`, `AsmAccessFlags.kt` new, `MetadataClassExtractor.kt`, `AsmClassFacts.kt`,
+`ClasspathIndex.kt`, `MetadataTypeMapperImpl.kt`, `InheritedPropertyNames.kt`) plus the 1 test file
+(`JvmErasureTest.kt`). All 5 success criteria hold (SC1-SC3 with their premise corrections above).
 
 ### Phase 121: Comment Cleanup
 **Goal**: Refactor-history-narrative and version/milestone-citation comments are rewritten to state only
@@ -832,6 +851,6 @@ ID of its own.
 | 117. ModuleMapping.kt Decomposition | 4/4 | Complete | 2026-11-05 |
 | 118. ClassDefMapping.kt File Split | 3/3 | Complete | 2026-11-05 |
 | 119. Front-End Extractor & Pickler Decomposition | 6/6 | Complete | 2026-11-05 |
-| 120. Semantic Helpers | 0/TBD | Not started | - |
+| 120. Semantic Helpers | 4/4 | Complete | 2026-11-05 |
 | 121. Comment Cleanup | 0/TBD | Not started | - |
 | 122. Milestone Closure | 0/TBD | Not started | - |
