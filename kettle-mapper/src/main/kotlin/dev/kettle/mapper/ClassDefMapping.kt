@@ -376,9 +376,8 @@ internal fun sealedChildMappingFailureReason(sub: KSealedSubclass): String? = re
  * Mirrors [toScala3]'s own success condition without reporting diagnostics — used only to predict
  * whether a sealed child's own type parameter would map cleanly.
  *
- * The old `remaining.size <= 1` cap is gone — a type parameter with 2+ upper
- * bounds is now emitted as a Scala 3 intersection bound, not refused. The only real failure mode left
- * is an individually-unrepresentable bound, handled by the check below.
+ * A type parameter with 2+ upper bounds is emitted as a Scala 3 intersection bound, so the only failure
+ * mode is an individually-unrepresentable bound, handled by the check below.
  */
 internal val KTypeParam.isMappable: Boolean
     get() = !upperBounds.any { Scala3TypeMapping.unrepresentableReason(it) != null }

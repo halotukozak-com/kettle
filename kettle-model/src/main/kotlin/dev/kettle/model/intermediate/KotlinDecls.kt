@@ -363,9 +363,9 @@ data class KSealedSubclass(
 /**
  * One Kotlin SECONDARY constructor (`constructor(...) : this(...)`), carried on [KClassDecl] purely so
  * `KotlinToScala3Mapper` (`kettle-mapper`) can DIAGNOSE one — it is never turned into a `Scala3DefDef`
- * anywhere; representing/emitting a secondary constructor at all is out of scope. Before this field
- * existed, a defaulted secondary-constructor parameter was an undiagnosed silent drop; now it gets a
- * located [UnsupportedConstruct.DEFAULT_ARGUMENT] diagnostic instead.
+ * anywhere; representing/emitting a secondary constructor at all is out of scope. A defaulted
+ * secondary-constructor parameter gets a located [UnsupportedConstruct.DEFAULT_ARGUMENT] diagnostic
+ * rather than being silently dropped.
  */
 data class KSecondaryConstructor(
     val params: List<KValueParam>,
@@ -447,9 +447,8 @@ data class KInterface(
  *  [isData] (a `data object`) and [isCompanion] apply. */
 data class KObject(val isCompanion: Boolean = false, val isData: Boolean = false) : KClassShape
 
-/** A Kotlin `enum class`. [entries] carries what used to be `KClassDecl.enumEntries` — mirrors
- *  [dev.kettle.model.scala3.Scala3CaseClass.caseAccessors]'s identical "payload only this variant
- *  carries" shape. */
+/** A Kotlin `enum class`. [entries] mirrors [dev.kettle.model.scala3.Scala3CaseClass.caseAccessors]'s
+ *  "payload only this variant carries" shape. */
 data class KEnumClass(val entries: List<KEnumEntry> = []) : KClassShape
 
 /**

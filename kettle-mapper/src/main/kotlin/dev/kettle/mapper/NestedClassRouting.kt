@@ -22,7 +22,7 @@ import dev.kettle.util.substringAfterLast
 /**
  * Why Kettle refuses this `inner class`, or null if it is the single-level case that's supported.
  * Ordered most-specific-first so the diagnostic names the real cause, never a generic "inner class"
- * message. Every branch here corresponds to a deliberately-deferred (v2+) inner-class shape, or to a
+ * message. Every branch here corresponds to a deliberately-deferred inner-class shape, or to a
  * hazard measured against real Scala 3 tooling.
  */
 internal fun innerRefusalReason(owner: KClassDecl, inner: KClassDecl): String? = when {
@@ -331,11 +331,10 @@ internal fun mapObjectDef(
             ref.toScala3()
         }
 
-        // A Kotlin `object` can be a sealed subtype of a sealed CLASS, not only of a sealed interface.
-        // Before this was handled it was silently dropped: every module class was parented to
-        // java.lang.Object, so a `@Child` on the sealed class would have pointed at an object that is not
-        // actually a subtype and real scalac would reject the hierarchy. Mirrors mapClassDef's own
-        // superClass handling, including its diagnostic-and-bail behaviour.
+        // A Kotlin `object` can be a sealed subtype of a sealed CLASS, not only of a sealed interface,
+        // so its superClass becomes the module class's parent; parenting it to java.lang.Object instead
+        // would leave the sealed class's `@Child` pointing at a non-subtype, which real scalac rejects.
+        // Mirrors mapClassDef's own superClass handling, including its diagnostic-and-bail behaviour.
         val superRef = decl.superClass
         val classParent: Scala3TypeRef = if (superRef == null) {
             Scala3TypeRef.OBJECT
