@@ -3526,8 +3526,37 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 125 (Scala3TypeRef Sealed-Hierarchy Remodel)
-FULLY CLOSED 2026-11-05 -- all 4/4 plans complete, INVARIANT-01 Complete.** Plan 04 (closing gate) ran
+**v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 126 (Callback-Hell Reduction) Plan 01
+(`ClassFileFacts.kt`) COMPLETE 2026-11-05 -- 1/5 plans complete, IN PROGRESS (plans 02-04 running in
+parallel in the same worktree, each touching a disjoint file: `KotlinJarClassifier.kt`,
+`DerivedJarAssembler.kt`, `ModuleMapping.kt`).** One commit (`c2c50694`, 2 tasks): `ClassFileFacts.kt`'s
+`readAll` is now a single expression over a new shared `classFilesUnder(rootDir)` helper (no
+`buildMap{}`/`use{}`/`forEach{}` stack, CALLBACK-02); `referencesFrom`'s anonymous `ClassVisitor` holds
+exactly one override (`visitMethod`), returning a new named `private class MemberRefMethodVisitor`
+instead of a second anonymous `object : MethodVisitor` (CALLBACK-01); `classFilesUnder` is reused by both
+functions, removing a `.class`-filter predicate that was previously duplicated in each. Zero behavior
+change measured: `ClassFileFactsTest` (7 tests: 3 on `referencesFrom`, 1 on `readAll`, 3 on `read`)
+identical tests/failures/errors/skipped before and after both tasks; a `verify_verbatim_move.py` proof
+over the moved `visitMethodInsn`/`visitFieldInsn` override bodies showed `hits=1`; no new `w:` compiler
+warning for the file. A sibling parallel plan's `126-02-SUMMARY.md` was found already staged in the
+shared git index at commit time (a concurrent Plan 02 agent writing its own output) -- unstaged it
+(`git restore --staged`, not reverted) before committing, per the `shared-worktree-foreign-dirty-files`
+skill, so this plan's commit covers only `ClassFileFacts.kt`. Separately, this plan's own STATE.md edit
+was clobbered mid-session by a concurrent sibling plan's `gsd-tools state` mutation (frontmatter corrupted
+to stale `milestone: v1.1` content, ~3300 lines of history deleted) -- caught via `wc -l`/line-number
+sanity check immediately after editing, backed up to scratchpad, restored via `git checkout --
+.planning/STATE.md` (uncommitted, so safe), and this edit re-applied by hand; no `gsd-tools` state-mutating
+subcommand was invoked for this plan's own update. `REQUIREMENTS.md` deliberately left untouched
+(`CALLBACK-01`/`CALLBACK-02` stay Pending) -- plan 05 closes them after the full phase gate, per this
+plan's own explicit instruction. `ROADMAP.md` hand-edited (126-01 line ticked `[x]` with full detail,
+Progress row to `1/5 In Progress`) and this file hand-edited, since `gsd-tools roadmap
+update-plan-progress`/`state advance-plan` remain unreliable for this repo's own `STATE.md`/`ROADMAP.md`
+format -- this session's own clobbering incident reconfirms that finding. **NEXT STEP:** plans 02-04
+(parallel, independent files) then plan 126-05 (two-worktree before/after gate over 8 modules, closes
+CALLBACK-01..05). See `126-01-SUMMARY.md`.
+
+Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 125 (Scala3TypeRef Sealed-Hierarchy
+Remodel) FULLY CLOSED 2026-11-05 -- all 4/4 plans complete, INVARIANT-01 Complete. Plan 04 (closing gate) ran
 the two-detached-worktree before/after proof (`GATE_BASE` `86918e86` vs `PHASE_HEAD` `c8ef67f1`) across
 the 3 real gate modules: `kettle-mapper`/`kettle-tasty-emitter` byte-identical per-testcase (445, 740
 tests, zero diff); `kettle-model` differs only by the 6 disclosed pure-addition `Scala3TreeTest` methods
