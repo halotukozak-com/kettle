@@ -8,22 +8,47 @@ milestone_name: v2.11 Idiomatic-Kotlin & Readability Refactor II -- started 2026
   repo-wide, minimize comment count+length, reduce callback hell, mechanism+Name-redeclaration dedup,
   requireNotNull/exception-flow audit, semantic-helper-over-raw-check sweep. Full scope: PROJECT.md's
   "Current Milestone: v2.11" section and memory project_kettle_v2_11_refactor_workflow_decision.
-status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 123 (Test-Fixture & Production Duplication
-  Cleanup) FULLY CLOSED 2026-11-05 -- all 4/4 plans complete, DEDUP-01/02/04 all Complete in
-  REQUIREMENTS.md. Plan 04 (closing gate) ran a fresh two-detached-worktree before/after proof across all
-  5 named modules, PHASE_BASE 388d2b84 vs PHASE_HEAD 3325ca26: byte-identical per-testcase PASS/FAIL/SKIP
-  on every module (kettle-metadata-frontend 152, kettle-consumer 44, kettle-testkit 371 with its 1
-  pre-existing skip reproducing identically both sides, kettle-compiler-plugin 666, kettle-tasty-emitter
-  731 -- zero new failures/errors/skips anywhere), plus kettle-util's 4 new ClassLoadingTest cases
-  disclosed as the phase's only net-new tests. The src scope guard resolved to the phase's own 26 declared
-  files exactly, with the only 2 extra diff paths both attributed to one named, excluded foreign commit
-  (3325ca26, a separate already-verified NonEmptyString migration finish, not a Phase 123 commit) -- zero
-  discrepancy. DEDUP-04's corrected scope (21 real sites / 15 files, not the original 23/14 estimate) is
-  now stated inline in REQUIREMENTS.md; the 6-site/3-file hazard deferral (the 3 files inside the
-  concurrent peer session's own in-progress ASM-wrapper migration zone) is recorded durably in
-  deferred-items.md with its exact migration path and preconditions, not dropped. See
-  123-GATE-EVIDENCE.md, deferred-items.md, and 123-04-SUMMARY.md. NEXT STEP: plan Phase 124 (Model &
-  Mapper Core Duplication Cleanup -- DEDUP-03/07/08, independent of Phase 123, sequenced before Phase 125).
+status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 124 (Model & Mapper Core Duplication
+  Cleanup) Plan 01 (qualifiedName helper + 6 package/simple-name join sites, DEDUP-08) COMPLETE
+  2026-11-05. Added `dev.kettle.util.qualifiedName(packageName, simpleName)` to kettle-util (new file
+  QualifiedName.kt, zero behavior change, pinned by a 4-case QualifiedNameTest), then routed all 6
+  previously-independent inline join sites through it: `Scala3ClassDef.fullName`, `Scala3ObjectDef.fullName`,
+  `Scala3SourceUnit.fullName` in Scala3Tree.kt; `KTypeRef.dottedName`, `KClassDecl.fullName` in
+  KotlinDecls.kt; `MinimalClassDef.fullName` in kettle-tasty-emitter. Two live, unrelated foreign
+  uncommitted edits sitting in Scala3Tree.kt (import-block reorder + `kotlin.contracts` additions) and
+  KotlinDecls.kt (`KFileDecl.facadeBaseName` to `by lazy`) from a separate actively-running session were
+  preserved byte-for-byte across all three of this plan's commits via the hash-object/update-index
+  "own-hunks" staging procedure -- confirmed both still ` M` and diff-empty against their pre-plan
+  snapshot after the commit. `:kettle-model:compileKotlin/:compileTestKotlin`, `:kettle-tasty-
+  emitter:compileKotlin`, and `:kettle-model:test` all `BUILD SUCCESSFUL` (138 kettle-model tests, 0
+  failures/errors). Did NOT tick DEDUP-08 in REQUIREMENTS.md, per this plan's own explicit instruction
+  (Plan 03 closes it after the phase gate passes) -- re-confirmed still `[ ]` after writing the summary.
+  `ROADMAP.md` hand-edited (124-01-PLAN.md line ticked `[x]`, Phase 124 Progress row to 1/3, status "In
+  progress") since `gsd-tools roadmap update-plan-progress`/`state advance-plan` are historically
+  unreliable for this repo's format (`state advance-plan` failed outright: "Cannot parse Current Plan or
+  Total Plans in Phase from STATE.md"); this file hand-edited throughout per the same established
+  discipline. Disclosed (not fixed) a much wider foreign-dirty footprint than the plan's own research
+  snapshot named -- a separate session's in-progress ASM-wrapper/URLClassLoader migration spanning most of
+  kettle-tasty-emitter/emitter/{asm,classfile}/ plus 2 kettle-compiler-plugin test files plus
+  NonEmptyString.kt -- none of it overlapping this plan's target files or lines. See
+  .planning/phases/124-model-mapper-core-duplication-cleanup/124-01-SUMMARY.md. NEXT STEP: Plan 124-02
+  (ModuleMapping.kt facade.fullName reuse + Scala3JvmBackedMember, DEDUP-07/DEDUP-03), which depends on
+  this plan's Scala3Tree.kt changes having landed cleanly (confirmed).
+
+  Previously: 2026-11-05 -- Phase 123 (Test-Fixture & Production Duplication Cleanup) FULLY CLOSED --
+  all 4/4 plans complete, DEDUP-01/02/04 all Complete in REQUIREMENTS.md. Plan 04 (closing gate) ran a
+  fresh two-detached-worktree before/after proof across all 5 named modules, PHASE_BASE 388d2b84 vs
+  PHASE_HEAD 3325ca26: byte-identical per-testcase PASS/FAIL/SKIP on every module (kettle-metadata-frontend
+  152, kettle-consumer 44, kettle-testkit 371 with its 1 pre-existing skip reproducing identically both
+  sides, kettle-compiler-plugin 666, kettle-tasty-emitter 731 -- zero new failures/errors/skips anywhere),
+  plus kettle-util's 4 new ClassLoadingTest cases disclosed as the phase's only net-new tests. The src
+  scope guard resolved to the phase's own 26 declared files exactly, with the only 2 extra diff paths both
+  attributed to one named, excluded foreign commit (3325ca26, a separate already-verified NonEmptyString
+  migration finish, not a Phase 123 commit) -- zero discrepancy. DEDUP-04's corrected scope (21 real sites
+  / 15 files, not the original 23/14 estimate) is now stated inline in REQUIREMENTS.md; the 6-site/3-file
+  hazard deferral (the 3 files inside the concurrent peer session's own in-progress ASM-wrapper migration
+  zone) is recorded durably in deferred-items.md with its exact migration path and preconditions, not
+  dropped. See 123-GATE-EVIDENCE.md, deferred-items.md, and 123-04-SUMMARY.md.
 
   Previously: 2026-11-05 -- Phase 123 Plan 03 (DEDUP-04 remainder, 9 kettle-compiler-plugin sites) COMPLETE.
   Migrated all 4 shape-A (platform-parent) and 5 shape-B (`javaClass.classLoader`-parent) `URLClassLoader(`
@@ -3422,8 +3447,34 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 123 (Test-Fixture & Production Duplication
-Cleanup) FULLY CLOSED 2026-11-05 -- all 4/4 plans complete.** Plan 04 (closing gate, this session) ran the
+**v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 124 (Model & Mapper Core Duplication Cleanup)
+Plan 01 COMPLETE 2026-11-05 -- 1/3 plans.** Added `dev.kettle.util.qualifiedName(packageName, simpleName)`
+to kettle-util (new file, zero behavior change, 4-case `QualifiedNameTest` pin), then routed all 6
+previously-independent inline package/simple-name join sites through it: `Scala3ClassDef.fullName`,
+`Scala3ObjectDef.fullName`, `Scala3SourceUnit.fullName` in `Scala3Tree.kt`; `KTypeRef.dottedName`,
+`KClassDecl.fullName` in `KotlinDecls.kt`; `MinimalClassDef.fullName` in `kettle-tasty-emitter`. Two live,
+unrelated foreign uncommitted edits in `Scala3Tree.kt` (import-block reorder + `kotlin.contracts`
+additions) and `KotlinDecls.kt` (`KFileDecl.facadeBaseName` to `by lazy`), from a separate actively-running
+session, were preserved byte-for-byte across all three of this plan's commits via the hash-object/
+update-index "own-hunks" staging procedure -- confirmed both still ` M` and diff-empty against their
+pre-plan snapshot afterward. `:kettle-model:compileKotlin/:compileTestKotlin`, `:kettle-tasty-
+emitter:compileKotlin`, `:kettle-model:test` all `BUILD SUCCESSFUL` (138 `kettle-model` tests, 0
+failures/errors). Did NOT tick `DEDUP-08` in `REQUIREMENTS.md`, per this plan's own explicit instruction
+(Plan 03 closes it after the phase gate) -- re-confirmed still `[ ]`. `ROADMAP.md` hand-edited (124-01 line
+ticked `[x]`, Phase 124 Progress row to 1/3, status "In progress") and this file hand-edited throughout,
+since `gsd-tools roadmap update-plan-progress`/`state advance-plan` are historically unreliable for this
+repo's own `STATE.md`/`ROADMAP.md` format (`state advance-plan` failed outright this session: "Cannot
+parse Current Plan or Total Plans in Phase from STATE.md"). Disclosed (not fixed) a much wider
+foreign-dirty footprint than the plan's own research snapshot named -- a separate session's in-progress
+ASM-wrapper/URLClassLoader migration spanning most of `kettle-tasty-emitter/emitter/{asm,classfile}/` plus
+2 `kettle-compiler-plugin` test files plus `NonEmptyString.kt` -- none overlapping this plan's target files
+or lines. See `.planning/phases/124-model-mapper-core-duplication-cleanup/124-01-SUMMARY.md`. **NEXT
+STEP:** Plan 124-02 (`ModuleMapping.kt` `facade.fullName` reuse + `Scala3JvmBackedMember`,
+`DEDUP-07`/`DEDUP-03`), which depends on this plan's `Scala3Tree.kt` changes having landed cleanly
+(confirmed).
+
+Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 123 (Test-Fixture & Production
+Duplication Cleanup) FULLY CLOSED 2026-11-05 -- all 4/4 plans complete. Plan 04 (closing gate) ran the
 two-detached-worktree before/after proof across the 5 named modules (PHASE_BASE `388d2b84` vs PHASE_HEAD
 `3325ca26`): byte-identical per-testcase PASS/FAIL/SKIP on `kettle-metadata-frontend` (152),
 `kettle-consumer` (44), `kettle-testkit` (371, its 1 pre-existing skip reproducing identically both sides),
@@ -3436,12 +3487,7 @@ finish, not a Phase 123 commit) -- zero discrepancy. DEDUP-01/02/04 all flipped 
 estimate) stated inline. The 6-site/3-file hazard deferral (3 files inside the concurrent peer session's
 own in-progress ASM-wrapper migration zone) recorded durably in `deferred-items.md` with its exact
 migration path and preconditions -- deferred, not dropped. See `123-GATE-EVIDENCE.md`, `deferred-items.md`,
-`123-04-SUMMARY.md`. `ROADMAP.md` hand-edited (123-04 line ticked `[x]`, Phase 123 line/Progress row marked
-closed) and this file hand-edited throughout, since `gsd-tools roadmap update-plan-progress`/`state
-advance-plan`/`state update-progress` are historically unreliable for this repo's own `STATE.md`/
-`ROADMAP.md` format, per every prior Phase 40+ plan's own confirmed finding. **NEXT STEP:**
-`/gsd:plan-phase 124` (Model & Mapper Core Duplication Cleanup -- `DEDUP-03`/`DEDUP-07`/`DEDUP-08`,
-independent of Phase 123, sequenced before Phase 125).
+`123-04-SUMMARY.md`.
 
 Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: ROADMAP CREATED 2026-11-05 -- 7 phases
 (123-129), 0 plans authored yet. `gsd-roadmapper` read `PROJECT.md`'s "Current Milestone: v2.11" section,
