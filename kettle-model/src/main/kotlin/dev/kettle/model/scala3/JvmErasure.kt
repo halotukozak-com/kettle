@@ -56,11 +56,11 @@ object JvmErasure {
 
     /** The JVM internal name of [ref], recursing through the [Scala3TypeRef.owner] chain and `$`-joining. */
     val internalNameOf = DeepRecursiveFunction<Scala3TypeRef, NonEmptyString> { ref ->
-        when {
-            ref.aliasExpansion != null -> callRecursive(ref.aliasExpansion)
-            ref.owner != null -> NES(callRecursive(ref.owner).toString() + "$" + ref.simpleName)
-            ref.packageName == null -> ref.simpleName
-            else -> NES(ref.packageName.toString().replace('.', '/') + "/" + ref.simpleName)
+        when (ref) {
+            is Scala3TypeRef.Alias -> callRecursive(ref.aliasExpansion)
+            is Scala3TypeRef.Nested -> NES(callRecursive(ref.owner).toString() + "$" + ref.simpleName)
+            is Scala3TypeRef.TypeParam -> ref.simpleName
+            is Scala3TypeRef.TopLevel -> NES(ref.packageName.toString().replace('.', '/') + "/" + ref.simpleName)
         }
     }
 
@@ -83,21 +83,21 @@ object JvmErasure {
         Triple<Scala3TypeRef, Map<NonEmptyString, Scala3TypeRef>, Map<NonEmptyString, NonEmptyString>>,
         NonEmptyString,
         > { [ref, typeParamBounds, hostAliases] ->
-        when {
-            ref.aliasExpansion != null -> {
+        when (ref) {
+            is Scala3TypeRef.Alias -> {
                 callRecursive(ref.aliasExpansion, typeParamBounds, hostAliases)
             }
 
-            ref.isTypeParamRef -> {
+            is Scala3TypeRef.TypeParam -> {
                 typeParamBounds[ref.simpleName]?.let { callRecursive(it, emptyMap(), hostAliases) }
                     ?: OBJECT_DESCRIPTOR
             }
 
-            ref.isNested -> {
+            is Scala3TypeRef.Nested -> {
                 NES("L${internalNameOf.callRecursive(ref)};")
             }
 
-            else -> {
+            is Scala3TypeRef.TopLevel -> {
                 hostAliases[ref.dottedName] ?: PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]
                 ?: when {
                     ref.isApplied && ref.isScalaArray -> {
@@ -109,16 +109,12 @@ object JvmErasure {
                     }
 
                     ref.isApplied -> {
-                        callRecursive(ref.copy(typeArguments = []), emptyMap(), hostAliases)
+                        callRecursive(ref.withTypeArguments([]), emptyMap(), hostAliases)
                     }
 
                     else -> {
-                        if (ref.packageName == null) {
-                            NES("L${ref.simpleName};")
-                        } else {
-                            val internalPackage = ref.packageName.toString().replace('.', '/') + "/"
-                            NES("L$internalPackage${ref.simpleName};")
-                        }
+                        val internalPackage = ref.packageName.toString().replace('.', '/') + "/"
+                        NES("L$internalPackage${ref.simpleName};")
                     }
                 }
             }

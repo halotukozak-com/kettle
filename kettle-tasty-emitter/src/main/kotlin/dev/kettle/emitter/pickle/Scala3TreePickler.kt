@@ -1161,7 +1161,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         }
         if (ref.isApplied) {
             requireSupportedReference(ref)
-            val head = ref.copy(typeArguments = [])
+            val head = ref.withTypeArguments([])
             return lengthFramedPicked(
                 SEMANTIC_APPLIED_TYPE_TAG,
                 concatPicked(
@@ -1347,7 +1347,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         owner: Scala3ClassDef?,
         semantic: Boolean = false,
     ): ByteArray {
-        val head = ref.copy(typeArguments = [])
+        val head = ref.withTypeArguments([])
         val tag = if (semantic) SEMANTIC_APPLIED_TYPE_TAG else APPLIED_TYPE_TAG
         return lengthFramed(
             tag,
@@ -1568,7 +1568,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         semantic: Boolean = false,
     ): Picked {
         requireSupportedReference(ref)
-        val head = ref.copy(typeArguments = [])
+        val head = ref.withTypeArguments([])
         val inner = concatPicked(
             listOf(
                 selfAwareTypeRef(

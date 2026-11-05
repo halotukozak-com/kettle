@@ -350,7 +350,7 @@ object Scala3TypeMapping {
     /**
      * Translates [this@toScala3]. Nullability is dropped; see the class KDoc. Type arguments are mapped
      * RECURSIVELY — including through the [BUILTINS] table, whose entries carry no type arguments
-     * themselves and must have the mapped arguments re-attached (`it.copy(typeArguments = mappedArguments)`),
+     * themselves and must have the mapped arguments re-attached (`it.withTypeArguments(mappedArguments)`),
      * so e.g. `kotlin.collections.List<String>` does not lose its argument just because its head is
      * table-mapped.
      *
@@ -398,9 +398,9 @@ object Scala3TypeMapping {
             // BUILTINS keys (kotlin.collections.Map.Entry, ...) are themselves nested classifiers, and must
             // resolve to their real java.util-owner-chain target rather than fall through to a fabricated
             // kotlin.collections.Map.Entry reference with no real .class file.
-            nullableBox != null -> nullableBox.copy(typeArguments = mappedArguments)
+            nullableBox != null -> nullableBox.withTypeArguments(mappedArguments)
 
-            builtin != null -> builtin.copy(typeArguments = mappedArguments)
+            builtin != null -> builtin.withTypeArguments(mappedArguments)
 
             '.' in simpleName -> ownerQualified(packageName, simpleName, mappedArguments)
 
