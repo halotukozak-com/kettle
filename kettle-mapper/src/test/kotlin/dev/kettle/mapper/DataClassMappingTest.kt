@@ -251,7 +251,7 @@ class DataClassMappingTest {
         assertEquals(NES("data class"), collision.declarationKind)
         assertEquals(NES("kettle.sample.Point"), collision.declarationName)
         assertEquals(
-            "its companion already declares 'apply'; Kettle's synthesized case-class apply was not emitted",
+            NES("its companion already declares 'apply'; Kettle's synthesized case-class apply was not emitted"),
             collision.reason,
         )
     }
