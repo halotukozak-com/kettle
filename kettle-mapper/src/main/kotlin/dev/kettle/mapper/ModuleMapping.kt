@@ -205,6 +205,18 @@ internal fun mergeCrossFileToplevelCollisions(
             updateFacade(hostRef, hostFacade)
         }
 
+        fun migrateValue(valueRef: FacadeRef?, hostRef: FacadeRef) {
+            if (valueRef != null && valueRef != hostRef) {
+                val origin = objectDefAt(valueRef)
+                val movingValues = origin.values.asSequence().filter { it.name == name }.map {
+                    it.copy(jvmOwnerInternalName = it.jvmOwnerInternalName ?: origin.jvmFacadeInternalName)
+                }
+                updateFacade(valueRef, origin.copy(values = origin.values.filterNot { it.name == name }))
+                val host = objectDefAt(hostRef)
+                updateFacade(hostRef, host.copy(values = host.values + movingValues))
+            }
+        }
+
         val methodContributors = refs.filter { name in methodNamesByRef.getValue(it) }
         val valueContributors = refs.filter { name in valueNamesByRef.getValue(it) }
         val contributors = (methodContributors + valueContributors).distinct()
@@ -213,7 +225,6 @@ internal fun mergeCrossFileToplevelCollisions(
         val ordered = contributors.sortedBy { initialByRef.getValue(it).simpleName }
 
         refuseValueValueCollisions(ordered, valueContributors)
-
         val valueRef = filterErasureClashes(methodContributors, valueContributors)
 
         val hostRef = ordered.first()
@@ -221,16 +232,7 @@ internal fun mergeCrossFileToplevelCollisions(
 
         backfillOwnership(ordered)
         migrateMethods(hostRef, nonHostRefs)
-
-        if (valueRef != null && valueRef != hostRef) {
-            val origin = objectDefAt(valueRef)
-            val movingValues = origin.values.asSequence().filter { it.name == name }.map {
-                it.copy(jvmOwnerInternalName = it.jvmOwnerInternalName ?: origin.jvmFacadeInternalName)
-            }
-            updateFacade(valueRef, origin.copy(values = origin.values.filterNot { it.name == name }))
-            val host = objectDefAt(hostRef)
-            updateFacade(hostRef, host.copy(values = host.values + movingValues))
-        }
+        migrateValue(valueRef, hostRef)
     }
 
     fun resolveCollisionsInPackage(pkg: Name?, refs: List<FacadeRef>) {
