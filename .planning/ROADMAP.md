@@ -698,7 +698,15 @@ itself — REFACTOR-04/05/06 touch three unrelated files)
      skip counts to the pre-change baseline.
   5. `git diff` shows zero touches under `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/
      {classfile,asm}/`.
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+- [ ] 119-01-PLAN.md — GREEN-first pickler pins: standalone nested object + paired-then-standalone order, golden AST bytes
+- [ ] 119-02-PLAN.md — unify moduleClass's paired/standalone nested-object blocks into nestedObjectMembers
+- [ ] 119-03-PLAN.md — split IrModuleExtractor.extractClass into extractPrimaryConstructorParams / extractSecondaryConstructors / jvmInternalNameOf
+- [ ] 119-04-PLAN.md — GREEN-first metadata secondary-constructor pin (hand-built KmClass)
+- [ ] 119-05-PLAN.md — split MetadataClassExtractor.extractClass constructor extraction into 2 context-headed helpers
+- [ ] 119-06-PLAN.md — fresh two-worktree before/after gate (6 modules), DataObjectFixtureTest fresh status, scope guards, REFACTOR-04/05/06 ticks
 
 ### Phase 120: Semantic Helpers
 **Goal**: Raw structural type-shape checks and ASM access-flag bit-tests are replaced with named semantic
@@ -776,7 +784,7 @@ ID of its own.
 | 116. ClassDefMapping.kt Decomposition + Companion Dedup | 6/6 | Complete | 2026-11-05 |
 | 117. ModuleMapping.kt Decomposition | 4/4 | Complete | 2026-11-05 |
 | 118. ClassDefMapping.kt File Split | 3/3 | Complete | 2026-11-05 |
-| 119. Front-End Extractor & Pickler Decomposition | 0/TBD | Not started | - |
+| 119. Front-End Extractor & Pickler Decomposition | 0/6 | Planned | - |
 | 120. Semantic Helpers | 0/TBD | Not started | - |
 | 121. Comment Cleanup | 0/TBD | Not started | - |
 | 122. Milestone Closure | 0/TBD | Not started | - |
