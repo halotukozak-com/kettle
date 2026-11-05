@@ -553,7 +553,7 @@ helper/constant/loader, with zero behavior change.
      pre-change baseline.
 **Plans**: 4 plans
 Plans:
-- [ ] 123-01-PLAN.md — DEDUP-01/02: widen MetadataReader's annotationValue/METADATA_DESC, delete 7 test copies + 3 inline literals
+- [x] 123-01-PLAN.md — DEDUP-01/02: widen MetadataReader's value/METADATA_DESC, delete 7 test copies + 3 inline literals (helper renamed `value`, not `annotationValue` — see 123-01-SUMMARY.md)
 - [ ] 123-02-PLAN.md — DEDUP-04: urlClassLoaderOf in kettle-util (test-first), kettle-testkit main dep, ScalaOracle/InMemoryClassLoader/3 testkit sites
 - [ ] 123-03-PLAN.md — DEDUP-04: 9 kettle-compiler-plugin sites, hazard-excluded grep-to-zero
 - [ ] 123-04-PLAN.md — 5-module two-worktree before/after gate, deferred-items.md, close DEDUP-01/02/04
@@ -702,7 +702,7 @@ ID of its own.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 123. Test-Fixture & Production Duplication Cleanup | 1/4 | In Progress | - |
+| 123. Test-Fixture & Production Duplication Cleanup | 2/4 | In Progress | - |
 | 124. Model & Mapper Core Duplication Cleanup | 0/TBD | Not started | - |
 | 125. Scala3TypeRef Sealed-Hierarchy Remodel | 0/TBD | Not started | - |
 | 126. Callback-Hell Reduction | 0/TBD | Not started | - |

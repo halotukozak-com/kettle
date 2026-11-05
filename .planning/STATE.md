@@ -14,8 +14,34 @@ status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: ROADMAP CREATED 2026-
   milestone, multi-agent/wave-based -- every phase's success criteria require a real before/after test
   re-run proving identical pass/fail/skip counts per touched module, never just a successful compile;
   kettle-tasty-emitter/.../emitter/{classfile,asm}/ stays explicitly out of scope (concurrent peer
-  session's own in-progress ASM-wrapper migration). NEXT STEP: /gsd:plan-phase 123 (Test-Fixture &
-  Production Duplication Cleanup).
+  session's own in-progress ASM-wrapper migration). NEXT STEP: execute 123-03-PLAN.md (DEDUP-04 remainder,
+  kettle-compiler-plugin sites), then 123-04-PLAN.md (closing gate).
+
+  Previously: 2026-11-05 -- Phase 123 Plan 01 (DEDUP-01/02, test-fixture & production duplication cleanup)
+  COMPLETE. Widened MetadataReader.kt's private `METADATA_DESC` const and `AnnotationNode` key/value
+  extension to public, deleted all 7 duplicate test-fixture copies (6 named `value`, 1 named
+  `annotationValue`) plus 7 duplicate `METADATA_DESC` consts across kettle-metadata-frontend/
+  kettle-consumer/kettle-testkit, replaced 3 inline `"Lkotlin/Metadata;"` literals with the shared constant,
+  and deleted every stale "copied, not shared" duplication comment. Mid-execution, after Task 3's own
+  commit, found every one of the 8 Task-1/2 files modified on disk by an external process, consistently
+  renaming the shared helper from `annotationValue` (this plan's own chosen name) to `value` -- fully
+  self-consistent (production definition + all 7 callers + every import), so accepted rather than reverted,
+  re-verified, and committed separately (`6d3652e9`); the same literal substitution also landed in
+  `PROJECT.md`/`REQUIREMENTS.md`/`123-RESEARCH.md`/`v2.11-cleanup-audit-A.md`, producing self-contradictory
+  prose there (e.g. "named `value`, not `value`") -- NOT fixed (out of this plan's scope, still uncommitted
+  as of this plan's close), flagged for direct review. One unrelated external edit (Kotlin multi-dollar-
+  string syntax fix in `SkewFixtureHygieneTest.kt`) incorporated separately (`76f72116`). Proved zero
+  behavior change via a fresh two-detached-worktree before/after comparison (phase base `388d2b84` vs. this
+  plan's HEAD) across all 9 directly-affected test classes: byte-identical per-testcase counts (24
+  kettle-metadata-frontend tests; 4 PerUnitEmissionRobustnessTest; 4/4/2/7/4/6/3/8 across the 8 kettle-
+  testkit classes), zero new failures/errors/skips. Did NOT mark DEDUP-01/DEDUP-02 complete in
+  REQUIREMENTS.md, per this plan's own explicit instruction (5-module before/after parity is Plan 04's
+  job) -- re-confirmed both still `[ ]` after writing the summary. `ROADMAP.md` hand-edited (123-01-PLAN.md
+  line ticked `[x]`, Phase 123 Progress row to 2/4) since `gsd-tools roadmap update-plan-progress` is
+  historically unreliable for this repo's format; this file hand-edited throughout per the same established
+  discipline. A parallel plan (123-02, DEDUP-04's `urlClassLoaderOf`) ran concurrently in the same repo this
+  session and closed independently (`06bd5e2d`), touching no files this plan declared. See
+  .planning/phases/123-test-fixture-production-duplication-cleanup/123-01-SUMMARY.md.
 
   Previously: 2026-11-05 -- REQUIREMENTS.md defined (21 v1 requirements across 6 categories per
   .planning/research/v2.11-cleanup-audit-A.md/v2.11-cleanup-audit-B.md and the test-speed follow-up's
