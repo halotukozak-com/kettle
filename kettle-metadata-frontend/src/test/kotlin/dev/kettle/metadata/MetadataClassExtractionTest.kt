@@ -1,6 +1,8 @@
 package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KSecondaryConstructor
+import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
@@ -12,8 +14,19 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.objectweb.asm.Opcodes
+import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.metadata.ClassKind
+import kotlin.metadata.KmClass
+import kotlin.metadata.KmClassifier
+import kotlin.metadata.KmConstructor
+import kotlin.metadata.KmType
+import kotlin.metadata.KmValueParameter
+import kotlin.metadata.declaresDefaultValue
+import kotlin.metadata.isSecondary
+import kotlin.metadata.kind
 
 /**
  * Proves `MetadataClassExtractor` against the real core fixture jar -- a `KmClass` maps to a `KClassDecl`
@@ -154,5 +167,66 @@ class MetadataClassExtractionTest {
         val greeterDiagnostics = isolatedDiagnostics.all.filter { it.subject == "kettle/core/Greeter" }
         assertEquals(1, greeterDiagnostics.size)
         assertEquals(Name("Shapes.kt"), greeterDiagnostics.single().location.fileName)
+    }
+
+    /** Models `class Widget(val x: Int) { constructor(s: String, flag: Boolean = false) : this(0); constructor() : this(0) }`. */
+    private fun widgetWithSecondaryConstructors(): Pair<KotlinClassFile, KmClass> {
+        val kmClass = KmClass().apply { name = "kettle/sample/Widget" }
+        kmClass.kind = ClassKind.CLASS
+        kmClass.supertypes += KmType().apply { classifier = KmClassifier.Class("kotlin/Any") }
+
+        val primaryCtor = KmConstructor().apply {
+            valueParameters += KmValueParameter("x").apply {
+                type = KmType().apply { classifier = KmClassifier.Class("kotlin/Int") }
+            }
+        }
+        val secondaryCtor1 = KmConstructor().apply { isSecondary = true }
+        secondaryCtor1.valueParameters += KmValueParameter("s").apply {
+            type = KmType().apply { classifier = KmClassifier.Class("kotlin/String") }
+        }
+        secondaryCtor1.valueParameters += KmValueParameter("flag").apply {
+            type = KmType().apply { classifier = KmClassifier.Class("kotlin/Boolean") }
+            declaresDefaultValue = true
+        }
+        val secondaryCtor2 = KmConstructor().apply { isSecondary = true }
+
+        kmClass.constructors += primaryCtor
+        kmClass.constructors += secondaryCtor1
+        kmClass.constructors += secondaryCtor2
+
+        val node = ClassNode().apply {
+            name = "kettle/sample/Widget"
+            sourceFile = "Widget.kt"
+            superName = "java/lang/Object"
+            access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER
+        }
+        return KotlinClassFile("kettle/sample/Widget", node, null) to kmClass
+    }
+
+    @Test
+    fun `secondary constructors extract their params and the class source location`() {
+        val [classFile, kmClass] = widgetWithSecondaryConstructors()
+
+        val decl = extractor.extractClass(classFile, kmClass)!!
+
+        val location = KSourceLocation(Name("Widget.kt"), 0)
+        val intRef = KTypeRef(packageName = Name("kotlin"), simpleName = Name("Int"))
+        val stringRef = KTypeRef(packageName = Name("kotlin"), simpleName = Name("String"))
+        val booleanRef = KTypeRef(packageName = Name("kotlin"), simpleName = Name("Boolean"))
+
+        assertEquals(listOf(KValueParam(Name("x"), intRef)), decl.primaryConstructorParams)
+        assertEquals(
+            listOf(
+                KSecondaryConstructor(
+                    params = listOf(
+                        KValueParam(Name("s"), stringRef),
+                        KValueParam(Name("flag"), booleanRef, hasDefault = true),
+                    ),
+                    location = location,
+                ),
+                KSecondaryConstructor(params = listOf(), location = location),
+            ),
+            decl.secondaryConstructors,
+        )
     }
 }
