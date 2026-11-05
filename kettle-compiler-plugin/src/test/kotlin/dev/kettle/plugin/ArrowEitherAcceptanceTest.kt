@@ -35,12 +35,14 @@ class ArrowEitherAcceptanceTest {
     private fun execClasspath(consumerOut: Path): List<Path> =
         [consumerOut, ArrowEmittedClasspath.output.classesDir, kotlinStdlibJar]
 
+    data class CompiledConsumer(val consumerOut: Path, val compiled: ScalaCompileResult)
+
     private fun compileConsumer(
         tmp: Path,
         name: String,
         source: String,
         werror: Boolean = true,
-    ): Pair<Path, ScalaCompileResult> {
+    ): CompiledConsumer {
         val consumerOut = Files.createDirectories(tmp.resolve(name))
         val result = // kotlinStdlibJar goes on the COMPILE classpath too, not just the execution one: Kettle's TASTY
             // can reference kotlin.jvm.functions.FunctionN, and dotty forces that class to full completion
@@ -53,7 +55,7 @@ class ArrowEitherAcceptanceTest {
                 extraClasspath = [ArrowEmittedClasspath.output.classesDir, kotlinStdlibJar],
                 options = if (werror) ["-Werror"] else [],
             )
-        return consumerOut to result
+        return CompiledConsumer(consumerOut, result)
     }
 
     @Test
@@ -82,7 +84,7 @@ class ArrowEitherAcceptanceTest {
     fun `a scala 3 consumer constructs and reads an Either Right`(
         @TempDir tmp: Path,
     ) {
-        val [consumerOut, compiled] = compileConsumer(
+        (val consumerOut, val compiled) = compileConsumer(
             tmp,
             "EitherRightConsumer",
             //language=Scala
@@ -108,7 +110,7 @@ class ArrowEitherAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         // Covers the Left branch explicitly, not just the happy Right path.
-        val [consumerOut, compiled] = compileConsumer(
+        (val consumerOut, val compiled) = compileConsumer(
             tmp,
             "EitherLeftConsumer",
             //language=Scala
@@ -137,7 +139,7 @@ class ArrowEitherAcceptanceTest {
     fun `an exhaustive match over Left and Right compiles under -Werror and executes both branches`(
         @TempDir tmp: Path,
     ) {
-        val [consumerOut, compiled] = compileConsumer(
+        (val consumerOut, val compiled) = compileConsumer(
             tmp,
             "EitherMatchConsumer",
             //language=Scala
@@ -154,6 +156,7 @@ class ArrowEitherAcceptanceTest {
                 val l: Either[String, Int] = Either.Left[String]("boom")
                 val r: Either[String, Int] = Either.Right[Int](7)
                 describe(l) + "|" + describe(r)
+
             """.trimIndent(),
         )
         assertTrue(
@@ -185,7 +188,7 @@ class ArrowEitherAcceptanceTest {
         }
         // Either is fully sealed (Left/Right map as companion-object members), so a genuinely
         // non-exhaustive match must be diagnosed by real scalac.
-        val [_, compiled] = compileConsumer(
+         (val compiled) = compileConsumer(
             tmp,
             "EitherNonExhaustiveConsumer",
             //language=Scala
@@ -228,6 +231,7 @@ class ArrowEitherAcceptanceTest {
                 val n: Either[Nothing, Int] = Either.Right[Int](7)
                 val w: Either[String, Int] = n
                 w.toString
+
             """.trimIndent(),
         )
         assertTrue(
@@ -248,6 +252,7 @@ class ArrowEitherAcceptanceTest {
             object EitherVarianceNarrow:
               val w: Either[String, Int] = Either.Right[Int](7)
               val bad: Either[Nothing, Int] = w
+
             """.trimIndent(),
             werror = false,
         )
@@ -268,7 +273,7 @@ class ArrowEitherAcceptanceTest {
         // representable, Scala 3 requires `()` to call the no-arg one instead of treating the bare name as
         // an eta-expansion-eligible reference.
         val warnings = ArrowEmittedClasspath.warningsMentioning("Either")
-        val [consumerOut, compiled] = compileConsumer(
+        (val consumerOut, val compiled) = compileConsumer(
             tmp,
             "EitherIsLeftConsumer",
             //language=Scala
@@ -281,6 +286,7 @@ class ArrowEitherAcceptanceTest {
                 val l: Either[String, Int] = Either.Left[String]("boom")
                 val r: Either[String, Int] = Either.Right[Int](7)
                 l.isLeft().toString + "/" + r.isLeft().toString
+
             """.trimIndent(),
         )
         if (!compiled.success) {

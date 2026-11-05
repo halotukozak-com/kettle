@@ -59,26 +59,26 @@ class SbtPluginPurityTest {
         val descriptorText = Files.readString(descriptor)
 
         assertTrue(
-            descriptorText.contains("kettle-consumer-support"),
+            "kettle-consumer-support" in descriptorText,
             "published $descriptorKind ($descriptor) does not declare kettle-consumer-support:\n$descriptorText",
         )
         val consumerLines = descriptorText
             .lines()
             .withIndex()
-            .filter { (_, l) -> kettleConsumerNotSupport.containsMatchIn(l) }
+            .filter { (val value) -> kettleConsumerNotSupport.containsMatchIn(value) }
         assertEquals(
             0,
             consumerLines.size,
             "published $descriptorKind ($descriptor) references kettle-consumer (not -support) on line(s):\n" +
-                consumerLines.joinToString("\n") { (i, l) -> "  ${i + 1}: ${l.trim()}" },
+                consumerLines.joinToString("\n") { (index, value) -> "  ${index + 1}: ${value.trim()}" },
         )
         for (token in descriptorDenylist) {
-            val hits = descriptorText.lines().withIndex().filter { (_, l) -> l.contains(token) }
+            val hits = descriptorText.lines().withIndex().filter { (val value) -> token in value }
             assertEquals(
                 0,
                 hits.size,
                 "published $descriptorKind ($descriptor) contains forbidden token '$token' on line(s):\n" +
-                    hits.joinToString("\n") { (i, l) -> "  ${i + 1}: ${l.trim()}" },
+                    hits.joinToString("\n") { (index, value) -> "  ${index + 1}: ${value.trim()}" },
             )
         }
 
@@ -98,11 +98,11 @@ class SbtPluginPurityTest {
             val hits = if (denied == "kettle-consumer") {
                 cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
             } else {
-                cp.filter { it.contains(denied) }
+                cp.filter { denied in it }
             }
             if (hits.isNotEmpty()) leakFindings.appendLine("$denied -> $hits")
         }
-        val supportOnCp = cp.any { it.contains("kettle-consumer-support") }
+        val supportOnCp = cp.any { "kettle-consumer-support" in it }
 
         val confirmed = leakFindings.isEmpty() && supportOnCp && consumerLines.isEmpty()
         val verdict = if (confirmed) {
@@ -138,15 +138,15 @@ class SbtPluginPurityTest {
         // Assertions AFTER the evidence write, so a REFUTED measurement is still recorded verbatim.
         assertTrue(
             leakFindings.isEmpty(),
-            "TOOL_LEAK_DENYLIST entries leaked onto kettle-sbt-plugin's own Compile / dependencyClasspath:\n$leakFindings\nfull classpath:\n${cp.joinToString(
-                "\n",
-            )}",
+            "TOOL_LEAK_DENYLIST entries leaked onto kettle-sbt-plugin's own Compile / dependencyClasspath:\n$leakFindings\nfull classpath:\n${
+                cp.joinToString("\n")
+            }",
         )
         assertTrue(
             supportOnCp,
-            "kettle-consumer-support is NOT on kettle-sbt-plugin's own Compile / dependencyClasspath -- 0 denylist hits would be vacuous:\n${cp.joinToString(
-                "\n",
-            )}",
+            "kettle-consumer-support is NOT on kettle-sbt-plugin's own Compile / dependencyClasspath -- 0 denylist hits would be vacuous:\n${
+                cp.joinToString("\n")
+            }",
         )
     }
 
@@ -217,8 +217,8 @@ class SbtPluginPurityTest {
 
         val resolved = showResult.succeeded
         val toolCpOutput = showResult.output
-        val hasAsm = toolCpOutput.contains("asm")
-        val hasKotlinMetadata = toolCpOutput.contains("kotlin-metadata")
+        val hasAsm = "asm" in toolCpOutput
+        val hasKotlinMetadata = "kotlin-metadata" in toolCpOutput
 
         val pitfallA = if (resolved && hasAsm && hasKotlinMetadata) {
             "27-RESEARCH Pitfall A (bare addSbtPlugin resolves the tool config): CLOSED"
@@ -265,7 +265,7 @@ class SbtPluginPurityTest {
 
         // The consumer's own build.sbt has NO Kettle-plugin-specific setting. The only
         // case-insensitive "kettle" line is the plain-Kotlin fixture coordinate kettle-dataenum-fixture.
-        val kettleLines = buildSbtOnDisk.lines().withIndex().filter { (_, l) -> l.lowercase().contains("kettle") }
+        val kettleLines = buildSbtOnDisk.lines().withIndex().filter { (_, l) -> "kettle" in l.lowercase() }
         assertEquals(
             listOf("""libraryDependencies += "com.example" % "kettle-dataenum-fixture" % "1.0""""),
             kettleLines.map { (_, l) -> l.trim() },
@@ -273,7 +273,7 @@ class SbtPluginPurityTest {
         )
         for (token in kettlePluginSettingTokens) {
             assertTrue(
-                !buildSbtOnDisk.lowercase().contains(token),
+                token !in buildSbtOnDisk.lowercase(),
                 "consumer build.sbt contains a Kettle-plugin-specific token '$token' -- SBT-01 bar violated:\n$buildSbtOnDisk",
             )
         }
