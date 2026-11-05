@@ -66,14 +66,14 @@ resolved by separate work landed between v2.8 and v2.9, so this milestone does n
 
 ### Semantic Helpers
 
-- [ ] **HELPER-01**: A `Scala3TypeRef.isScalaArray` extension replaces 3 independently-derived raw
+- [x] **HELPER-01**: A `Scala3TypeRef.isScalaArray` extension replaces 3 independently-derived raw
   `packageName`/`simpleName` structural checks for "is this a `scala.Array[_]` type" (`Scala3TreePickler.kt`,
   `FunctionMapping.kt`, `JvmErasure.kt`), closing `JvmErasure.kt:103`'s latent gap (missing the
   `packageName == Name("scala")` check) as a side effect, with zero behavior change outside that closed gap.
-- [ ] **HELPER-02**: Named ASM access-flag extension predicates (e.g. `MethodNode.isStatic`,
+- [x] **HELPER-02**: Named ASM access-flag extension predicates (e.g. `MethodNode.isStatic`,
   `ClassNode.isInterfaceFlag`, `ClassNode.isAnnotationClass`) replace 6 raw `(x.access and Opcodes.ACC_Y)
   ==/!= 0` bit-tests across `kettle-metadata-frontend`, with zero behavior change.
-- [ ] **HELPER-03**: A named compound access-flag predicate (e.g. `MethodNode.isInstanceVisible`) replaces
+- [x] **HELPER-03**: A named compound access-flag predicate (e.g. `MethodNode.isInstanceVisible`) replaces
   `InheritedPropertyNames.kt:137`'s raw `(access and (ACC_STATIC or ACC_PRIVATE)) == 0` bit-mask, with zero
   behavior change.
 
@@ -144,9 +144,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DEDUP-03 | Phase 116 | Complete |
 | DEDUP-04 | Phase 116 | Complete |
 | DEDUP-05 | Phase 114 | Complete |
-| HELPER-01 | Phase 120 | Pending |
-| HELPER-02 | Phase 120 | Pending |
-| HELPER-03 | Phase 120 | Pending |
+| HELPER-01 | Phase 120 | Complete |
+| HELPER-02 | Phase 120 | Complete |
+| HELPER-03 | Phase 120 | Complete |
 | COMMENT-01 | Phase 121 | Pending |
 | COMMENT-02 | Phase 121 | Pending |
 | COMMENT-03 | Phase 121 | Pending |
