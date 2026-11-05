@@ -115,62 +115,59 @@ object ClassFileFacts {
     }
 
     /** internalName -> facts for every `.class` under [rootDir], recursively. */
-    fun readAll(rootDir: Path): Map<String, ClassFacts> = buildMap {
-        Files.walk(rootDir).use { stream ->
-            stream
-                .filter { Files.isRegularFile(it) && it.toString().endsWith(".class") }
-                .forEach { file ->
-                    val facts = read(file)
-                    this[facts.internalName] = facts
-                }
-        }
-    }
+    fun readAll(rootDir: Path): Map<String, ClassFacts> =
+        classFilesUnder(rootDir).map { read(it) }.associateBy { it.internalName }
 
     /**
      * Every member reference made by any `.class` under [rootDir] whose owner internal name starts with
      * [ownerPrefix]. Owners are internal names, so [ownerPrefix] is slash-separated, e.g. `kettle/sample/`.
      */
     fun referencesFrom(rootDir: Path, ownerPrefix: String): Set<MemberRef> = buildSet {
-        Files.walk(rootDir).use { stream ->
-            for (file in stream) {
-                if (Files.isRegularFile(file) && file.toString().endsWith(".class")) {
-                    val bytes = Files.readAllBytes(file)
-                    val reader = ClassReader(bytes)
-                    val visitor = object : ClassVisitor(Opcodes.ASM9) {
-                        override fun visitMethod(
-                            access: Int,
-                            name: String,
-                            descriptor: String,
-                            signature: String?,
-                            exceptions: Array<out String>?,
-                        ): MethodVisitor = object : MethodVisitor(Opcodes.ASM9) {
-                            override fun visitMethodInsn(
-                                opcode: Int,
-                                owner: String,
-                                insnName: String,
-                                insnDescriptor: String,
-                                isInterface: Boolean,
-                            ) {
-                                if (owner.startsWith(ownerPrefix)) {
-                                    val kind = if (isInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD
-                                    this@buildSet += MemberRef(kind, owner, insnName, insnDescriptor)
-                                }
-                            }
+        for (file in classFilesUnder(rootDir)) {
+            val bytes = Files.readAllBytes(file)
+            val reader = ClassReader(bytes)
+            val visitor = object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor = MemberRefMethodVisitor(ownerPrefix, this@buildSet)
+            }
+            reader.accept(visitor, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
+        }
+    }
 
-                            override fun visitFieldInsn(
-                                opcode: Int,
-                                owner: String,
-                                insnName: String,
-                                insnDescriptor: String,
-                            ) {
-                                if (owner.startsWith(ownerPrefix)) {
-                                    this@buildSet += MemberRef(RefKind.FIELD, owner, insnName, insnDescriptor)
-                                }
-                            }
-                        }
-                    }
-                    reader.accept(visitor, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
-                }
+    private fun classFilesUnder(rootDir: Path): List<Path> = Files.walk(rootDir).use { stream ->
+        stream.filter { Files.isRegularFile(it) && it.toString().endsWith(".class") }.toList()
+    }
+
+    private class MemberRefMethodVisitor(
+        private val ownerPrefix: String,
+        private val sink: MutableSet<MemberRef>,
+    ) : MethodVisitor(Opcodes.ASM9) {
+        override fun visitMethodInsn(
+            opcode: Int,
+            owner: String,
+            insnName: String,
+            insnDescriptor: String,
+            isInterface: Boolean,
+        ) {
+            if (owner.startsWith(ownerPrefix)) {
+                val kind = if (isInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD
+                sink += MemberRef(kind, owner, insnName, insnDescriptor)
+            }
+        }
+
+        override fun visitFieldInsn(
+            opcode: Int,
+            owner: String,
+            insnName: String,
+            insnDescriptor: String,
+        ) {
+            if (owner.startsWith(ownerPrefix)) {
+                sink += MemberRef(RefKind.FIELD, owner, insnName, insnDescriptor)
             }
         }
     }
