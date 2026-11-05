@@ -27,7 +27,7 @@ fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty
 }
 
 /** The raw `mv` (metadata-version) array off this class's `@Metadata` annotation, or `null` if absent. */
-fun ClassNode.metadataVersion(): List<Int>? = metadataAnnotation()?.annotationValue<List<Int>>("mv")
+fun ClassNode.metadataVersion(): List<Int>? = metadataAnnotation()?.value<List<Int>>("mv")
 
 /**
  * Reconstructs a [Metadata] annotation instance from this class's `@kotlin.Metadata` ASM annotation node —
@@ -37,13 +37,13 @@ fun ClassNode.metadataVersion(): List<Int>? = metadataAnnotation()?.annotationVa
 fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
     val ann = metadataAnnotation() ?: return null
     return Metadata(
-        kind = ann.annotationValue<Int>("k"),
-        metadataVersion = ann.annotationValue<List<Int>>("mv")?.toIntArray(),
-        data1 = ann.annotationValue<List<String>>("d1")?.toTypedArray(),
-        data2 = ann.annotationValue<List<String>>("d2")?.toTypedArray(),
-        extraString = ann.annotationValue<String>("xs"),
-        packageName = ann.annotationValue<String>("pn"),
-        extraInt = ann.annotationValue<Int>("xi"),
+        kind = ann.value<Int>("k"),
+        metadataVersion = ann.value<List<Int>>("mv")?.toIntArray(),
+        data1 = ann.value<List<String>>("d1")?.toTypedArray(),
+        data2 = ann.value<List<String>>("d2")?.toTypedArray(),
+        extraString = ann.value<String>("xs"),
+        packageName = ann.value<String>("pn"),
+        extraInt = ann.value<Int>("xi"),
     )
 }
 

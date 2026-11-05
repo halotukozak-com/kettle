@@ -61,7 +61,7 @@ private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations
 
 /** The value stored under [key] in this annotation's flat `[key, value, ...]` list, or `null` if absent. */
 @Suppress("UNCHECKED_CAST")
-fun <T> AnnotationNode.annotationValue(key: String): T? = nullable {
+fun <T> AnnotationNode.value(key: String): T? = nullable {
     val vs = values.nn()
     val index = (0..<vs.size / 2).firstOrNull { vs[it * 2] == key }.nn()
     vs[index * 2 + 1] as T?
@@ -69,11 +69,11 @@ fun <T> AnnotationNode.annotationValue(key: String): T? = nullable {
 
 /** Reconstructs a [Metadata] annotation instance from this class's `@kotlin.Metadata` ASM annotation node. */
 private fun AnnotationNode.toKotlinMetadata(): Metadata = Metadata(
-    kind = annotationValue<Int>("k"),
-    metadataVersion = annotationValue<List<Int>>("mv")?.toIntArray(),
-    data1 = annotationValue<List<String>>("d1")?.toTypedArray(),
-    data2 = annotationValue<List<String>>("d2")?.toTypedArray(),
-    extraString = annotationValue<String>("xs"),
-    packageName = annotationValue<String>("pn"),
-    extraInt = annotationValue<Int>("xi"),
+    kind = value<Int>("k"),
+    metadataVersion = value<List<Int>>("mv")?.toIntArray(),
+    data1 = value<List<String>>("d1")?.toTypedArray(),
+    data2 = value<List<String>>("d2")?.toTypedArray(),
+    extraString = value<String>("xs"),
+    packageName = value<String>("pn"),
+    extraInt = value<Int>("xi"),
 )
