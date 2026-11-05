@@ -668,14 +668,7 @@ internal fun KClassDecl.mapClassDef(
 
         val parents = mapParentsAndInterfaces(isTrait)
 
-        // A value class's own ctor param stays unerased: mapValueClassCompanion derives box-impl's root type from it.
-        var anyCtorParamErased = false
-        val mappedCtorParams = primaryConstructorParams.map { (name, type) ->
-            val erased = if (isValueClass) null else Scala3TypeMapping.tableStakesValueClassUnderlying(type)
-            if (erased == null) mapper.refuseAndAbortIfUnrepresentable(type, "class", fullName)
-            if (erased != null) anyCtorParamErased = true
-            Scala3Param(name, erased ?: type.toScala3())
-        }
+        val ctorParams = mapCtorParams()
 
         // Applied when the class is generic (e.g. Arrow's own `data class Some<out T>(val value: T)`)
         // so a synthesized member returning "the class's own type" -- copy's return type, most directly --
@@ -738,33 +731,33 @@ internal fun KClassDecl.mapClassDef(
                 name = CONSTRUCTOR_NAME,
                 returnType = Scala3TypeRef.UNIT,
                 typeParams = [],
-                params = mappedCtorParams,
+                params = ctorParams.mapped,
                 hasParamClause = true,
                 jvmOwnerIsStatic = false,
             )
             for (dropCount in 1..trailingDefaultRun) {
-                val keepCount = mappedCtorParams.size - dropCount
+                val keepCount = ctorParams.mapped.size - dropCount
                 ctorOverloads += ctorTemplate.copy(
-                    params = mappedCtorParams.subList(0, keepCount).toList(),
+                    params = ctorParams.mapped.subList(0, keepCount).toList(),
                     synthesis = Scala3DefaultForward(
-                        droppedParams = mappedCtorParams.subList(keepCount, mappedCtorParams.size).toNonEmpty(),
-                        mask = (keepCount until mappedCtorParams.size).sumOf { 1 shl it },
+                        droppedParams = ctorParams.mapped.subList(keepCount, ctorParams.mapped.size).toNonEmpty(),
+                        mask = (keepCount until ctorParams.mapped.size).sumOf { 1 shl it },
                     ),
                 )
             }
             // Every omittable subset of the non-trailing defaulted constructor parameters -- alone,
             // or combined with a trailing-suffix drop -- gets its own <init> overload, mirroring the
             // function/method path's identical subset enumeration above.
-            val trailingRunStart = mappedCtorParams.size - trailingDefaultRun
+            val trailingRunStart = ctorParams.mapped.size - trailingDefaultRun
             val nonTrailingDefaulted = (0 until trailingRunStart).filter { primaryConstructorParams[it].hasDefault }
             val suffixes = listOf(emptySet<Int>()) + (1..trailingDefaultRun).map { k ->
-                (mappedCtorParams.size - k until mappedCtorParams.size).toSet()
+                (ctorParams.mapped.size - k until ctorParams.mapped.size).toSet()
             }
             for (dropped in defaultOverloadDroppedIndexSets(nonTrailingDefaulted, suffixes)) {
                 ctorOverloads += ctorTemplate.copy(
-                    params = mappedCtorParams.filterIndexed { i, _ -> i !in dropped },
+                    params = ctorParams.mapped.filterIndexed { i, _ -> i !in dropped },
                     synthesis = Scala3DefaultForward(
-                        droppedParams = dropped.sorted().map { mappedCtorParams[it] }.toNonEmpty(),
+                        droppedParams = dropped.sorted().map { ctorParams.mapped[it] }.toNonEmpty(),
                         mask = dropped.sumOf { 1 shl it },
                     ),
                 )
@@ -809,11 +802,11 @@ internal fun KClassDecl.mapClassDef(
         if (isData) {
             methods += CaseClassSynthesis.classMembers(
                 selfType,
-                mappedCtorParams,
+                ctorParams.mapped,
                 synthesizePartialCopy = !nested,
             )
         }
-        val caseAccessors = if (isData) mappedCtorParams.map { Scala3ValDef(it.name, it.type) } else []
+        val caseAccessors = if (isData) ctorParams.mapped.map { Scala3ValDef(it.name, it.type) } else []
 
         // The child list comes from Kotlin's own whole-module frontend analysis
         // (IrClass.sealedSubclasses, read by IrModuleExtractor) — Kettle runs no discovery pass
@@ -858,11 +851,11 @@ internal fun KClassDecl.mapClassDef(
             traitParents = finalTraitParents,
             methods = methods,
             values = values,
-            ctorParams = mappedCtorParams,
-            // A value class's own ctor param always stays unerased (mappedCtorParams above), so
-            // anyCtorParamErased is only ever true here for a non-value class whose own ctor param
+            ctorParams = ctorParams.mapped,
+            // A value class's own ctor param always stays unerased (mapCtorParams above), so
+            // ctorParams.anyErased is only ever true here for a non-value class whose own ctor param
             // happens to be value-class-typed -- see Scala3ClassDef.valueClassErasedCtor's own KDoc.
-            valueClassErasedCtor = anyCtorParamErased,
+            valueClassErasedCtor = ctorParams.anyErased,
             isSealed = emitSealed,
             // A value class is forced ABSTRACT regardless of its own (always-false) Kotlin modality --
             // this is the mechanism that keeps a Scala consumer from `new`-ing it directly (its real
@@ -925,6 +918,22 @@ private fun KClassDecl.mapParentsAndInterfaces(isTrait: Boolean): ClassParents {
     val traitParents = if (isTrait) listOf(Scala3TypeRef.OBJECT) + mappedInterfaces else mappedInterfaces
 
     return ClassParents(classParent, traitParents)
+}
+
+private data class CtorParams(val mapped: List<Scala3Param>, val anyErased: Boolean)
+
+// A value class's own ctor param stays unerased: mapValueClassCompanion derives box-impl's root type from it.
+/** Maps the primary-constructor parameters, erasing value-class-typed ones unless this class is itself one. */
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+private fun KClassDecl.mapCtorParams(): CtorParams {
+    var anyCtorParamErased = false
+    val mappedCtorParams = primaryConstructorParams.map { (name, type) ->
+        val erased = if (isValueClass) null else Scala3TypeMapping.tableStakesValueClassUnderlying(type)
+        if (erased == null) mapper.refuseAndAbortIfUnrepresentable(type, "class", fullName)
+        if (erased != null) anyCtorParamErased = true
+        Scala3Param(name, erased ?: type.toScala3())
+    }
+    return CtorParams(mappedCtorParams, anyCtorParamErased)
 }
 
 /**
