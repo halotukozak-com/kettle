@@ -197,73 +197,12 @@ internal fun KClassDecl.mapTopLevelClass(pkg: Name?): List<MappedUnit> = nullabl
             // scope here and is refused as NESTED_CLASS.
             val emittableNested = emittableNestedDecls()
             val nestedSealedChildObjects = sealedChildObjects(emittableNested)
-            val nestedClasses = emittableNested
-                .asSequence()
-                .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
-                .mapNotNull { it.mapClassDef(pkg, nested = true) }
-                .map { it.copy(owner = Scala3TypeRef(pkg, simpleName)) }
-                .toList()
-            val nestedObjects = nestedClasses.filter { it.isCase }.map { it.nestedCaseCompanion(pkg) }
-            // Each nested sealed-child object is mapped through the EXISTING mapObjectDef -- never
-            // mapDataClassCompanion/CaseClassSynthesis, so no apply/unapply/copy/componentN is ever synthesised for
-            // it (a Kotlin `data object` has none of them by design). `mapObjectDef` computes `jvmFacadeInternalName`
-            // as `<pkg>/<simpleName>`, which is wrong for a nested object (the real Kotlin class is
-            // `<pkg>/<Owner>$<Case>`) -- fixed at the call site with the same `$`-joining
-            // `JvmErasure.internalNameOf` performs for a nested Scala3TypeRef. A null result (an
-            // unrepresentable super-interface, say) is simply left out of the emittable set, so
-            // `childIsEmittable` below correctly returns false and the hierarchy degrades gracefully --
-            // SealedHierarchySynthesis' entire reason to exist.
-            val nestedSealedChildMapped = nestedSealedChildObjects.mapNotNull { childDecl ->
-                mapObjectDef(pkg, childDecl.simpleName, childDecl, isSynthetic = false)?.let { mapped ->
-                    val ownerRef = Scala3TypeRef(pkg, simpleName)
-                    mapped.copy(
-                        jvmFacadeInternalName = JvmErasure.internalNameOf(
-                            Scala3TypeRef(null, childDecl.simpleName, owner = ownerRef),
-                        ).toString(),
-                    )
-                }
-            }
-            val nestedSimpleNames = nestedClasses.map { it.simpleName.toString() }.toSet()
-            val nestedSealedChildNames = nestedSealedChildMapped.map { it.simpleName.toString() }.toSet()
-            val childIsEmittable: (KSealedSubclass) -> Boolean = { sub ->
-                val prefix = "$simpleName."
-                val bareName = sub.type.simpleName.removePrefix(prefix)
-                sub.isTopLevel ||
-                    (
-                        sub.type.simpleName
-                            .startsWith(prefix) &&
-                            (bareName in nestedSimpleNames || bareName in nestedSealedChildNames)
-                    )
-            }
-
-            val classDef = mapClassDef(pkg, childIsEmittable).nn()
-            val companion = companion
-            var objectDef = when {
-                isData -> mapDataClassCompanion(pkg, this, classDef, companion).nn()
-                isValueClass -> mapValueClassCompanion(pkg, this, classDef, companion)
-                companion != null -> mapObjectDef(pkg, simpleName, companion, isSynthetic = false).nn()
-                else -> null
-            }
-            if (nestedClasses.isNotEmpty() || nestedSealedChildMapped.isNotEmpty()) {
-                // A plain `sealed class` with no Kotlin companion at all still needs somewhere to host
-                // its nested children -- synthesize an empty-but-real companion rather than dropping
-                // them; Arrow's own Either/Ior happen to declare a companion, so this path exists for
-                // the general case, not for Arrow specifically. http4k's own `BodyMode` shape
-                // has NO nested classes at all, only nested sealed-child objects, so this condition must
-                // fire on nestedSealedChildMapped alone too.
-                objectDef = (objectDef ?: Scala3ObjectDef(pkg, simpleName)).copy(
-                    nestedClasses = nestedClasses,
-                    nestedObjects = nestedObjects + nestedSealedChildMapped,
-                )
-            }
-            if (companion != null) {
-                objectDef = objectDef?.withCompanionHandle(pkg, simpleName, companion)
-            }
+            val mapped = buildCompanionObjectDef(pkg, emittableNested, nestedSealedChildObjects)
             val unit = Scala3SourceUnit(
                 packageName = pkg,
                 rootName = simpleName,
-                classDef = classDef,
-                objectDef = objectDef,
+                classDef = mapped.classDef,
+                objectDef = mapped.objectDef,
             )
             [MappedUnit(unit, kettleMustCreateRootClassFile = false)]
         }
@@ -360,6 +299,83 @@ private fun KClassDecl.sealedChildObjects(emittableNested: List<KClassDecl>): Li
         }
     }
     return nestedSealedChildObjects
+}
+
+private data class ClassWithCompanion(val classDef: Scala3ClassDef, val objectDef: Scala3ObjectDef?)
+
+/**
+ * Maps the class with its nested declarations hosted in its companion; nested children map first so the
+ * class's sealed check sees which ones mapped.
+ */
+context(mapper: KotlinToScala3Mapper, _: BreakContext)
+private fun KClassDecl.buildCompanionObjectDef(
+    pkg: Name?,
+    emittableNested: List<KClassDecl>,
+    nestedSealedChildObjects: List<KClassDecl>,
+): ClassWithCompanion {
+    val nestedClasses = emittableNested
+        .asSequence()
+        .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
+        .mapNotNull { it.mapClassDef(pkg, nested = true) }
+        .map { it.copy(owner = Scala3TypeRef(pkg, simpleName)) }
+        .toList()
+    val nestedObjects = nestedClasses.filter { it.isCase }.map { it.nestedCaseCompanion(pkg) }
+    // Each nested sealed-child object is mapped through the EXISTING mapObjectDef -- never
+    // mapDataClassCompanion/CaseClassSynthesis, so no apply/unapply/copy/componentN is ever synthesised for
+    // it (a Kotlin `data object` has none of them by design). `mapObjectDef` computes `jvmFacadeInternalName`
+    // as `<pkg>/<simpleName>`, which is wrong for a nested object (the real Kotlin class is
+    // `<pkg>/<Owner>$<Case>`) -- fixed at the call site with the same `$`-joining
+    // `JvmErasure.internalNameOf` performs for a nested Scala3TypeRef. A null result (an
+    // unrepresentable super-interface, say) is simply left out of the emittable set, so
+    // `childIsEmittable` below correctly returns false and the hierarchy degrades gracefully --
+    // SealedHierarchySynthesis' entire reason to exist.
+    val nestedSealedChildMapped = nestedSealedChildObjects.mapNotNull { childDecl ->
+        mapObjectDef(pkg, childDecl.simpleName, childDecl, isSynthetic = false)?.let { mapped ->
+            val ownerRef = Scala3TypeRef(pkg, simpleName)
+            mapped.copy(
+                jvmFacadeInternalName = JvmErasure.internalNameOf(
+                    Scala3TypeRef(null, childDecl.simpleName, owner = ownerRef),
+                ).toString(),
+            )
+        }
+    }
+    val nestedSimpleNames = nestedClasses.map { it.simpleName.toString() }.toSet()
+    val nestedSealedChildNames = nestedSealedChildMapped.map { it.simpleName.toString() }.toSet()
+    val childIsEmittable: (KSealedSubclass) -> Boolean = { sub ->
+        val prefix = "$simpleName."
+        val bareName = sub.type.simpleName.removePrefix(prefix)
+        sub.isTopLevel ||
+            (
+                sub.type.simpleName
+                    .startsWith(prefix) &&
+                    (bareName in nestedSimpleNames || bareName in nestedSealedChildNames)
+            )
+    }
+
+    val classDef = mapClassDef(pkg, childIsEmittable).nn()
+    val companion = companion
+    var objectDef = when {
+        isData -> mapDataClassCompanion(pkg, this, classDef, companion).nn()
+        isValueClass -> mapValueClassCompanion(pkg, this, classDef, companion)
+        companion != null -> mapObjectDef(pkg, simpleName, companion, isSynthetic = false).nn()
+        else -> null
+    }
+    if (nestedClasses.isNotEmpty() || nestedSealedChildMapped.isNotEmpty()) {
+        // A plain `sealed class` with no Kotlin companion at all still needs somewhere to host
+        // its nested children -- synthesize an empty-but-real companion rather than dropping
+        // them; Arrow's own Either/Ior happen to declare a companion, so this path exists for
+        // the general case, not for Arrow specifically. http4k's own `BodyMode` shape
+        // has NO nested classes at all, only nested sealed-child objects, so this condition must
+        // fire on nestedSealedChildMapped alone too.
+        objectDef = (objectDef ?: Scala3ObjectDef(pkg, simpleName)).copy(
+            nestedClasses = nestedClasses,
+            nestedObjects = nestedObjects + nestedSealedChildMapped,
+        )
+    }
+    if (companion != null) {
+        objectDef = objectDef?.withCompanionHandle(pkg, simpleName, companion)
+    }
+    return ClassWithCompanion(classDef, objectDef)
 }
 
 /**
