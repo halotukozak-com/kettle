@@ -2,6 +2,7 @@ package dev.kettle.testkit.spike
 
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.urlClassLoaderOf
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.PrintStream
@@ -162,10 +163,7 @@ internal class ContextReuseOracle(private val strategy: ContextStrategy) : AutoC
          * strategy, not dotc's class identity, and each instance still gets its own base.
          */
         private val loader: URLClassLoader by lazy {
-            URLClassLoader(
-                ScalaOracle.classpathEntries.map { it.toUri().toURL() }.toTypedArray(),
-                ClassLoader.getPlatformClassLoader(),
-            )
+            urlClassLoaderOf(ScalaOracle.classpathEntries, ClassLoader.getPlatformClassLoader())
         }
     }
 }
