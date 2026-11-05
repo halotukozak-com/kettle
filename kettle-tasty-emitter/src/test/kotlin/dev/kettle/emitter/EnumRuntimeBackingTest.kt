@@ -1,5 +1,9 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.asm.AccessFlag
+import dev.kettle.emitter.asm.ClassFileVersion
+import dev.kettle.emitter.asm.ClassWriter
+import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.EnumRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec

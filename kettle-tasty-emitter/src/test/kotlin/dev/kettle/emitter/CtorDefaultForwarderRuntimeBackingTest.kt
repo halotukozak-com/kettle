@@ -2,6 +2,9 @@ package dev.kettle.emitter
 
 // Constructor default ABI: marker-mask
 
+import dev.kettle.emitter.asm.APIVersion
+import dev.kettle.emitter.asm.MethodVisitor
+import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.CtorDefaultForwarderRuntimeBacking
 import dev.kettle.emitter.classfile.CtorDefaultForwarderRuntimeBacking.emitBody
