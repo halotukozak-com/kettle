@@ -93,6 +93,25 @@ internal fun mergeCrossFileToplevelCollisions(
         methodNamesByRef: Map<FacadeRef, List<Name>>,
         valueNamesByRef: Map<FacadeRef, Set<Name>>,
     ) = breakable {
+        fun refuseValueValueCollisions(ordered: List<FacadeRef>, valueContributors: List<FacadeRef>) {
+            if (valueContributors.size > 1) {
+                for (ref in ordered.drop(1)) {
+                    val facade = objectDefAt(ref)
+                    context(KSourceLocation(ref.file.fileName, 0)) {
+                        mapper.refuse(
+                            UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                            "property",
+                            Name("$pkg.${facade.simpleName}.$name"),
+                            "is declared as a top-level property in more than one file of package $pkg; both getters " +
+                                "share the erased JVM signature $name(), which one Scala object cannot hold twice, so " +
+                                "$name stays split and selections may not resolve from Scala",
+                        )
+                    }
+                }
+                abort()
+            }
+        }
+
         val methodContributors = refs.filter { name in methodNamesByRef.getValue(it) }
         val valueContributors = refs.filter { name in valueNamesByRef.getValue(it) }
         val contributors = (methodContributors + valueContributors).distinct()
@@ -100,22 +119,8 @@ internal fun mergeCrossFileToplevelCollisions(
 
         val ordered = contributors.sortedBy { initialByRef.getValue(it).simpleName }
 
-        if (valueContributors.size > 1) {
-            for (ref in ordered.drop(1)) {
-                val facade = objectDefAt(ref)
-                context(KSourceLocation(ref.file.fileName, 0)) {
-                    mapper.refuse(
-                        UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                        "property",
-                        Name("$pkg.${facade.simpleName}.$name"),
-                        "is declared as a top-level property in more than one file of package $pkg; both getters " +
-                            "share the erased JVM signature $name(), which one Scala object cannot hold twice, so " +
-                            "$name stays split and selections may not resolve from Scala",
-                    )
-                }
-            }
-            abort()
-        }
+        refuseValueValueCollisions(ordered, valueContributors)
+
         val valueRef = valueContributors.singleOrNull()
         if (valueRef != null) {
             // A property's getter erases to `name()`, so it coexists with every same-named function
