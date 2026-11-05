@@ -608,10 +608,20 @@ behavior change.
   1. `resolveNameCollision` is decomposed into 5 named private helpers: value-vs-value collision refusal,
      property/method erasure-clash filtering, ownership-backfill pass, method migration pass, value
      migration pass.
+     Premise correction (2026-11-05, planning): `FacadeRef` is a local class inside
+     `mergeCrossFileToplevelCollisions`, and Kotlin forbids visibility modifiers on local declarations, so the
+     five helpers are local `fun`s inside `resolveNameCollision`'s `breakable` body (invisible outside it), not
+     top-level `private fun`s. SC1 is checked against that local form.
   2. A real before/after test re-run for `kettle-mapper` and every downstream-dependent module produces
      byte-identical pass/fail/skip counts to the pre-change baseline.
   3. `git diff` shows production-logic changes confined to `ModuleMapping.kt`.
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 117-01-PLAN.md — GREEN-first pins for the untested value-vs-value collision pass; kettle-mapper baseline
+- [ ] 117-02-PLAN.md — extract refuseValueValueCollisions and filterErasureClashes (returns valueRef) as local funs
+- [ ] 117-03-PLAN.md — extract backfillOwnership, migrateMethods, migrateValue; resolveNameCollision left as orchestration
+- [ ] 117-04-PLAN.md — fresh two-worktree before/after gate (6 modules), scope guards, requirements bookkeeping
 
 ### Phase 118: ClassDefMapping.kt File Split
 **Goal**: The 1027-line `ClassDefMapping.kt` (the largest main-source file outside `pickle/`) is split into
@@ -724,7 +734,7 @@ ID of its own.
 | 114. Early Low-Risk Deduplication | 4/4 | Complete | 2026-11-04 |
 | 115. FunctionMapping.kt Decomposition | 5/5 | Complete | 2026-11-05 |
 | 116. ClassDefMapping.kt Decomposition + Companion Dedup | 6/6 | Complete | 2026-11-05 |
-| 117. ModuleMapping.kt Decomposition | 0/TBD | Not started | - |
+| 117. ModuleMapping.kt Decomposition | 0/4 | Planned | - |
 | 118. ClassDefMapping.kt File Split | 0/TBD | Not started | - |
 | 119. Front-End Extractor & Pickler Decomposition | 0/TBD | Not started | - |
 | 120. Semantic Helpers | 0/TBD | Not started | - |

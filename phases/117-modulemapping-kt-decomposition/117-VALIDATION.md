@@ -29,7 +29,7 @@ created: 2026-11-05
 
 - **After every task commit:** `./gradlew :kettle-mapper:compileKotlin :kettle-mapper:compileTestKotlin --rerun` (compile-only gate — local-function extraction inside `resolveNameCollision` is a multi-step internal change, not one atomic edit)
 - **After every plan wave:** full `:kettle-mapper:test --rerun`
-- **Phase gate:** two-detached-worktree before/after diff across `:kettle-mapper:test`, `:kettle-compiler-plugin:test`, `:kettle-tasty-emitter:test`, `:kettle-consumer:test`, `:kettle-testkit:test`, `:kettle-metadata-frontend:test` (control) — byte-identical pass/fail/skip, plus the one new GREEN-first regression pin for the uncovered value-vs-value collision pass
+- **Phase gate:** two-detached-worktree before/after diff across `:kettle-mapper:test`, `:kettle-compiler-plugin:test`, `:kettle-tasty-emitter:test`, `:kettle-consumer:test`, `:kettle-testkit:test`, `:kettle-metadata-frontend:test` (control) — byte-identical pass/fail/skip, plus the two new GREEN-first regression pins for the uncovered value-vs-value collision pass
 - **Max feedback latency:** ~300 seconds (compile-only gate)
 
 ---
@@ -38,10 +38,10 @@ created: 2026-11-05
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 117-01-* | 01 | 1 | REFACTOR-07 | compile+regression | `./gradlew :kettle-mapper:compileKotlin :kettle-mapper:test --rerun` (pins the uncovered value-vs-value top-level collision pass GREEN-first, before any extraction) | ✅ | ⬜ pending |
-| 117-02-* | 02 | 2 | REFACTOR-07 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (extracts `refuseValueValueCollisions` and `filterErasureClashes` as local `fun`s inside `resolveNameCollision`'s `breakable` body; `filterErasureClashes` returns the threaded `valueRef: FacadeRef?`) | ✅ | ⬜ pending |
-| 117-03-* | 03 | 3 | REFACTOR-07 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (extracts `backfillOwnership`, `migrateMethods`, `migrateValue` as local `fun`s; all 5 helpers now exist) | ✅ | ⬜ pending |
-| 117-04-* | 04 (closing) | 4 | REFACTOR-07 | acceptance | Two-detached-worktree before/after gate: `:kettle-mapper:test`, `:kettle-compiler-plugin:test`, `:kettle-tasty-emitter:test`, `:kettle-consumer:test`, `:kettle-testkit:test`, `:kettle-metadata-frontend:test` (control), all `--rerun --continue`; scope guard confined to `ModuleMapping.kt` + the one new pinned test; REFACTOR-07 ticked | ✅ | ⬜ pending |
+| 117-01-* | 01 | 1 | REFACTOR-07 | regression | `./gradlew :kettle-mapper:test --tests "*CrossFileToplevelMergeTest*" --rerun` (2 GREEN-first pins for the uncovered value-vs-value top-level collision pass, before any extraction; baseline recorded) | ✅ | ⬜ pending |
+| 117-02-* | 02 | 2 | REFACTOR-07 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (extracts `refuseValueValueCollisions(ordered, valueContributors)` and `filterErasureClashes(methodContributors, valueContributors): FacadeRef?` as local `fun`s at the top of `resolveNameCollision`'s `breakable` body -- no modifier, no `context(...)`; verbatim-move check per helper) | ✅ | ⬜ pending |
+| 117-03-* | 03 | 3 | REFACTOR-07 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (extracts `backfillOwnership(ordered)`, `migrateMethods(hostRef, nonHostRefs)`, `migrateValue(valueRef, hostRef)` as local `fun`s; all 5 helpers exist; exact 17-line orchestration diff) | ✅ | ⬜ pending |
+| 117-04-* | 04 (closing) | 4 | REFACTOR-07 | acceptance | Two-detached-worktree before/after gate: `:kettle-mapper:test`, `:kettle-compiler-plugin:test`, `:kettle-tasty-emitter:test`, `:kettle-consumer:test`, `:kettle-testkit:test`, `:kettle-metadata-frontend:test` (control), all `--rerun --continue`; scope guard confined to `ModuleMapping.kt` + the 2 new pins in `CrossFileToplevelMergeTest.kt`; REFACTOR-07 ticked | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -49,7 +49,7 @@ created: 2026-11-05
 
 ## Wave 0 Requirements
 
-Existing infrastructure (`CrossFileToplevelMergeTest.kt`'s 14 tests) covers the property/method erasure-clash pass extensively but has **zero coverage** for the value-vs-value top-level collision pass (confirmed by a repo-wide grep for its diagnostic string, matching only the production file). Plan 117-01 (Wave 1) must add one GREEN-first regression test pinning this pass's current behavior before any extraction, per this project's own tripwire-pin discipline (same precedent as Phase 115's two hazard pins and Phase 116's five dedup pins).
+Existing infrastructure (`CrossFileToplevelMergeTest.kt`'s 14 tests) covers the property/method erasure-clash pass extensively but has **zero coverage** for the value-vs-value top-level collision pass (confirmed by a repo-wide grep for its diagnostic string, matching only the production file). Plan 117-01 (Wave 1) adds two GREEN-first regression tests pinning this pass's current behavior (the second adds a function contributor, proving the refusal iterates every later-sorting contributor and that `abort()` stops the later passes) before any extraction, per this project's own tripwire-pin discipline (same precedent as Phase 115's two hazard pins and Phase 116's five dedup pins).
 
 ---
 
