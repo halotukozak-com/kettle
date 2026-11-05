@@ -207,7 +207,12 @@ class DerivedJarAssemblerTest {
             outJar = tmp.resolve("derived.jar"),
         )
         val outputNames = ZipFile(result.jar.toFile()).use { zip ->
-            zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toSet()
+            zip
+                .entries()
+                .asSequence()
+                .filterNot { it.isDirectory }
+                .map { it.name }
+                .toSet()
         }
         assertTrue(outputNames.any { it.endsWith(".tasty") }, "expected at least one .tasty entry in the derived jar")
     }
