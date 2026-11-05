@@ -308,20 +308,27 @@ data class Scala3CopyOverload(val suppliedIndices: List<Int>) : Scala3DefDefSynt
  */
 data class SuspendClause(val param: Scala3Param)
 
+/**
+ * One method signature. Its fields have two different readers:
+ * - TASTY shape: [name], [returnType], [typeParams], [receiverParam], [contextParams], [params],
+ *   [hasParamClause], [isAbstract] and [suspendClause] are read by `Scala3TreePickler.defDef()`, whose KDoc
+ *   (and its helpers' KDoc) carries the encoding rationale.
+ * - Runtime backing: [jvmOwnerInternalName], [jvmOwnerIsStatic], [synthesis], [valueClassMangledHost],
+ *   [jvmMethodName], [directBridgeReturn], [directBridgeParamIndices], [directBridgeReceiver] and
+ *   [valueClassMemberBridge] are never read by the pickler. `RuntimeBackingSpecBuilders` (kettle-tasty-emitter)
+ *   turns them into the bytecode patches that forward to the real compiled Kotlin method. Each defaults to
+ *   its no-op value, so a construction site sets only the ones that apply.
+ */
 data class Scala3DefDef(
     val name: Name,
     val returnType: Scala3TypeRef,
     val typeParams: List<Scala3TypeParam> = [],
     val receiverParam: Scala3Param? = null,
     /**
-     * Scala 3 CONTEXTUAL parameters — the `using` clause of `def f(using logger: Logger)(name: String): R`
-     * — written by `Scala3TreePickler.defDef()` as a leading clause of `GIVEN`-flagged `PARAM` nodes,
-     * BEFORE [receiverParam] and before [params].
-     *
-     * This targets a `using`-clause shape (one `GIVEN` flag byte on an ordinary `PARAM`), NOT the literal
-     * `Foo ?=> R` context-function-VALUE shape (`scala.ContextFunction1` + a synthesized `LAMBDA`/nested-
-     * `DEFDEF` + a `ContextResultCount` annotation). Both erase to the identical JVM descriptor and support
-     * identical caller syntax — implicit `given` auto-supply AND explicit `f(using x)`.
+     * Scala 3 CONTEXTUAL parameters — the `using` clause of `def f(using logger: Logger)(name: String): R` —
+     * a leading clause of `GIVEN`-flagged `PARAM`s BEFORE [receiverParam] and [params]. This is the
+     * `using`-clause shape, not the `Foo ?=> R` context-function-value shape; both erase to the identical
+     * JVM descriptor and support identical caller syntax.
      */
     val contextParams: List<Scala3Param> = [],
     val params: List<Scala3Param> = [],
@@ -333,74 +340,53 @@ data class Scala3DefDef(
     val jvmOwnerIsStatic: Boolean = true,
     /**
      * What this `Scala3DefDef` is beyond an ordinary, unmodified-from-Kotlin method, or `null` for an
-     * ordinary one. Exactly one of [Scala3DefaultForward]/[Scala3OperatorAlias]/[Scala3CopyOverload]/
-     * [Scala3ValueClassConstructor] — mutual exclusion is a property of the sealed type, not of a
-     * require() cross-checking four separately-nullable fields. None of these add a new TASTY shape: a
-     * reduced-arity or differently-named `Scala3DefDef` pickles as an ordinary Scala overload/method
-     * through the EXISTING `Scala3TreePickler` machinery, which never reads this field. It exists purely
-     * as the signal `kettle-tasty-emitter`'s runtime backing needs to know which real-method forwarding
-     * body to synthesize.
+     * ordinary one: exactly one of [Scala3DefaultForward]/[Scala3OperatorAlias]/[Scala3CopyOverload]/
+     * [Scala3ValueClassConstructor], selecting which forwarding body the runtime backing synthesizes. It adds
+     * no TASTY shape: the def pickles as an ordinary method or overload.
      */
     val synthesis: Scala3DefDefSynthesis? = null,
     /**
-     * True when at least one parameter or the return type was a `@JvmInline value class` erased to its
-     * underlying primitive/`String` by `Scala3TypeMapping.tableStakesValueClassUnderlying`. The real
-     * kotlinc-compiled method this forwards to carries an undocumented `-<hash>` name-mangle keyed off the
-     * erased value-class parameter shape, so `kettle-tasty-emitter`'s runtime-backing forwarder must
-     * resolve the real host method name by scanning the compiled host `.class` (name-prefix + erased-
-     * descriptor match) rather than trusting [name]. Adds NO new TASTY shape — the pickler never reads it;
-     * the emitted signature already carries the erased underlying types.
+     * True when a parameter or the return type is a `@JvmInline value class` erased to its underlying
+     * primitive/`String` by `Scala3TypeMapping.tableStakesValueClassUnderlying`. kotlinc name-mangles such a
+     * method (`-<hash>`), so the runtime backing resolves the real host method by scanning the compiled host
+     * `.class` (name prefix plus erased-descriptor match) rather than trusting [name].
      */
     val valueClassMangledHost: Boolean = false,
     /**
-     * True when the real Kotlin method is genuinely abstract (`KFunctionDecl.isAbstract`, captured
-     * correctly at both extraction front ends).
-     *
-     * Why the Scala-side tree needs this fact at all: real dotc's `TreeUnpickler.normalizeFlags` computes
-     * the `Deferred` (abstract) flag PURELY from rhs (body) ABSENCE in the unpickled tree — never from any
-     * explicit flags byte — for any non-constructor, non-`PARAM`-tagged term member:
-     * `if (lacksDefinition && tag != PARAM) flags |= Deferred`, where `lacksDefinition` is driven by
-     * `rhsIsEmpty`. Kettle never writes a body for any member (dispatch happens via runtime-backing
-     * bytecode patches, never via a pickled tree), so EVERY derived method looked abstract to dotc
-     * regardless of the real Kotlin source before this field existed. `Scala3TreePickler.defDef()` reads
-     * this field to decide whether to emit a minimal placeholder rhs.
-     *
-     * Defaults to `false`, deliberately: every Kettle-SYNTHESIZED `Scala3DefDef` (a `copy`/`apply`/
-     * `unapply`/`values()`/default-forward/operator-alias/constructor overload) is never abstract, and the
-     * default preserves every existing and synthesized construction site's behaviour byte-for-byte.
+     * True when the real Kotlin method is genuinely abstract (`KFunctionDecl.isAbstract`). Kettle pickles no
+     * method bodies, so `Scala3TreePickler.defDef()` writes a placeholder rhs unless this is set; see
+     * `pickleDefDefRhsPlaceholder`'s KDoc for the dotc rule that makes this necessary. Every
+     * Kettle-synthesized `Scala3DefDef` (`copy`/`apply`/`unapply`/`values()`/default-forward/operator-alias/
+     * constructor overload) is concrete, hence the `false` default.
      */
     val isAbstract: Boolean = false,
     /** Mirrors [dev.kettle.model.intermediate.KFunctionDecl.jvmMethodName] — the real compiled JVM method
      *  name when `@JvmName` made it diverge from the Kotlin source name, else null. */
     val jvmMethodName: Name? = null,
     /**
-     * Non-null ONLY on a suspend-derived DEFDEF; `suspendClause != null` IS the suspend signal, replacing
-     * a separately-paired boolean. Drives two special cases nowhere else touches:
+     * Non-null ONLY on a suspend-derived DEFDEF; `suspendClause != null` IS the suspend signal. Read by:
      *  - `Scala3TreePickler.defDef()`: pickles [returnType] wrapped as `ORtype(<returnType>,
      *    CoroutineSuspended)` instead of the bare type.
-     *  - `VarargOverloadDisambiguation.descriptorsOf`: the computed descriptor's return component is
-     *    hardcoded `Ljava/lang/Object;`, never derived from [returnType]'s own erasure rule (real dotc's
-     *    own `T | CoroutineSuspended` erasure is unconditionally `Object` for every `T`, confirmed against
-     *    real `dotc` source), and [SuspendClause.param] is appended AFTER [params]
-     *    when building the descriptor, mirroring how [contextParams] is already prepended BEFORE
-     *    [receiverParam]/[params].
+     *  - `VarargOverloadDisambiguation.descriptorsOf`: the descriptor's return component is
+     *    `Ljava/lang/Object;` (real dotc erases `T | CoroutineSuspended` to `Object` for every `T`), and
+     *    [SuspendClause.param] is appended AFTER [params], mirroring how [contextParams] is prepended
+     *    BEFORE [receiverParam]/[params].
      */
     val suspendClause: SuspendClause? = null,
     /**
      * True ONLY when this def's own return type is a DIRECT, non-nullable `kotlin.Result<T>` reference --
      * a position real kotlinc compiles to a bare `java.lang.Object` (never `Lkotlin/Result;`, never a
-     * `box-impl` call). `kettle-tasty-emitter`'s `DIRECT_BOX_BRIDGE` runtime backing reads this to
-     * patch a real bridge method that calls the bare-`Object`-shaped host and boxes its raw result before
-     * returning. Computed from the ORIGINAL `KTypeRef`, before nullability is dropped by `.toScala3()` --
-     * a nullable or generic-argument-nested `Result` position stays `false` here, since kotlinc already
-     * boxes those itself. Defaults to `false`, a no-op for every existing construction site.
+     * `box-impl` call). The `DIRECT_BOX_BRIDGE` runtime backing patches a bridge method that calls the
+     * bare-`Object`-shaped host and boxes its raw result. Computed from the ORIGINAL `KTypeRef`, before
+     * `.toScala3()` drops nullability: a nullable or generic-argument-nested `Result` stays `false`, since
+     * kotlinc boxes those itself.
      */
     val directBridgeReturn: Boolean = false,
     /**
      * 0-based indices into [params] (never [receiverParam]/[contextParams]) that are each a DIRECT,
      * non-nullable `kotlin.Result<T>` reference -- the parameter-position sibling of [directBridgeReturn].
      * `DIRECT_BOX_BRIDGE` unboxes each marked argument (`unbox-impl`) before forwarding it to the real,
-     * bare-`Object`-shaped host method. Defaults to empty, a no-op for every existing construction site.
+     * bare-`Object`-shaped host method.
      * [RuntimeBackingSpec.DirectBoxBridge.paramBridgedIndices] re-expresses these against the FULL
      * context+receiver+params+trailing descriptor list, never against [params] alone -- see [directBridgeReceiver].
      */
@@ -408,9 +394,8 @@ data class Scala3DefDef(
     /**
      * True only when [receiverParam] is a DIRECT, non-nullable `kotlin.Result<T>` reference -- the
      * receiver-position sibling of [directBridgeReturn]/[directBridgeParamIndices]. kotlinc compiles this
-     * position to a bare `java.lang.Object` too, never a `box-impl` call, so `DIRECT_BOX_BRIDGE` must unbox
-     * it before the real host call exactly like a marked value parameter. Defaults to `false`, a no-op for
-     * every existing construction site.
+     * position to a bare `java.lang.Object` too, so `DIRECT_BOX_BRIDGE` unboxes it before the real host call
+     * exactly like a marked value parameter.
      */
     val directBridgeReceiver: Boolean = false,
     /**
@@ -702,7 +687,8 @@ data class Scala3TypeAlias(
     val name: Name,
     val target: Scala3TypeRef,
     /** The alias's own type-parameter names, e.g. `["T"]` for `type AtomicRef[T] = AtomicReference[T]`.
-     *  Empty for a monomorphic alias (`type Lock = ReentrantLock`), which keeps the original byte path. */
+     *  Empty for a monomorphic alias (`type Lock = ReentrantLock`), pickled as a plain `TYPEDEF` with
+     *  no `LAMBDAtpt`. */
     val typeParams: List<String> = [],
 ) {
     init {
@@ -737,11 +723,10 @@ data class Scala3ObjectDef(
      */
     val jvmFacadeInternalName: String? = null,
     /**
-     * Classes declared inside the Kotlin OUTER class's body (`Either.Left`, `Ior.Both`), emitted as
-     * TYPEDEF members of THIS object's module-class TEMPLATE — chosen over literal class-body nesting
-     * because a reference to an object member reuses the already-proven
-     * `TYPEREF <name> -> THIS -> TYPEREF <owner>$ -> TERMREFpkg` shape, while a reference to a
-     * class-body-nested type would need a `SELECTtpt` type projection Kettle does not implement.
+     * Classes declared inside the Kotlin OUTER class's body (`Either.Left`, `Ior.Both`), emitted as TYPEDEF
+     * members of THIS object's module-class TEMPLATE rather than nested in a class body, so a reference
+     * reuses the `TYPEREF <name> -> THIS -> TYPEREF <owner>$ -> TERMREFpkg` owner chain (see
+     * `Scala3TreePickler.ownerModuleTypeRef`) instead of a `SELECTtpt` projection Kettle does not implement.
      *
      * A nested class's own `packageName` is its ENCLOSING PACKAGE and its `simpleName` is the bare inner
      * name (`Left`, never `Either.Left`); its [Scala3ClassDef.owner] names this object.
@@ -749,25 +734,15 @@ data class Scala3ObjectDef(
     val nestedClasses: List<Scala3ClassDef> = [],
     /**
      * Each [nestedClasses] entry's OWN companion: `apply`/`unapply`/`copy`, plus `Mirror.Product` only when
-     * zero type params (no generic-Mirror TASTY shape yet). Emitted as the `VALDEF <Inner>` + `TYPEDEF
-     * <Inner>$` half of `TYPEDEF(Inner), VALDEF(Inner), TYPEDEF(Inner$)`.
+     * the class has zero type params. Pickled as the `VALDEF <Inner>` + `TYPEDEF <Inner>$` half of each nested
+     * class's triple (see `Scala3TreePickler.nestedObjectMembers`).
      *
      * An entry may ALSO be a standalone nested SINGLETON with no `nestedClasses` sibling — a Kotlin
      * `object`/`data object` sealed-hierarchy child declared in its parent's class body (http4k's `sealed
-     * class BodyMode { data object Memory }`, equally a `sealed interface`-parented one like
-     * `ServerConfig.StopMode`). Emitted as a plain `object`, never `case object`. Distinguished by its OWN
-     * [methods]: a standalone singleton is routed through `mapObjectDef`, which never synthesises a genuine
-     * `apply`/`unapply`; a nested class's own companion ALWAYS carries one via
-     * `CaseClassSynthesis.companionMembers` with [Scala3DefDef.synthesis] left `null` (a real entity,
-     * not a forwarder).
-     *
-     * A standalone singleton CAN still carry a method literally named `"apply"` without being an orphaned
-     * companion — an operator-alias forwarder (`operator fun invoke(...)` -> `OPERATOR_ALIAS_MAP["invoke"]
-     * = "apply"`) is a genuine business method, not synthesis. So the discriminator checks
-     * [Scala3DefDef.synthesis] is not a [Scala3OperatorAlias], not the name alone: synthesis never sets
-     * it, a forwarder always does. A `classParent`-based check was rejected: it would
-     * misclassify a `sealed interface`-parented singleton, which has no `classParent`, only `traitParents`.
-     * See the `init` block below for the exact check.
+     * class BodyMode { data object Memory }`), emitted as a plain `object`, never `case object`. The two are
+     * told apart by [methods]: a nested class's companion always carries a synthesized `apply`
+     * ([Scala3DefDef.synthesis] `null`), while a standalone singleton's only possible `apply` is an
+     * operator-alias forwarder ([Scala3OperatorAlias]). See the `init` block below for the exact check.
      */
     val nestedObjects: List<Scala3ObjectDef> = [],
 ) {
