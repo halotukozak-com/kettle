@@ -310,6 +310,13 @@ data class Scala3CopyOverload(val suppliedIndices: List<Int>) : Scala3DefDefSynt
  */
 data class SuspendClause(val param: Scala3Param)
 
+/** A Scala 3 member whose runtime backing forwards to a member of a real Kotlin JVM class. */
+sealed interface Scala3JvmBackedMember {
+    /** True when the forwarded-to member is a JVM STATIC (a file facade) rather than an instance method on a
+     *  Kotlin `object` singleton reached through its `INSTANCE` field. */
+    val jvmOwnerIsStatic: Boolean
+}
+
 /**
  * One method signature. Its fields have two different readers:
  * - TASTY shape: [name], [returnType], [typeParams], [receiverParam], [contextParams], [params],
@@ -337,9 +344,7 @@ data class Scala3DefDef(
     val hasParamClause: Boolean = true,
     /** JVM internal name of the real Kotlin class this method forwards to at runtime, or `null` when unknown. */
     val jvmOwnerInternalName: NonEmptyString? = null,
-    /** True when [jvmOwnerInternalName]'s member is a JVM STATIC (a file facade) rather than an instance
-     *  method on a Kotlin `object` singleton reached through its `INSTANCE` field. */
-    val jvmOwnerIsStatic: Boolean = true,
+    override val jvmOwnerIsStatic: Boolean = true,
     /**
      * What this `Scala3DefDef` is beyond an ordinary, unmodified-from-Kotlin method, or `null` for an
      * ordinary one: exactly one of [Scala3DefaultForward]/[Scala3OperatorAlias]/[Scala3CopyOverload]/
@@ -406,7 +411,7 @@ data class Scala3DefDef(
      * instance method under this name that forwards to the real one.
      */
     val valueClassMemberBridge: Boolean = false,
-) {
+) : Scala3JvmBackedMember {
     init {
         require(!valueClassMangledHost || synthesis !is Scala3OperatorAlias) {
             "$name carries valueClassMangledHost alongside an operatorAlias -- a synthesized forwarder is exactly one kind"
@@ -465,10 +470,7 @@ data class Scala3ValDef(
      * consulted for a `Scala3ObjectDef.values` entry, i.e. a module/companion-level property).
      */
     val jvmOwnerInternalName: NonEmptyString? = null,
-    /** True when [jvmOwnerInternalName]'s member is a JVM STATIC (a file facade) rather than an instance
-     *  method on a Kotlin `object` singleton reached through its `INSTANCE` field (mirrors
-     *  [Scala3DefDef.jvmOwnerIsStatic]). */
-    val jvmOwnerIsStatic: Boolean = true,
+    override val jvmOwnerIsStatic: Boolean = true,
     /**
      * True for a Kotlin `var` property — a class-body one only; a primary-constructor `var` is a distinct
      * shape ([Scala3ClassDef.values]' own PARAM/CASEaccessor encoding, not this VALDEF one) not affected by
@@ -509,7 +511,7 @@ data class Scala3ValDef(
      * fact. The emitter patches a real instance method under this name that forwards to the real one.
      */
     val valueClassMemberBridge: Boolean = false,
-)
+) : Scala3JvmBackedMember
 
 /** One Scala 3 enum case, emitted as a `val` in the enum's companion. */
 data class Scala3EnumCase(
