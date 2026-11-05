@@ -3503,10 +3503,41 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 **v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 125 (Scala3TypeRef Sealed-Hierarchy Remodel)
-Plan 01 (GREEN-first regression pins) COMPLETE 2026-11-05 -- 1/4 plans complete, IN PROGRESS.** Pure-test
-plan, zero production code touched: pinned R2-R4 of `Scala3TypeRef`'s `init{}` requires (only R1 had a test
-before) with the exact message text measured live on the unmodified `Scala3Tree.kt`, plus every ref shape's
-accessors/`toString`/`equals`/`hashCode` (`Scala3TreeTest.kt` 64 -> 77 tests), `JvmErasure.internalNameOf`/
+Plan 02 (the sealed-hierarchy rewrite itself) COMPLETE 2026-11-05 -- 2/4 plans complete, IN PROGRESS.**
+One atomic commit (`e1d5b967`, 2 tasks): `Scala3TypeRef` is now `sealed class` with 4 variants
+(`TopLevel`/`TypeParam`/`Nested`/`Alias`, `PackageRooted` shared by TopLevel/Alias), zero stored nullable
+fields and no `init{}` on the base type; a companion `operator fun invoke` re-runs R1-R4 validation then
+dispatches to the matching variant, so all ~300+ existing flat-construction call sites kept compiling
+unchanged. `JvmErasure.internalNameOf`/`.descriptorOf` migrated to exhaustive `when (ref)` dispatch
+(removed one now-dead `packageName == null` arm, confirmed unreachable under the sealed type via a compiled
+probe: smart-casting a nullable open/custom-getter property fails). All 7 real `.copy(typeArguments = ...)`
+sites switched to a new variant-preserving `withTypeArguments(...)`. Every one of Plan 01's pins stayed
+green with zero edits (`Scala3TreeTest` 83, `JvmErasureTest` 16, `Scala3TypeRefPicklingPinTest` 9/9 byte
+hashes unchanged); criterion-5 grep over the commit range = 0. `toString` had to be `final override` --
+otherwise each data-class subtype silently regenerates its own, confirmed via a compiled probe.
+`INVARIANT-01` deliberately left `[ ]` -- plan 04 closes it after the full phase gate. `ROADMAP.md`
+hand-edited (125-02 line ticked `[x]` with full detail, Progress row still 2/4). Separately, the previously
+excluded `kettle-tasty-emitter/.../emitter/{classfile,asm}/` zone (the "concurrent peer session", confirmed
+by the user to be their own Desktop-app session, now fully merged -- exclusion lifted, see commits
+`9f3fe0e7`/`e3b6322f`/`c97b1f8d`/`40e4207a`/`59377cff`/`1cb31f2c`) produced fallout from Plan 02's sealed-
+hierarchy change: positional destructuring over `Scala3TypeRef` broke in `Scala3TypeMapping.kt` and 4 test
+files (fixed via named-property destructuring, commit `4ccf2e73`), plus a real regression surfaced by an
+independent downstream-compile verification sweep in `ModuleFacadeRuntimeBacking.kt`'s own in-progress
+`splitDescriptor`-removal refactor: a `!actualAccess.isPublic -> null` guard was inverted from its own
+adjacent comment, routing every PUBLIC forwarder into a "no safe way to call a private static target" skip
+-- caused all 14 of `ModuleFacadeRuntimeBackingTest`/`RuntimeBackingPassTest`/`SuspendRuntimeBackingTest`/
+`OperatorAliasRuntimeBackingSpecTest`/`MutableObjectRuntimeBackingTest`'s failures found by that sweep,
+fixed by flipping the guard (commit `31744998`); `kettle-tasty-emitter:test` and `:kettle-mapper:test` both
+reconfirmed fully green afterward (740+ and 445 tests respectively, 0 failures). **NEXT STEP:** plan 125-03
+(`Scala3TreePickler.kt`'s 5 `packageName!!` sites replaced by exhaustive variant matching, byte-identical
+pickled output) -- re-grep the sites fresh, since both Plan 02's own `.copy`-removal edits and this
+session's live-editing activity have moved line numbers since `125-RESEARCH.md` was written.
+
+Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 125 (Scala3TypeRef Sealed-Hierarchy
+Remodel) Plan 01 (GREEN-first regression pins) COMPLETE 2026-11-05 -- 1/4 plans complete, IN PROGRESS.
+Pure-test plan, zero production code touched: pinned R2-R4 of `Scala3TypeRef`'s `init{}` requires (only R1
+had a test before) with the exact message text measured live on the unmodified `Scala3Tree.kt`, plus every
+ref shape's accessors/`toString`/`equals`/`hashCode` (`Scala3TreeTest.kt` 64 -> 77 tests), `JvmErasure.internalNameOf`/
 `.descriptor()` per shape (`JvmErasureTest.kt` 4 -> 16 tests), and a new byte-level golden-hash test
 (`Scala3TypeRefPicklingPinTest.kt`, SHA-256 of AST bytes + name-table bytes so a later name-intern-order
 change also turns a pin red) over 9 of `Scala3TreePickler`'s 10 named `Scala3TypeRef` dispatch paths --
