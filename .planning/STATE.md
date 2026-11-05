@@ -8,42 +8,27 @@ milestone_name: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit -- 
   string/structural checks. Explicitly its own milestone, not folded into v2.9. A concurrent peer session is
   migrating kettle-tasty-emitter/.../emitter/{classfile,asm}/ from a hand-rolled ASM wrapper to the real ASM
   library (uncommitted) -- this milestone's own audit/research explicitly disclaims that directory.
-status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 116 (REFACTOR-02/03 +
-  DEDUP-03/04, ClassDefMapping.kt decomposition + companion dedup) FULLY CLOSED 2026-11-05 -- all 6/6 plans
-  complete. Plan 116-06 (closing gate) ran a fresh two-detached-worktree before/after gate across all 6
-  ROADMAP-SC5 modules (kettle-mapper, kettle-compiler-plugin, kettle-tasty-emitter, kettle-consumer,
-  kettle-testkit, kettle-metadata-frontend as control), PHASE_BASE 0a62df7a vs PHASE_HEAD f194934a (literal
-  HEAD this time -- no foreign commit landed on top before this plan started, unlike Phase 115's own
-  closing gate): byte-identical per-testcase JUnit outcomes on all 6 modules apart from 116-01's own 5 new
-  passing kettle-mapper pins (433 -> 438); kettle-testkit's one pre-existing MultiFileFacadeFixtureTest RED
-  marker (plus its paired ContextReuseCanaryTest SKIP) reproduced identically on both sides, already
-  disclosed by Phase 114's and 115's own gates. All scope guards clean: zero touches under
-  kettle-tasty-emitter; the production-scope diff resolved to exactly ClassDefMapping.kt; the whole-phase
-  file-set diff a strict subset of the five plans' own declared files_modified lists. Content greps on
-  PHASE_HEAD's ClassDefMapping.kt confirmed all 9 named mapClassDef/mapTopLevelClass helpers declared
-  exactly once, both shared companion helpers (caseClassCompanionSurface, mergeSynthesizedIntoCompanion)
-  each with exactly 2 call sites, and the companion-building ordering invariant (every nested child's own
-  mapClassDef call precedes the top-level mapClassDef(pkg, childIsEmittable).nn() call inside
-  buildCompanionObjectDef) holds. File grew from 1027 lines at PHASE_BASE to 1126 at PHASE_HEAD;
-  mapClassDef itself is now a 112-line orchestrator (was ~250), and mapTopLevelClass's CLASS/INTERFACE
-  branch is an 18-line orchestration (was ~150). Ticked REFACTOR-02, REFACTOR-03, DEDUP-03, and DEDUP-04
-  all [x] Complete in REQUIREMENTS.md (checkboxes + all 4 traceability rows; confirmed the diff touched
-  exactly those 8 lines). ROADMAP.md hand-edited (Phase 116 checkbox, all six 116-0N Plans-list entries,
-  the Progress table row 0/6 Planned -> 6/6 Complete 2026-11-05, the v2.10 one-line milestone-summary entry
-  updated to \"3/9 phases complete\", a new closing paragraph added under the Phase 116 detail section), and
-  this file hand-edited throughout (same standing tooling-hazard precedent as Phases 114/115 -- gsd-tools
-  state/roadmap write subcommands still not run). Disclosed: this plan's own PLAN.md <protocol> text said
-  \"Do not edit STATE.md or ROADMAP.md,\" but the orchestrator's explicit objective for this execution said
-  to update both, matching every prior phase-closing plan's own actual practice (114-04, 115-05 both
-  hand-edited these files themselves) -- followed the explicit instruction and the established project
-  convention over the plan's own literal protocol line, disclosed in 116-06-SUMMARY.md. Also disclosed: one
-  orphaned 100%-CPU busy-loop shell process (`until [ -f base.done.new ]; do :; done &`), a leftover from
-  this session's own wait-condition experimentation while the two ~25-30 min Gradle gates ran, was found
-  and killed (kill -9) after about 20 minutes -- touched no repo file or worktree. Committed as a single
-  docs(116-06) commit (this file's own SUMMARY + REQUIREMENTS.md + ROADMAP.md + STATE.md). Both detached
-  worktrees removed; `git worktree list` confirmed clean before and after this plan. **Next step:**
-  `/gsd:plan-phase 117` (ModuleMapping.kt Decomposition) or `/gsd:plan-phase 118`
-  (ClassDefMapping.kt File Split, now unblocked) -- both are independent of each other and of Phase 119.
+status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 117 (REFACTOR-07,
+  ModuleMapping.kt decomposition) FULLY CLOSED 2026-11-05 -- all 4/4 plans complete. Plan 117-04 (closing
+  gate) ran a fresh two-detached-worktree before/after gate across all 6 ROADMAP-SC5 modules (kettle-mapper,
+  kettle-compiler-plugin, kettle-tasty-emitter, kettle-consumer, kettle-testkit, kettle-metadata-frontend as
+  control), PHASE_BASE c7b5fcd5 vs PHASE_HEAD 4057e409: byte-identical per-testcase JUnit outcomes on all 6
+  modules apart from 117-01's own 2 new passing kettle-mapper pins (438 -> 440); kettle-testkit's one
+  pre-existing MultiFileFacadeFixtureTest RED marker (plus its paired ContextReuseCanaryTest SKIP)
+  reproduced identically on both sides, already disclosed by Phases 114-116's own gates. All scope guards
+  clean: zero touches under kettle-tasty-emitter; the production-scope diff resolved to exactly
+  ModuleMapping.kt. Content greps confirmed all 5 named local helpers (refuseValueValueCollisions,
+  filterErasureClashes, backfillOwnership, migrateMethods, migrateValue) present exactly once each, with no
+  visibility modifier -- resolveNameCollision is itself a local function nested inside
+  mergeCrossFileToplevelCollisions and references its locally-scoped FacadeRef data class, so Kotlin forbids
+  top-level private helpers here (a premise correction from Phase 115/116's own shape, recorded in
+  ROADMAP.md's SC1). File grew from 491 to 510 lines. Ticked REFACTOR-07 [x] Complete in REQUIREMENTS.md.
+  ROADMAP.md and this file hand-edited by the orchestrator after plan 117-04 (whose own protocol explicitly
+  deferred STATE.md/ROADMAP.md edits to the orchestrator, unlike 115-05/116-06 which hand-edited them
+  directly) and after gsd-verifier independently confirmed all must-haves. Both detached worktrees removed;
+  `git worktree list` confirmed clean. **Next step:** `/gsd:plan-phase 118` (ClassDefMapping.kt File Split,
+  unblocked since Phase 116 landed) or `/gsd:plan-phase 119` (Front-End Extractor & Pickler Decomposition,
+  independent) -- both ready.
 
   Previously: v2.10 Phase 115 (FunctionMapping.kt Decomposition) FULLY CLOSED 2026-11-05 -- all 5/5 plans
   complete (REFACTOR-01 Complete). Plan 115-04 complete (extracted
@@ -3186,9 +3171,41 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 116 (ClassDefMapping.kt Decomposition
+**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 117 (ModuleMapping.kt Decomposition)
+FULLY CLOSED 2026-11-05 -- all 4/4 plans complete (REFACTOR-07 Complete).** Plan 117-04 (closing gate) ran a
+fresh two-detached-worktree before/after gate across all 6 ROADMAP-SC5 modules (`kettle-mapper`,
+`kettle-compiler-plugin`, `kettle-tasty-emitter`, `kettle-consumer`, `kettle-testkit`,
+`kettle-metadata-frontend` as control), one Gradle invocation per module per tree, `--rerun --continue`.
+`PHASE_BASE` = `c7b5fcd5` (`docs(117): create phase plan`); `PHASE_HEAD` = `4057e409` (`docs(117-03): add plan
+summary`), literal `HEAD` of the phase's own commits (no foreign commit landed on top this time). All 12 logs
+showed a `^BUILD` line with base/head verdicts agreeing per module (`kettle-testkit` `FAILED`/`FAILED` -- its
+one pre-existing `MultiFileFacadeFixtureTest` RED marker plus its paired `ContextReuseCanaryTest` SKIP,
+already disclosed by Phases 114-116's own gates; the other 5 `SUCCESSFUL`/`SUCCESSFUL`). Per-testcase JUnit
+XML status lists byte-identical across all 6 modules except exactly 2 new, all-PASS lines in `kettle-mapper`
+(438 -> 440, the 117-01 regression pins for the previously-untested value-vs-value collision pass). File-scope
+guards all clean: zero touches under `kettle-tasty-emitter`; `*/src/main/*` diff resolved to exactly
+`ModuleMapping.kt`. Content greps confirmed all 5 named local helpers (`refuseValueValueCollisions`,
+`filterErasureClashes`, `backfillOwnership`, `migrateMethods`, `migrateValue`) declared exactly once each as
+local `fun`s with no visibility modifier and no `context(...)` header -- `resolveNameCollision` is itself a
+local function nested inside `mergeCrossFileToplevelCollisions`, referencing its own locally-scoped
+`FacadeRef` data class, so Kotlin forbids the top-level `private fun` shape Phases 115/116 used (a premise
+correction recorded in `ROADMAP.md`'s Phase 117 SC1 during planning). File grew from 491 to 510 lines.
+Ticked `REFACTOR-07` `[x]` Complete in `REQUIREMENTS.md`. `ROADMAP.md` hand-edited by the orchestrator (Phase
+117 checkbox, all four `117-0N` Plans-list entries, the Progress table row `0/4 Planned` -> `4/4 Complete
+2026-11-05`, the v2.10 one-line milestone-summary entry updated to "4/9 phases complete", a new closing
+paragraph added under the Phase 117 detail section) and this file hand-edited the same way, since plan
+117-04's own `<protocol>` explicitly deferred STATE.md/ROADMAP.md edits to the orchestrator (unlike
+115-05/116-06, which hand-edited both files themselves) -- done after an independent `gsd-verifier` run
+confirmed all must-haves (5 named local helpers declared exactly once with no visibility modifier,
+REFACTOR-07 complete and traced, production scope confined to `ModuleMapping.kt`, and a fresh
+`kettle-mapper` test run reproducing 440/440 green). Both detached worktrees removed; `git worktree
+list` confirmed clean (only the main worktree). **Next step:** `/gsd:plan-phase 118` (ClassDefMapping.kt File
+Split, unblocked since Phase 116 landed) or `/gsd:plan-phase 119` (Front-End Extractor & Pickler
+Decomposition, independent) -- both ready.
+
+Previously: v2.10 Phase 116 (ClassDefMapping.kt Decomposition
 + Companion Dedup) FULLY CLOSED 2026-11-05 -- all 6/6 plans complete (REFACTOR-02, REFACTOR-03, DEDUP-03,
-DEDUP-04 all Complete).** Plan 116-06 (closing gate) ran a fresh two-detached-worktree before/after gate
+DEDUP-04 all Complete). Plan 116-06 (closing gate) ran a fresh two-detached-worktree before/after gate
 across all 6 ROADMAP-SC5 modules (`kettle-mapper`, `kettle-compiler-plugin`, `kettle-tasty-emitter`,
 `kettle-consumer`, `kettle-testkit`, `kettle-metadata-frontend` as control), one Gradle invocation per
 module per tree, `--rerun --continue`. `PHASE_BASE` = `0a62df7a` (`docs(116): create phase plan`);

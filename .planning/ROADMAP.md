@@ -74,10 +74,11 @@ successful compile.
 - ✅ **v2.9 Kotlin Version Matrix Extension** — Phases 108-113 (SHIPPED 2026-11-04) — see
   [`.planning/milestones/v2.9-ROADMAP.md`](milestones/v2.9-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 3/9
+- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 4/9
   phases complete — Phase 114 closed 2026-11-04, 4/4 plans, DEDUP-01/DEDUP-02/DEDUP-05 Validated; Phase 115
   closed 2026-11-05, 5/5 plans, REFACTOR-01 Complete; Phase 116 closed 2026-11-05, 6/6 plans,
-  REFACTOR-02/REFACTOR-03/DEDUP-03/DEDUP-04 Complete)
+  REFACTOR-02/REFACTOR-03/DEDUP-03/DEDUP-04 Complete; Phase 117 closed 2026-11-05, 4/4 plans,
+  REFACTOR-07 Complete)
 
 ## Phases
 
@@ -474,8 +475,8 @@ current-line kctfork/Kotlin skew (KTMATRIX-09, tracked for a future milestone as
 - [x] **Phase 116: ClassDefMapping.kt Decomposition + Companion Dedup** - Split `mapClassDef` and the
   CLASS/INTERFACE `when`-branch into named helpers; extract the duplicated Mirror-surface-synthesis and
   collision-merge blocks into shared helpers.
-- [ ] **Phase 117: ModuleMapping.kt Decomposition** - Split `resolveNameCollision`'s five independent
-  passes into named helper functions.
+- [x] **Phase 117: ModuleMapping.kt Decomposition** - Split `resolveNameCollision`'s five independent
+  passes into named local helper functions.
 - [ ] **Phase 118: ClassDefMapping.kt File Split** - Split the 1027-line file into three files under ~350
   lines each, using the seams Phase 116 created.
 - [ ] **Phase 119: Front-End Extractor & Pickler Decomposition** - Unify `Scala3ObjectDef.moduleClass`'s
@@ -618,6 +619,27 @@ behavior change.
 **Plans**: 4 plans
 
 Plans:
+- [x] 117-01-PLAN.md — GREEN-first pins for the untested value-vs-value collision pass; baseline recorded
+- [x] 117-02-PLAN.md — extract refuseValueValueCollisions, filterErasureClashes as local funs
+- [x] 117-03-PLAN.md — extract backfillOwnership, migrateMethods, migrateValue as local funs
+- [x] 117-04-PLAN.md — fresh two-worktree before/after gate (6 modules), scope guards, requirements bookkeeping
+
+**Phase 117 CLOSED 2026-11-05 — all 4/4 plans complete, REFACTOR-07 Complete.** The before/after gate
+(`117-04-SUMMARY.md`) ran the full test suite of all 6 modules (`kettle-mapper`, `kettle-compiler-plugin`,
+`kettle-tasty-emitter`, `kettle-consumer`, `kettle-testkit`, `kettle-metadata-frontend` as control) in two
+isolated detached worktrees (`PHASE_BASE` `c7b5fcd5` vs `PHASE_HEAD` `4057e409`): byte-identical
+per-testcase PASS/FAIL/SKIP status on every module, with only the 2 new, passing `kettle-mapper` tests
+this phase's 117-01 tripwire plan added (438 -> 440). `kettle-testkit`'s one pre-existing
+`MultiFileFacadeFixtureTest` RED marker (plus its paired `ContextReuseCanaryTest` SKIP) reproduced
+identically on both sides, already disclosed by Phases 114-116's own gates. Zero touches under
+`kettle-tasty-emitter`; the production-scope diff resolved to exactly `ModuleMapping.kt`; all 5 named
+local helpers (`refuseValueValueCollisions`, `filterErasureClashes`, `backfillOwnership`,
+`migrateMethods`, `migrateValue`) confirmed present exactly once each, with no visibility modifier
+(Kotlin forbids one on a local declaration — this phase's premise correction from planning, since
+`resolveNameCollision` is itself local to `mergeCrossFileToplevelCollisions` and references its locally
+scoped `FacadeRef`). All 3 success criteria hold.
+
+Plans:
 - [ ] 117-01-PLAN.md — GREEN-first pins for the untested value-vs-value collision pass; kettle-mapper baseline
 - [ ] 117-02-PLAN.md — extract refuseValueValueCollisions and filterErasureClashes (returns valueRef) as local funs
 - [ ] 117-03-PLAN.md — extract backfillOwnership, migrateMethods, migrateValue; resolveNameCollision left as orchestration
@@ -734,7 +756,7 @@ ID of its own.
 | 114. Early Low-Risk Deduplication | 4/4 | Complete | 2026-11-04 |
 | 115. FunctionMapping.kt Decomposition | 5/5 | Complete | 2026-11-05 |
 | 116. ClassDefMapping.kt Decomposition + Companion Dedup | 6/6 | Complete | 2026-11-05 |
-| 117. ModuleMapping.kt Decomposition | 0/4 | Planned | - |
+| 117. ModuleMapping.kt Decomposition | 4/4 | Complete | 2026-11-05 |
 | 118. ClassDefMapping.kt File Split | 0/TBD | Not started | - |
 | 119. Front-End Extractor & Pickler Decomposition | 0/TBD | Not started | - |
 | 120. Semantic Helpers | 0/TBD | Not started | - |
