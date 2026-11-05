@@ -25,9 +25,10 @@ new commits past `f06e4903`).
   `MultiFileFacadeFixtureTest.kt:38`) consolidated into one shared helper reused by all call sites.
 - [x] **DEDUP-02**: `METADATA_DESC` constant (duplicated verbatim in 11 files) consolidated into a single
   shared constant.
-- [ ] **DEDUP-03**: `jvmOwnerIsStatic` field declaration (duplicated at `Scala3Tree.kt:340,469`;
+- [x] **DEDUP-03**: `jvmOwnerIsStatic` field declaration (duplicated at `Scala3Tree.kt:340,469`;
   the check logic itself is NOT duplicated — only 1 real use site, `FunctionMapping.kt:496`) consolidated to
-  one declaration.
+  one declaration. Closed as: contract declared once on sealed interface `Scala3JvmBackedMember` (two
+  KDoc-less override vals remain, required by Kotlin data-class constructors).
 - [x] **DEDUP-04**: `URLClassLoader(` construction (23 sites across 14 files) routed through the existing,
   currently-unused shared `InMemoryClassLoader.kt` helper. Scope corrected 2026-11-05: 21 real sites / 15
   files (not 23/14); 14 sites / 11 files plus `InMemoryClassLoader.kt` routed through kettle-util's
@@ -38,10 +39,10 @@ new commits past `f06e4903`).
   `kettle-model/build.gradle.kts:26-33`, consolidated into one shared `buildSrc` convention/function.
 - [ ] **DEDUP-06**: The toolchain-launcher line duplicated in `kettle-runtime/build.gradle.kts:68` and
   `kettle-coroutines-runtime/build.gradle.kts:85` consolidated the same way.
-- [ ] **DEDUP-07**: `ModuleMapping.kt`'s 6 sites (`:104,132,186,335,358,382`) that re-derive
+- [x] **DEDUP-07**: `ModuleMapping.kt`'s 6 sites (`:104,132,186,335,358,382`) that re-derive
   `"$pkg.${facade.simpleName}.$x"` instead of reusing the already-available `facade.fullName` rewritten to
   reuse it.
-- [ ] **DEDUP-08**: The package/simple-name join logic
+- [x] **DEDUP-08**: The package/simple-name join logic
   (`if (packageName == null) simpleName else NES("$packageName.$simpleName")`), independently reimplemented
   5-6 times across `Scala3Tree.kt:676,794,841`, `KotlinDecls.kt:94,549`, and `MinimalClassDef.kt:16`,
   consolidated into one shared helper.
@@ -143,12 +144,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|
 | DEDUP-01 | 123 | Complete |
 | DEDUP-02 | 123 | Complete |
-| DEDUP-03 | 124 | Pending |
+| DEDUP-03 | 124 | Complete |
 | DEDUP-04 | 123 | Complete |
 | DEDUP-05 | 128 | Pending |
 | DEDUP-06 | 128 | Pending |
-| DEDUP-07 | 124 | Pending |
-| DEDUP-08 | 124 | Pending |
+| DEDUP-07 | 124 | Complete |
+| DEDUP-08 | 124 | Complete |
 | COMMENT-01 | 128 | Pending |
 | CALLBACK-01 | 126 | Pending |
 | CALLBACK-02 | 126 | Pending |
