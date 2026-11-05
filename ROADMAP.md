@@ -525,14 +525,14 @@ throughout.
 ## Phase Details
 
 ### Phase 123: Test-Fixture & Production Duplication Cleanup
-**Goal**: Eliminate the `AnnotationNode.value`/`annotationValue` extraction duplication (9 sites/8 files),
+**Goal**: Eliminate the `AnnotationNode.value`/`value` extraction duplication (9 sites/8 files),
 the `METADATA_DESC` constant duplication (11 files), and the dormant `InMemoryClassLoader` test-loader
 duplication (23 `URLClassLoader(` construction sites/14 files) — consolidating each into one shared
 helper/constant/loader, with zero behavior change.
 **Depends on**: Nothing (first phase)
 **Requirements**: DEDUP-01, DEDUP-02, DEDUP-04
 **Success Criteria** (what must be TRUE):
-  1. A single shared helper function for `AnnotationNode.value`/`annotationValue` extraction exists (one
+  1. A single shared helper function for `AnnotationNode.value`/`value` extraction exists (one
      production definition reused by `MetadataReader.kt`, plus all 7 cited test call sites rewired to call
      it) — grep for the old independently-reimplemented extraction logic returns zero matches outside that
      helper's own definition.
@@ -702,7 +702,7 @@ ID of its own.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 123. Test-Fixture & Production Duplication Cleanup | 0/4 | Planned | - |
+| 123. Test-Fixture & Production Duplication Cleanup | 1/4 | In Progress | - |
 | 124. Model & Mapper Core Duplication Cleanup | 0/TBD | Not started | - |
 | 125. Scala3TypeRef Sealed-Hierarchy Remodel | 0/TBD | Not started | - |
 | 126. Callback-Hell Reduction | 0/TBD | Not started | - |
