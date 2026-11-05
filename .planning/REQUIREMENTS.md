@@ -18,18 +18,21 @@ new commits past `f06e4903`).
 
 ### Duplication (DEDUP)
 
-- [ ] **DEDUP-01**: `AnnotationNode.value`/`annotationValue` extraction logic (9 occurrences across 8 files:
+- [x] **DEDUP-01**: `AnnotationNode.value`/`annotationValue` extraction logic (9 occurrences across 8 files:
   `MetadataFixtures.kt:33`, `MetadataReader.kt:63` [production], `PerUnitEmissionRobustnessTest.kt:209`,
   `ActualTypeAliasFixtureHygieneTest.kt:31`, `MultiFileClassGroundTruthTest.kt:41`,
   `ContextReceiverTypesMeasurementTest.kt:28`, `KotlinxDatetimeConsumerProofTest.kt:40`,
   `MultiFileFacadeFixtureTest.kt:38`) consolidated into one shared helper reused by all call sites.
-- [ ] **DEDUP-02**: `METADATA_DESC` constant (duplicated verbatim in 11 files) consolidated into a single
+- [x] **DEDUP-02**: `METADATA_DESC` constant (duplicated verbatim in 11 files) consolidated into a single
   shared constant.
 - [ ] **DEDUP-03**: `jvmOwnerIsStatic` field declaration (duplicated at `Scala3Tree.kt:340,469`;
   the check logic itself is NOT duplicated — only 1 real use site, `FunctionMapping.kt:496`) consolidated to
   one declaration.
-- [ ] **DEDUP-04**: `URLClassLoader(` construction (23 sites across 14 files) routed through the existing,
-  currently-unused shared `InMemoryClassLoader.kt` helper.
+- [x] **DEDUP-04**: `URLClassLoader(` construction (23 sites across 14 files) routed through the existing,
+  currently-unused shared `InMemoryClassLoader.kt` helper. Scope corrected 2026-11-05: 21 real sites / 15
+  files (not 23/14); 14 sites / 11 files plus `InMemoryClassLoader.kt` routed through kettle-util's
+  `urlClassLoaderOf`; 6 sites / 3 files in the concurrent ASM-migration zone deferred (see
+  phases/123-test-fixture-production-duplication-cleanup/deferred-items.md).
 - [ ] **DEDUP-05**: The JUnit5-class-level-parallelism Gradle probe block, duplicated verbatim in
   `kettle-mapper/build.gradle.kts:28-35`, `kettle-metadata-frontend/build.gradle.kts:35-42`, and
   `kettle-model/build.gradle.kts:26-33`, consolidated into one shared `buildSrc` convention/function.
@@ -138,10 +141,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DEDUP-01 | 123 | Pending |
-| DEDUP-02 | 123 | Pending |
+| DEDUP-01 | 123 | Complete |
+| DEDUP-02 | 123 | Complete |
 | DEDUP-03 | 124 | Pending |
-| DEDUP-04 | 123 | Pending |
+| DEDUP-04 | 123 | Complete |
 | DEDUP-05 | 128 | Pending |
 | DEDUP-06 | 128 | Pending |
 | DEDUP-07 | 124 | Pending |
