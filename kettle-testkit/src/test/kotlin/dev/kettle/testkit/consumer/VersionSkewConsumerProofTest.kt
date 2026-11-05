@@ -1,6 +1,7 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.metadata.METADATA_DESC
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
@@ -118,7 +119,7 @@ class VersionSkewConsumerProofTest {
         }
         val node = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
         val ann: AnnotationNode =
-            node.visibleAnnotations.orEmpty().firstOrNull { it.desc == "Lkotlin/Metadata;" }
+            node.visibleAnnotations.orEmpty().firstOrNull { it.desc == METADATA_DESC }
                 ?: error("Pair2.class in $jar carries no @kotlin.Metadata")
         val values = ann.values ?: error("@Metadata on Pair2 has no values in $jar")
         repeat(values.size / 2) { i -> if (values[i * 2] == "mv") return values[i * 2 + 1] as List<Int> }

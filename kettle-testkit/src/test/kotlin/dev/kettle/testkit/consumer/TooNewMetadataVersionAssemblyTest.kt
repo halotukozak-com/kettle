@@ -1,6 +1,7 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.metadata.METADATA_DESC
 import org.objectweb.asm.ClassWriter
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
@@ -62,7 +63,7 @@ class TooNewMetadataVersionAssemblyTest {
     private fun patchMv(classBytes: ByteArray): ByteArray {
         val node = ClassNode().also { ClassReader(classBytes).accept(it, 0) }
         val ann: AnnotationNode =
-            node.visibleAnnotations?.firstOrNull { it.desc == "Lkotlin/Metadata;" } ?: return classBytes
+            node.visibleAnnotations?.firstOrNull { it.desc == METADATA_DESC } ?: return classBytes
         val values = ann.values ?: return classBytes
         val mvIndex = (0 until values.size / 2).firstOrNull { values[it * 2] == "mv" } ?: return classBytes
         values[mvIndex * 2 + 1] = tooNewMv
