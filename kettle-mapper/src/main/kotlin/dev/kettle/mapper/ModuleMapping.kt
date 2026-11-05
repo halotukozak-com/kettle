@@ -102,7 +102,7 @@ internal fun mergeCrossFileToplevelCollisions(
                         mapper.refuse(
                             UnsupportedConstruct.MEMBER_NAME_COLLISION,
                             "property",
-                            NES("$pkg.${facade.simpleName}.$name"),
+                            NES("${facade.fullName}.$name"),
                             "is declared as a top-level property in more than one file of package $pkg; both getters " +
                                 "share the erased JVM signature $name(), which one Scala object cannot hold twice, so " +
                                 "$name stays split and selections may not resolve from Scala",
@@ -130,7 +130,7 @@ internal fun mergeCrossFileToplevelCollisions(
                                 mapper.refuse(
                                     UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                     "function",
-                                    NES("$pkg.${facade.simpleName}.$name"),
+                                    NES("${facade.fullName}.$name"),
                                     "takes no arguments, so it has the same erased JVM signature $propertyKey as the getter " +
                                         "of the top-level property $name in package $pkg; one Scala object cannot hold two " +
                                         "members with one erased signature, so this overload is skipped and the property is kept",
@@ -184,7 +184,7 @@ internal fun mergeCrossFileToplevelCollisions(
                                     mapper.refuse(
                                         UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                         "function",
-                                        NES("$pkg.${originFacade.simpleName}.${def.name}"),
+                                        NES("${originFacade.fullName}.${def.name}"),
                                         "is declared in another file of package $pkg with the same erased " +
                                             "JVM signature $key; Scala 3 cannot hold both in one package, so " +
                                             "this copy is skipped",
@@ -333,7 +333,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                             mapper.refuse(
                                 UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                 "function",
-                                NES("$pkg.${facade.simpleName}.${m.name}"),
+                                NES("${facade.fullName}.${m.name}"),
                                 "shares its name with companion object ${m.name} but cannot be re-homed there as " +
                                     "apply ($reason); it stays a package-level member, so selections through " +
                                     "${m.name} may not resolve from Scala",
@@ -356,7 +356,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                                 mapper.refuse(
                                     UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                     "function",
-                                    NES("$pkg.${facade.simpleName}.${m.name}"),
+                                    NES("${facade.fullName}.${m.name}"),
                                     "re-homing it onto companion object ${m.name} as apply would produce the JVM " +
                                         "signature $key, which an existing apply already occupies; this overload is " +
                                         "skipped",
@@ -380,7 +380,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                         mapper.refuse(
                             UnsupportedConstruct.MEMBER_NAME_COLLISION,
                             "property",
-                            NES("$pkg.${facade.simpleName}.$name"),
+                            NES("${facade.fullName}.$name"),
                             "a top-level property shares its name with companion object $name; it stays a " +
                                 "package-level member, so selections through $name may not resolve from Scala",
                         )
