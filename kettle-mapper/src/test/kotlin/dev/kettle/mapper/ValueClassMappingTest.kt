@@ -1079,8 +1079,10 @@ class ValueClassMappingTest {
         assertEquals(NES("value class"), collision.declarationKind)
         assertEquals(NES("${PKG}.UserId"), collision.declarationName)
         assertEquals(
-            "its companion already declares 'apply'; Kettle's synthesized value-class " +
-                "construction entry point was not emitted",
+            NES(
+                "its companion already declares 'apply'; Kettle's synthesized value-class " +
+                    "construction entry point was not emitted",
+            ),
             collision.reason,
         )
     }
