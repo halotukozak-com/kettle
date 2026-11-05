@@ -70,11 +70,11 @@ class CaseClassRuntimeBackingTest {
                 visitEnd()
             }
 
-            for (name in ["x" to "getX", "y" to "getY"]) {
-                with(visitMethod(Opcodes.ACC_PUBLIC, name.second, "()I", null, null)) {
+            for ((first, second) in ["x" to "getX", "y" to "getY"]) {
+                with(visitMethod(Opcodes.ACC_PUBLIC, second, "()I", null, null)) {
                     visitCode()
                     visitVarInsn(Opcodes.ALOAD, 0)
-                    visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/Point", name.first, "I")
+                    visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/Point", first, "I")
                     visitInsn(Opcodes.IRETURN)
                     visitMaxs(0, 0)
                     visitEnd()
@@ -327,7 +327,10 @@ class CaseClassRuntimeBackingTest {
 
     // ---- Task 2: augmenting kotlinc's root class ----
 
-    private fun backedFixture(): Triple<ClassLoader, Class<*>, Class<*>> {
+
+    data class BackedFixture(val loader: ClassLoader, val pointClass: Class<*>, val moduleClass: Class<*>)
+
+    private fun backedFixture(): BackedFixture {
         val result = CaseClassRuntimeBacking.apply(pointSpec, stubPointBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         val loader = classLoader(
@@ -336,12 +339,12 @@ class CaseClassRuntimeBackingTest {
         )
         val pointClass = loader.loadClass("kettle.sample.Point")
         val moduleClass = loader.loadClass("kettle.sample.Point$")
-        return Triple(loader, pointClass, moduleClass)
+        return BackedFixture(loader, pointClass, moduleClass)
     }
 
     @Test
     fun `apply augments the root class with the full case-class protocol`() {
-        val (_, pointClass, _) = backedFixture()
+        (val pointClass) = backedFixture()
         val interfaceNames = pointClass.interfaces.map { it.name }
         assertTrue(interfaceNames.contains("scala.Product"))
         assertTrue(interfaceNames.contains("java.io.Serializable"))
@@ -365,7 +368,7 @@ class CaseClassRuntimeBackingTest {
 
     @Test
     fun `augmented Point executes x, _2, copy, canEqual, productArity, productElement`() {
-        val (_, pointClass, _) = backedFixture()
+        (val pointClass) = backedFixture()
         val instance = pointClass
             .getConstructor(
                 Int::class.javaPrimitiveType,
@@ -430,7 +433,7 @@ class CaseClassRuntimeBackingTest {
 
     @Test
     fun `productElement out of range throws IndexOutOfBoundsException`() {
-        val (_, pointClass, _) = backedFixture()
+        (val pointClass) = backedFixture()
         val instance = pointClass
             .getConstructor(
                 Int::class.javaPrimitiveType,
@@ -444,7 +447,7 @@ class CaseClassRuntimeBackingTest {
 
     @Test
     fun `productElementName out of range throws IndexOutOfBoundsException`() {
-        val (_, pointClass, _) = backedFixture()
+        (val pointClass) = backedFixture()
         val instance = pointClass
             .getConstructor(
                 Int::class.javaPrimitiveType,
@@ -458,7 +461,7 @@ class CaseClassRuntimeBackingTest {
 
     @Test
     fun `productIterator yields 1 then 2`() {
-        val (loader, pointClass, _) = backedFixture()
+        (val loader, val pointClass) = backedFixture()
         val instance = pointClass
             .getConstructor(
                 Int::class.javaPrimitiveType,

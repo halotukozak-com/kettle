@@ -287,7 +287,8 @@ internal object CaseClassRuntimeBacking {
                                 }
 
                                 else -> {
-                                    val (paramDescriptors, returnDescriptor) = splitDescriptor(descriptor)
+                                    val type = Type.getType(descriptor)
+                                    val paramDescriptors = type.argumentTypes.map { it.descriptor }
                                     method(name, descriptor) {
                                         if (hostIsStatic) {
                                             loadArgs(paramDescriptors, firstSlot = 1)
@@ -327,7 +328,7 @@ internal object CaseClassRuntimeBacking {
                                                 false,
                                             )
                                         }
-                                        emitReturn(returnDescriptor)
+                                        emitReturn(type.returnType)
                                     }
                                 }
                             }
