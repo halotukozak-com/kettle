@@ -7,11 +7,13 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * Pins the one piece of [JvmErasure] both its callers rely on but neither tests by itself: `hostAliases`
- * is consulted ahead of the ordinary primitive/reference tables, and is forwarded through alias expansion
- * -- kettle-tasty-emitter's `JvmDescriptors` is the only caller that ever passes a non-empty one (its
- * `kotlincHost` flag). [JvmErasureBoundsTest] and kettle-tasty-emitter's own `JvmDescriptorsTest` already
- * pin the ordinary (empty-hostAliases) erasure table row by row.
+ * Pins two pieces of [JvmErasure] that neither of its callers tests by itself. `hostAliases` is consulted
+ * ahead of the ordinary primitive/reference tables and is forwarded through alias expansion --
+ * kettle-tasty-emitter's `JvmDescriptors` is the only caller that ever passes a non-empty one (its
+ * `kotlincHost` flag). And only `scala.Array` itself erases to a JVM array descriptor: a type from another
+ * package that shares the simple name `Array` keeps its own class descriptor. [JvmErasureBoundsTest] and
+ * kettle-tasty-emitter's own `JvmDescriptorsTest` already pin the ordinary (empty-hostAliases) erasure
+ * table row by row.
  */
 class JvmErasureTest {
     @Test
@@ -46,5 +48,11 @@ class JvmErasureTest {
                 mapOf(Name("scala.Nothing") to Name("Ljava/lang/Void;")),
             ),
         )
+    }
+
+    @Test
+    fun `a type named Array outside package scala erases to its own class descriptor`() {
+        val userArray = Scala3TypeRef(Name("com.example"), Name("Array"), typeArguments = [Scala3TypeRef.INT])
+        assertEquals(Name("Lcom/example/Array;"), descriptorOf(userArray, emptyMap(), emptyMap()))
     }
 }
