@@ -74,14 +74,15 @@ successful compile.
 - ✅ **v2.9 Kotlin Version Matrix Extension** — Phases 108-113 (SHIPPED 2026-11-04) — see
   [`.planning/milestones/v2.9-ROADMAP.md`](milestones/v2.9-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 8/9
+- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 9/9
   phases complete — Phase 114 closed 2026-11-04, 4/4 plans, DEDUP-01/DEDUP-02/DEDUP-05 Validated; Phase 115
   closed 2026-11-05, 5/5 plans, REFACTOR-01 Complete; Phase 116 closed 2026-11-05, 6/6 plans,
   REFACTOR-02/REFACTOR-03/DEDUP-03/DEDUP-04 Complete; Phase 117 closed 2026-11-05, 4/4 plans,
   REFACTOR-07 Complete; Phase 118 closed 2026-11-05, 3/3 plans, REFACTOR-08 Complete; Phase 119 closed
   2026-11-05, 6/6 plans, REFACTOR-04/REFACTOR-05/REFACTOR-06 Complete; Phase 120 closed 2026-11-05, 4/4
   plans, HELPER-01/HELPER-02/HELPER-03 Complete; Phase 121 closed 2026-11-05, 5/5 plans,
-  COMMENT-01/COMMENT-02/COMMENT-03 Complete)
+  COMMENT-01/COMMENT-02/COMMENT-03 Complete; Phase 122 closed 2026-11-05, whole-milestone gate zero
+  regressions, 19/19 requirements Complete)
 
 ## Phases
 
@@ -488,7 +489,7 @@ current-line kctfork/Kotlin skew (KTMATRIX-09, tracked for a future milestone as
   predicates (`isScalaArray`, ASM access-flag predicates), closing one latent `JvmErasure.kt` gap.
 - [x] **Phase 121: Comment Cleanup** - Strip refactor-history/version-citation comments and trim repetitive
   KDoc volume; comment-only diffs, zero code/assertion-line changes.
-- [ ] **Phase 122: Milestone Closure** - Whole-repo scope guard, full-module test re-run proving
+- [x] **Phase 122: Milestone Closure** - Whole-repo scope guard, full-module test re-run proving
   byte-identical counts, `GATE-EVIDENCE.md`/`VALIDATION.md`, and requirements/roadmap/state bookkeeping.
 
 ## Phase Details
@@ -904,8 +905,25 @@ ID of its own.
 **Plans**: 2 plans
 
 Plans:
-- [ ] 122-01-PLAN.md -- MILESTONE_BASE/MILESTONE_HEAD fresh two-worktree, sequential (cache-safe), 10-module before/after gate; scope guards (src/main 20-file union after subtracting f06e4903, emitter/{classfile,asm} disclosure); 122-GATE-EVIDENCE.md (wave 1)
-- [ ] 122-02-PLAN.md -- 122-VALIDATION.md finalization; REQUIREMENTS.md 19/19 re-confirmation (no new ticks); closing SUMMARY with Orchestrator hand-off carrying the exact ROADMAP/STATE bookkeeping text (wave 2, after 01)
+- [x] 122-01-PLAN.md -- MILESTONE_BASE/MILESTONE_HEAD fresh two-worktree, sequential (cache-safe), 10-module before/after gate; scope guards (src/main 20-file union after subtracting f06e4903, emitter/{classfile,asm} disclosure); 122-GATE-EVIDENCE.md (wave 1)
+- [x] 122-02-PLAN.md -- 122-VALIDATION.md finalization; REQUIREMENTS.md 19/19 re-confirmation (no new ticks); closing SUMMARY with Orchestrator hand-off carrying the exact ROADMAP/STATE bookkeeping text (wave 2, after 01)
+
+**Phase 122 CLOSED 2026-11-05 -- all 2/2 plans complete, v2.10's final numbered phase.** Plan 122-01 ran a
+fresh two-detached-worktree before/after gate across all 10 whole-milestone modules (`kettle-util`,
+`kettle-model`, `kettle-mapper`, `kettle-compiler-plugin`, `kettle-tasty-emitter`, `kettle-consumer`,
+`kettle-testkit`, `kettle-metadata-frontend`, `kettle-consumer-support`, `kettle-gradle-plugin`) --
+MILESTONE_BASE `e0f497b9` vs MILESTONE_HEAD `ad1c57e0` (136 commits): every module's base/head BUILD verdict
+agreed, and per-testcase JUnit outcomes were byte-identical except the 26 disclosed net-new passing
+additions (1 named Phase-120 HELPER-01 behavior-change exception plus 25 ordinary coverage additions) --
+zero unexpected exceptions anywhere. The `src/main` scope guard resolved to exactly 57 raw diff entries minus
+the 37-file foreign footprint of `f06e4903` (a concurrent peer session's already-committed ASM-wrapper
+migration, not a v2.10 phase commit, named and quoted explicitly since this is the first evidence file whose
+own range cannot exclude it by a later `PHASE_HEAD` boundary), leaving exactly the 20-file canonical union of
+every phase's own declared `files_modified` -- zero discrepancy. Plan 122-02 finalized `122-VALIDATION.md` to
+`status: complete` against that real gate verdict, re-confirmed (not re-ticked) all 19 v1 requirements still
+`[x]` Complete with correct phase mapping, and wrote the closing SUMMARY carrying this hand-off text. See
+`122-GATE-EVIDENCE.md` and `122-VALIDATION.md` for full per-module figures. **v2.10's entire 9-phase sequence
+(114-122) is now closed engineering-side; `/gsd:audit-milestone` and hand-archival have not yet run.**
 
 ## Progress
 
@@ -919,4 +937,4 @@ Plans:
 | 119. Front-End Extractor & Pickler Decomposition | 6/6 | Complete | 2026-11-05 |
 | 120. Semantic Helpers | 4/4 | Complete | 2026-11-05 |
 | 121. Comment Cleanup | 5/5 | Complete | 2026-11-05 |
-| 122. Milestone Closure | 0/TBD | Not started | - |
+| 122. Milestone Closure | 2/2 | Complete | 2026-11-05 |

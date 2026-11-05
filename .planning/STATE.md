@@ -8,7 +8,26 @@ milestone_name: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit -- 
   string/structural checks. Explicitly its own milestone, not folded into v2.9. A concurrent peer session is
   migrating kettle-tasty-emitter/.../emitter/{classfile,asm}/ from a hand-rolled ASM wrapper to the real ASM
   library (uncommitted) -- this milestone's own audit/research explicitly disclaims that directory.
-status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 121 (COMMENT-01/02/03,
+status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 122 (Milestone Closure) FULLY
+  CLOSED 2026-11-05 -- all 2/2 plans complete, closing out the entire 9-phase v2.10 sequence (114-122). Plan
+  122-01 ran a fresh two-detached-worktree before/after gate across all 10 whole-milestone modules
+  (kettle-util, kettle-model, kettle-mapper, kettle-compiler-plugin, kettle-tasty-emitter, kettle-consumer,
+  kettle-testkit, kettle-metadata-frontend, kettle-consumer-support, kettle-gradle-plugin) spanning the whole
+  milestone's 136-commit range, MILESTONE_BASE e0f497b9 vs MILESTONE_HEAD ad1c57e0: every module's base/head
+  BUILD verdict agreed, and per-testcase JUnit outcomes were byte-identical except the 26 disclosed net-new
+  passing additions (1 named Phase-120 HELPER-01 behavior-change exception plus 25 ordinary coverage
+  additions) -- zero unexpected exceptions anywhere. The src/main scope guard resolved to exactly 57 raw diff
+  entries minus the 37-file foreign footprint of f06e4903 (a concurrent peer session's already-committed
+  ASM-wrapper migration, not a v2.10 phase commit, named and quoted explicitly since MILESTONE_HEAD cannot
+  exclude it by any later boundary choice), leaving exactly the 20-file canonical union of every phase's own
+  declared files_modified -- zero discrepancy. Plan 122-02 finalized 122-VALIDATION.md to status: complete
+  against that real gate verdict and re-confirmed (not re-ticked) all 19 v1 requirements still [x] Complete
+  with correct phase mapping. See 122-GATE-EVIDENCE.md and 122-VALIDATION.md for full per-module figures.
+  **v2.10 MILESTONE COMPLETE (engineering) 2026-11-05 -- 9/9 phases, 19/19 requirements Complete, whole-
+  milestone gate zero regressions. NEXT STEP: /gsd:audit-milestone, then hand-archival (ROADMAP/
+  REQUIREMENTS/PROJECT/MILESTONES/STATE + git tag), then /gsd:new-milestone.**
+
+  Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 121 (COMMENT-01/02/03,
   Comment Cleanup) FULLY CLOSED 2026-11-05 -- all 5/5 plans complete. Plan 121-05 (closing gate) ran a fresh
   two-detached-worktree before/after gate across all 9 ROADMAP-SC5 modules -- the widest gate module set in
   this milestone (kettle-model, kettle-mapper, kettle-compiler-plugin, kettle-tasty-emitter, kettle-consumer,
@@ -3283,8 +3302,28 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 121 (Comment Cleanup) FULLY CLOSED
-2026-11-05 -- all 5/5 plans complete (COMMENT-01/COMMENT-02/COMMENT-03 Complete).** Plan 121-05 (closing
+**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 122 (Milestone Closure) FULLY CLOSED
+2026-11-05 -- all 2/2 plans complete, closing out the entire 9-phase v2.10 sequence (114-122).** Plan 122-01
+ran a fresh two-detached-worktree before/after gate across all 10 whole-milestone modules (`kettle-util`,
+`kettle-model`, `kettle-mapper`, `kettle-compiler-plugin`, `kettle-tasty-emitter`, `kettle-consumer`,
+`kettle-testkit`, `kettle-metadata-frontend`, `kettle-consumer-support`, `kettle-gradle-plugin`) spanning the
+whole milestone's 136-commit range, `MILESTONE_BASE` `e0f497b9` vs `MILESTONE_HEAD` `ad1c57e0`: every
+module's base/head BUILD verdict agreed, and per-testcase JUnit outcomes were byte-identical except the 26
+disclosed net-new passing additions (1 named Phase-120 HELPER-01 behavior-change exception plus 25 ordinary
+coverage additions) -- zero unexpected exceptions anywhere. The `src/main` scope guard resolved to exactly 57
+raw diff entries minus the 37-file foreign footprint of `f06e4903` (a concurrent peer session's
+already-committed ASM-wrapper migration, not a v2.10 phase commit, named and quoted explicitly since
+`MILESTONE_HEAD` cannot exclude it by any later boundary choice), leaving exactly the 20-file canonical union
+of every phase's own declared `files_modified` -- zero discrepancy. Plan 122-02 finalized
+`122-VALIDATION.md` to `status: complete` against that real gate verdict and re-confirmed (not re-ticked) all
+19 v1 requirements still `[x]` Complete with correct phase mapping. See `122-GATE-EVIDENCE.md` and
+`122-VALIDATION.md` for full per-module figures.
+**v2.10 MILESTONE COMPLETE (engineering) 2026-11-05 -- 9/9 phases, 19/19 requirements Complete, whole-
+milestone gate zero regressions. NEXT STEP: `/gsd:audit-milestone`, then hand-archival (ROADMAP/
+REQUIREMENTS/PROJECT/MILESTONES/STATE + git tag), then `/gsd:new-milestone`.**
+
+Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 121 (Comment Cleanup) FULLY CLOSED
+2026-11-05 -- all 5/5 plans complete (COMMENT-01/COMMENT-02/COMMENT-03 Complete). Plan 121-05 (closing
 gate) ran a fresh two-detached-worktree before/after gate across all 9 ROADMAP-SC5 modules -- the widest
 gate module set in this milestone (`kettle-model`, `kettle-mapper`, `kettle-compiler-plugin`,
 `kettle-tasty-emitter`, `kettle-consumer`, `kettle-consumer-support` -- new to this milestone's gate,
