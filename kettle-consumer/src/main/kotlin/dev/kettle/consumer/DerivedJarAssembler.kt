@@ -83,32 +83,7 @@ object DerivedJarAssembler {
     ): DerivedJar {
         val work = Files.createDirectories(workRoot.resolve("derived-work"))
 
-        // Explode plainJar into work first (COPY-FIRST): never point any pass at the resolved artifact's
-        // own directory, since that would corrupt the shared dependency-manager cache. If the input jar is
-        // genuinely signed, route the explode through SignedJarHygiene to strip signature files and
-        // regenerate the manifest; an unsigned jar copies straight through as a byte-for-byte no-op.
-        ZipFile(plainJar.toFile()).use { zip ->
-            val entries = zip
-                .entries()
-                .asSequence()
-                .filterNot { it.isDirectory }
-                .toList()
-            val signed = entries.any { SignedJarHygiene.isSignatureFile(it.name) }
-            for (entry in entries) {
-                if (!signed || !SignedJarHygiene.isSignatureFile(entry.name)) {
-                    val target = work.resolve(entry.name)
-                    Files.createDirectories(target.parent)
-                    if (signed && entry.name == "META-INF/MANIFEST.MF") {
-                        val bytes = zip.getInputStream(entry).use { it.readBytes() }
-                        Files.write(target, SignedJarHygiene.stripSignature(bytes))
-                    } else {
-                        zip.getInputStream(entry).use { input ->
-                            Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING)
-                        }
-                    }
-                }
-            }
-        }
+        explodeIntoWorkDir(plainJar, work)
 
         // Deliberately not a hard check(mapped.unsupported.isEmpty()): the mapper's own refuse() already
         // degrades gracefully past a non-fatal refusal and keeps mapping everything else, so a production
@@ -168,6 +143,35 @@ object DerivedJarAssembler {
             mapped.unsupported,
             mrjarReport,
         )
+    }
+
+    // Explode plainJar into work first (COPY-FIRST): never point any pass at the resolved artifact's
+    // own directory, since that would corrupt the shared dependency-manager cache. If the input jar is
+    // genuinely signed, route the explode through SignedJarHygiene to strip signature files and
+    // regenerate the manifest; an unsigned jar copies straight through as a byte-for-byte no-op.
+    private fun explodeIntoWorkDir(plainJar: Path, work: Path) {
+        ZipFile(plainJar.toFile()).use { zip ->
+            val entries = zip
+                .entries()
+                .asSequence()
+                .filterNot { it.isDirectory }
+                .toList()
+            val signed = entries.any { SignedJarHygiene.isSignatureFile(it.name) }
+            for (entry in entries) {
+                if (!signed || !SignedJarHygiene.isSignatureFile(entry.name)) {
+                    val target = work.resolve(entry.name)
+                    Files.createDirectories(target.parent)
+                    if (signed && entry.name == "META-INF/MANIFEST.MF") {
+                        val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                        Files.write(target, SignedJarHygiene.stripSignature(bytes))
+                    } else {
+                        zip.getInputStream(entry).use { input ->
+                            Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private fun writeJarDeterministically(work: Path, outJar: Path) {
