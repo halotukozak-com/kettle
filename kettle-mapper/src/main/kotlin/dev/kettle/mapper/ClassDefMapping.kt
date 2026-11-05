@@ -534,25 +534,14 @@ internal fun mapDataClassCompanion(
             )
         }
         val mapped = mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false).nn()
-        val existingNames = mapped.methods.map { it.name }.toSet()
-        val toAppend = surface.synthesized.filter { member ->
-            val collision = member.name in existingNames
-            if (collision) {
-                mapper.refuse(
-                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                    "data class",
-                    decl.fullName,
-                    "its companion already declares '${member.name}'; Kettle's synthesized " +
-                        "case-class ${member.name} was not emitted",
-                )
-            }
-            !collision
-        }
-        return mapped.copy(
-            traitParents = mapped.traitParents + surface.mirrorTraitParents,
-            methods = mapped.methods + toAppend,
-            typeAliases = mapped.typeAliases + surface.mirrorTypeAliases,
-        )
+        return mergeSynthesizedIntoCompanion(
+            mapped,
+            surface.synthesized,
+            "data class",
+            decl.fullName,
+            surface.mirrorTraitParents,
+            surface.mirrorTypeAliases,
+        ) { name -> "case-class $name" }
     }
 }
 
@@ -619,21 +608,9 @@ internal fun mapValueClassCompanion(
             }
         }
         val mapped = mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false).nn()
-        val existingNames = mapped.methods.map { it.name }.toSet()
-        val toAppend = synthesized.filterNot { member ->
-            val collision = member.name in existingNames
-            if (collision) {
-                mapper.refuse(
-                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                    "value class",
-                    decl.fullName,
-                    "its companion already declares '${member.name}'; Kettle's synthesized value-class " +
-                        "construction entry point was not emitted",
-                )
-            }
-            collision
+        return mergeSynthesizedIntoCompanion(mapped, synthesized, "value class", decl.fullName) {
+            "value-class construction entry point"
         }
-        return mapped.copy(methods = mapped.methods + toAppend)
     }
 }
 
@@ -690,6 +667,38 @@ private fun caseClassCompanionSurface(
         synthesized = synthesized,
         mirrorTraitParents = if (isGeneric) [] else [CaseClassSynthesis.mirrorParent()],
         mirrorTypeAliases = if (isGeneric) [] else [CaseClassSynthesis.mirrorTypeAlias(selfType)],
+    )
+}
+
+/** Appends [synthesized] members to an existing companion, keeping the user's own member on a name collision and reporting it. */
+context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
+private fun mergeSynthesizedIntoCompanion(
+    mapped: Scala3ObjectDef,
+    synthesized: List<Scala3DefDef>,
+    constructLabel: String,
+    declFullName: Name,
+    mirrorTraitParents: List<Scala3TypeRef> = [],
+    mirrorTypeAliases: List<Scala3TypeAlias> = [],
+    describeSkipped: (Name) -> String,
+): Scala3ObjectDef {
+    val existingNames = mapped.methods.map { it.name }.toSet()
+    val toAppend = synthesized.filterNot { member ->
+        val collision = member.name in existingNames
+        if (collision) {
+            mapper.refuse(
+                UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                constructLabel,
+                declFullName,
+                "its companion already declares '${member.name}'; Kettle's synthesized " +
+                    "${describeSkipped(member.name)} was not emitted",
+            )
+        }
+        collision
+    }
+    return mapped.copy(
+        traitParents = mapped.traitParents + mirrorTraitParents,
+        methods = mapped.methods + toAppend,
+        typeAliases = mapped.typeAliases + mirrorTypeAliases,
     )
 }
 
