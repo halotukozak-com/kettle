@@ -29,7 +29,16 @@ refactor pass — no new Kotlin construct support, no new tested version, no new
 fresh Pass-1 cleanup audit finding oversized functions/files, duplication, missing semantic helpers, and
 comment slop across `kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin`,
 `kettle-metadata-frontend`, and `kettle-testkit`, with every phase's success criteria requiring a real
-before/after test re-run proving byte-identical pass/fail/skip counts per touched module.
+before/after test re-run proving byte-identical pass/fail/skip counts per touched module. **v2.11** continues
+that refactor line with multiple parallel agents: deduplicating `AnnotationNode`/`METADATA_DESC`/
+`URLClassLoader`/package-join/facade-name sites across `kettle-model`, `kettle-mapper`,
+`kettle-metadata-frontend`, `kettle-consumer`, `kettle-testkit`, and 5 Gradle build scripts; remodeling
+`Scala3TypeRef` into a sealed hierarchy to structurally eliminate 5 `!!` pickler sites; reducing
+callback-hell nesting in 5 named functions across `kettle-testkit`/`kettle-consumer-support`/
+`kettle-consumer`/`kettle-mapper`; closing 4 further `requireNotNull`/`!!` modeling gaps; and trimming one
+missing `@CacheableTask`, one semantic-helper gap, and comment volume/length at 15 worst-offender sites —
+explicitly excluding the concurrent peer session's uncommitted `classfile`/`asm` ASM-library migration
+throughout.
 
 ## Milestones
 
@@ -76,6 +85,8 @@ before/after test re-run proving byte-identical pass/fail/skip counts per touche
 - ✅ **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (SHIPPED 2026-11-05) —
   see [`.planning/milestones/v2.10-ROADMAP.md`](milestones/v2.10-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
+- 🔵 **v2.11 Idiomatic-Kotlin & Readability Refactor II** — Phases 123-129 (IN PROGRESS, roadmap created
+  2026-11-05)
 
 ## Phases
 
@@ -492,9 +503,197 @@ throughout.
 
 </details>
 
+- [ ] **Phase 123: Test-Fixture & Production Duplication Cleanup** - Consolidate `AnnotationNode.value`/
+  `METADATA_DESC`/`URLClassLoader` duplication into one shared helper, one shared constant, and the
+  existing unused `InMemoryClassLoader` respectively.
+- [ ] **Phase 124: Model & Mapper Core Duplication Cleanup** - Consolidate the `jvmOwnerIsStatic` field
+  declaration, `ModuleMapping.kt`'s facade-name re-derivation, and the package/simple-name join logic into
+  single shared definitions.
+- [ ] **Phase 125: Scala3TypeRef Sealed-Hierarchy Remodel** - Remodel `Scala3TypeRef` into a sealed
+  hierarchy, structurally eliminating 5 `!!` pickler sites.
+- [ ] **Phase 126: Callback-Hell Reduction** - Decompose 5 deeply-nested anonymous-object/lambda call
+  chains into named helper functions, one level of nesting each.
+- [ ] **Phase 127: Remaining requireNotNull/!!/require() Invariant Fixes** - Close the 4 remaining
+  independent modeling-gap `!!`/`requireNotNull` sites via named reasons, captured values, or a merged
+  helper.
+- [ ] **Phase 128: Build Hygiene, Semantic Helper & Comment Cleanup** - Consolidate 2 Gradle build-script
+  duplications, add a missing `@CacheableTask`, extract the one remaining raw-check-with-comment
+  anti-pattern, and trim comment volume/length at 15 cited sites.
+- [ ] **Phase 129: Milestone Closure — Scope Guard & Validation** - Whole-repo scope guard, full-module
+  before/after re-run, and requirements/roadmap/state bookkeeping.
+
 ## Phase Details
+
+### Phase 123: Test-Fixture & Production Duplication Cleanup
+**Goal**: Eliminate the `AnnotationNode.value`/`annotationValue` extraction duplication (9 sites/8 files),
+the `METADATA_DESC` constant duplication (11 files), and the dormant `InMemoryClassLoader` test-loader
+duplication (23 `URLClassLoader(` construction sites/14 files) — consolidating each into one shared
+helper/constant/loader, with zero behavior change.
+**Depends on**: Nothing (first phase)
+**Requirements**: DEDUP-01, DEDUP-02, DEDUP-04
+**Success Criteria** (what must be TRUE):
+  1. A single shared helper function for `AnnotationNode.value`/`annotationValue` extraction exists (one
+     production definition reused by `MetadataReader.kt`, plus all 7 cited test call sites rewired to call
+     it) — grep for the old independently-reimplemented extraction logic returns zero matches outside that
+     helper's own definition.
+  2. `METADATA_DESC` exists as one shared constant, referenced (not redefined) by all 11 previously-
+     duplicating files.
+  3. All 23 cited `URLClassLoader(` construction sites across the 14 cited files are routed through the
+     existing `InMemoryClassLoader.kt` helper; grep for raw `URLClassLoader(` construction in those files
+     outside `InMemoryClassLoader.kt`'s own definition returns zero matches.
+  4. A real before/after test re-run for `kettle-metadata-frontend`, `kettle-consumer`, `kettle-testkit`,
+     `kettle-compiler-plugin`, and `kettle-tasty-emitter` produces identical pass/fail/skip counts to the
+     pre-change baseline.
+**Plans**: TBD
+
+### Phase 124: Model & Mapper Core Duplication Cleanup
+**Goal**: Consolidate the `jvmOwnerIsStatic` field declaration, `ModuleMapping.kt`'s 6 sites that
+re-derive a facade's qualified name instead of reusing `facade.fullName`, and the package/simple-name
+join-logic reimplemented 5-6 times across `kettle-model` and `kettle-tasty-emitter` — each into a single
+shared definition, with zero behavior change. Sequenced before Phase 125's `Scala3TypeRef` remodel so that
+invasive change lands on an already-deduplicated `Scala3Tree.kt` rather than reconciling two concurrent
+edits to the same lines.
+**Depends on**: Nothing (independent of Phase 123)
+**Requirements**: DEDUP-03, DEDUP-07, DEDUP-08
+**Success Criteria** (what must be TRUE):
+  1. `jvmOwnerIsStatic` is declared exactly once in `Scala3Tree.kt` (not at both `:340` and `:469`), with
+     `FunctionMapping.kt`'s `:496` use site unaffected.
+  2. All 6 cited sites in `ModuleMapping.kt` (`:104,132,186,335,358,382`) that previously re-derived
+     `"$pkg.${facade.simpleName}.$x"` now call `facade.fullName` directly; grep for that re-derivation
+     pattern in `ModuleMapping.kt` returns zero matches.
+  3. The package/simple-name join logic (`if (packageName == null) simpleName else
+     NES("$packageName.$simpleName")`) exists as one shared helper, called from all 5-6 previously-
+     independent sites across `Scala3Tree.kt`, `KotlinDecls.kt`, and `MinimalClassDef.kt`.
+  4. A real before/after test re-run for `kettle-model`, `kettle-mapper`, and `kettle-tasty-emitter`
+     produces identical pass/fail/skip counts to the pre-change baseline.
+**Plans**: TBD
+
+### Phase 125: Scala3TypeRef Sealed-Hierarchy Remodel
+**Goal**: `Scala3TypeRef` is remodeled from one flat data class with nullable fields and 4 `require()`s in
+its own `init {}` into a sealed hierarchy of its 3-4 mutually exclusive variants (top-level package-rooted,
+type-parameter, owner-qualified nested, alias), structurally eliminating all 5 `ref.packageName!!`/
+`owner.packageName!!` sites in `Scala3TreePickler.kt` — with zero behavior change. The highest-risk,
+most-invasive item in this milestone; deliberately isolated as its own phase.
+**Depends on**: Phase 124 (lands on the already-deduplicated `Scala3Tree.kt` field declaration and
+join-logic helper rather than reconciling two concurrent edits to the same declaration)
+**Requirements**: INVARIANT-01
+**Success Criteria** (what must be TRUE):
+  1. `Scala3TypeRef` is a sealed hierarchy with one subtype per variant, replacing the single flat data
+     class and its nullable fields.
+  2. All 4 `require()` calls in the old `init {}` block are gone, each invariant now structurally
+     guaranteed by the correct variant's own constructor shape.
+  3. All 5 cited `!!` sites in `Scala3TreePickler.kt` (`:1311,1316,1325,1403,1643`) are gone, replaced by
+     exhaustive matching / smart-cast access to the now-guaranteed-non-null field on the correct variant.
+  4. A real before/after test re-run for `kettle-model` and every downstream-dependent module
+     (`kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin`, `kettle-metadata-frontend`,
+     `kettle-consumer`) produces identical pass/fail/skip counts to the pre-change baseline.
+  5. `git diff` shows zero touches under `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/
+     {classfile,asm}/`.
+**Plans**: TBD
+
+### Phase 126: Callback-Hell Reduction
+**Goal**: Each of the 5 cited nested-lambda/anonymous-object call chains is decomposed into named helper
+functions so no single scope holds more than one anonymous-object override or multi-level scope-function
+nesting, with zero behavior change.
+**Depends on**: Nothing (independent of Phases 123-125; note `CALLBACK-05` touches `ModuleMapping.kt`,
+already restructured by Phase 124's `DEDUP-07` — running after that phase avoids compounding in-flight
+edits to the same file, though phase-sequential execution already guarantees this)
+**Requirements**: CALLBACK-01, CALLBACK-02, CALLBACK-03, CALLBACK-04, CALLBACK-05
+**Success Criteria** (what must be TRUE):
+  1. `ClassFileFacts.kt`'s `referencesFrom` (previously a 6-7-level nested ASM double-visitor) no longer
+     holds more than one anonymous-object override in any single scope; each visitor override is extracted
+     into a named helper function.
+  2. `ClassFileFacts.kt`'s `readAll` no longer nests `buildMap{}`/`use{}`/`forEach{}` three levels deep.
+  3. `KotlinJarClassifier.kt`'s `isKotlinRuntimeJar` no longer nests `use{}`/`use{}`/`any{}` three levels
+     deep, and its two `||`-joined `any{}` calls are each extracted so the boolean branch is independently
+     readable.
+  4. `DerivedJarAssembler.kt`'s `assembleFromModule` COPY-FIRST explode block no longer nests
+     `ZipFile.use{}`/`getInputStream.use{}` around a `for`/`if`/`else`; extracted into a named helper.
+  5. `ModuleMapping.kt`'s `migrateMethods` no longer nests `for`/`if`/`buildList{}`/`for`/`if`-`else`/
+     `context{}`; extracted into a named helper that flattens the control flow.
+  6. A real before/after test re-run for `kettle-testkit`, `kettle-consumer-support`, `kettle-consumer`,
+     `kettle-mapper`, and every downstream-dependent module produces identical pass/fail/skip counts to the
+     pre-change baseline.
+**Plans**: TBD
+
+### Phase 127: Remaining requireNotNull/!!/require() Invariant Fixes
+**Goal**: The 4 smaller, independent `requireNotNull`/`!!` sites are each resolved by a named reason, a
+single captured non-null value, or a merged helper function — closing real modeling gaps rather than
+asserting past them, with zero behavior change.
+**Depends on**: Nothing (independent of Phase 125's `INVARIANT-01` — these 4 root causes are unrelated to
+the `Scala3TypeRef` remodel, per the audit)
+**Requirements**: INVARIANT-02, INVARIANT-03, INVARIANT-04, INVARIANT-05
+**Success Criteria** (what must be TRUE):
+  1. `Scala3TastyEmitter.kt:99`'s bare `requireNotNull(unit.objectDef)` now carries either a named reason
+     message or is restructured through a small helper documenting the module-class-path-implies-objectDef
+     invariant once.
+  2. `NestedClassRouting.kt:187`'s `innerRefusalReason(this, bad)!!` recompute-after-filter is replaced by
+     a single captured value (e.g. via `.mapNotNull`), with zero duplicate computation and zero bare `!!`.
+  3. `VarargOverloadDisambiguation.kt:109`'s `d.varargElementInternalName!!` is replaced by a captured
+     non-null value at the point of knowledge, removing the recompute-after-filter shape.
+  4. `unrepresentableReason`/`unrepresentableConstruct` are merged into one function returning a single
+     nullable `UnrepresentableInfo(construct, reason)`-shaped value, with the bare `!!` at
+     `FunctionMapping.kt:226` and `KotlinToScala3Mapper.kt:163` both gone.
+  5. A real before/after test re-run for `kettle-tasty-emitter`, `kettle-mapper`, and every
+     downstream-dependent module produces identical pass/fail/skip counts to the pre-change baseline.
+**Plans**: TBD
+
+### Phase 128: Build Hygiene, Semantic Helper & Comment Cleanup
+**Goal**: Consolidate the two duplicated Gradle build-script blocks, add the missing `@CacheableTask`
+annotation, extract the one remaining "semantic helper over raw check" anti-pattern into a named extension
+property, and reduce comment count and length at the 15 cited worst-offender sites — with zero behavior
+change outside the comment-only edits.
+**Depends on**: Nothing (independent of all prior phases; `HELPER-01` touches `FunctionMapping.kt`, already
+restructured by Phases 124 and 127 — running last among those avoids compounding in-flight edits, though
+phase-sequential execution already guarantees this)
+**Requirements**: DEDUP-05, DEDUP-06, BUILD-01, HELPER-01, COMMENT-01
+**Success Criteria** (what must be TRUE):
+  1. The JUnit5-class-level-parallelism Gradle probe block exists exactly once (one shared `buildSrc`
+     convention/function), consumed by `kettle-mapper/build.gradle.kts`,
+     `kettle-metadata-frontend/build.gradle.kts`, and `kettle-model/build.gradle.kts` instead of 3 verbatim
+     copies.
+  2. The toolchain-launcher line exists exactly once, consumed the same way by
+     `kettle-runtime/build.gradle.kts` and `kettle-coroutines-runtime/build.gradle.kts`.
+  3. `buildSrc/src/main/kotlin/DeriveKettleJar.kt`'s custom task class is annotated `@CacheableTask`.
+  4. `FunctionMapping.kt:615`'s `val isUnaryAlias = aliasName.startsWith("unary_")` is replaced by a named
+     extension property (e.g. `isUnaryOperatorAliasName`) matching the project's established `is*`-
+     extension-property house style, with its preceding explanatory comment removed as redundant.
+  5. Comment count and length are measurably reduced at all 15 cited worst-offender sites (e.g.
+     `MillClasspathOverrideProbeTest.kt:64,147,153,170`, `Http4kConsumerProofTest.kt:72,204-205,309`) — a
+     grep for GSD phase/plan/requirement-ID citation strings and refactor-history phrasing in the touched
+     files returns zero matches.
+  6. A real before/after test re-run for `buildSrc`, `kettle-mapper`, `kettle-gradle-plugin`, and
+     `kettle-testkit` produces identical pass/fail/skip counts to the pre-change baseline (comment/
+     build-script-only changes aside from criterion 4's one-site extraction).
+**Plans**: TBD
+
+### Phase 129: Milestone Closure — Scope Guard & Validation
+**Goal**: Confirm the entire v2.11 milestone's diff is a pure, behavior-preserving refactor across every
+phase, and close out all bookkeeping.
+**Depends on**: Phases 123, 124, 125, 126, 127, 128 (all prior phases)
+**Requirements**: None new — this phase validates all 21 v1 requirements together, it owns no requirement
+ID of its own.
+**Success Criteria** (what must be TRUE):
+  1. A whole-repo scope guard confirms zero behavior-affecting `src/main` changes beyond the phases'
+     declared refactors, and confirms zero touches anywhere under `kettle-tasty-emitter/src/main/kotlin/
+     dev/kettle/emitter/{classfile,asm}/` across the entire milestone's commit range.
+  2. A fresh, full-module test re-run across every module touched by any v2.11 phase produces identical
+     pass/fail/skip counts to the milestone's own pre-change baseline, with any documented exception
+     explicitly named, not hidden.
+  3. `GATE-EVIDENCE.md` and `VALIDATION.md` exist, recording the before/after counts per module with quoted
+     evidence.
+  4. `REQUIREMENTS.md` shows all 21 v1 requirements ticked `[x]` complete with their phase mapping, and
+     `ROADMAP.md`/`STATE.md` reflect the milestone's final, closed state.
+**Plans**: TBD
 
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
+| 123. Test-Fixture & Production Duplication Cleanup | 0/TBD | Not started | - |
+| 124. Model & Mapper Core Duplication Cleanup | 0/TBD | Not started | - |
+| 125. Scala3TypeRef Sealed-Hierarchy Remodel | 0/TBD | Not started | - |
+| 126. Callback-Hell Reduction | 0/TBD | Not started | - |
+| 127. Remaining requireNotNull/!!/require() Invariant Fixes | 0/TBD | Not started | - |
+| 128. Build Hygiene, Semantic Helper & Comment Cleanup | 0/TBD | Not started | - |
+| 129. Milestone Closure — Scope Guard & Validation | 0/TBD | Not started | - |

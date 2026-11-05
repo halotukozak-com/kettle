@@ -8,11 +8,28 @@ milestone_name: v2.11 Idiomatic-Kotlin & Readability Refactor II -- started 2026
   repo-wide, minimize comment count+length, reduce callback hell, mechanism+Name-redeclaration dedup,
   requireNotNull/exception-flow audit, semantic-helper-over-raw-check sweep. Full scope: PROJECT.md's
   "Current Milestone: v2.11" section and memory project_kettle_v2_11_refactor_workflow_decision.
-status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: STARTED 2026-11-05 -- defining requirements.
-  PROJECT.md updated ('Current Milestone: v2.11' section with full target-feature list, the former
-  'Reserved for v2.11' placeholder removed as redundant). NEXT STEP: a fresh cleanup-audit measurement pass
-  (mirroring v2.10's own origin) to re-measure every scope point with real file:line counts, then write
-  REQUIREMENTS.md and spawn gsd-roadmapper.
+status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: ROADMAP CREATED 2026-11-05 -- 7 phases
+  (123-129) covering all 21 v1 requirements (DEDUP-01..08, COMMENT-01, CALLBACK-01..05, INVARIANT-01..05,
+  HELPER-01, BUILD-01), phase numbering continuing from v2.10's own Phase 122 close. Pure refactor
+  milestone, multi-agent/wave-based -- every phase's success criteria require a real before/after test
+  re-run proving identical pass/fail/skip counts per touched module, never just a successful compile;
+  kettle-tasty-emitter/.../emitter/{classfile,asm}/ stays explicitly out of scope (concurrent peer
+  session's own in-progress ASM-wrapper migration). NEXT STEP: /gsd:plan-phase 123 (Test-Fixture &
+  Production Duplication Cleanup).
+
+  Previously: 2026-11-05 -- REQUIREMENTS.md defined (21 v1 requirements across 6 categories per
+  .planning/research/v2.11-cleanup-audit-A.md/v2.11-cleanup-audit-B.md and the test-speed follow-up's
+  @CacheableTask finding), then gsd-roadmapper derived 7 phases from those requirements' natural
+  file/module clusters and risk profile: Phase 123 (DEDUP-01/02/04, test-fixture & production dedup,
+  independent), Phase 124 (DEDUP-03/07/08, model & mapper core dedup, independent, sequenced before Phase
+  125), Phase 125 (INVARIANT-01, Scala3TypeRef sealed-hierarchy remodel, depends on Phase 124, the
+  highest-risk item isolated as its own phase), Phase 126 (CALLBACK-01..05, callback-hell reduction,
+  independent), Phase 127 (INVARIANT-02/03/04/05, remaining smaller invariant fixes, independent of Phase
+  125), Phase 128 (DEDUP-05/06 + BUILD-01 + HELPER-01 + COMMENT-01, build hygiene/semantic-helper/comment
+  cleanup, independent), Phase 129 (milestone closure -- whole-repo scope guard, full-module test re-run,
+  GATE-EVIDENCE.md/VALIDATION.md, bookkeeping, depends on all prior phases). 100% requirement coverage
+  confirmed (21/21 mapped, zero orphans, zero duplicates). ROADMAP.md/STATE.md/REQUIREMENTS.md traceability
+  all written immediately, not left as a draft.
 
   Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit ARCHIVED 2026-11-05 -- milestone
   fully SHIPPED: 19/19 requirements, 9/9 phases, milestone audit passed (zero critical cross-phase gaps).
@@ -3143,11 +3160,19 @@ progress:
   # 53-line orchestration of all 8 helpers) completed 2026-11-04. completed_plans +1 (7 -> 8).
   # total_phases/completed_phases unchanged -- Phase 115 not yet closed (115-05 still open). percent
   # stays phase-based (completed_phases/total_phases = 1/9 = 11).
-  total_phases: 9
-  completed_phases: 1
-  total_plans: 9
-  completed_plans: 8
-  percent: 11
+  # NOTE: this log fell behind the live milestone between here and v2.10's own close -- the remaining
+  # v2.10 progress (Phases 115-122 closing out, milestone audit passed, archival) happened without a
+  # matching log entry in this block. v2.10 MILESTONE COMPLETE AND ARCHIVED 2026-11-05 -- 9/9 phases,
+  # 19/19 requirements Validated, archived to .planning/milestones/v2.10-*.
+  # v2.11 IDIOMATIC-KOTLIN & READABILITY REFACTOR II STARTED 2026-11-05 -- reset to the new milestone's
+  # own scope. total_phases unknown until the roadmapper runs; reset to 0 in the meantime.
+  # v2.11 ROADMAP CREATED 2026-11-05 -- 7 phases (123-129), 0 plans authored yet (plan-phase not yet run
+  # for any v2.11 phase). total_phases 0 -> 7.
+  total_phases: 7
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -3160,11 +3185,9 @@ See: .planning/PROJECT.md (updated 2026-11-05, "Current Milestone" section repla
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** None yet — v2.11 (a continuation of the same refactor/cleanup line of work, run with
-  multiple parallel agents) is user-confirmed as the next milestone but not yet formally scoped. Run
-  `/gsd:new-milestone` to define its requirements; full candidate scope is recorded in PROJECT.md's
-  Requirements → Active → "Reserved for v2.11" and in the `project_kettle_v2_11_refactor_workflow_decision`
-  memory.
+**Current focus:** v2.11 Idiomatic-Kotlin & Readability Refactor II — roadmap created 2026-11-05, 7 phases
+  (123-129) covering all 21 v1 requirements. Run `/gsd:plan-phase 123` to start Phase 123 (Test-Fixture &
+  Production Duplication Cleanup).
 
 **v2.10 (Production-Readiness / Idiomatic-Kotlin Refactor Audit) shipped 2026-11-05** — all 9 phases CLOSED
   (114-122), 39/39 plans, 19/19 requirements Complete. A pure code-quality refactor pass across
@@ -3341,13 +3364,37 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.11 Idiomatic-Kotlin & Readability Refactor II: started 2026-11-05.** Phase: Not started (defining
-requirements). Plan: --. Status: Defining requirements -- scope confirmed with the user (new milestone after
-v2.10 closed, then expanded mid-closure with 6 concrete points: idiomatic Kotlin sweep, comment
-minimization, callback-hell reduction, mechanism+Name-redeclaration dedup, requireNotNull/exception-flow
-audit, semantic-helper-over-raw-check sweep, run with multiple parallel agents). Next: a fresh cleanup-audit
-measurement pass (mirroring v2.10's own origin) to re-measure every scope point with real file:line counts,
-then REQUIREMENTS.md + roadmap.
+**v2.11 Idiomatic-Kotlin & Readability Refactor II: ROADMAP CREATED 2026-11-05 -- 7 phases (123-129), 0
+plans authored yet.** `gsd-roadmapper` read `PROJECT.md`'s "Current Milestone: v2.11" section,
+`REQUIREMENTS.md`'s 21 v1 requirements (`DEDUP-01..08`, `COMMENT-01`, `CALLBACK-01..05`,
+`INVARIANT-01..05`, `HELPER-01`, `BUILD-01`), and `ROADMAP.md`'s confirmation that v2.10 ended at Phase 122
+-- phase numbering starts at 123. Derived 7 phases from the requirements' natural file/module clusters and
+risk profile, favoring independent-file groupings for this milestone's explicitly multi-agent/wave-based
+execution style: Phase 123 (Test-Fixture & Production Duplication Cleanup -- `DEDUP-01`/`DEDUP-02`/
+`DEDUP-04`, independent, no dependencies), Phase 124 (Model & Mapper Core Duplication Cleanup --
+`DEDUP-03`/`DEDUP-07`/`DEDUP-08`, independent, sequenced before Phase 125 so the sealed-hierarchy remodel
+lands on an already-deduplicated `Scala3Tree.kt`), Phase 125 (Scala3TypeRef Sealed-Hierarchy Remodel --
+`INVARIANT-01`, depends on Phase 124, deliberately isolated as its own phase as the milestone's single
+highest-risk/most-invasive item), Phase 126 (Callback-Hell Reduction -- `CALLBACK-01..05`, independent, each
+requirement already in a distinct file/module -- `kettle-testkit`, `kettle-consumer-support`,
+`kettle-consumer`, `kettle-mapper`), Phase 127 (Remaining requireNotNull/!!/require() Invariant Fixes --
+`INVARIANT-02..05`, independent of Phase 125's remodel per the audit), Phase 128 (Build Hygiene, Semantic
+Helper & Comment Cleanup -- `DEDUP-05`/`DEDUP-06`/`BUILD-01`/`HELPER-01`/`COMMENT-01`, independent,
+tiny/single-site items bundled together), Phase 129 (Milestone Closure -- whole-repo scope guard,
+full-module test re-run, `GATE-EVIDENCE.md`/`VALIDATION.md`, requirements/roadmap/state bookkeeping, depends
+on all prior phases). 100% requirement coverage confirmed (21/21 mapped, zero orphans, zero duplicates).
+Every phase's success criteria require a real before/after test re-run proving identical pass/fail/skip
+counts per touched module; zero diff anywhere under `kettle-tasty-emitter/src/main/kotlin/dev/kettle/
+emitter/{classfile,asm}/` is a standing scope guard baked into every phase. `ROADMAP.md`, `STATE.md` (this
+file), and `REQUIREMENTS.md`'s traceability table all written immediately, not left as a draft. **Next
+step:** `/gsd:plan-phase 123` (Test-Fixture & Production Duplication Cleanup).
+
+Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: started 2026-11-05 -- defining requirements,
+scope confirmed with the user (new milestone after v2.10 closed, then expanded mid-closure with 6 concrete
+points: idiomatic Kotlin sweep, comment minimization, callback-hell reduction, mechanism+Name-redeclaration
+dedup, requireNotNull/exception-flow audit, semantic-helper-over-raw-check sweep, run with multiple parallel
+agents). `.planning/research/v2.11-cleanup-audit-A.md`/`v2.11-cleanup-audit-B.md` and a test-speed
+follow-up's `@CacheableTask` finding then produced the 21 v1 requirements `REQUIREMENTS.md` now carries.
 
 Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: ARCHIVED 2026-11-05 -- milestone fully
 SHIPPED. `/gsd:audit-milestone` returned `passed` (19/19 requirements, 9/9 phases independently verified,
