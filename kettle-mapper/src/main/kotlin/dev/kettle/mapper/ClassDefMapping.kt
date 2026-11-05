@@ -13,6 +13,7 @@ import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.JvmErasure
+import dev.kettle.model.scala3.Scala3Annotation
 import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3ClassKind
@@ -728,27 +729,7 @@ internal fun KClassDecl.mapClassDef(
         }
         val caseAccessors = if (isData) ctorParams.mapped.map { Scala3ValDef(it.name, it.type) } else []
 
-        // The child list comes from Kotlin's own whole-module frontend analysis
-        // (IrClass.sealedSubclasses, read by IrModuleExtractor) — Kettle runs no discovery pass
-        // of its own. Applied uniformly to a root and to an intermediate sealed node; there is
-        // deliberately no root detection here.
-        val sealedReason = ifOrNull(isSealed) {
-            SealedHierarchySynthesis.unrepresentableReason(
-                this,
-                { sub -> sealedChildMappingFailureReason(sub) },
-                childIsEmittable,
-            )
-        }
-
-        if (sealedReason != null) {
-            mapper.refuse(
-                UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE,
-                if (isTrait) "sealed interface" else "sealed class",
-                fullName,
-                sealedReason,
-            )
-        }
-        val emitSealed = isSealed && sealedReason == null
+        val sealedAnnotations = computeSealedAnnotations(isTrait, childIsEmittable)
 
         // A Kotlin class's shape is exactly one of these -- isTrait/isData/isValueClass are
         // mutually exclusive by Kotlin's own language rules (KClassDecl.isData already requires
@@ -776,13 +757,13 @@ internal fun KClassDecl.mapClassDef(
             // ctorParams.anyErased is only ever true here for a non-value class whose own ctor param
             // happens to be value-class-typed -- see Scala3ClassDef.valueClassErasedCtor's own KDoc.
             valueClassErasedCtor = ctorParams.anyErased,
-            isSealed = emitSealed,
+            isSealed = sealedAnnotations.emitSealed,
             // A value class is forced ABSTRACT regardless of its own (always-false) Kotlin modality --
             // this is the mechanism that keeps a Scala consumer from `new`-ing it directly (its real
             // <init> is JVM-private); the same, already-proven pattern EnumSynthesis uses to keep an
             // enum root un-instantiable while still declaring real constructor parameters.
             isAbstract = (isAbstract || isValueClass) && !isTrait,
-            annotations = if (emitSealed) SealedHierarchySynthesis.childAnnotations(sealedSubclasses) else [],
+            annotations = sealedAnnotations.annotations,
         )
     }
 }
@@ -942,6 +923,38 @@ private fun KClassDecl.diagnoseSecondaryConstructors() {
             }
         }
     }
+}
+
+private data class SealedAnnotations(val emitSealed: Boolean, val annotations: List<Scala3Annotation>)
+
+// The child list comes from Kotlin's own whole-module frontend analysis
+// (IrClass.sealedSubclasses, read by IrModuleExtractor) — Kettle runs no discovery pass
+// of its own. Applied uniformly to a root and to an intermediate sealed node; there is
+// deliberately no root detection here.
+context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
+private fun KClassDecl.computeSealedAnnotations(
+    isTrait: Boolean,
+    childIsEmittable: (KSealedSubclass) -> Boolean,
+): SealedAnnotations {
+    val sealedReason = ifOrNull(isSealed) {
+        SealedHierarchySynthesis.unrepresentableReason(
+            this,
+            { sub -> sealedChildMappingFailureReason(sub) },
+            childIsEmittable,
+        )
+    }
+
+    if (sealedReason != null) {
+        mapper.refuse(
+            UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE,
+            if (isTrait) "sealed interface" else "sealed class",
+            fullName,
+            sealedReason,
+        )
+    }
+    val emitSealed = isSealed && sealedReason == null
+    val annotations = if (emitSealed) SealedHierarchySynthesis.childAnnotations(sealedSubclasses) else []
+    return SealedAnnotations(emitSealed, annotations)
 }
 
 /**
