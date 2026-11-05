@@ -7,7 +7,6 @@ import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assumeNotNull
 import dev.kettle.util.nullable
 import dev.kettle.util.removeSuffix
-import org.objectweb.asm.Opcodes
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
@@ -44,7 +43,7 @@ sealed interface ResolvedClassifier {
 
     data class JavaOrMetadataless(override val internalName: Name, override val classFile: KotlinClassFile) :
         ResolvedClassifier {
-        override val isInterface: Boolean get() = (classFile.node.access and Opcodes.ACC_INTERFACE) != 0
+        override val isInterface: Boolean get() = classFile.node.isInterfaceFlag
     }
 }
 

@@ -21,7 +21,6 @@ import dev.kettle.util.OUTER_BASE_NAME
 import dev.kettle.util.asInstanceOf
 import dev.kettle.util.freshName
 import dev.kettle.util.substringAfterLast
-import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import kotlin.metadata.ClassKind
 import kotlin.metadata.ClassName
@@ -514,7 +513,7 @@ class MetadataClassExtractor(
     private fun KotlinClassFile.hasRealDispatchableTwin(declaredName: String): Boolean =
         node.methods.orEmpty().any { method ->
             (method.name == declaredName || method.name.startsWith("$declaredName-")) &&
-                (method.access and Opcodes.ACC_STATIC) == 0
+                !method.isStatic
         }
 
     /**
@@ -524,8 +523,8 @@ class MetadataClassExtractor(
      */
     private fun KotlinClassFile.hasStaticOnlyGetter(getterName: String): Boolean {
         val noArgCandidates = node.methods.orEmpty().filter { it.name == getterName && it.desc.startsWith("()") }
-        val hasStatic = noArgCandidates.any { (it.access and Opcodes.ACC_STATIC) != 0 }
-        val hasInstance = noArgCandidates.any { (it.access and Opcodes.ACC_STATIC) == 0 }
+        val hasStatic = noArgCandidates.any { it.isStatic }
+        val hasInstance = noArgCandidates.any { !it.isStatic }
         return hasStatic && !hasInstance
     }
 }
