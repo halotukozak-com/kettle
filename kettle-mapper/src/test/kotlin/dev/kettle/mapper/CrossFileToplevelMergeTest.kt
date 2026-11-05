@@ -428,4 +428,63 @@ class CrossFileToplevelMergeTest {
         assertTrue(result.units.none { it.unit.rootName == Name("CfgA\$package") })
         assertTrue(result.units.none { it.unit.rootName == Name("CfgB\$package") })
     }
+
+    @Test
+    fun `two files declaring one top-level property name keep both properties and report the later file's copy`() {
+        val result = KModule(
+            [
+                propertyFile("Alpha", [KPropertyDecl(Name("tag"), KTypeRef.INT)]),
+                propertyFile("Beta", [KPropertyDecl(Name("tag"), KTypeRef.INT)]),
+            ],
+        ).mapped()
+
+        val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
+        assertEquals("property", collision.declarationKind)
+        assertEquals(Name("$PKG.Beta\$package.tag"), collision.declarationName)
+        assertEquals(Name("Beta.kt"), collision.location.fileName)
+        assertTrue(
+            collision.reason.contains("is declared as a top-level property in more than one file of package $PKG"),
+            "reason was: ${collision.reason}",
+        )
+
+        for (base in ["Alpha", "Beta"]) {
+            val facade = result.units
+                .single { it.unit.rootName == Name("$base\$package") }
+                .unit.objectDef!!
+            assertEquals(listOf("tag"), facade.values.map { it.name.toString() }, base)
+        }
+    }
+
+    /**
+     * Once two files declare the property, every later-sorting contributor is reported, a same-named function's
+     * file included, and the name is left split: nothing is moved into the first facade.
+     */
+    @Test
+    fun `a property declared in two files leaves a same-named function in its own facade and reports every later file`() {
+        val result = KModule(
+            [
+                propertyFile("Alpha", [KPropertyDecl(Name("tag"), KTypeRef.INT)]),
+                propertyFile("Beta", [KPropertyDecl(Name("tag"), KTypeRef.INT)]),
+                file("Gamma", [plainFn("tag", params = [KValueParam(Name("x"), KTypeRef.INT)])]),
+            ],
+        ).mapped()
+
+        val collisions = result.unsupported.filter { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
+        assertEquals(2, collisions.size, "diagnostics: ${result.unsupported}")
+        assertTrue(collisions.all { it.declarationKind == "property" }, "diagnostics: $collisions")
+        assertEquals(
+            setOf(Name("$PKG.Beta\$package.tag"), Name("$PKG.Gamma\$package.tag")),
+            collisions.map { it.declarationName }.toSet(),
+        )
+        assertEquals(setOf(Name("Beta.kt"), Name("Gamma.kt")), collisions.map { it.location.fileName }.toSet())
+
+        fun facade(base: String) = result.units
+            .single { it.unit.rootName == Name("$base\$package") }
+            .unit.objectDef!!
+        assertEquals(1, facade("Gamma").methods.count { it.name == Name("tag") })
+        assertTrue(facade("Alpha").methods.none { it.name == Name("tag") })
+        for (base in ["Alpha", "Beta"]) {
+            assertEquals(listOf("tag"), facade(base).values.map { it.name.toString() }, base)
+        }
+    }
 }
