@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.PrintStream
 import java.io.PrintWriter
+import dev.kettle.util.urlClassLoaderOf
 import java.net.URLClassLoader
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -55,10 +56,7 @@ object ScalaOracle {
             ?: error("No jar starting with '$prefix' on the oracle classpath: $classpathEntries")
 
     private val loader: URLClassLoader by lazy {
-        URLClassLoader(
-            classpathEntries.map { it.toUri().toURL() }.toTypedArray(),
-            ClassLoader.getPlatformClassLoader(),
-        )
+        urlClassLoaderOf(classpathEntries, ClassLoader.getPlatformClassLoader())
     }
 
     /**
@@ -156,8 +154,7 @@ object ScalaOracle {
         objectFqn: String,
         methodName: String,
     ): Any? {
-        val urls = (classpath + classpathEntries).map { it.toUri().toURL() }.distinct().toTypedArray()
-        val runLoader = URLClassLoader(urls, ClassLoader.getPlatformClassLoader())
+        val runLoader = urlClassLoaderOf((classpath + classpathEntries).distinct(), ClassLoader.getPlatformClassLoader())
         val originalContextLoader = Thread.currentThread().contextClassLoader
         return try {
             Thread.currentThread().contextClassLoader = runLoader

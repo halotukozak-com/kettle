@@ -1,7 +1,7 @@
 package dev.kettle.emitter.support
 
 import dev.kettle.testkit.ScalaOracle
-import java.net.URLClassLoader
+import dev.kettle.util.urlClassLoaderOf
 
 /**
  * A `ClassLoader` that defines classes directly from in-memory bytecode by internal name (e.g.
@@ -24,10 +24,8 @@ class InMemoryClassLoader(
 
 /** A parent classloader resolving the real scala3-library and test classpath jars, for stubs that
  *  reference Scala runtime types (`scala.Product`, etc.). */
-fun scalaRuntimeClasspath(): ClassLoader {
-    val urls = (listOf(ScalaOracle.scala3LibraryJar) + ScalaOracle.classpathEntries)
-        .distinct()
-        .map { it.toUri().toURL() }
-        .toTypedArray()
-    return URLClassLoader(urls, ClassLoader.getPlatformClassLoader())
-}
+fun scalaRuntimeClasspath(): ClassLoader =
+    urlClassLoaderOf(
+        (listOf(ScalaOracle.scala3LibraryJar) + ScalaOracle.classpathEntries).distinct(),
+        ClassLoader.getPlatformClassLoader(),
+    )
