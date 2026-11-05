@@ -57,7 +57,7 @@ class SkewFixtureHygieneTest {
         "data class" to ["kettle/skew/Pair2.class"],
         "enum" to ["kettle/skew/Season.class"],
         "generics" to ["kettle/skew/Box.class"],
-        "sealed hierarchy" to ["kettle/skew/Node.class", "kettle/skew/Node\$A.class", "kettle/skew/Node\$B.class"],
+        "sealed hierarchy" to ["kettle/skew/Node.class", $$"kettle/skew/Node$A.class", $$"kettle/skew/Node$B.class"],
         "suspend fn" to ["kettle/skew/SkewSuspendKt.class"],
         "value class" to ["kettle/skew/Meters.class", "kettle/skew/SkewValueKt.class"],
         "KMP expect/actual" to ["kettle/skew/Tally.class", "kettle/skew/SkewActualKt.class"],
