@@ -1,5 +1,7 @@
 package dev.kettle.testkit.consumer
 
+import dev.kettle.metadata.METADATA_DESC
+import dev.kettle.metadata.annotationValue
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -12,8 +14,6 @@ import kotlin.metadata.ExperimentalContextReceivers
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 
-private const val METADATA_DESC = "Lkotlin/Metadata;"
-
 /** Parses [bytes] into an ASM [ClassNode]. Method bodies are skipped -- nothing here executes a class. */
 private fun classNodeOf(bytes: ByteArray): ClassNode =
     ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
@@ -21,14 +21,6 @@ private fun classNodeOf(bytes: ByteArray): ClassNode =
 /** The `@kotlin.Metadata` annotation node on this class, or `null` if the class carries none. */
 private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
     it.desc == METADATA_DESC
-}
-
-/** Looks up a single flat key/value pair (Java-annotation-node encoding: `[key, value, key, value, ...]`). */
-@Suppress("UNCHECKED_CAST")
-private fun <T> AnnotationNode.value(key: String): T? {
-    val vs = values ?: return null
-    for (i in 0 until vs.size / 2) if (vs[i * 2] == key) return vs[i * 2 + 1] as T?
-    return null
 }
 
 /**
@@ -39,13 +31,13 @@ private fun <T> AnnotationNode.value(key: String): T? {
 private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
     val ann = metadataAnnotation() ?: return null
     return Metadata(
-        kind = ann.value<Int>("k"),
-        metadataVersion = ann.value<List<Int>>("mv")?.toIntArray(),
-        data1 = ann.value<List<String>>("d1")?.toTypedArray(),
-        data2 = ann.value<List<String>>("d2")?.toTypedArray(),
-        extraString = ann.value<String>("xs"),
-        packageName = ann.value<String>("pn"),
-        extraInt = ann.value<Int>("xi"),
+        kind = ann.annotationValue<Int>("k"),
+        metadataVersion = ann.annotationValue<List<Int>>("mv")?.toIntArray(),
+        data1 = ann.annotationValue<List<String>>("d1")?.toTypedArray(),
+        data2 = ann.annotationValue<List<String>>("d2")?.toTypedArray(),
+        extraString = ann.annotationValue<String>("xs"),
+        packageName = ann.annotationValue<String>("pn"),
+        extraInt = ann.annotationValue<Int>("xi"),
     )
 }
 
