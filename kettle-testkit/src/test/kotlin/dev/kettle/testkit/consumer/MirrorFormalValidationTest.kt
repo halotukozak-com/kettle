@@ -226,6 +226,7 @@ class MirrorFormalValidationTest {
         val baseline = sortedSetOf(
             "kettle-mapper/src/main/kotlin/dev/kettle/mapper/CaseClassSynthesis.kt",
             "kettle-mapper/src/main/kotlin/dev/kettle/mapper/ClassDefMapping.kt",
+            "kettle-mapper/src/main/kotlin/dev/kettle/mapper/CompanionSynthesis.kt",
             "kettle-mapper/src/main/kotlin/dev/kettle/mapper/EnumSynthesis.kt",
             "kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt",
             "kettle-mapper/src/main/kotlin/dev/kettle/mapper/SealedHierarchySynthesis.kt",
