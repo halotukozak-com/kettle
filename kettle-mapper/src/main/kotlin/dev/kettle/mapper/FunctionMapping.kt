@@ -294,7 +294,7 @@ private fun KFunctionDecl.erasePrimarySignature(fullName: Name): ErasedPrimarySi
             } else {
                 vp.type.toScala3()
             }
-        if (vp.isVararg && mapped.simpleName == Name("Array") && mapped.typeArguments.singleOrNull()?.let {
+        if (vp.isVararg && mapped.isScalaArray && mapped.typeArguments.singleOrNull()?.let {
                 it.packageName == Name("scala") && it.simpleName in KotlinToScala3Mapper.SCALA_PRIMITIVE_NAMES
             } ?: false
         ) {

@@ -549,13 +549,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             def.params.isNotEmpty() -> {
                 concatPicked(
                     def.params.map { param ->
-                        require(
-                            !param.isVararg ||
-                                (
-                                    param.type.packageName == Name("scala") && param.type.simpleName == Name("Array") &&
-                                        param.type.typeArguments.size == 1
-                                ),
-                        ) {
+                        require(!param.isVararg || (param.type.isScalaArray && param.type.typeArguments.size == 1)) {
                             "a repeated parameter's own type must be the scala.Array[T] mapping; got " +
                                 "${param.type} for '${param.name}'"
                         }
