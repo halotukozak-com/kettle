@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -873,5 +874,70 @@ class Scala3TreeTest {
         val topLevel = Scala3TypeRef(NES("p.q"), NES("A"))
         val alias = Scala3TypeRef(NES("p.q"), NES("A"), aliasExpansion = Scala3TypeRef.STRING)
         assertFalse(topLevel == alias)
+    }
+
+    // --- Scala3TypeRef sealed hierarchy: the flat factory dispatches to the matching variant ---
+
+    @Test
+    fun `the flat factory returns TopLevel for a package-rooted ref`() {
+        val ref = Scala3TypeRef(NES("p.q"), NES("A"))
+        assertTrue(ref is Scala3TypeRef.TopLevel)
+        assertEquals(Scala3TypeRef.TopLevel(NES("p.q"), NES("A")), ref)
+    }
+
+    @Test
+    fun `the flat factory returns TypeParam for a type-parameter ref`() {
+        val ref = Scala3TypeRef(packageName = null, simpleName = NES("T"), isTypeParamRef = true)
+        assertTrue(ref is Scala3TypeRef.TypeParam)
+        assertEquals(Scala3TypeRef.typeParam(NES("T")), Scala3TypeRef.TypeParam(NES("T")))
+    }
+
+    @Test
+    fun `the flat factory returns Nested carrying the given owner`() {
+        val owner = Scala3TypeRef(NES("a.b"), NES("Root"))
+        val ref = Scala3TypeRef(packageName = null, simpleName = NES("Mid"), owner = owner)
+        assertSame(owner, (ref as Scala3TypeRef.Nested).owner)
+        assertTrue(Scala3TypeRef.MIRROR_PRODUCT is Scala3TypeRef.Nested)
+    }
+
+    @Test
+    fun `the flat factory returns Alias carrying expansion and module`() {
+        val ref = Scala3TypeRef(
+            NES("p.q"),
+            NES("Str"),
+            aliasExpansion = Scala3TypeRef.STRING,
+            aliasModule = "Str\$package",
+        )
+        assertTrue(ref is Scala3TypeRef.Alias)
+        assertEquals(Scala3TypeRef.STRING, (ref as Scala3TypeRef.Alias).aliasExpansion)
+        assertEquals("Str\$package", ref.aliasModule)
+    }
+
+    @Test
+    fun `withTypeArguments keeps the variant and replaces the arguments`() {
+        val topLevel = Scala3TypeRef(NES("java.util"), NES("List")).withTypeArguments([Scala3TypeRef.STRING])
+        assertTrue(topLevel is Scala3TypeRef.TopLevel)
+        assertEquals([Scala3TypeRef.STRING], topLevel.typeArguments)
+
+        val typeParam = Scala3TypeRef.typeParam(NES("T")).withTypeArguments([Scala3TypeRef.ANY])
+        assertTrue(typeParam is Scala3TypeRef.TypeParam)
+        assertEquals([Scala3TypeRef.ANY], typeParam.typeArguments)
+
+        val owner = Scala3TypeRef(NES("a.b"), NES("Root"))
+        val nested = Scala3TypeRef(packageName = null, simpleName = NES("Mid"), owner = owner)
+            .withTypeArguments([Scala3TypeRef.INT])
+        assertTrue(nested is Scala3TypeRef.Nested)
+        assertEquals([Scala3TypeRef.INT], nested.typeArguments)
+
+        val alias = Scala3TypeRef(NES("p.q"), NES("Str"), aliasExpansion = Scala3TypeRef.STRING)
+            .withTypeArguments([Scala3TypeRef.BOOLEAN])
+        assertTrue(alias is Scala3TypeRef.Alias)
+        assertEquals([Scala3TypeRef.BOOLEAN], alias.typeArguments)
+    }
+
+    @Test
+    fun `every variant prints dottedName and its type arguments`() {
+        val ref = Scala3TypeRef.TopLevel(NES("java.util"), NES("List"), [Scala3TypeRef.STRING])
+        assertEquals("java.util.List[java.lang.String]", ref.toString())
     }
 }

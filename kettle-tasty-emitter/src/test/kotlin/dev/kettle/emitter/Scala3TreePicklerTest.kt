@@ -1048,7 +1048,7 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `an applied type-parameter reference still throws naming the reference`() {
-        val ref = Scala3TypeRef.typeParam(NES("T")).copy(typeArguments = [Scala3TypeRef.ANY])
+        val ref = Scala3TypeRef.typeParam(NES("T")).withTypeArguments([Scala3TypeRef.ANY])
         val obj = Scala3ObjectDef(PKG, NES("BadTypeParam"), methods = [Scala3DefDef(NES("get"), ref)])
         val unit = Scala3SourceUnit(PKG, NES("BadTypeParam"), objectDef = obj)
         val error = assertThrows(IllegalArgumentException::class.java) {
