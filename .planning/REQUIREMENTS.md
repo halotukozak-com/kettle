@@ -79,14 +79,14 @@ resolved by separate work landed between v2.8 and v2.9, so this milestone does n
 
 ### Comment Cleanup
 
-- [ ] **COMMENT-01**: The 10 named refactor-history-narrative and version/milestone-citation comments
+- [x] **COMMENT-01**: The 10 named refactor-history-narrative and version/milestone-citation comments
   identified in the cleanup audit (`FunctionMapping.kt`, `ClassDefMapping.kt`, `KotlinJarClassifier.kt`,
   `UnsupportedFeature.kt`, `Scala3TypeMapping.kt`, `KotlinDecls.kt`) are rewritten to state only the current,
   present-tense rule — no "used to", "before this fix", "was removed once", or bare version-label strings.
-- [ ] **COMMENT-02**: `Scala3Tree.kt`'s per-field KDoc on `Scala3DefDef`/`Scala3ObjectDef` is trimmed to state
+- [x] **COMMENT-02**: `Scala3Tree.kt`'s per-field KDoc on `Scala3DefDef`/`Scala3ObjectDef` is trimmed to state
   each field's own meaning once, with a single pointer to `Scala3TreePickler`'s own KDoc for the mechanism
   "why" — no field-level mechanism re-derivation, no verbatim-repeated boilerplate across sibling fields.
-- [ ] **COMMENT-03**: `Scala3TreePickler.kt`'s repeated per-call-site `*GroundTruthTest`/`*AcceptanceTest`
+- [x] **COMMENT-03**: `Scala3TreePickler.kt`'s repeated per-call-site `*GroundTruthTest`/`*AcceptanceTest`
   citation trailers are consolidated to state the proof pointer once (in the file's own class KDoc or a
   short glossary comment), not repeated at every individual call site.
 
@@ -147,9 +147,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | HELPER-01 | Phase 120 | Complete |
 | HELPER-02 | Phase 120 | Complete |
 | HELPER-03 | Phase 120 | Complete |
-| COMMENT-01 | Phase 121 | Pending |
-| COMMENT-02 | Phase 121 | Pending |
-| COMMENT-03 | Phase 121 | Pending |
+| COMMENT-01 | Phase 121 | Complete |
+| COMMENT-02 | Phase 121 | Complete |
+| COMMENT-03 | Phase 121 | Complete |
 
 **Coverage:**
 - v1 requirements: 19 total
