@@ -83,7 +83,7 @@ class AbstractMemberDefaultGroundTruthTest {
                         signature: String?,
                         exceptions: Array<out String>?,
                     ): MethodVisitor? {
-                        if (name.endsWith("\$default") && access and Opcodes.ACC_STATIC != 0) {
+                        if (name.endsWith($$"$default") && access and Opcodes.ACC_STATIC != 0) {
                             staticDefaults += "$name $descriptor"
                         }
                         return null
@@ -139,7 +139,7 @@ class AbstractMemberDefaultGroundTruthTest {
         """.trimIndent()
 
         private const val SVC_CLASS_NAME = "kettle/sample/Svc"
-        private const val SVC_DEFAULT_IMPLS_CLASS_NAME = "kettle/sample/Svc\$DefaultImpls"
+        private const val SVC_DEFAULT_IMPLS_CLASS_NAME = $$"kettle/sample/Svc$DefaultImpls"
         private const val BASE_CLASS_NAME = "kettle/sample/Base"
 
         // MEASURED (both required legs, jvm1.8 and jvm21): the pinned kotlinc's `-jvm-default=all`
@@ -174,9 +174,9 @@ class AbstractMemberDefaultGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         val [classesDir, facts] = measureLeg(tmp, "jvm1.8", jvmTarget = "1.8")
-        assertHostAndDescriptor(facts, BAR_DEFAULT_HOST_JVM18, "bar\$default $BAR_DEFAULT_DESCRIPTOR")
-        assertHostAndDescriptor(facts, TWO_DEFAULT_HOST_JVM18, "two\$default $TWO_DEFAULT_DESCRIPTOR")
-        assertHostAndDescriptor(facts, BAZ_DEFAULT_HOST_JVM18, "baz\$default $BAZ_DEFAULT_DESCRIPTOR")
+        assertHostAndDescriptor(facts, BAR_DEFAULT_HOST_JVM18, $$"bar$default $$BAR_DEFAULT_DESCRIPTOR")
+        assertHostAndDescriptor(facts, TWO_DEFAULT_HOST_JVM18, $$"two$default $$TWO_DEFAULT_DESCRIPTOR")
+        assertHostAndDescriptor(facts, BAZ_DEFAULT_HOST_JVM18, $$"baz$default $$BAZ_DEFAULT_DESCRIPTOR")
 
         proveReflectively(
             classesDir,
@@ -191,9 +191,9 @@ class AbstractMemberDefaultGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         val [classesDir, facts] = measureLeg(tmp, "jvm21", jvmTarget = "21")
-        assertHostAndDescriptor(facts, BAR_DEFAULT_HOST_JVM21, "bar\$default $BAR_DEFAULT_DESCRIPTOR")
-        assertHostAndDescriptor(facts, TWO_DEFAULT_HOST_JVM21, "two\$default $TWO_DEFAULT_DESCRIPTOR")
-        assertHostAndDescriptor(facts, BAZ_DEFAULT_HOST_JVM21, "baz\$default $BAZ_DEFAULT_DESCRIPTOR")
+        assertHostAndDescriptor(facts, BAR_DEFAULT_HOST_JVM21, $$"bar$default $$BAR_DEFAULT_DESCRIPTOR")
+        assertHostAndDescriptor(facts, TWO_DEFAULT_HOST_JVM21, $$"two$default $$TWO_DEFAULT_DESCRIPTOR")
+        assertHostAndDescriptor(facts, BAZ_DEFAULT_HOST_JVM21, $$"baz$default $$BAZ_DEFAULT_DESCRIPTOR")
 
         proveReflectively(
             classesDir,
@@ -207,10 +207,10 @@ class AbstractMemberDefaultGroundTruthTest {
     fun `jvmTarget = 21 with -Xjvm-default=disable -- informational leg, the bridge moves to Svc DefaultImpls`(
         @TempDir tmp: Path,
     ) {
-        val [classesDir, facts] = measureLeg(tmp, "jvm21-disable", jvmTarget = "21", extraArgs = listOf("-Xjvm-default=disable"))
-        assertHostAndDescriptor(facts, BAR_DEFAULT_HOST_JVM21_DISABLE, "bar\$default $BAR_DEFAULT_DESCRIPTOR")
-        assertHostAndDescriptor(facts, TWO_DEFAULT_HOST_JVM21_DISABLE, "two\$default $TWO_DEFAULT_DESCRIPTOR")
-        assertHostAndDescriptor(facts, BAZ_DEFAULT_HOST_JVM21_DISABLE, "baz\$default $BAZ_DEFAULT_DESCRIPTOR")
+        val [classesDir, facts] = measureLeg(tmp, "jvm21-disable", jvmTarget = "21", extraArgs = ["-Xjvm-default=disable"])
+        assertHostAndDescriptor(facts, BAR_DEFAULT_HOST_JVM21_DISABLE, $$"bar$default $$BAR_DEFAULT_DESCRIPTOR")
+        assertHostAndDescriptor(facts, TWO_DEFAULT_HOST_JVM21_DISABLE, $$"two$default $$TWO_DEFAULT_DESCRIPTOR")
+        assertHostAndDescriptor(facts, BAZ_DEFAULT_HOST_JVM21_DISABLE, $$"baz$default $$BAZ_DEFAULT_DESCRIPTOR")
         assertTrue(
             facts.getValue(SVC_CLASS_NAME).staticDefaults.isEmpty(),
             "measured: -Xjvm-default=disable removes both default bridges from the interface itself",
@@ -238,22 +238,22 @@ class AbstractMemberDefaultGroundTruthTest {
      * directly, proving it is the real, callable bridge -- not just a descriptor read back with ASM.
      */
     private fun proveReflectively(classesDir: Path, barHost: String, twoHost: String, bazHost: String) {
-        urlClassLoaderOf(listOf(classesDir), javaClass.classLoader).use { loader ->
+        urlClassLoaderOf([classesDir], javaClass.classLoader).use { loader ->
             val svcClass = loader.loadClass("kettle.sample.Svc")
             val baseClass = loader.loadClass("kettle.sample.Base")
             val svcImpl = loader.loadClass("kettle.sample.SvcImpl").getConstructor().newInstance()
             val baseImpl = loader.loadClass("kettle.sample.BaseImpl").getConstructor().newInstance()
 
             val barDefault = loader.loadClass(barHost.replace('/', '.'))
-                .getMethod("bar\$default", svcClass, Int::class.java, Int::class.java, Any::class.java)
+                .getMethod($$"bar$default", svcClass, Int::class.java, Int::class.java, Any::class.java)
             assertEquals("impl:5", barDefault.invoke(null, svcImpl, 0, 1, null))
 
             val twoDefault = loader.loadClass(twoHost.replace('/', '.'))
-                .getMethod("two\$default", svcClass, String::class.java, Int::class.java, Int::class.java, Any::class.java)
+                .getMethod($$"two$default", svcClass, String::class.java, Int::class.java, Int::class.java, Any::class.java)
             assertEquals("a3", twoDefault.invoke(null, svcImpl, "a", 0, 2, null))
 
             val bazDefault = loader.loadClass(bazHost.replace('/', '.'))
-                .getMethod("baz\$default", baseClass, Int::class.java, Int::class.java, Any::class.java)
+                .getMethod($$"baz$default", baseClass, Int::class.java, Int::class.java, Any::class.java)
             assertEquals(14, bazDefault.invoke(null, baseImpl, 0, 1, null))
         }
     }

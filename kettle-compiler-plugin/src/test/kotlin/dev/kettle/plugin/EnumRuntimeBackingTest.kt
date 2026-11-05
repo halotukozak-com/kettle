@@ -75,7 +75,10 @@ class EnumRuntimeBackingTest {
         // absent from ScalaOracle's own (scala-only) classpath, so it is located directly from this
         // already-running Kotlin test module's own classloader and added explicitly.
         val kotlinStdlibJar = Path.of(
-            Class.forName("kotlin.enums.EnumEntriesKt").protectionDomain.codeSource.location.toURI(),
+            Class
+                .forName("kotlin.enums.EnumEntriesKt")
+                .protectionDomain.codeSource.location
+                .toURI(),
         )
         // `+ listOf(kotlinStdlibJar)`, not `+ kotlinStdlibJar`: java.nio.file.Path implements
         // Iterable<Path>, so appending the bare Path resolves to the Iterable `plus` overload and
