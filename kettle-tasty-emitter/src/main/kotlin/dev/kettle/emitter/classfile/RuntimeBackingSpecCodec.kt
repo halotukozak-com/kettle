@@ -99,9 +99,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
     val suspendForwarders = if (spec is SuspendForward) {
         spec.suspendForwarders
     } else {
-        facade
-            ?.suspendForwarders
-            .orEmpty()
+        facade?.suspendForwarders.orEmpty()
     }
     for (forwarder in suspendForwarders) {
         this += forwarderLine("suspendforwarder", forwarder)
@@ -164,8 +162,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
         spec.operatorAliases
     } else {
         facade
-            ?.operatorAliases
-            .orEmpty()
+            ?.operatorAliases.orEmpty()
     }
     for ((name, descriptor, hostInternalName, realMethodName, receiverSource, companionOuterInternalName, companionFieldName) in operatorAliases) {
         val receiverText = when (receiverSource) {
@@ -189,9 +186,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
     val directBoxBridges = if (spec is DirectBoxBridgeRoot) {
         spec.directBoxBridges
     } else {
-        facade
-            ?.directBoxBridges
-            .orEmpty()
+        facade?.directBoxBridges.orEmpty()
     }
     for ((name, descriptor, hostInternalName, hostName, hostDescriptor, returnBridged, paramBridgedIndices, receiverSource, companionOuterInternalName, companionFieldName) in directBoxBridges) {
         val receiverText = when (receiverSource) {
@@ -224,13 +219,8 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
     val ctorDefaultForwarders = if (spec is CtorDefaultForward) spec.ctorDefaultForwarders else []
     for ((descriptor, defaultCtorDescriptor, mask, droppedParamDescriptors) in ctorDefaultForwarders) {
         this += "ctordefaultforward $descriptor $defaultCtorDescriptor $mask " +
-            (
-                if (droppedParamDescriptors.isEmpty()) {
-                    "-"
-                } else {
-                    droppedParamDescriptors.joinToString(",")
-                }
-                )
+            (if (droppedParamDescriptors.isEmpty()) "-" else droppedParamDescriptors.joinToString(","))
+
     }
     // One line per value-class member bridge. Descriptors never contain a space.
     val valueClassMemberBridges = if (spec is ValueClassMemberBridgeRoot) spec.valueClassMemberBridges else []
@@ -332,7 +322,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
             }
 
             line.startsWith("defaultforward ") -> {
-                val parts = line.removePrefix("defaultforward ").split(" ")
+                val parts = line.removePrefix("defaultforward ").split(" ").map { it.toNonEmpty() }
                 // Fixed 7-token prefix: name, descriptor, hostInternalName, defaultMethodDescriptor,
                 // mask, receiver, droppedParamDescriptors. Everything after that is an optional
                 // "companion <outer> <field>" and/or "host <name>" tagged suffix -- see
@@ -357,19 +347,19 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 }
                 val droppedParamDescriptors = if (parts[6].isEmpty()) [] else parts[6].split(",").map { NES(it) }
                 val [companionOuter, companionField] = suffixes[SidecarSuffixTag.COMPANION]
-                    ?.let { NES(it[0]) to NES(it[1]) } ?: (null to null)
-                val name = NES(parts[0])
+                    ?.let { it[0] to it[1] } ?: (null to null)
+                val name = parts[0]
                 defaultForwarders += DefaultForwarder(
                     name = name,
-                    descriptor = NES(parts[1]),
-                    hostInternalName = NES(parts[2]),
-                    defaultMethodDescriptor = NES(parts[3]),
+                    descriptor = parts[1],
+                    hostInternalName = parts[2],
+                    defaultMethodDescriptor = parts[3],
                     receiverSource = receiverSource,
-                    mask = parts[4].toInt(),
+                    mask = parts[4].toString().toInt(),
                     droppedParamDescriptors = droppedParamDescriptors,
                     companionOuterInternalName = companionOuter,
                     companionFieldName = companionField,
-                    hostName = suffixes[SidecarSuffixTag.HOST]?.single()?.toNonEmpty() ?: name,
+                    hostName = suffixes[SidecarSuffixTag.HOST]?.single() ?: name,
                 )
             }
 
@@ -381,7 +371,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
             }
 
             line.startsWith("operatoralias ") -> {
-                val parts = line.removePrefix("operatoralias ").split(" ")
+                val parts = line.removePrefix("operatoralias ").split(" ").map { it.toNonEmpty() }
                 // Fixed 5-token prefix: name, descriptor, hostInternalName, realMethodName, receiver.
                 // An optional trailing "companion <outer> <field>" suffix follows -- see SidecarSuffixTag.
                 require(parts.size >= 5) { "malformed operatoralias line '$line'" }
@@ -402,12 +392,12 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     else -> throw IllegalArgumentException("malformed operatoralias line '$line'")
                 }
                 val [companionOuter, companionField] = suffixes[SidecarSuffixTag.COMPANION]
-                    ?.let { NES(it[0]) to NES(it[1]) } ?: (null to null)
+                    ?.let { it[0] to it[1] } ?: (null to null)
                 operatorAliases += OperatorAlias(
-                    name = NES(parts[0]),
-                    descriptor = NES(parts[1]),
-                    hostInternalName = NES(parts[2]),
-                    realMethodName = NES(parts[3]),
+                    name = parts[0],
+                    descriptor = parts[1],
+                    hostInternalName = parts[2],
+                    realMethodName = parts[3],
                     receiverSource = receiverSource,
                     companionOuterInternalName = companionOuter,
                     companionFieldName = companionField,
@@ -415,7 +405,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
             }
 
             line.startsWith("directboxbridge ") -> {
-                val parts = line.removePrefix("directboxbridge ").split(" ")
+                val parts = line.removePrefix("directboxbridge ").split(" ").map { it.toNonEmpty() }
                 require(parts.size == 8 || parts.size == 11) { "malformed directboxbridge line '$line'" }
                 val receiverSource = when (parts[7]) {
                     RECEIVER_NONE -> DefaultReceiverSource.NONE
@@ -426,23 +416,23 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     else -> throw IllegalArgumentException("malformed directboxbridge line '$line'")
                 }
                 val [companionOuter, companionField] = if (parts.size == 11) {
-                    require(parts[8] == "companion") { "malformed directboxbridge line '$line'" }
-                    NES(parts[9]) to NES(parts[10])
+                    require(parts[8] == NES("companion")) { "malformed directboxbridge line '$line'" }
+                    parts[9] to parts[10]
                 } else {
                     null to null
                 }
-                val paramBridgedIndices = if (parts[6] == "-") {
+                val paramBridgedIndices = if (parts[6] == NES("-")) {
                     []
                 } else {
                     parts[6].split(",").map { it.toInt() }.toSet()
                 }
                 directBoxBridges += DirectBoxBridge(
-                    name = NES(parts[0]),
-                    descriptor = NES(parts[1]),
-                    hostInternalName = NES(parts[2]),
-                    hostName = NES(parts[3]),
-                    hostDescriptor = NES(parts[4]),
-                    returnBridged = parts[5] == "1",
+                    name = parts[0],
+                    descriptor = parts[1],
+                    hostInternalName = parts[2],
+                    hostName = parts[3],
+                    hostDescriptor = parts[4],
+                    returnBridged = parts[5] == NES("1"),
                     paramBridgedIndices = paramBridgedIndices,
                     receiverSource = receiverSource,
                     companionOuterInternalName = companionOuter,
