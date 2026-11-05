@@ -705,22 +705,39 @@ phase-sequential execution already guarantees this)
      build-script-only changes aside from criterion 4's one-site extraction).
 **Plans**: TBD
 
-### Phase 129: Milestone Closure — Scope Guard & Validation
+### Phase 129: RuntimeBackingPass.kt Decomposition
+**Goal**: `RuntimeBackingPass.kt`'s single 385-line, 10-nesting-level `run()` function is decomposed into
+11 named private functions, one per sealed-subtype branch, with zero behavior change.
+**Depends on**: Nothing (independent of all prior phases). Unblocked 2026-11-05: the directory's
+concurrent-session ASM-wrapper migration that deferred this requirement to v2 is finished and committed
+(`9f3fe0e7`, `e3b6322f`, `c97b1f8d`, `40e4207a`); re-measure `RuntimeBackingPass.kt`'s current line/branch
+counts fresh at kickoff rather than trusting this 385-line/11-branch figure, since the migration may have
+shifted it.
+**Requirements**: DECOMP-01
+**Success Criteria** (what must be TRUE):
+  1. `run()`'s body no longer contains inline branch logic for any of its sealed-subtype cases — each
+     branch's logic lives in its own named, private function that `run()` simply calls.
+  2. No single function in the file exceeds a reasonable nesting depth (no 10-level nesting survives).
+  3. A real before/after test re-run for `kettle-tasty-emitter` and any downstream-dependent module
+     produces identical pass/fail/skip counts to the pre-change baseline.
+**Plans**: TBD
+
+### Phase 130: Milestone Closure — Scope Guard & Validation
 **Goal**: Confirm the entire v2.11 milestone's diff is a pure, behavior-preserving refactor across every
 phase, and close out all bookkeeping.
-**Depends on**: Phases 123, 124, 125, 126, 127, 128 (all prior phases)
-**Requirements**: None new — this phase validates all 21 v1 requirements together, it owns no requirement
+**Depends on**: Phases 123, 124, 125, 126, 127, 128, 129 (all prior phases)
+**Requirements**: None new — this phase validates all 22 v1 requirements together, it owns no requirement
 ID of its own.
 **Success Criteria** (what must be TRUE):
   1. A whole-repo scope guard confirms zero behavior-affecting `src/main` changes beyond the phases'
-     declared refactors, and confirms zero touches anywhere under `kettle-tasty-emitter/src/main/kotlin/
-     dev/kettle/emitter/{classfile,asm}/` across the entire milestone's commit range.
+     declared refactors (including Phase 129's own declared scope inside `kettle-tasty-emitter/src/main/
+     kotlin/dev/kettle/emitter/classfile/`) across the entire milestone's commit range.
   2. A fresh, full-module test re-run across every module touched by any v2.11 phase produces identical
      pass/fail/skip counts to the milestone's own pre-change baseline, with any documented exception
      explicitly named, not hidden.
   3. `GATE-EVIDENCE.md` and `VALIDATION.md` exist, recording the before/after counts per module with quoted
      evidence.
-  4. `REQUIREMENTS.md` shows all 21 v1 requirements ticked `[x]` complete with their phase mapping, and
+  4. `REQUIREMENTS.md` shows all 22 v1 requirements ticked `[x]` complete with their phase mapping, and
      `ROADMAP.md`/`STATE.md` reflect the milestone's final, closed state.
 **Plans**: TBD
 
@@ -734,4 +751,5 @@ ID of its own.
 | 126. Callback-Hell Reduction | 0/TBD | Not started | - |
 | 127. Remaining requireNotNull/!!/require() Invariant Fixes | 0/TBD | Not started | - |
 | 128. Build Hygiene, Semantic Helper & Comment Cleanup | 0/TBD | Not started | - |
-| 129. Milestone Closure — Scope Guard & Validation | 0/TBD | Not started | - |
+| 129. RuntimeBackingPass.kt Decomposition | 0/TBD | Not started | - |
+| 130. Milestone Closure — Scope Guard & Validation | 0/TBD | Not started | - |
