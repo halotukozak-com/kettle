@@ -8,28 +8,35 @@ milestone_name: v2.11 Idiomatic-Kotlin & Readability Refactor II -- started 2026
   repo-wide, minimize comment count+length, reduce callback hell, mechanism+Name-redeclaration dedup,
   requireNotNull/exception-flow audit, semantic-helper-over-raw-check sweep. Full scope: PROJECT.md's
   "Current Milestone: v2.11" section and memory project_kettle_v2_11_refactor_workflow_decision.
-status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 124 (Model & Mapper Core Duplication
-  Cleanup) FULLY CLOSED 2026-11-05 -- all 3/3 plans complete. Plan 03 (closing gate) ran the
-  two-detached-worktree before/after proof across the 4 gate modules, PHASE_BASE d2a0b546 vs PHASE_HEAD
-  ecae8e75: kettle-model/kettle-tasty-emitter byte-identical per-testcase (138 and 731 tests, zero diff);
-  kettle-util/kettle-mapper differ only by the disclosed pure additions (+4 QualifiedNameTest, +5
-  exact-name pin tests from Plan 02), every one PASS. The src scope guard resolved to exactly the phase's
-  8 declared files with zero foreign commits in range. All 5 downstream consumers of
-  dev.kettle.model.*/dev.kettle.mapper.* (including kettle-compiler-plugin) compile clean (main + test) on
-  PHASE_HEAD. The three success-criterion greps (jvmOwnerIsStatic declarations, ModuleMapping
-  re-derivation, single join helper) were re-run on PHASE_HEAD content and recorded, with Criterion 1's
-  premise correction (jvmOwnerIsStatic: Boolean appears 3x, not 1x -- Kotlin requires each data-class
-  constructor property redeclared in its own constructor; the contract+KDoc live once on the sealed
-  interface Scala3JvmBackedMember) carried into ROADMAP.md. DEDUP-03/DEDUP-07/DEDUP-08 all flipped to [x]
-  Complete in REQUIREMENTS.md; out-of-scope join/qualified-name sites (Scala3TypeRef.dottedName,
-  KettleClassFileWriter.kt's slash-path join, ModuleMapping.kt's 3 remaining nullable-pkg sites) recorded
-  in deferred-items.md, not dropped. ROADMAP.md hand-edited (124-03 line ticked [x], Phase 124 Progress
-  row to 3/3 Complete, phase checklist line ticked) and this file hand-edited throughout, since
+status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 125 (Scala3TypeRef Sealed-Hierarchy
+  Remodel) Plan 01 (GREEN-first regression pins) COMPLETE 2026-11-05 -- 1/4 plans complete, IN PROGRESS.
+  Pure-test plan, zero production code touched: pinned R2-R4 of Scala3TypeRef's init{} requires (only R1
+  had a test before) with the exact message text measured live on the unmodified Scala3Tree.kt, plus every
+  ref shape's accessors/toString/equals/hashCode (Scala3TreeTest.kt 64 -> 77 tests), JvmErasure.
+  internalNameOf/.descriptor() per shape (JvmErasureTest.kt 4 -> 16 tests), and a new byte-level
+  golden-hash test (Scala3TypeRefPicklingPinTest.kt, SHA-256 of AST bytes + name-table bytes) over 9 of
+  Scala3TreePickler's 10 named Scala3TypeRef dispatch paths -- the 10th (a CRTP self-bound reference
+  inside a NESTED class) was investigated and disclosed as not built, not silently dropped (see
+  125-01-SUMMARY.md's Deviations section). All pins GREEN on the FIRST run in both tasks. 125-GATE-
+  EVIDENCE.md (new) carries PHASE_BASE 5c724015 and GATE_BASE 86918e86 plus the full pre-change census, all
+  re-measured fresh. Confirmed zero src/main touches and REQUIREMENTS.md untouched (INVARIANT-01
+  deliberately stays [ ] -- plan 04 closes it after the full phase gate). The already-staged (AM)
+  kettle-tasty-emitter/.../asm/Sort.kt from a separate concurrent session was left exactly as found across
+  all 3 of this plan's commits (explicit pathspec on every git add/git commit, never git add -A); the rest
+  of the known foreign-dirty footprint also untouched throughout. ROADMAP.md hand-edited (125-01 line
+  ticked [x], Phase 125 Progress row to 1/4 In Progress) and this file hand-edited throughout, since
   gsd-tools roadmap update-plan-progress/state advance-plan remain unreliable for this repo's format.
-  Same broader foreign-dirty footprint Plans 01/02 disclosed (not fixed) remained present and untouched
-  throughout (git status --short count unchanged at 48 before and after). See 124-GATE-EVIDENCE.md,
-  deferred-items.md, 124-03-SUMMARY.md. NEXT STEP: /gsd:plan-phase 125 (Scala3TypeRef Sealed-Hierarchy
-  Remodel), which depends on Phase 124's Scala3Tree.kt changes having landed cleanly (confirmed).
+  NEXT STEP: plan 125-02 (the actual sealed-hierarchy rewrite), which must keep every pin landed in this
+  plan green with zero edits. See 125-GATE-EVIDENCE.md, 125-01-SUMMARY.md.
+
+  Previously: 2026-11-05 -- Phase 124 (Model & Mapper Core Duplication Cleanup) FULLY CLOSED -- all 3/3
+  plans complete. Plan 03 (closing gate) ran the two-detached-worktree before/after proof across the 4
+  gate modules, PHASE_BASE d2a0b546 vs PHASE_HEAD ecae8e75: kettle-model/kettle-tasty-emitter
+  byte-identical per-testcase (138 and 731 tests, zero diff); kettle-util/kettle-mapper differ only by the
+  disclosed pure additions (+4 QualifiedNameTest, +5 exact-name pin tests from Plan 02), every one PASS.
+  DEDUP-03/DEDUP-07/DEDUP-08 all flipped to [x] Complete in REQUIREMENTS.md; out-of-scope join/
+  qualified-name sites recorded in deferred-items.md, not dropped. See 124-GATE-EVIDENCE.md,
+  deferred-items.md, 124-03-SUMMARY.md.
 
   Previously: 2026-11-05 -- Phase 124 Plan 01 (qualifiedName helper + 6 package/simple-name join sites,
   DEDUP-08) COMPLETE. Added `dev.kettle.util.qualifiedName(packageName, simpleName)` to kettle-util (new
@@ -3267,11 +3274,21 @@ progress:
   # own scope. total_phases unknown until the roadmapper runs; reset to 0 in the meantime.
   # v2.11 ROADMAP CREATED 2026-11-05 -- 7 phases (123-129), 0 plans authored yet (plan-phase not yet run
   # for any v2.11 phase). total_phases 0 -> 7.
+  # NOTE: this log again fell behind the live milestone (same recurring gap v2.10 hit between Phases
+  # 115-122) -- Phase 123 (4 plans, 123-01..123-04) and Phase 124 (3 plans, 124-01..124-03) both PLANNED
+  # and FULLY CLOSED 2026-11-05 with no matching log entries here. Catching up now: total_plans +7 (0 ->
+  # 7) for those two phases' own plan counts; completed_plans +7 (0 -> 7); completed_phases +2 (0 -> 2).
+  # Phase 125 (Scala3TypeRef Sealed-Hierarchy Remodel) PLANNED 2026-11-05 -- 4 real PLAN.md files authored
+  # (125-01..125-04), not previously counted. total_plans +4 (7 -> 11).
+  # Plan 125-01 (GREEN-first regression pins: R2-R4 messages, ref-shape accessors, JvmErasure, 9 pickler
+  # byte-level dispatch-path pins) completed 2026-11-05. completed_plans +1 (7 -> 8). total_phases/
+  # completed_phases unchanged -- Phase 125 not yet closed (125-02..125-04 still open). percent stays
+  # phase-based (completed_phases/total_phases = 2/7 = 28).
   total_phases: 7
-  completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  completed_phases: 2
+  total_plans: 11
+  completed_plans: 8
+  percent: 28
 ---
 
 # Project State
@@ -3463,8 +3480,36 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 124 (Model & Mapper Core Duplication Cleanup)
-FULLY CLOSED 2026-11-05 -- all 3/3 plans complete.** Plan 03 (closing gate) ran the two-detached-worktree
+**v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 125 (Scala3TypeRef Sealed-Hierarchy Remodel)
+Plan 01 (GREEN-first regression pins) COMPLETE 2026-11-05 -- 1/4 plans complete, IN PROGRESS.** Pure-test
+plan, zero production code touched: pinned R2-R4 of `Scala3TypeRef`'s `init{}` requires (only R1 had a test
+before) with the exact message text measured live on the unmodified `Scala3Tree.kt`, plus every ref shape's
+accessors/`toString`/`equals`/`hashCode` (`Scala3TreeTest.kt` 64 -> 77 tests), `JvmErasure.internalNameOf`/
+`.descriptor()` per shape (`JvmErasureTest.kt` 4 -> 16 tests), and a new byte-level golden-hash test
+(`Scala3TypeRefPicklingPinTest.kt`, SHA-256 of AST bytes + name-table bytes so a later name-intern-order
+change also turns a pin red) over 9 of `Scala3TreePickler`'s 10 named `Scala3TypeRef` dispatch paths --
+the 10th (a CRTP self-bound reference inside a NESTED class) was investigated and disclosed as not built,
+not silently dropped (see `125-01-SUMMARY.md`'s Deviations section for the measured reason). All pins
+GREEN on the FIRST run in both tasks -- genuine GREEN-first, no RED-then-fix cycle needed anywhere.
+`125-GATE-EVIDENCE.md` (new) carries `PHASE_BASE` `5c724015` and `GATE_BASE` `86918e86` plus the full
+pre-change census (5 `packageName!!` sites, 345-occurrence/48-file `Scala3TypeRef(` construction count, 7
+real `.copy(typeArguments = ...)` sites, 51-entry foreign-dirty footprint) -- all re-measured fresh, not
+trusted from `125-RESEARCH.md`. Confirmed zero `src/main` touches
+(`git diff --stat PHASE_BASE..HEAD -- '*/src/main/*'` empty) and `REQUIREMENTS.md` untouched (`INVARIANT-01`
+deliberately stays `[ ]` -- plan 04 closes it after the full phase gate). The already-staged
+(`AM`) `kettle-tasty-emitter/.../asm/Sort.kt` from a separate concurrent session was left exactly as found
+across all 3 of this plan's commits (every `git add`/`git commit` used an explicit pathspec, never a bare
+`git add -A`); the rest of the known foreign-dirty footprint (`Scala3Tree.kt`'s import-block reorder,
+`KotlinDecls.kt`'s `by lazy` change, the whole ASM-wrapper-migration zone) also untouched throughout.
+`ROADMAP.md` hand-edited (125-01 line ticked `[x]` with full detail, Phase 125 Progress row to `1/4 In
+Progress`) and this file hand-edited throughout, since `gsd-tools roadmap update-plan-progress`/`state
+advance-plan` remain unreliable for this repo's own `STATE.md`/`ROADMAP.md` format. **NEXT STEP:** plan
+125-02 (the actual sealed-hierarchy rewrite: `TopLevel`/`TypeParam`/`Nested`/`Alias` + a validating
+flat-shape compatibility factory + `JvmErasure`'s exhaustive match), which must keep every pin landed in
+this plan green with zero edits. See `125-GATE-EVIDENCE.md`, `125-01-SUMMARY.md`.
+
+Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 124 (Model & Mapper Core Duplication Cleanup)
+FULLY CLOSED 2026-11-05 -- all 3/3 plans complete. Plan 03 (closing gate) ran the two-detached-worktree
 before/after proof across the 4 gate modules, `PHASE_BASE` `d2a0b546` vs `PHASE_HEAD` `ecae8e75`:
 `kettle-model`/`kettle-tasty-emitter` byte-identical per-testcase (138 and 731 tests, zero diff);
 `kettle-util`/`kettle-mapper` differ only by the disclosed pure additions (+4 `QualifiedNameTest`, +5

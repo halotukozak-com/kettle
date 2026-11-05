@@ -624,7 +624,7 @@ join-logic helper rather than reconciling two concurrent edits to the same decla
 **Plans**: 4 plans
 
 Plans:
-- [ ] 125-01-PLAN.md — GREEN-first pins: R2-R4 messages, ref-shape accessors, JvmErasure, pickler bytes per dispatch path
+- [x] 125-01-PLAN.md — GREEN-first pins: R2-R4 messages, ref-shape accessors, JvmErasure, pickler bytes per dispatch path. COMPLETE 2026-11-05 (2 tasks): pinned R2-R4's exact measured messages (only R1 had a test before) plus every ref shape's accessors/equals/hashCode in `Scala3TreeTest.kt` (64→77 tests), `JvmErasure.internalNameOf`/`.descriptor()` per shape in `JvmErasureTest.kt` (4→16 tests), and 9 of 10 named `Scala3TreePickler` dispatch paths at the byte level (AST + name-table SHA-256) in a new `Scala3TypeRefPicklingPinTest.kt`. All GREEN on the first run (true GREEN-first, not RED-then-fix). Dropped shape 10 (CRTP self-bound inside a nested class) as a disclosed gap — see 125-01-SUMMARY.md. PHASE_BASE `5c724015` and GATE_BASE `86918e86` recorded in `125-GATE-EVIDENCE.md`. Zero production-code touches confirmed (`git diff --stat PHASE_BASE..HEAD -- '*/src/main/*'` empty); INVARIANT-01 deliberately left `[ ]` — plan 04 closes it after the full phase gate.
 - [ ] 125-02-PLAN.md — sealed Scala3TypeRef (TopLevel/TypeParam/Nested/Alias) + validating flat-shape factory + JvmErasure exhaustive match, one atomic commit
 - [ ] 125-03-PLAN.md — Scala3TreePickler.kt's 5 `packageName!!` replaced by exhaustive variant matching, byte-identical
 - [ ] 125-04-PLAN.md — two-worktree before/after gate, criterion corrections, deferred items, close INVARIANT-01
@@ -730,7 +730,7 @@ ID of its own.
 |-------|----------------|--------|-----------|
 | 123. Test-Fixture & Production Duplication Cleanup | 4/4 | Complete | 2026-11-05 |
 | 124. Model & Mapper Core Duplication Cleanup | 3/3 | Complete | 2026-11-05 |
-| 125. Scala3TypeRef Sealed-Hierarchy Remodel | 0/4 | Planned | - |
+| 125. Scala3TypeRef Sealed-Hierarchy Remodel | 1/4 | In Progress | - |
 | 126. Callback-Hell Reduction | 0/TBD | Not started | - |
 | 127. Remaining requireNotNull/!!/require() Invariant Fixes | 0/TBD | Not started | - |
 | 128. Build Hygiene, Semantic Helper & Comment Cleanup | 0/TBD | Not started | - |
