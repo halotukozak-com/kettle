@@ -151,6 +151,25 @@ internal fun mergeCrossFileToplevelCollisions(
             return valueRef
         }
 
+        // Fill in every contributing def's real JVM owner from its own origin facade BEFORE any
+        // move -- RuntimeBackingSpec falls back to the OWNING object's own jvmFacadeInternalName
+        // when a def's owner is empty, which after a move would resolve to the wrong class.
+        fun backfillOwnership(ordered: List<FacadeRef>) {
+            for (ref in ordered) {
+                val facade = objectDefAt(ref)
+                val updatedMethods = facade.methods.map { m ->
+                    if (m.name == name) {
+                        m.copy(
+                            jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName,
+                        )
+                    } else {
+                        m
+                    }
+                }
+                updateFacade(ref, facade.copy(methods = updatedMethods))
+            }
+        }
+
         val methodContributors = refs.filter { name in methodNamesByRef.getValue(it) }
         val valueContributors = refs.filter { name in valueNamesByRef.getValue(it) }
         val contributors = (methodContributors + valueContributors).distinct()
@@ -165,22 +184,7 @@ internal fun mergeCrossFileToplevelCollisions(
         val hostRef = ordered.first()
         val nonHostRefs = ordered.drop(1)
 
-        // Fill in every contributing def's real JVM owner from its own origin facade BEFORE any
-        // move -- RuntimeBackingSpec falls back to the OWNING object's own jvmFacadeInternalName
-        // when a def's owner is empty, which after a move would resolve to the wrong class.
-        for (ref in ordered) {
-            val facade = objectDefAt(ref)
-            val updatedMethods = facade.methods.map { m ->
-                if (m.name == name) {
-                    m.copy(
-                        jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName,
-                    )
-                } else {
-                    m
-                }
-            }
-            updateFacade(ref, facade.copy(methods = updatedMethods))
-        }
+        backfillOwnership(ordered)
 
         var hostFacade = objectDefAt(hostRef)
         val seen = hostFacade.methods.filter { it.name == name }.mapTo(mutableSetOf()) { it.jvmOverloadKey }
