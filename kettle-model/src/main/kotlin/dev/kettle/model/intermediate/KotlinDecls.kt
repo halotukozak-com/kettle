@@ -4,6 +4,10 @@ import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.asInstanceOf
 import dev.kettle.util.qualifiedName
+import dev.kettle.util.replace
+import dev.kettle.util.replaceFirstChar
+import dev.kettle.util.substringAfterLast
+import dev.kettle.util.substringBeforeLast
 
 /**
  * Language-neutral description of the Kotlin declarations Kettle read out of one compilation module.
@@ -604,15 +608,12 @@ data class KFileDecl(
      * exist.
      */
     val facadeBaseName: NonEmptyString by lazy {
-        NES(
-            fileName
-                .toString()
-                .substringAfterLast('/')
-                .substringBeforeLast('.')
-                .replace('.', '_')
-                .replace('-', '_')
-                .replaceFirstChar { it.uppercaseChar() },
-        )
+        fileName
+            .substringAfterLast('/')
+            .substringBeforeLast('.')
+            .replace('.', '_')
+            .replace('-', '_')
+            .replaceFirstChar { it.uppercaseChar() }
     }
 
     val hasTopLevelDeclarations: Boolean
