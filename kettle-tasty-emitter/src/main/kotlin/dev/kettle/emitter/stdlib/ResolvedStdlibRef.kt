@@ -1,5 +1,7 @@
 package dev.kettle.emitter.stdlib
 
+import dev.kettle.util.NonEmptyString
+
 /**
  * A stdlib reference whose shape was confirmed by looking the symbol up in a real scala3-library,
  * rather than by typing a dotted name into the pickler.
@@ -9,22 +11,22 @@ package dev.kettle.emitter.stdlib
  */
 data class ResolvedStdlibRef(
     /** The dotted name as the emitter must write it, e.g. `java.lang.Object`. */
-    val dottedName: String,
+    val dottedName: NonEmptyString,
     /** Package part, e.g. `java.lang`. */
-    val packageName: String,
+    val packageName: NonEmptyString,
     /** Simple type name, e.g. `Object`. */
-    val simpleName: String,
+    val simpleName: NonEmptyString,
     /** Declared type-parameter count. Non-zero means the reference cannot be written unapplied. */
     val typeParamCount: Int,
     /** True for traits — relevant because a class's first parent must be a class, not a trait. */
     val isTrait: Boolean,
     /** The name the caller asked for. Differs from [dottedName] for aliases such as `scala.AnyRef`. */
-    val requestedName: String,
+    val requestedName: NonEmptyString,
 )
 
 /** Raised when a [dev.kettle.emitter.model.QualifiedRef] cannot be resolved against the given classpath. */
 class StdlibResolutionException(
-    dottedName: String,
+    dottedName: NonEmptyString,
     classpathSize: Int,
     cause: Throwable? = null,
 ) : RuntimeException(

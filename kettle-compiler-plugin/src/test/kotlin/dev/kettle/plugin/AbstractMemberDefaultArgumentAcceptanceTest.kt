@@ -128,7 +128,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
             "run",
         )
         assertEquals(
-            listOf("impl:5", "impl:5", "a3", "14", "14", "impl:9").joinToString("|"),
+            ["impl:5", "impl:5", "a3", "14", "14", "impl:9"].joinToString("|"),
             result,
             "expected every omitted-argument call to use the real Kotlin default; got: $result",
         )

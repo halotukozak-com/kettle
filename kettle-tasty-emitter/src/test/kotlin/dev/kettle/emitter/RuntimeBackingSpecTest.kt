@@ -20,7 +20,7 @@ import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -39,29 +39,39 @@ import java.nio.file.Path
  * `.kettle-backing` sidecar for a case-class/enum unit, and writing nothing extra for anything else.
  */
 class RuntimeBackingSpecTest {
-    private val pkg = Name("kettle.sample")
-    private val point = Scala3TypeRef(pkg, Name("Point"))
-    private val color = Scala3TypeRef(pkg, Name("Color"))
-    private val function1 = Scala3TypeRef(Name("kotlin.jvm.functions"), Name("Function1"))
-    private val function3 = Scala3TypeRef(Name("kotlin.jvm.functions"), Name("Function3"))
+    private val pkg = NES("kettle.sample")
+    private val point = Scala3TypeRef(pkg, NES("Point"))
+    private val color = Scala3TypeRef(pkg, NES("Color"))
+    private val function1 = Scala3TypeRef(NES("kotlin.jvm.functions"), NES("Function1"))
+    private val function3 = Scala3TypeRef(NES("kotlin.jvm.functions"), NES("Function3"))
 
     private val caseClassDef = Scala3ClassDef(
         packageName = pkg,
-        simpleName = Name("Point"),
+        simpleName = NES("Point"),
         classParent = Scala3TypeRef.OBJECT,
         kind = Scala3CaseClass(
-            caseAccessors = [Scala3ValDef(Name("x"), Scala3TypeRef.INT), Scala3ValDef(Name("y"), Scala3TypeRef.INT)],
+            caseAccessors = [
+                Scala3ValDef(
+                    NES("x"),
+                    Scala3TypeRef.INT,
+                ), Scala3ValDef(NES("y"), Scala3TypeRef.INT),
+            ],
         ),
-        ctorParams = [Scala3Param(Name("x"), Scala3TypeRef.INT), Scala3Param(Name("y"), Scala3TypeRef.INT)],
+        ctorParams = [
+            Scala3Param(
+                NES("x"),
+                Scala3TypeRef.INT,
+            ), Scala3Param(NES("y"), Scala3TypeRef.INT),
+        ],
     )
 
-    private val caseObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Point"))
+    private val caseObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = NES("Point"))
 
-    private val caseUnit = Scala3SourceUnit(pkg, Name("Point"), caseClassDef, caseObjectDef)
+    private val caseUnit = Scala3SourceUnit(pkg, NES("Point"), caseClassDef, caseObjectDef)
 
     private val enumClassDef = Scala3ClassDef(
         packageName = pkg,
-        simpleName = Name("Color"),
+        simpleName = NES("Color"),
         classParent = Scala3TypeRef.OBJECT,
         traitParents = [Scala3TypeRef.REFLECT_ENUM],
         kind = Scala3EnumRoot,
@@ -71,44 +81,52 @@ class RuntimeBackingSpecTest {
 
     private val enumObjectDef = Scala3ObjectDef(
         packageName = pkg,
-        simpleName = Name("Color"),
-        enumCases = ["RED", "GREEN", "BLUE"].mapIndexed { i, n -> Scala3EnumCase(Name(n), i, color) },
+        simpleName = NES("Color"),
+        enumCases = ["RED", "GREEN", "BLUE"].mapIndexed { i, n -> Scala3EnumCase(NES(n), i, color) },
     )
 
-    private val enumUnit = Scala3SourceUnit(pkg, Name("Color"), enumClassDef, enumObjectDef)
+    private val enumUnit = Scala3SourceUnit(pkg, NES("Color"), enumClassDef, enumObjectDef)
 
     private val plainClassDef =
-        Scala3ClassDef(packageName = pkg, simpleName = Name("Widget"), classParent = Scala3TypeRef.OBJECT)
-    private val plainObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Widget"))
-    private val plainClassUnit = Scala3SourceUnit(pkg, Name("Widget"), plainClassDef, plainObjectDef)
+        Scala3ClassDef(packageName = pkg, simpleName = NES("Widget"), classParent = Scala3TypeRef.OBJECT)
+    private val plainObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = NES("Widget"))
+    private val plainClassUnit = Scala3SourceUnit(pkg, NES("Widget"), plainClassDef, plainObjectDef)
 
     private val plainObjectOnlyUnit =
-        Scala3SourceUnit(pkg, Name("Solo"), objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Solo")))
+        Scala3SourceUnit(
+            pkg,
+            NES("Solo"),
+            objectDef = Scala3ObjectDef(packageName = pkg, simpleName = NES("Solo")),
+        )
 
     private val facadeUnit = Scala3SourceUnit(
         pkg,
-        Name($$"Tops$package"),
-        objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name($$"Tops$package"), isSynthetic = true),
+        NES($$"Tops$package"),
+        objectDef = Scala3ObjectDef(
+            packageName = pkg,
+            simpleName = NES($$"Tops$package"),
+            isSynthetic = true,
+        ),
     )
 
     // 08-05: a two-forwarder MODULE_FACADE spec -- one static (a file-facade member), one instance (a
     // plain object's own INSTANCE-reached member) -- for the render/parse round-trip below.
     private val twoForwarderFacadeSpec = RuntimeBackingSpec.ModuleFacade(
-        rootInternalName = Name("kettle/sample/Solo"),
-        moduleInternalName = Name($$"kettle/sample/Solo$"),
-        simpleName = Name("Solo"),
+        rootInternalName = NES("kettle/sample/Solo"),
+        moduleInternalName = NES($$"kettle/sample/Solo$"),
+        simpleName = NES("Solo"),
         facade = RuntimeBackingSpec.FacadeForwarders(
             forwarders = [
                 RuntimeBackingSpec.Forwarder(
-                    name = Name("greet"),
-                    descriptor = Name("(Ljava/lang/String;)Ljava/lang/String;"),
-                    hostInternalName = Name("kettle/sample/TopsKt"),
+                    name = NES("greet"),
+                    descriptor = NES("(Ljava/lang/String;)Ljava/lang/String;"),
+                    hostInternalName = NES("kettle/sample/TopsKt"),
                     hostIsStatic = true,
                 ),
                 RuntimeBackingSpec.Forwarder(
-                    name = Name("hi"),
-                    descriptor = Name("()Ljava/lang/String;"),
-                    hostInternalName = Name("kettle/sample/Solo"),
+                    name = NES("hi"),
+                    descriptor = NES("()Ljava/lang/String;"),
+                    hostInternalName = NES("kettle/sample/Solo"),
                     hostIsStatic = false,
                 ),
             ],
@@ -145,7 +163,10 @@ class RuntimeBackingSpecTest {
         assertEquals($$"kettle/sample/Point$", spec.moduleInternalName?.toString())
         assertEquals("Point", spec.simpleName.toString())
         assertEquals(
-            listOf(RuntimeBackingSpec.Accessor(Name("x"), Name("I")), RuntimeBackingSpec.Accessor(Name("y"), Name("I"))),
+            listOf(
+                RuntimeBackingSpec.Accessor(NES("x"), NES("I")),
+                RuntimeBackingSpec.Accessor(NES("y"), NES("I")),
+            ),
             spec.accessors,
         )
     }
@@ -157,7 +178,7 @@ class RuntimeBackingSpecTest {
         assertEquals("kettle/sample/Color", spec.rootInternalName.toString())
         assertEquals($$"kettle/sample/Color$", spec.moduleInternalName?.toString())
         assertEquals("Color", spec.simpleName.toString())
-        assertEquals(listOf(Name("RED"), Name("GREEN"), Name("BLUE")), spec.entryNames)
+        assertEquals(listOf(NES("RED"), NES("GREEN"), NES("BLUE")), spec.entryNames)
     }
 
     @Test
@@ -244,17 +265,17 @@ class RuntimeBackingSpecTest {
         // method must still be named `defaultOrigin` (the Scala-visible identity), but the sidecar's
         // forwarder line must carry BOTH names so the real host lookup targets `getDefaultOrigin`.
         val propertyForwarderSpec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = Name($$"kettle/sample/Tops$package"),
-            moduleInternalName = Name($$"kettle/sample/Tops$package$"),
-            simpleName = Name($$"Tops$package"),
+            rootInternalName = NES($$"kettle/sample/Tops$package"),
+            moduleInternalName = NES($$"kettle/sample/Tops$package$"),
+            simpleName = NES($$"Tops$package"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
-                        name = Name("defaultOrigin"),
-                        descriptor = Name("()Lkettle/sample/Point;"),
-                        hostInternalName = Name("kettle/sample/TopsKt"),
+                        name = NES("defaultOrigin"),
+                        descriptor = NES("()Lkettle/sample/Point;"),
+                        hostInternalName = NES("kettle/sample/TopsKt"),
                         hostIsStatic = true,
-                        hostName = Name("getDefaultOrigin"),
+                        hostName = NES("getDefaultOrigin"),
                     ),
                 ],
                 defaultForwarders = [],
@@ -273,15 +294,15 @@ class RuntimeBackingSpecTest {
     @Test
     fun `render carries the optional mangled token, and parse round-trips it -- VALCLASS-01`() {
         val mangledForwarderSpec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = Name($$"kettle/sample/Meters$package"),
-            moduleInternalName = Name($$"kettle/sample/Meters$package$"),
-            simpleName = Name("Meters"),
+            rootInternalName = NES($$"kettle/sample/Meters$package"),
+            moduleInternalName = NES($$"kettle/sample/Meters$package$"),
+            simpleName = NES("Meters"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
-                        name = Name("stretch"),
-                        descriptor = Name("(D)D"),
-                        hostInternalName = Name("kettle/sample/MetersKt"),
+                        name = NES("stretch"),
+                        descriptor = NES("(D)D"),
+                        hostInternalName = NES("kettle/sample/MetersKt"),
                         hostIsStatic = true,
                         hostNameResolution = RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED,
                     ),
@@ -311,19 +332,19 @@ class RuntimeBackingSpecTest {
     @Test
     fun `render carries the optional companion suffix, and parse round-trips it -- FIDELITY-09`() {
         val companionForwarderSpec = RuntimeBackingSpec.CaseClass(
-            rootInternalName = Name("kettle/sample/Point"),
-            moduleInternalName = Name($$"kettle/sample/Point$"),
-            simpleName = Name("Point"),
-            accessors = [RuntimeBackingSpec.Accessor(Name("x"), Name("I"))],
+            rootInternalName = NES("kettle/sample/Point"),
+            moduleInternalName = NES($$"kettle/sample/Point$"),
+            simpleName = NES("Point"),
+            accessors = [RuntimeBackingSpec.Accessor(NES("x"), NES("I"))],
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
-                        name = Name("origin"),
-                        descriptor = Name("()Lkettle/sample/Point;"),
-                        hostInternalName = Name($$"kettle/sample/Point$Companion"),
+                        name = NES("origin"),
+                        descriptor = NES("()Lkettle/sample/Point;"),
+                        hostInternalName = NES($$"kettle/sample/Point$Companion"),
                         hostIsStatic = false,
-                        companionOuterInternalName = Name("kettle/sample/Point"),
-                        companionFieldName = Name("Companion"),
+                        companionOuterInternalName = NES("kettle/sample/Point"),
+                        companionFieldName = NES("Companion"),
                     ),
                 ],
                 defaultForwarders = [],
@@ -346,59 +367,66 @@ class RuntimeBackingSpecTest {
         // the full-arity overload's forwarder already targets its real host (jvmMethodName = Name("Cfg")) via the
         // pre-existing Forwarder.hostName path -- the reduced-arity overload's DefaultForwarder must target
         // that SAME real host for its `$default` call, not the Scala-visible method name `apply`.
-        val cfg = Scala3TypeRef(pkg, Name("Cfg"))
+        val cfg = Scala3TypeRef(pkg, NES("Cfg"))
         val full = Scala3DefDef(
-            name = Name("apply"),
+            name = NES("apply"),
             returnType = cfg,
-            params = [Scala3Param(Name("from"), cfg), Scala3Param(Name("width"), Scala3TypeRef.INT)],
-            jvmMethodName = Name("Cfg"),
-            jvmOwnerInternalName = "kettle/sample/CfgFactoryKt",
+            params = [
+                Scala3Param(
+                    NES("from"),
+                    cfg,
+                ), Scala3Param(NES("width"), Scala3TypeRef.INT),
+            ],
+            jvmMethodName = NES("Cfg"),
+            jvmOwnerInternalName = NES("kettle/sample/CfgFactoryKt"),
             jvmOwnerIsStatic = true,
         )
         val reduced = full.copy(
-            params = [Scala3Param(Name("width"), Scala3TypeRef.INT)],
-            synthesis = Scala3DefaultForward(droppedParams = [Scala3Param(Name("from"), cfg)], mask = 1),
+            params = [Scala3Param(NES("width"), Scala3TypeRef.INT)],
+            synthesis = Scala3DefaultForward(droppedParams = [Scala3Param(NES("from"), cfg)], mask = 1),
         )
-        val classDef = Scala3ClassDef(pkg, Name("Cfg"), classParent = Scala3TypeRef.OBJECT, isAbstract = true)
-        val objectDef = Scala3ObjectDef(pkg, Name("Cfg"), methods = [full, reduced])
-        val unit = Scala3SourceUnit(pkg, Name("Cfg"), classDef, objectDef)
+        val classDef = Scala3ClassDef(pkg, NES("Cfg"), classParent = Scala3TypeRef.OBJECT, isAbstract = true)
+        val objectDef = Scala3ObjectDef(pkg, NES("Cfg"), methods = [full, reduced])
+        val unit = Scala3SourceUnit(pkg, NES("Cfg"), classDef, objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
 
         val defaultForwarder = spec.facade.defaultForwarders.single()
-        assertEquals(Name("apply"), defaultForwarder.name)
-        assertEquals(Name("Cfg"), defaultForwarder.hostName)
-        assertEquals(Name("kettle/sample/CfgFactoryKt"), defaultForwarder.hostInternalName)
+        assertEquals(NES("apply"), defaultForwarder.name)
+        assertEquals(NES("Cfg"), defaultForwarder.hostName)
+        assertEquals(NES("kettle/sample/CfgFactoryKt"), defaultForwarder.hostInternalName)
         assertEquals(DefaultReceiverSource.NONE, defaultForwarder.receiverSource)
         assertEquals(
-            Name("(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;"),
+            NES("(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;"),
             defaultForwarder.defaultMethodDescriptor,
         )
 
         // Pins the already-working full-arity path as the reference this new field must match.
-        val fullArityForwarder = spec.facade.forwarders.single { it.name == Name("apply") }
-        assertEquals(Name("Cfg"), fullArityForwarder.hostName)
+        val fullArityForwarder = spec.facade.forwarders.single { it.name == NES("apply") }
+        assertEquals(NES("Cfg"), fullArityForwarder.hostName)
         assertTrue(fullArityForwarder.hostIsStatic)
     }
 
     @Test
     fun `a default forwarder whose host name equals its name renders byte-identically to before`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = Name($$"kettle/sample/Greet$package"),
-            moduleInternalName = Name($$"kettle/sample/Greet$package$"),
-            simpleName = Name("Greet"),
+            rootInternalName = NES($$"kettle/sample/Greet$package"),
+            moduleInternalName = NES($$"kettle/sample/Greet$package$"),
+            simpleName = NES("Greet"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [
                     RuntimeBackingSpec.DefaultForwarder(
-                        name = Name("greet"),
-                        descriptor = Name("(Ljava/lang/String;)Ljava/lang/String;"),
-                        hostInternalName = Name("kettle/sample/GreetKt"),
-                        defaultMethodDescriptor = Name($$"(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;"),
+                        name = NES("greet"),
+                        descriptor = NES("(Ljava/lang/String;)Ljava/lang/String;"),
+                        hostInternalName = NES("kettle/sample/GreetKt"),
+                        defaultMethodDescriptor = NES(
+                            $$"(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;",
+                        ),
                         receiverSource = DefaultReceiverSource.NONE,
                         mask = 1,
-                        droppedParamDescriptors = [Name("Ljava/lang/String;")],
+                        droppedParamDescriptors = [NES("Ljava/lang/String;")],
                     ),
                 ],
             ),
@@ -416,33 +444,37 @@ class RuntimeBackingSpecTest {
     @Test
     fun `a diverging default-forwarder host name survives render and parse`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = Name($$"kettle/sample/Cfg$package"),
-            moduleInternalName = Name($$"kettle/sample/Cfg$package$"),
-            simpleName = Name("Cfg"),
+            rootInternalName = NES($$"kettle/sample/Cfg$package"),
+            moduleInternalName = NES($$"kettle/sample/Cfg$package$"),
+            simpleName = NES("Cfg"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [
                     RuntimeBackingSpec.DefaultForwarder(
-                        name = Name("apply"),
-                        hostName = Name("Cfg"),
-                        descriptor = Name("(I)Lkettle/sample/Cfg;"),
-                        hostInternalName = Name("kettle/sample/CfgFactoryKt"),
-                        defaultMethodDescriptor = Name("(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;"),
+                        name = NES("apply"),
+                        hostName = NES("Cfg"),
+                        descriptor = NES("(I)Lkettle/sample/Cfg;"),
+                        hostInternalName = NES("kettle/sample/CfgFactoryKt"),
+                        defaultMethodDescriptor = NES(
+                            "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
+                        ),
                         receiverSource = DefaultReceiverSource.NONE,
                         mask = 1,
-                        droppedParamDescriptors = [Name("Lkettle/sample/Cfg;")],
+                        droppedParamDescriptors = [NES("Lkettle/sample/Cfg;")],
                     ),
                     RuntimeBackingSpec.DefaultForwarder(
-                        name = Name("apply"),
-                        hostName = Name("make"),
-                        descriptor = Name("()Lkettle/sample/Widget;"),
-                        hostInternalName = Name($$"kettle/sample/Widget$Companion"),
-                        defaultMethodDescriptor = Name($$"(Lkettle/sample/Widget$Companion;ILjava/lang/Object;)Lkettle/sample/Widget;"),
+                        name = NES("apply"),
+                        hostName = NES("make"),
+                        descriptor = NES("()Lkettle/sample/Widget;"),
+                        hostInternalName = NES($$"kettle/sample/Widget$Companion"),
+                        defaultMethodDescriptor = NES(
+                            $$"(Lkettle/sample/Widget$Companion;ILjava/lang/Object;)Lkettle/sample/Widget;",
+                        ),
                         receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
                         mask = 1,
-                        droppedParamDescriptors = [Name("I")],
-                        companionOuterInternalName = Name("kettle/sample/Widget"),
-                        companionFieldName = Name("Companion"),
+                        droppedParamDescriptors = [NES("I")],
+                        companionOuterInternalName = NES("kettle/sample/Widget"),
+                        companionFieldName = NES("Companion"),
                     ),
                 ],
             ),
@@ -470,62 +502,67 @@ class RuntimeBackingSpecTest {
         ].joinToString("\n", postfix = "\n")
         val parsed = assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, RuntimeBackingSpec.parse(legacyText))
         val forwarder = parsed.facade.defaultForwarders.single()
-        assertEquals(Name("greet"), forwarder.name)
-        assertEquals(Name("greet"), forwarder.hostName)
+        assertEquals(NES("greet"), forwarder.name)
+        assertEquals(NES("greet"), forwarder.hostName)
     }
 
     @Test
     fun `a value-class-mangled default forwarder keeps targeting its Kotlin name`() {
-        val cfg = Scala3TypeRef(pkg, Name("Cfg"))
+        val cfg = Scala3TypeRef(pkg, NES("Cfg"))
         val full = Scala3DefDef(
-            name = Name("apply"),
+            name = NES("apply"),
             returnType = cfg,
-            params = [Scala3Param(Name("from"), cfg), Scala3Param(Name("width"), Scala3TypeRef.INT)],
-            jvmMethodName = Name($$"Cfg-abc123"),
-            jvmOwnerInternalName = "kettle/sample/CfgFactoryKt",
+            params = [
+                Scala3Param(
+                    NES("from"),
+                    cfg,
+                ), Scala3Param(NES("width"), Scala3TypeRef.INT),
+            ],
+            jvmMethodName = NES($$"Cfg-abc123"),
+            jvmOwnerInternalName = NES("kettle/sample/CfgFactoryKt"),
             jvmOwnerIsStatic = true,
             valueClassMangledHost = true,
         )
         val reduced = full.copy(
-            params = [Scala3Param(Name("width"), Scala3TypeRef.INT)],
-            synthesis = Scala3DefaultForward(droppedParams = [Scala3Param(Name("from"), cfg)], mask = 1),
+            params = [Scala3Param(NES("width"), Scala3TypeRef.INT)],
+            synthesis = Scala3DefaultForward(droppedParams = [Scala3Param(NES("from"), cfg)], mask = 1),
         )
-        val classDef = Scala3ClassDef(pkg, Name("Cfg"), classParent = Scala3TypeRef.OBJECT, isAbstract = true)
-        val objectDef = Scala3ObjectDef(pkg, Name("Cfg"), methods = [full, reduced])
-        val unit = Scala3SourceUnit(pkg, Name("Cfg"), classDef, objectDef)
+        val classDef = Scala3ClassDef(pkg, NES("Cfg"), classParent = Scala3TypeRef.OBJECT, isAbstract = true)
+        val objectDef = Scala3ObjectDef(pkg, NES("Cfg"), methods = [full, reduced])
+        val unit = Scala3SourceUnit(pkg, NES("Cfg"), classDef, objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
         val defaultForwarder = spec.facade.defaultForwarders.single()
-        assertEquals(Name("apply"), defaultForwarder.name)
-        assertEquals(Name("apply"), defaultForwarder.hostName)
+        assertEquals(NES("apply"), defaultForwarder.name)
+        assertEquals(NES("apply"), defaultForwarder.hostName)
     }
 
     @Test
     fun `an @JvmName-renamed top-level function's default forwarder targets the JVM name`() {
         val reduced = Scala3DefDef(
-            name = Name("greet"),
+            name = NES("greet"),
             returnType = Scala3TypeRef.UNIT,
-            jvmMethodName = Name("hello"),
+            jvmMethodName = NES("hello"),
             synthesis = Scala3DefaultForward(
-                droppedParams = [Scala3Param(Name("title"), Scala3TypeRef.STRING)],
+                droppedParams = [Scala3Param(NES("title"), Scala3TypeRef.STRING)],
                 mask = 1,
             ),
         )
         val facade = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = Name($$"Tops$package"),
+            simpleName = NES($$"Tops$package"),
             isSynthetic = true,
-            jvmFacadeInternalName = "kettle/sample/TopsKt",
+            jvmFacadeInternalName = NES("kettle/sample/TopsKt"),
             methods = listOf(reduced),
         )
-        val unit = Scala3SourceUnit(pkg, Name($$"Tops$package"), objectDef = facade)
+        val unit = Scala3SourceUnit(pkg, NES($$"Tops$package"), objectDef = facade)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
         val defaultForwarder = spec.facade.defaultForwarders.single()
-        assertEquals(Name("greet"), defaultForwarder.name)
-        assertEquals(Name("hello"), defaultForwarder.hostName)
+        assertEquals(NES("greet"), defaultForwarder.name)
+        assertEquals(NES("hello"), defaultForwarder.hostName)
     }
 
     @Test
@@ -541,11 +578,11 @@ class RuntimeBackingSpecTest {
     @Test
     fun `a Forwarder whose facade and host differ only by Nothing versus Void is accepted`() {
         RuntimeBackingSpec.Forwarder(
-            name = Name("boom"),
-            descriptor = Name("(Ljava/lang/String;)Lscala/runtime/Nothing\$;"),
-            hostInternalName = Name("p/BoomKt"),
+            name = NES("boom"),
+            descriptor = NES("(Ljava/lang/String;)Lscala/runtime/Nothing\$;"),
+            hostInternalName = NES("p/BoomKt"),
             hostIsStatic = true,
-            hostDescriptor = Name("(Ljava/lang/String;)Ljava/lang/Void;"),
+            hostDescriptor = NES("(Ljava/lang/String;)Ljava/lang/Void;"),
         )
     }
 
@@ -553,11 +590,11 @@ class RuntimeBackingSpecTest {
     fun `a Forwarder with an unexplained facade and host divergence is still rejected`() {
         assertThrows(IllegalArgumentException::class.java) {
             RuntimeBackingSpec.Forwarder(
-                name = Name("bad"),
-                descriptor = Name("(I)V"),
-                hostInternalName = Name("p/BadKt"),
+                name = NES("bad"),
+                descriptor = NES("(I)V"),
+                hostInternalName = NES("p/BadKt"),
                 hostIsStatic = true,
-                hostDescriptor = Name("(J)V"),
+                hostDescriptor = NES("(J)V"),
             )
         }
     }
@@ -617,27 +654,27 @@ class RuntimeBackingSpecTest {
 
     private val nestedLeft = Scala3ClassDef(
         packageName = pkg,
-        simpleName = Name("Left"),
+        simpleName = NES("Left"),
         classParent = Scala3TypeRef.OBJECT,
-        kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.INT)]),
-        ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.INT)],
-        owner = Scala3TypeRef(pkg, Name("Either")),
+        kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("value"), Scala3TypeRef.INT)]),
+        ctorParams = [Scala3Param(NES("value"), Scala3TypeRef.INT)],
+        owner = Scala3TypeRef(pkg, NES("Either")),
     )
-    private val nestedLeftCompanion = Scala3ObjectDef(packageName = pkg, simpleName = Name("Left"))
+    private val nestedLeftCompanion = Scala3ObjectDef(packageName = pkg, simpleName = NES("Left"))
     private val eitherObjectDef = Scala3ObjectDef(
         packageName = pkg,
-        simpleName = Name("Either"),
+        simpleName = NES("Either"),
         nestedClasses = [nestedLeft],
         nestedObjects = [nestedLeftCompanion],
     )
     private val eitherClassDef =
         Scala3ClassDef(
             packageName = pkg,
-            simpleName = Name("Either"),
+            simpleName = NES("Either"),
             classParent = Scala3TypeRef.OBJECT,
             isSealed = false,
         )
-    private val eitherUnit = Scala3SourceUnit(pkg, Name("Either"), eitherClassDef, eitherObjectDef)
+    private val eitherUnit = Scala3SourceUnit(pkg, NES("Either"), eitherClassDef, eitherObjectDef)
 
     @Test
     fun `allFor returns one CASE spec per nested case class, dollar-joined JVM names, plus the outer companion's own MODULE_FACADE spec`() {
@@ -651,7 +688,10 @@ class RuntimeBackingSpecTest {
         assertEquals($$"kettle/sample/Either$Left", nestedSpec.rootInternalName.toString())
         assertEquals($$"kettle/sample/Either$Left$", nestedSpec.moduleInternalName?.toString())
         assertEquals("Left", nestedSpec.simpleName.toString())
-        assertEquals(listOf(RuntimeBackingSpec.Accessor(Name("value"), Name("I"))), nestedSpec.accessors)
+        assertEquals(
+            listOf(RuntimeBackingSpec.Accessor(NES("value"), NES("I"))),
+            nestedSpec.accessors,
+        )
 
         val companionSpec = specs.filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         assertEquals("kettle/sample/Either", companionSpec.rootInternalName.toString())
@@ -692,22 +732,22 @@ class RuntimeBackingSpecTest {
 
     private val nestedInner = Scala3ClassDef(
         packageName = pkg,
-        simpleName = Name("Inner"),
+        simpleName = NES("Inner"),
         classParent = Scala3TypeRef.OBJECT,
         values = [
-            Scala3ValDef(Name("count"), Scala3TypeRef.INT),
-            Scala3ValDef(Name("label"), Scala3TypeRef.STRING, isMutable = true),
+            Scala3ValDef(NES("count"), Scala3TypeRef.INT),
+            Scala3ValDef(NES("label"), Scala3TypeRef.STRING, isMutable = true),
         ],
-        owner = Scala3TypeRef(pkg, Name("Outer")),
+        owner = Scala3TypeRef(pkg, NES("Outer")),
     )
     private val outerObjectDefWithPlainInner = Scala3ObjectDef(
         packageName = pkg,
-        simpleName = Name("Outer"),
+        simpleName = NES("Outer"),
         nestedClasses = [nestedInner],
     )
     private val outerClassDef =
-        Scala3ClassDef(packageName = pkg, simpleName = Name("Outer"), classParent = Scala3TypeRef.OBJECT)
-    private val outerUnit = Scala3SourceUnit(pkg, Name("Outer"), outerClassDef, outerObjectDefWithPlainInner)
+        Scala3ClassDef(packageName = pkg, simpleName = NES("Outer"), classParent = Scala3TypeRef.OBJECT)
+    private val outerUnit = Scala3SourceUnit(pkg, NES("Outer"), outerClassDef, outerObjectDefWithPlainInner)
 
     @Test
     fun `allFor gives a nested plain class a PLAIN_ACCESSORS spec, dollar-joined JVM name`() {
@@ -718,8 +758,12 @@ class RuntimeBackingSpecTest {
         assertEquals("Inner", nestedSpec.simpleName.toString())
         assertEquals(
             listOf(
-                RuntimeBackingSpec.Accessor(Name("count"), Name("I")),
-                RuntimeBackingSpec.Accessor(Name("label"), Name("Ljava/lang/String;"), isMutable = true),
+                RuntimeBackingSpec.Accessor(NES("count"), NES("I")),
+                RuntimeBackingSpec.Accessor(
+                    NES("label"),
+                    NES("Ljava/lang/String;"),
+                    isMutable = true,
+                ),
             ),
             nestedSpec.accessors,
         )
@@ -729,12 +773,13 @@ class RuntimeBackingSpecTest {
     fun `allFor gives a nested plain class with no properties no spec at all`() {
         val emptyInner = Scala3ClassDef(
             packageName = pkg,
-            simpleName = Name("Empty"),
+            simpleName = NES("Empty"),
             classParent = Scala3TypeRef.OBJECT,
-            owner = Scala3TypeRef(pkg, Name("Outer")),
+            owner = Scala3TypeRef(pkg, NES("Outer")),
         )
-        val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Outer"), nestedClasses = [emptyInner])
-        val unit = Scala3SourceUnit(pkg, Name("Outer"), outerClassDef, objectDef)
+        val objectDef =
+            Scala3ObjectDef(packageName = pkg, simpleName = NES("Outer"), nestedClasses = [emptyInner])
+        val unit = Scala3SourceUnit(pkg, NES("Outer"), outerClassDef, objectDef)
         assertTrue(RuntimeBackingSpec.allFor(unit).none { it is RuntimeBackingSpec.PlainAccessors })
     }
 
@@ -742,14 +787,14 @@ class RuntimeBackingSpecTest {
     fun `allFor gives a nested trait with values no PLAIN_ACCESSORS spec`() {
         val traitWithValues = Scala3ClassDef(
             packageName = pkg,
-            simpleName = Name("Traity"),
+            simpleName = NES("Traity"),
             kind = Scala3Trait,
-            values = [Scala3ValDef(Name("x"), Scala3TypeRef.INT)],
-            owner = Scala3TypeRef(pkg, Name("Outer")),
+            values = [Scala3ValDef(NES("x"), Scala3TypeRef.INT)],
+            owner = Scala3TypeRef(pkg, NES("Outer")),
         )
         val objectDef =
-            Scala3ObjectDef(packageName = pkg, simpleName = Name("Outer"), nestedClasses = [traitWithValues])
-        val unit = Scala3SourceUnit(pkg, Name("Outer"), outerClassDef, objectDef)
+            Scala3ObjectDef(packageName = pkg, simpleName = NES("Outer"), nestedClasses = [traitWithValues])
+        val unit = Scala3SourceUnit(pkg, NES("Outer"), outerClassDef, objectDef)
         assertTrue(RuntimeBackingSpec.allFor(unit).none { it is RuntimeBackingSpec.PlainAccessors })
     }
 
@@ -760,7 +805,10 @@ class RuntimeBackingSpecTest {
         assertEquals($$"kettle/sample/Either$Left", nestedSpec.rootInternalName.toString())
         assertEquals($$"kettle/sample/Either$Left$", nestedSpec.moduleInternalName?.toString())
         assertEquals("Left", nestedSpec.simpleName.toString())
-        assertEquals(listOf(RuntimeBackingSpec.Accessor(Name("value"), Name("I"))), nestedSpec.accessors)
+        assertEquals(
+            listOf(RuntimeBackingSpec.Accessor(NES("value"), NES("I"))),
+            nestedSpec.accessors,
+        )
     }
 
     // ---- forwarders/accessors this project's own example project surfaced as missing ----
@@ -771,28 +819,36 @@ class RuntimeBackingSpecTest {
         // Scala3ObjectDef.values carries it, jvmOwnerInternalName pointing at the real file-facade host.
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = Name($$"Tops$package"),
+            simpleName = NES($$"Tops$package"),
             isSynthetic = true,
             values = listOf(
                 Scala3ValDef(
-                    Name("defaultOrigin"),
+                    NES("defaultOrigin"),
                     point,
-                    jvmOwnerInternalName = "kettle/sample/TopsKt",
+                    jvmOwnerInternalName = NES("kettle/sample/TopsKt"),
                     jvmOwnerIsStatic = true,
                 ),
             ),
-            jvmFacadeInternalName = "kettle/sample/TopsKt",
+            jvmFacadeInternalName = NES("kettle/sample/TopsKt"),
         )
-        val unit = Scala3SourceUnit(pkg, Name($$"Tops$package"), objectDef = objectDef)
+        val unit = Scala3SourceUnit(pkg, NES($$"Tops$package"), objectDef = objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
         assertEquals(1, spec.facade.forwarders.size, "forwarders was: ${spec.facade.forwarders}")
         val forwarder = spec.facade.forwarders.single()
-        assertEquals(Name("defaultOrigin"), forwarder.name, "the Scala-visible name must stay the bare property name")
-        assertEquals(Name("getDefaultOrigin"), forwarder.hostName, "the real host is Kotlin's own getter method")
-        assertEquals(Name("()Lkettle/sample/Point;"), forwarder.descriptor)
-        assertEquals(Name("kettle/sample/TopsKt"), forwarder.hostInternalName)
+        assertEquals(
+            NES("defaultOrigin"),
+            forwarder.name,
+            "the Scala-visible name must stay the bare property name",
+        )
+        assertEquals(
+            NES("getDefaultOrigin"),
+            forwarder.hostName,
+            "the real host is Kotlin's own getter method",
+        )
+        assertEquals(NES("()Lkettle/sample/Point;"), forwarder.descriptor)
+        assertEquals(NES("kettle/sample/TopsKt"), forwarder.hostInternalName)
         assertTrue(forwarder.hostIsStatic)
     }
 
@@ -802,23 +858,26 @@ class RuntimeBackingSpecTest {
         // objectDef exactly the way KotlinToScala3Mapper.mapDataClassCompanion does.
         val companionWithOrigin = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = Name("Point"),
+            simpleName = NES("Point"),
             methods = listOf(
                 dev.kettle.model.scala3.Scala3DefDef(
-                    name = Name("origin"),
+                    name = NES("origin"),
                     returnType = point,
-                    jvmOwnerInternalName = $$"kettle/sample/Point$Companion",
+                    jvmOwnerInternalName = NES($$"kettle/sample/Point$Companion"),
                     jvmOwnerIsStatic = false,
                 ),
             ),
-            jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
+            jvmFacadeInternalName = NES($$"kettle/sample/Point$Companion"),
         )
-        val unit = Scala3SourceUnit(pkg, Name("Point"), caseClassDef, companionWithOrigin)
+        val unit = Scala3SourceUnit(pkg, NES("Point"), caseClassDef, companionWithOrigin)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.CaseClass::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
         assertEquals(
-            listOf(RuntimeBackingSpec.Accessor(Name("x"), Name("I")), RuntimeBackingSpec.Accessor(Name("y"), Name("I"))),
+            listOf(
+                RuntimeBackingSpec.Accessor(NES("x"), NES("I")),
+                RuntimeBackingSpec.Accessor(NES("y"), NES("I")),
+            ),
             spec.accessors,
             "the case-class accessor mechanism must be unaffected by adding forwarders",
         )
@@ -834,14 +893,18 @@ class RuntimeBackingSpecTest {
             ?.forwarders
             .orEmpty()
             .single()
-        assertEquals(Name("origin"), forwarder.name)
-        assertEquals(Name("origin"), forwarder.hostName, "a Kotlin fun's host name equals its own name, unlike a val's")
-        assertEquals(Name($$"kettle/sample/Point$Companion"), forwarder.hostInternalName)
+        assertEquals(NES("origin"), forwarder.name)
+        assertEquals(
+            NES("origin"),
+            forwarder.hostName,
+            "a Kotlin fun's host name equals its own name, unlike a val's",
+        )
+        assertEquals(NES($$"kettle/sample/Point$Companion"), forwarder.hostInternalName)
         assertTrue(!forwarder.hostIsStatic, "a companion method is reached through an instance, not statically")
         // A companion's singleton is NOT an INSTANCE field on itself -- it's a named static field
         // ("Companion", Kotlin's own measured convention) on the OUTER class.
-        assertEquals(Name("kettle/sample/Point"), forwarder.companionOuterInternalName)
-        assertEquals(Name("Companion"), forwarder.companionFieldName)
+        assertEquals(NES("kettle/sample/Point"), forwarder.companionOuterInternalName)
+        assertEquals(NES("Companion"), forwarder.companionFieldName)
     }
 
     @Test
@@ -865,23 +928,23 @@ class RuntimeBackingSpecTest {
         // own shape for a plain class with no source companion (objectDef stays null).
         val boxClassDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = Name("Box"),
+            simpleName = NES("Box"),
             classParent = Scala3TypeRef.OBJECT,
-            values = listOf(Scala3ValDef(Name("value"), Scala3TypeRef.INT)),
+            values = listOf(Scala3ValDef(NES("value"), Scala3TypeRef.INT)),
         )
-        val unit = Scala3SourceUnit(pkg, Name("Box"), boxClassDef, objectDef = null)
+        val unit = Scala3SourceUnit(pkg, NES("Box"), boxClassDef, objectDef = null)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.PlainAccessors::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
         assertEquals("kettle/sample/Box", spec.rootInternalName.toString())
-        assertEquals(listOf(RuntimeBackingSpec.Accessor(Name("value"), Name("I"))), spec.accessors)
+        assertEquals(listOf(RuntimeBackingSpec.Accessor(NES("value"), NES("I"))), spec.accessors)
     }
 
     @Test
     fun `FIDELITY-11 -- a plain class with no properties at all still returns null, not a PLAIN_ACCESSORS spec`() {
         val emptyPlainClassDef =
-            Scala3ClassDef(packageName = pkg, simpleName = Name("Empty"), classParent = Scala3TypeRef.OBJECT)
-        val unit = Scala3SourceUnit(pkg, Name("Empty"), emptyPlainClassDef, objectDef = null)
+            Scala3ClassDef(packageName = pkg, simpleName = NES("Empty"), classParent = Scala3TypeRef.OBJECT)
+        val unit = Scala3SourceUnit(pkg, NES("Empty"), emptyPlainClassDef, objectDef = null)
         assertNull(RuntimeBackingSpec.of(unit))
     }
 
@@ -896,12 +959,12 @@ class RuntimeBackingSpecTest {
         // java.lang.IncompatibleClassChangeError the moment anything loads the class.
         val abstractListClassDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = Name("AbstractList"),
+            simpleName = NES("AbstractList"),
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
-            values = listOf(Scala3ValDef(Name("size"), Scala3TypeRef.INT, isAbstract = true)),
+            values = listOf(Scala3ValDef(NES("size"), Scala3TypeRef.INT, isAbstract = true)),
         )
-        val unit = Scala3SourceUnit(pkg, Name("AbstractList"), abstractListClassDef, objectDef = null)
+        val unit = Scala3SourceUnit(pkg, NES("AbstractList"), abstractListClassDef, objectDef = null)
         assertNull(RuntimeBackingSpec.of(unit), "an abstract-only property must not produce a PLAIN_ACCESSORS spec")
     }
 
@@ -909,18 +972,18 @@ class RuntimeBackingSpecTest {
     fun `a mix of abstract and concrete properties backs only the concrete one`() {
         val classDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = Name("Mixed"),
+            simpleName = NES("Mixed"),
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
             values = listOf(
-                Scala3ValDef(Name("size"), Scala3TypeRef.INT, isAbstract = true),
-                Scala3ValDef(Name("value"), Scala3TypeRef.INT),
+                Scala3ValDef(NES("size"), Scala3TypeRef.INT, isAbstract = true),
+                Scala3ValDef(NES("value"), Scala3TypeRef.INT),
             ),
         )
-        val unit = Scala3SourceUnit(pkg, Name("Mixed"), classDef, objectDef = null)
+        val unit = Scala3SourceUnit(pkg, NES("Mixed"), classDef, objectDef = null)
         val spec =
             assertInstanceOf(RuntimeBackingSpec.PlainAccessors::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
-        assertEquals(listOf(RuntimeBackingSpec.Accessor(Name("value"), Name("I"))), spec.accessors)
+        assertEquals(listOf(RuntimeBackingSpec.Accessor(NES("value"), NES("I"))), spec.accessors)
     }
 
     @Test
@@ -932,18 +995,18 @@ class RuntimeBackingSpecTest {
         // unsatisfiable by a Scala subclass overriding only the Kotlin-idiomatic `context` name.
         val continuationLike = Scala3ClassDef(
             packageName = pkg,
-            simpleName = Name("Continuation"),
+            simpleName = NES("Continuation"),
             kind = Scala3Trait,
             values = listOf(
                 Scala3ValDef(
-                    Name("context"),
+                    NES("context"),
                     Scala3TypeRef.OBJECT,
                     isAbstract = true,
-                    jvmGetterName = Name("getContext"),
+                    jvmGetterName = NES("getContext"),
                 ),
             ),
         )
-        val unit = Scala3SourceUnit(pkg, Name("Continuation"), continuationLike, objectDef = null)
+        val unit = Scala3SourceUnit(pkg, NES("Continuation"), continuationLike, objectDef = null)
         val spec =
             assertInstanceOf(
                 RuntimeBackingSpec.DirectBoxBridgeRoot::class.java,
@@ -951,8 +1014,8 @@ class RuntimeBackingSpecTest {
             )
         assertEquals(1, spec.directBoxBridges.size)
         val bridge = spec.directBoxBridges.single()
-        assertEquals(Name("context"), bridge.name)
-        assertEquals(Name("getContext"), bridge.hostName)
+        assertEquals(NES("context"), bridge.name)
+        assertEquals(NES("getContext"), bridge.hostName)
     }
 
     @Test
@@ -965,20 +1028,20 @@ class RuntimeBackingSpecTest {
         // mapper, and a class-owned property carrying one is never bridged.
         val abstractListLike = Scala3ClassDef(
             packageName = pkg,
-            simpleName = Name("AbstractList"),
+            simpleName = NES("AbstractList"),
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
             values = listOf(
                 Scala3ValDef(
-                    Name("size"),
+                    NES("size"),
                     Scala3TypeRef.INT,
                     isAbstract = true,
-                    jvmGetterName = Name("getSize"),
-                    targetName = Name("getSize"),
+                    jvmGetterName = NES("getSize"),
+                    targetName = NES("getSize"),
                 ),
             ),
         )
-        val unit = Scala3SourceUnit(pkg, Name("AbstractList"), abstractListLike, objectDef = null)
+        val unit = Scala3SourceUnit(pkg, NES("AbstractList"), abstractListLike, objectDef = null)
         assertNull(
             RuntimeBackingSpec.of(unit),
             "an abstract class's abstract override must not get a propertyNameBridges DIRECT_BOX_BRIDGE spec",
@@ -992,37 +1055,37 @@ class RuntimeBackingSpecTest {
         // `getKindLike()` back to it.
         val abstractBodyLike = Scala3ClassDef(
             packageName = pkg,
-            simpleName = Name("AbstractBody"),
+            simpleName = NES("AbstractBody"),
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
             values = [
                 Scala3ValDef(
-                    Name("kindLike"),
+                    NES("kindLike"),
                     Scala3TypeRef.STRING,
                     isAbstract = true,
-                    jvmGetterName = Name("getKindLike"),
+                    jvmGetterName = NES("getKindLike"),
                 ),
             ],
         )
-        val unit = Scala3SourceUnit(pkg, Name("AbstractBody"), abstractBodyLike, objectDef = null)
+        val unit = Scala3SourceUnit(pkg, NES("AbstractBody"), abstractBodyLike, objectDef = null)
         val spec =
             assertInstanceOf(
                 RuntimeBackingSpec.DirectBoxBridgeRoot::class.java,
                 requireNotNull(RuntimeBackingSpec.of(unit)),
             )
         val bridge = spec.directBoxBridges.single()
-        assertEquals(Name("kindLike") to Name("getKindLike"), bridge.name to bridge.hostName)
-        assertEquals(Name("()Ljava/lang/String;"), bridge.descriptor)
+        assertEquals(NES("kindLike") to NES("getKindLike"), bridge.name to bridge.hostName)
+        assertEquals(NES("()Ljava/lang/String;"), bridge.descriptor)
         assertEquals(bridge.descriptor, bridge.hostDescriptor)
     }
 
     @Test
     fun `PLAIN_ACCESSORS spec render-parse round-trips`() {
         val spec = RuntimeBackingSpec.PlainAccessors(
-            rootInternalName = Name("kettle/sample/Box"),
+            rootInternalName = NES("kettle/sample/Box"),
             moduleInternalName = null,
-            simpleName = Name("Box"),
-            accessors = [RuntimeBackingSpec.Accessor(Name("value"), Name("I"))],
+            simpleName = NES("Box"),
+            accessors = [RuntimeBackingSpec.Accessor(NES("value"), NES("I"))],
         )
         val rendered = RuntimeBackingSpec.render(spec)
         assertTrue(rendered.contains("kind plain"), "rendered was: $rendered")
@@ -1033,27 +1096,27 @@ class RuntimeBackingSpecTest {
     // ---- facadeForwarders builds the descriptor with context parameters leading -- tested by actually
     // emitting a forwarder rather than assumed. ----
 
-    private val logger = Scala3TypeRef(pkg, Name("Logger"))
-    private val box = Scala3TypeRef(pkg, Name("Box"))
+    private val logger = Scala3TypeRef(pkg, NES("Logger"))
+    private val box = Scala3TypeRef(pkg, NES("Box"))
 
     private fun facadeUnitFor(method: Scala3DefDef): Scala3SourceUnit {
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = Name($$"Ctx$package"),
+            simpleName = NES($$"Ctx$package"),
             isSynthetic = true,
             methods = [method],
-            jvmFacadeInternalName = "kettle/sample/CtxKt",
+            jvmFacadeInternalName = NES("kettle/sample/CtxKt"),
         )
-        return Scala3SourceUnit(pkg, Name($$"Ctx$package"), objectDef = objectDef)
+        return Scala3SourceUnit(pkg, NES($$"Ctx$package"), objectDef = objectDef)
     }
 
     @Test
     fun `a single context parameter is placed FIRST in the forwarder descriptor`() {
         val method = Scala3DefDef(
-            name = Name("greet"),
+            name = NES("greet"),
             returnType = Scala3TypeRef.STRING,
-            contextParams = [Scala3Param(Name("logger"), logger)],
-            params = [Scala3Param(Name("name"), Scala3TypeRef.STRING)],
+            contextParams = [Scala3Param(NES("logger"), logger)],
+            params = [Scala3Param(NES("name"), Scala3TypeRef.STRING)],
         )
         val spec =
             assertInstanceOf(
@@ -1061,9 +1124,9 @@ class RuntimeBackingSpecTest {
                 requireNotNull(RuntimeBackingSpec.of(facadeUnitFor(method))),
             )
         val forwarder = spec.facade.forwarders.single()
-        assertEquals(Name("greet"), forwarder.name)
+        assertEquals(NES("greet"), forwarder.name)
         assertEquals(
-            Name("(Lkettle/sample/Logger;Ljava/lang/String;)Ljava/lang/String;"),
+            NES("(Lkettle/sample/Logger;Ljava/lang/String;)Ljava/lang/String;"),
             forwarder.descriptor,
         )
     }
@@ -1071,10 +1134,15 @@ class RuntimeBackingSpecTest {
     @Test
     fun `two context parameters are placed in order, both ahead of the regular parameter`() {
         val method = Scala3DefDef(
-            name = Name("greetTwo"),
+            name = NES("greetTwo"),
             returnType = Scala3TypeRef.STRING,
-            contextParams = [Scala3Param(Name("logger"), logger), Scala3Param(Name("extra"), Scala3TypeRef.STRING)],
-            params = [Scala3Param(Name("name"), Scala3TypeRef.STRING)],
+            contextParams = [
+                Scala3Param(
+                    NES("logger"),
+                    logger,
+                ), Scala3Param(NES("extra"), Scala3TypeRef.STRING),
+            ],
+            params = [Scala3Param(NES("name"), Scala3TypeRef.STRING)],
         )
         val spec =
             assertInstanceOf(
@@ -1083,7 +1151,7 @@ class RuntimeBackingSpecTest {
             )
         val forwarder = spec.facade.forwarders.single()
         assertEquals(
-            Name("(Lkettle/sample/Logger;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"),
+            NES("(Lkettle/sample/Logger;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"),
             forwarder.descriptor,
         )
     }
@@ -1091,11 +1159,11 @@ class RuntimeBackingSpecTest {
     @Test
     fun `context, then receiver, then regular -- matching the measured kotlinc erasure order`() {
         val method = Scala3DefDef(
-            name = Name("described"),
+            name = NES("described"),
             returnType = Scala3TypeRef.STRING,
-            contextParams = [Scala3Param(Name("logger"), logger)],
-            receiverParam = Scala3Param(Name("box"), box),
-            params = [Scala3Param(Name("suffix"), Scala3TypeRef.STRING)],
+            contextParams = [Scala3Param(NES("logger"), logger)],
+            receiverParam = Scala3Param(NES("box"), box),
+            params = [Scala3Param(NES("suffix"), Scala3TypeRef.STRING)],
         )
         val spec =
             assertInstanceOf(
@@ -1104,7 +1172,7 @@ class RuntimeBackingSpecTest {
             )
         val forwarder = spec.facade.forwarders.single()
         assertEquals(
-            Name("(Lkettle/sample/Logger;Lkettle/sample/Box;Ljava/lang/String;)Ljava/lang/String;"),
+            NES("(Lkettle/sample/Logger;Lkettle/sample/Box;Ljava/lang/String;)Ljava/lang/String;"),
             forwarder.descriptor,
         )
     }
@@ -1112,9 +1180,9 @@ class RuntimeBackingSpecTest {
     @Test
     fun `a method with NO context parameters produces exactly the pre-CTXREC-01 descriptor -- regression`() {
         val method = Scala3DefDef(
-            name = Name("greetPlain"),
+            name = NES("greetPlain"),
             returnType = Scala3TypeRef.STRING,
-            params = [Scala3Param(Name("name"), Scala3TypeRef.STRING)],
+            params = [Scala3Param(NES("name"), Scala3TypeRef.STRING)],
         )
         val spec =
             assertInstanceOf(
@@ -1122,7 +1190,7 @@ class RuntimeBackingSpecTest {
                 requireNotNull(RuntimeBackingSpec.of(facadeUnitFor(method))),
             )
         val forwarder = spec.facade.forwarders.single()
-        assertEquals(Name("(Ljava/lang/String;)Ljava/lang/String;"), forwarder.descriptor)
+        assertEquals(NES("(Ljava/lang/String;)Ljava/lang/String;"), forwarder.descriptor)
     }
 
     @Test
@@ -1130,11 +1198,16 @@ class RuntimeBackingSpecTest {
         // Scala3TypeRef.array requires exactly one type argument -- JvmDescriptorsTest's own "badArray"
         // idiom, reused here to force JvmDescriptors.methodDescriptor to throw, exercising the existing
         // runCatching safety contract for a context-parameter-typed forwarder specifically.
-        val badArray = Scala3TypeRef(Name("scala"), Name("Array"), typeArguments = [Scala3TypeRef.INT, Scala3TypeRef.INT])
+        val badArray =
+            Scala3TypeRef(
+                NES("scala"),
+                NES("Array"),
+                typeArguments = [Scala3TypeRef.INT, Scala3TypeRef.INT],
+            )
         val method = Scala3DefDef(
-            name = Name("brokenContext"),
+            name = NES("brokenContext"),
             returnType = Scala3TypeRef.STRING,
-            contextParams = [Scala3Param(Name("bad"), badArray)],
+            contextParams = [Scala3Param(NES("bad"), badArray)],
         )
         val spec =
             assertInstanceOf(
@@ -1149,66 +1222,72 @@ class RuntimeBackingSpecTest {
     @Test
     fun `a top-level function's trailing-default overload gets a MODULE_FACADE defaultForwarders entry`() {
         val primary = Scala3DefDef(
-            name = Name("greet"),
+            name = NES("greet"),
             returnType = Scala3TypeRef.STRING,
             params = listOf(
-                Scala3Param(Name("name"), Scala3TypeRef.STRING),
-                Scala3Param(Name("greeting"), Scala3TypeRef.STRING),
+                Scala3Param(NES("name"), Scala3TypeRef.STRING),
+                Scala3Param(NES("greeting"), Scala3TypeRef.STRING),
             ),
-            jvmOwnerInternalName = "kettle/sample/TopsKt",
+            jvmOwnerInternalName = NES("kettle/sample/TopsKt"),
             jvmOwnerIsStatic = true,
         )
         val overload = primary.copy(
-            params = listOf(Scala3Param(Name("name"), Scala3TypeRef.STRING)),
+            params = listOf(Scala3Param(NES("name"), Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = [Scala3Param(Name("greeting"), Scala3TypeRef.STRING)],
+                droppedParams = [Scala3Param(NES("greeting"), Scala3TypeRef.STRING)],
                 mask = 2,
             ),
         )
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = Name($$"Tops$package"),
+            simpleName = NES($$"Tops$package"),
             isSynthetic = true,
             methods = listOf(primary, overload),
-            jvmFacadeInternalName = "kettle/sample/TopsKt",
+            jvmFacadeInternalName = NES("kettle/sample/TopsKt"),
         )
-        val unit = Scala3SourceUnit(pkg, Name($$"Tops$package"), objectDef = objectDef)
+        val unit = Scala3SourceUnit(pkg, NES($$"Tops$package"), objectDef = objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
         val forwarder = spec.facade.defaultForwarders.single()
-        assertEquals(Name("greet"), forwarder.name)
-        assertEquals(Name("(Ljava/lang/String;)Ljava/lang/String;"), forwarder.descriptor)
-        assertEquals(Name("kettle/sample/TopsKt"), forwarder.hostInternalName)
+        assertEquals(NES("greet"), forwarder.name)
+        assertEquals(NES("(Ljava/lang/String;)Ljava/lang/String;"), forwarder.descriptor)
+        assertEquals(NES("kettle/sample/TopsKt"), forwarder.hostInternalName)
         assertEquals(
-            Name("(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;"),
+            NES("(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;"),
             forwarder.defaultMethodDescriptor,
         )
         assertEquals(DefaultReceiverSource.NONE, forwarder.receiverSource)
         assertEquals(2, forwarder.mask)
-        assertEquals(listOf(Name("Ljava/lang/String;")), forwarder.droppedParamDescriptors)
+        assertEquals(listOf(NES("Ljava/lang/String;")), forwarder.droppedParamDescriptors)
     }
 
-    private val tagConsumer = Scala3TypeRef(pkg, Name("TagConsumer"))
+    private val tagConsumer = Scala3TypeRef(pkg, NES("TagConsumer"))
 
     @Test
     fun `a $default forwarder erases a bounded generic receiver to its bound, not Object`() {
         // kotlinc erases a bounded type parameter to its bound, so the real host's receiver slot is the bound's class.
-        val cRef = Scala3TypeRef(null, Name("C"), isTypeParamRef = true)
-        val tRef = Scala3TypeRef(null, Name("T"), isTypeParamRef = true)
+        val cRef = Scala3TypeRef(null, NES("C"), isTypeParamRef = true)
+        val tRef = Scala3TypeRef(null, NES("T"), isTypeParamRef = true)
         val primary = Scala3DefDef(
-            name = Name("body"),
+            name = NES("body"),
             returnType = tRef,
-            typeParams = listOf(Scala3TypeParam(Name("T")), Scala3TypeParam(Name("C"), upperBound = tagConsumer)),
-            receiverParam = Scala3Param(Name("c"), cRef),
-            params = listOf(Scala3Param(Name("classes"), Scala3TypeRef.STRING), Scala3Param(Name("block"), function1)),
-            jvmOwnerInternalName = "kettle/sample/TagsKt",
+            typeParams = listOf(
+                Scala3TypeParam(NES("T")),
+                Scala3TypeParam(NES("C"), upperBound = tagConsumer),
+            ),
+            receiverParam = Scala3Param(NES("c"), cRef),
+            params = listOf(
+                Scala3Param(NES("classes"), Scala3TypeRef.STRING),
+                Scala3Param(NES("block"), function1),
+            ),
+            jvmOwnerInternalName = NES("kettle/sample/TagsKt"),
             jvmOwnerIsStatic = true,
         )
         val dropBlock = primary.copy(
-            params = listOf(Scala3Param(Name("classes"), Scala3TypeRef.STRING)),
+            params = listOf(Scala3Param(NES("classes"), Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = [Scala3Param(Name("block"), function1)],
+                droppedParams = [Scala3Param(NES("block"), function1)],
                 mask = 2,
             ),
         )
@@ -1216,20 +1295,20 @@ class RuntimeBackingSpecTest {
             params = emptyList(),
             synthesis = Scala3DefaultForward(
                 droppedParams = [
-                    Scala3Param(Name("classes"), Scala3TypeRef.STRING),
-                    Scala3Param(Name("block"), function1),
+                    Scala3Param(NES("classes"), Scala3TypeRef.STRING),
+                    Scala3Param(NES("block"), function1),
                 ],
                 mask = 3,
             ),
         )
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = Name($$"Tags$package"),
+            simpleName = NES($$"Tags$package"),
             isSynthetic = true,
             methods = listOf(primary, dropBlock, dropBoth),
-            jvmFacadeInternalName = "kettle/sample/TagsKt",
+            jvmFacadeInternalName = NES("kettle/sample/TagsKt"),
         )
-        val unit = Scala3SourceUnit(pkg, Name($$"Tags$package"), objectDef = objectDef)
+        val unit = Scala3SourceUnit(pkg, NES($$"Tags$package"), objectDef = objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -1238,92 +1317,100 @@ class RuntimeBackingSpecTest {
         val dropBothForwarder = spec.facade.defaultForwarders.single { it.mask == 3 }
         for (forwarder in listOf(dropBlockForwarder, dropBothForwarder)) {
             assertEquals(
-                Name("(Lkettle/sample/TagConsumer;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/Object;"),
+                NES(
+                    "(Lkettle/sample/TagConsumer;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/Object;",
+                ),
                 forwarder.defaultMethodDescriptor,
             )
             assertEquals(DefaultReceiverSource.LOAD_LEADING_PARAM, forwarder.receiverSource)
         }
-        assertEquals(Name("(Lkettle/sample/TagConsumer;Ljava/lang/String;)Ljava/lang/Object;"), dropBlockForwarder.descriptor)
-        assertEquals(Name("(Lkettle/sample/TagConsumer;)Ljava/lang/Object;"), dropBothForwarder.descriptor)
+        assertEquals(
+            NES("(Lkettle/sample/TagConsumer;Ljava/lang/String;)Ljava/lang/Object;"),
+            dropBlockForwarder.descriptor,
+        )
+        assertEquals(NES("(Lkettle/sample/TagConsumer;)Ljava/lang/Object;"), dropBothForwarder.descriptor)
     }
 
     @Test
     fun `a $default forwarder erases a bounded type parameter on a dropped parameter and the return to its bound`() {
         // a bound reached through a dropped parameter or the return type erases the same way as a bound reached through the receiver.
-        val kRef = Scala3TypeRef(null, Name("K"), isTypeParamRef = true)
+        val kRef = Scala3TypeRef(null, NES("K"), isTypeParamRef = true)
         val primary = Scala3DefDef(
-            name = Name("relabel"),
+            name = NES("relabel"),
             returnType = kRef,
-            typeParams = listOf(Scala3TypeParam(Name("K"), upperBound = point)),
-            params = listOf(Scala3Param(Name("key"), kRef), Scala3Param(Name("label"), Scala3TypeRef.STRING)),
-            jvmOwnerInternalName = "kettle/sample/KeysKt",
+            typeParams = listOf(Scala3TypeParam(NES("K"), upperBound = point)),
+            params = listOf(
+                Scala3Param(NES("key"), kRef),
+                Scala3Param(NES("label"), Scala3TypeRef.STRING),
+            ),
+            jvmOwnerInternalName = NES("kettle/sample/KeysKt"),
             jvmOwnerIsStatic = true,
         )
         val overload = primary.copy(
-            params = listOf(Scala3Param(Name("label"), Scala3TypeRef.STRING)),
+            params = listOf(Scala3Param(NES("label"), Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = [Scala3Param(Name("key"), kRef)],
+                droppedParams = [Scala3Param(NES("key"), kRef)],
                 mask = 1,
             ),
         )
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = Name($$"Keys$package"),
+            simpleName = NES($$"Keys$package"),
             isSynthetic = true,
             methods = listOf(primary, overload),
-            jvmFacadeInternalName = "kettle/sample/KeysKt",
+            jvmFacadeInternalName = NES("kettle/sample/KeysKt"),
         )
-        val unit = Scala3SourceUnit(pkg, Name($$"Keys$package"), objectDef = objectDef)
+        val unit = Scala3SourceUnit(pkg, NES($$"Keys$package"), objectDef = objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
         val forwarder = spec.facade.defaultForwarders.single()
         assertEquals(
-            Name("(Lkettle/sample/Point;Ljava/lang/String;ILjava/lang/Object;)Lkettle/sample/Point;"),
+            NES("(Lkettle/sample/Point;Ljava/lang/String;ILjava/lang/Object;)Lkettle/sample/Point;"),
             forwarder.defaultMethodDescriptor,
         )
-        assertEquals(Name("(Ljava/lang/String;)Lkettle/sample/Point;"), forwarder.descriptor)
-        assertEquals(listOf(Name("Lkettle/sample/Point;")), forwarder.droppedParamDescriptors)
+        assertEquals(NES("(Ljava/lang/String;)Lkettle/sample/Point;"), forwarder.descriptor)
+        assertEquals(listOf(NES("Lkettle/sample/Point;")), forwarder.droppedParamDescriptors)
         assertEquals(DefaultReceiverSource.NONE, forwarder.receiverSource)
     }
 
     @Test
     fun `a $default forwarder keeps an unbounded generic receiver erased to Object`() {
         // an unbounded type parameter genuinely erases to Object under kotlinc, so this stays green across the fix.
-        val tRef = Scala3TypeRef(null, Name("T"), isTypeParamRef = true)
+        val tRef = Scala3TypeRef(null, NES("T"), isTypeParamRef = true)
         val primary = Scala3DefDef(
-            name = Name("tagged"),
+            name = NES("tagged"),
             returnType = Scala3TypeRef.STRING,
-            typeParams = listOf(Scala3TypeParam(Name("T"))),
-            receiverParam = Scala3Param(Name("self"), tRef),
+            typeParams = listOf(Scala3TypeParam(NES("T"))),
+            receiverParam = Scala3Param(NES("self"), tRef),
             params = listOf(
-                Scala3Param(Name("label"), Scala3TypeRef.STRING),
-                Scala3Param(Name("count"), Scala3TypeRef.INT),
+                Scala3Param(NES("label"), Scala3TypeRef.STRING),
+                Scala3Param(NES("count"), Scala3TypeRef.INT),
             ),
-            jvmOwnerInternalName = "kettle/sample/TaggedKt",
+            jvmOwnerInternalName = NES("kettle/sample/TaggedKt"),
             jvmOwnerIsStatic = true,
         )
         val overload = primary.copy(
-            params = listOf(Scala3Param(Name("label"), Scala3TypeRef.STRING)),
+            params = listOf(Scala3Param(NES("label"), Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
-                droppedParams = [Scala3Param(Name("count"), Scala3TypeRef.INT)],
+                droppedParams = [Scala3Param(NES("count"), Scala3TypeRef.INT)],
                 mask = 2,
             ),
         )
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = Name($$"Tagged$package"),
+            simpleName = NES($$"Tagged$package"),
             isSynthetic = true,
             methods = listOf(primary, overload),
-            jvmFacadeInternalName = "kettle/sample/TaggedKt",
+            jvmFacadeInternalName = NES("kettle/sample/TaggedKt"),
         )
-        val unit = Scala3SourceUnit(pkg, Name($$"Tagged$package"), objectDef = objectDef)
+        val unit = Scala3SourceUnit(pkg, NES($$"Tagged$package"), objectDef = objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
         val forwarder = spec.facade.defaultForwarders.single()
         assertEquals(
-            Name("(Ljava/lang/Object;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;"),
+            NES("(Ljava/lang/Object;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;"),
             forwarder.defaultMethodDescriptor,
         )
     }
@@ -1331,62 +1418,71 @@ class RuntimeBackingSpecTest {
     @Test
     fun `a plain object's own method with a trailing default gets GETSTATIC_INSTANCE receiver source`() {
         val primary = Scala3DefDef(
-            name = Name("bar"),
+            name = NES("bar"),
             returnType = Scala3TypeRef.INT,
-            params = [Scala3Param(Name("x"), Scala3TypeRef.INT), Scala3Param(Name("y"), Scala3TypeRef.INT)],
-            jvmOwnerInternalName = "kettle/sample/Foo",
+            params = [
+                Scala3Param(
+                    NES("x"),
+                    Scala3TypeRef.INT,
+                ), Scala3Param(NES("y"), Scala3TypeRef.INT),
+            ],
+            jvmOwnerInternalName = NES("kettle/sample/Foo"),
             jvmOwnerIsStatic = false,
         )
         val overload = primary.copy(
-            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
+            params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
             synthesis = Scala3DefaultForward(
-                droppedParams = [Scala3Param(Name("y"), Scala3TypeRef.INT)],
+                droppedParams = [Scala3Param(NES("y"), Scala3TypeRef.INT)],
                 mask = 2,
             ),
         )
-        val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Foo"), methods = [primary, overload])
-        val unit = Scala3SourceUnit(pkg, Name("Foo"), objectDef = objectDef)
+        val objectDef =
+            Scala3ObjectDef(packageName = pkg, simpleName = NES("Foo"), methods = [primary, overload])
+        val unit = Scala3SourceUnit(pkg, NES("Foo"), objectDef = objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
         val forwarder = spec.facade.defaultForwarders.single()
         assertEquals(DefaultReceiverSource.GETSTATIC_INSTANCE, forwarder.receiverSource)
-        assertEquals(Name("(Lkettle/sample/Foo;IIILjava/lang/Object;)I"), forwarder.defaultMethodDescriptor)
+        assertEquals(NES("(Lkettle/sample/Foo;IIILjava/lang/Object;)I"), forwarder.defaultMethodDescriptor)
         assertNull(forwarder.companionOuterInternalName)
     }
 
     @Test
     fun `an ordinary class member method's trailing-default overload gets its own DEFAULT_FORWARD spec targeting the root class directly`() {
         val primary = Scala3DefDef(
-            name = Name("resize"),
+            name = NES("resize"),
             returnType = Scala3TypeRef.INT,
-            params = listOf(Scala3Param(Name("newW"), Scala3TypeRef.INT), Scala3Param(Name("newH"), Scala3TypeRef.INT)),
-            jvmOwnerInternalName = "kettle/sample/Box",
+            params = listOf(
+                Scala3Param(NES("newW"), Scala3TypeRef.INT),
+                Scala3Param(NES("newH"), Scala3TypeRef.INT),
+            ),
+            jvmOwnerInternalName = NES("kettle/sample/Box"),
             jvmOwnerIsStatic = false,
         )
         val overload = primary.copy(
-            params = listOf(Scala3Param(Name("newW"), Scala3TypeRef.INT)),
+            params = listOf(Scala3Param(NES("newW"), Scala3TypeRef.INT)),
             synthesis = Scala3DefaultForward(
-                droppedParams = [Scala3Param(Name("newH"), Scala3TypeRef.INT)],
+                droppedParams = [Scala3Param(NES("newH"), Scala3TypeRef.INT)],
                 mask = 2,
             ),
         )
         val classDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = Name("Box"),
+            simpleName = NES("Box"),
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(primary, overload),
         )
-        val unit = Scala3SourceUnit(pkg, Name("Box"), classDef)
+        val unit = Scala3SourceUnit(pkg, NES("Box"), classDef)
 
         val specs = RuntimeBackingSpec.allFor(unit)
         val defaultSpec = specs.filterIsInstance<RuntimeBackingSpec.DefaultForward>().single()
         assertEquals("kettle/sample/Box", defaultSpec.rootInternalName.toString())
         val forwarder = defaultSpec.defaultForwarders.single()
-        assertEquals(Name("resize"), forwarder.name)
-        assertEquals(Name("(I)I"), forwarder.descriptor)
-        assertEquals(Name("kettle/sample/Box"), forwarder.hostInternalName)
-        assertEquals(Name("(Lkettle/sample/Box;IIILjava/lang/Object;)I"), forwarder.defaultMethodDescriptor)
+        assertEquals(NES("resize"), forwarder.name)
+        assertEquals(NES("(I)I"), forwarder.descriptor)
+        assertEquals(NES("kettle/sample/Box"), forwarder.hostInternalName)
+        assertEquals(NES("(Lkettle/sample/Box;IIILjava/lang/Object;)I"), forwarder.defaultMethodDescriptor)
         assertEquals(DefaultReceiverSource.ALOAD_THIS, forwarder.receiverSource)
         assertEquals(2, forwarder.mask)
     }
@@ -1394,26 +1490,26 @@ class RuntimeBackingSpecTest {
     @Test
     fun `a plain class with no ctor properties still gets a DEFAULT_FORWARD spec when a method has a trailing default -- closes the pre-existing null gap`() {
         val primary = Scala3DefDef(
-            name = Name("greet"),
+            name = NES("greet"),
             returnType = Scala3TypeRef.STRING,
-            params = listOf(Scala3Param(Name("name"), Scala3TypeRef.STRING)),
-            jvmOwnerInternalName = "kettle/sample/Widget",
+            params = listOf(Scala3Param(NES("name"), Scala3TypeRef.STRING)),
+            jvmOwnerInternalName = NES("kettle/sample/Widget"),
             jvmOwnerIsStatic = false,
         )
         val overload = primary.copy(
             params = emptyList(),
             synthesis = Scala3DefaultForward(
-                droppedParams = [Scala3Param(Name("name"), Scala3TypeRef.STRING)],
+                droppedParams = [Scala3Param(NES("name"), Scala3TypeRef.STRING)],
                 mask = 1,
             ),
         )
         val classDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = Name("Widget"),
+            simpleName = NES("Widget"),
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(primary, overload),
         )
-        val unit = Scala3SourceUnit(pkg, Name("Widget"), classDef)
+        val unit = Scala3SourceUnit(pkg, NES("Widget"), classDef)
 
         // Pre-existing behaviour (no defaultForward methods): allFor(unit) would be emptyList() here (this
         // is exactly the "plain class with no properties, no companion-worthy shape" null case). The
@@ -1432,12 +1528,12 @@ class RuntimeBackingSpecTest {
     ): RuntimeBackingSpec.DefaultForwarder {
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = Name($$"Mixed$package"),
+            simpleName = NES($$"Mixed$package"),
             isSynthetic = true,
             methods = listOf(primary, overload),
-            jvmFacadeInternalName = "kettle/sample/MixedKt",
+            jvmFacadeInternalName = NES("kettle/sample/MixedKt"),
         )
-        val unit = Scala3SourceUnit(pkg, Name($$"Mixed$package"), objectDef = objectDef)
+        val unit = Scala3SourceUnit(pkg, NES($$"Mixed$package"), objectDef = objectDef)
         return assertInstanceOf(
             RuntimeBackingSpec.ModuleFacade::class.java,
             requireNotNull(RuntimeBackingSpec.of(unit)),
@@ -1447,88 +1543,101 @@ class RuntimeBackingSpecTest {
     @Test
     fun `a non-trailing drop of a leading parameter keeps the real declaration order when the kept parameter is a FunctionN`() {
         // Same-typed permutations are invisible in a descriptor -- this fixture mixes types on purpose.
-        val cache = Scala3TypeRef(pkg, Name("Cache"))
+        val cache = Scala3TypeRef(pkg, NES("Cache"))
         val primary = Scala3DefDef(
-            name = Name("memo"),
+            name = NES("memo"),
             returnType = Scala3TypeRef.STRING,
-            params = listOf(Scala3Param(Name("cache"), cache), Scala3Param(Name("block"), function3)),
-            jvmOwnerInternalName = "kettle/sample/MixedKt",
+            params = listOf(
+                Scala3Param(NES("cache"), cache),
+                Scala3Param(NES("block"), function3),
+            ),
+            jvmOwnerInternalName = NES("kettle/sample/MixedKt"),
             jvmOwnerIsStatic = true,
         )
         val overload = primary.copy(
-            params = listOf(Scala3Param(Name("block"), function3)),
+            params = listOf(Scala3Param(NES("block"), function3)),
             synthesis = Scala3DefaultForward(
-                droppedParams = [Scala3Param(Name("cache"), cache)],
+                droppedParams = [Scala3Param(NES("cache"), cache)],
                 mask = 1,
             ),
         )
         val forwarder = facadeDefaultForwarderFor(primary, overload)
-        assertEquals(Name("(Lkotlin/jvm/functions/Function3;)Ljava/lang/String;"), forwarder.descriptor)
+        assertEquals(NES("(Lkotlin/jvm/functions/Function3;)Ljava/lang/String;"), forwarder.descriptor)
         assertEquals(
-            Name("(Lkettle/sample/Cache;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)Ljava/lang/String;"),
+            NES(
+                "(Lkettle/sample/Cache;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)Ljava/lang/String;",
+            ),
             forwarder.defaultMethodDescriptor,
         )
-        assertEquals(listOf(Name("Lkettle/sample/Cache;")), forwarder.droppedParamDescriptors)
+        assertEquals(listOf(NES("Lkettle/sample/Cache;")), forwarder.droppedParamDescriptors)
         assertEquals(1, forwarder.mask)
     }
 
     @Test
     fun `a non-trailing drop of a leading FunctionN parameter keeps the real declaration order`() {
         val primary = Scala3DefDef(
-            name = Name("scaled"),
+            name = NES("scaled"),
             returnType = Scala3TypeRef.INT,
-            params = listOf(Scala3Param(Name("f"), function1), Scala3Param(Name("x"), Scala3TypeRef.INT)),
-            jvmOwnerInternalName = "kettle/sample/MixedKt",
+            params = listOf(
+                Scala3Param(NES("f"), function1),
+                Scala3Param(NES("x"), Scala3TypeRef.INT),
+            ),
+            jvmOwnerInternalName = NES("kettle/sample/MixedKt"),
             jvmOwnerIsStatic = true,
         )
         val overload = primary.copy(
-            params = listOf(Scala3Param(Name("x"), Scala3TypeRef.INT)),
+            params = listOf(Scala3Param(NES("x"), Scala3TypeRef.INT)),
             synthesis = Scala3DefaultForward(
-                droppedParams = [Scala3Param(Name("f"), function1)],
+                droppedParams = [Scala3Param(NES("f"), function1)],
                 mask = 1,
             ),
         )
         val forwarder = facadeDefaultForwarderFor(primary, overload)
         assertEquals(
-            Name("(Lkotlin/jvm/functions/Function1;IILjava/lang/Object;)I"),
+            NES("(Lkotlin/jvm/functions/Function1;IILjava/lang/Object;)I"),
             forwarder.defaultMethodDescriptor,
         )
-        assertEquals(listOf(Name("Lkotlin/jvm/functions/Function1;")), forwarder.droppedParamDescriptors)
+        assertEquals(listOf(NES("Lkotlin/jvm/functions/Function1;")), forwarder.droppedParamDescriptors)
         assertEquals(1, forwarder.mask)
     }
 
     @Test
     fun `a middle drop on a class member keeps the real declaration order after the receiver`() {
         val primary = Scala3DefDef(
-            name = Name("describe"),
+            name = NES("describe"),
             returnType = Scala3TypeRef.STRING,
             params = listOf(
-                Scala3Param(Name("count"), Scala3TypeRef.INT),
-                Scala3Param(Name("sep"), Scala3TypeRef.STRING),
-                Scala3Param(Name("render"), function1),
+                Scala3Param(NES("count"), Scala3TypeRef.INT),
+                Scala3Param(NES("sep"), Scala3TypeRef.STRING),
+                Scala3Param(NES("render"), function1),
             ),
-            jvmOwnerInternalName = "kettle/sample/Box",
+            jvmOwnerInternalName = NES("kettle/sample/Box"),
             jvmOwnerIsStatic = false,
         )
         val overload = primary.copy(
-            params = listOf(Scala3Param(Name("count"), Scala3TypeRef.INT), Scala3Param(Name("render"), function1)),
+            params = listOf(
+                Scala3Param(NES("count"), Scala3TypeRef.INT),
+                Scala3Param(NES("render"), function1),
+            ),
             synthesis = Scala3DefaultForward(
-                droppedParams = [Scala3Param(Name("sep"), Scala3TypeRef.STRING)],
+                droppedParams = [Scala3Param(NES("sep"), Scala3TypeRef.STRING)],
                 mask = 2,
             ),
         )
         val classDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = Name("Box"),
+            simpleName = NES("Box"),
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(primary, overload),
         )
-        val unit = Scala3SourceUnit(pkg, Name("Box"), classDef)
+        val unit = Scala3SourceUnit(pkg, NES("Box"), classDef)
 
         val defaultSpec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.DefaultForward>().single()
         val forwarder = defaultSpec.defaultForwarders.single()
         assertEquals(
-            Name("(Lkettle/sample/Box;ILjava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;"),
+            NES(
+                "(Lkettle/sample/Box;ILjava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;",
+            ),
             forwarder.defaultMethodDescriptor,
         )
         assertEquals(DefaultReceiverSource.ALOAD_THIS, forwarder.receiverSource)
@@ -1538,29 +1647,29 @@ class RuntimeBackingSpecTest {
     @Test
     fun `a trailing mixed-type drop keeps its descriptor unchanged`() {
         val primary = Scala3DefDef(
-            name = Name("pad"),
+            name = NES("pad"),
             returnType = Scala3TypeRef.STRING,
             params = listOf(
-                Scala3Param(Name("s"), Scala3TypeRef.STRING),
-                Scala3Param(Name("width"), Scala3TypeRef.INT),
-                Scala3Param(Name("label"), Scala3TypeRef.STRING),
+                Scala3Param(NES("s"), Scala3TypeRef.STRING),
+                Scala3Param(NES("width"), Scala3TypeRef.INT),
+                Scala3Param(NES("label"), Scala3TypeRef.STRING),
             ),
-            jvmOwnerInternalName = "kettle/sample/MixedKt",
+            jvmOwnerInternalName = NES("kettle/sample/MixedKt"),
             jvmOwnerIsStatic = true,
         )
         val overload = primary.copy(
-            params = listOf(Scala3Param(Name("s"), Scala3TypeRef.STRING)),
+            params = listOf(Scala3Param(NES("s"), Scala3TypeRef.STRING)),
             synthesis = Scala3DefaultForward(
                 droppedParams = [
-                    Scala3Param(Name("width"), Scala3TypeRef.INT),
-                    Scala3Param(Name("label"), Scala3TypeRef.STRING),
+                    Scala3Param(NES("width"), Scala3TypeRef.INT),
+                    Scala3Param(NES("label"), Scala3TypeRef.STRING),
                 ],
                 mask = 6,
             ),
         )
         val forwarder = facadeDefaultForwarderFor(primary, overload)
         assertEquals(
-            Name("(Ljava/lang/String;ILjava/lang/String;ILjava/lang/Object;)Ljava/lang/String;"),
+            NES("(Ljava/lang/String;ILjava/lang/String;ILjava/lang/Object;)Ljava/lang/String;"),
             forwarder.defaultMethodDescriptor,
         )
         assertEquals(6, forwarder.mask)
@@ -1569,23 +1678,23 @@ class RuntimeBackingSpecTest {
     @Test
     fun `render-parse round-trips a defaultforward line, with and without the companion suffix`() {
         val plain = RuntimeBackingSpec.DefaultForwarder(
-            name = Name("resize"),
-            descriptor = Name("(I)I"),
-            hostInternalName = Name("kettle/sample/Box"),
-            defaultMethodDescriptor = Name("(Lkettle/sample/Box;IIILjava/lang/Object;)I"),
+            name = NES("resize"),
+            descriptor = NES("(I)I"),
+            hostInternalName = NES("kettle/sample/Box"),
+            defaultMethodDescriptor = NES("(Lkettle/sample/Box;IIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
             mask = 2,
-            droppedParamDescriptors = listOf(Name("I")),
+            droppedParamDescriptors = listOf(NES("I")),
         )
         val withCompanion = plain.copy(
             receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
-            companionOuterInternalName = Name("kettle/sample/Point"),
-            companionFieldName = Name("Companion"),
+            companionOuterInternalName = NES("kettle/sample/Point"),
+            companionFieldName = NES("Companion"),
         )
         val spec = RuntimeBackingSpec.DefaultForward(
-            rootInternalName = Name("kettle/sample/Box"),
+            rootInternalName = NES("kettle/sample/Box"),
             moduleInternalName = null,
-            simpleName = Name("Box"),
+            simpleName = NES("Box"),
             defaultForwarders = listOf(plain, withCompanion),
         )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
@@ -1594,18 +1703,20 @@ class RuntimeBackingSpecTest {
     @Test
     fun `render-parse round-trips a defaultforward line carrying LOAD_LEADING_PARAM -- DEFAULTBRIDGE-01`() {
         val leadingParam = RuntimeBackingSpec.DefaultForwarder(
-            name = Name("atStartOfDayIn"),
-            descriptor = Name("(Lkettle/sample/LocalDate;Lkettle/sample/TimeZone;)Lkettle/sample/Instant;"),
-            hostInternalName = Name("kettle/sample/F"),
-            defaultMethodDescriptor = Name("(Lkettle/sample/LocalDate;Lkettle/sample/TimeZone;ILjava/lang/Object;)Lkettle/sample/Instant;"),
+            name = NES("atStartOfDayIn"),
+            descriptor = NES("(Lkettle/sample/LocalDate;Lkettle/sample/TimeZone;)Lkettle/sample/Instant;"),
+            hostInternalName = NES("kettle/sample/F"),
+            defaultMethodDescriptor = NES(
+                "(Lkettle/sample/LocalDate;Lkettle/sample/TimeZone;ILjava/lang/Object;)Lkettle/sample/Instant;",
+            ),
             receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
             mask = 1,
-            droppedParamDescriptors = listOf(Name("Lkettle/sample/TimeZone;")),
+            droppedParamDescriptors = listOf(NES("Lkettle/sample/TimeZone;")),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = Name("kettle/sample/F"),
-            moduleInternalName = Name("kettle/sample/F"),
-            simpleName = Name("F"),
+            rootInternalName = NES("kettle/sample/F"),
+            moduleInternalName = NES("kettle/sample/F"),
+            simpleName = NES("F"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = emptyList(),
                 defaultForwarders = listOf(leadingParam),
@@ -1617,47 +1728,47 @@ class RuntimeBackingSpecTest {
     @Test
     fun `a sidecar with no leading_param token anywhere still parses every other receiver-source case unchanged`() {
         val none = RuntimeBackingSpec.DefaultForwarder(
-            name = Name("top"),
-            descriptor = Name("(I)I"),
-            hostInternalName = Name("kettle/sample/F"),
-            defaultMethodDescriptor = Name("(IILjava/lang/Object;)I"),
+            name = NES("top"),
+            descriptor = NES("(I)I"),
+            hostInternalName = NES("kettle/sample/F"),
+            defaultMethodDescriptor = NES("(IILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 1,
-            droppedParamDescriptors = listOf(Name("I")),
+            droppedParamDescriptors = listOf(NES("I")),
         )
         val aloadThis = RuntimeBackingSpec.DefaultForwarder(
-            name = Name("resize"),
-            descriptor = Name("(I)I"),
-            hostInternalName = Name("kettle/sample/Box"),
-            defaultMethodDescriptor = Name("(Lkettle/sample/Box;IIILjava/lang/Object;)I"),
+            name = NES("resize"),
+            descriptor = NES("(I)I"),
+            hostInternalName = NES("kettle/sample/Box"),
+            defaultMethodDescriptor = NES("(Lkettle/sample/Box;IIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
             mask = 2,
-            droppedParamDescriptors = listOf(Name("I")),
+            droppedParamDescriptors = listOf(NES("I")),
         )
         val getstaticInstance = RuntimeBackingSpec.DefaultForwarder(
-            name = Name("greet"),
-            descriptor = Name("(I)I"),
-            hostInternalName = Name("kettle/sample/Origin"),
-            defaultMethodDescriptor = Name("(Lkettle/sample/Origin;IIILjava/lang/Object;)I"),
+            name = NES("greet"),
+            descriptor = NES("(I)I"),
+            hostInternalName = NES("kettle/sample/Origin"),
+            defaultMethodDescriptor = NES("(Lkettle/sample/Origin;IIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.GETSTATIC_INSTANCE,
             mask = 2,
-            droppedParamDescriptors = listOf(Name("I")),
+            droppedParamDescriptors = listOf(NES("I")),
         )
         val getstaticCompanion = RuntimeBackingSpec.DefaultForwarder(
-            name = Name("make"),
-            descriptor = Name("(I)I"),
-            hostInternalName = Name("kettle/sample/Point"),
-            defaultMethodDescriptor = Name("(Lkettle/sample/Point;IIILjava/lang/Object;)I"),
+            name = NES("make"),
+            descriptor = NES("(I)I"),
+            hostInternalName = NES("kettle/sample/Point"),
+            defaultMethodDescriptor = NES("(Lkettle/sample/Point;IIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
             mask = 2,
-            droppedParamDescriptors = listOf(Name("I")),
-            companionOuterInternalName = Name("kettle/sample/Point"),
-            companionFieldName = Name("Companion"),
+            droppedParamDescriptors = listOf(NES("I")),
+            companionOuterInternalName = NES("kettle/sample/Point"),
+            companionFieldName = NES("Companion"),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = Name("kettle/sample/F"),
-            moduleInternalName = Name("kettle/sample/F"),
-            simpleName = Name("F"),
+            rootInternalName = NES("kettle/sample/F"),
+            moduleInternalName = NES("kettle/sample/F"),
+            simpleName = NES("F"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = emptyList(),
                 defaultForwarders = listOf(none, aloadThis, getstaticInstance, getstaticCompanion),
@@ -1671,10 +1782,13 @@ class RuntimeBackingSpecTest {
     @Test
     fun `render-parse round-trips a copyoverload line, including the empty-list sentinel`() {
         val spec = RuntimeBackingSpec.CaseClass(
-            rootInternalName = Name("kettle/sample/Point"),
-            moduleInternalName = Name($$"kettle/sample/Point$"),
-            simpleName = Name("Point"),
-            accessors = listOf(RuntimeBackingSpec.Accessor(Name("x"), Name("I")), RuntimeBackingSpec.Accessor(Name("y"), Name("I"))),
+            rootInternalName = NES("kettle/sample/Point"),
+            moduleInternalName = NES($$"kettle/sample/Point$"),
+            simpleName = NES("Point"),
+            accessors = listOf(
+                RuntimeBackingSpec.Accessor(NES("x"), NES("I")),
+                RuntimeBackingSpec.Accessor(NES("y"), NES("I")),
+            ),
             copyOverloads = listOf(
                 RuntimeBackingSpec.CopyOverload(listOf(0)),
                 RuntimeBackingSpec.CopyOverload(emptyList()),
@@ -1690,49 +1804,50 @@ class RuntimeBackingSpecTest {
 
     @Test
     fun `a plain object's own operator member function gets a MODULE_FACADE operatorAliases entry with GETSTATIC_INSTANCE receiver source`() {
-        val vec = Scala3TypeRef(pkg, Name("Vec"))
+        val vec = Scala3TypeRef(pkg, NES("Vec"))
         val plus = Scala3DefDef(
-            name = Name("plus"),
+            name = NES("plus"),
             returnType = vec,
-            params = [Scala3Param(Name("other"), vec)],
-            jvmOwnerInternalName = "kettle/sample/Origin",
+            params = [Scala3Param(NES("other"), vec)],
+            jvmOwnerInternalName = NES("kettle/sample/Origin"),
             jvmOwnerIsStatic = false,
         )
-        val alias = plus.copy(name = Name("+"), synthesis = Scala3OperatorAlias(Name("plus")))
-        val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = Name("Origin"), methods = [plus, alias])
-        val unit = Scala3SourceUnit(pkg, Name("Origin"), objectDef = objectDef)
+        val alias = plus.copy(name = NES("+"), synthesis = Scala3OperatorAlias(NES("plus")))
+        val objectDef =
+            Scala3ObjectDef(packageName = pkg, simpleName = NES("Origin"), methods = [plus, alias])
+        val unit = Scala3SourceUnit(pkg, NES("Origin"), objectDef = objectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
         val opAlias = spec.facade.operatorAliases.single()
         // NameTransformer-encoded, ground-truth measured against real scalac: the consumer's own compiled
         // `a + b` call site emits `INVOKEVIRTUAL Vec.$plus(...)`, never the bare TASTY name `+`.
-        assertEquals(Name("\$plus"), opAlias.name)
-        assertEquals(Name("(Lkettle/sample/Vec;)Lkettle/sample/Vec;"), opAlias.descriptor)
-        assertEquals(Name("kettle/sample/Origin"), opAlias.hostInternalName)
-        assertEquals(Name("plus"), opAlias.realMethodName)
+        assertEquals(NES("\$plus"), opAlias.name)
+        assertEquals(NES("(Lkettle/sample/Vec;)Lkettle/sample/Vec;"), opAlias.descriptor)
+        assertEquals(NES("kettle/sample/Origin"), opAlias.hostInternalName)
+        assertEquals(NES("plus"), opAlias.realMethodName)
         assertEquals(DefaultReceiverSource.GETSTATIC_INSTANCE, opAlias.receiverSource)
         assertNull(opAlias.companionOuterInternalName)
     }
 
     @Test
     fun `an ordinary class member operator function gets its own OPERATOR_ALIAS spec targeting the root class directly`() {
-        val vec = Scala3TypeRef(pkg, Name("Vec"))
+        val vec = Scala3TypeRef(pkg, NES("Vec"))
         val plus = Scala3DefDef(
-            name = Name("plus"),
+            name = NES("plus"),
             returnType = vec,
-            params = [Scala3Param(Name("other"), vec)],
-            jvmOwnerInternalName = "kettle/sample/Vec",
+            params = [Scala3Param(NES("other"), vec)],
+            jvmOwnerInternalName = NES("kettle/sample/Vec"),
             jvmOwnerIsStatic = false,
         )
-        val alias = plus.copy(name = Name("+"), synthesis = Scala3OperatorAlias(Name("plus")))
+        val alias = plus.copy(name = NES("+"), synthesis = Scala3OperatorAlias(NES("plus")))
         val classDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = Name("Vec"),
+            simpleName = NES("Vec"),
             classParent = Scala3TypeRef.OBJECT,
             methods = [plus, alias],
         )
-        val unit = Scala3SourceUnit(pkg, Name("Vec"), classDef)
+        val unit = Scala3SourceUnit(pkg, NES("Vec"), classDef)
 
         val specs = RuntimeBackingSpec.allFor(unit)
         val opSpec = specs.filterIsInstance<RuntimeBackingSpec.OperatorAliasRoot>().single()
@@ -1740,13 +1855,13 @@ class RuntimeBackingSpecTest {
         assertNull(opSpec.moduleInternalName?.toString())
         val opAlias = opSpec.operatorAliases.single()
         assertEquals(
-            Name("\$plus"),
+            NES("\$plus"),
             opAlias.name,
             "NameTransformer-encoded -- see the sibling MODULE_FACADE test's own comment",
         )
-        assertEquals(Name("(Lkettle/sample/Vec;)Lkettle/sample/Vec;"), opAlias.descriptor)
-        assertEquals(Name("kettle/sample/Vec"), opAlias.hostInternalName)
-        assertEquals(Name("plus"), opAlias.realMethodName)
+        assertEquals(NES("(Lkettle/sample/Vec;)Lkettle/sample/Vec;"), opAlias.descriptor)
+        assertEquals(NES("kettle/sample/Vec"), opAlias.hostInternalName)
+        assertEquals(NES("plus"), opAlias.realMethodName)
         assertEquals(DefaultReceiverSource.ALOAD_THIS, opAlias.receiverSource)
     }
 
@@ -1756,20 +1871,23 @@ class RuntimeBackingSpecTest {
         // this unit's objectDef exactly the way KotlinToScala3Mapper.mapDataClassCompanion does -- mirrors
         // the companion-forwarder test above.
         val invoke = Scala3DefDef(
-            name = Name("invoke"),
+            name = NES("invoke"),
             returnType = point,
-            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
-            jvmOwnerInternalName = $$"kettle/sample/Point$Companion",
+            params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
+            jvmOwnerInternalName = NES($$"kettle/sample/Point$Companion"),
             jvmOwnerIsStatic = false,
         )
-        val alias = invoke.copy(name = Name("apply"), synthesis = Scala3OperatorAlias(Name("invoke")))
+        val alias = invoke.copy(
+            name = NES("apply"),
+            synthesis = Scala3OperatorAlias(NES("invoke")),
+        )
         val companionWithInvoke = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = Name("Point"),
+            simpleName = NES("Point"),
             methods = [invoke, alias],
-            jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
+            jvmFacadeInternalName = NES($$"kettle/sample/Point$Companion"),
         )
-        val unit = Scala3SourceUnit(pkg, Name("Point"), caseClassDef, companionWithInvoke)
+        val unit = Scala3SourceUnit(pkg, NES("Point"), caseClassDef, companionWithInvoke)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.CaseClass::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -1777,12 +1895,12 @@ class RuntimeBackingSpecTest {
             ?.operatorAliases
             .orEmpty()
             .single()
-        assertEquals(Name("apply"), opAlias.name)
-        assertEquals(Name("invoke"), opAlias.realMethodName)
-        assertEquals(Name($$"kettle/sample/Point$Companion"), opAlias.hostInternalName)
+        assertEquals(NES("apply"), opAlias.name)
+        assertEquals(NES("invoke"), opAlias.realMethodName)
+        assertEquals(NES($$"kettle/sample/Point$Companion"), opAlias.hostInternalName)
         assertEquals(DefaultReceiverSource.GETSTATIC_COMPANION_FIELD, opAlias.receiverSource)
-        assertEquals(Name("kettle/sample/Point"), opAlias.companionOuterInternalName)
-        assertEquals(Name("Companion"), opAlias.companionFieldName)
+        assertEquals(NES("kettle/sample/Point"), opAlias.companionOuterInternalName)
+        assertEquals(NES("Companion"), opAlias.companionFieldName)
     }
 
     @Test
@@ -1790,48 +1908,51 @@ class RuntimeBackingSpecTest {
         // unaryMinus -> "unary_-": only the trailing "-" is symbolic -- NameTransformer.encode's own
         // per-character behaviour, ground-truth measured (real scalac 3.x, OperatorOverloadAcceptanceTest)
         // to compile `-a` down to an INVOKEVIRTUAL of `unary_$minus`, not `unary_-`.
-        val vec = Scala3TypeRef(pkg, Name("Vec"))
+        val vec = Scala3TypeRef(pkg, NES("Vec"))
         val unaryMinus = Scala3DefDef(
-            name = Name("unaryMinus"),
+            name = NES("unaryMinus"),
             returnType = vec,
-            jvmOwnerInternalName = "kettle/sample/Vec",
+            jvmOwnerInternalName = NES("kettle/sample/Vec"),
             jvmOwnerIsStatic = false,
         )
-        val alias = unaryMinus.copy(name = Name("unary_-"), synthesis = Scala3OperatorAlias(Name("unaryMinus")))
+        val alias = unaryMinus.copy(
+            name = NES("unary_-"),
+            synthesis = Scala3OperatorAlias(NES("unaryMinus")),
+        )
         val classDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = Name("Vec"),
+            simpleName = NES("Vec"),
             classParent = Scala3TypeRef.OBJECT,
             methods = [unaryMinus, alias],
         )
-        val unit = Scala3SourceUnit(pkg, Name("Vec"), classDef)
+        val unit = Scala3SourceUnit(pkg, NES("Vec"), classDef)
 
         val opSpec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.OperatorAliasRoot>().single()
-        assertEquals(Name("unary_\$minus"), opSpec.operatorAliases.single().name)
+        assertEquals(NES("unary_\$minus"), opSpec.operatorAliases.single().name)
     }
 
     @Test
     fun `render-parse round-trips an operatoralias line, with and without the companion suffix`() {
         val plain = RuntimeBackingSpec.OperatorAlias(
-            name = Name("\$plus"),
-            descriptor = Name("(Lkettle/sample/Vec;)Lkettle/sample/Vec;"),
-            hostInternalName = Name("kettle/sample/Vec"),
-            realMethodName = Name("plus"),
+            name = NES("\$plus"),
+            descriptor = NES("(Lkettle/sample/Vec;)Lkettle/sample/Vec;"),
+            hostInternalName = NES("kettle/sample/Vec"),
+            realMethodName = NES("plus"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val withCompanion = RuntimeBackingSpec.OperatorAlias(
-            name = Name("apply"),
-            descriptor = Name("(I)Lkettle/sample/Point;"),
-            hostInternalName = Name($$"kettle/sample/Point$Companion"),
-            realMethodName = Name("invoke"),
+            name = NES("apply"),
+            descriptor = NES("(I)Lkettle/sample/Point;"),
+            hostInternalName = NES($$"kettle/sample/Point$Companion"),
+            realMethodName = NES("invoke"),
             receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
-            companionOuterInternalName = Name("kettle/sample/Point"),
-            companionFieldName = Name("Companion"),
+            companionOuterInternalName = NES("kettle/sample/Point"),
+            companionFieldName = NES("Companion"),
         )
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
-            rootInternalName = Name("kettle/sample/Vec"),
+            rootInternalName = NES("kettle/sample/Vec"),
             moduleInternalName = null,
-            simpleName = Name("Vec"),
+            simpleName = NES("Vec"),
             operatorAliases = [plain, withCompanion],
         )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
@@ -1852,27 +1973,37 @@ class RuntimeBackingSpecTest {
         // `width()`/`height()` silently lost their runtime backing (measured via javap on the real emitted
         // class: `handle(int)` present, `width()`/`height()` entirely absent).
         val primary = Scala3DefDef(
-            name = Name("handle"),
+            name = NES("handle"),
             returnType = Scala3TypeRef.STRING,
-            params = [Scala3Param(Name("n"), Scala3TypeRef.INT), Scala3Param(Name("x"), Scala3TypeRef.INT)],
-            jvmOwnerInternalName = "kettle/sample/Box",
+            params = [
+                Scala3Param(
+                    NES("n"),
+                    Scala3TypeRef.INT,
+                ), Scala3Param(NES("x"), Scala3TypeRef.INT),
+            ],
+            jvmOwnerInternalName = NES("kettle/sample/Box"),
             jvmOwnerIsStatic = false,
         )
         val overload = primary.copy(
-            params = [Scala3Param(Name("n"), Scala3TypeRef.INT)],
+            params = [Scala3Param(NES("n"), Scala3TypeRef.INT)],
             synthesis = Scala3DefaultForward(
-                droppedParams = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
+                droppedParams = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
                 mask = 2,
             ),
         )
         val boxClassDef = Scala3ClassDef(
             packageName = pkg,
-            simpleName = Name("Box"),
+            simpleName = NES("Box"),
             classParent = Scala3TypeRef.OBJECT,
-            values = [Scala3ValDef(Name("width"), Scala3TypeRef.INT), Scala3ValDef(Name("height"), Scala3TypeRef.INT)],
+            values = [
+                Scala3ValDef(
+                    NES("width"),
+                    Scala3TypeRef.INT,
+                ), Scala3ValDef(NES("height"), Scala3TypeRef.INT),
+            ],
             methods = [primary, overload],
         )
-        val unit = Scala3SourceUnit(pkg, Name("Box"), boxClassDef, objectDef = null)
+        val unit = Scala3SourceUnit(pkg, NES("Box"), boxClassDef, objectDef = null)
 
         // Confirms the fixture actually exercises both specs, independent of writeTo's own file naming.
         val specs = RuntimeBackingSpec.allFor(unit)
@@ -1895,7 +2026,10 @@ class RuntimeBackingSpecTest {
                 requireNotNull(RuntimeBackingSpec.parse(Files.readString(accessorsSidecar))),
             )
         assertEquals(
-            listOf(RuntimeBackingSpec.Accessor(Name("width"), Name("I")), RuntimeBackingSpec.Accessor(Name("height"), Name("I"))),
+            listOf(
+                RuntimeBackingSpec.Accessor(NES("width"), NES("I")),
+                RuntimeBackingSpec.Accessor(NES("height"), NES("I")),
+            ),
             accessorsSpec.accessors,
         )
 
@@ -1904,7 +2038,7 @@ class RuntimeBackingSpecTest {
                 RuntimeBackingSpec.DefaultForward::class.java,
                 requireNotNull(RuntimeBackingSpec.parse(Files.readString(defaultForwardSidecar))),
             )
-        assertEquals(Name("handle"), defaultForwardSpecParsed.defaultForwarders.single().name)
+        assertEquals(NES("handle"), defaultForwardSpecParsed.defaultForwarders.single().name)
     }
 
     // ---- fieldForwarders (a getter-less, @JvmField-hoisted companion val) ----
@@ -1912,18 +2046,18 @@ class RuntimeBackingSpecTest {
     @Test
     fun `render-parse round-trips a spec carrying a fieldForwarders entry -- COMPANION-01`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = Name("kettle/companion/Signal"),
-            moduleInternalName = Name($$"kettle/companion/Signal$Companion$"),
-            simpleName = Name("Signal"),
+            rootInternalName = NES("kettle/companion/Signal"),
+            moduleInternalName = NES($$"kettle/companion/Signal$Companion$"),
+            simpleName = NES("Signal"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
                 fieldForwarders = [
                     RuntimeBackingSpec.FieldForwarder(
-                        name = Name("READY"),
-                        descriptor = Name("()Lkettle/companion/Signal;"),
-                        fieldOwnerInternalName = Name("kettle/companion/Signal"),
-                        fieldName = Name("READY"),
+                        name = NES("READY"),
+                        descriptor = NES("()Lkettle/companion/Signal;"),
+                        fieldOwnerInternalName = NES("kettle/companion/Signal"),
+                        fieldName = NES("READY"),
                     ),
                 ],
             ),
@@ -1943,77 +2077,84 @@ class RuntimeBackingSpecTest {
 
     @Test
     fun `allFor routes a getter-less, JvmField-hoisted companion val to fieldForwarders on the OUTER class -- COMPANION-01`() {
-        val signalRef = Scala3TypeRef(Name("kettle.companion"), Name("Signal"))
+        val signalRef = Scala3TypeRef(NES("kettle.companion"), NES("Signal"))
         val companionObjectDef = Scala3ObjectDef(
-            packageName = Name("kettle.companion"),
-            simpleName = Name("Signal"),
+            packageName = NES("kettle.companion"),
+            simpleName = NES("Signal"),
             values = [
                 Scala3ValDef(
-                    Name("READY"),
+                    NES("READY"),
                     signalRef,
-                    jvmOwnerInternalName = $$"kettle/companion/Signal$Companion",
+                    jvmOwnerInternalName = NES($$"kettle/companion/Signal$Companion"),
                     jvmOwnerIsStatic = false,
                     jvmGetterName = null,
-                    jvmFieldName = Name("READY"),
+                    jvmFieldName = NES("READY"),
                 ),
             ],
-            jvmFacadeInternalName = $$"kettle/companion/Signal$Companion",
+            jvmFacadeInternalName = NES($$"kettle/companion/Signal$Companion"),
         )
         val classDef =
             Scala3ClassDef(
-                packageName = Name("kettle.companion"),
-                simpleName = Name("Signal"),
+                packageName = NES("kettle.companion"),
+                simpleName = NES("Signal"),
                 classParent = Scala3TypeRef.OBJECT,
             )
-        val unit = Scala3SourceUnit(Name("kettle.companion"), Name("Signal"), classDef, companionObjectDef)
+        val unit =
+            Scala3SourceUnit(NES("kettle.companion"), NES("Signal"), classDef, companionObjectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
         assertEquals(1, spec.facade.fieldForwarders.size, "fieldForwarders was: ${spec.facade.fieldForwarders}")
         val field = spec.facade.fieldForwarders.single()
-        assertEquals(Name("READY"), field.name)
+        assertEquals(NES("READY"), field.name)
         assertEquals(
-            Name("kettle/companion/Signal"),
+            NES("kettle/companion/Signal"),
             field.fieldOwnerInternalName,
             "must be the OUTER class, never the companion",
         )
-        assertEquals(Name("READY"), field.fieldName)
-        assertTrue(spec.facade.forwarders.none { it.name == Name("READY") }, "forwarders was: ${spec.facade.forwarders}")
+        assertEquals(NES("READY"), field.fieldName)
+        assertTrue(
+            spec.facade.forwarders.none {
+                it.name == NES("READY")
+            },
+            "forwarders was: ${spec.facade.forwarders}",
+        )
     }
 
     @Test
     fun `allFor -- negative control, an ordinary getter-backed companion val stays on the unchanged FIDELITY-10 path`() {
-        val signalRef = Scala3TypeRef(Name("kettle.companion"), Name("Signal"))
+        val signalRef = Scala3TypeRef(NES("kettle.companion"), NES("Signal"))
         val companionObjectDef = Scala3ObjectDef(
-            packageName = Name("kettle.companion"),
-            simpleName = Name("Signal"),
+            packageName = NES("kettle.companion"),
+            simpleName = NES("Signal"),
             values = [
                 Scala3ValDef(
-                    Name("PLAIN"),
+                    NES("PLAIN"),
                     signalRef,
-                    jvmOwnerInternalName = $$"kettle/companion/Signal$Companion",
+                    jvmOwnerInternalName = NES($$"kettle/companion/Signal$Companion"),
                     jvmOwnerIsStatic = false,
-                    jvmGetterName = Name("getPLAIN"),
-                    jvmFieldName = Name("PLAIN"),
+                    jvmGetterName = NES("getPLAIN"),
+                    jvmFieldName = NES("PLAIN"),
                 ),
             ],
-            jvmFacadeInternalName = $$"kettle/companion/Signal$Companion",
+            jvmFacadeInternalName = NES($$"kettle/companion/Signal$Companion"),
         )
         val classDef =
             Scala3ClassDef(
-                packageName = Name("kettle.companion"),
-                simpleName = Name("Signal"),
+                packageName = NES("kettle.companion"),
+                simpleName = NES("Signal"),
                 classParent = Scala3TypeRef.OBJECT,
             )
-        val unit = Scala3SourceUnit(Name("kettle.companion"), Name("Signal"), classDef, companionObjectDef)
+        val unit =
+            Scala3SourceUnit(NES("kettle.companion"), NES("Signal"), classDef, companionObjectDef)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
         assertTrue(spec.facade.fieldForwarders.isEmpty(), "fieldForwarders was: ${spec.facade.fieldForwarders}")
         assertEquals(1, spec.facade.forwarders.size, "forwarders was: ${spec.facade.forwarders}")
         val forwarder = spec.facade.forwarders.single()
-        assertEquals(Name("PLAIN"), forwarder.name)
-        assertEquals(Name("getPLAIN"), forwarder.hostName)
+        assertEquals(NES("PLAIN"), forwarder.name)
+        assertEquals(NES("getPLAIN"), forwarder.hostName)
     }
 
     // An `@JvmName`-renamed companion factory's forwarders must target the real compiled
@@ -2023,76 +2164,76 @@ class RuntimeBackingSpecTest {
     @Test
     fun `COMPANION-02 -- the primary invoke member's forwarder targets its real JvmName host method`() {
         val invoke = Scala3DefDef(
-            name = Name("invoke"),
+            name = NES("invoke"),
             returnType = point,
-            jvmOwnerInternalName = $$"kettle/sample/Point$Companion",
+            jvmOwnerInternalName = NES($$"kettle/sample/Point$Companion"),
             jvmOwnerIsStatic = false,
-            jvmMethodName = Name("create"),
+            jvmMethodName = NES("create"),
         )
         val companionWithInvoke = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = Name("Point"),
+            simpleName = NES("Point"),
             methods = listOf(invoke),
-            jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
+            jvmFacadeInternalName = NES($$"kettle/sample/Point$Companion"),
         )
-        val unit = Scala3SourceUnit(pkg, Name("Point"), caseClassDef, companionWithInvoke)
+        val unit = Scala3SourceUnit(pkg, NES("Point"), caseClassDef, companionWithInvoke)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.CaseClass::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
         val forwarder = spec.facade
             ?.forwarders
             .orEmpty()
-            .single { it.name == Name("invoke") }
-        assertEquals(Name("create"), forwarder.hostName)
+            .single { it.name == NES("invoke") }
+        assertEquals(NES("create"), forwarder.hostName)
     }
 
     @Test
     fun `COMPANION-02 -- the NEW alternate-name member's own forwarder ALSO targets the real JvmName host method`() {
         val create = Scala3DefDef(
-            name = Name("create"),
+            name = NES("create"),
             returnType = point,
-            jvmOwnerInternalName = $$"kettle/sample/Point$Companion",
+            jvmOwnerInternalName = NES($$"kettle/sample/Point$Companion"),
             jvmOwnerIsStatic = false,
-            jvmMethodName = Name("create"),
+            jvmMethodName = NES("create"),
         )
         val companionWithCreate = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = Name("Point"),
+            simpleName = NES("Point"),
             methods = [create],
-            jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
+            jvmFacadeInternalName = NES($$"kettle/sample/Point$Companion"),
         )
-        val unit = Scala3SourceUnit(pkg, Name("Point"), caseClassDef, companionWithCreate)
+        val unit = Scala3SourceUnit(pkg, NES("Point"), caseClassDef, companionWithCreate)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.CaseClass::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
         val forwarder = spec.facade
             ?.forwarders
             .orEmpty()
-            .single { it.name == Name("create") }
-        assertEquals(Name("create"), forwarder.hostName)
+            .single { it.name == NES("create") }
+        assertEquals(NES("create"), forwarder.hostName)
     }
 
     @Test
     fun `COMPANION-02 -- the apply operator alias targets the real JvmName host method, not the Kotlin operator name`() {
         val invoke = Scala3DefDef(
-            name = Name("invoke"),
+            name = NES("invoke"),
             returnType = point,
-            jvmOwnerInternalName = $$"kettle/sample/Point$Companion",
+            jvmOwnerInternalName = NES($$"kettle/sample/Point$Companion"),
             jvmOwnerIsStatic = false,
-            jvmMethodName = Name("create"),
+            jvmMethodName = NES("create"),
         )
         val alias = invoke.copy(
-            name = Name("apply"),
-            synthesis = Scala3OperatorAlias(Name("invoke")),
-            jvmMethodName = Name("create"),
+            name = NES("apply"),
+            synthesis = Scala3OperatorAlias(NES("invoke")),
+            jvmMethodName = NES("create"),
         )
         val companionWithInvoke = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = Name("Point"),
+            simpleName = NES("Point"),
             methods = [invoke, alias],
-            jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
+            jvmFacadeInternalName = NES($$"kettle/sample/Point$Companion"),
         )
-        val unit = Scala3SourceUnit(pkg, Name("Point"), caseClassDef, companionWithInvoke)
+        val unit = Scala3SourceUnit(pkg, NES("Point"), caseClassDef, companionWithInvoke)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.CaseClass::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
@@ -2101,7 +2242,7 @@ class RuntimeBackingSpecTest {
             .orEmpty()
             .single()
         assertEquals(
-            Name("create"),
+            NES("create"),
             opAlias.realMethodName,
             "must target the real JvmName, NOT the Kotlin operator name 'invoke'",
         )
@@ -2110,27 +2251,27 @@ class RuntimeBackingSpecTest {
     @Test
     fun `COMPANION-02 -- NEGATIVE CONTROL, a plain factory with no JvmName divergence keeps its own name as hostName`() {
         val plainFactory = Scala3DefDef(
-            name = Name("plainFactory"),
+            name = NES("plainFactory"),
             returnType = point,
-            jvmOwnerInternalName = $$"kettle/sample/Point$Companion",
+            jvmOwnerInternalName = NES($$"kettle/sample/Point$Companion"),
             jvmOwnerIsStatic = false,
             jvmMethodName = null,
         )
         val companionWithPlainFactory = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = Name("Point"),
+            simpleName = NES("Point"),
             methods = [plainFactory],
-            jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
+            jvmFacadeInternalName = NES($$"kettle/sample/Point$Companion"),
         )
-        val unit = Scala3SourceUnit(pkg, Name("Point"), caseClassDef, companionWithPlainFactory)
+        val unit = Scala3SourceUnit(pkg, NES("Point"), caseClassDef, companionWithPlainFactory)
 
         val spec =
             assertInstanceOf(RuntimeBackingSpec.CaseClass::class.java, requireNotNull(RuntimeBackingSpec.of(unit)))
         val forwarder = spec.facade
             ?.forwarders
             .orEmpty()
-            .single { it.name == Name("plainFactory") }
-        assertEquals(Name("plainFactory"), forwarder.hostName, "the pre-Phase-38 default -- unchanged")
+            .single { it.name == NES("plainFactory") }
+        assertEquals(NES("plainFactory"), forwarder.hostName, "the pre-Phase-38 default -- unchanged")
     }
 
     // ---- Plan 40-05: the Seq-shaped facade descriptor vs. the real array-shaped host descriptor ----
@@ -2138,23 +2279,23 @@ class RuntimeBackingSpecTest {
     private fun facadeUnitForAll(methods: List<Scala3DefDef>): Scala3SourceUnit {
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = Name($$"Vararg$package"),
+            simpleName = NES($$"Vararg$package"),
             isSynthetic = true,
             methods = methods,
-            jvmFacadeInternalName = "kettle/sample/VarargKt",
+            jvmFacadeInternalName = NES("kettle/sample/VarargKt"),
         )
-        return Scala3SourceUnit(pkg, Name($$"Vararg$package"), objectDef = objectDef)
+        return Scala3SourceUnit(pkg, NES($$"Vararg$package"), objectDef = objectDef)
     }
 
     @Test
     fun `a trailing vararg forwarder gets a Seq-shaped facade descriptor and the real array-shaped hostDescriptor`() {
         val echo = Scala3DefDef(
-            name = Name("echo"),
+            name = NES("echo"),
             returnType = Scala3TypeRef.INT,
             params = [
-                Scala3Param(Name("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true),
+                Scala3Param(NES("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true),
             ],
-            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
             jvmOwnerIsStatic = true,
         )
         val spec =
@@ -2164,32 +2305,32 @@ class RuntimeBackingSpecTest {
             )
         val forwarder = spec.facade.forwarders.single()
         assertEquals(
-            Name("(Lscala/collection/immutable/Seq;)I"),
+            NES("(Lscala/collection/immutable/Seq;)I"),
             forwarder.descriptor,
             "the FACADE must declare the Seq shape dotc's own erasure calls with",
         )
         assertEquals(
-            Name("([Ljava/lang/String;)I"),
+            NES("([Ljava/lang/String;)I"),
             forwarder.hostDescriptor,
             "the REAL kotlinc host keeps its array shape",
         )
-        assertEquals(Name("java/lang/String"), forwarder.varargElementInternalName)
+        assertEquals(NES("java/lang/String"), forwarder.varargElementInternalName)
         assertTrue(spec.facade.varargCollisionDiagnostics.isEmpty())
     }
 
     @Test
     fun `a def with no params, or whose last param is not vararg, keeps hostDescriptor equal to descriptor`() {
         val noParams = Scala3DefDef(
-            name = Name("plain"),
+            name = NES("plain"),
             returnType = Scala3TypeRef.STRING,
-            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
             jvmOwnerIsStatic = true,
         )
         val nonVararg = Scala3DefDef(
-            name = Name("countArray"),
+            name = NES("countArray"),
             returnType = Scala3TypeRef.INT,
-            params = [Scala3Param(Name("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING))],
-            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            params = [Scala3Param(NES("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING))],
+            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
             jvmOwnerIsStatic = true,
         )
         val spec =
@@ -2206,12 +2347,12 @@ class RuntimeBackingSpecTest {
     @Test
     fun `a vararg whose host array descriptor is not a reference array produces NO forwarder at all`() {
         val primitiveVararg = Scala3DefDef(
-            name = Name("sumInts"),
+            name = NES("sumInts"),
             returnType = Scala3TypeRef.INT,
             params = [
-                Scala3Param(Name("values"), Scala3TypeRef.array(Scala3TypeRef.INT), isVararg = true),
+                Scala3Param(NES("values"), Scala3TypeRef.array(Scala3TypeRef.INT), isVararg = true),
             ],
-            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
             jvmOwnerIsStatic = true,
         )
         val spec =
@@ -2228,20 +2369,20 @@ class RuntimeBackingSpecTest {
         // Seq-shape to the SAME facade descriptor since only the repeated-parameter position differs.
         // VarargOverloadDisambiguation.targetNames can safely tell them apart (distinct element simple
         // names), so both keep T*-callable Seq descriptors under distinct real JVM names.
-        val handlerType = Scala3TypeRef(pkg, Name("RoutingHttpHandler"))
-        val pairType = Scala3TypeRef(Name("kotlin"), Name("Pair"))
+        val handlerType = Scala3TypeRef(pkg, NES("RoutingHttpHandler"))
+        val pairType = Scala3TypeRef(NES("kotlin"), NES("Pair"))
         val routesByHandler = Scala3DefDef(
-            name = Name("routes"),
+            name = NES("routes"),
             returnType = handlerType,
-            params = [Scala3Param(Name("handlers"), Scala3TypeRef.array(handlerType), isVararg = true)],
-            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            params = [Scala3Param(NES("handlers"), Scala3TypeRef.array(handlerType), isVararg = true)],
+            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
             jvmOwnerIsStatic = true,
         )
         val routesByPair = Scala3DefDef(
-            name = Name("routes"),
+            name = NES("routes"),
             returnType = handlerType,
-            params = [Scala3Param(Name("pairs"), Scala3TypeRef.array(pairType), isVararg = true)],
-            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            params = [Scala3Param(NES("pairs"), Scala3TypeRef.array(pairType), isVararg = true)],
+            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
             jvmOwnerIsStatic = true,
         )
         val spec =
@@ -2251,14 +2392,14 @@ class RuntimeBackingSpecTest {
             )
         assertEquals(2, spec.facade.forwarders.size, "forwarders was: ${spec.facade.forwarders}")
         assertEquals(
-            setOf(Name("routes\$vararg\$RoutingHttpHandler"), Name("routes\$vararg\$Pair")),
+            setOf(NES("routes\$vararg\$RoutingHttpHandler"), NES("routes\$vararg\$Pair")),
             spec.facade.forwarders
                 .map { it.name }
                 .toSet(),
         )
         for (forwarder in spec.facade.forwarders) {
             assertEquals(
-                Name("(Lscala/collection/immutable/Seq;)Lkettle/sample/RoutingHttpHandler;"),
+                NES("(Lscala/collection/immutable/Seq;)Lkettle/sample/RoutingHttpHandler;"),
                 forwarder.descriptor,
                 "a disambiguated overload keeps its Seq-shaped facade descriptor -- forwarder was: $forwarder",
             )
@@ -2266,8 +2407,8 @@ class RuntimeBackingSpecTest {
         }
         assertEquals(
             setOf(
-                Name("([Lkettle/sample/RoutingHttpHandler;)Lkettle/sample/RoutingHttpHandler;"),
-                Name("([Lkotlin/Pair;)Lkettle/sample/RoutingHttpHandler;"),
+                NES("([Lkettle/sample/RoutingHttpHandler;)Lkettle/sample/RoutingHttpHandler;"),
+                NES("([Lkotlin/Pair;)Lkettle/sample/RoutingHttpHandler;"),
             ),
             spec.facade.forwarders
                 .map { it.hostDescriptor }
@@ -2284,21 +2425,21 @@ class RuntimeBackingSpecTest {
         // a.Box and b.Box collapse to the same proposed name ("routes$vararg$Box") -- the disambiguation
         // declines rather than emit a genuinely ambiguous pair, leaving the pre-existing revert fallback
         // to fire, exactly as it did for every colliding pair before this plan.
-        val handlerType = Scala3TypeRef(pkg, Name("RoutingHttpHandler"))
-        val boxA = Scala3TypeRef(Name("a"), Name("Box"))
-        val boxB = Scala3TypeRef(Name("b"), Name("Box"))
+        val handlerType = Scala3TypeRef(pkg, NES("RoutingHttpHandler"))
+        val boxA = Scala3TypeRef(NES("a"), NES("Box"))
+        val boxB = Scala3TypeRef(NES("b"), NES("Box"))
         val routesByBoxA = Scala3DefDef(
-            name = Name("routes"),
+            name = NES("routes"),
             returnType = handlerType,
-            params = [Scala3Param(Name("boxesA"), Scala3TypeRef.array(boxA), isVararg = true)],
-            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            params = [Scala3Param(NES("boxesA"), Scala3TypeRef.array(boxA), isVararg = true)],
+            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
             jvmOwnerIsStatic = true,
         )
         val routesByBoxB = Scala3DefDef(
-            name = Name("routes"),
+            name = NES("routes"),
             returnType = handlerType,
-            params = [Scala3Param(Name("boxesB"), Scala3TypeRef.array(boxB), isVararg = true)],
-            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            params = [Scala3Param(NES("boxesB"), Scala3TypeRef.array(boxB), isVararg = true)],
+            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
             jvmOwnerIsStatic = true,
         )
         val spec =
@@ -2309,7 +2450,7 @@ class RuntimeBackingSpecTest {
         assertEquals(2, spec.facade.forwarders.size, "forwarders was: ${spec.facade.forwarders}")
         for (forwarder in spec.facade.forwarders) {
             assertEquals(
-                Name("routes"),
+                NES("routes"),
                 forwarder.name,
                 "disambiguation declined -- the facade-visible name must stay unchanged -- forwarder was: $forwarder",
             )
@@ -2321,7 +2462,10 @@ class RuntimeBackingSpecTest {
             assertNull(forwarder.varargElementInternalName, "forwarder was: $forwarder")
         }
         assertEquals(
-            setOf(Name("([La/Box;)Lkettle/sample/RoutingHttpHandler;"), Name("([Lb/Box;)Lkettle/sample/RoutingHttpHandler;")),
+            setOf(
+                NES("([La/Box;)Lkettle/sample/RoutingHttpHandler;"),
+                NES("([Lb/Box;)Lkettle/sample/RoutingHttpHandler;"),
+            ),
             spec.facade.forwarders
                 .map { it.hostDescriptor }
                 .toSet(),
@@ -2335,15 +2479,15 @@ class RuntimeBackingSpecTest {
     @Test
     fun `an @JvmName-renamed vararg forwarder gets a disambiguated facade name while hostName still targets the real @JvmName host method`() {
         val stringType = Scala3TypeRef.STRING
-        val pairType = Scala3TypeRef(Name("kotlin"), Name("Pair"))
+        val pairType = Scala3TypeRef(NES("kotlin"), NES("Pair"))
 
         fun mergeDef(elementType: Scala3TypeRef) = Scala3DefDef(
-            name = Name("merge"),
+            name = NES("merge"),
             returnType = Scala3TypeRef.INT,
-            params = [Scala3Param(Name("xs"), Scala3TypeRef.array(elementType), isVararg = true)],
-            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            params = [Scala3Param(NES("xs"), Scala3TypeRef.array(elementType), isVararg = true)],
+            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
             jvmOwnerIsStatic = true,
-            jvmMethodName = Name("mergeImpl"),
+            jvmMethodName = NES("mergeImpl"),
         )
         val spec = assertInstanceOf(
             RuntimeBackingSpec.ModuleFacade::class.java,
@@ -2351,14 +2495,14 @@ class RuntimeBackingSpecTest {
         )
         assertEquals(2, spec.facade.forwarders.size, "forwarders was: ${spec.facade.forwarders}")
         assertEquals(
-            setOf(Name("merge\$vararg\$String"), Name("merge\$vararg\$Pair")),
+            setOf(NES("merge\$vararg\$String"), NES("merge\$vararg\$Pair")),
             spec.facade.forwarders
                 .map { it.name }
                 .toSet(),
         )
         for (forwarder in spec.facade.forwarders) {
             assertEquals(
-                Name("mergeImpl"),
+                NES("mergeImpl"),
                 forwarder.hostName,
                 "disambiguation renames only the facade-visible name, never hostName -- forwarder was: $forwarder",
             )
@@ -2372,15 +2516,15 @@ class RuntimeBackingSpecTest {
     @Test
     fun `vararg-collision renaming applies only to ordinary forwarders, never to an operator-alias's own name`() {
         val stringType = Scala3TypeRef.STRING
-        val pairType = Scala3TypeRef(Name("kotlin"), Name("Pair"))
+        val pairType = Scala3TypeRef(NES("kotlin"), NES("Pair"))
 
         fun aliasDef(elementType: Scala3TypeRef) = Scala3DefDef(
-            name = Name("+"),
+            name = NES("+"),
             returnType = Scala3TypeRef.INT,
-            params = listOf(Scala3Param(Name("xs"), Scala3TypeRef.array(elementType), isVararg = true)),
-            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            params = listOf(Scala3Param(NES("xs"), Scala3TypeRef.array(elementType), isVararg = true)),
+            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
             jvmOwnerIsStatic = true,
-            synthesis = Scala3OperatorAlias(Name("plus")),
+            synthesis = Scala3OperatorAlias(NES("plus")),
         )
         val spec = assertInstanceOf(
             RuntimeBackingSpec.ModuleFacade::class.java,
@@ -2389,7 +2533,7 @@ class RuntimeBackingSpecTest {
         assertEquals(2, spec.facade.operatorAliases.size, "operatorAliases was: ${spec.facade.operatorAliases}")
         for (alias in spec.facade.operatorAliases) {
             assertEquals(
-                Name("\$plus"),
+                NES("\$plus"),
                 alias.name,
                 "an operator alias's own name is never rewritten by vararg disambiguation -- alias was: $alias",
             )
@@ -2399,18 +2543,18 @@ class RuntimeBackingSpecTest {
     @Test
     fun `render-parse round-trips a vararg forwarder's hostDescriptor and varargElementInternalName`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = Name("kettle/sample/Vararg"),
-            moduleInternalName = Name($$"kettle/sample/Vararg$package$"),
-            simpleName = Name("Vararg"),
+            rootInternalName = NES("kettle/sample/Vararg"),
+            moduleInternalName = NES($$"kettle/sample/Vararg$package$"),
+            simpleName = NES("Vararg"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = listOf(
                     RuntimeBackingSpec.Forwarder(
-                        name = Name("echo"),
-                        descriptor = Name("(Lscala/collection/immutable/Seq;)I"),
-                        hostInternalName = Name("kettle/sample/VarargKt"),
+                        name = NES("echo"),
+                        descriptor = NES("(Lscala/collection/immutable/Seq;)I"),
+                        hostInternalName = NES("kettle/sample/VarargKt"),
                         hostIsStatic = true,
-                        hostDescriptor = Name("([Ljava/lang/String;)I"),
-                        varargElementInternalName = Name("java/lang/String"),
+                        hostDescriptor = NES("([Ljava/lang/String;)I"),
+                        varargElementInternalName = NES("java/lang/String"),
                     ),
                 ),
                 defaultForwarders = emptyList(),
@@ -2423,8 +2567,8 @@ class RuntimeBackingSpecTest {
         val parsed = assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, RuntimeBackingSpec.parse(rendered))
         assertEquals(spec, parsed)
         val parsedForwarder = parsed.facade.forwarders.single()
-        assertEquals(Name("([Ljava/lang/String;)I"), parsedForwarder.hostDescriptor)
-        assertEquals(Name("java/lang/String"), parsedForwarder.varargElementInternalName)
+        assertEquals(NES("([Ljava/lang/String;)I"), parsedForwarder.hostDescriptor)
+        assertEquals(NES("java/lang/String"), parsedForwarder.varargElementInternalName)
     }
 
     // A forwarder whose hostDescriptor diverges from its facade descriptor ONLY on a Nothing/Void erasure
@@ -2433,17 +2577,17 @@ class RuntimeBackingSpecTest {
     @Test
     fun `render-parse round-trips a Nothing-Void-only forwarder's hostDescriptor with no vararg or directbridge suffix`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = Name($$"kettle/nothing/NothingShapes$package"),
-            moduleInternalName = Name($$"kettle/nothing/NothingShapes$package$"),
-            simpleName = Name($$"NothingShapes$package"),
+            rootInternalName = NES($$"kettle/nothing/NothingShapes$package"),
+            moduleInternalName = NES($$"kettle/nothing/NothingShapes$package$"),
+            simpleName = NES($$"NothingShapes$package"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = listOf(
                     RuntimeBackingSpec.Forwarder(
-                        name = Name("boom"),
-                        descriptor = Name("(Ljava/lang/String;)Lscala/runtime/Nothing\$;"),
-                        hostInternalName = Name("kettle/nothing/NothingShapesKt"),
+                        name = NES("boom"),
+                        descriptor = NES("(Ljava/lang/String;)Lscala/runtime/Nothing\$;"),
+                        hostInternalName = NES("kettle/nothing/NothingShapesKt"),
                         hostIsStatic = true,
-                        hostDescriptor = Name("(Ljava/lang/String;)Ljava/lang/Void;"),
+                        hostDescriptor = NES("(Ljava/lang/String;)Ljava/lang/Void;"),
                     ),
                 ),
                 defaultForwarders = emptyList(),
@@ -2457,7 +2601,7 @@ class RuntimeBackingSpecTest {
         val parsed = assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, RuntimeBackingSpec.parse(rendered))
         assertEquals(spec, parsed)
         assertEquals(
-            Name("(Ljava/lang/String;)Ljava/lang/Void;"),
+            NES("(Ljava/lang/String;)Ljava/lang/Void;"),
             parsed.facade.forwarders
                 .single()
                 .hostDescriptor,
@@ -2478,16 +2622,20 @@ class RuntimeBackingSpecTest {
         ).joinToString("\n", postfix = "\n")
         val parsed = assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, RuntimeBackingSpec.parse(text))
         val forwarder = parsed.facade.forwarders.single()
-        assertEquals(Name("scale"), forwarder.name)
-        assertEquals(Name("scale-abc123"), forwarder.hostName)
-        assertEquals(Name("(D)D"), forwarder.descriptor)
-        assertEquals(Name("(D)D"), forwarder.hostDescriptor, "no vararg suffix -- hostDescriptor stays equal to descriptor")
+        assertEquals(NES("scale"), forwarder.name)
+        assertEquals(NES("scale-abc123"), forwarder.hostName)
+        assertEquals(NES("(D)D"), forwarder.descriptor)
+        assertEquals(
+            NES("(D)D"),
+            forwarder.hostDescriptor,
+            "no vararg suffix -- hostDescriptor stays equal to descriptor",
+        )
         assertNull(forwarder.varargElementInternalName)
         assertEquals(
             RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED,
             forwarder.hostNameResolution,
         )
-        assertEquals(Name("kettle/sample/Money"), forwarder.companionOuterInternalName)
-        assertEquals(Name("Companion"), forwarder.companionFieldName)
+        assertEquals(NES("kettle/sample/Money"), forwarder.companionOuterInternalName)
+        assertEquals(NES("Companion"), forwarder.companionFieldName)
     }
 }

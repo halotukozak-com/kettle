@@ -7,7 +7,8 @@ import dev.kettle.emitter.Opcode
 import dev.kettle.emitter.Type
 import dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBacking.resolve
 import dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBacking.widenErasedCtor
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.plus
 
 /**
@@ -30,7 +31,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
     private fun resolve(
         forwarder: RuntimeBackingSpec.ValueClassErasureForwarder,
         table: ClassMemberTable,
-    ): BackingResult<Name> {
+    ): BackingResult<NonEmptyString> {
         val loc = "${forwarder.hostInternalName}.${forwarder.name}${forwarder.descriptor}"
         val candidates = table.mangledCandidates(forwarder.hostName, forwarder.descriptor, static = false)
         return when (candidates.size) {
@@ -50,7 +51,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
     private fun emitBody(
         mv: MethodVisitor,
         forwarder: RuntimeBackingSpec.ValueClassErasureForwarder,
-        target: Name,
+        target: NonEmptyString,
     ) = with(mv) {
         visitVarInsn(Opcode.ALOAD, 0)
         var slot = 1
@@ -147,7 +148,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
         val table = ClassMemberTable.read(bytes)
         val ready = spec.valueClassErasureForwarders
             .asSequence()
-            .filterNot { Name("${it.name}${it.descriptor}") in table.methods }
+            .filterNot { NES("${it.name}${it.descriptor}") in table.methods }
             .mapNotNull { forwarder ->
                 when (val result = resolve(forwarder, table)) {
                     is BackingResult.Backed -> {

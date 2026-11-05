@@ -1,5 +1,10 @@
 package dev.kettle.emitter.model
 
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
+import dev.kettle.util.substringAfterLast
+import dev.kettle.util.substringBeforeLast
+
 /**
  * A fully-qualified reference to a type owned directly by a package, e.g. `scala.Any`,
  * `scala.Product`, `java.lang.Object`.
@@ -8,25 +13,25 @@ package dev.kettle.emitter.model
  * `TERMREFpkg` naming the package — so both halves are needed separately, which is why they
  * are split here rather than carried as one dotted string.
  */
-data class QualifiedRef(val dottedName: String) {
+data class QualifiedRef(val dottedName: NonEmptyString) {
     init {
         require('.' in dottedName) { "QualifiedRef needs a package-qualified name, got: $dottedName" }
         require(!dottedName.startsWith(".") && !dottedName.endsWith(".")) { "malformed dotted name: $dottedName" }
     }
 
     /** Package part, e.g. `java.lang` for `java.lang.Object`. */
-    val packageName: String get() = dottedName.substringBeforeLast('.')
+    val packageName: NonEmptyString get() = dottedName.substringBeforeLast('.')
 
     /** Simple type name, e.g. `Object` for `java.lang.Object`. */
-    val simpleName: String get() = dottedName.substringAfterLast('.')
+    val simpleName: NonEmptyString get() = dottedName.substringAfterLast('.')
 
-    override fun toString(): String = dottedName
+    override fun toString(): String = dottedName.toString()
 
     companion {
-        val ANY: QualifiedRef = QualifiedRef("scala.Any")
-        val ANY_REF: QualifiedRef = QualifiedRef("scala.AnyRef")
-        val OBJECT: QualifiedRef = QualifiedRef("java.lang.Object")
-        val PRODUCT: QualifiedRef = QualifiedRef("scala.Product")
-        val UNIT: QualifiedRef = QualifiedRef("scala.Unit")
+        val ANY: QualifiedRef = QualifiedRef(NES("scala.Any"))
+        val ANY_REF: QualifiedRef = QualifiedRef(NES("scala.AnyRef"))
+        val OBJECT: QualifiedRef = QualifiedRef(NES("java.lang.Object"))
+        val PRODUCT: QualifiedRef = QualifiedRef(NES("scala.Product"))
+        val UNIT: QualifiedRef = QualifiedRef(NES("scala.Unit"))
     }
 }

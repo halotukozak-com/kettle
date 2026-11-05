@@ -9,12 +9,12 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private val PKG = Name("kettle.sample")
+private val PKG = NES("kettle.sample")
 
 /**
  * 13-02 Task 2: `KotlinToScala3Mapper.mapTopLevelClass`'s new `inner class` refusal branch, evaluated
@@ -26,25 +26,25 @@ private val PKG = Name("kettle.sample")
  * [TypeAliasMappingTest] (asserting on `MappedModule.unsupported`).
  */
 class InnerClassMappingTest {
-    private val loc = KSourceLocation(Name("Inner.kt"), 5)
+    private val loc = KSourceLocation(NES("Inner.kt"), 5)
 
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, Name("Inner.kt"), classes = classes.toList())])
+        KModule([KFileDecl(PKG, NES("Inner.kt"), classes = classes.toList())])
 
     @Test
     fun `a single-level non-generic-outer inner class flows through the existing companion routing with no refusal`() {
         val inner = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Inner"),
+            simpleName = NES("Inner"),
             shape = KPlainClass(isInner = true),
             primaryConstructorParams = [
-                KValueParam(Name("outer"), KTypeRef(PKG, Name("Outer"))),
-                KValueParam(Name("n"), KTypeRef.INT),
+                KValueParam(NES("outer"), KTypeRef(PKG, NES("Outer"))),
+                KValueParam(NES("n"), KTypeRef.INT),
             ],
         )
         val outer = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Outer"),
+            simpleName = NES("Outer"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [inner],
@@ -57,31 +57,31 @@ class InnerClassMappingTest {
             .single()
             .unit.objectDef!!
             .nestedClasses
-            .single { it.simpleName == Name("Inner") }
+            .single { it.simpleName == NES("Inner") }
         val outerParam = nestedInner.ctorParams.first()
         assertEquals("outer", outerParam.name.toString())
-        assertEquals(Name("Outer"), outerParam.type.simpleName)
+        assertEquals(NES("Outer"), outerParam.type.simpleName)
     }
 
     @Test
     fun `an inner class of a generic outer is promoted -- outer type parameters lead, folded ctor param applies them`() {
         val ginner = KClassDecl(
             packageName = PKG,
-            simpleName = Name("GInner"),
+            simpleName = NES("GInner"),
             shape = KPlainClass(isInner = true, isOuterGeneric = true),
-            typeParameters = [KTypeParam(Name("Q"))],
+            typeParameters = [KTypeParam(NES("Q"))],
             primaryConstructorParams = [
-                KValueParam(Name("outer"), KTypeRef(PKG, Name("GOuter"))),
-                KValueParam(Name("extra"), KTypeRef.INT),
+                KValueParam(NES("outer"), KTypeRef(PKG, NES("GOuter"))),
+                KValueParam(NES("extra"), KTypeRef.INT),
             ],
             location = loc,
         )
         val gouter = KClassDecl(
             packageName = PKG,
-            simpleName = Name("GOuter"),
+            simpleName = NES("GOuter"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
-            typeParameters = [KTypeParam(Name("P"))],
+            typeParameters = [KTypeParam(NES("P"))],
             nested = [ginner],
         )
 
@@ -92,7 +92,7 @@ class InnerClassMappingTest {
             .single()
             .unit.objectDef!!
             .nestedClasses
-            .single { it.simpleName == Name("GInner") }
+            .single { it.simpleName == NES("GInner") }
 
         assertEquals(
             listOf("P", "Q"),
@@ -101,9 +101,9 @@ class InnerClassMappingTest {
         )
         val outerCtorParam = mappedInner.ctorParams.first()
         assertEquals("outer", outerCtorParam.name.toString())
-        assertEquals(Name("GOuter"), outerCtorParam.type.simpleName)
+        assertEquals(NES("GOuter"), outerCtorParam.type.simpleName)
         assertEquals(
-            listOf(Name("P")),
+            [NES("P")],
             outerCtorParam.type.typeArguments.map { it.simpleName },
             "the folded outer constructor parameter must apply the promoted type parameter explicitly",
         )
@@ -115,24 +115,24 @@ class InnerClassMappingTest {
         // outer parameter must be renamed to a fresh, non-colliding name, never left duplicated.
         val sinner = KClassDecl(
             packageName = PKG,
-            simpleName = Name("SInner"),
+            simpleName = NES("SInner"),
             shape = KPlainClass(isInner = true, isOuterGeneric = true),
-            typeParameters = [KTypeParam(Name("P"))],
+            typeParameters = [KTypeParam(NES("P"))],
             primaryConstructorParams = [
-                KValueParam(Name("outer"), KTypeRef(PKG, Name("SOuter"))),
+                KValueParam(NES("outer"), KTypeRef(PKG, NES("SOuter"))),
                 KValueParam(
-                    Name("extra"),
-                    KTypeRef(packageName = null, simpleName = Name("P"), isTypeParameterRef = true),
+                    NES("extra"),
+                    KTypeRef(packageName = null, simpleName = NES("P"), isTypeParameterRef = true),
                 ),
             ],
             location = loc,
         )
         val souter = KClassDecl(
             packageName = PKG,
-            simpleName = Name("SOuter"),
+            simpleName = NES("SOuter"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
-            typeParameters = [KTypeParam(Name("P"))],
+            typeParameters = [KTypeParam(NES("P"))],
             nested = [sinner],
         )
 
@@ -143,7 +143,7 @@ class InnerClassMappingTest {
             .single()
             .unit.objectDef!!
             .nestedClasses
-            .single { it.simpleName == Name("SInner") }
+            .single { it.simpleName == NES("SInner") }
 
         val typeParamNames = mappedInner.typeParams.map { it.name }
         assertEquals(2, typeParamNames.size, "renaming must never collapse two distinct parameters into one")
@@ -152,8 +152,11 @@ class InnerClassMappingTest {
             typeParamNames.toSet().size,
             "no duplicate type parameter names: $typeParamNames",
         )
-        assertTrue(Name("P") in typeParamNames, "the inner's own declared P must survive unrenamed: $typeParamNames")
-        val promotedName = typeParamNames.first { it != Name("P") }
+        assertTrue(
+            NES("P") in typeParamNames,
+            "the inner's own declared P must survive unrenamed: $typeParamNames",
+        )
+        val promotedName = typeParamNames.first { it != NES("P") }
 
         val outerCtorParam = mappedInner.ctorParams.first()
         assertEquals(
@@ -163,24 +166,24 @@ class InnerClassMappingTest {
         )
         // The inner's own `extra: P` parameter must keep referring to SInner's own P, not the renamed outer one.
         val extraCtorParam = mappedInner.ctorParams[1]
-        assertEquals(Name("P"), extraCtorParam.type.simpleName)
+        assertEquals(NES("P"), extraCtorParam.type.simpleName)
     }
 
     @Test
     fun `an inner data class is refused because the folded outer would leak as a data component`() {
         val innerData = KClassDecl(
             packageName = PKG,
-            simpleName = Name("InnerData"),
+            simpleName = NES("InnerData"),
             shape = KPlainClass(isInner = true, isData = true),
             primaryConstructorParams = [
-                KValueParam(Name("outer"), KTypeRef(PKG, Name("Outer"))),
-                KValueParam(Name("v"), KTypeRef.INT),
+                KValueParam(NES("outer"), KTypeRef(PKG, NES("Outer"))),
+                KValueParam(NES("v"), KTypeRef.INT),
             ],
             location = loc,
         )
         val outer = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Outer"),
+            simpleName = NES("Outer"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [innerData],
@@ -189,33 +192,33 @@ class InnerClassMappingTest {
         val result = fileWith(outer).mapped()
         val refusal = result.unsupported.single()
         assertEquals(UnsupportedConstruct.INNER_CLASS, refusal.construct)
-        assertEquals(Name("kettle.sample.InnerData"), refusal.declarationName)
+        assertEquals(NES("kettle.sample.InnerData"), refusal.declarationName)
         assertTrue(refusal.reason.contains("copy") || refusal.reason.contains("component"), "reason: ${refusal.reason}")
         val objectDef = result.units
             .single()
             .unit.objectDef
-        assertTrue(objectDef == null || objectDef.nestedClasses.none { it.simpleName == Name("InnerData") })
+        assertTrue(objectDef == null || objectDef.nestedClasses.none { it.simpleName == NES("InnerData") })
     }
 
     @Test
     fun `a multi-level nested inner class is refused, one level up from the leaf`() {
         val leaf = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Leaf"),
+            simpleName = NES("Leaf"),
             shape = KPlainClass(isInner = true),
-            primaryConstructorParams = [KValueParam(Name("outer"), KTypeRef(PKG, Name("Middle")))],
+            primaryConstructorParams = [KValueParam(NES("outer"), KTypeRef(PKG, NES("Middle")))],
         )
         val middle = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Middle"),
+            simpleName = NES("Middle"),
             shape = KPlainClass(isInner = true),
-            primaryConstructorParams = [KValueParam(Name("outer"), KTypeRef(PKG, Name("Outer")))],
+            primaryConstructorParams = [KValueParam(NES("outer"), KTypeRef(PKG, NES("Outer")))],
             nested = [leaf],
             location = loc,
         )
         val outer = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Outer"),
+            simpleName = NES("Outer"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [middle],
@@ -224,25 +227,25 @@ class InnerClassMappingTest {
         val result = fileWith(outer).mapped()
         val refusal = result.unsupported.single()
         assertEquals(UnsupportedConstruct.INNER_CLASS, refusal.construct)
-        assertEquals(Name("kettle.sample.Middle"), refusal.declarationName)
+        assertEquals(NES("kettle.sample.Middle"), refusal.declarationName)
         assertTrue(refusal.reason.contains("multi-level"), "reason: ${refusal.reason}")
         val objectDef = result.units
             .single()
             .unit.objectDef
-        assertTrue(objectDef == null || objectDef.nestedClasses.none { it.simpleName == Name("Middle") })
+        assertTrue(objectDef == null || objectDef.nestedClasses.none { it.simpleName == NES("Middle") })
     }
 
     @Test
     fun `the static-nested control -- isInner false -- maps exactly as before, no refusal`() {
         val plain = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Plain"),
+            simpleName = NES("Plain"),
             shape = KPlainClass(isInner = false),
             superClass = KTypeRef.ANY,
         )
         val holder = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Holder"),
+            simpleName = NES("Holder"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [plain],
@@ -255,7 +258,7 @@ class InnerClassMappingTest {
                 .single()
                 .unit.objectDef!!
                 .nestedClasses
-                .any { it.simpleName == Name("Plain") },
+                .any { it.simpleName == NES("Plain") },
         )
     }
 
@@ -263,20 +266,20 @@ class InnerClassMappingTest {
     fun `refusing an inner class does not prevent the outer or a sibling nested class from emitting`() {
         val badInner = KClassDecl(
             packageName = PKG,
-            simpleName = Name("BadInner"),
+            simpleName = NES("BadInner"),
             shape = KPlainClass(isInner = true, isOuterGeneric = true),
             location = loc,
         )
         val siblingPlain =
             KClassDecl(
                 packageName = PKG,
-                simpleName = Name("SiblingPlain"),
+                simpleName = NES("SiblingPlain"),
                 shape = KPlainClass(),
                 superClass = KTypeRef.ANY,
             )
         val outer = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Outer"),
+            simpleName = NES("Outer"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [badInner, siblingPlain],
@@ -292,7 +295,7 @@ class InnerClassMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertTrue(objectDef.nestedClasses.any { it.simpleName == Name("SiblingPlain") })
-        assertTrue(objectDef.nestedClasses.none { it.simpleName == Name("BadInner") })
+        assertTrue(objectDef.nestedClasses.any { it.simpleName == NES("SiblingPlain") })
+        assertTrue(objectDef.nestedClasses.none { it.simpleName == NES("BadInner") })
     }
 }

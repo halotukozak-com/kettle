@@ -2,8 +2,10 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.classfile.JvmDescriptors.KOTLINC_HOST_ALIASES
 import dev.kettle.model.scala3.JvmErasure
+import dev.kettle.model.scala3.JvmErasure.descriptor
 import dev.kettle.model.scala3.Scala3TypeRef
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 
 /**
  * The erasure table: turns any [Scala3TypeRef] Kettle can pickle into the exact JVM descriptor its
@@ -36,11 +38,11 @@ object JvmDescriptors {
     /** kotlinc's own erasure where it differs from scalac's: a real compiled host method declares
      *  `java.lang.Void` for a `Nothing`-typed parameter or return, never `scala.runtime.Nothing$`. Passed
      *  as [JvmErasure.descriptorOf]'s `hostAliases` -- the only row kotlinc and scalac disagree on. */
-    private val KOTLINC_HOST_ALIASES: Map<Name, Name> = mapOf(
-        Name("scala.Nothing") to Name("Ljava/lang/Void;"),
+    private val KOTLINC_HOST_ALIASES: Map<NonEmptyString, NonEmptyString> = mapOf(
+        NES("scala.Nothing") to NES("Ljava/lang/Void;"),
     )
 
-    private val UNBOX_METHODS: Map<Name, Name> = mapOf(
+    private val UNBOX_METHODS: Map<NonEmptyString, NonEmptyString> = mapOf(
         "Z" to "unboxToBoolean",
         "B" to "unboxToByte",
         "C" to "unboxToChar",
@@ -49,9 +51,9 @@ object JvmDescriptors {
         "J" to "unboxToLong",
         "F" to "unboxToFloat",
         "D" to "unboxToDouble",
-    ).map { (key, value) -> Name(key) to Name(value) }.toMap()
+    ).map { (key, value) -> NES(key) to NES(value) }.toMap()
 
-    private val BOXED_INTERNAL_NAMES: Map<Name, Name> = mapOf(
+    private val BOXED_INTERNAL_NAMES: Map<NonEmptyString, NonEmptyString> = mapOf(
         "Z" to "java/lang/Boolean",
         "B" to "java/lang/Byte",
         "C" to "java/lang/Character",
@@ -60,7 +62,7 @@ object JvmDescriptors {
         "J" to "java/lang/Long",
         "F" to "java/lang/Float",
         "D" to "java/lang/Double",
-    ).map { (key, value) -> Name(key) to Name(value) }.toMap()
+    ).map { (key, value) -> NES(key) to NES(value) }.toMap()
 
     /**
      * The JVM internal name of [ref], e.g. `kettle/sample/Point`. Never called for a type-param ref.
@@ -69,7 +71,7 @@ object JvmDescriptors {
      * `arrow/core/Either$Left` for `Either.Left`, or `arrow/core/Either$Left$Deeper` for a two-level chain
      * — byte-identical to kotlinc's own real nested-class JVM naming (see the file KDoc).
      */
-    fun internalNameOf(ref: Scala3TypeRef): Name = JvmErasure.internalNameOf(ref)
+    fun internalNameOf(ref: Scala3TypeRef): NonEmptyString = JvmErasure.internalNameOf(ref)
 
     /**
      * The exact JVM descriptor [ref] erases to. See the file KDoc for the guard rails.
@@ -95,16 +97,16 @@ object JvmDescriptors {
      */
     fun descriptorOf(
         ref: Scala3TypeRef,
-        typeParamBounds: Map<Name, Scala3TypeRef> = emptyMap(),
+        typeParamBounds: Map<NonEmptyString, Scala3TypeRef> = emptyMap(),
         kotlincHost: Boolean = false,
-    ): Name {
-        require(!(ref.packageName == Name("scala") && ref.simpleName == Name("<repeated>"))) {
+    ): NonEmptyString {
+        require(!(ref.packageName == NES("scala") && ref.simpleName == NES("<repeated>"))) {
             "JvmDescriptors.descriptorOf: scala.<repeated> is a signature-only type and has no JVM descriptor; " +
                 "use the parameter's own scala.Array mapping (real host) or Scala3TypeRef.SCALA_IMMUTABLE_SEQ " +
                 "(facade forwarder) instead, got $ref"
         }
         val hostAliases = if (kotlincHost) KOTLINC_HOST_ALIASES else emptyMap()
-        return JvmErasure.descriptorOf(Triple(ref, typeParamBounds, hostAliases))
+        return ref.descriptor(typeParamBounds, hostAliases)
     }
 
     /**
@@ -115,16 +117,16 @@ object JvmDescriptors {
     fun methodDescriptor(
         params: List<Scala3TypeRef>,
         returnType: Scala3TypeRef,
-        typeParamBounds: Map<Name, Scala3TypeRef> = emptyMap(),
+        typeParamBounds: Map<NonEmptyString, Scala3TypeRef> = emptyMap(),
         kotlincHost: Boolean = false,
-    ): Name = Name(
+    ): NonEmptyString = NES(
         params.joinToString("", "(", ")") { descriptorOf(it, typeParamBounds, kotlincHost).toString() } +
             descriptorOf(returnType, typeParamBounds, kotlincHost),
     )
 
     /** `"I"` -> `"java/lang/Integer"`; null when [descriptor] is not primitive. */
-    fun boxedInternalName(descriptor: Name): Name? = BOXED_INTERNAL_NAMES[descriptor]
+    fun boxedInternalName(descriptor: NonEmptyString): NonEmptyString? = BOXED_INTERNAL_NAMES[descriptor]
 
     /** The `scala.runtime.BoxesRunTime` unbox method for a primitive [descriptor], or null. */
-    fun boxesRunTimeUnboxMethod(descriptor: Name): Name? = UNBOX_METHODS[descriptor]
+    fun boxesRunTimeUnboxMethod(descriptor: NonEmptyString): NonEmptyString? = UNBOX_METHODS[descriptor]
 }

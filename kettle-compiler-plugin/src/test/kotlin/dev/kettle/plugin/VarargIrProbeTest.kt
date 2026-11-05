@@ -3,7 +3,7 @@ package dev.kettle.plugin
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.plugin.ir.regularParameters
 import dev.kettle.plugin.support.KettleCompilation
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -142,15 +142,15 @@ class VarargIrProbeTest {
         val file = result.extractedModules
             .single()
             .files
-            .single { it.fileName == Name("Vararg.kt") }
+            .single { it.fileName == NES("Vararg.kt") }
 
-        val echo = file.topLevelFunctions.single { it.name == Name("echo") }
+        val echo = file.topLevelFunctions.single { it.name == NES("echo") }
         assertEquals(KTypeRef.STRING, echo.valueParameters.single().varargElementType)
 
-        val countArray = file.topLevelFunctions.single { it.name == Name("countArray") }
+        val countArray = file.topLevelFunctions.single { it.name == NES("countArray") }
         assertNull(countArray.valueParameters.single().varargElementType)
 
-        val plain = file.topLevelFunctions.single { it.name == Name("plain") }
+        val plain = file.topLevelFunctions.single { it.name == NES("plain") }
         assertNull(plain.valueParameters.single().varargElementType)
     }
 }

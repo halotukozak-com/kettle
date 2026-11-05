@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Proves real scalac 3.8.4 unpickles Kettle's emitted `ANDtype` (tag 165) intersection upper bound
@@ -147,36 +147,36 @@ class IntersectionBoundShapeAcceptanceTest {
     }
 
     companion {
-        val PKG = Name("kettle.emitted")
+        val PKG = NES("kettle.emitted")
 
         private fun trait(name: String) = Scala3SourceUnit(
             PKG,
-            Name(name),
-            classDef = Scala3ClassDef(PKG, Name(name), kind = Scala3Trait, traitParents = [Scala3TypeRef.OBJECT]),
+            NES(name),
+            classDef = Scala3ClassDef(PKG, NES(name), kind = Scala3Trait, traitParents = [Scala3TypeRef.OBJECT]),
         )
 
         val A_UNIT = trait("A")
         val B_UNIT = trait("B")
 
         private val T_INTERSECTION = Scala3TypeParam(
-            Name("T"),
-            upperBound = Scala3TypeRef(PKG, Name("A")),
-            additionalUpperBounds = [Scala3TypeRef(PKG, Name("B"))],
+            NES("T"),
+            upperBound = Scala3TypeRef(PKG, NES("A")),
+            additionalUpperBounds = [Scala3TypeRef(PKG, NES("B"))],
         )
 
         // object Ops { def pick[T <: A & B](x: T): T }
         val OPS_UNIT = Scala3SourceUnit(
             PKG,
-            Name("Ops"),
+            NES("Ops"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = Name("Ops"),
+                simpleName = NES("Ops"),
                 methods = [
                     Scala3DefDef(
-                        Name("pick"),
-                        Scala3TypeRef.typeParam(Name("T")),
+                        NES("pick"),
+                        Scala3TypeRef.typeParam(NES("T")),
                         typeParams = [T_INTERSECTION],
-                        params = [Scala3Param(Name("x"), Scala3TypeRef.typeParam(Name("T")))],
+                        params = [Scala3Param(NES("x"), Scala3TypeRef.typeParam(NES("T")))],
                     ),
                 ],
             ),
@@ -185,13 +185,13 @@ class IntersectionBoundShapeAcceptanceTest {
         // class Holder[T <: A & B](value: T)
         val HOLDER_UNIT = Scala3SourceUnit(
             PKG,
-            Name("Holder"),
+            NES("Holder"),
             classDef = Scala3ClassDef(
                 packageName = PKG,
-                simpleName = Name("Holder"),
+                simpleName = NES("Holder"),
                 typeParams = [T_INTERSECTION],
                 classParent = Scala3TypeRef.OBJECT,
-                ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.typeParam(Name("T")))],
+                ctorParams = [Scala3Param(NES("value"), Scala3TypeRef.typeParam(NES("T")))],
             ),
         )
     }

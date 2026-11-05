@@ -146,8 +146,9 @@ object RuntimeBackingPass {
                             // MODULE_FACADE/CASE_CLASS's own operatorAliases (which land on a
                             // Kettle-authored companion/module class and are applied inside THEIR OWN
                             // branches above, not here). Exactly parallel to DEFAULT_FORWARD above.
-                            val result = OperatorAliasRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
-                            when (result) {
+                            when (
+                                val result = OperatorAliasRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                            ) {
                                 is BackingResult.Backed -> {
                                     Files.write(rootClassFile, result.value.rootBytes)
                                     backedFiles.add(rootClassFile)

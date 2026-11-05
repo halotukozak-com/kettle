@@ -13,7 +13,7 @@ import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -201,39 +201,39 @@ class EnumShapeAcceptanceTest {
     }
 
     companion {
-        val COLOR = Scala3TypeRef(Name("kettle.emitted"), Name("Color"))
+        val COLOR = Scala3TypeRef(NES("kettle.emitted"), NES("Color"))
 
         // Case names are Kotlin's RED/GREEN/BLUE (SCREAMING_SNAKE), not Scala's conventional Red/Green/Blue.
         // Kettle preserves the Kotlin identifier verbatim — renaming to Scala convention would break every
         // existing Kotlin caller's mental model and has no upside. Asserted explicitly throughout this file
         // so a later "tidy-up" cannot silently change it.
         val CLASS_DEF = Scala3ClassDef(
-            packageName = Name("kettle.emitted"),
-            simpleName = Name("Color"),
+            packageName = NES("kettle.emitted"),
+            simpleName = NES("Color"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.REFLECT_ENUM],
             kind = Scala3EnumRoot,
             isSealed = true,
             isAbstract = true,
             annotations = ["RED", "GREEN", "BLUE"].map {
-                Scala3Annotation(argument = TermOwnerArg(COLOR, Name(it)))
+                Scala3Annotation(argument = TermOwnerArg(COLOR, NES(it)))
             },
         )
 
         val OBJECT_DEF = Scala3ObjectDef(
-            packageName = Name("kettle.emitted"),
-            simpleName = Name("Color"),
+            packageName = NES("kettle.emitted"),
+            simpleName = NES("Color"),
             traitParents = [Scala3TypeRef.MIRROR_SUM],
             methods = [
-                Scala3DefDef(Name("values"), Scala3TypeRef.array(COLOR), hasParamClause = false),
-                Scala3DefDef(Name("valueOf"), COLOR, params = [Scala3Param(Name($$"$name"), Scala3TypeRef.STRING)]),
-                Scala3DefDef(Name("fromOrdinal"), COLOR, params = [Scala3Param(Name("ordinal"), Scala3TypeRef.INT)]),
-                Scala3DefDef(Name("ordinal"), Scala3TypeRef.INT, params = [Scala3Param(Name($$"x$0"), COLOR)]),
+                Scala3DefDef(NES("values"), Scala3TypeRef.array(COLOR), hasParamClause = false),
+                Scala3DefDef(NES("valueOf"), COLOR, params = [Scala3Param(NES($$"$name"), Scala3TypeRef.STRING)]),
+                Scala3DefDef(NES("fromOrdinal"), COLOR, params = [Scala3Param(NES("ordinal"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("ordinal"), Scala3TypeRef.INT, params = [Scala3Param(NES($$"x$0"), COLOR)]),
             ],
-            enumCases = ["RED", "GREEN", "BLUE"].mapIndexed { i, n -> Scala3EnumCase(Name(n), i, COLOR) },
-            typeAliases = [Scala3TypeAlias(Name("MirroredMonoType"), COLOR)],
+            enumCases = ["RED", "GREEN", "BLUE"].mapIndexed { i, n -> Scala3EnumCase(NES(n), i, COLOR) },
+            typeAliases = [Scala3TypeAlias(NES("MirroredMonoType"), COLOR)],
         )
 
-        val UNIT = Scala3SourceUnit(Name("kettle.emitted"), Name("Color"), CLASS_DEF, OBJECT_DEF)
+        val UNIT = Scala3SourceUnit(NES("kettle.emitted"), NES("Color"), CLASS_DEF, OBJECT_DEF)
     }
 }

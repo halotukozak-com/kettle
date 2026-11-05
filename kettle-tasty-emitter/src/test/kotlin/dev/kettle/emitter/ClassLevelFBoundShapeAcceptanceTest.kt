@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Kettle-emitted class-level F-bounded type parameters, read back by real scalac. The self-referencing
@@ -213,7 +213,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
     }
 
     companion {
-        val PKG = Name("kettle.fbound")
+        val PKG = NES("kettle.fbound")
 
         /** Real scalac's native class-level `TYPEPARAM T` preorder tag sequence for
          *  `class Sorter[T <: Comparable[T]]`. */
@@ -228,23 +228,23 @@ class ClassLevelFBoundShapeAcceptanceTest {
         // class Sorter<T : Comparable<T>>(value: T) -- CLASS_LEVEL_APPLIED_FBOUND's own canonical shape,
         // matching real scalac's own `class Sorter[T <: Comparable[T]](val value: T)`.
         private val T_SELF_BOUND = Scala3TypeParam(
-            Name("T"),
+            NES("T"),
             upperBound = Scala3TypeRef(
-                packageName = Name("java.lang"),
-                simpleName = Name("Comparable"),
-                typeArguments = listOf(Scala3TypeRef.typeParam(Name("T"))),
+                packageName = NES("java.lang"),
+                simpleName = NES("Comparable"),
+                typeArguments = listOf(Scala3TypeRef.typeParam(NES("T"))),
             ),
         )
 
         val SORTER_UNIT = Scala3SourceUnit(
             PKG,
-            Name("Sorter"),
+            NES("Sorter"),
             classDef = Scala3ClassDef(
                 packageName = PKG,
-                simpleName = Name("Sorter"),
+                simpleName = NES("Sorter"),
                 typeParams = listOf(T_SELF_BOUND),
                 classParent = Scala3TypeRef.OBJECT,
-                ctorParams = listOf(Scala3Param(Name("value"), Scala3TypeRef.typeParam(Name("T")))),
+                ctorParams = listOf(Scala3Param(NES("value"), Scala3TypeRef.typeParam(NES("T")))),
             ),
         )
 
@@ -259,27 +259,27 @@ class ClassLevelFBoundShapeAcceptanceTest {
         // HEAD, not just its argument, self-references the enclosing class.
         val BUILDER_UNIT = Scala3SourceUnit(
             PKG,
-            Name("Builder"),
+            NES("Builder"),
             classDef = Scala3ClassDef(
                 packageName = PKG,
-                simpleName = Name("Builder"),
+                simpleName = NES("Builder"),
                 typeParams = listOf(
                     Scala3TypeParam(
-                        Name("T"),
+                        NES("T"),
                         upperBound = Scala3TypeRef(
                             PKG,
-                            Name("Builder"),
-                            typeArguments = listOf(Scala3TypeRef.typeParam(Name("T"))),
+                            NES("Builder"),
+                            typeArguments = listOf(Scala3TypeRef.typeParam(NES("T"))),
                         ),
                     ),
                 ),
                 classParent = Scala3TypeRef.OBJECT,
-                ctorParams = listOf(Scala3Param(Name("count"), Scala3TypeRef.INT)),
+                ctorParams = listOf(Scala3Param(NES("count"), Scala3TypeRef.INT)),
                 methods = listOf(
                     Scala3DefDef(
-                        Name("total"),
+                        NES("total"),
                         returnType = Scala3TypeRef.INT,
-                        params = listOf(Scala3Param(Name("other"), Scala3TypeRef.typeParam(Name("T")))),
+                        params = listOf(Scala3Param(NES("other"), Scala3TypeRef.typeParam(NES("T")))),
                     ),
                 ),
             ),
@@ -289,27 +289,27 @@ class ClassLevelFBoundShapeAcceptanceTest {
         // scoping control: an applied class-level bound that does NOT self-reference T.
         val LABELED_UNIT = Scala3SourceUnit(
             PKG,
-            Name("Labeled"),
+            NES("Labeled"),
             classDef = Scala3ClassDef(
                 packageName = PKG,
-                simpleName = Name("Labeled"),
+                simpleName = NES("Labeled"),
                 typeParams = listOf(
                     Scala3TypeParam(
-                        Name("T"),
+                        NES("T"),
                         upperBound = Scala3TypeRef(
-                            Name("java.lang"),
-                            Name("Comparable"),
+                            NES("java.lang"),
+                            NES("Comparable"),
                             typeArguments = listOf(Scala3TypeRef.STRING),
                         ),
                     ),
                 ),
                 classParent = Scala3TypeRef.OBJECT,
-                ctorParams = listOf(Scala3Param(Name("value"), Scala3TypeRef.typeParam(Name("T")))),
+                ctorParams = listOf(Scala3Param(NES("value"), Scala3TypeRef.typeParam(NES("T")))),
                 methods = listOf(
                     Scala3DefDef(
-                        Name("rank"),
+                        NES("rank"),
                         returnType = Scala3TypeRef.INT,
-                        params = listOf(Scala3Param(Name("other"), Scala3TypeRef.typeParam(Name("T")))),
+                        params = listOf(Scala3Param(NES("other"), Scala3TypeRef.typeParam(NES("T")))),
                     ),
                 ),
             ),

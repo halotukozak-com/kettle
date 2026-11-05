@@ -4,7 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -54,30 +54,29 @@ class A1FixtureProofTest {
      * [A1Evidence] before rethrowing -- the Scala matrix leg and either the full stack trace of a thrown
      * `Throwable` or the full derivation report.
      */
-    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar =
-        deriveWithEvidence(
-            baseName = baseName,
-            record = A1Evidence::record,
-            header = { appendLine("a1Fixture.jar = $a1FixtureJar") },
-            summary = { d ->
-                appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
-                d.frontEndDiagnostics.forEach { appendLine("  $it") }
-                appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
-                d.mapperUnsupported.forEach { appendLine("  ${it.render()}") }
-                appendLine("skipped (${d.skipped.size}): ${d.skipped}")
-                appendLine(
-                    "total .tasty entries in the derived jar = " +
-                        "${DerivedTastyInspector.tastyEntries(d.jar).size}",
-                )
-            },
-        ) {
-            DerivedJarAssembler.assemble(
-                plainJar = a1FixtureJar,
-                classpath = [kotlinStdlibJar],
-                workRoot = tmp.resolve("work"),
-                outJar = tmp.resolve("a1-fixture-derived.jar"),
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar = deriveWithEvidence(
+        baseName = baseName,
+        record = A1Evidence::record,
+        header = { appendLine("a1Fixture.jar = $a1FixtureJar") },
+        summary = { d ->
+            appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
+            d.frontEndDiagnostics.forEach { appendLine("  $it") }
+            appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
+            d.mapperUnsupported.forEach { appendLine("  ${it.render()}") }
+            appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+            appendLine(
+                "total .tasty entries in the derived jar = " +
+                    "${DerivedTastyInspector.tastyEntries(d.jar).size}",
             )
-        }
+        },
+    ) {
+        DerivedJarAssembler.assemble(
+            plainJar = a1FixtureJar,
+            classpath = [kotlinStdlibJar],
+            workRoot = tmp.resolve("work"),
+            outJar = tmp.resolve("a1-fixture-derived.jar"),
+        )
+    }
 
     // Anti-vacuity guard: the bug is malformed emission, not a refusal -- both trigger shapes' .tasty
     // entries are present and neither is refused by the mapper.
@@ -109,8 +108,8 @@ class A1FixtureProofTest {
                 "naming Marker or Concrete. Offending entries: ${badRefusals.map { it.render() }}",
         )
         assertTrue(
-            d.mapperUnsupported.all { it.location.fileName != Name("<unknown>") } &&
-                d.frontEndDiagnostics.all { it.location.fileName != Name("<unknown>") },
+            d.mapperUnsupported.all { it.location.fileName != NES("<unknown>") } &&
+                d.frontEndDiagnostics.all { it.location.fileName != NES("<unknown>") },
             "every diagnostic that does exist must be LOCATED (never unlocated): " +
                 "mapperUnsupported=${d.mapperUnsupported.map { it.render() }} " +
                 "frontEndDiagnostics=${d.frontEndDiagnostics}",

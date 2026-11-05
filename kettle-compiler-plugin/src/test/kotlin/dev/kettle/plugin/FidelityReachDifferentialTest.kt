@@ -7,7 +7,7 @@ import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KModuleNormalizer
 import dev.kettle.plugin.support.KettleCompilation
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -90,7 +90,7 @@ class FidelityReachDifferentialTest {
     @Test
     fun `the metadata path reports only located, benign diagnostics on the clean reach fixture`() {
         assertTrue(
-            metadata.diagnostics.all { it.location.fileName != Name("<unknown>") },
+            metadata.diagnostics.all { it.location.fileName != NES("<unknown>") },
             "every metadata-path diagnostic must be located: ${metadata.diagnostics}",
         )
         // Expected, benign, located diagnostics only: the `@JvmInline value class` DECLARATION skip
@@ -132,7 +132,7 @@ class FidelityReachDifferentialTest {
     private fun classIn(module: KModule, simpleName: String): KClassDecl {
         fun search(classes: List<KClassDecl>): KClassDecl? {
             for (c in classes) {
-                if (c.simpleName == Name(simpleName)) return c
+                if (c.simpleName == NES(simpleName)) return c
                 search(c.nested)?.let { return it }
             }
             return null
@@ -145,10 +145,10 @@ class FidelityReachDifferentialTest {
 
     private fun topLevelTypeAliasNamed(module: KModule, name: String) = module.files
         .flatMap { it.topLevelTypeAliases }
-        .single { it.name == Name(name) }
+        .single { it.name == NES(name) }
 
     private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
-        .normalize(KModule(files = [KFileDecl(packageName = Name("x"), fileName = Name("x.kt"), classes = [c])]))
+        .normalize(KModule(files = [KFileDecl(packageName = NES("x"), fileName = NES("x.kt"), classes = [c])]))
         .files
         .single()
         .classes
@@ -163,13 +163,13 @@ class FidelityReachDifferentialTest {
         newName: String,
     ): KModule = module.copy(
         files = module.files.map { f ->
-            if (f.packageName == Name(packageName) && f.fileName == Name(fileName)) {
+            if (f.packageName == NES(packageName) && f.fileName == NES(fileName)) {
                 f.copy(
                     classes = f.classes.map { c ->
-                        if (c.simpleName == Name(className)) {
+                        if (c.simpleName == NES(className)) {
                             c.copy(
                                 functions = c.functions.map { fn ->
-                                    if (fn.name == Name(oldName)) fn.copy(name = Name(newName)) else fn
+                                    if (fn.name == NES(oldName)) fn.copy(name = NES(newName)) else fn
                                 },
                             )
                         } else {

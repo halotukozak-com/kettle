@@ -5,7 +5,8 @@ import dev.kettle.emitter.Opcode
 import dev.kettle.emitter.Type
 import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinGetterName
 import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinSetterName
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.plus
 import dev.kettle.util.replaceFirstChar
 import dev.kettle.util.substring
@@ -39,31 +40,35 @@ internal object PlainAccessorRuntimeBacking {
      *  deliberate duplicate of [RuntimeBackingSpec]'s own private `kotlinGetterName`, per this file set's
      *  established small-helper-duplication convention (see this file's own class KDoc). A name already
      *  shaped like `isValid` (its 3rd char not lowercase) keeps its own name verbatim, no `get` prefix. */
-    private fun kotlinGetterName(propertyName: Name): Name = if (startsWithIsPrefix(propertyName)) {
+    private fun kotlinGetterName(propertyName: NonEmptyString): NonEmptyString = if (startsWithIsPrefix(propertyName)) {
         propertyName
     } else {
-        Name("get") + propertyName.replaceFirstChar { it.uppercaseChar() }
+        NES("get") + propertyName.replaceFirstChar { it.uppercaseChar() }
     }
 
     /** Kotlin's own JavaBean-style SETTER-method convention for a property named [propertyName] -- the
      *  write-side mirror of [kotlinGetterName]. `isValid`'s setter is `setValid`, dropping the `is`. */
-    private fun kotlinSetterName(propertyName: Name): Name = Name("set") + if (startsWithIsPrefix(propertyName)) {
-        propertyName.substring(2)
-    } else {
-        propertyName.replaceFirstChar { it.uppercaseChar() }
-    }
+    private fun kotlinSetterName(propertyName: NonEmptyString): NonEmptyString =
+        NES("set") + if (startsWithIsPrefix(propertyName)) {
+            propertyName.substring(2)
+        } else {
+            propertyName.replaceFirstChar { it.uppercaseChar() }
+        }
 
-    private fun startsWithIsPrefix(name: Name): Boolean =
+    private fun startsWithIsPrefix(name: NonEmptyString): Boolean =
         name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
 
-    private val OBJECT_INTERNAL_NAME = Name("java/lang/Object")
+    private val OBJECT_INTERNAL_NAME = NES("java/lang/Object")
     private const val MAX_SUPERCLASS_CHAIN_HOPS = 16
 
     /** Final, non-private instance methods declared anywhere up [rootClassBytes]' superclass chain, as far
      *  as [hostClassBytes] can read it. A subclass that re-declares one of these fails to load with
      *  IncompatibleClassChangeError, and kotlinc's own final Java-interop bridges (`size()` over
      *  `getSize()`) already dispatch virtually to the subclass's getter, so no accessor is needed there. */
-    private fun inheritedFinalMethods(rootClassBytes: ByteArray, hostClassBytes: (Name) -> ByteArray?): Set<Name> {
+    private fun inheritedFinalMethods(
+        rootClassBytes: ByteArray,
+        hostClassBytes: (NonEmptyString) -> ByteArray?
+    ): Set<NonEmptyString> {
         val firstHostBytes = ClassReader(rootClassBytes)
             .superName
             .takeIf { it != OBJECT_INTERNAL_NAME }
@@ -79,15 +84,15 @@ internal object PlainAccessorRuntimeBacking {
      *  `GETFIELD`), or a JavaBean-style getter method when no same-named field exists (a
      *  delegated property, or any other body property whose getter does real work). */
     private sealed interface ResolvedAccessor {
-        val name: Name
-        val descriptor: Name
+        val name: NonEmptyString
+        val descriptor: NonEmptyString
 
-        data class Field(override val name: Name, override val descriptor: Name) : ResolvedAccessor
+        data class Field(override val name: NonEmptyString, override val descriptor: NonEmptyString) : ResolvedAccessor
 
         data class Getter(
-            override val name: Name,
-            override val descriptor: Name,
-            val getterMethodName: Name,
+            override val name: NonEmptyString,
+            override val descriptor: NonEmptyString,
+            val getterMethodName: NonEmptyString,
         ) : ResolvedAccessor
     }
 
@@ -98,15 +103,15 @@ internal object PlainAccessorRuntimeBacking {
      *  per direction: a readable-but-unresolvable-to-write property keeps its getter and simply has no
      *  setter emitted, never bytecode that lies. */
     private sealed interface ResolvedSetter {
-        val name: Name
-        val descriptor: Name
+        val name: NonEmptyString
+        val descriptor: NonEmptyString
 
-        data class Field(override val name: Name, override val descriptor: Name) : ResolvedSetter
+        data class Field(override val name: NonEmptyString, override val descriptor: NonEmptyString) : ResolvedSetter
 
         data class Setter(
-            override val name: Name,
-            override val descriptor: Name,
-            val setterMethodName: Name,
+            override val name: NonEmptyString,
+            override val descriptor: NonEmptyString,
+            val setterMethodName: NonEmptyString,
         ) : ResolvedSetter
     }
 
@@ -125,43 +130,61 @@ internal object PlainAccessorRuntimeBacking {
     fun apply(
         spec: RuntimeBackingSpec.PlainAccessors,
         rootClassBytes: ByteArray,
-        hostClassBytes: (Name) -> ByteArray? = { null },
+        hostClassBytes: (NonEmptyString) -> ByteArray? = { null },
     ): BackingResult<ByteArray> {
         val root = spec.rootInternalName
         val table = ClassMemberTable.read(rootClassBytes)
         val fieldDescriptors = table.instanceFields
 
         val realAccessors = spec.accessors.mapNotNull { accessor ->
-            fieldDescriptors[accessor.name]?.let { real ->
-                return@mapNotNull ResolvedAccessor.Field(accessor.name, real)
+            when (val real = fieldDescriptors[accessor.name]) {
+                null -> {
+                    val getterName = kotlinGetterName(accessor.name)
+                    val getterDescriptor = NES("()${accessor.descriptor}")
+                    if (table.methods[NES("$getterName$getterDescriptor")] == false) {
+                        ResolvedAccessor.Getter(accessor.name, accessor.descriptor, getterName)
+                    } else {
+                        // kotlinc mangles a value-class-typed getter (`getLm-OiqZhf4`); take it only when unambiguous.
+                        table
+                            .mangledCandidates(getterName, getterDescriptor, static = false)
+                            .singleOrNull()
+                            ?.let { real ->
+                                ResolvedAccessor.Getter(accessor.name, accessor.descriptor, real)
+                            }
+                    }
+                }
+
+                else -> {
+                    ResolvedAccessor.Field(accessor.name, real)
+                }
             }
-            val getterName = kotlinGetterName(accessor.name)
-            val getterDescriptor = Name("()${accessor.descriptor}")
-            if (table.methods[Name("$getterName$getterDescriptor")] == false) {
-                return@mapNotNull ResolvedAccessor.Getter(accessor.name, accessor.descriptor, getterName)
-            }
-            // kotlinc mangles a value-class-typed getter (`getLm-OiqZhf4`); take it only when unambiguous.
-            table.mangledCandidates(getterName, getterDescriptor, static = false).singleOrNull()?.let { real ->
-                return@mapNotNull ResolvedAccessor.Getter(accessor.name, accessor.descriptor, real)
-            }
-            null
         }
         // The write-side mirror, only attempted for a MUTABLE
         // accessor -- a same-named field first (PUTFIELD, matching the getter's own GETFIELD fast path),
         // falling back to the real JavaBean-style setter method, then its own mangled fallback.
         val realSetters = spec.accessors.filter { it.isMutable }.mapNotNull { accessor ->
-            fieldDescriptors[accessor.name]?.let { real ->
-                return@mapNotNull ResolvedSetter.Field(accessor.name, real)
+            when (
+                val real = fieldDescriptors[accessor.name]
+            ) {
+                null -> {
+                    val setterName = kotlinSetterName(accessor.name)
+                    val setterDescriptor = NES("(${accessor.descriptor})V")
+                    if (table.methods[NES("$setterName$setterDescriptor")] == false) {
+                        ResolvedSetter.Setter(accessor.name, accessor.descriptor, setterName)
+                    } else {
+                        table
+                            .mangledCandidates(setterName, setterDescriptor, static = false)
+                            .singleOrNull()
+                            ?.let { real ->
+                                ResolvedSetter.Setter(accessor.name, accessor.descriptor, real)
+                            }
+                    }
+                }
+
+                else -> {
+                    ResolvedSetter.Field(accessor.name, real)
+                }
             }
-            val setterName = kotlinSetterName(accessor.name)
-            val setterDescriptor = Name("(${accessor.descriptor})V")
-            if (table.methods[Name("$setterName$setterDescriptor")] == false) {
-                return@mapNotNull ResolvedSetter.Setter(accessor.name, accessor.descriptor, setterName)
-            }
-            table.mangledCandidates(setterName, setterDescriptor, static = false).singleOrNull()?.let { real ->
-                return@mapNotNull ResolvedSetter.Setter(accessor.name, accessor.descriptor, real)
-            }
-            null
         }
         if (realAccessors.isEmpty()) {
             return BackingResult.Skipped(
@@ -171,15 +194,18 @@ internal object PlainAccessorRuntimeBacking {
         }
 
         val inheritedFinal = inheritedFinalMethods(rootClassBytes, hostClassBytes)
-        val accessorsToWrite = realAccessors.filterNot { Name("${it.name}()${it.descriptor}") in inheritedFinal }
+        val accessorsToWrite = realAccessors.filterNot {
+            NES("${it.name}()${it.descriptor}") in
+                inheritedFinal
+        }
         val settersToWrite = realSetters.filterNot {
-            Name($$"$${it.name}_$eq($${it.descriptor})V") in inheritedFinal
+            NES($$"$${it.name}_$eq($${it.descriptor})V") in inheritedFinal
         }
         if (accessorsToWrite.isEmpty() && settersToWrite.isEmpty()) return BackingResult.Backed(rootClassBytes)
 
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
             for (accessor in accessorsToWrite) {
-                method(accessor.name, Name("()${accessor.descriptor}")) {
+                method(accessor.name, NES("()${accessor.descriptor}")) {
                     visitVarInsn(Opcode.ALOAD, 0)
                     when (accessor) {
                         is ResolvedAccessor.Field -> {
@@ -191,7 +217,7 @@ internal object PlainAccessorRuntimeBacking {
                                 Opcode.INVOKEVIRTUAL,
                                 root,
                                 accessor.getterMethodName,
-                                Name("()${accessor.descriptor}"),
+                                NES("()${accessor.descriptor}"),
                                 false,
                             )
                         }
@@ -209,7 +235,7 @@ internal object PlainAccessorRuntimeBacking {
                 // The suffix is always exactly "_=" (never a general operator name), so a fixed
                 // substitution suffices -- no need for RuntimeBackingSpec's own general per-character
                 // scalaJvmOperatorName encoder.
-                method(Name($$"$${setter.name}_$eq"), Name("(${setter.descriptor})V")) {
+                method(NES($$"$${setter.name}_$eq"), NES("(${setter.descriptor})V")) {
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitVarInsn(Type.getType(setter.descriptor).getOpcode(Opcode.ILOAD), 1)
                     when (setter) {
@@ -222,7 +248,7 @@ internal object PlainAccessorRuntimeBacking {
                                 Opcode.INVOKEVIRTUAL,
                                 root,
                                 setter.setterMethodName,
-                                Name("(${setter.descriptor})V"),
+                                NES("(${setter.descriptor})V"),
                                 false,
                             )
                         }

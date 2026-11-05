@@ -91,8 +91,7 @@ class IntersectionBoundDispatchAcceptanceTest {
         )
     }
 
-    private fun methodDescriptors(classBytes: ByteArray, name: String): List<String> {
-        val found = mutableListOf<String>()
+    private fun methodDescriptors(classBytes: ByteArray, name: String): List<String> = buildList {
         ClassReader(classBytes).accept(
             object : ClassVisitor(Opcodes.ASM9) {
                 override fun visitMethod(
@@ -102,13 +101,12 @@ class IntersectionBoundDispatchAcceptanceTest {
                     signature: String?,
                     exceptions: Array<out String>?,
                 ): MethodVisitor? {
-                    if (methodName == name) found += descriptor
+                    if (methodName == name) this@buildList += descriptor
                     return null
                 }
             },
             ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
-        return found
     }
 
     @Test
@@ -183,7 +181,7 @@ class IntersectionBoundDispatchAcceptanceTest {
     ) {
         val out = fixture(tmp)
         val warningsText = out.kettleWarnings.joinToString("\n")
-        val namesOfInterest = listOf("Pick", "Describe", "DescribeReversed", "MixedPick")
+        val namesOfInterest = ["Pick", "Describe", "DescribeReversed", "MixedPick"]
 
         for (n in namesOfInterest) {
             assertTrue(
@@ -227,15 +225,7 @@ class IntersectionBoundDispatchAcceptanceTest {
 
         val groundTruthDir = Path.of("build/ground-truth/intersection-bound")
         Files.createDirectories(groundTruthDir)
-        for (fileName in listOf(
-            "MixedPick.class",
-            "MixedPick$.class",
-            "Describe.class",
-            "Describe$.class",
-            "DescribeReversed.class",
-            "DescribeReversed$.class",
-            "Pick.class",
-        )) {
+        for (fileName in ["MixedPick.class", "MixedPick$.class", "Describe.class", "Describe$.class", "DescribeReversed.class", "DescribeReversed$.class", "Pick.class"]) {
             Files.copy(
                 out.classesDir.resolve("kettle/sample/$fileName"),
                 groundTruthDir.resolve(fileName),
@@ -271,7 +261,7 @@ class IntersectionBoundDispatchAcceptanceTest {
                 """.trimIndent(),
             ),
             consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            extraClasspath = [out.classesDir, kotlinStdlibJar],
         )
         assertTrue(
             compiled.success,
@@ -281,7 +271,7 @@ class IntersectionBoundDispatchAcceptanceTest {
 
         val reversedError = assertThrows(InvocationTargetException::class.java) {
             ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+                [compiled.outDir, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.ReversedRun",
                 "run",
             )
@@ -297,7 +287,7 @@ class IntersectionBoundDispatchAcceptanceTest {
 
         val constructError = assertThrows(InvocationTargetException::class.java) {
             ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+                [compiled.outDir, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.ConstructRun",
                 "run",
             )

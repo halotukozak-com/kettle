@@ -4,7 +4,7 @@ import dev.kettle.emitter.ClassReader
 import dev.kettle.emitter.MethodVisitor
 import dev.kettle.emitter.Opcode
 import dev.kettle.emitter.Type
-import dev.kettle.util.Name
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.reason
@@ -18,10 +18,10 @@ import dev.kettle.util.reason
  * field is confirmed with the exact expected name, descriptor, and `ACC_STATIC`-ness.
  */
 internal object CompanionFieldRuntimeBacking {
-    data class Field(val descriptor: Name, val isStatic: Boolean)
+    data class Field(val descriptor: NonEmptyString, val isStatic: Boolean)
 
     /** field-name -> (descriptor, isStatic), built via the shared [readDeclaredMembers] walker. */
-    private fun readFields(classBytes: ByteArray): Map<Name, Field> = buildMap {
+    private fun readFields(classBytes: ByteArray): Map<NonEmptyString, Field> = buildMap {
         ClassReader(classBytes).visit(
             onField = { access, name, descriptor ->
                 this[name] = Field(descriptor, access.isStatic)
@@ -40,9 +40,8 @@ internal object CompanionFieldRuntimeBacking {
                 "${forwarder.fieldOwnerInternalName}, which has no compiled class file; skipped"
         }
         val declared = readFields(fieldOwnerClassBytes)
-        val field = declared[forwarder.fieldName]
-        when {
-            field == null -> {
+        when (val field = declared[forwarder.fieldName]) {
+            null -> {
                 abort {
                     "kettle: expected ${forwarder.fieldOwnerInternalName}.${forwarder.fieldName} " +
                         "${forwarder.fieldDescriptor}, but that host declares no field named '${forwarder.fieldName}' " +
@@ -50,14 +49,14 @@ internal object CompanionFieldRuntimeBacking {
                 }
             }
 
-            field.descriptor != forwarder.fieldDescriptor -> {
+            else if field.descriptor != forwarder.fieldDescriptor -> {
                 abort {
                     "kettle: expected ${forwarder.fieldOwnerInternalName}.${forwarder.fieldName} to have " +
                         "descriptor ${forwarder.fieldDescriptor}, but it is declared as ${field.descriptor}; skipped"
                 }
             }
 
-            !field.isStatic -> {
+            else if !field.isStatic -> {
                 abort {
                     "{kettle: expected ${forwarder.fieldOwnerInternalName}.${forwarder.fieldName} to be " +
                         "ACC_STATIC (a real @JvmField-hoisted companion constant is always static), but it is an " +

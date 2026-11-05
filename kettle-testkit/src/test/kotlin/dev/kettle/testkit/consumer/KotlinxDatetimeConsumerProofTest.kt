@@ -39,7 +39,9 @@ private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations
 @Suppress("UNCHECKED_CAST")
 private fun <T> AnnotationNode.value(key: String): T? {
     val vs = values ?: return null
-    for (i in 0 until vs.size / 2) if (vs[i * 2] == key) return vs[i * 2 + 1] as T?
+    repeat(vs.size / 2) { i ->
+        if (vs[i * 2] == key) return vs[i * 2 + 1] as T?
+    }
     return null
 }
 

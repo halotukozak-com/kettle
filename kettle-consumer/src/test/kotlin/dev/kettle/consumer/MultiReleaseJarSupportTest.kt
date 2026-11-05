@@ -3,7 +3,7 @@ package dev.kettle.consumer
 import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.emitter.classfile.TastyAttributionPass
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -58,10 +58,10 @@ class MultiReleaseJarSupportTest {
         uuid: ByteArray,
         withBaseTasty: Boolean = true,
     ): Path {
-        write(root.resolve("foo/Bar.class"), KettleClassFileWriter.emptyClass(Name("foo/Bar")))
+        write(root.resolve("foo/Bar.class"), KettleClassFileWriter.emptyClass(NES("foo/Bar")))
         if (withBaseTasty) write(root.resolve("foo/Bar.tasty"), fakeTasty(uuid))
         val versioned = root.resolve("META-INF/versions/9/foo/Bar.class")
-        write(versioned, KettleClassFileWriter.emptyClass(Name("foo/Bar")))
+        write(versioned, KettleClassFileWriter.emptyClass(NES("foo/Bar")))
         return versioned
     }
 
@@ -100,7 +100,10 @@ class MultiReleaseJarSupportTest {
         val otherUuid = ByteArray(16) { (100 + it).toByte() }
         Files.write(
             versioned,
-            CompanionClassWriter.addTastyAttributes(KettleClassFileWriter.emptyClass(Name("foo/Bar")), otherUuid),
+            CompanionClassWriter.addTastyAttributes(
+                KettleClassFileWriter.emptyClass(NES("foo/Bar")),
+                otherUuid,
+            ),
         )
         val before = Files.readAllBytes(versioned)
 
@@ -150,7 +153,7 @@ class MultiReleaseJarSupportTest {
     fun `a work dir with no versioned entries is a pure no-op`(
         @TempDir tmp: Path,
     ) {
-        write(tmp.resolve("foo/Bar.class"), KettleClassFileWriter.emptyClass(Name("foo/Bar")))
+        write(tmp.resolve("foo/Bar.class"), KettleClassFileWriter.emptyClass(NES("foo/Bar")))
         write(tmp.resolve("foo/Bar.tasty"), fakeTasty(uuidA))
 
         val report = MultiReleaseJarSupport.patchVersionedCopies(tmp)

@@ -1,6 +1,8 @@
 package dev.kettle.emitter
 
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
+import dev.kettle.util.toNonEmpty
 import org.objectweb.asm.ModuleVisitor
 import org.objectweb.asm.RecordComponentVisitor
 import org.objectweb.asm.TypePath
@@ -17,18 +19,16 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
      */
     constructor(
         api: APIVersion,
-        visitor: ClassVisitor,
-    ) : this(visitor.underlying)
-
-    constructor(api: APIVersion) : this(object : ASMClassVisitor(api.underlying) {})
+        visitor: ClassVisitor? = null,
+    ) : this(object : ASMClassVisitor(api.underlying, visitor?.underlying) {})
 
     open fun visit(
         version: ClassFileVersion,
         access: AccessFlag,
-        name: Name,
+        name: NonEmptyString,
         signature: String? = null,
-        superName: Name? = null,
-        interfaces: List<Name> = emptyList(),
+        superName: NonEmptyString? = null,
+        interfaces: List<NonEmptyString> = emptyList(),
     ) = underlying.visit(
         version.underlying,
         access.underlying,
@@ -39,65 +39,65 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
     )
 
     open fun visitModule(
-        name: Name,
+        name: NonEmptyString,
         access: AccessFlag,
         version: String? = null,
     ): ModuleVisitor = underlying.visitModule(name.toString(), access.underlying, version)
 
-    open fun visitNestHost(nestHost: Name) = underlying.visitNestHost(nestHost.toString())
+    open fun visitNestHost(nestHost: NonEmptyString) = underlying.visitNestHost(nestHost.toString())
 
     open fun visitOuterClass(
-        owner: Name,
-        name: Name? = null,
-        descriptor: Name? = null,
+        owner: NonEmptyString,
+        name: NonEmptyString? = null,
+        descriptor: NonEmptyString? = null,
     ) = underlying.visitOuterClass(owner.toString(), name?.toString(), descriptor?.toString())
 
-    open fun visitAnnotation(descriptor: Name, visible: Boolean): AnnotationVisitor? =
+    open fun visitAnnotation(descriptor: NonEmptyString, visible: Boolean): AnnotationVisitor? =
         underlying.visitAnnotation(descriptor.toString(), visible)?.toKettle()
 
     open fun visitTypeAnnotation(
         typeRef: Int,
         typePath: TypePath?,
-        descriptor: Name,
+        descriptor: NonEmptyString,
         visible: Boolean,
     ): AnnotationVisitor? =
         underlying.visitTypeAnnotation(typeRef, typePath, descriptor.toString(), visible)?.toKettle()
 
-    open fun visitNestMember(nestMember: Name) = underlying.visitNestMember(nestMember.toString())
+    open fun visitNestMember(nestMember: NonEmptyString) = underlying.visitNestMember(nestMember.toString())
 
-    open fun visitPermittedSubclass(permittedSubclass: Name) =
+    open fun visitPermittedSubclass(permittedSubclass: NonEmptyString) =
         underlying.visitPermittedSubclass(permittedSubclass.toString())
 
     open fun visitInnerClass(
-        name: Name,
-        outerName: Name? = null,
-        innerName: Name? = null,
+        name: NonEmptyString,
+        outerName: NonEmptyString? = null,
+        innerName: NonEmptyString? = null,
         access: Int,
     ) = underlying.visitInnerClass(name.toString(), outerName?.toString(), innerName?.toString(), access)
 
     open fun visitRecordComponent(
-        name: Name,
-        descriptor: Name,
+        name: NonEmptyString,
+        descriptor: NonEmptyString,
         signature: String? = null,
     ): RecordComponentVisitor = underlying.visitRecordComponent(name.toString(), descriptor.toString(), signature)
 
     @IgnorableReturnValue
     open fun visitField(
         access: AccessFlag,
-        name: Name,
-        descriptor: Name,
+        name: NonEmptyString,
+        descriptor: NonEmptyString,
         signature: String? = null,
         value: Any? = null,
     ): FieldVisitor? = underlying
         .visitField(access.underlying, name.toString(), descriptor.toString(), signature, value)
-        ?.let(::FieldVisitor)
+        ?.toKettle()
 
     open fun visitMethod(
         access: AccessFlag,
-        name: Name,
-        descriptor: Name,
+        name: NonEmptyString,
+        descriptor: NonEmptyString,
         signature: String? = null,
-        exceptions: List<Name> = emptyList(),
+        exceptions: List<NonEmptyString> = emptyList(),
     ): MethodVisitor? = underlying
         .visitMethod(
             access.underlying,
@@ -105,7 +105,7 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
             descriptor.toString(),
             signature,
             exceptions.takeIf { it.isNotEmpty() }?.map { it.toString() }?.toTypedArray(),
-        )?.let(::MethodVisitor)
+        )?.toKettle()
 
     open fun visitEnd() = underlying.visitEnd()
 
@@ -128,40 +128,53 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
         ) = wrapper.visit(
             ClassFileVersion(version),
             AccessFlag(access),
-            Name(name),
+            NES(name),
             signature,
-            superName?.let { Name(it) },
-            interfaces?.map { Name(it) } ?: emptyList(),
+            superName?.toNonEmpty(),
+            interfaces?.map { NES(it) } ?: emptyList(),
         )
 
-        override fun visitModule(name: String, access: Int, version: String?): ModuleVisitor =
-            wrapper.visitModule(Name(name), AccessFlag(access), version)
+        override fun visitModule(
+            name: String,
+            access: Int,
+            version: String?,
+        ): ModuleVisitor = wrapper.visitModule(NES(name), AccessFlag(access), version)
 
-        override fun visitNestHost(nestHost: String) = wrapper.visitNestHost(Name(nestHost))
+        override fun visitNestHost(nestHost: String) = wrapper.visitNestHost(NES(nestHost))
 
-        override fun visitOuterClass(owner: String, name: String?, descriptor: String?) =
-            wrapper.visitOuterClass(Name(owner), name?.let { Name(it) }, descriptor?.let { Name(it) })
+        override fun visitOuterClass(
+            owner: String,
+            name: String?,
+            descriptor: String?,
+        ) = wrapper.visitOuterClass(NES(owner), name?.toNonEmpty(), descriptor?.toNonEmpty())
 
         override fun visitAnnotation(descriptor: String, visible: Boolean) =
-            wrapper.visitAnnotation(Name(descriptor), visible)?.underlying
+            wrapper.visitAnnotation(NES(descriptor), visible)?.underlying
 
         override fun visitTypeAnnotation(
             typeRef: Int,
             typePath: TypePath?,
             descriptor: String,
             visible: Boolean,
-        ) = wrapper.visitTypeAnnotation(typeRef, typePath, Name(descriptor), visible)?.underlying
+        ) = wrapper.visitTypeAnnotation(typeRef, typePath, NES(descriptor), visible)?.underlying
 
-        override fun visitNestMember(nestMember: String) = wrapper.visitNestMember(Name(nestMember))
+        override fun visitNestMember(nestMember: String) = wrapper.visitNestMember(NES(nestMember))
 
         override fun visitPermittedSubclass(permittedSubclass: String) =
-            wrapper.visitPermittedSubclass(Name(permittedSubclass))
+            wrapper.visitPermittedSubclass(NES(permittedSubclass))
 
-        override fun visitInnerClass(name: String, outerName: String?, innerName: String?, access: Int) =
-            wrapper.visitInnerClass(Name(name), outerName?.let { Name(it) }, innerName?.let { Name(it) }, access)
+        override fun visitInnerClass(
+            name: String,
+            outerName: String?,
+            innerName: String?,
+            access: Int,
+        ) = wrapper.visitInnerClass(NES(name), outerName?.toNonEmpty(), innerName?.toNonEmpty(), access)
 
-        override fun visitRecordComponent(name: String, descriptor: String, signature: String?): RecordComponentVisitor =
-            wrapper.visitRecordComponent(Name(name), Name(descriptor), signature)
+        override fun visitRecordComponent(
+            name: String,
+            descriptor: String,
+            signature: String?,
+        ): RecordComponentVisitor = wrapper.visitRecordComponent(NES(name), NES(descriptor), signature)
 
         override fun visitField(
             access: Int,
@@ -169,7 +182,14 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
             descriptor: String,
             signature: String?,
             value: Any?,
-        ): ASMFieldVisitor? = wrapper.visitField(AccessFlag(access), Name(name), Name(descriptor), signature, value)?.underlying
+        ): ASMFieldVisitor? = wrapper
+            .visitField(
+                AccessFlag(access),
+                NES(name),
+                NES(descriptor),
+                signature,
+                value,
+            )?.underlying
 
         override fun visitMethod(
             access: Int,
@@ -177,13 +197,14 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
             descriptor: String,
             signature: String?,
             exceptions: Array<out String>?,
-        ): ASMMethodVisitor? = wrapper.visitMethod(
-            AccessFlag(access),
-            Name(name),
-            Name(descriptor),
-            signature,
-            exceptions?.map { Name(it) } ?: emptyList(),
-        )?.asInboundVisitor()
+        ): ASMMethodVisitor? = wrapper
+            .visitMethod(
+                AccessFlag(access),
+                NES(name),
+                NES(descriptor),
+                signature,
+                exceptions?.map { NES(it) } ?: emptyList(),
+            )?.asInboundVisitor()
 
         override fun visitEnd() = wrapper.visitEnd()
     }

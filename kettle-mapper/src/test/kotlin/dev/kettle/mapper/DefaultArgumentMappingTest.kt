@@ -13,16 +13,16 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private val PKG = Name("kettle.sample")
-private val MARKER_REF = KTypeRef(PKG, Name("Marker"))
+private val PKG = NES("kettle.sample")
+private val MARKER_REF = KTypeRef(PKG, NES("Marker"))
 
-private val FUNCTION0_REF = KTypeRef(Name("kotlin"), Name("Function0"), typeArguments = [KTypeRef.UNIT])
-private val FUNCTION1_REF = KTypeRef(Name("kotlin"), Name("Function1"), typeArguments = [MARKER_REF, KTypeRef.UNIT])
+private val FUNCTION0_REF = KTypeRef(NES("kotlin"), NES("Function0"), typeArguments = [KTypeRef.UNIT])
+private val FUNCTION1_REF = KTypeRef(NES("kotlin"), NES("Function1"), typeArguments = [MARKER_REF, KTypeRef.UNIT])
 
 /**
  * Mapper-level coverage only: hand-built [KModule] fixtures run straight through [KotlinToScala3Mapper],
@@ -35,25 +35,25 @@ private val FUNCTION1_REF = KTypeRef(Name("kotlin"), Name("Function1"), typeArgu
 class DefaultArgumentMappingTest {
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
         val holder =
-            KClassDecl(packageName = PKG, simpleName = Name(holderName), shape = KPlainClass(), functions = [fn])
-        val file = KFileDecl(PKG, Name("$holderName.kt"), classes = [holder])
+            KClassDecl(packageName = PKG, simpleName = NES(holderName), shape = KPlainClass(), functions = [fn])
+        val file = KFileDecl(PKG, NES("$holderName.kt"), classes = [holder])
         return KModule([file]).mapped()
     }
 
     private fun mapHolderWithFunctions(functions: List<KFunctionDecl>, holderName: String = "Holder"): MappedModule {
         val holder =
-            KClassDecl(packageName = PKG, simpleName = Name(holderName), shape = KPlainClass(), functions = functions)
-        val file = KFileDecl(PKG, Name("$holderName.kt"), classes = [holder])
+            KClassDecl(packageName = PKG, simpleName = NES(holderName), shape = KPlainClass(), functions = functions)
+        val file = KFileDecl(PKG, NES("$holderName.kt"), classes = [holder])
         return KModule([file]).mapped()
     }
 
     private fun mapAbstractHolder(
         fn: KFunctionDecl,
         shape: KClassShape,
-        holderName: String
+        holderName: String,
     ): MappedModule {
-        val holder = KClassDecl(PKG, Name(holderName), shape, functions = [fn], isAbstract = true)
-        val file = KFileDecl(PKG, Name("$holderName.kt"), classes = [holder])
+        val holder = KClassDecl(PKG, NES(holderName), shape, functions = [fn], isAbstract = true)
+        val file = KFileDecl(PKG, NES("$holderName.kt"), classes = [holder])
         return KModule([file]).mapped()
     }
 
@@ -65,7 +65,7 @@ class DefaultArgumentMappingTest {
     // The top-level/file-facade sibling of mapHolder/methods above -- mirrors ExtensionMappingTest's own
     // topLevelFunctions helper shape.
     private fun mapFileTopLevel(fn: KFunctionDecl): MappedModule {
-        val file = KFileDecl(PKG, Name("Ext.kt"), topLevelFunctions = [fn])
+        val file = KFileDecl(PKG, NES("Ext.kt"), topLevelFunctions = [fn])
         return KModule([file]).mapped()
     }
 
@@ -79,46 +79,46 @@ class DefaultArgumentMappingTest {
         // fun sum3(a: Int, b: Int = 10, c: Int = 100) -- regression tripwire at the mapper level.
         val result = mapHolder(
             KFunctionDecl(
-                Name("sum3"),
+                NES("sum3"),
                 KTypeRef.INT,
-                valueParameters = listOf(
-                    KValueParam(Name("a"), KTypeRef.INT),
-                    KValueParam(Name("b"), KTypeRef.INT, hasDefault = true),
-                    KValueParam(Name("c"), KTypeRef.INT, hasDefault = true),
-                ),
+                valueParameters = [
+                    KValueParam(NES("a"), KTypeRef.INT),
+                    KValueParam(NES("b"), KTypeRef.INT, hasDefault = true),
+                    KValueParam(NES("c"), KTypeRef.INT, hasDefault = true),
+                ],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("sum3") }
+        val overloads = result.methods().filter { it.name == NES("sum3") }
         assertEquals(
-            listOf(listOf("a", "b", "c"), listOf("a", "b"), listOf("a")),
+            [["a", "b", "c"], ["a", "b"], ["a"]],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
-        assertEquals(listOf(null, 4, 6), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
+        assertEquals([null, 4, 6], overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
     }
 
     @Test
     fun `a non-trailing defaulted parameter gets exactly one extra overload dropping only itself`() {
         val result = mapHolder(
             KFunctionDecl(
-                Name("middleDefault"),
+                NES("middleDefault"),
                 KTypeRef.INT,
-                valueParameters = listOf(
-                    KValueParam(Name("a"), KTypeRef.INT),
-                    KValueParam(Name("b"), KTypeRef.INT, hasDefault = true),
-                    KValueParam(Name("c"), KTypeRef.INT),
-                ),
+                valueParameters = [
+                    KValueParam(NES("a"), KTypeRef.INT),
+                    KValueParam(NES("b"), KTypeRef.INT, hasDefault = true),
+                    KValueParam(NES("c"), KTypeRef.INT),
+                ],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("middleDefault") }
+        val overloads = result.methods().filter { it.name == NES("middleDefault") }
         assertEquals(
-            listOf(listOf("a", "b", "c"), listOf("a", "c")),
+            [["a", "b", "c"], ["a", "c"]],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
-        val drop = overloads.single { it.params.map { p -> p.name.toString() } == listOf("a", "c") }
+        val drop = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "c"] }
         assertEquals(2, (drop.synthesis as? Scala3DefaultForward)?.mask)
-        assertEquals(listOf("b"), (drop.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() })
+        assertEquals(["b"], (drop.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() })
     }
 
     @Test
@@ -127,13 +127,13 @@ class DefaultArgumentMappingTest {
         // exactly what prevents an erasure collision with the drop-c (mask 4) trailing overload.
         val result = mapHolder(
             KFunctionDecl(
-                Name("sum3"),
+                NES("sum3"),
                 KTypeRef.INT,
-                valueParameters = listOf(
-                    KValueParam(Name("a"), KTypeRef.INT),
-                    KValueParam(Name("b"), KTypeRef.INT, hasDefault = true),
-                    KValueParam(Name("c"), KTypeRef.INT, hasDefault = true),
-                ),
+                valueParameters = [
+                    KValueParam(NES("a"), KTypeRef.INT),
+                    KValueParam(NES("b"), KTypeRef.INT, hasDefault = true),
+                    KValueParam(NES("c"), KTypeRef.INT, hasDefault = true),
+                ],
             ),
         )
         assertTrue(
@@ -149,31 +149,26 @@ class DefaultArgumentMappingTest {
         // and (II) for the new drop-both sibling are all distinct -- nothing is refused.
         val result = mapHolder(
             KFunctionDecl(
-                Name("two"),
+                NES("two"),
                 KTypeRef.INT,
-                valueParameters = listOf(
-                    KValueParam(Name("a"), KTypeRef.INT),
-                    KValueParam(Name("b"), KTypeRef.INT, hasDefault = true),
-                    KValueParam(Name("c"), KTypeRef.STRING, hasDefault = true),
-                    KValueParam(Name("d"), KTypeRef.INT),
-                ),
+                valueParameters = [
+                    KValueParam(NES("a"), KTypeRef.INT),
+                    KValueParam(NES("b"), KTypeRef.INT, hasDefault = true),
+                    KValueParam(NES("c"), KTypeRef.STRING, hasDefault = true),
+                    KValueParam(NES("d"), KTypeRef.INT),
+                ],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("two") }
+        val overloads = result.methods().filter { it.name == NES("two") }
         assertEquals(
-            listOf(
-                listOf("a", "b", "c", "d"),
-                listOf("a", "c", "d"),
-                listOf("a", "b", "d"),
-                listOf("a", "d"),
-            ),
+            [["a", "b", "c", "d"], ["a", "c", "d"], ["a", "b", "d"], ["a", "d"]],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
-        assertEquals(listOf(null, 2, 4, 6), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
-        val dropBoth = overloads.single { it.params.map { p -> p.name.toString() } == listOf("a", "d") }
+        assertEquals([null, 2, 4, 6], overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
+        val dropBoth = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "d"] }
         assertEquals(
-            listOf("b", "c"),
+            ["b", "c"],
             (dropBoth.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() },
         )
     }
@@ -184,37 +179,37 @@ class DefaultArgumentMappingTest {
         // collide between already-shipped singletons instead of proving the new subset enumeration.
         val result = mapHolder(
             KFunctionDecl(
-                Name("three"),
+                NES("three"),
                 KTypeRef.INT,
-                valueParameters = listOf(
-                    KValueParam(Name("a"), KTypeRef.INT),
-                    KValueParam(Name("b"), KTypeRef.BOOLEAN, hasDefault = true),
-                    KValueParam(Name("c"), KTypeRef.STRING),
-                    KValueParam(Name("d"), KTypeRef.DOUBLE, hasDefault = true),
-                    KValueParam(Name("e"), KTypeRef.LONG),
-                    KValueParam(Name("f"), KTypeRef.FLOAT, hasDefault = true),
-                    KValueParam(Name("g"), KTypeRef.SHORT),
-                ),
+                valueParameters = [
+                    KValueParam(NES("a"), KTypeRef.INT),
+                    KValueParam(NES("b"), KTypeRef.BOOLEAN, hasDefault = true),
+                    KValueParam(NES("c"), KTypeRef.STRING),
+                    KValueParam(NES("d"), KTypeRef.DOUBLE, hasDefault = true),
+                    KValueParam(NES("e"), KTypeRef.LONG),
+                    KValueParam(NES("f"), KTypeRef.FLOAT, hasDefault = true),
+                    KValueParam(NES("g"), KTypeRef.SHORT),
+                ],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("three") }
-        val allNames = listOf("a", "b", "c", "d", "e", "f", "g")
+        val overloads = result.methods().filter { it.name == NES("three") }
+        val allNames = ["a", "b", "c", "d", "e", "f", "g"]
         assertEquals(
-            listOf(
-                listOf("a", "b", "c", "d", "e", "f", "g"),
-                listOf("a", "c", "d", "e", "f", "g"),
-                listOf("a", "b", "c", "e", "f", "g"),
-                listOf("a", "b", "c", "d", "e", "g"),
-                listOf("a", "c", "e", "f", "g"),
-                listOf("a", "c", "d", "e", "g"),
-                listOf("a", "b", "c", "e", "g"),
-                listOf("a", "c", "e", "g"),
-            ),
+            [
+                ["a", "b", "c", "d", "e", "f", "g"],
+                ["a", "c", "d", "e", "f", "g"],
+                ["a", "b", "c", "e", "f", "g"],
+                ["a", "b", "c", "d", "e", "g"],
+                ["a", "c", "e", "f", "g"],
+                ["a", "c", "d", "e", "g"],
+                ["a", "b", "c", "e", "g"],
+                ["a", "c", "e", "g"],
+            ],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
         assertEquals(
-            listOf(null, 2, 8, 32, 10, 34, 40, 42),
+            [null, 2, 8, 32, 10, 34, 40, 42],
             overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask },
         )
         overloads.filter { it.synthesis is Scala3DefaultForward }.forEach { overload ->
@@ -234,63 +229,64 @@ class DefaultArgumentMappingTest {
         // is impossible.
         val result = mapHolder(
             KFunctionDecl(
-                Name("mixed"),
+                NES("mixed"),
                 KTypeRef.INT,
-                valueParameters = listOf(
-                    KValueParam(Name("a"), KTypeRef.INT),
-                    KValueParam(Name("b"), KTypeRef.BOOLEAN, hasDefault = true),
-                    KValueParam(Name("c"), KTypeRef.STRING),
-                    KValueParam(Name("d"), KTypeRef.DOUBLE, hasDefault = true),
-                    KValueParam(Name("e"), KTypeRef.LONG, hasDefault = true),
-                ),
+                valueParameters = [
+                    KValueParam(NES("a"), KTypeRef.INT),
+                    KValueParam(NES("b"), KTypeRef.BOOLEAN, hasDefault = true),
+                    KValueParam(NES("c"), KTypeRef.STRING),
+                    KValueParam(NES("d"), KTypeRef.DOUBLE, hasDefault = true),
+                    KValueParam(NES("e"), KTypeRef.LONG, hasDefault = true),
+                ],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("mixed") }
+        val overloads = result.methods().filter { it.name == NES("mixed") }
         assertEquals(
-            listOf(
-                listOf("a", "b", "c", "d", "e"),
-                listOf("a", "b", "c", "d"),
-                listOf("a", "b", "c"),
-                listOf("a", "c", "d", "e"),
-                listOf("a", "c", "d"),
-                listOf("a", "c"),
-            ),
+            [
+                ["a", "b", "c", "d", "e"],
+                ["a", "b", "c", "d"],
+                ["a", "b", "c"],
+                ["a", "c", "d", "e"],
+                ["a", "c", "d"],
+                ["a", "c"],
+            ],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
-        assertEquals(listOf(null, 16, 24, 2, 18, 26), overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
+        assertEquals([null, 16, 24, 2, 18, 26], overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
     }
 
     @Test
     fun `a multi-drop sibling keeps its kotlin Result bridge index on the same parameter`() {
         // a, b, c, e each a different JVM type from r (and each other), isolating the bridge reindex from
         // any unrelated erasure collision.
-        val resultRef = KTypeRef(Name("kotlin"), Name("Result"), typeArguments = listOf(KTypeRef.INT), isValueClass = true)
+        val resultRef =
+            KTypeRef(NES("kotlin"), NES("Result"), typeArguments = [KTypeRef.INT], isValueClass = true)
         val result = mapFileTopLevel(
             KFunctionDecl(
-                Name("bridged"),
+                NES("bridged"),
                 KTypeRef.INT,
-                valueParameters = listOf(
-                    KValueParam(Name("a"), KTypeRef.INT),
-                    KValueParam(Name("b"), KTypeRef.BOOLEAN, hasDefault = true),
-                    KValueParam(Name("c"), KTypeRef.STRING, hasDefault = true),
-                    KValueParam(Name("r"), resultRef),
-                    KValueParam(Name("e"), KTypeRef.LONG),
-                ),
+                valueParameters = [
+                    KValueParam(NES("a"), KTypeRef.INT),
+                    KValueParam(NES("b"), KTypeRef.BOOLEAN, hasDefault = true),
+                    KValueParam(NES("c"), KTypeRef.STRING, hasDefault = true),
+                    KValueParam(NES("r"), resultRef),
+                    KValueParam(NES("e"), KTypeRef.LONG),
+                ],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.facadeMethods().filter { it.name == Name("bridged") }
-        val full = overloads.single { it.params.map { p -> p.name.toString() } == listOf("a", "b", "c", "r", "e") }
+        val overloads = result.facadeMethods().filter { it.name == NES("bridged") }
+        val full = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "b", "c", "r", "e"] }
         assertEquals(setOf(3), full.directBridgeParamIndices)
-        overloads.forEach { overload ->
+        for ([_, _, _, _, _, params, _, _, _, _, _, _, _, _, _, directBridgeParamIndices] in overloads) {
             assertEquals(
-                listOf("r"),
-                overload.directBridgeParamIndices.map { overload.params[it].name.toString() },
-                "every bridged sibling must keep its bridge on r: ${overload.params.map { it.name }}",
+                ["r"],
+                directBridgeParamIndices.map { params[it].name.toString() },
+                "every bridged sibling must keep its bridge on r: ${params.map { it.name }}",
             )
         }
-        val dropBoth = overloads.single { it.params.map { p -> p.name.toString() } == listOf("a", "r", "e") }
+        val dropBoth = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "r", "e"] }
         assertEquals(setOf(1), dropBoth.directBridgeParamIndices)
     }
 
@@ -300,42 +296,37 @@ class DefaultArgumentMappingTest {
         // distinct from a: Int and d: String, so only the drop-both-b-and-c sibling erases the same as the
         // declared overload.
         val declared = KFunctionDecl(
-            Name("pick"),
+            NES("pick"),
             KTypeRef.STRING,
-            valueParameters = listOf(
-                KValueParam(Name("x"), KTypeRef.INT),
-                KValueParam(Name("y"), KTypeRef.STRING),
-            ),
+            valueParameters = [
+                KValueParam(NES("x"), KTypeRef.INT),
+                KValueParam(NES("y"), KTypeRef.STRING),
+            ],
         )
         val withDefaults = KFunctionDecl(
-            Name("pick"),
+            NES("pick"),
             KTypeRef.STRING,
-            valueParameters = listOf(
-                KValueParam(Name("a"), KTypeRef.INT),
-                KValueParam(Name("b"), KTypeRef.BOOLEAN, hasDefault = true),
-                KValueParam(Name("c"), KTypeRef.DOUBLE, hasDefault = true),
-                KValueParam(Name("d"), KTypeRef.STRING),
-            ),
-            location = KSourceLocation(Name("Holder.kt"), 7),
+            valueParameters = [
+                KValueParam(NES("a"), KTypeRef.INT),
+                KValueParam(NES("b"), KTypeRef.BOOLEAN, hasDefault = true),
+                KValueParam(NES("c"), KTypeRef.DOUBLE, hasDefault = true),
+                KValueParam(NES("d"), KTypeRef.STRING),
+            ],
+            location = KSourceLocation(NES("Holder.kt"), 7),
         )
-        val result = mapHolderWithFunctions(listOf(declared, withDefaults))
+        val result = mapHolderWithFunctions([declared, withDefaults])
 
         val refusal = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
         val rendered = refusal.render()
         assertTrue(rendered.contains("kettle.sample.Holder.pick"), "render was: $rendered")
 
-        val overloads = result.methods().filter { it.name == Name("pick") }
+        val overloads = result.methods().filter { it.name == NES("pick") }
         assertEquals(
-            listOf(
-                listOf("x", "y"),
-                listOf("a", "b", "c", "d"),
-                listOf("a", "c", "d"),
-                listOf("a", "b", "d"),
-            ),
+            [["x", "y"], ["a", "b", "c", "d"], ["a", "c", "d"], ["a", "b", "d"]],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
         assertTrue(
-            overloads.none { it.params.map { p -> p.name.toString() } == listOf("a", "d") },
+            overloads.none { it.params.map { p -> p.name.toString() } == ["a", "d"] },
             "the colliding [a, d] sibling must be refused",
         )
     }
@@ -344,28 +335,28 @@ class DefaultArgumentMappingTest {
     fun `a signature over the subset budget keeps exactly the single-drop overload set`() {
         val result = mapHolder(
             KFunctionDecl(
-                Name("wide"),
+                NES("wide"),
                 KTypeRef.INT,
-                valueParameters = listOf(
-                    KValueParam(Name("a"), KTypeRef.INT),
-                    KValueParam(Name("p1"), KTypeRef.BOOLEAN, hasDefault = true),
-                    KValueParam(Name("x1"), KTypeRef.STRING),
-                    KValueParam(Name("p2"), KTypeRef.BYTE, hasDefault = true),
-                    KValueParam(Name("x2"), KTypeRef.STRING),
-                    KValueParam(Name("p3"), KTypeRef.SHORT, hasDefault = true),
-                    KValueParam(Name("x3"), KTypeRef.STRING),
-                    KValueParam(Name("p4"), KTypeRef.CHAR, hasDefault = true),
-                    KValueParam(Name("x4"), KTypeRef.STRING),
-                    KValueParam(Name("p5"), KTypeRef.FLOAT, hasDefault = true),
-                    KValueParam(Name("x5"), KTypeRef.STRING),
-                    KValueParam(Name("p6"), KTypeRef.DOUBLE, hasDefault = true),
-                    KValueParam(Name("x6"), KTypeRef.STRING),
-                    KValueParam(Name("p7"), KTypeRef.LONG, hasDefault = true),
-                ),
+                valueParameters = [
+                    KValueParam(NES("a"), KTypeRef.INT),
+                    KValueParam(NES("p1"), KTypeRef.BOOLEAN, hasDefault = true),
+                    KValueParam(NES("x1"), KTypeRef.STRING),
+                    KValueParam(NES("p2"), KTypeRef.BYTE, hasDefault = true),
+                    KValueParam(NES("x2"), KTypeRef.STRING),
+                    KValueParam(NES("p3"), KTypeRef.SHORT, hasDefault = true),
+                    KValueParam(NES("x3"), KTypeRef.STRING),
+                    KValueParam(NES("p4"), KTypeRef.CHAR, hasDefault = true),
+                    KValueParam(NES("x4"), KTypeRef.STRING),
+                    KValueParam(NES("p5"), KTypeRef.FLOAT, hasDefault = true),
+                    KValueParam(NES("x5"), KTypeRef.STRING),
+                    KValueParam(NES("p6"), KTypeRef.DOUBLE, hasDefault = true),
+                    KValueParam(NES("x6"), KTypeRef.STRING),
+                    KValueParam(NES("p7"), KTypeRef.LONG, hasDefault = true),
+                ],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("wide") }
+        val overloads = result.methods().filter { it.name == NES("wide") }
         assertEquals(8, overloads.size, "over budget: only the suffix drop plus the six singletons may be emitted")
         overloads.mapNotNull { (it.synthesis as? Scala3DefaultForward)?.mask }.forEach { mask ->
             assertEquals(1, Integer.bitCount(mask), "every synthesized mask must be a single bit over budget: $mask")
@@ -376,27 +367,27 @@ class DefaultArgumentMappingTest {
     fun `a signature exactly at the subset budget gets the full power set`() {
         val result = mapHolder(
             KFunctionDecl(
-                Name("atBudget"),
+                NES("atBudget"),
                 KTypeRef.INT,
-                valueParameters = listOf(
-                    KValueParam(Name("a"), KTypeRef.INT),
-                    KValueParam(Name("p1"), KTypeRef.BOOLEAN, hasDefault = true),
-                    KValueParam(Name("x1"), KTypeRef.STRING),
-                    KValueParam(Name("p2"), KTypeRef.BYTE, hasDefault = true),
-                    KValueParam(Name("x2"), KTypeRef.STRING),
-                    KValueParam(Name("p3"), KTypeRef.SHORT, hasDefault = true),
-                    KValueParam(Name("x3"), KTypeRef.STRING),
-                    KValueParam(Name("p4"), KTypeRef.CHAR, hasDefault = true),
-                    KValueParam(Name("x4"), KTypeRef.STRING),
-                    KValueParam(Name("p5"), KTypeRef.FLOAT, hasDefault = true),
-                    KValueParam(Name("x5"), KTypeRef.STRING),
-                    KValueParam(Name("p6"), KTypeRef.DOUBLE, hasDefault = true),
-                    KValueParam(Name("x6"), KTypeRef.STRING),
-                ),
+                valueParameters = [
+                    KValueParam(NES("a"), KTypeRef.INT),
+                    KValueParam(NES("p1"), KTypeRef.BOOLEAN, hasDefault = true),
+                    KValueParam(NES("x1"), KTypeRef.STRING),
+                    KValueParam(NES("p2"), KTypeRef.BYTE, hasDefault = true),
+                    KValueParam(NES("x2"), KTypeRef.STRING),
+                    KValueParam(NES("p3"), KTypeRef.SHORT, hasDefault = true),
+                    KValueParam(NES("x3"), KTypeRef.STRING),
+                    KValueParam(NES("p4"), KTypeRef.CHAR, hasDefault = true),
+                    KValueParam(NES("x4"), KTypeRef.STRING),
+                    KValueParam(NES("p5"), KTypeRef.FLOAT, hasDefault = true),
+                    KValueParam(NES("x5"), KTypeRef.STRING),
+                    KValueParam(NES("p6"), KTypeRef.DOUBLE, hasDefault = true),
+                    KValueParam(NES("x6"), KTypeRef.STRING),
+                ],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("atBudget") }
+        val overloads = result.methods().filter { it.name == NES("atBudget") }
         assertEquals(
             64,
             overloads.size,
@@ -415,15 +406,15 @@ class DefaultArgumentMappingTest {
         // suffix" shape the mixed-JVM-type test above pins without a collision).
         val result = mapHolder(
             KFunctionDecl(
-                Name("clash"),
+                NES("clash"),
                 KTypeRef.INT,
-                valueParameters = listOf(
-                    KValueParam(Name("a"), KTypeRef.INT),
-                    KValueParam(Name("b"), KTypeRef.INT, hasDefault = true),
-                    KValueParam(Name("c"), KTypeRef.INT),
-                    KValueParam(Name("d"), KTypeRef.INT, hasDefault = true),
-                ),
-                location = KSourceLocation(Name("Clash.kt"), 3),
+                valueParameters = [
+                    KValueParam(NES("a"), KTypeRef.INT),
+                    KValueParam(NES("b"), KTypeRef.INT, hasDefault = true),
+                    KValueParam(NES("c"), KTypeRef.INT),
+                    KValueParam(NES("d"), KTypeRef.INT, hasDefault = true),
+                ],
+                location = KSourceLocation(NES("Clash.kt"), 3),
             ),
             holderName = "Clash",
         )
@@ -434,12 +425,12 @@ class DefaultArgumentMappingTest {
         assertTrue(rendered.contains("[default argument; tracked as FIDELITY-01]"), "render was: $rendered")
         assertTrue(rendered.contains("Clash.kt:3"), "render was: $rendered")
 
-        val overloads = result.methods().filter { it.name == Name("clash") }
+        val overloads = result.methods().filter { it.name == NES("clash") }
         assertEquals(
-            listOf(listOf("a", "b", "c", "d"), listOf("a", "b", "c"), listOf("a", "c")),
+            [["a", "b", "c", "d"], ["a", "b", "c"], ["a", "c"]],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
-        val dropBoth = overloads.single { it.params.map { p -> p.name.toString() } == listOf("a", "c") }
+        val dropBoth = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "c"] }
         assertEquals(10, (dropBoth.synthesis as? Scala3DefaultForward)?.mask)
     }
 
@@ -451,35 +442,35 @@ class DefaultArgumentMappingTest {
         // it stays excluded.
         val result = mapHolder(
             KFunctionDecl(
-                Name("ext"),
+                NES("ext"),
                 KTypeRef.INT,
                 valueParameters = [
-                    KValueParam(Name("b"), KTypeRef.INT, hasDefault = true),
-                    KValueParam(Name("c"), KTypeRef.INT),
+                    KValueParam(NES("b"), KTypeRef.INT, hasDefault = true),
+                    KValueParam(NES("c"), KTypeRef.INT),
                 ],
-                extensionReceiver = KValueParam(Name("self"), KTypeRef.INT),
+                extensionReceiver = KValueParam(NES("self"), KTypeRef.INT),
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        assertEquals(1, result.methods().count { it.name == Name("ext") })
+        assertEquals(1, result.methods().count { it.name == NES("ext") })
     }
 
     @Test
     fun `an interface member with a default parameter gets a deferred full-arity def plus a concrete reduced-arity overload`() {
         val result = mapAbstractHolder(
             KFunctionDecl(
-                Name("bar"),
+                NES("bar"),
                 KTypeRef.STRING,
-                valueParameters = [KValueParam(Name("x"), KTypeRef.INT, hasDefault = true)],
+                valueParameters = [KValueParam(NES("x"), KTypeRef.INT, hasDefault = true)],
                 isAbstract = true,
             ),
             KInterface(),
             holderName = "Svc",
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("bar") }
+        val overloads = result.methods().filter { it.name == NES("bar") }
         assertEquals(
-            listOf(["x"], []),
+            [["x"], []],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
         val full = overloads.single { it.params.map { p -> p.name.toString() } == ["x"] }
@@ -489,7 +480,7 @@ class DefaultArgumentMappingTest {
         assertTrue(!reduced.isAbstract, "the reduced-arity def must be concrete")
         assertEquals(1, (reduced.synthesis as? Scala3DefaultForward)?.mask)
         assertEquals(
-            listOf("x"),
+            ["x"],
             (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() },
         )
     }
@@ -498,18 +489,18 @@ class DefaultArgumentMappingTest {
     fun `an abstract-class member with a default parameter behaves the same as an interface member`() {
         val result = mapAbstractHolder(
             KFunctionDecl(
-                Name("baz"),
+                NES("baz"),
                 KTypeRef.INT,
-                valueParameters = [KValueParam(Name("x"), KTypeRef.INT, hasDefault = true)],
+                valueParameters = [KValueParam(NES("x"), KTypeRef.INT, hasDefault = true)],
                 isAbstract = true,
             ),
             KPlainClass(),
             holderName = "Base",
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("baz") }
+        val overloads = result.methods().filter { it.name == NES("baz") }
         assertEquals(
-            listOf(["x"], []),
+            [["x"], []],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
         val full = overloads.single { it.params.map { p -> p.name.toString() } == ["x"] }
@@ -519,7 +510,7 @@ class DefaultArgumentMappingTest {
         assertTrue(!reduced.isAbstract, "the reduced-arity def must be concrete")
         assertEquals(1, (reduced.synthesis as? Scala3DefaultForward)?.mask)
         assertEquals(
-            listOf("x"),
+            ["x"],
             (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() },
         )
     }
@@ -528,17 +519,17 @@ class DefaultArgumentMappingTest {
     fun `an abstract member with a context parameter still gets exactly one def`() {
         val result = mapAbstractHolder(
             KFunctionDecl(
-                Name("ctxDefault"),
+                NES("ctxDefault"),
                 KTypeRef.INT,
-                valueParameters = [KValueParam(Name("x"), KTypeRef.INT, hasDefault = true)],
-                contextParameters = [KValueParam(Name("ctx"), MARKER_REF)],
+                valueParameters = [KValueParam(NES("x"), KTypeRef.INT, hasDefault = true)],
+                contextParameters = [KValueParam(NES("ctx"), MARKER_REF)],
                 isAbstract = true,
             ),
             KInterface(),
             holderName = "CtxSvc",
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        assertEquals(1, result.methods().count { it.name == Name("ctxDefault") })
+        assertEquals(1, result.methods().count { it.name == NES("ctxDefault") })
     }
 
     @Test
@@ -548,25 +539,25 @@ class DefaultArgumentMappingTest {
         // site), which does get the reduced-arity overload.
         val result = mapFileTopLevel(
             KFunctionDecl(
-                Name("describe"),
+                NES("describe"),
                 KTypeRef.STRING,
                 valueParameters = [
-                    KValueParam(Name("prefix"), KTypeRef.STRING),
-                    KValueParam(Name("marker"), MARKER_REF, hasDefault = true),
+                    KValueParam(NES("prefix"), KTypeRef.STRING),
+                    KValueParam(NES("marker"), MARKER_REF, hasDefault = true),
                 ],
-                extensionReceiver = KValueParam(Name("self"), KTypeRef.INT),
+                extensionReceiver = KValueParam(NES("self"), KTypeRef.INT),
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.facadeMethods().filter { it.name == Name("describe") }
+        val overloads = result.facadeMethods().filter { it.name == NES("describe") }
         assertEquals(
-            listOf(["prefix", "marker"], ["prefix"]),
+            [["prefix", "marker"], ["prefix"]],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
         val reduced = overloads.single { it.params.map { p -> p.name.toString() } == ["prefix"] }
         assertEquals(2, (reduced.synthesis as? Scala3DefaultForward)?.mask)
         assertEquals(
-            listOf("marker"),
+            ["marker"],
             (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() },
         )
     }
@@ -575,25 +566,25 @@ class DefaultArgumentMappingTest {
     fun `a defaulted block after a defaulted leading parameter gets an overload keeping only the block`() {
         val result = mapHolder(
             KFunctionDecl(
-                Name("tag"),
+                NES("tag"),
                 KTypeRef.STRING,
                 valueParameters = [
-                    KValueParam(Name("classes"), KTypeRef.STRING, hasDefault = true),
-                    KValueParam(Name("block"), FUNCTION1_REF, hasDefault = true),
+                    KValueParam(NES("classes"), KTypeRef.STRING, hasDefault = true),
+                    KValueParam(NES("block"), FUNCTION1_REF, hasDefault = true),
                 ],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("tag") }
+        val overloads = result.methods().filter { it.name == NES("tag") }
         // Kotlin's trailing-lambda call passes a positional prefix plus the block.
         assertEquals(
-            listOf(["classes", "block"], ["classes"], [], ["block"]),
+            [["classes", "block"], ["classes"], [], ["block"]],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
         val blockOnly = overloads.single { it.params.map { p -> p.name.toString() } == ["block"] }
         assertEquals(1, (blockOnly.synthesis as? Scala3DefaultForward)?.mask)
         assertEquals(
-            listOf("classes"),
+            ["classes"],
             (blockOnly.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() },
         )
     }
@@ -602,38 +593,38 @@ class DefaultArgumentMappingTest {
     fun `a longer defaulted run keeps the block after every positional prefix`() {
         val result = mapHolder(
             KFunctionDecl(
-                Name("build"),
+                NES("build"),
                 KTypeRef.STRING,
                 valueParameters = [
-                    KValueParam(Name("prefix"), KTypeRef.STRING, hasDefault = true),
-                    KValueParam(Name("count"), KTypeRef.INT, hasDefault = true),
-                    KValueParam(Name("block"), FUNCTION1_REF, hasDefault = true),
+                    KValueParam(NES("prefix"), KTypeRef.STRING, hasDefault = true),
+                    KValueParam(NES("count"), KTypeRef.INT, hasDefault = true),
+                    KValueParam(NES("block"), FUNCTION1_REF, hasDefault = true),
                 ],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("build") }
+        val overloads = result.methods().filter { it.name == NES("build") }
         assertEquals(
-            listOf(
+            [
                 ["prefix", "count", "block"],
                 ["prefix", "count"],
                 ["prefix"],
                 [],
                 ["prefix", "block"],
                 ["block"],
-            ),
+            ],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
         val prefixBlock = overloads.single { it.params.map { p -> p.name.toString() } == ["prefix", "block"] }
         val blockOnly = overloads.single { it.params.map { p -> p.name.toString() } == ["block"] }
         assertEquals(2, (prefixBlock.synthesis as? Scala3DefaultForward)?.mask)
         assertEquals(
-            listOf("count"),
+            ["count"],
             (prefixBlock.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() },
         )
         assertEquals(3, (blockOnly.synthesis as? Scala3DefaultForward)?.mask)
         assertEquals(
-            listOf("prefix", "count"),
+            ["prefix", "count"],
             (blockOnly.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() },
         )
     }
@@ -642,24 +633,19 @@ class DefaultArgumentMappingTest {
     fun `a required leading parameter stays in every trailing-block overload`() {
         val result = mapHolder(
             KFunctionDecl(
-                Name("f"),
+                NES("f"),
                 KTypeRef.STRING,
                 valueParameters = [
-                    KValueParam(Name("x"), KTypeRef.INT),
-                    KValueParam(Name("classes"), KTypeRef.STRING, hasDefault = true),
-                    KValueParam(Name("block"), FUNCTION0_REF, hasDefault = true),
+                    KValueParam(NES("x"), KTypeRef.INT),
+                    KValueParam(NES("classes"), KTypeRef.STRING, hasDefault = true),
+                    KValueParam(NES("block"), FUNCTION0_REF, hasDefault = true),
                 ],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("f") }
+        val overloads = result.methods().filter { it.name == NES("f") }
         assertEquals(
-            listOf(
-                ["x", "classes", "block"],
-                ["x", "classes"],
-                ["x"],
-                ["x", "block"],
-            ),
+            [["x", "classes", "block"], ["x", "classes"], ["x"], ["x", "block"]],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
         val xBlock = overloads.single { it.params.map { p -> p.name.toString() } == ["x", "block"] }
@@ -674,17 +660,17 @@ class DefaultArgumentMappingTest {
     fun `a top-level extension with a defaulted block gets the block-only overload with its receiver kept`() {
         val result = mapFileTopLevel(
             KFunctionDecl(
-                Name("tag"),
+                NES("tag"),
                 KTypeRef.STRING,
                 valueParameters = [
-                    KValueParam(Name("classes"), KTypeRef.STRING, hasDefault = true),
-                    KValueParam(Name("block"), FUNCTION1_REF, hasDefault = true),
+                    KValueParam(NES("classes"), KTypeRef.STRING, hasDefault = true),
+                    KValueParam(NES("block"), FUNCTION1_REF, hasDefault = true),
                 ],
-                extensionReceiver = KValueParam(Name("self"), MARKER_REF),
+                extensionReceiver = KValueParam(NES("self"), MARKER_REF),
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.facadeMethods().filter { it.name == Name("tag") }
+        val overloads = result.facadeMethods().filter { it.name == NES("tag") }
         val blockOnly = overloads.single { it.params.map { p -> p.name.toString() } == ["block"] }
         assertTrue(blockOnly.receiverParam != null, "the receiver must survive the trailing-block overload")
         assertEquals(1, (blockOnly.synthesis as? Scala3DefaultForward)?.mask)
@@ -694,18 +680,18 @@ class DefaultArgumentMappingTest {
     fun `a same-erasure trailing-block candidate is dropped silently`() {
         val result = mapHolder(
             KFunctionDecl(
-                Name("g"),
+                NES("g"),
                 KTypeRef.STRING,
                 valueParameters = [
-                    KValueParam(Name("onError"), FUNCTION1_REF, hasDefault = true),
-                    KValueParam(Name("block"), FUNCTION1_REF, hasDefault = true),
+                    KValueParam(NES("onError"), FUNCTION1_REF, hasDefault = true),
+                    KValueParam(NES("block"), FUNCTION1_REF, hasDefault = true),
                 ],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("g") }
+        val overloads = result.methods().filter { it.name == NES("g") }
         assertEquals(
-            listOf(["onError", "block"], ["onError"], []),
+            [["onError", "block"], ["onError"], []],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
         assertTrue(
@@ -719,18 +705,18 @@ class DefaultArgumentMappingTest {
     fun `a lone defaulted block keeps today's overload set`() {
         val result = mapHolder(
             KFunctionDecl(
-                Name("h"),
+                NES("h"),
                 KTypeRef.STRING,
-                valueParameters = listOf(
-                    KValueParam(Name("x"), KTypeRef.INT),
-                    KValueParam(Name("block"), FUNCTION0_REF, hasDefault = true),
-                ),
+                valueParameters = [
+                    KValueParam(NES("x"), KTypeRef.INT),
+                    KValueParam(NES("block"), FUNCTION0_REF, hasDefault = true),
+                ],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("h") }
+        val overloads = result.methods().filter { it.name == NES("h") }
         assertEquals(
-            listOf(listOf("x", "block"), listOf("x")),
+            [["x", "block"], ["x"]],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
     }
@@ -739,19 +725,19 @@ class DefaultArgumentMappingTest {
     fun `a non-function last parameter gets no trailing-block overload`() {
         val result = mapHolder(
             KFunctionDecl(
-                Name("k"),
+                NES("k"),
                 KTypeRef.STRING,
-                valueParameters = listOf(
-                    KValueParam(Name("a"), KTypeRef.INT),
-                    KValueParam(Name("b"), KTypeRef.STRING, hasDefault = true),
-                    KValueParam(Name("c"), KTypeRef.INT, hasDefault = true),
-                ),
+                valueParameters = [
+                    KValueParam(NES("a"), KTypeRef.INT),
+                    KValueParam(NES("b"), KTypeRef.STRING, hasDefault = true),
+                    KValueParam(NES("c"), KTypeRef.INT, hasDefault = true),
+                ],
             ),
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val overloads = result.methods().filter { it.name == Name("k") }
+        val overloads = result.methods().filter { it.name == NES("k") }
         assertEquals(
-            listOf(listOf("a", "b", "c"), listOf("a", "b"), listOf("a")),
+            [["a", "b", "c"], ["a", "b"], ["a"]],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
         assertTrue(
@@ -767,28 +753,28 @@ class DefaultArgumentMappingTest {
         // The suffix sibling run(label) is synthesized from a defaulted trailing parameter and declared
         // textually before the real run(other), which happens to erase to the identical JVM signature.
         val result = mapHolderWithFunctions(
-            listOf(
+            [
                 KFunctionDecl(
-                    Name("run"),
+                    NES("run"),
                     KTypeRef.STRING,
-                    valueParameters = listOf(
-                        KValueParam(Name("label"), KTypeRef.STRING),
-                        KValueParam(Name("count"), KTypeRef.INT, hasDefault = true),
-                    ),
+                    valueParameters = [
+                        KValueParam(NES("label"), KTypeRef.STRING),
+                        KValueParam(NES("count"), KTypeRef.INT, hasDefault = true),
+                    ],
                 ),
                 KFunctionDecl(
-                    Name("run"),
+                    NES("run"),
                     KTypeRef.STRING,
-                    valueParameters = listOf(KValueParam(Name("other"), KTypeRef.STRING)),
+                    valueParameters = [KValueParam(NES("other"), KTypeRef.STRING)],
                 ),
-            ),
+            ],
         )
         val sameErasure = result
             .methods()
-            .filter { it.name == Name("run") && it.jvmOverloadKey == Name("run(Ljava/lang/String;)") }
+            .filter { it.name == NES("run") && it.jvmOverloadKey == NES("run(Ljava/lang/String;)") }
         assertEquals(1, sameErasure.size, "exactly one run def must erase to (String): $sameErasure")
         val survivor = sameErasure.single()
-        assertEquals(listOf("other"), survivor.params.map { it.name.toString() })
+        assertEquals(["other"], survivor.params.map { it.name.toString() })
         assertEquals(null, (survivor.synthesis as? Scala3DefaultForward))
         val refusals = result.unsupported.filter { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
         assertEquals(
@@ -804,25 +790,25 @@ class DefaultArgumentMappingTest {
         // Same precedence, trailing-block shape: run2(label = default, block = default) synthesizes a
         // block-only candidate that erases the same as the real run2(block) declared after it.
         val result2 = mapHolderWithFunctions(
-            listOf(
+            [
                 KFunctionDecl(
-                    Name("run2"),
+                    NES("run2"),
                     KTypeRef.STRING,
-                    valueParameters = listOf(
-                        KValueParam(Name("label"), KTypeRef.STRING, hasDefault = true),
-                        KValueParam(Name("block"), FUNCTION0_REF, hasDefault = true),
-                    ),
+                    valueParameters = [
+                        KValueParam(NES("label"), KTypeRef.STRING, hasDefault = true),
+                        KValueParam(NES("block"), FUNCTION0_REF, hasDefault = true),
+                    ],
                 ),
                 KFunctionDecl(
-                    Name("run2"),
+                    NES("run2"),
                     KTypeRef.STRING,
-                    valueParameters = listOf(KValueParam(Name("block"), FUNCTION0_REF)),
+                    valueParameters = [KValueParam(NES("block"), FUNCTION0_REF)],
                 ),
-            ),
+            ],
         )
         val sameErasure2 = result2
             .methods()
-            .filter { it.name == Name("run2") && it.jvmOverloadKey == Name("run2(Lkotlin/jvm/functions/Function0;)") }
+            .filter { it.name == NES("run2") && it.jvmOverloadKey == NES("run2(Lkotlin/jvm/functions/Function0;)") }
         assertEquals(1, sameErasure2.size, "exactly one run2 def must erase to (Function0): $sameErasure2")
         assertEquals(
             null,

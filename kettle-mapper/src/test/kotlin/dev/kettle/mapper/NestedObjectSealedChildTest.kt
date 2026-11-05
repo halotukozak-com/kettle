@@ -11,13 +11,13 @@ import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.TermOwnerArg
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private val PKG = Name("kettle.dataobj")
+private val PKG = NES("kettle.dataobj")
 
 /**
  * Mapper-level proof that the "a nested object is not representable" exclusion is narrowed by exactly one
@@ -31,29 +31,29 @@ private val PKG = Name("kettle.dataobj")
  */
 class NestedObjectSealedChildTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
+        KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
 
     private fun sealedBody2(memIsData: Boolean = false): KClassDecl {
         val mem = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Mem"),
+            simpleName = NES("Mem"),
             shape = KObject(isData = memIsData),
-            superClass = KTypeRef(PKG, Name("Body2")),
+            superClass = KTypeRef(PKG, NES("Body2")),
         )
         val str = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Str"),
+            simpleName = NES("Str"),
             shape = KObject(isData = memIsData),
-            superClass = KTypeRef(PKG, Name("Body2")),
+            superClass = KTypeRef(PKG, NES("Body2")),
         )
         return KClassDecl(
             packageName = PKG,
-            simpleName = Name("Body2"),
+            simpleName = NES("Body2"),
             shape = KPlainClass(
                 isSealed = true,
                 sealedSubclasses = [
-                    KSealedSubclass(KTypeRef(PKG, Name("Body2.Mem")), isObject = true, isTopLevel = false),
-                    KSealedSubclass(KTypeRef(PKG, Name("Body2.Str")), isObject = true, isTopLevel = false),
+                    KSealedSubclass(KTypeRef(PKG, NES("Body2.Mem")), isObject = true, isTopLevel = false),
+                    KSealedSubclass(KTypeRef(PKG, NES("Body2.Str")), isObject = true, isTopLevel = false),
                 ],
             ),
             isAbstract = true,
@@ -70,12 +70,12 @@ class NestedObjectSealedChildTest {
             .single()
             .unit.objectDef
         requireNotNull(objectDef)
-        val mem = objectDef.nestedObjects.single { it.simpleName == Name("Mem") }
-        val str = objectDef.nestedObjects.single { it.simpleName == Name("Str") }
+        val mem = objectDef.nestedObjects.single { it.simpleName == NES("Mem") }
+        val str = objectDef.nestedObjects.single { it.simpleName == NES("Str") }
         assertFalse(mem.simpleName.toString().contains('.'), "simpleName must be bare, got ${mem.simpleName}")
-        assertEquals(Name("Body2"), mem.classParent.simpleName)
-        assertEquals("kettle/dataobj/Body2\$Mem", mem.jvmFacadeInternalName)
-        assertEquals("kettle/dataobj/Body2\$Str", str.jvmFacadeInternalName)
+        assertEquals(NES("Body2"), mem.classParent.simpleName)
+        assertEquals(NES("kettle/dataobj/Body2\$Mem"), mem.jvmFacadeInternalName)
+        assertEquals(NES("kettle/dataobj/Body2\$Str"), str.jvmFacadeInternalName)
     }
 
     @Test
@@ -87,9 +87,9 @@ class NestedObjectSealedChildTest {
             .single()
             .unit.objectDef
         requireNotNull(objectDef)
-        val mem = objectDef.nestedObjects.single { it.simpleName == Name("Mem") }
-        assertEquals("kettle/dataobj/Body2\$Mem", mem.jvmFacadeInternalName)
-        assertEquals(Name("Body2"), mem.classParent.simpleName)
+        val mem = objectDef.nestedObjects.single { it.simpleName == NES("Mem") }
+        assertEquals(NES("kettle/dataobj/Body2\$Mem"), mem.jvmFacadeInternalName)
+        assertEquals(NES("Body2"), mem.classParent.simpleName)
     }
 
     @Test
@@ -105,7 +105,7 @@ class NestedObjectSealedChildTest {
         classDef.annotations.forEach { annotation ->
             val argument = annotation.argument
             require(argument is TermOwnerArg) { "expected an owner-qualified TERM argument, got $annotation" }
-            assertTrue(argument.name == Name("Mem") || argument.name == Name("Str"))
+            assertTrue(argument.name == NES("Mem") || argument.name == NES("Str"))
             assertFalse(argument.name.toString().contains('.'))
         }
     }
@@ -128,10 +128,10 @@ class NestedObjectSealedChildTest {
 
     @Test
     fun `a nested object inside a NON-sealed class is still refused NESTED_CLASS with the existing message`() {
-        val inner = KClassDecl(packageName = PKG, simpleName = Name("Inner"), shape = KObject())
+        val inner = KClassDecl(packageName = PKG, simpleName = NES("Inner"), shape = KObject())
         val outer = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Outer"),
+            simpleName = NES("Outer"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [inner],
@@ -147,7 +147,7 @@ class NestedObjectSealedChildTest {
         val objectDef = result.units
             .single()
             .unit.objectDef
-        assertTrue(objectDef == null || objectDef.nestedObjects.none { it.simpleName == Name("Inner") })
+        assertTrue(objectDef == null || objectDef.nestedObjects.none { it.simpleName == NES("Inner") })
     }
 
     @Test
@@ -155,18 +155,18 @@ class NestedObjectSealedChildTest {
         val mem =
             KClassDecl(
                 packageName = PKG,
-                simpleName = Name("Mem"),
+                simpleName = NES("Mem"),
                 shape = KObject(),
-                superClass = KTypeRef(PKG, Name("Body2")),
+                superClass = KTypeRef(PKG, NES("Body2")),
             )
-        val notAChild = KClassDecl(packageName = PKG, simpleName = Name("Extra"), shape = KObject())
+        val notAChild = KClassDecl(packageName = PKG, simpleName = NES("Extra"), shape = KObject())
         val body2 = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Body2"),
+            simpleName = NES("Body2"),
             shape = KPlainClass(
                 isSealed = true,
                 sealedSubclasses = [
-                    KSealedSubclass(KTypeRef(PKG, Name("Body2.Mem")), isObject = true, isTopLevel = false),
+                    KSealedSubclass(KTypeRef(PKG, NES("Body2.Mem")), isObject = true, isTopLevel = false),
                 ],
             ),
             isAbstract = true,
@@ -185,14 +185,14 @@ class NestedObjectSealedChildTest {
                 .single()
                 .unit.objectDef!!
                 .nestedObjects
-                .none { it.simpleName == Name("Extra") },
+                .none { it.simpleName == NES("Extra") },
         )
         assertTrue(
             result.units
                 .single()
                 .unit.objectDef!!
                 .nestedObjects
-                .any { it.simpleName == Name("Mem") },
+                .any { it.simpleName == NES("Mem") },
         )
     }
 
@@ -200,12 +200,12 @@ class NestedObjectSealedChildTest {
     fun `a nested enum class is still refused NESTED_CLASS`() {
         val suit = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Suit"),
-            shape = KEnumClass(entries = [KEnumEntry(Name("HEARTS"))]),
+            simpleName = NES("Suit"),
+            shape = KEnumClass(entries = [KEnumEntry(NES("HEARTS"))]),
         )
         val card = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Card"),
+            simpleName = NES("Card"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [suit],
@@ -217,7 +217,7 @@ class NestedObjectSealedChildTest {
         val objectDef = result.units
             .single()
             .unit.objectDef
-        assertTrue(objectDef == null || objectDef.nestedObjects.none { it.simpleName == Name("Suit") })
+        assertTrue(objectDef == null || objectDef.nestedObjects.none { it.simpleName == NES("Suit") })
     }
 
     @Test
@@ -229,11 +229,12 @@ class NestedObjectSealedChildTest {
             .single()
             .unit.objectDef!!
             .nestedObjects
-            .single { it.simpleName == Name("Mem") }
+            .single { it.simpleName == NES("Mem") }
         val names = mem.methods.map { it.name }
         assertTrue(
             names.none {
-                it == Name("apply") || it == Name("unapply") || it == Name("copy") || it.startsWith("_")
+                it == NES("apply") || it == NES("unapply") || it == NES("copy") ||
+                    it.startsWith("_")
             },
             "unexpected synthesized members: $names",
         )

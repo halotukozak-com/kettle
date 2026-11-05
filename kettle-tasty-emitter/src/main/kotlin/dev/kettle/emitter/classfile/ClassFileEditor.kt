@@ -2,8 +2,8 @@
 
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.AccessFlag
 import dev.kettle.emitter.APIVersion
+import dev.kettle.emitter.AccessFlag
 import dev.kettle.emitter.ClassFileVersion
 import dev.kettle.emitter.ClassReader
 import dev.kettle.emitter.ClassVisitor
@@ -12,7 +12,10 @@ import dev.kettle.emitter.MethodVisitor
 import dev.kettle.emitter.Opcode
 import dev.kettle.emitter.Type
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
+import dev.kettle.util.abort
+import dev.kettle.util.plus
 
 /**
  * ASM primitives: augment an existing class file with new interfaces/methods, and build a module class
@@ -31,10 +34,10 @@ import dev.kettle.util.Name
  */
 object ClassFileEditor {
     private val CLASS_VERSION = ClassFileVersion.V1_8
-    private val OBJECT_INTERNAL_NAME = Name("java/lang/Object")
+    private val OBJECT_INTERNAL_NAME = NES("java/lang/Object")
 
     /** Builder handed to callers so no other file needs ASM types in its signature. */
-    class Emitter internal constructor(private val cv: ClassVisitor, declared: Collection<Name>) {
+    class Emitter internal constructor(private val cv: ClassVisitor, declared: Collection<NonEmptyString>) {
         /** Always a fresh copy: [declared] can be the frozen set `buildSet` returns, which only
          *  type-checks as [MutableSet] but throws [UnsupportedOperationException] on a real mutation. */
         private val declared = declared.toMutableSet()
@@ -43,7 +46,8 @@ object ClassFileEditor {
             field = mutableListOf<MethodVisitor.() -> Unit>()
 
         /** True when a member named [name] with [descriptor] is already declared on the class being built. */
-        fun alreadyDeclares(name: Name, descriptor: Name): Boolean = memberKey(name, descriptor) in declared
+        fun alreadyDeclares(name: NonEmptyString, descriptor: NonEmptyString): Boolean =
+            memberKey(name, descriptor) in declared
 
         /**
          * Emits a public method unless [name]+[descriptor] is already declared. Returns true when emitted.
@@ -52,8 +56,8 @@ object ClassFileEditor {
          */
         @IgnorableReturnValue
         fun method(
-            name: Name,
-            descriptor: Name,
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
             access: AccessFlag = AccessFlag.PUBLIC,
             body: MethodVisitor.() -> Unit,
         ): Boolean {
@@ -72,8 +76,8 @@ object ClassFileEditor {
 
         /** Emits a field unless [name]+[descriptor] is already declared. */
         fun field(
-            name: Name,
-            descriptor: Name,
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
             access: AccessFlag,
         ) {
             if (!alreadyDeclares(name, descriptor)) {
@@ -90,7 +94,7 @@ object ClassFileEditor {
             clinitAppends += body
         }
 
-        private fun memberKey(name: Name, descriptor: Name): Name = Name("$name$descriptor")
+        private fun memberKey(name: NonEmptyString, descriptor: NonEmptyString): NonEmptyString = name + descriptor
     }
 
     /**
@@ -105,13 +109,13 @@ object ClassFileEditor {
         )
 
     /** name+descriptor pairs already declared on [reader]'s class, via the shared [readDeclaredMembers] walker. */
-    private fun declaredMembersOf(reader: ClassReader): Set<Name> = buildSet {
+    private fun declaredMembersOf(reader: ClassReader): Set<NonEmptyString> = buildSet {
         reader.visit(
             onField = { _, name, descriptor ->
-                this += Name("$name$descriptor")
+                this += NES("$name$descriptor")
             },
             onMethod = { _, name, descriptor ->
-                this += Name("$name$descriptor")
+                this += NES("$name$descriptor")
             },
         )
     }
@@ -124,7 +128,7 @@ object ClassFileEditor {
      */
     fun augment(
         classBytes: ByteArray,
-        addInterfaces: List<Name> = [],
+        addInterfaces: List<NonEmptyString> = [],
         build: Emitter.() -> Unit,
     ): ByteArray {
         val reader = ClassReader(classBytes)
@@ -136,10 +140,10 @@ object ClassFileEditor {
                 override fun visit(
                     version: ClassFileVersion,
                     access: AccessFlag,
-                    name: Name,
+                    name: NonEmptyString,
                     signature: String?,
-                    superName: Name?,
-                    interfaces: List<Name>,
+                    superName: NonEmptyString?,
+                    interfaces: List<NonEmptyString>,
                 ) {
                     val merged = (interfaces + addInterfaces).distinct()
                     super.visit(version, access, name, signature, superName, merged)
@@ -172,10 +176,10 @@ object ClassFileEditor {
             object : ClassVisitor(APIVersion.ASM9, writer) {
                 override fun visitMethod(
                     access: AccessFlag,
-                    name: Name,
-                    descriptor: Name,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
                     signature: String?,
-                    exceptions: List<Name>,
+                    exceptions: List<NonEmptyString>,
                 ): MethodVisitor? = ifOrNull("$name$descriptor" !in removeKeys) {
                     super.visitMethod(access, name, descriptor, signature, exceptions)
                 }
@@ -195,10 +199,10 @@ object ClassFileEditor {
             object : ClassVisitor(APIVersion.ASM9, writer) {
                 override fun visitMethod(
                     access: AccessFlag,
-                    name: Name,
-                    descriptor: Name,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
                     signature: String?,
-                    exceptions: List<Name>,
+                    exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
                     val newAccess = if ("$name$descriptor" == key) {
                         (access and AccessFlag.PRIVATE.inv()) or AccessFlag.PUBLIC
@@ -213,43 +217,44 @@ object ClassFileEditor {
     }
 
     /** The exact synthetic-constructor-overload descriptor Kotlin generates for an externally-callable no-value-arg constructor on an otherwise-private-constructor sealed/abstract class ([moduleClass]'s [superInitDescriptor]). */
-    val DEFAULT_CONSTRUCTOR_MARKER_DESC: Name = Name("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V")
+    val DEFAULT_CONSTRUCTOR_MARKER_DESC: NonEmptyString =
+        NES("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V")
 
     /** How [moduleClass] loads ONE real argument value for its `super(...)` call. [descriptor] is the JVM
      *  type the loaded value has, and must equal the matching super-constructor parameter descriptor. */
     sealed interface SuperCtorArg {
-        val descriptor: Name
+        val descriptor: NonEmptyString
 
         /** `ACONST_NULL` — the [DEFAULT_CONSTRUCTOR_MARKER_DESC] shape. */
-        data class ConstNull(override val descriptor: Name) : SuperCtorArg
+        data class ConstNull(override val descriptor: NonEmptyString) : SuperCtorArg
 
         /** `GETSTATIC host.INSTANCE Lhost;; INVOKEVIRTUAL host.getterName ()descriptor` — a real,
          *  accessible zero-arg getter on the real singleton, possibly inherited. */
         data class HostGetter(
-            val hostInternalName: Name,
-            val getterName: Name,
-            override val descriptor: Name,
+            val hostInternalName: NonEmptyString,
+            val getterName: NonEmptyString,
+            override val descriptor: NonEmptyString,
         ) : SuperCtorArg
 
         /** `GETSTATIC host.INSTANCE Lhost;; INVOKESTATIC owner.accessorName (LparamInternalName;)descriptor`
          *  — Kotlin's own `access$get<X>$p` private-field bridge, declared on an ancestor and taking that
          *  ancestor's type. */
         data class HostStaticAccessor(
-            val hostInternalName: Name,
-            val ownerInternalName: Name,
-            val accessorName: Name,
-            val paramInternalName: Name,
-            override val descriptor: Name,
+            val hostInternalName: NonEmptyString,
+            val ownerInternalName: NonEmptyString,
+            val accessorName: NonEmptyString,
+            val paramInternalName: NonEmptyString,
+            override val descriptor: NonEmptyString,
         ) : SuperCtorArg
 
         /** `LDC owner; LDC fieldName; Class.getDeclaredField; setAccessible(true); GETSTATIC host.INSTANCE;
          *  Field.get; CHECKCAST` — a real private instance field declared on an ancestor that has no
          *  accessible getter or bridge. */
         data class HostPrivateField(
-            val hostInternalName: Name,
-            val ownerInternalName: Name,
-            val fieldName: Name,
-            override val descriptor: Name,
+            val hostInternalName: NonEmptyString,
+            val ownerInternalName: NonEmptyString,
+            val fieldName: NonEmptyString,
+            override val descriptor: NonEmptyString,
         ) : SuperCtorArg {
             init {
                 require(descriptor.startsWith("L") || descriptor.startsWith("[")) {
@@ -277,10 +282,10 @@ object ClassFileEditor {
      * degrading to plain `Object` whenever no accessible constructor shape can be confirmed.
      */
     fun moduleClass(
-        internalName: Name,
-        interfaces: List<Name>,
-        superInternalName: Name = OBJECT_INTERNAL_NAME,
-        superInitDescriptor: Name = JvmNames.NO_ARG_VOID_DESCRIPTOR,
+        internalName: NonEmptyString,
+        interfaces: List<NonEmptyString>,
+        superInternalName: NonEmptyString = OBJECT_INTERNAL_NAME,
+        superInitDescriptor: NonEmptyString = JvmNames.NO_ARG_VOID_DESCRIPTOR,
         superInitArgs: List<SuperCtorArg> = [],
         build: Emitter.() -> Unit,
     ): ByteArray {
@@ -289,7 +294,7 @@ object ClassFileEditor {
             "moduleClass's super-init argument plan must match $superInternalName.<init>$superInitDescriptor " +
                 "exactly: expected $superInitParams, got ${superInitArgs.map { it.descriptor }}"
         }
-        val selfDescriptor = Name("L$internalName;")
+        val selfDescriptor = NES("L$internalName;")
         return with(NonLoadingClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 CLASS_VERSION,
@@ -322,13 +327,13 @@ object ClassFileEditor {
                                 Opcode.GETSTATIC,
                                 arg.hostInternalName,
                                 JvmNames.INSTANCE,
-                                Name("L${arg.hostInternalName};"),
+                                NES("L${arg.hostInternalName};"),
                             )
                             visitMethodInsn(
                                 Opcode.INVOKEVIRTUAL,
                                 arg.hostInternalName,
                                 arg.getterName,
-                                Name("()${arg.descriptor}"),
+                                NES("()${arg.descriptor}"),
                                 false,
                             )
                         }
@@ -338,13 +343,13 @@ object ClassFileEditor {
                                 Opcode.GETSTATIC,
                                 arg.hostInternalName,
                                 JvmNames.INSTANCE,
-                                Name("L${arg.hostInternalName};"),
+                                NES("L${arg.hostInternalName};"),
                             )
                             visitMethodInsn(
                                 Opcode.INVOKESTATIC,
                                 arg.ownerInternalName,
                                 arg.accessorName,
-                                Name("(L${arg.paramInternalName};)${arg.descriptor}"),
+                                NES("(L${arg.paramInternalName};)${arg.descriptor}"),
                                 false,
                             )
                         }
@@ -354,31 +359,31 @@ object ClassFileEditor {
                             visitLdcInsn(arg.fieldName)
                             visitMethodInsn(
                                 Opcode.INVOKEVIRTUAL,
-                                Name("java/lang/Class"),
-                                Name("getDeclaredField"),
-                                Name("(Ljava/lang/String;)Ljava/lang/reflect/Field;"),
+                                NES("java/lang/Class"),
+                                NES("getDeclaredField"),
+                                NES("(Ljava/lang/String;)Ljava/lang/reflect/Field;"),
                                 false,
                             )
                             visitInsn(Opcode.DUP)
                             visitInsn(Opcode.ICONST_1)
                             visitMethodInsn(
                                 Opcode.INVOKEVIRTUAL,
-                                Name("java/lang/reflect/Field"),
-                                Name("setAccessible"),
-                                Name("(Z)V"),
+                                NES("java/lang/reflect/Field"),
+                                NES("setAccessible"),
+                                NES("(Z)V"),
                                 false,
                             )
                             visitFieldInsn(
                                 Opcode.GETSTATIC,
                                 arg.hostInternalName,
                                 JvmNames.INSTANCE,
-                                Name("L${arg.hostInternalName};"),
+                                NES("L${arg.hostInternalName};"),
                             )
                             visitMethodInsn(
                                 Opcode.INVOKEVIRTUAL,
-                                Name("java/lang/reflect/Field"),
-                                Name("get"),
-                                Name("(Ljava/lang/Object;)Ljava/lang/Object;"),
+                                NES("java/lang/reflect/Field"),
+                                NES("get"),
+                                NES("(Ljava/lang/Object;)Ljava/lang/Object;"),
                                 false,
                             )
                             visitTypeInsn(Opcode.CHECKCAST, Type.getType(arg.descriptor).internalName)
@@ -394,7 +399,7 @@ object ClassFileEditor {
             // build() runs BEFORE <clinit> is written (not after, as a first read of the old code might
             // suggest) so any Emitter.appendToClinit registrations are known before <clinit>'s RETURN is
             // emitted — see the object KDoc.
-            val declared = ["<init>()V", "<clinit>()V", $$"MODULE$$$selfDescriptor"].map { Name(it) }
+            val declared = ["<init>()V", "<clinit>()V", $$"MODULE$$$selfDescriptor"].map { NES(it) }
             val emitter = Emitter(this, declared)
             emitter.build()
 
@@ -402,7 +407,13 @@ object ClassFileEditor {
                 visitCode()
                 visitTypeInsn(Opcode.NEW, internalName)
                 visitInsn(Opcode.DUP)
-                visitMethodInsn(Opcode.INVOKESPECIAL, internalName, CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR, false)
+                visitMethodInsn(
+                    Opcode.INVOKESPECIAL,
+                    internalName,
+                    CONSTRUCTOR_NAME,
+                    JvmNames.NO_ARG_VOID_DESCRIPTOR,
+                    false,
+                )
                 visitFieldInsn(Opcode.PUTSTATIC, internalName, JvmNames.MODULE_FIELD, selfDescriptor)
                 for (append in emitter.clinitAppends) {
                     append()
@@ -450,7 +461,7 @@ object ClassFileEditor {
      * here touches a method body or adds a member, so there are no frames or maxs to recompute; a straight
      * reader-to-writer copy plus one extra `visitPermittedSubclass` call is the whole change.
      */
-    fun addPermittedSubclass(classBytes: ByteArray, permittedSubclass: Name): PermittedSubclassPatch {
+    fun addPermittedSubclass(classBytes: ByteArray, permittedSubclass: NonEmptyString): PermittedSubclassPatch {
         var sawAttribute = false
         var alreadyPresent = false
         ClassReader(classBytes).visit(
@@ -458,7 +469,7 @@ object ClassFileEditor {
                 sawAttribute = true
                 if (permittedSubclassName == permittedSubclass) {
                     alreadyPresent = true
-                    return@visit
+                    abort()
                 }
             },
         )

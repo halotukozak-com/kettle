@@ -9,7 +9,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.plugin.support.KModuleNormalizer
 import dev.kettle.plugin.support.KettleCompilation
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -94,7 +94,7 @@ class InnerClassDifferentialTest {
         // `owner.typeParameters`, so the divergence must not survive mapping.
         val oracleMapped = mappedNestedClass(oracle, "GenericOuter", "View")
         val metadataMapped = mappedNestedClass(metadata.module, "GenericOuter", "View")
-        assertEquals(listOf(Name("T")), oracleMapped.typeParams.map { it.name }, "IR-mapped View.typeParams")
+        assertEquals(listOf(NES("T")), oracleMapped.typeParams.map { it.name }, "IR-mapped View.typeParams")
         assertEquals(
             oracleMapped.typeParams.map { it.name },
             metadataMapped.typeParams.map { it.name },
@@ -114,7 +114,7 @@ class InnerClassDifferentialTest {
             it.subject.contains("Inner") || it.subject.contains("Outer") || it.subject.contains("View")
         }
         assertTrue(
-            innerRelated.all { it.location.fileName != Name("<unknown>") },
+            innerRelated.all { it.location.fileName != NES("<unknown>") },
             "every inner-class-slice metadata diagnostic must be located: $innerRelated",
         )
     }
@@ -161,14 +161,14 @@ class InnerClassDifferentialTest {
         val objectDef = mapped.units
             .map { it.unit }
             .mapNotNull { it.objectDef }
-            .single { it.simpleName == Name(outerSimpleName) }
-        return objectDef.nestedClasses.single { it.simpleName == Name(nestedSimpleName) }
+            .single { it.simpleName == NES(outerSimpleName) }
+        return objectDef.nestedClasses.single { it.simpleName == NES(nestedSimpleName) }
     }
 
     private fun classIn(module: KModule, simpleName: String): KClassDecl {
         fun search(classes: List<KClassDecl>): KClassDecl? {
             for (c in classes) {
-                if (c.simpleName == Name(simpleName)) return c
+                if (c.simpleName == NES(simpleName)) return c
                 search(c.nested)?.let { return it }
             }
             return null
@@ -180,8 +180,17 @@ class InnerClassDifferentialTest {
     }
 
     private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
-        .normalize(KModule(files = [KFileDecl(packageName = Name("x"), fileName = Name("x.kt"), classes = [c])]))
-        .files
+        .normalize(
+            KModule(
+                files = [
+                    KFileDecl(
+                        packageName = NES("x"),
+                        fileName = NES("x.kt"),
+                        classes = [c],
+                    ),
+                ],
+            ),
+        ).files
         .single()
         .classes
         .single()
@@ -193,9 +202,9 @@ class InnerClassDifferentialTest {
         newName: String,
     ): KModule {
         fun rewrite(c: KClassDecl): KClassDecl = c.copy(
-            functions = if (c.simpleName == Name(nestedSimpleName)) {
+            functions = if (c.simpleName == NES(nestedSimpleName)) {
                 c.functions.map {
-                    if (it.name == Name(oldName)) it.copy(name = Name(newName)) else it
+                    if (it.name == NES(oldName)) it.copy(name = NES(newName)) else it
                 }
             } else {
                 c.functions

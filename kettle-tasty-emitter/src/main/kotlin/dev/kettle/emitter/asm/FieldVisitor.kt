@@ -1,18 +1,18 @@
 package dev.kettle.emitter
 
-import dev.kettle.util.Name
+import dev.kettle.util.NonEmptyString
 import org.objectweb.asm.Attribute
 import org.objectweb.asm.TypePath
 import org.objectweb.asm.FieldVisitor as ASMFieldVisitor
 
 open class FieldVisitor(val underlying: ASMFieldVisitor) {
-    open fun visitAnnotation(descriptor: Name, visible: Boolean): AnnotationVisitor? =
+    open fun visitAnnotation(descriptor: NonEmptyString, visible: Boolean): AnnotationVisitor? =
         underlying.visitAnnotation(descriptor.toString(), visible)?.toKettle()
 
     open fun visitTypeAnnotation(
         typeRef: Int,
         typePath: TypePath,
-        descriptor: Name,
+        descriptor: NonEmptyString,
         visible: Boolean,
     ): AnnotationVisitor? =
         underlying.visitTypeAnnotation(typeRef, typePath, descriptor.toString(), visible)?.toKettle()
@@ -21,3 +21,5 @@ open class FieldVisitor(val underlying: ASMFieldVisitor) {
 
     open fun visitEnd() = underlying.visitEnd()
 }
+
+fun ASMFieldVisitor.toKettle(): FieldVisitor = FieldVisitor(this)

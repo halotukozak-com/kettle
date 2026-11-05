@@ -141,7 +141,7 @@ class StdlibComparableAcceptanceTest {
                     """.trimIndent(),
             ),
             controlOut,
-            extraClasspath = listOf(kotlinStdlibJar),
+            extraClasspath = [kotlinStdlibJar],
         )
         assertTrue(
             control.success,
@@ -149,7 +149,7 @@ class StdlibComparableAcceptanceTest {
                 control.output,
         )
         val controlResult = ScalaOracle.invokeObjectMethod(
-            listOf(control.outDir, kotlinStdlibJar),
+            [control.outDir, kotlinStdlibJar],
             "kettle.consumer.Control",
             "run",
         )
@@ -166,12 +166,12 @@ class StdlibComparableAcceptanceTest {
                     """.trimIndent(),
             ),
             facadeOut,
-            extraClasspath = listOf(kotlinStdlibJar),
+            extraClasspath = [kotlinStdlibJar],
         )
         println("STDLIB-DIRECT-CALL-FACADE-OUTPUT [${ScalaOracle.scalaVersion}]:\n${facade.output}")
         if (facade.success) {
             val facadeResult = ScalaOracle.invokeObjectMethod(
-                listOf(facade.outDir, kotlinStdlibJar),
+                [facade.outDir, kotlinStdlibJar],
                 "kettle.consumer.FacadeCall",
                 "run",
             )
@@ -195,12 +195,12 @@ class StdlibComparableAcceptanceTest {
                     """.trimIndent(),
             ),
             partOut,
-            extraClasspath = listOf(kotlinStdlibJar),
+            extraClasspath = [kotlinStdlibJar],
         )
         println("STDLIB-DIRECT-CALL-PART-OUTPUT [${ScalaOracle.scalaVersion}]:\n${part.output}")
         if (part.success) {
             val partResult = ScalaOracle.invokeObjectMethod(
-                listOf(part.outDir, kotlinStdlibJar),
+                [part.outDir, kotlinStdlibJar],
                 "kettle.consumer.PartCall",
                 "run",
             )

@@ -7,7 +7,7 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -41,7 +41,7 @@ class MetadataClassExtractionTest {
     private val extractor = MetadataClassExtractor(index, types, members, diagnostics)
 
     private fun classFileOf(internalName: String): Pair<KotlinClassFile, kotlin.metadata.KmClass> {
-        val resolved = index.resolve(Name(internalName)) as ResolvedClassifier.KotlinAuthored
+        val resolved = index.resolve(NES(internalName)) as ResolvedClassifier.KotlinAuthored
         return resolved.classFile to resolved.kmClass
     }
 
@@ -51,19 +51,19 @@ class MetadataClassExtractionTest {
 
         val decl = extractor.extractClass(classFile, kmClass)!!
 
-        assertEquals(Name("kettle.core"), decl.packageName)
+        assertEquals(NES("kettle.core"), decl.packageName)
         assertEquals("Point", decl.simpleName.toString())
         assertEquals(KDeclKind.CLASS, decl.kind)
         assertEquals(
             listOf(
-                KValueParam(Name("x"), KTypeRef(packageName = Name("kotlin"), simpleName = Name("Int"))),
-                KValueParam(Name("y"), KTypeRef(packageName = Name("kotlin"), simpleName = Name("Int"))),
+                KValueParam(NES("x"), KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))),
+                KValueParam(NES("y"), KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))),
             ),
             decl.primaryConstructorParams,
         )
         assertEquals(setOf("x", "y"), decl.properties.map { it.name.toString() }.toSet())
         assertEquals(setOf("sum"), decl.functions.map { it.name.toString() }.toSet())
-        assertEquals(KTypeRef(packageName = Name("kotlin"), simpleName = Name("Any")), decl.superClass)
+        assertEquals(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")), decl.superClass)
         assertTrue(decl.superInterfaces.isEmpty())
     }
 
@@ -86,7 +86,7 @@ class MetadataClassExtractionTest {
         val decl = extractor.extractClass(classFile, kmClass)!!
 
         assertEquals(
-            listOf(KTypeRef(packageName = Name("kettle.core"), simpleName = Name("Greeter"), isInterface = true)),
+            listOf(KTypeRef(packageName = NES("kettle.core"), simpleName = NES("Greeter"), isInterface = true)),
             decl.superInterfaces,
         )
         assertNull(decl.superClass)
@@ -106,8 +106,8 @@ class MetadataClassExtractionTest {
         // from the IR oracle.
         assertEquals("Companion", companion.simpleName.toString())
         assertEquals(KDeclKind.OBJECT, companion.kind)
-        val create = companion.functions.single { it.name == Name("create") }
-        assertEquals("kettle/core/Widget\$Companion", create.jvmOwnerInternalName)
+        val create = companion.functions.single { it.name == NES("create") }
+        assertEquals(NES("kettle/core/Widget\$Companion"), create.jvmOwnerInternalName)
     }
 
     @Test
@@ -132,13 +132,13 @@ class MetadataClassExtractionTest {
         // Kotlin's own default upper bound for an unbounded type parameter is `Any?` -- the differential
         // test caught the pre-fix EMPTY `upperBounds` as a genuine divergence from the IR oracle
         // (`IrTypeParameter.superTypes` always carries this bound explicitly).
-        val implicitAny = [KTypeRef(packageName = Name("kotlin"), simpleName = Name("Any"), isNullable = true)]
+        val implicitAny = [KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any"), isNullable = true)]
         assertEquals(
-            listOf(KTypeParam(Name("T"), variance = KVariance.OUT, upperBounds = implicitAny)),
+            listOf(KTypeParam(NES("T"), variance = KVariance.OUT, upperBounds = implicitAny)),
             crateDecl.typeParameters,
         )
         assertEquals(
-            listOf(KTypeParam(Name("T"), variance = KVariance.IN, upperBounds = implicitAny)),
+            listOf(KTypeParam(NES("T"), variance = KVariance.IN, upperBounds = implicitAny)),
             sinkDecl.typeParameters,
         )
     }
@@ -158,7 +158,7 @@ class MetadataClassExtractionTest {
         val isolatedMembers = MetadataMemberExtractor(isolatedTypes, isolatedDiagnostics)
         val isolatedExtractor =
             MetadataClassExtractor(isolatedIndex, isolatedTypes, isolatedMembers, isolatedDiagnostics)
-        val resolved = isolatedIndex.resolve(Name("kettle/core/EnglishGreeter")) as ResolvedClassifier.KotlinAuthored
+        val resolved = isolatedIndex.resolve(NES("kettle/core/EnglishGreeter")) as ResolvedClassifier.KotlinAuthored
 
         val decl = isolatedExtractor.extractClass(resolved.classFile, resolved.kmClass)
 
@@ -166,7 +166,7 @@ class MetadataClassExtractionTest {
         assertTrue(decl!!.superInterfaces.isEmpty())
         val greeterDiagnostics = isolatedDiagnostics.all.filter { it.subject == "kettle/core/Greeter" }
         assertEquals(1, greeterDiagnostics.size)
-        assertEquals(Name("Shapes.kt"), greeterDiagnostics.single().location.fileName)
+        assertEquals(NES("Shapes.kt"), greeterDiagnostics.single().location.fileName)
     }
 
     /** Models `class Widget(val x: Int) { constructor(s: String, flag: Boolean = false) : this(0); constructor() : this(0) }`. */
@@ -209,18 +209,18 @@ class MetadataClassExtractionTest {
 
         val decl = extractor.extractClass(classFile, kmClass)!!
 
-        val location = KSourceLocation(Name("Widget.kt"), 0)
-        val intRef = KTypeRef(packageName = Name("kotlin"), simpleName = Name("Int"))
-        val stringRef = KTypeRef(packageName = Name("kotlin"), simpleName = Name("String"))
-        val booleanRef = KTypeRef(packageName = Name("kotlin"), simpleName = Name("Boolean"))
+        val location = KSourceLocation(NES("Widget.kt"), 0)
+        val intRef = KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))
+        val stringRef = KTypeRef(packageName = NES("kotlin"), simpleName = NES("String"))
+        val booleanRef = KTypeRef(packageName = NES("kotlin"), simpleName = NES("Boolean"))
 
-        assertEquals(listOf(KValueParam(Name("x"), intRef)), decl.primaryConstructorParams)
+        assertEquals(listOf(KValueParam(NES("x"), intRef)), decl.primaryConstructorParams)
         assertEquals(
             listOf(
                 KSecondaryConstructor(
                     params = listOf(
-                        KValueParam(Name("s"), stringRef),
-                        KValueParam(Name("flag"), booleanRef, hasDefault = true),
+                        KValueParam(NES("s"), stringRef),
+                        KValueParam(NES("flag"), booleanRef, hasDefault = true),
                     ),
                     location = location,
                 ),

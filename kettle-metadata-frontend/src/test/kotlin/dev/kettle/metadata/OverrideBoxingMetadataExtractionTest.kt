@@ -1,5 +1,6 @@
 package dev.kettle.metadata
 
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -12,7 +13,6 @@ import kotlin.metadata.KmTypeParameter
 import kotlin.metadata.KmTypeProjection
 import kotlin.metadata.KmVariance
 import kotlin.metadata.kind
-import dev.kettle.util.Name
 
 /**
  * Proves `MetadataClassExtractor`'s override-boxing signal -- the metadata-front-end twin of
@@ -35,10 +35,10 @@ class OverrideBoxingMetadataExtractionTest {
 
     @Test
     fun `real classpath-resolved AppliedIntRepo of() overriding GRepo's bare T bound to Int is flagged`() {
-        val resolved = index.resolve(Name("kettle/reach/AppliedIntRepo")) as ResolvedClassifier.KotlinAuthored
+        val resolved = index.resolve(NES("kettle/reach/AppliedIntRepo")) as ResolvedClassifier.KotlinAuthored
         val decl = extractor.extractClass(resolved.classFile, resolved.kmClass)!!
 
-        val of = decl.functions.single { it.name == Name("of") }
+        val of = decl.functions.single { it.name == NES("of") }
         assertTrue(
             of.returnType.overridesPrimitiveGenericSupertypeMember,
             "AppliedIntRepo.of() overrides GRepo<T>.of()'s bare T, resolved off the real classpath and " +

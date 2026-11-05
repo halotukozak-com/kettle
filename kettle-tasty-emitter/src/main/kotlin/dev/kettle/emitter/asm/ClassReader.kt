@@ -3,7 +3,11 @@ package dev.kettle.emitter
 import dev.kettle.emitter.ParsingOptions.Companion.SKIP_CODE
 import dev.kettle.emitter.ParsingOptions.Companion.SKIP_DEBUG
 import dev.kettle.emitter.ParsingOptions.Companion.SKIP_FRAMES
-import dev.kettle.util.Name
+import dev.kettle.util.BreakContext
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
+import dev.kettle.util.breakable
+import dev.kettle.util.toNonEmpty
 import org.objectweb.asm.Attribute
 import org.objectweb.asm.ClassReader as ASMClassReader
 
@@ -19,14 +23,14 @@ open class ClassReader(val underlying: ASMClassReader) {
     val access: AccessFlag
         get() = AccessFlag(underlying.access)
 
-    val className: Name
-        get() = Name(underlying.className)
+    val className: NonEmptyString
+        get() = NES(underlying.className)
 
-    val superName: Name
-        get() = Name(underlying.superName)
+    val superName: NonEmptyString
+        get() = NES(underlying.superName)
 
-    val interfaces: List<Name>
-        get() = underlying.interfaces.map { Name(it) }
+    val interfaces: List<NonEmptyString>
+        get() = underlying.interfaces.map { it.toNonEmpty() }
 
     fun accept(classVisitor: ClassVisitor, parsingOptions: ParsingOptions = ParsingOptions.NONE): Unit =
         underlying.accept(classVisitor.asInboundVisitor(), parsingOptions.underlying)
@@ -69,40 +73,50 @@ open class ClassReader(val underlying: ASMClassReader) {
         underlying.readConst(constantPoolEntryIndex, charBuffer)
 
     fun visit(
-        onField: (access: AccessFlag, name: Name, descriptor: Name) -> Unit = { _, _, _ -> },
-        onMethod: (access: AccessFlag, name: Name, descriptor: Name) -> Unit = { _, _, _ -> },
-        onPermittedSubclass: (permittedSubclassName: Name) -> Unit = { _ -> },
+        onField: context(BreakContext) (
+            access: AccessFlag,
+            name: NonEmptyString,
+            descriptor: NonEmptyString
+        ) -> Unit = { _, _, _ -> },
+        onMethod: context(BreakContext) (
+            access: AccessFlag,
+            name: NonEmptyString,
+            descriptor: NonEmptyString
+        ) -> Unit = { _, _, _ -> },
+        onPermittedSubclass: context(BreakContext) (permittedSubclassName: NonEmptyString) -> Unit = { _ -> },
         parsingOptions: ParsingOptions = SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,
-    ): Unit = accept(
-        object : ClassVisitor(APIVersion.ASM9) {
-            override fun visitField(
-                access: AccessFlag,
-                name: Name,
-                descriptor: Name,
-                signature: String?,
-                value: Any?,
-            ): FieldVisitor? {
-                onField(access, name, descriptor)
-                return null
-            }
+    ): Unit = breakable {
+        accept(
+            object : ClassVisitor(APIVersion.ASM9) {
+                override fun visitField(
+                    access: AccessFlag,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
+                    signature: String?,
+                    value: Any?,
+                ): FieldVisitor? {
+                    onField(access, name, descriptor)
+                    return null
+                }
 
-            override fun visitMethod(
-                access: AccessFlag,
-                name: Name,
-                descriptor: Name,
-                signature: String?,
-                exceptions: List<Name>,
-            ): MethodVisitor? {
-                onMethod(access, name, descriptor)
-                return null
-            }
+                override fun visitMethod(
+                    access: AccessFlag,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
+                    signature: String?,
+                    exceptions: List<NonEmptyString>,
+                ): MethodVisitor? {
+                    onMethod(access, name, descriptor)
+                    return null
+                }
 
-            override fun visitPermittedSubclass(permittedSubclass: Name) {
-                onPermittedSubclass(permittedSubclass)
-            }
-        },
-        parsingOptions,
-    )
+                override fun visitPermittedSubclass(permittedSubclass: NonEmptyString) {
+                    onPermittedSubclass(permittedSubclass)
+                }
+            },
+            parsingOptions,
+        )
+    }
 }
 
 @JvmInline

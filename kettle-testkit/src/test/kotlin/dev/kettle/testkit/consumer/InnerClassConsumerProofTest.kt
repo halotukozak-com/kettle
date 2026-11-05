@@ -4,7 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -58,7 +58,11 @@ class InnerClassConsumerProofTest {
         println("  mapperUnsupported = ${d.mapperUnsupported.map { it.render() }}")
         // Every front-end diagnostic must be located (never a silent, unlocated gap).
         assertTrue(
-            d.frontEndDiagnostics.all { it.location.fileName != Name("<unknown>") || it.subject == "<module>" },
+            d.frontEndDiagnostics.all {
+                it.location.fileName != NES(
+                    "<unknown>",
+                ) || it.subject == "<module>"
+            },
             "unlocated front-end diagnostic: ${d.frontEndDiagnostics}",
         )
     }
@@ -80,12 +84,18 @@ class InnerClassConsumerProofTest {
                     .filter {
                         it.declarationName.toString().contains("Inner") &&
                             !it.declarationName.toString().contains("GInner")
-                    }.map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.toString(), it.reason, it.location) }
+                    }.map {
+                        dev.kettle.metadata.MetadataDiagnostic(
+                            it.declarationName.toString(),
+                            it.reason.toString(),
+                            it.location,
+                        )
+                    }
         val innerSkips = d.skipped.filter { (it.contains("Inner") || it.contains("Outer")) && !it.contains("View") }
 
         if (innerDiags.isNotEmpty() || innerSkips.isNotEmpty()) {
             assertTrue(
-                innerDiags.all { it.location.fileName != Name("<unknown>") },
+                innerDiags.all { it.location.fileName != NES("<unknown>") },
                 "Outer.Inner LOCATED SKIP: every diagnostic must name a real source file: $innerDiags skips=$innerSkips",
             )
             assertTrue(
@@ -139,7 +149,13 @@ class InnerClassConsumerProofTest {
         val blockingDiags = d.frontEndDiagnostics.filter { it.subject.contains("Inner") } +
             d.mapperUnsupported
                 .filter { it.declarationName.toString().endsWith(".Inner") }
-                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.toString(), it.reason, it.location) }
+                .map {
+                    dev.kettle.metadata.MetadataDiagnostic(
+                        it.declarationName.toString(),
+                        it.reason.toString(),
+                        it.location,
+                    )
+                }
         org.junit.jupiter.api.Assumptions.assumeTrue(
             blockingDiags.isEmpty(),
             "Outer.Inner is a LOCATED SKIP on this run; identity control is only meaningful when it ships",
@@ -191,7 +207,13 @@ class InnerClassConsumerProofTest {
                     .filter {
                         it.declarationName.toString().contains("View") ||
                             it.declarationName.toString().contains("GenericOuter")
-                    }.map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.toString(), it.reason, it.location) }
+                    }.map {
+                        dev.kettle.metadata.MetadataDiagnostic(
+                            it.declarationName.toString(),
+                            it.reason.toString(),
+                            it.location,
+                        )
+                    }
         if (located.isNotEmpty()) {
             throw AssertionError(
                 "GenericOuter.View expected to SHIP (isOuterGeneric is now promoted, not refused) but a " +

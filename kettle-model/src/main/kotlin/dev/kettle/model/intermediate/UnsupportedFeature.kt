@@ -1,13 +1,14 @@
 package dev.kettle.model.intermediate
 
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 
 /**
  * One place in Kotlin source, as a file name and a 1-based line. Purely descriptive — kettle-model has no
  * compiler dependency, so this is filled in by `IrModuleExtractor` from `IrFile.fileEntry.name` +
  * `fileEntry.getLineNumber(startOffset) + 1`.
  */
-data class KSourceLocation(val fileName: Name, val line: Int) {
+data class KSourceLocation(val fileName: NonEmptyString, val line: Int) {
     init {
         require(line >= 0) { "KSourceLocation line must be non-negative, got $line" }
     }
@@ -16,7 +17,7 @@ data class KSourceLocation(val fileName: Name, val line: Int) {
     override fun toString(): String = if (line <= 0) fileName.toString() else "$fileName:$line"
 
     companion {
-        val UNKNOWN: KSourceLocation = KSourceLocation(Name("<unknown>"), 0)
+        val UNKNOWN: KSourceLocation = KSourceLocation(NES("<unknown>"), 0)
     }
 }
 
@@ -153,15 +154,11 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
  */
 data class UnsupportedFeature(
     val construct: UnsupportedConstruct,
-    val declarationKind: String,
-    val declarationName: Name,
-    val reason: String,
+    val declarationKind: NonEmptyString,
+    val declarationName: NonEmptyString,
+    val reason: NonEmptyString,
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
 ) {
-    init {
-        require(declarationKind.isNotBlank()) { "UnsupportedFeature needs a declaration kind" }
-        require(reason.isNotBlank()) { "UnsupportedFeature needs a reason" }
-    }
 
     /** The human-readable diagnostic line. */
     fun render(): String = "$declarationKind $declarationName: $reason" +

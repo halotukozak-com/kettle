@@ -2,7 +2,7 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.MethodVisitor
 import dev.kettle.emitter.Opcode
-import dev.kettle.util.Name
+import dev.kettle.util.NonEmptyString
 
 /**
  * The JVM-correct zero/null dummy for a DROPPED default-argument parameter's [descriptor] — the real value
@@ -11,7 +11,7 @@ import dev.kettle.util.Name
  * push. Shared by [DefaultForwarderRuntimeBacking] and [CtorDefaultForwarderRuntimeBacking], which
  * previously each carried their own byte-identical private copy.
  */
-internal fun MethodVisitor.pushDummy(descriptor: Name) {
+internal fun MethodVisitor.pushDummy(descriptor: NonEmptyString) {
     when (descriptor.toString()) {
         "J" -> visitInsn(Opcode.LCONST_0)
         "F" -> visitInsn(Opcode.FCONST_0)

@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * `InnerClassIrProbeTest`/`InnerClassGroundTruthTest` measured what kotlinc and real scalac each WRITE for
@@ -106,32 +106,32 @@ class InnerClassShapeAcceptanceTest {
     }
 
     companion {
-        val PKG = Name("kettle.emitted")
+        val PKG = NES("kettle.emitted")
 
-        val OUTER_REF = Scala3TypeRef(PKG, Name("Outer"))
+        val OUTER_REF = Scala3TypeRef(PKG, NES("Outer"))
 
         val OUTER_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Outer"),
+            simpleName = NES("Outer"),
             classParent = Scala3TypeRef.OBJECT,
-            ctorParams = [Scala3Param(Name("label"), Scala3TypeRef.STRING)],
+            ctorParams = [Scala3Param(NES("label"), Scala3TypeRef.STRING)],
         )
 
         // The leading-outer shape Task 1's extractor now produces: [outer: kettle.emitted.Outer, n: Int].
         val INNER_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Inner"),
+            simpleName = NES("Inner"),
             classParent = Scala3TypeRef.OBJECT,
-            ctorParams = [Scala3Param(Name("outer"), OUTER_REF), Scala3Param(Name("n"), Scala3TypeRef.INT)],
+            ctorParams = [Scala3Param(NES("outer"), OUTER_REF), Scala3Param(NES("n"), Scala3TypeRef.INT)],
             owner = OUTER_REF,
         )
 
         val OUTER_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("Outer"),
+            simpleName = NES("Outer"),
             nestedClasses = [INNER_CLASS],
         )
 
-        val OUTER_UNIT = Scala3SourceUnit(PKG, Name("Outer"), classDef = OUTER_CLASS, objectDef = OUTER_OBJECT)
+        val OUTER_UNIT = Scala3SourceUnit(PKG, NES("Outer"), classDef = OUTER_CLASS, objectDef = OUTER_OBJECT)
     }
 }

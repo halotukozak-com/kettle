@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Proves, at the hand-built-fixture rung, that a Scala 3 `match` over a multi-level Kettle-emitted
@@ -341,19 +341,19 @@ class NestedSealedExhaustivenessAcceptanceTest {
     }
 
     companion {
-        val PKG = Name("kettle.emitted")
+        val PKG = NES("kettle.emitted")
 
-        val NESTED = Scala3TypeRef(PKG, Name("Nested"))
-        val NESTED_CHILD = Scala3TypeRef(PKG, Name("NestedChild"))
-        val OTHER_CHILD = Scala3TypeRef(PKG, Name("OtherChild"))
-        val LEAF_A = Scala3TypeRef(PKG, Name("LeafA"))
-        val LEAF_B = Scala3TypeRef(PKG, Name("LeafB"))
+        val NESTED = Scala3TypeRef(PKG, NES("Nested"))
+        val NESTED_CHILD = Scala3TypeRef(PKG, NES("NestedChild"))
+        val OTHER_CHILD = Scala3TypeRef(PKG, NES("OtherChild"))
+        val LEAF_A = Scala3TypeRef(PKG, NES("LeafA"))
+        val LEAF_B = Scala3TypeRef(PKG, NES("LeafB"))
 
         // ---- Nested (sealed trait root): children NestedChild (itself sealed) and OtherChild --------
 
         val NESTED_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Nested"),
+            simpleName = NES("Nested"),
             kind = Scala3Trait,
             traitParents = [Scala3TypeRef.OBJECT],
             isSealed = true,
@@ -362,7 +362,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 Scala3Annotation(argument = TypeArg(OTHER_CHILD)),
             ],
         )
-        val NESTED_UNIT = Scala3SourceUnit(PKG, Name("Nested"), classDef = NESTED_CLASS)
+        val NESTED_UNIT = Scala3SourceUnit(PKG, NES("Nested"), classDef = NESTED_CLASS)
 
         // NestedChild is BOTH a child of Nested AND itself sealed with its own direct-children-only
         // @Child list (LeafA, LeafB) -- exactly as 05-01 measured on real scalac. Nothing in Nested
@@ -370,7 +370,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
         // annotations.
         val NESTED_CHILD_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("NestedChild"),
+            simpleName = NES("NestedChild"),
             kind = Scala3Trait,
             traitParents = [Scala3TypeRef.OBJECT, NESTED],
             isSealed = true,
@@ -379,77 +379,77 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 Scala3Annotation(argument = TypeArg(LEAF_B)),
             ],
         )
-        val NESTED_CHILD_UNIT = Scala3SourceUnit(PKG, Name("NestedChild"), classDef = NESTED_CHILD_CLASS)
+        val NESTED_CHILD_UNIT = Scala3SourceUnit(PKG, NES("NestedChild"), classDef = NESTED_CHILD_CLASS)
 
         val OTHER_CHILD_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("OtherChild"),
+            simpleName = NES("OtherChild"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, NESTED],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("y"), Scala3TypeRef.INT)]),
-            ctorParams = [Scala3Param(Name("y"), Scala3TypeRef.INT)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("y"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(NES("y"), Scala3TypeRef.INT)],
         )
         val OTHER_CHILD_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("OtherChild"),
+            simpleName = NES("OtherChild"),
             methods = [
-                Scala3DefDef(Name("apply"), OTHER_CHILD, params = [Scala3Param(Name("y"), Scala3TypeRef.INT)]),
-                Scala3DefDef(Name("unapply"), OTHER_CHILD, params = [Scala3Param(Name($$"x$1"), OTHER_CHILD)]),
+                Scala3DefDef(NES("apply"), OTHER_CHILD, params = [Scala3Param(NES("y"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("unapply"), OTHER_CHILD, params = [Scala3Param(NES($$"x$1"), OTHER_CHILD)]),
             ],
         )
-        val OTHER_CHILD_UNIT = Scala3SourceUnit(PKG, Name("OtherChild"), OTHER_CHILD_CLASS, OTHER_CHILD_OBJECT)
+        val OTHER_CHILD_UNIT = Scala3SourceUnit(PKG, NES("OtherChild"), OTHER_CHILD_CLASS, OTHER_CHILD_OBJECT)
 
         val LEAF_A_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("LeafA"),
+            simpleName = NES("LeafA"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, NESTED_CHILD],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("a"), Scala3TypeRef.INT)]),
-            ctorParams = [Scala3Param(Name("a"), Scala3TypeRef.INT)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("a"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(NES("a"), Scala3TypeRef.INT)],
         )
         val LEAF_A_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("LeafA"),
+            simpleName = NES("LeafA"),
             methods = [
-                Scala3DefDef(Name("apply"), LEAF_A, params = [Scala3Param(Name("a"), Scala3TypeRef.INT)]),
-                Scala3DefDef(Name("unapply"), LEAF_A, params = [Scala3Param(Name($$"x$1"), LEAF_A)]),
+                Scala3DefDef(NES("apply"), LEAF_A, params = [Scala3Param(NES("a"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("unapply"), LEAF_A, params = [Scala3Param(NES($$"x$1"), LEAF_A)]),
             ],
         )
-        val LEAF_A_UNIT = Scala3SourceUnit(PKG, Name("LeafA"), LEAF_A_CLASS, LEAF_A_OBJECT)
+        val LEAF_A_UNIT = Scala3SourceUnit(PKG, NES("LeafA"), LEAF_A_CLASS, LEAF_A_OBJECT)
 
         val LEAF_B_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("LeafB"),
+            simpleName = NES("LeafB"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, NESTED_CHILD],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("b"), Scala3TypeRef.INT)]),
-            ctorParams = [Scala3Param(Name("b"), Scala3TypeRef.INT)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("b"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(NES("b"), Scala3TypeRef.INT)],
         )
         val LEAF_B_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("LeafB"),
+            simpleName = NES("LeafB"),
             methods = [
-                Scala3DefDef(Name("apply"), LEAF_B, params = [Scala3Param(Name("b"), Scala3TypeRef.INT)]),
-                Scala3DefDef(Name("unapply"), LEAF_B, params = [Scala3Param(Name($$"x$1"), LEAF_B)]),
+                Scala3DefDef(NES("apply"), LEAF_B, params = [Scala3Param(NES("b"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("unapply"), LEAF_B, params = [Scala3Param(NES($$"x$1"), LEAF_B)]),
             ],
         )
-        val LEAF_B_UNIT = Scala3SourceUnit(PKG, Name("LeafB"), LEAF_B_CLASS, LEAF_B_OBJECT)
+        val LEAF_B_UNIT = Scala3SourceUnit(PKG, NES("LeafB"), LEAF_B_CLASS, LEAF_B_OBJECT)
 
         // ---- deep hierarchy: L1 (root) / L2 (intermediate) / L3 (deepest intermediate) / XLeaf, -------
         // ---- YLeaf, ZLeaf (leaves), three levels of sealed nesting -----------------------------------
 
-        val DEEP_PKG = Name("kettle.emitted.deep")
+        val DEEP_PKG = NES("kettle.emitted.deep")
 
-        val L1 = Scala3TypeRef(DEEP_PKG, Name("L1"))
-        val L2 = Scala3TypeRef(DEEP_PKG, Name("L2"))
-        val L3 = Scala3TypeRef(DEEP_PKG, Name("L3"))
-        val X_LEAF = Scala3TypeRef(DEEP_PKG, Name("XLeaf"))
-        val Y_LEAF = Scala3TypeRef(DEEP_PKG, Name("YLeaf"))
-        val Z_LEAF = Scala3TypeRef(DEEP_PKG, Name("ZLeaf"))
+        val L1 = Scala3TypeRef(DEEP_PKG, NES("L1"))
+        val L2 = Scala3TypeRef(DEEP_PKG, NES("L2"))
+        val L3 = Scala3TypeRef(DEEP_PKG, NES("L3"))
+        val X_LEAF = Scala3TypeRef(DEEP_PKG, NES("XLeaf"))
+        val Y_LEAF = Scala3TypeRef(DEEP_PKG, NES("YLeaf"))
+        val Z_LEAF = Scala3TypeRef(DEEP_PKG, NES("ZLeaf"))
 
         val L1_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
-            simpleName = Name("L1"),
+            simpleName = NES("L1"),
             kind = Scala3Trait,
             traitParents = [Scala3TypeRef.OBJECT],
             isSealed = true,
@@ -458,11 +458,11 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 Scala3Annotation(argument = TypeArg(X_LEAF)),
             ],
         )
-        val L1_UNIT = Scala3SourceUnit(DEEP_PKG, Name("L1"), classDef = L1_CLASS)
+        val L1_UNIT = Scala3SourceUnit(DEEP_PKG, NES("L1"), classDef = L1_CLASS)
 
         val L2_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
-            simpleName = Name("L2"),
+            simpleName = NES("L2"),
             kind = Scala3Trait,
             traitParents = [Scala3TypeRef.OBJECT, L1],
             isSealed = true,
@@ -471,70 +471,70 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 Scala3Annotation(argument = TypeArg(Y_LEAF)),
             ],
         )
-        val L2_UNIT = Scala3SourceUnit(DEEP_PKG, Name("L2"), classDef = L2_CLASS)
+        val L2_UNIT = Scala3SourceUnit(DEEP_PKG, NES("L2"), classDef = L2_CLASS)
 
         val L3_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
-            simpleName = Name("L3"),
+            simpleName = NES("L3"),
             kind = Scala3Trait,
             traitParents = [Scala3TypeRef.OBJECT, L2],
             isSealed = true,
             annotations = [Scala3Annotation(argument = TypeArg(Z_LEAF))],
         )
-        val L3_UNIT = Scala3SourceUnit(DEEP_PKG, Name("L3"), classDef = L3_CLASS)
+        val L3_UNIT = Scala3SourceUnit(DEEP_PKG, NES("L3"), classDef = L3_CLASS)
 
         val X_LEAF_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
-            simpleName = Name("XLeaf"),
+            simpleName = NES("XLeaf"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, L1],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("x"), Scala3TypeRef.INT)]),
-            ctorParams = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("x"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
         )
         val X_LEAF_OBJECT = Scala3ObjectDef(
             packageName = DEEP_PKG,
-            simpleName = Name("XLeaf"),
+            simpleName = NES("XLeaf"),
             methods = [
-                Scala3DefDef(Name("apply"), X_LEAF, params = [Scala3Param(Name("x"), Scala3TypeRef.INT)]),
-                Scala3DefDef(Name("unapply"), X_LEAF, params = [Scala3Param(Name($$"x$1"), X_LEAF)]),
+                Scala3DefDef(NES("apply"), X_LEAF, params = [Scala3Param(NES("x"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("unapply"), X_LEAF, params = [Scala3Param(NES($$"x$1"), X_LEAF)]),
             ],
         )
-        val X_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, Name("XLeaf"), X_LEAF_CLASS, X_LEAF_OBJECT)
+        val X_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, NES("XLeaf"), X_LEAF_CLASS, X_LEAF_OBJECT)
 
         val Y_LEAF_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
-            simpleName = Name("YLeaf"),
+            simpleName = NES("YLeaf"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, L2],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("y"), Scala3TypeRef.INT)]),
-            ctorParams = [Scala3Param(Name("y"), Scala3TypeRef.INT)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("y"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(NES("y"), Scala3TypeRef.INT)],
         )
         val Y_LEAF_OBJECT = Scala3ObjectDef(
             packageName = DEEP_PKG,
-            simpleName = Name("YLeaf"),
+            simpleName = NES("YLeaf"),
             methods = [
-                Scala3DefDef(Name("apply"), Y_LEAF, params = [Scala3Param(Name("y"), Scala3TypeRef.INT)]),
-                Scala3DefDef(Name("unapply"), Y_LEAF, params = [Scala3Param(Name($$"x$1"), Y_LEAF)]),
+                Scala3DefDef(NES("apply"), Y_LEAF, params = [Scala3Param(NES("y"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("unapply"), Y_LEAF, params = [Scala3Param(NES($$"x$1"), Y_LEAF)]),
             ],
         )
-        val Y_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, Name("YLeaf"), Y_LEAF_CLASS, Y_LEAF_OBJECT)
+        val Y_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, NES("YLeaf"), Y_LEAF_CLASS, Y_LEAF_OBJECT)
 
         val Z_LEAF_CLASS = Scala3ClassDef(
             packageName = DEEP_PKG,
-            simpleName = Name("ZLeaf"),
+            simpleName = NES("ZLeaf"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, L3],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("z"), Scala3TypeRef.INT)]),
-            ctorParams = [Scala3Param(Name("z"), Scala3TypeRef.INT)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("z"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(NES("z"), Scala3TypeRef.INT)],
         )
         val Z_LEAF_OBJECT = Scala3ObjectDef(
             packageName = DEEP_PKG,
-            simpleName = Name("ZLeaf"),
+            simpleName = NES("ZLeaf"),
             methods = [
-                Scala3DefDef(Name("apply"), Z_LEAF, params = [Scala3Param(Name("z"), Scala3TypeRef.INT)]),
-                Scala3DefDef(Name("unapply"), Z_LEAF, params = [Scala3Param(Name($$"x$1"), Z_LEAF)]),
+                Scala3DefDef(NES("apply"), Z_LEAF, params = [Scala3Param(NES("z"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("unapply"), Z_LEAF, params = [Scala3Param(NES($$"x$1"), Z_LEAF)]),
             ],
         )
-        val Z_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, Name("ZLeaf"), Z_LEAF_CLASS, Z_LEAF_OBJECT)
+        val Z_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, NES("ZLeaf"), Z_LEAF_CLASS, Z_LEAF_OBJECT)
     }
 }

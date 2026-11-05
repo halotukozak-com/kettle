@@ -1,6 +1,6 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.util.Name
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.plus
 import dev.kettle.util.replace
 import java.io.ByteArrayOutputStream
@@ -36,7 +36,7 @@ object KettleClassFileWriter {
     /**
      * @param internalName JVM internal name, slash-separated, e.g. `kettle/emitted/Solo$`.
      */
-    fun emptyClass(internalName: Name): ByteArray {
+    fun emptyClass(internalName: NonEmptyString): ByteArray {
         require(!internalName.contains('.')) {
             "internal name must be slash-separated, got '$internalName'"
         }
@@ -61,7 +61,7 @@ object KettleClassFileWriter {
     }
 
     /** Convenience: `("kettle.emitted", "Solo$")` -> `kettle/emitted/Solo$`. */
-    fun internalName(packageName: Name?, simpleName: Name): Name =
+    fun internalName(packageName: NonEmptyString?, simpleName: NonEmptyString): NonEmptyString =
         if (packageName == null) simpleName else packageName.replace('.', '/') + "/" + simpleName
 
     private fun ByteArrayOutputStream.writeShort(value: Int) {

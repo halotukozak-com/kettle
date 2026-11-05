@@ -3,7 +3,7 @@ package dev.kettle.consumer
 import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.UnsupportedConstruct
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -86,7 +86,7 @@ class PermittedSubclassesDisagreementTest {
         val result = MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, [kotlinStdlibJar])
         val shapeDecl = result.module.files
             .flatMap { it.classes }
-            .single { it.simpleName == Name("Shape") }
+            .single { it.simpleName == NES("Shape") }
         assertTrue(
             shapeDecl.permittedSubclasses.isNotEmpty(),
             "expected the real fixture's Shape to carry a non-empty PermittedSubclasses",
@@ -98,10 +98,10 @@ class PermittedSubclassesDisagreementTest {
             "expected no PermittedSubclasses-related refusal on the clean fixture, got: ${mapped.unsupported}",
         )
         val shapeClassDef = mapped.units
-            .first { it.unit.classDef?.simpleName == Name("Shape") }
+            .first { it.unit.classDef?.simpleName == NES("Shape") }
             .unit.classDef!!
         val polygonClassDef = mapped.units
-            .first { it.unit.classDef?.simpleName == Name("Polygon") }
+            .first { it.unit.classDef?.simpleName == NES("Polygon") }
             .unit.classDef!!
         assertTrue(shapeClassDef.isSealed, "expected Shape to stay sealed")
         assertTrue(polygonClassDef.isSealed, "expected Polygon to stay sealed")
@@ -135,7 +135,7 @@ class PermittedSubclassesDisagreementTest {
         assertTrue(reason.contains(removed), "expected reason to name the removed entry '$removed', got: $reason")
 
         val shapeClassDef = mapped.units
-            .first { it.unit.classDef?.simpleName == Name("Shape") }
+            .first { it.unit.classDef?.simpleName == NES("Shape") }
             .unit.classDef!!
         assertFalse(shapeClassDef.isSealed, "expected Shape to be emitted unsealed")
 
@@ -166,7 +166,7 @@ class PermittedSubclassesDisagreementTest {
         assertTrue(reason.contains("kettle/dataenum/Phantom"), "got: $reason")
 
         val shapeClassDef = mapped.units
-            .first { it.unit.classDef?.simpleName == Name("Shape") }
+            .first { it.unit.classDef?.simpleName == NES("Shape") }
             .unit.classDef!!
         assertFalse(shapeClassDef.isSealed, "expected Shape to be emitted unsealed")
 

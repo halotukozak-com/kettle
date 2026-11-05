@@ -12,7 +12,8 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KObject
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -65,7 +66,7 @@ class OperatorAliasRuntimeBackingSpecTest {
         var found: String? = null
         ClassReader(entryBytes(extContextFixtureJar, "kettle/extctx/PointKt.class")).accept(
             object : ClassVisitor(APIVersion.ASM9) {
-                override fun visitMethod(access: AccessFlag, name: Name, descriptor: Name, signature: String?, exceptions: List<Name>): MethodVisitor? {
+                override fun visitMethod(access: AccessFlag, name: NonEmptyString, descriptor: NonEmptyString, signature: String?, exceptions: List<NonEmptyString>): MethodVisitor? {
                     if (name.toString() == "plus") found = descriptor.toString()
                     return null
                 }
@@ -93,7 +94,7 @@ class OperatorAliasRuntimeBackingSpecTest {
             insns += opcodeName(opcode)
         }
 
-        override fun visitMethodInsn(opcode: Opcode, owner: Name, name: Name, descriptor: Name, isInterface: Boolean) {
+        override fun visitMethodInsn(opcode: Opcode, owner: NonEmptyString, name: NonEmptyString, descriptor: NonEmptyString, isInterface: Boolean) {
             insns += "${opcodeName(opcode)} $owner.$name$descriptor"
         }
 
@@ -115,7 +116,7 @@ class OperatorAliasRuntimeBackingSpecTest {
         val recorder = Recorder()
         ClassReader(classBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
-                override fun visitMethod(access: AccessFlag, name: Name, descriptor: Name, signature: String?, exceptions: List<Name>): MethodVisitor? = ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) { recorder }
+                override fun visitMethod(access: AccessFlag, name: NonEmptyString, descriptor: NonEmptyString, signature: String?, exceptions: List<NonEmptyString>): MethodVisitor? = ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) { recorder }
             },
         )
         return recorder.insns
@@ -135,10 +136,10 @@ class OperatorAliasRuntimeBackingSpecTest {
             .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
         assertTrue(
-            spec.facade.operatorAliases.none { it.name == Name("\$plus") },
+            spec.facade.operatorAliases.none { it.name == NES("\$plus") },
             "the extension-operator alias must NOT be built as an OperatorAlias -- ${spec.facade.operatorAliases}",
         )
-        val forwarder = spec.facade.forwarders.single { it.name == Name("\$plus") }
+        val forwarder = spec.facade.forwarders.single { it.name == NES("\$plus") }
         assertEquals(
             realDescriptor,
             forwarder.descriptor.toString(),
@@ -154,7 +155,7 @@ class OperatorAliasRuntimeBackingSpecTest {
 
         // The ordinary, ALREADY-PROVEN-WORKING dot-syntax forwarder for the SAME function is unaffected --
         // both forwarders target the identical real host method with the identical descriptor.
-        val dotSyntax = spec.facade.forwarders.single { it.name == Name("plus") }
+        val dotSyntax = spec.facade.forwarders.single { it.name == NES("plus") }
         assertEquals(realDescriptor, dotSyntax.descriptor.toString())
         assertEquals(forwarder.hostInternalName, dotSyntax.hostInternalName)
     }
@@ -168,7 +169,7 @@ class OperatorAliasRuntimeBackingSpecTest {
             .single()
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == Name("kettle/extctx/PointKt")) {
+            ifOrNull(host == NES("kettle/extctx/PointKt")) {
                 pointKtBytes
             }
         }
@@ -202,19 +203,19 @@ class OperatorAliasRuntimeBackingSpecTest {
             .allFor(mapPointPackageUnit(),)
             .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        val realForwarder = realSpec.facade.forwarders.single { it.name == Name("\$plus") }
+        val realForwarder = realSpec.facade.forwarders.single { it.name == NES("\$plus") }
 
         // A fabricated Forwarder pointing at a descriptor that genuinely does not exist on the real host --
         // the exact negative control the DESCRIPTOR SAFETY RULE (OperatorAliasRuntimeBacking's own KDoc,
         // restated for every runtime-backing kind in this file set) requires.
         val bogus = realForwarder.copy(
-            descriptor = Name("(Lkettle/extctx/Point;)Lkettle/extctx/Point;"),
-            hostDescriptor = Name("(Lkettle/extctx/Point;)Lkettle/extctx/Point;"),
+            descriptor = NES("(Lkettle/extctx/Point;)Lkettle/extctx/Point;"),
+            hostDescriptor = NES("(Lkettle/extctx/Point;)Lkettle/extctx/Point;"),
         )
         val bogusSpec = realSpec.copy(facade = realSpec.facade.copy(forwarders = [bogus]))
 
         val result = ModuleFacadeRuntimeBacking.apply(bogusSpec) { host ->
-            ifOrNull(host == Name("kettle/extctx/PointKt")) {
+            ifOrNull(host == NES("kettle/extctx/PointKt")) {
                 pointKtBytes
             }
         }
@@ -236,24 +237,24 @@ class OperatorAliasRuntimeBackingSpecTest {
         // re-deriving it from a git-stash byte diff.
         val plusInt = KTypeRef.INT
         val plus = KFunctionDecl(
-                Name("plus"),
+                NES("plus"),
                 plusInt,
-                valueParameters = [KValueParam(Name("other"), plusInt)],
+                valueParameters = [KValueParam(NES("other"), plusInt)],
                 isOperator = true,
             )
         val origin = KClassDecl(
-            packageName = Name("kettle.sample"),
-            simpleName = Name("Origin"),
+            packageName = NES("kettle.sample"),
+            simpleName = NES("Origin"),
             shape = KObject(),
             functions = [plus],
         )
-        val file = KFileDecl(Name("kettle.sample"), Name("Origin.kt"), classes = [origin])
+        val file = KFileDecl(NES("kettle.sample"), NES("Origin.kt"), classes = [origin])
         val mapped = KModule([file]).mapped()
         val unit = mapped.units.single().unit
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         assertTrue(
-            spec.facade.forwarders.none { it.name == Name("\$plus") },
+            spec.facade.forwarders.none { it.name == NES("\$plus") },
             "must NOT reach the new extension-only Forwarder path",
         )
         val alias = spec.facade.operatorAliases.single()
@@ -274,15 +275,15 @@ class OperatorAliasRuntimeBackingSpecTest {
             .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
         assertTrue(
-            spec.facade.forwarders.any { it.name == Name("doubled") },
+            spec.facade.forwarders.any { it.name == NES("doubled") },
             "doubled's own ordinary forwarder must still exist",
         )
         assertTrue(
             spec.facade.forwarders.none {
-                it.name != Name("doubled") && it.hostName == Name("doubled")
+                it.name != NES("doubled") && it.hostName == NES("doubled")
             },
             "no alias sibling for doubled",
         )
-        assertTrue(spec.facade.operatorAliases.none { it.realMethodName == Name("doubled") })
+        assertTrue(spec.facade.operatorAliases.none { it.realMethodName == NES("doubled") })
     }
 }

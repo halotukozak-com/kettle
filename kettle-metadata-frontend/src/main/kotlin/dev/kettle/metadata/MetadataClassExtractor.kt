@@ -16,7 +16,8 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.OUTER_BASE_NAME
 import dev.kettle.util.asInstanceOf
 import dev.kettle.util.freshName
@@ -40,7 +41,7 @@ import kotlin.metadata.visibility
 /** Kotlin's 8 JVM-primitive-backed builtins, in metadata's slash-joined `ClassName` form, each mapped to the
  *  descriptor of its own JVM box -- what kotlinc compiles a member returning it as when that member overrides
  *  a generic `T` return. */
-internal val PRIMITIVE_BOX_DESCRIPTORS: Map<ClassName, Name> = mapOf(
+internal val PRIMITIVE_BOX_DESCRIPTORS: Map<ClassName, NonEmptyString> = mapOf(
     "kotlin/Int" to "Ljava/lang/Integer;",
     "kotlin/Long" to "Ljava/lang/Long;",
     "kotlin/Short" to "Ljava/lang/Short;",
@@ -49,7 +50,7 @@ internal val PRIMITIVE_BOX_DESCRIPTORS: Map<ClassName, Name> = mapOf(
     "kotlin/Char" to "Ljava/lang/Character;",
     "kotlin/Float" to "Ljava/lang/Float;",
     "kotlin/Double" to "Ljava/lang/Double;",
-).mapValues { Name(it.value) }
+).mapValues { NES(it.value) }
 
 /** The same set as [PRIMITIVE_BOX_DESCRIPTORS]'s keys -- the same 8 names `IrModuleExtractor`'s sibling
  *  detection and `Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES` key on. */
@@ -222,7 +223,7 @@ class MetadataClassExtractor(
             val isInner = kmClass.isInner
             val ctorParams = extractPrimaryConstructorParams(primaryCtor, isInner, ownerInternalName)
             val isOuterGeneric = isInner && ownerInternalName != null &&
-                index.kmClassOf(Name(ownerInternalName))?.typeParameters?.isNotEmpty() == true
+                index.kmClassOf(NES(ownerInternalName))?.typeParameters?.isNotEmpty() == true
             val secondaryConstructors = extractSecondaryConstructors(kmClass)
 
             // This class's own JVM internal name -- always read directly off classFile (its own self-reported
@@ -252,7 +253,7 @@ class MetadataClassExtractor(
                 val innerNames = AsmClassFacts.innerClassNamesOf(classFile.node)
                 kmClass.kmEnumEntries.map { entry ->
                     KEnumEntry(
-                        name = Name(entry.name),
+                        name = NES(entry.name),
                         hasBodyOverride = $$"$$classInternalName$$${entry.name}" in innerNames,
                     )
                 }
@@ -265,7 +266,7 @@ class MetadataClassExtractor(
                 // ClassName -- joining it onto this class's own already-$-joined internalName needs no
                 // toAsmInternalName() translation at all (see this file's own class KDoc).
                 val nestedInternalName = "$classInternalName\$$nestedSimpleName"
-                val resolved = index.resolve(Name(nestedInternalName))
+                val resolved = index.resolve(NES(nestedInternalName))
                 val nestedKmClass = resolved.asInstanceOf<ResolvedClassifier.KotlinAuthored>()?.kmClass
                 if (resolved == null || nestedKmClass == null) {
                     diagnostics.skip(
@@ -423,7 +424,7 @@ class MetadataClassExtractor(
         // Only the single-level, non-generic-outer case is supported; isOuterGeneric is a located skip.
         val outerParam = ifOrNull(isInner && ownerInternalName != null) {
             KValueParam(
-                name = Name(freshName(OUTER_BASE_NAME, declaredCtorParams.map { it.name.toString() })),
+                name = NES(freshName(OUTER_BASE_NAME, declaredCtorParams.map { it.name.toString() })),
                 type = outerTypeRefOf(ownerInternalName),
             )
         }
@@ -492,9 +493,9 @@ class MetadataClassExtractor(
      * that captured instance. */
     private fun outerTypeRefOf(ownerInternalName: String): KTypeRef {
         val slash = ownerInternalName.lastIndexOf('/')
-        val packageName = ifOrNull (slash >= 0) { Name(ownerInternalName.substring(0, slash).replace('/', '.')) }
+        val packageName = ifOrNull (slash >= 0) { NES(ownerInternalName.substring(0, slash).replace('/', '.')) }
         val simpleName = (if (slash < 0) ownerInternalName else ownerInternalName.substring(slash + 1)).replace('$', '.')
-        return KTypeRef(packageName = packageName, simpleName = Name(simpleName))
+        return KTypeRef(packageName = packageName, simpleName = NES(simpleName))
     }
 
     /** [KSourceLocation.UNKNOWN] when a class carries no `SourceFile` attribute at all, otherwise the real
@@ -502,7 +503,7 @@ class MetadataClassExtractor(
      * [KSourceLocation] directly. */
     private fun locationOf(node: ClassNode): KSourceLocation {
         val sourceFile = AsmClassFacts.sourceFileOf(node)
-        return if (sourceFile.isEmpty()) KSourceLocation.UNKNOWN else KSourceLocation(Name(sourceFile), 0)
+        return if (sourceFile.isEmpty()) KSourceLocation.UNKNOWN else KSourceLocation(NES(sourceFile), 0)
     }
 
     /**
@@ -541,4 +542,4 @@ class MetadataClassExtractor(
  * `internal` (package-visible), not `private`, so [MetadataTypeMapperImpl.classifierRef] can apply the
  * identical normalization at its own resolve call site.
  */
-internal fun ClassName.toAsmInternalName(): Name = Name(replace('.', '$'))
+internal fun ClassName.toAsmInternalName(): NonEmptyString = NES(replace('.', '$'))

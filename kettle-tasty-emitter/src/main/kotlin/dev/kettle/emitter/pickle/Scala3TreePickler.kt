@@ -16,7 +16,7 @@ import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.model.scala3.TermPackageArg
 import dev.kettle.model.scala3.TypeArg
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import dotty.tools.tasty.TastyBuffer
 import dotty.tools.tasty.TastyFormat
 
@@ -62,7 +62,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * same-base-name + same-file.
      */
     fun pickle(unit: Scala3SourceUnit): ByteArray {
-        val packageRef = names.qualified(unit.packageName ?: Name(""))
+        val packageRef = names.qualified(unit.packageName)
         val prefix = buffer {
             writeByte(TastyFormat.TERMREFpkg())
             writeNat(packageRef)
@@ -174,7 +174,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * argument -- no `TYPEAPPLY`, a `STRINGconst` directly inside `APPLY`.
      */
     private fun targetNameAnnotation(targetName: String): ByteArray {
-        val tpe = Scala3TypeRef(Name("scala.annotation"), Name("targetName"))
+        val tpe = Scala3TypeRef(NES("scala.annotation"), NES("targetName"))
         val typeTree = typeRef(tpe, owner = null)
         val ctorRef = names.signedRef(
             names.utf8(CONSTRUCTOR_NAME),
@@ -222,7 +222,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                     writeNat(names.utf8(argument.name.toString()))
                 } + buffer {
                     writeByte(TastyFormat.TERMREFpkg())
-                    writeNat(names.qualified(argument.packageName ?: Name("")))
+                    writeNat(names.qualified(argument.packageName))
                 }
             }
         }
@@ -933,7 +933,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val scopeId = patchScopeCounter++
         val typeParamLabels = alias.typeParams.associateWith { "alias$scopeId:$it" }
         val typeParamNodes = alias.typeParams.map { name ->
-            val picked = selfAwareConstructorLevelTypeParam(Scala3TypeParam(Name(name)), owner = null, typeParamLabels)
+            val picked = selfAwareConstructorLevelTypeParam(Scala3TypeParam(NES(name)), owner = null, typeParamLabels)
             picked.copy(labels = picked.labels + (typeParamLabels.getValue(name) to 0))
         }
         val body = selfAwareTypeRef(alias.target, owner = null, typeParamLabels)
@@ -980,7 +980,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         } else {
             buffer {
                 writeByte(TastyFormat.TERMREFpkg())
-                writeNat(names.qualified(obj.packageName ?: Name("")))
+                writeNat(names.qualified(obj.packageName))
             }
         }
     )
@@ -995,7 +995,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         } else {
             buffer {
                 writeByte(TastyFormat.TERMREFpkg())
-                writeNat(names.qualified(obj.packageName ?: Name("")))
+                writeNat(names.qualified(obj.packageName))
             }
         }
     )

@@ -2,7 +2,7 @@ package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KSourceLocation
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -29,7 +29,7 @@ class DataEnumSealedExtractionTest {
 
     private fun classNamed(result: MetadataExtractionResult, simpleName: String) = result.module.files
         .flatMap { it.classes }
-        .single { it.simpleName == Name(simpleName) }
+        .single { it.simpleName == NES(simpleName) }
 
     // --- Task 1: the synthesized data-class / enum member filter ---
 
@@ -38,7 +38,12 @@ class DataEnumSealedExtractionTest {
         val money = classNamed(extract(), "Money")
 
         assertTrue(money.functions.isEmpty(), "expected Money.functions empty, got ${money.functions.map { it.name }}")
-        assertEquals(listOf(Name("amount"), Name("currency")), money.primaryConstructorParams.map { it.name })
+        assertEquals(
+            listOf(NES("amount"), NES("currency")),
+            money.primaryConstructorParams.map {
+                it.name
+            },
+        )
         assertEquals(setOf("amount", "currency"), money.properties.map { it.name.toString() }.toSet())
     }
 
@@ -46,7 +51,7 @@ class DataEnumSealedExtractionTest {
     fun `Ratio's user-overridden toString SURVIVES -- FILTER DECISION is kind-based (21-01-SUMMARY), DECLARATION is never filtered`() {
         val ratio = classNamed(extract(), "Ratio")
 
-        assertEquals(listOf(Name("toString")), ratio.functions.map { it.name })
+        assertEquals(listOf(NES("toString")), ratio.functions.map { it.name })
         assertEquals(setOf("numerator", "denominator"), ratio.properties.map { it.name.toString() }.toSet())
     }
 
@@ -56,7 +61,7 @@ class DataEnumSealedExtractionTest {
         val palette = classNamed(result, "Palette")
         val suit = classNamed(result, "Suit")
 
-        assertEquals(listOf(Name("label")), palette.functions.map { it.name })
+        assertEquals(listOf(NES("label")), palette.functions.map { it.name })
         assertTrue(suit.functions.isEmpty())
     }
 
@@ -127,7 +132,7 @@ class DataEnumSealedExtractionTest {
         val palette = classNamed(extract(), "Palette")
 
         assertEquals(
-            listOf(Name("RED") to false, Name("GREEN") to true, Name("BLUE") to false),
+            listOf(NES("RED") to false, NES("GREEN") to true, NES("BLUE") to false),
             palette.enumEntries.map { it.name to it.hasBodyOverride },
         )
     }
@@ -137,7 +142,11 @@ class DataEnumSealedExtractionTest {
         val suit = classNamed(extract(), "Suit")
 
         assertEquals(
-            listOf(Name("HEARTS") to false, Name("SPADES") to false, Name("CLUBS") to false),
+            listOf(
+                NES("HEARTS") to false,
+                NES("SPADES") to false,
+                NES("CLUBS") to false,
+            ),
             suit.enumEntries.map { it.name to it.hasBodyOverride },
         )
     }

@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Proves — through a real scalac, over hand-built `Scala3SourceUnit`s only — that a `Scala3Param` marked
@@ -140,37 +140,37 @@ class RepeatedParamShapeAcceptanceTest {
     }
 
     companion {
-        val PKG = Name("kettle.emitted")
+        val PKG = NES("kettle.emitted")
 
         // A JDK type, not kotlin.Pair -- spike Arm C's kotlin.Pair probe failed with "could not resolve
         // reference kotlin.Pair ... might be missing from the classpath" because kotlin-stdlib was absent
         // from that probe's scalac classpath, a harness confound this test must not reproduce.
-        val JAVA_LIST_OF_STRING = Scala3TypeRef(Name("java.util"), Name("List"), typeArguments = [Scala3TypeRef.STRING])
+        val JAVA_LIST_OF_STRING = Scala3TypeRef(NES("java.util"), NES("List"), typeArguments = [Scala3TypeRef.STRING])
 
         val ECHO_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("Echo"),
+            simpleName = NES("Echo"),
             methods = [
                 Scala3DefDef(
-                    Name("echo"),
+                    NES("echo"),
                     Scala3TypeRef.INT,
-                    params = [Scala3Param(Name("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true)],
+                    params = [Scala3Param(NES("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true)],
                 ),
                 Scala3DefDef(
-                    Name("echoLists"),
+                    NES("echoLists"),
                     Scala3TypeRef.INT,
                     params = [
-                        Scala3Param(Name("xs"), Scala3TypeRef.array(JAVA_LIST_OF_STRING), isVararg = true),
+                        Scala3Param(NES("xs"), Scala3TypeRef.array(JAVA_LIST_OF_STRING), isVararg = true),
                     ],
                 ),
                 // The negative control: same array-of-String shape as echo, but NOT marked repeated.
                 Scala3DefDef(
-                    Name("countArray"),
+                    NES("countArray"),
                     Scala3TypeRef.INT,
-                    params = [Scala3Param(Name("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = false)],
+                    params = [Scala3Param(NES("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = false)],
                 ),
             ],
         )
-        val ECHO_UNIT = Scala3SourceUnit(PKG, Name("Echo"), objectDef = ECHO_OBJECT)
+        val ECHO_UNIT = Scala3SourceUnit(PKG, NES("Echo"), objectDef = ECHO_OBJECT)
     }
 }

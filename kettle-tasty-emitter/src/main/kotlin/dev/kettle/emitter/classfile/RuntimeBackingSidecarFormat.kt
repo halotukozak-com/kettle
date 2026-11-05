@@ -4,7 +4,7 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.HostNameResolution
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Low-level `.kettle-backing` sidecar text-format constants and the [Forwarder]-line read/write helpers
@@ -189,7 +189,7 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
         afterHostDesc[afterHostDesc.size - 3] == FORWARDER_VARARG
     val parts = if (hasVararg) afterHostDesc.dropLast(3) else afterHostDesc
     val varargHostDescriptor = ifOrNull(hasVararg) { afterHostDesc[afterHostDesc.size - 2] }
-    val varargElement = ifOrNull(hasVararg) { Name(afterHostDesc[afterHostDesc.size - 1]) }
+    val varargElement = ifOrNull(hasVararg) { NES(afterHostDesc[afterHostDesc.size - 1]) }
     require(parts.size == 5 || parts.size == 8) { "malformed forwarder line '$originalLine'" }
     val hostIsStatic = when (parts[4]) {
         HOST_STATIC -> true
@@ -201,20 +201,20 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     // INSTANCE field on the companion class itself.
     val [companionOuter, companionField] = if (parts.size == 8) {
         require(parts[5] == "companion") { "malformed forwarder line '$originalLine'" }
-        Name(parts[6]) to Name(parts[7])
+        NES(parts[6]) to NES(parts[7])
     } else {
         null to null
     }
     return Forwarder(
-        Name(parts[0]),
-        Name(parts[2]),
-        Name(parts[3]),
+        NES(parts[0]),
+        NES(parts[2]),
+        NES(parts[3]),
         hostIsStatic,
-        hostName = Name(parts[1]),
+        hostName = NES(parts[1]),
         companionOuterInternalName = companionOuter,
         companionFieldName = companionField,
         hostNameResolution = if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
-        hostDescriptor = Name(directBridgeHostDescriptor ?: varargHostDescriptor ?: hostDescOnly ?: parts[2]),
+        hostDescriptor = NES(directBridgeHostDescriptor ?: varargHostDescriptor ?: hostDescOnly ?: parts[2]),
         varargElementInternalName = varargElement,
         directBridgeReturn = directBridgeReturn,
         directBridgeParamIndices = directBridgeParamIndices,

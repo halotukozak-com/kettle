@@ -9,7 +9,8 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assume
 import dev.kettle.util.nn
@@ -234,7 +235,7 @@ interface MetadataTypeMapper {
 class MetadataTypeMapperImpl(
     private val index: ClasspathIndex,
     private val diagnostics: MetadataDiagnostics,
-    private val localAliases: Map<ClassName, Name> = emptyMap(),
+    private val localAliases: Map<ClassName, NonEmptyString> = emptyMap(),
 ) : MetadataTypeMapper {
     /**
      * `type.classifier` is already fully expanded by the Kotlin compiler at every use site — reading
@@ -271,9 +272,9 @@ class MetadataTypeMapperImpl(
 
     context(location: KSourceLocation, scope: TypeParameterScope)
     private fun typeParameterRef(id: Int): KTypeRef =
-        scope.nameOf(id)?.let { KTypeRef.typeParameter(Name(it)) } ?: run {
+        scope.nameOf(id)?.let { KTypeRef.typeParameter(NES(it)) } ?: run {
             diagnostics.skip("type-parameter id $id", "no enclosing scope frame declares this id")
-            KTypeRef.typeParameter(Name("T$id"))
+            KTypeRef.typeParameter(NES("T$id"))
         }
 
     /**
@@ -286,7 +287,7 @@ class MetadataTypeMapperImpl(
      */
     context(location: KSourceLocation, scope: TypeParameterScope)
     private fun typeArgumentsOf(
-        packageName: Name?,
+        packageName: NonEmptyString?,
         type: KmType,
         target: KmClass?,
     ): List<KTypeRef> {
@@ -435,19 +436,19 @@ class MetadataTypeMapperImpl(
      */
     context(location: KSourceLocation, scope: TypeParameterScope)
     override fun KmTypeParameter.toKotlin(): KTypeParam = KTypeParam(
-        name = Name(name),
+        name = NES(name),
         variance = variance.toKotlin(),
         upperBounds = upperBounds.takeIf { it.isNotEmpty() }?.map { it.toKotlin() }
             // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (nullable),
             // per the language spec -- confirmed here by direct equality against the IR oracle's own
             // synthesized bound.
-            ?: [KTypeRef(packageName =Name( "kotlin"), simpleName = Name("Any"), isNullable = true)],
+            ?: [KTypeRef(packageName =NES( "kotlin"), simpleName = NES("Any"), isNullable = true)],
         isReified = isReified,
     )
 
     context(location: KSourceLocation, scope: TypeParameterScope)
     override fun KmValueParameter.toKotlin(): KValueParam = KValueParam(
-        name = Name(name),
+        name = NES(name),
         type = type.toKotlin(),
         hasDefault = declaresDefaultValue,
         varargElementType = varargElementType?.toKotlin(),

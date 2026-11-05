@@ -2,7 +2,7 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.ArrowSourceFixture
 import dev.kettle.plugin.support.KettleCompilation
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -72,9 +72,9 @@ class ArrowSourceFixtureTest {
         assertTrue(result.success, "vendored Arrow source did not compile:\n" + result.messages)
         assertTrue(result.extractedModules.isNotEmpty(), "expected at least one extracted module")
         val files = result.extractedModules.flatMap { it.files }
-        val eitherFile = files.singleOrNull { it.fileName == Name("Either.kt") }
+        val eitherFile = files.singleOrNull { it.fileName == NES("Either.kt") }
         assertTrue(eitherFile != null, "Either.kt was not found among extracted files: ${files.map { it.fileName }}")
-        val eitherClass = eitherFile!!.classes.singleOrNull { it.simpleName == Name("Either") }
+        val eitherClass = eitherFile!!.classes.singleOrNull { it.simpleName == NES("Either") }
         assertTrue(
             eitherClass != null,
             "Either class was not found among Either.kt's extracted classes: ${

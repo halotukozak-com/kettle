@@ -21,7 +21,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.name
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * MEASUREMENT ONLY — this file carries NO requirement ID; DEFARG-01/02/03 are ticked only by 14-05. It
@@ -389,9 +389,9 @@ class ConstructorDefaultGroundTruthTest {
         val sized = result
             .flatMap { it.files }
             .flatMap { it.classes }
-            .first { it.fullName == Name("kettle.sample.Sized") }
+            .first { it.fullName == NES("kettle.sample.Sized") }
         assertEquals(
-            listOf(Name("w") to false, Name("h") to true),
+            listOf(NES("w") to false, NES("h") to true),
             sized.primaryConstructorParams.map { it.name to it.hasDefault },
             "MEASURED: kettle.sample.Sized.primaryConstructorParams name/hasDefault pairs drifted; got: " +
                 sized.primaryConstructorParams.map { it.name to it.hasDefault },
@@ -410,15 +410,15 @@ class ConstructorDefaultGroundTruthTest {
         val labeled = result
             .flatMap { it.files }
             .flatMap { it.classes }
-            .first { it.fullName == Name("kettle.sample.Labeled") }
+            .first { it.fullName == NES("kettle.sample.Labeled") }
         assertEquals(
-            listOf(Name("tag"), Name("count")),
+            listOf(NES("tag"), NES("count")),
             labeled.primaryConstructorParams.map { it.name },
             "MEASURED: only the PRIMARY constructor's params are extracted for kettle.sample.Labeled; got: " +
                 labeled.primaryConstructorParams.map { it.name },
         )
         assertTrue(
-            labeled.functions.none { it.name == Name("<init>") || it.name == Name("constructor") },
+            labeled.functions.none { it.name == NES("<init>") || it.name == NES("constructor") },
             "MEASURED: no function-shaped representation of the secondary constructor exists either; got: " +
                 labeled.functions.map { it.name },
         )

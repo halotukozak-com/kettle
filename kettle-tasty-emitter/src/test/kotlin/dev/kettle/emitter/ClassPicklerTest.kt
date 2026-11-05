@@ -7,6 +7,7 @@ import dev.kettle.emitter.pickle.NameTableWriter
 import dev.kettle.emitter.stdlib.StdlibSymbols
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -61,7 +62,7 @@ class ClassPicklerTest {
             0x20,
         )
 
-        val BAR: MinimalClassDef = MinimalClassDef("kettle.emitted", "Bar")
+        val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
     }
 
     /**

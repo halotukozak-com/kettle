@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Proves TYPE-02 and TYPE-03 through a real Scala 3 compiler: [dev.kettle.emitter.pickle.Scala3TreePickler]
@@ -177,34 +177,34 @@ class ClassShapeAcceptanceTest {
     }
 
     companion {
-        private val PKG = Name("kettle.emitted")
+        private val PKG = NES("kettle.emitted")
 
         private val SHAPE = Scala3SourceUnit(
             packageName = PKG,
-            rootName = Name("Shape"),
-            classDef = Scala3ClassDef(PKG, Name("Shape"), kind = Scala3Trait, traitParents = [Scala3TypeRef.OBJECT]),
+            rootName = NES("Shape"),
+            classDef = Scala3ClassDef(PKG, NES("Shape"), kind = Scala3Trait, traitParents = [Scala3TypeRef.OBJECT]),
         )
 
         private val CIRCLE = Scala3SourceUnit(
             packageName = PKG,
-            rootName = Name("Circle"),
+            rootName = NES("Circle"),
             classDef = Scala3ClassDef(
                 PKG,
-                Name("Circle"),
+                NES("Circle"),
                 classParent = Scala3TypeRef.OBJECT,
-                traitParents = [Scala3TypeRef(PKG, Name("Shape"))],
+                traitParents = [Scala3TypeRef(PKG, NES("Shape"))],
             ),
         )
 
         private fun box(name: String, variance: Scala3Variance) = Scala3SourceUnit(
             packageName = PKG,
-            rootName = Name(name),
+            rootName = NES(name),
             classDef = Scala3ClassDef(
                 PKG,
-                Name(name),
-                typeParams = [Scala3TypeParam(Name("A"), variance)],
+                NES(name),
+                typeParams = [Scala3TypeParam(NES("A"), variance)],
                 classParent = Scala3TypeRef.OBJECT,
-                methods = [Scala3DefDef(Name("get"), Scala3TypeRef.typeParam(Name("A")))],
+                methods = [Scala3DefDef(NES("get"), Scala3TypeRef.typeParam(NES("A")))],
             ),
         )
     }

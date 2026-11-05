@@ -4,7 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import dev.kettle.util.asInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -67,7 +67,9 @@ class FidelityReachProofTest {
     ) {
         val d = derive(tmp)
         val diag = d.frontEndDiagnostics.filter { g -> subjectMarkers.any { g.subject.contains(it) } }
-        val unsupported = d.mapperUnsupported.filter { u -> subjectMarkers.any { u.declarationName.toString().contains(it) } }
+        val unsupported = d.mapperUnsupported.filter { u ->
+            subjectMarkers.any { u.declarationName.toString().contains(it) }
+        }
         val skips = d.skipped.filter { s -> subjectMarkers.any { s.contains(it) } }
 
         println(
@@ -92,8 +94,8 @@ class FidelityReachProofTest {
             assertEquals(expected, value, "$label expected $expected on Scala ${ScalaOracle.scalaVersion}")
             println("[FidelityReachProofTest] $label SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
         } else {
-            val allLocated = diag.all { it.location.fileName != Name("<unknown>") } &&
-                unsupported.all { it.location.fileName != Name("<unknown>") }
+            val allLocated = diag.all { it.location.fileName != NES("<unknown>") } &&
+                unsupported.all { it.location.fileName != NES("<unknown>") }
             assertTrue(
                 allLocated,
                 "$label LOCATED SKIP: every diagnostic must name a real source file: diag=$diag unsupported=${
@@ -128,7 +130,11 @@ class FidelityReachProofTest {
         println("  report.runtimeBacking.backed = ${d.report.runtimeBacking.backed.map { it.fileName }}")
         // Every front-end diagnostic must be located (never a silent, unlocated gap).
         assertTrue(
-            d.frontEndDiagnostics.all { it.location.fileName != Name("<unknown>") || it.subject == "<module>" },
+            d.frontEndDiagnostics.all {
+                it.location.fileName != NES(
+                    "<unknown>",
+                ) || it.subject == "<module>"
+            },
             "unlocated front-end diagnostic: ${d.frontEndDiagnostics}",
         )
     }
@@ -335,11 +341,15 @@ class FidelityReachProofTest {
                         it.declarationName.toString().contains("IntRepo") ||
                             it.declarationName.toString().contains("GRepo")
                     }.map {
-                        dev.kettle.metadata.MetadataDiagnostic(it.declarationName.toString(), it.reason, it.location)
+                        dev.kettle.metadata.MetadataDiagnostic(
+                            it.declarationName.toString(),
+                            it.reason.toString(),
+                            it.location,
+                        )
                     }
         if (located.isNotEmpty()) {
             assertTrue(
-                located.all { it.location.fileName != Name("<unknown>") },
+                located.all { it.location.fileName != NES("<unknown>") },
                 "the generic-supertype delegation refusal must be LOCATED: $located",
             )
             println(

@@ -3,7 +3,7 @@ package dev.kettle.consumer
 import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.UnsupportedConstruct
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -105,13 +105,15 @@ class SealedRefusalTest {
             .flatMap { it.classes }
             .map { it.simpleName }
             .toSet()
-        val expectedSurvivors = ["Money", "Palette", "Suit", "Shape", "Circle", "Polygon", "Triangle"].map { Name(it) }
+        val expectedSurvivors = ["Money", "Palette", "Suit", "Shape", "Circle", "Polygon", "Triangle"].map {
+            NES(it)
+        }
         assertTrue(
             extractedSimpleNames.containsAll(expectedSurvivors),
             "expected every other class to still extract, got: $extractedSimpleNames",
         )
         assertFalse(
-            Name("Square") in extractedSimpleNames,
+            NES("Square") in extractedSimpleNames,
             "Square's own top-level declaration must be absent -- its .class entry was never in the jar at all",
         )
     }
@@ -151,7 +153,7 @@ class SealedRefusalTest {
         val module = MetadataModuleExtractor.extractFrom(mutilated, [kotlinStdlibJar]).module
         val mapped = module.mapped()
 
-        val polygonUnit = mapped.units.singleOrNull { it.unit.classDef?.simpleName == Name("Polygon") }
+        val polygonUnit = mapped.units.singleOrNull { it.unit.classDef?.simpleName == NES("Polygon") }
         assertTrue(
             polygonUnit != null,
             "expected a mapped unit for Polygon, got units: ${
@@ -171,7 +173,10 @@ class SealedRefusalTest {
         )
 
         assertFalse(
-            mapped.units.any { it.unit.rootName == Name("Square") || it.unit.classDef?.simpleName == Name("Square") },
+            mapped.units.any {
+                it.unit.rootName == NES("Square") ||
+                    it.unit.classDef?.simpleName == NES("Square")
+            },
             "no mapped unit may reference the missing Square -- it was never extracted into the module at all",
         )
     }
@@ -193,7 +198,7 @@ class SealedRefusalTest {
         val module = MetadataModuleExtractor.extractFrom(mutilated, [kotlinStdlibJar]).module
         val mapped = module.mapped()
 
-        val shapeUnit = mapped.units.singleOrNull { it.unit.classDef?.simpleName == Name("Shape") }
+        val shapeUnit = mapped.units.singleOrNull { it.unit.classDef?.simpleName == NES("Shape") }
         assertTrue(
             shapeUnit != null,
             "expected a mapped unit for Shape, got units: ${
@@ -248,7 +253,11 @@ class SealedRefusalTest {
                 "mapperUnsupported, got: ${result.mapperUnsupported}",
         )
         assertTrue(
-            sealedRefusals.single().declarationName.toString().contains("Polygon"),
+            sealedRefusals
+                .single()
+                .declarationName
+                .toString()
+                .contains("Polygon"),
             "expected the surfaced refusal to name Polygon, got: ${sealedRefusals.single().declarationName}",
         )
         assertTrue(

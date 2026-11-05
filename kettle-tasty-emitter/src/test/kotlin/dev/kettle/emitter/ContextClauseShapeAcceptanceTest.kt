@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Proves the TASTY shape `Scala3TreePickler.defDef()` learned for a leading `using`
@@ -166,50 +166,50 @@ class ContextClauseShapeAcceptanceTest {
     }
 
     companion {
-        val PKG = Name("kettle.emitted")
+        val PKG = NES("kettle.emitted")
 
-        val LOGGER = Scala3TypeRef(PKG, Name("Logger"))
+        val LOGGER = Scala3TypeRef(PKG, NES("Logger"))
         val STRING = Scala3TypeRef.STRING
 
         // ---- Logger: an empty marker trait -- only the `using`/`given` mechanism is under test ----
 
         val LOGGER_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Logger"),
+            simpleName = NES("Logger"),
             kind = Scala3Trait,
             classParent = null,
             // Mandatory: 03-08 measured a trait needs java.lang.Object explicit in its own parents.
             traitParents = [Scala3TypeRef.OBJECT],
         )
-        val LOGGER_UNIT = Scala3SourceUnit(PKG, Name("Logger"), classDef = LOGGER_CLASS)
+        val LOGGER_UNIT = Scala3SourceUnit(PKG, NES("Logger"), classDef = LOGGER_CLASS)
 
         // ---- Ctx: the contextual methods this plan proves resolve via given/using -----------------
 
         val CTX_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("Ctx"),
+            simpleName = NES("Ctx"),
             methods = [
                 Scala3DefDef(
-                    Name("greet"),
+                    NES("greet"),
                     STRING,
-                    contextParams = [Scala3Param(Name("logger"), LOGGER)],
+                    contextParams = [Scala3Param(NES("logger"), LOGGER)],
                     params = [],
                     hasParamClause = true,
                 ),
                 Scala3DefDef(
-                    Name("greetMixed"),
+                    NES("greetMixed"),
                     STRING,
-                    contextParams = [Scala3Param(Name("logger"), LOGGER)],
-                    params = [Scala3Param(Name("name"), STRING)],
+                    contextParams = [Scala3Param(NES("logger"), LOGGER)],
+                    params = [Scala3Param(NES("name"), STRING)],
                 ),
                 Scala3DefDef(
-                    Name("greetTwo"),
+                    NES("greetTwo"),
                     STRING,
-                    contextParams = [Scala3Param(Name("logger"), LOGGER), Scala3Param(Name("extra"), STRING)],
+                    contextParams = [Scala3Param(NES("logger"), LOGGER), Scala3Param(NES("extra"), STRING)],
                     params = [],
                 ),
             ],
         )
-        val CTX_UNIT = Scala3SourceUnit(PKG, Name("Ctx"), objectDef = CTX_OBJECT)
+        val CTX_UNIT = Scala3SourceUnit(PKG, NES("Ctx"), objectDef = CTX_OBJECT)
     }
 }

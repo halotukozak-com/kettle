@@ -1,6 +1,6 @@
 package dev.kettle.model.intermediate
 
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -12,14 +12,14 @@ class KotlinDeclsTest {
     @Test
     fun `dottedName for a packaged type`() {
         val ref = KTypeRef.STRING
-        assertEquals(Name("kotlin.String"), ref.dottedName)
+        assertEquals(NES("kotlin.String"), ref.dottedName)
         assertFalse(ref.isTypeParameterRef)
     }
 
     @Test
     fun `dottedName for a type-parameter reference`() {
-        val ref = KTypeRef.typeParameter(Name("T"))
-        assertEquals(Name("T"), ref.dottedName)
+        val ref = KTypeRef.typeParameter(NES("T"))
+        assertEquals(NES("T"), ref.dottedName)
         assertNull(ref.packageName)
         assertTrue(ref.isTypeParameterRef)
     }
@@ -27,75 +27,105 @@ class KotlinDeclsTest {
     @Test
     fun `type-parameter ref with non-empty package is rejected`() {
         assertThrows(IllegalArgumentException::class.java) {
-            KTypeRef(Name("kotlin"), Name("T"), isTypeParameterRef = true)
+            KTypeRef(NES("kotlin"), NES("T"), isTypeParameterRef = true)
         }
     }
 
     @Test
     fun `non-parameter ref with empty package is rejected`() {
         assertThrows(IllegalArgumentException::class.java) {
-            KTypeRef(null, Name("T"))
+            KTypeRef(null, NES("T"))
         }
     }
 
     @Test
     fun `nested type arguments round-trip as List of String`() {
-        val ref = KTypeRef(Name("kotlin.collections"), Name("List"), [KTypeRef.STRING])
+        val ref = KTypeRef(NES("kotlin.collections"), NES("List"), [KTypeRef.STRING])
         assertEquals("kotlin.collections.List<kotlin.String>", ref.toString())
         assertEquals(listOf(KTypeRef.STRING), ref.typeArguments)
     }
 
     @Test
     fun `facadeBaseName capitalises the file name without extension`() {
-        assertEquals(Name("Tops"), KFileDecl(Name("com.x"), Name("Tops.kt")).facadeBaseName)
-        assertEquals(Name("Tops"), KFileDecl(Name("com.x"), Name("tops.kt")).facadeBaseName)
-        assertEquals(Name("Tops"), KFileDecl(Name("com.x"), Name("src/main/kotlin/com/x/Tops.kt")).facadeBaseName)
+        assertEquals(
+            NES("Tops"),
+            KFileDecl(NES("com.x"), NES("Tops.kt")).facadeBaseName,
+        )
+        assertEquals(
+            NES("Tops"),
+            KFileDecl(NES("com.x"), NES("tops.kt")).facadeBaseName,
+        )
+        assertEquals(
+            NES("Tops"),
+            KFileDecl(NES("com.x"), NES("src/main/kotlin/com/x/Tops.kt")).facadeBaseName,
+        )
     }
 
     @Test
     fun `facadeBaseName turns extra dots into underscores the way kotlinc names the facade class`() {
         assertEquals(
-            Name("CompletionHandler_common"),
-            KFileDecl(Name("kotlinx.coroutines"), Name("CompletionHandler.common.kt")).facadeBaseName,
+            NES("CompletionHandler_common"),
+            KFileDecl(
+                NES("kotlinx.coroutines"),
+                NES("CompletionHandler.common.kt"),
+            ).facadeBaseName,
         )
         assertEquals(
-            Name("AtomicFU_common"),
-            KFileDecl(Name("kotlinx.atomicfu"), Name("AtomicFU.common.kt")).facadeBaseName,
+            NES("AtomicFU_common"),
+            KFileDecl(NES("kotlinx.atomicfu"), NES("AtomicFU.common.kt")).facadeBaseName,
         )
         assertEquals(
-            Name("PlatformStaticConfig_jvm"),
-            KFileDecl(Name("io.ktor.client.io"), Name("src/jvm/PlatformStaticConfig.jvm.kt")).facadeBaseName,
+            NES("PlatformStaticConfig_jvm"),
+            KFileDecl(
+                NES("io.ktor.client.io"),
+                NES("src/jvm/PlatformStaticConfig.jvm.kt"),
+            ).facadeBaseName,
         )
-        assertEquals(Name("Tops_common"), KFileDecl(Name("com.x"), Name("tops.common.kt")).facadeBaseName)
-        assertEquals(Name("Tops"), KFileDecl(Name("com.x"), Name("Tops.kt")).facadeBaseName)
+        assertEquals(
+            NES("Tops_common"),
+            KFileDecl(NES("com.x"), NES("tops.common.kt")).facadeBaseName,
+        )
+        assertEquals(
+            NES("Tops"),
+            KFileDecl(NES("com.x"), NES("Tops.kt")).facadeBaseName,
+        )
     }
 
     @Test
     fun `facadeBaseName turns hyphens into underscores the way kotlinc names the facade class`() {
         assertEquals(
-            Name("Gen_consumer_tags"),
-            KFileDecl(Name("kotlinx.html"), Name("gen-consumer-tags.kt")).facadeBaseName,
+            NES("Gen_consumer_tags"),
+            KFileDecl(NES("kotlinx.html"), NES("gen-consumer-tags.kt")).facadeBaseName,
         )
-        assertEquals(Name("Gen_tags_h"), KFileDecl(Name("kotlinx.html"), Name("gen-tags-h.kt")).facadeBaseName)
         assertEquals(
-            Name("Gen_tag_groups"),
-            KFileDecl(Name("kotlinx.html"), Name("src/commonMain/kotlin/gen-tag-groups.kt")).facadeBaseName,
+            NES("Gen_tags_h"),
+            KFileDecl(NES("kotlinx.html"), NES("gen-tags-h.kt")).facadeBaseName,
         )
-        assertEquals(Name("My_file_common"), KFileDecl(Name("com.x"), Name("my-file.common.kt")).facadeBaseName)
+        assertEquals(
+            NES("Gen_tag_groups"),
+            KFileDecl(
+                NES("kotlinx.html"),
+                NES("src/commonMain/kotlin/gen-tag-groups.kt"),
+            ).facadeBaseName,
+        )
+        assertEquals(
+            NES("My_file_common"),
+            KFileDecl(NES("com.x"), NES("my-file.common.kt")).facadeBaseName,
+        )
     }
 
     @Test
     fun `hasTopLevelDeclarations is false when both lists are empty`() {
-        val file = KFileDecl(Name("com.x"), Name("Tops.kt"))
+        val file = KFileDecl(NES("com.x"), NES("Tops.kt"))
         assertFalse(file.hasTopLevelDeclarations)
     }
 
     @Test
     fun `hasTopLevelDeclarations is true when a top-level function exists`() {
         val file = KFileDecl(
-            Name("com.x"),
-            Name("Tops.kt"),
-            topLevelFunctions = [KFunctionDecl(Name("greet"), KTypeRef.UNIT)],
+            NES("com.x"),
+            NES("Tops.kt"),
+            topLevelFunctions = [KFunctionDecl(NES("greet"), KTypeRef.UNIT)],
         )
         assertTrue(file.hasTopLevelDeclarations)
     }
@@ -103,9 +133,9 @@ class KotlinDeclsTest {
     @Test
     fun `hasTopLevelDeclarations is true when a top-level property exists`() {
         val file = KFileDecl(
-            Name("com.x"),
-            Name("Tops.kt"),
-            topLevelProperties = [KPropertyDecl(Name("name"), KTypeRef.STRING)],
+            NES("com.x"),
+            NES("Tops.kt"),
+            topLevelProperties = [KPropertyDecl(NES("name"), KTypeRef.STRING)],
         )
         assertTrue(file.hasTopLevelDeclarations)
     }
@@ -114,8 +144,8 @@ class KotlinDeclsTest {
     fun `INTERFACE rejects a declared superClass`() {
         assertThrows(IllegalArgumentException::class.java) {
             KClassDecl(
-                packageName = Name("com.x"),
-                simpleName = Name("Foo"),
+                packageName = NES("com.x"),
+                simpleName = NES("Foo"),
                 shape = KInterface(),
                 superClass = KTypeRef.ANY,
             )
@@ -128,8 +158,8 @@ class KotlinDeclsTest {
     @Test
     fun `isCompanion on an OBJECT is accepted and kind stays OBJECT`() {
         val companion = KClassDecl(
-            packageName = Name("com.x"),
-            simpleName = Name("Companion"),
+            packageName = NES("com.x"),
+            simpleName = NES("Companion"),
             shape = KObject(isCompanion = true),
         )
         assertTrue(companion.isCompanion)
@@ -139,13 +169,13 @@ class KotlinDeclsTest {
     @Test
     fun `companion finds the nested companion object`() {
         val companion = KClassDecl(
-            packageName = Name("com.x"),
-            simpleName = Name("Companion"),
+            packageName = NES("com.x"),
+            simpleName = NES("Companion"),
             shape = KObject(isCompanion = true),
         )
         val owner = KClassDecl(
-            packageName = Name("com.x"),
-            simpleName = Name("Foo"),
+            packageName = NES("com.x"),
+            simpleName = NES("Foo"),
             shape = KPlainClass(),
             nested = [companion],
         )
@@ -155,8 +185,8 @@ class KotlinDeclsTest {
     @Test
     fun `companion returns null when there is none`() {
         val owner = KClassDecl(
-            packageName = Name("com.x"),
-            simpleName = Name("Foo"),
+            packageName = NES("com.x"),
+            simpleName = NES("Foo"),
             shape = KPlainClass(),
         )
         assertNull(owner.companion)
@@ -164,7 +194,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `KTypeParam carries variance and upper bounds`() {
-        val param = KTypeParam(Name("T"), KVariance.OUT, [KTypeRef.ANY])
+        val param = KTypeParam(NES("T"), KVariance.OUT, [KTypeRef.ANY])
         assertEquals(KVariance.OUT, param.variance)
         assertEquals(listOf(KTypeRef.ANY), param.upperBounds)
     }
@@ -172,14 +202,14 @@ class KotlinDeclsTest {
     @Test
     fun `KTypeParam requires a non-blank name`() {
         assertThrows(IllegalArgumentException::class.java) {
-            KTypeParam(Name(" "))
+            KTypeParam(NES(" "))
         }
     }
 
     @Test
     fun `KFunctionDecl marks out-of-scope parameter kinds`() {
         val fn = KFunctionDecl(
-            name = Name("extFn"),
+            name = NES("extFn"),
             returnType = KTypeRef.UNIT,
             skippedParameterKinds = ["ExtensionReceiver"],
         )
@@ -188,7 +218,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `KFunctionDecl with only regular params is in scope`() {
-        val fn = KFunctionDecl(name = Name("greet"), returnType = KTypeRef.UNIT)
+        val fn = KFunctionDecl(name = NES("greet"), returnType = KTypeRef.UNIT)
         assertFalse(fn.isOutOfScope)
     }
 
@@ -198,8 +228,8 @@ class KotlinDeclsTest {
     fun `data class with zero primary-constructor params is rejected`() {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             KClassDecl(
-                packageName = Name("com.x"),
-                simpleName = Name("Empty"),
+                packageName = NES("com.x"),
+                simpleName = NES("Empty"),
                 shape = KPlainClass(isData = true),
                 primaryConstructorParams = [],
             )
@@ -215,8 +245,8 @@ class KotlinDeclsTest {
 
     @Test
     fun `KEnumEntry with a body override is out of scope, a plain entry is not`() {
-        val waiting = KEnumEntry(Name("WAITING"), hasBodyOverride = true)
-        val red = KEnumEntry(Name("RED"))
+        val waiting = KEnumEntry(NES("WAITING"), hasBodyOverride = true)
+        val red = KEnumEntry(NES("RED"))
         assertTrue(waiting.isOutOfScope)
         assertFalse(red.isOutOfScope)
     }
@@ -224,7 +254,7 @@ class KotlinDeclsTest {
     @Test
     fun `KEnumEntry requires a non-blank name`() {
         assertThrows(IllegalArgumentException::class.java) {
-            KEnumEntry(Name(""))
+            KEnumEntry(NES(""))
         }
     }
 
@@ -232,7 +262,8 @@ class KotlinDeclsTest {
 
     @Test
     fun `plain KClassDecl with no Phase 4 arguments has all-default Phase 4 fields`() {
-        val decl = KClassDecl(packageName = Name("com.x"), simpleName = Name("Foo"), shape = KPlainClass())
+        val decl =
+            KClassDecl(packageName = NES("com.x"), simpleName = NES("Foo"), shape = KPlainClass())
         assertFalse(decl.isData)
         assertTrue(decl.primaryConstructorParams.isEmpty())
         assertTrue(decl.enumEntries.isEmpty())
@@ -242,18 +273,19 @@ class KotlinDeclsTest {
 
     @Test
     fun `a KClassDecl with isSealed false and no sealedSubclasses constructs exactly as before`() {
-        val decl = KClassDecl(packageName = Name("com.x"), simpleName = Name("Foo"), shape = KPlainClass())
+        val decl =
+            KClassDecl(packageName = NES("com.x"), simpleName = NES("Foo"), shape = KPlainClass())
         assertFalse(decl.isSealed)
         assertTrue(decl.sealedSubclasses.isEmpty())
     }
 
     @Test
     fun `a sealed CLASS with sealedSubclasses constructs and exposes both children in declaration order`() {
-        val circle = KSealedSubclass(KTypeRef(Name("kettle.sample"), Name("Circle")))
-        val square = KSealedSubclass(KTypeRef(Name("kettle.sample"), Name("Square")))
+        val circle = KSealedSubclass(KTypeRef(NES("kettle.sample"), NES("Circle")))
+        val square = KSealedSubclass(KTypeRef(NES("kettle.sample"), NES("Square")))
         val decl = KClassDecl(
-            packageName = Name("kettle.sample"),
-            simpleName = Name("Shape"),
+            packageName = NES("kettle.sample"),
+            simpleName = NES("Shape"),
             shape = KPlainClass(isSealed = true, sealedSubclasses = [circle, square]),
         )
         assertTrue(decl.isSealed)
@@ -263,11 +295,15 @@ class KotlinDeclsTest {
     @Test
     fun `a sealed INTERFACE constructs -- Kotlin allows sealed interface`() {
         val decl = KClassDecl(
-            packageName = Name("kettle.sample"),
-            simpleName = Name("Shape"),
+            packageName = NES("kettle.sample"),
+            simpleName = NES("Shape"),
             shape = KInterface(
                 isSealed = true,
-                sealedSubclasses = [KSealedSubclass(KTypeRef(Name("kettle.sample"), Name("Circle")))],
+                sealedSubclasses = [
+                    KSealedSubclass(
+                        KTypeRef(NES("kettle.sample"), NES("Circle")),
+                    ),
+                ],
             ),
         )
         assertTrue(decl.isSealed)
@@ -284,14 +320,18 @@ class KotlinDeclsTest {
         assertThrows(IllegalArgumentException::class.java) {
             KPlainClass(
                 isSealed = false,
-                sealedSubclasses = [KSealedSubclass(KTypeRef(Name("kettle.sample"), Name("Circle")))],
+                sealedSubclasses = [
+                    KSealedSubclass(
+                        KTypeRef(NES("kettle.sample"), NES("Circle")),
+                    ),
+                ],
             )
         }
     }
 
     @Test
     fun `KSealedSubclass defaults to isObject false and isTopLevel true`() {
-        val subclass = KSealedSubclass(KTypeRef(Name("kettle.sample"), Name("Circle")))
+        val subclass = KSealedSubclass(KTypeRef(NES("kettle.sample"), NES("Circle")))
         assertFalse(subclass.isObject)
         assertTrue(subclass.isTopLevel)
     }
@@ -299,7 +339,7 @@ class KotlinDeclsTest {
     @Test
     fun `KSealedSubclass rejects a type-parameter ref -- a subclass is always a named type`() {
         assertThrows(IllegalArgumentException::class.java) {
-            KSealedSubclass(KTypeRef.typeParameter(Name("T")))
+            KSealedSubclass(KTypeRef.typeParameter(NES("T")))
         }
     }
 
@@ -308,16 +348,19 @@ class KotlinDeclsTest {
     @Test
     fun `a KFunctionDecl with an extensionReceiver constructs and reports isExtension true`() {
         val fn = KFunctionDecl(
-            name = Name("double"),
+            name = NES("double"),
             returnType = KTypeRef.INT,
-            extensionReceiver = KValueParam(Name("self"), KTypeRef(Name("kettle.sample"), Name("Box"))),
+            extensionReceiver = KValueParam(
+                NES("self"),
+                KTypeRef(NES("kettle.sample"), NES("Box")),
+            ),
         )
         assertTrue(fn.isExtension)
     }
 
     @Test
     fun `a KFunctionDecl with no extensionReceiver reports isExtension false`() {
-        val fn = KFunctionDecl(name = Name("greet"), returnType = KTypeRef.UNIT)
+        val fn = KFunctionDecl(name = NES("greet"), returnType = KTypeRef.UNIT)
         assertFalse(fn.isExtension)
     }
 
@@ -325,10 +368,13 @@ class KotlinDeclsTest {
     fun `an extensionReceiver whose name collides with a value parameter is rejected`() {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             KFunctionDecl(
-                name = Name("double"),
+                name = NES("double"),
                 returnType = KTypeRef.INT,
-                valueParameters = [KValueParam(Name("self"), KTypeRef.INT)],
-                extensionReceiver = KValueParam(Name("self"), KTypeRef(Name("kettle.sample"), Name("Box"))),
+                valueParameters = [KValueParam(NES("self"), KTypeRef.INT)],
+                extensionReceiver = KValueParam(
+                    NES("self"),
+                    KTypeRef(NES("kettle.sample"), NES("Box")),
+                ),
             )
         }
         assertTrue("double" in exception.message!!)
@@ -338,9 +384,12 @@ class KotlinDeclsTest {
     @Test
     fun `an extension function with a represented receiver and no skipped kinds is not out of scope`() {
         val fn = KFunctionDecl(
-            name = Name("double"),
+            name = NES("double"),
             returnType = KTypeRef.INT,
-            extensionReceiver = KValueParam(Name("self"), KTypeRef(Name("kettle.sample"), Name("Box"))),
+            extensionReceiver = KValueParam(
+                NES("self"),
+                KTypeRef(NES("kettle.sample"), NES("Box")),
+            ),
         )
         assertTrue(fn.isExtension)
         assertFalse(fn.isOutOfScope)
@@ -349,9 +398,12 @@ class KotlinDeclsTest {
     @Test
     fun `an extension function that also carries a Context parameter is both extension and out of scope`() {
         val fn = KFunctionDecl(
-            name = Name("double"),
+            name = NES("double"),
             returnType = KTypeRef.INT,
-            extensionReceiver = KValueParam(Name("self"), KTypeRef(Name("kettle.sample"), Name("Box"))),
+            extensionReceiver = KValueParam(
+                NES("self"),
+                KTypeRef(NES("kettle.sample"), NES("Box")),
+            ),
             skippedParameterKinds = ["Context"],
         )
         assertTrue(fn.isExtension)
@@ -364,10 +416,15 @@ class KotlinDeclsTest {
     fun `a context parameter whose name collides with a value parameter is rejected`() {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             KFunctionDecl(
-                name = Name("greet"),
+                name = NES("greet"),
                 returnType = KTypeRef.STRING,
-                valueParameters = [KValueParam(Name("logger"), KTypeRef.STRING)],
-                contextParameters = [KValueParam(Name("logger"), KTypeRef(Name("kettle.sample"), Name("logger")))],
+                valueParameters = [KValueParam(NES("logger"), KTypeRef.STRING)],
+                contextParameters = [
+                    KValueParam(
+                        NES("logger"),
+                        KTypeRef(NES("kettle.sample"), NES("logger")),
+                    ),
+                ],
             )
         }
         assertTrue("greet" in exception.message!!)
@@ -378,10 +435,18 @@ class KotlinDeclsTest {
     fun `a context parameter whose name collides with the extension receiver is rejected`() {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             KFunctionDecl(
-                name = Name("greet"),
+                name = NES("greet"),
                 returnType = KTypeRef.STRING,
-                extensionReceiver = KValueParam(Name("logger"), KTypeRef(Name("kettle.sample"), Name("Box"))),
-                contextParameters = [KValueParam(Name("logger"), KTypeRef(Name("kettle.sample"), Name("logger")))],
+                extensionReceiver = KValueParam(
+                    NES("logger"),
+                    KTypeRef(NES("kettle.sample"), NES("Box")),
+                ),
+                contextParameters = [
+                    KValueParam(
+                        NES("logger"),
+                        KTypeRef(NES("kettle.sample"), NES("logger")),
+                    ),
+                ],
             )
         }
         assertTrue("greet" in exception.message!!)
@@ -392,11 +457,17 @@ class KotlinDeclsTest {
     fun `two context parameters sharing the same name are rejected`() {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             KFunctionDecl(
-                name = Name("greet"),
+                name = NES("greet"),
                 returnType = KTypeRef.STRING,
                 contextParameters = [
-                    KValueParam(Name("logger"), KTypeRef(Name("kettle.sample"), Name("logger"))),
-                    KValueParam(Name("logger"), KTypeRef(Name("kettle.sample"), Name("logger"))),
+                    KValueParam(
+                        NES("logger"),
+                        KTypeRef(NES("kettle.sample"), NES("logger")),
+                    ),
+                    KValueParam(
+                        NES("logger"),
+                        KTypeRef(NES("kettle.sample"), NES("logger")),
+                    ),
                 ],
             )
         }
@@ -408,27 +479,28 @@ class KotlinDeclsTest {
 
     @Test
     fun `KFunctionDecl defaults hasDispatchableTwin to true`() {
-        val fn = KFunctionDecl(name = Name("plus"), returnType = KTypeRef.UNIT)
+        val fn = KFunctionDecl(name = NES("plus"), returnType = KTypeRef.UNIT)
         assertTrue(fn.hasDispatchableTwin)
     }
 
     @Test
     fun `KFunctionDecl carries an explicit false hasDispatchableTwin`() {
-        val fn = KFunctionDecl(name = Name("plus"), returnType = KTypeRef.UNIT, hasDispatchableTwin = false)
+        val fn = KFunctionDecl(name = NES("plus"), returnType = KTypeRef.UNIT, hasDispatchableTwin = false)
         assertFalse(fn.hasDispatchableTwin)
     }
 
     @Test
     fun `KClassDecl defaults primaryConstructorVisibility to PUBLIC`() {
-        val decl = KClassDecl(packageName = Name("com.x"), simpleName = Name("Foo"), shape = KPlainClass())
+        val decl =
+            KClassDecl(packageName = NES("com.x"), simpleName = NES("Foo"), shape = KPlainClass())
         assertEquals(KVisibility.PUBLIC, decl.primaryConstructorVisibility)
     }
 
     @Test
     fun `KClassDecl carries an explicit PRIVATE primaryConstructorVisibility`() {
         val decl = KClassDecl(
-            packageName = Name("com.x"),
-            simpleName = Name("Foo"),
+            packageName = NES("com.x"),
+            simpleName = NES("Foo"),
             shape = KPlainClass(),
             primaryConstructorVisibility = KVisibility.PRIVATE,
         )

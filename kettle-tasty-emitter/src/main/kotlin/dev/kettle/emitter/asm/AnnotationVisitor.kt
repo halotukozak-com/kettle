@@ -1,21 +1,21 @@
 package dev.kettle.emitter
 
-import dev.kettle.util.Name
+import dev.kettle.util.NonEmptyString
 import org.objectweb.asm.AnnotationVisitor as ASMAnnotationVisitor
 
 open class AnnotationVisitor(val underlying: ASMAnnotationVisitor) {
-    open fun visit(name: Name?, value: Any?) = underlying.visit(name.toString(), value)
+    open fun visit(name: NonEmptyString?, value: Any?) = underlying.visit(name.toString(), value)
 
     open fun visitEnum(
-        name: Name?,
-        descriptor: Name?,
+        name: NonEmptyString?,
+        descriptor: NonEmptyString?,
         value: String?,
     ) = underlying.visitEnum(name.toString(), descriptor.toString(), value)
 
-    open fun visitAnnotation(name: Name?, descriptor: Name?): AnnotationVisitor? =
+    open fun visitAnnotation(name: NonEmptyString?, descriptor: NonEmptyString?): AnnotationVisitor? =
         underlying.visitAnnotation(name.toString(), descriptor.toString())?.toKettle()
 
-    open fun visitArray(name: Name): AnnotationVisitor? = underlying.visitArray(name.toString())?.toKettle()
+    open fun visitArray(name: NonEmptyString): AnnotationVisitor? = underlying.visitArray(name.toString())?.toKettle()
 
     open fun visitEnd() = underlying.visitEnd()
 }

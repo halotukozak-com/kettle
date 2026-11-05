@@ -7,7 +7,8 @@ import dev.kettle.emitter.classfile.ClassFileEditor
 import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.testkit.ClassFileFacts
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -47,10 +48,10 @@ class ClassFileEditorTest {
 
     @Test
     fun `augmenting a class adds interfaces and methods and keeps the originals`() {
-        val base = KettleClassFileWriter.emptyClass(Name("kettle/fixture/Widget"))
+        val base = KettleClassFileWriter.emptyClass(NES("kettle/fixture/Widget"))
 
-        val augmented = ClassFileEditor.augment(base, addInterfaces = [Name("java/io/Serializable")]) {
-            method(Name("answer"), Name("()I"), body = answerBody(42))
+        val augmented = ClassFileEditor.augment(base, addInterfaces = [NES("java/io/Serializable")]) {
+            method(NES("answer"), NES("()I"), body = answerBody(42))
         }
 
         val facts = ClassFileFacts.read(augmented)
@@ -62,14 +63,14 @@ class ClassFileEditorTest {
 
     @Test
     fun `augment is idempotent by declared-member set`() {
-        val base = KettleClassFileWriter.emptyClass(Name("kettle/fixture/Widget"))
+        val base = KettleClassFileWriter.emptyClass(NES("kettle/fixture/Widget"))
         var secondCallEmittedNew = true
 
         val once = ClassFileEditor.augment(base) {
-            method(Name("answer"), Name("()I"), body = answerBody(42))
+            method(NES("answer"), NES("()I"), body = answerBody(42))
         }
         val twice = ClassFileEditor.augment(once) {
-            secondCallEmittedNew = method(Name("answer"), Name("()I"), body = answerBody(42))
+            secondCallEmittedNew = method(NES("answer"), NES("()I"), body = answerBody(42))
         }
 
         assertFalse(secondCallEmittedNew, "re-augmenting with the same member must not emit it again")
@@ -80,7 +81,7 @@ class ClassFileEditorTest {
     fun `a module class exposes a non-null MODULE dollar`(
         @TempDir tmp: Path,
     ) {
-        val bytes = ClassFileEditor.moduleClass(Name("kettle/fixture/Widget$"), []) {}
+        val bytes = ClassFileEditor.moduleClass(NES("kettle/fixture/Widget$"), []) {}
 
         val loaded = load(tmp, "kettle/fixture/Widget$", bytes)
         val moduleField = loaded.getField("MODULE$")
@@ -112,64 +113,106 @@ class ClassFileEditorTest {
      *  options this plan allows, since `Host.getTag()` reads it directly. */
     private fun baseFixtureBytes(): ByteArray {
         val writer = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        writer.visit(ClassFileVersion.V1_8, AccessFlag.PUBLIC, Name("kettle/fixture/Base"), null, Name("java/lang/Object"))
-        writer.visitField(AccessFlag.FINAL, Name("tag"), Name("Ljava/lang/String;"), null, null)
-        writer.visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, Name("n"), Name("I"), null, null)
+        writer.visit(
+            ClassFileVersion.V1_8,
+            AccessFlag.PUBLIC,
+            NES("kettle/fixture/Base"),
+            null,
+            NES("java/lang/Object"),
+        )
+        writer.visitField(AccessFlag.FINAL, NES("tag"), NES("Ljava/lang/String;"), null, null)
+        writer.visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("n"), NES("I"), null, null)
 
-        val init = writer.visitMethod(AccessFlag.PUBLIC, Name("<init>"), Name("(Ljava/lang/String;I)V"))!!
+        val init = writer.visitMethod(
+            AccessFlag.PUBLIC,
+            NES("<init>"),
+            NES("(Ljava/lang/String;I)V"),
+        )!!
         init.visitCode()
         init.visitVarInsn(Opcode.ALOAD, 0)
-        init.visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), Name("<init>"), Name("()V"), false)
+        init.visitMethodInsn(
+            Opcode.INVOKESPECIAL,
+            NES("java/lang/Object"),
+            NES("<init>"),
+            NES("()V"),
+            false,
+        )
         init.visitVarInsn(Opcode.ALOAD, 0)
         init.visitVarInsn(Opcode.ALOAD, 1)
-        init.visitFieldInsn(Opcode.PUTFIELD, Name("kettle/fixture/Base"), Name("tag"), Name("Ljava/lang/String;"))
+        init.visitFieldInsn(
+            Opcode.PUTFIELD,
+            NES("kettle/fixture/Base"),
+            NES("tag"),
+            NES("Ljava/lang/String;"),
+        )
         init.visitVarInsn(Opcode.ALOAD, 0)
         init.visitVarInsn(Opcode.ILOAD, 2)
-        init.visitFieldInsn(Opcode.PUTFIELD, Name("kettle/fixture/Base"), Name("n"), Name("I"))
+        init.visitFieldInsn(
+            Opcode.PUTFIELD,
+            NES("kettle/fixture/Base"),
+            NES("n"),
+            NES("I"),
+        )
         init.visitInsn(Opcode.RETURN)
         init.visitMaxs(0, 0)
         init.visitEnd()
 
         val describe = writer.visitMethod(
             AccessFlag.PUBLIC or AccessFlag.FINAL,
-            Name("describe"),
-            Name("()Ljava/lang/String;"),
+            NES("describe"),
+            NES("()Ljava/lang/String;"),
         )!!
         describe.visitCode()
-        describe.visitTypeInsn(Opcode.NEW, Name("java/lang/StringBuilder"))
+        describe.visitTypeInsn(Opcode.NEW, NES("java/lang/StringBuilder"))
         describe.visitInsn(Opcode.DUP)
-        describe.visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/StringBuilder"), Name("<init>"), Name("()V"), false)
+        describe.visitMethodInsn(
+            Opcode.INVOKESPECIAL,
+            NES("java/lang/StringBuilder"),
+            NES("<init>"),
+            NES("()V"),
+            false,
+        )
         describe.visitVarInsn(Opcode.ALOAD, 0)
-        describe.visitFieldInsn(Opcode.GETFIELD, Name("kettle/fixture/Base"), Name("tag"), Name("Ljava/lang/String;"))
+        describe.visitFieldInsn(
+            Opcode.GETFIELD,
+            NES("kettle/fixture/Base"),
+            NES("tag"),
+            NES("Ljava/lang/String;"),
+        )
         describe.visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
-            Name("java/lang/StringBuilder"),
-            Name("append"),
-            Name("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
+            NES("java/lang/StringBuilder"),
+            NES("append"),
+            NES("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
             false,
         )
         describe.visitLdcInsn("/")
         describe.visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
-            Name("java/lang/StringBuilder"),
-            Name("append"),
-            Name("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
+            NES("java/lang/StringBuilder"),
+            NES("append"),
+            NES("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
             false,
         )
         describe.visitVarInsn(Opcode.ALOAD, 0)
-        describe.visitFieldInsn(Opcode.GETFIELD, Name("kettle/fixture/Base"), Name("n"), Name("I"))
+        describe.visitFieldInsn(
+            Opcode.GETFIELD,
+            NES("kettle/fixture/Base"),
+            NES("n"),
+            NES("I"),
+        )
         describe.visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
-            Name("java/lang/StringBuilder"),
-            Name("append"),
-            Name("(I)Ljava/lang/StringBuilder;"),
+            NES("java/lang/StringBuilder"),
+            NES("append"),
+            NES("(I)Ljava/lang/StringBuilder;"),
             false,
         )
         describe.visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
-            Name("java/lang/StringBuilder"),
-            Name("toString"),
-            Name("()Ljava/lang/String;"),
+            NES("java/lang/StringBuilder"),
+            NES("toString"),
+            NES("()Ljava/lang/String;"),
             false,
         )
         describe.visitInsn(Opcode.ARETURN)
@@ -178,12 +221,17 @@ class ClassFileEditorTest {
 
         val accessor = writer.visitMethod(
             AccessFlag.PUBLIC or AccessFlag.STATIC,
-            Name($$"access$getN$p"),
-            Name("(Lkettle/fixture/Base;)I"),
+            NES($$"access$getN$p"),
+            NES("(Lkettle/fixture/Base;)I"),
         )!!
         accessor.visitCode()
         accessor.visitVarInsn(Opcode.ALOAD, 0)
-        accessor.visitFieldInsn(Opcode.GETFIELD, Name("kettle/fixture/Base"), Name("n"), Name("I"))
+        accessor.visitFieldInsn(
+            Opcode.GETFIELD,
+            NES("kettle/fixture/Base"),
+            NES("n"),
+            NES("I"),
+        )
         accessor.visitInsn(Opcode.IRETURN)
         accessor.visitMaxs(0, 0)
         accessor.visitEnd()
@@ -200,28 +248,28 @@ class ClassFileEditorTest {
         writer.visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL,
-            Name("kettle/fixture/Host"),
+            NES("kettle/fixture/Host"),
             null,
-            Name("kettle/fixture/Base"),
+            NES("kettle/fixture/Base"),
         )
         writer.visitField(
             AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
-            Name("INSTANCE"),
-            Name("Lkettle/fixture/Host;"),
+            NES("INSTANCE"),
+            NES("Lkettle/fixture/Host;"),
             null,
             null,
         )
 
-        val init = writer.visitMethod(AccessFlag.PRIVATE, Name("<init>"), Name("()V"))!!
+        val init = writer.visitMethod(AccessFlag.PRIVATE, NES("<init>"), NES("()V"))!!
         init.visitCode()
         init.visitVarInsn(Opcode.ALOAD, 0)
         init.visitLdcInsn("real-tag")
         init.visitIntInsn(Opcode.BIPUSH, 7)
         init.visitMethodInsn(
             Opcode.INVOKESPECIAL,
-            Name("kettle/fixture/Base"),
-            Name("<init>"),
-            Name("(Ljava/lang/String;I)V"),
+            NES("kettle/fixture/Base"),
+            NES("<init>"),
+            NES("(Ljava/lang/String;I)V"),
             false,
         )
         init.visitInsn(Opcode.RETURN)
@@ -230,22 +278,38 @@ class ClassFileEditorTest {
 
         val getTag = writer.visitMethod(
             AccessFlag.PUBLIC or AccessFlag.FINAL,
-            Name("getTag"),
-            Name("()Ljava/lang/String;"),
+            NES("getTag"),
+            NES("()Ljava/lang/String;"),
         )!!
         getTag.visitCode()
         getTag.visitVarInsn(Opcode.ALOAD, 0)
-        getTag.visitFieldInsn(Opcode.GETFIELD, Name("kettle/fixture/Base"), Name("tag"), Name("Ljava/lang/String;"))
+        getTag.visitFieldInsn(
+            Opcode.GETFIELD,
+            NES("kettle/fixture/Base"),
+            NES("tag"),
+            NES("Ljava/lang/String;"),
+        )
         getTag.visitInsn(Opcode.ARETURN)
         getTag.visitMaxs(0, 0)
         getTag.visitEnd()
 
-        val clinit = writer.visitMethod(AccessFlag.STATIC, Name("<clinit>"), Name("()V"))!!
+        val clinit = writer.visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V"))!!
         clinit.visitCode()
-        clinit.visitTypeInsn(Opcode.NEW, Name("kettle/fixture/Host"))
+        clinit.visitTypeInsn(Opcode.NEW, NES("kettle/fixture/Host"))
         clinit.visitInsn(Opcode.DUP)
-        clinit.visitMethodInsn(Opcode.INVOKESPECIAL, Name("kettle/fixture/Host"), Name("<init>"), Name("()V"), false)
-        clinit.visitFieldInsn(Opcode.PUTSTATIC, Name("kettle/fixture/Host"), Name("INSTANCE"), Name("Lkettle/fixture/Host;"))
+        clinit.visitMethodInsn(
+            Opcode.INVOKESPECIAL,
+            NES("kettle/fixture/Host"),
+            NES("<init>"),
+            NES("()V"),
+            false,
+        )
+        clinit.visitFieldInsn(
+            Opcode.PUTSTATIC,
+            NES("kettle/fixture/Host"),
+            NES("INSTANCE"),
+            NES("Lkettle/fixture/Host;"),
+        )
         clinit.visitInsn(Opcode.RETURN)
         clinit.visitMaxs(0, 0)
         clinit.visitEnd()
@@ -262,29 +326,47 @@ class ClassFileEditorTest {
         markerWriter.visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL,
-            Name("kotlin/jvm/internal/DefaultConstructorMarker"),
+            NES("kotlin/jvm/internal/DefaultConstructorMarker"),
             null,
-            Name("java/lang/Object"),
+            NES("java/lang/Object"),
         )
-        val markerInit = markerWriter.visitMethod(AccessFlag.PUBLIC, Name("<init>"), Name("()V"))!!
+        val markerInit = markerWriter.visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V"))!!
         markerInit.visitCode()
         markerInit.visitVarInsn(Opcode.ALOAD, 0)
-        markerInit.visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), Name("<init>"), Name("()V"), false)
+        markerInit.visitMethodInsn(
+            Opcode.INVOKESPECIAL,
+            NES("java/lang/Object"),
+            NES("<init>"),
+            NES("()V"),
+            false,
+        )
         markerInit.visitInsn(Opcode.RETURN)
         markerInit.visitMaxs(0, 0)
         markerInit.visitEnd()
         markerWriter.visitEnd()
 
         val baseWriter = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        baseWriter.visit(ClassFileVersion.V1_8, AccessFlag.PUBLIC, Name("kettle/fixture/MarkerBase"), null, Name("java/lang/Object"))
+        baseWriter.visit(
+            ClassFileVersion.V1_8,
+            AccessFlag.PUBLIC,
+            NES("kettle/fixture/MarkerBase"),
+            null,
+            NES("java/lang/Object"),
+        )
         val baseInit = baseWriter.visitMethod(
             AccessFlag.PUBLIC,
-            Name("<init>"),
-            Name("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"),
+            NES("<init>"),
+            NES("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"),
         )!!
         baseInit.visitCode()
         baseInit.visitVarInsn(Opcode.ALOAD, 0)
-        baseInit.visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), Name("<init>"), Name("()V"), false)
+        baseInit.visitMethodInsn(
+            Opcode.INVOKESPECIAL,
+            NES("java/lang/Object"),
+            NES("<init>"),
+            NES("()V"),
+            false,
+        )
         baseInit.visitInsn(Opcode.RETURN)
         baseInit.visitMaxs(0, 0)
         baseInit.visitEnd()
@@ -298,22 +380,22 @@ class ClassFileEditorTest {
         @TempDir tmp: Path,
     ) {
         val bytes = ClassFileEditor.moduleClass(
-            Name("kettle/fixture/Host$"),
+            NES("kettle/fixture/Host$"),
             interfaces = [],
-            superInternalName = Name("kettle/fixture/Base"),
-            superInitDescriptor = Name("(Ljava/lang/String;I)V"),
+            superInternalName = NES("kettle/fixture/Base"),
+            superInitDescriptor = NES("(Ljava/lang/String;I)V"),
             superInitArgs = [
                 ClassFileEditor.SuperCtorArg.HostGetter(
-                    Name("kettle/fixture/Host"),
-                    Name("getTag"),
-                    Name("Ljava/lang/String;"),
+                    NES("kettle/fixture/Host"),
+                    NES("getTag"),
+                    NES("Ljava/lang/String;"),
                 ),
                 ClassFileEditor.SuperCtorArg.HostStaticAccessor(
-                    hostInternalName = Name("kettle/fixture/Host"),
-                    ownerInternalName = Name("kettle/fixture/Base"),
-                    accessorName = Name($$"access$getN$p"),
-                    paramInternalName = Name("kettle/fixture/Base"),
-                    descriptor = Name("I"),
+                    hostInternalName = NES("kettle/fixture/Host"),
+                    ownerInternalName = NES("kettle/fixture/Base"),
+                    accessorName = NES($$"access$getN$p"),
+                    paramInternalName = NES("kettle/fixture/Base"),
+                    descriptor = NES("I"),
                 ),
             ],
         ) {}
@@ -349,15 +431,15 @@ class ClassFileEditorTest {
     fun `a super-init argument plan that does not match the super constructor descriptor is refused, never emitted`() {
         assertThrows(IllegalArgumentException::class.java) {
             ClassFileEditor.moduleClass(
-                Name("kettle/fixture/Host$"),
+                NES("kettle/fixture/Host$"),
                 interfaces = [],
-                superInternalName = Name("kettle/fixture/Base"),
-                superInitDescriptor = Name("(Ljava/lang/String;I)V"),
+                superInternalName = NES("kettle/fixture/Base"),
+                superInitDescriptor = NES("(Ljava/lang/String;I)V"),
                 superInitArgs = [
                     ClassFileEditor.SuperCtorArg.HostGetter(
-                        Name("kettle/fixture/Host"),
-                        Name("getTag"),
-                        Name("Ljava/lang/String;"),
+                        NES("kettle/fixture/Host"),
+                        NES("getTag"),
+                        NES("Ljava/lang/String;"),
                     ),
                 ],
             ) {}
@@ -365,20 +447,20 @@ class ClassFileEditorTest {
 
         assertThrows(IllegalArgumentException::class.java) {
             ClassFileEditor.moduleClass(
-                Name("kettle/fixture/Host$"),
+                NES("kettle/fixture/Host$"),
                 interfaces = [],
-                superInternalName = Name("kettle/fixture/Base"),
-                superInitDescriptor = Name("(Ljava/lang/String;I)V"),
+                superInternalName = NES("kettle/fixture/Base"),
+                superInitDescriptor = NES("(Ljava/lang/String;I)V"),
                 superInitArgs = [
                     ClassFileEditor.SuperCtorArg.HostGetter(
-                        Name("kettle/fixture/Host"),
-                        Name("getTag"),
-                        Name("Ljava/lang/String;"),
+                        NES("kettle/fixture/Host"),
+                        NES("getTag"),
+                        NES("Ljava/lang/String;"),
                     ),
                     ClassFileEditor.SuperCtorArg.HostGetter(
-                        Name("kettle/fixture/Host"),
-                        Name("getTag"),
-                        Name("Ljava/lang/String;"),
+                        NES("kettle/fixture/Host"),
+                        NES("getTag"),
+                        NES("Ljava/lang/String;"),
                     ),
                 ],
             ) {}
@@ -392,13 +474,18 @@ class ClassFileEditorTest {
         val (markerBytes, markerBaseBytes) = markerFixtureBytes()
 
         val bytes = ClassFileEditor.moduleClass(
-            Name("kettle/fixture/MarkerHost$"),
+            NES("kettle/fixture/MarkerHost$"),
             interfaces = [],
-            superInternalName = Name("kettle/fixture/MarkerBase"),
+            superInternalName = NES("kettle/fixture/MarkerBase"),
             superInitDescriptor = ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC,
             superInitArgs = [
                 ClassFileEditor.SuperCtorArg.ConstNull(
-                    Name(ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC.toString().removePrefix("(").removeSuffix(")V")),
+                    NES(
+                        ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC
+                            .toString()
+                            .removePrefix("(")
+                            .removeSuffix(")V"),
+                    ),
                 ),
             ],
         ) {}
@@ -422,68 +509,112 @@ class ClassFileEditorTest {
      *  candidate shape [ClassFileEditor.SuperCtorArg.HostPrivateField] exists to read around. */
     private fun privBaseFixtureBytes(): ByteArray {
         val writer = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        writer.visit(ClassFileVersion.V1_8, AccessFlag.PUBLIC, Name("kettle/fixture/PrivBase"), null, Name("java/lang/Object"))
-        writer.visitField(AccessFlag.FINAL, Name("tag"), Name("Ljava/lang/String;"), null, null)
-        writer.visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, Name("sink"), Name("Ljava/util/List;"), null, null)
+        writer.visit(
+            ClassFileVersion.V1_8,
+            AccessFlag.PUBLIC,
+            NES("kettle/fixture/PrivBase"),
+            null,
+            NES("java/lang/Object"),
+        )
+        writer.visitField(AccessFlag.FINAL, NES("tag"), NES("Ljava/lang/String;"), null, null)
+        writer.visitField(
+            AccessFlag.PRIVATE or AccessFlag.FINAL,
+            NES("sink"),
+            NES("Ljava/util/List;"),
+            null,
+            null,
+        )
 
         val init = writer.visitMethod(
             AccessFlag.PUBLIC,
-            Name("<init>"),
-            Name("(Ljava/lang/String;Ljava/util/List;)V"),
+            NES("<init>"),
+            NES("(Ljava/lang/String;Ljava/util/List;)V"),
         )!!
         init.visitCode()
         init.visitVarInsn(Opcode.ALOAD, 0)
-        init.visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), Name("<init>"), Name("()V"), false)
+        init.visitMethodInsn(
+            Opcode.INVOKESPECIAL,
+            NES("java/lang/Object"),
+            NES("<init>"),
+            NES("()V"),
+            false,
+        )
         init.visitVarInsn(Opcode.ALOAD, 0)
         init.visitVarInsn(Opcode.ALOAD, 1)
-        init.visitFieldInsn(Opcode.PUTFIELD, Name("kettle/fixture/PrivBase"), Name("tag"), Name("Ljava/lang/String;"))
+        init.visitFieldInsn(
+            Opcode.PUTFIELD,
+            NES("kettle/fixture/PrivBase"),
+            NES("tag"),
+            NES("Ljava/lang/String;"),
+        )
         init.visitVarInsn(Opcode.ALOAD, 0)
         init.visitVarInsn(Opcode.ALOAD, 2)
-        init.visitFieldInsn(Opcode.PUTFIELD, Name("kettle/fixture/PrivBase"), Name("sink"), Name("Ljava/util/List;"))
+        init.visitFieldInsn(
+            Opcode.PUTFIELD,
+            NES("kettle/fixture/PrivBase"),
+            NES("sink"),
+            NES("Ljava/util/List;"),
+        )
         init.visitInsn(Opcode.RETURN)
         init.visitMaxs(0, 0)
         init.visitEnd()
 
         val describe = writer.visitMethod(
             AccessFlag.PUBLIC or AccessFlag.FINAL,
-            Name("describe"),
-            Name("()Ljava/lang/String;"),
+            NES("describe"),
+            NES("()Ljava/lang/String;"),
         )!!
         describe.visitCode()
-        describe.visitTypeInsn(Opcode.NEW, Name("java/lang/StringBuilder"))
+        describe.visitTypeInsn(Opcode.NEW, NES("java/lang/StringBuilder"))
         describe.visitInsn(Opcode.DUP)
-        describe.visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/StringBuilder"), Name("<init>"), Name("()V"), false)
+        describe.visitMethodInsn(
+            Opcode.INVOKESPECIAL,
+            NES("java/lang/StringBuilder"),
+            NES("<init>"),
+            NES("()V"),
+            false,
+        )
         describe.visitVarInsn(Opcode.ALOAD, 0)
-        describe.visitFieldInsn(Opcode.GETFIELD, Name("kettle/fixture/PrivBase"), Name("tag"), Name("Ljava/lang/String;"))
+        describe.visitFieldInsn(
+            Opcode.GETFIELD,
+            NES("kettle/fixture/PrivBase"),
+            NES("tag"),
+            NES("Ljava/lang/String;"),
+        )
         describe.visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
-            Name("java/lang/StringBuilder"),
-            Name("append"),
-            Name("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
+            NES("java/lang/StringBuilder"),
+            NES("append"),
+            NES("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
             false,
         )
         describe.visitLdcInsn("/")
         describe.visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
-            Name("java/lang/StringBuilder"),
-            Name("append"),
-            Name("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
+            NES("java/lang/StringBuilder"),
+            NES("append"),
+            NES("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
             false,
         )
         describe.visitVarInsn(Opcode.ALOAD, 0)
-        describe.visitFieldInsn(Opcode.GETFIELD, Name("kettle/fixture/PrivBase"), Name("sink"), Name("Ljava/util/List;"))
+        describe.visitFieldInsn(
+            Opcode.GETFIELD,
+            NES("kettle/fixture/PrivBase"),
+            NES("sink"),
+            NES("Ljava/util/List;"),
+        )
         describe.visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
-            Name("java/lang/StringBuilder"),
-            Name("append"),
-            Name("(Ljava/lang/Object;)Ljava/lang/StringBuilder;"),
+            NES("java/lang/StringBuilder"),
+            NES("append"),
+            NES("(Ljava/lang/Object;)Ljava/lang/StringBuilder;"),
             false,
         )
         describe.visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
-            Name("java/lang/StringBuilder"),
-            Name("toString"),
-            Name("()Ljava/lang/String;"),
+            NES("java/lang/StringBuilder"),
+            NES("toString"),
+            NES("()Ljava/lang/String;"),
             false,
         )
         describe.visitInsn(Opcode.ARETURN)
@@ -504,35 +635,35 @@ class ClassFileEditorTest {
         writer.visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL,
-            Name("kettle/fixture/PrivHost"),
+            NES("kettle/fixture/PrivHost"),
             null,
-            Name("kettle/fixture/PrivBase"),
+            NES("kettle/fixture/PrivBase"),
         )
         writer.visitField(
             AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
-            Name("INSTANCE"),
-            Name("Lkettle/fixture/PrivHost;"),
+            NES("INSTANCE"),
+            NES("Lkettle/fixture/PrivHost;"),
             null,
             null,
         )
 
-        val init = writer.visitMethod(AccessFlag.PRIVATE, Name("<init>"), Name("()V"))!!
+        val init = writer.visitMethod(AccessFlag.PRIVATE, NES("<init>"), NES("()V"))!!
         init.visitCode()
         init.visitVarInsn(Opcode.ALOAD, 0)
         init.visitLdcInsn("real-tag")
         init.visitLdcInsn("real-sink")
         init.visitMethodInsn(
             Opcode.INVOKESTATIC,
-            Name("java/util/Collections"),
-            Name("singletonList"),
-            Name("(Ljava/lang/Object;)Ljava/util/List;"),
+            NES("java/util/Collections"),
+            NES("singletonList"),
+            NES("(Ljava/lang/Object;)Ljava/util/List;"),
             false,
         )
         init.visitMethodInsn(
             Opcode.INVOKESPECIAL,
-            Name("kettle/fixture/PrivBase"),
-            Name("<init>"),
-            Name("(Ljava/lang/String;Ljava/util/List;)V"),
+            NES("kettle/fixture/PrivBase"),
+            NES("<init>"),
+            NES("(Ljava/lang/String;Ljava/util/List;)V"),
             false,
         )
         init.visitInsn(Opcode.RETURN)
@@ -541,22 +672,38 @@ class ClassFileEditorTest {
 
         val getTag = writer.visitMethod(
             AccessFlag.PUBLIC or AccessFlag.FINAL,
-            Name("getTag"),
-            Name("()Ljava/lang/String;"),
+            NES("getTag"),
+            NES("()Ljava/lang/String;"),
         )!!
         getTag.visitCode()
         getTag.visitVarInsn(Opcode.ALOAD, 0)
-        getTag.visitFieldInsn(Opcode.GETFIELD, Name("kettle/fixture/PrivBase"), Name("tag"), Name("Ljava/lang/String;"))
+        getTag.visitFieldInsn(
+            Opcode.GETFIELD,
+            NES("kettle/fixture/PrivBase"),
+            NES("tag"),
+            NES("Ljava/lang/String;"),
+        )
         getTag.visitInsn(Opcode.ARETURN)
         getTag.visitMaxs(0, 0)
         getTag.visitEnd()
 
-        val clinit = writer.visitMethod(AccessFlag.STATIC, Name("<clinit>"), Name("()V"))!!
+        val clinit = writer.visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V"))!!
         clinit.visitCode()
-        clinit.visitTypeInsn(Opcode.NEW, Name("kettle/fixture/PrivHost"))
+        clinit.visitTypeInsn(Opcode.NEW, NES("kettle/fixture/PrivHost"))
         clinit.visitInsn(Opcode.DUP)
-        clinit.visitMethodInsn(Opcode.INVOKESPECIAL, Name("kettle/fixture/PrivHost"), Name("<init>"), Name("()V"), false)
-        clinit.visitFieldInsn(Opcode.PUTSTATIC, Name("kettle/fixture/PrivHost"), Name("INSTANCE"), Name("Lkettle/fixture/PrivHost;"))
+        clinit.visitMethodInsn(
+            Opcode.INVOKESPECIAL,
+            NES("kettle/fixture/PrivHost"),
+            NES("<init>"),
+            NES("()V"),
+            false,
+        )
+        clinit.visitFieldInsn(
+            Opcode.PUTSTATIC,
+            NES("kettle/fixture/PrivHost"),
+            NES("INSTANCE"),
+            NES("Lkettle/fixture/PrivHost;"),
+        )
         clinit.visitInsn(Opcode.RETURN)
         clinit.visitMaxs(0, 0)
         clinit.visitEnd()
@@ -570,21 +717,21 @@ class ClassFileEditorTest {
         @TempDir tmp: Path,
     ) {
         val bytes = ClassFileEditor.moduleClass(
-            Name("kettle/fixture/PrivHost$"),
+            NES("kettle/fixture/PrivHost$"),
             interfaces = [],
-            superInternalName = Name("kettle/fixture/PrivBase"),
-            superInitDescriptor = Name("(Ljava/lang/String;Ljava/util/List;)V"),
+            superInternalName = NES("kettle/fixture/PrivBase"),
+            superInitDescriptor = NES("(Ljava/lang/String;Ljava/util/List;)V"),
             superInitArgs = [
                 ClassFileEditor.SuperCtorArg.HostGetter(
-                    Name("kettle/fixture/PrivHost"),
-                    Name("getTag"),
-                    Name("Ljava/lang/String;"),
+                    NES("kettle/fixture/PrivHost"),
+                    NES("getTag"),
+                    NES("Ljava/lang/String;"),
                 ),
                 ClassFileEditor.SuperCtorArg.HostPrivateField(
-                    hostInternalName = Name("kettle/fixture/PrivHost"),
-                    ownerInternalName = Name("kettle/fixture/PrivBase"),
-                    fieldName = Name("sink"),
-                    descriptor = Name("Ljava/util/List;"),
+                    hostInternalName = NES("kettle/fixture/PrivHost"),
+                    ownerInternalName = NES("kettle/fixture/PrivBase"),
+                    fieldName = NES("sink"),
+                    descriptor = NES("Ljava/util/List;"),
                 ),
             ],
         ) {}
@@ -630,10 +777,10 @@ class ClassFileEditorTest {
     fun `a HostPrivateField with a primitive descriptor is refused`() {
         assertThrows(IllegalArgumentException::class.java) {
             ClassFileEditor.SuperCtorArg.HostPrivateField(
-                Name("kettle/fixture/PrivHost"),
-                Name("kettle/fixture/PrivBase"),
-                Name("n"),
-                Name("I"),
+                NES("kettle/fixture/PrivHost"),
+                NES("kettle/fixture/PrivBase"),
+                NES("n"),
+                NES("I"),
             )
         }
     }
@@ -642,11 +789,11 @@ class ClassFileEditorTest {
     fun `a branching method body verifies and executes`(
         @TempDir tmp: Path,
     ) {
-        val base = KettleClassFileWriter.emptyClass(Name("kettle/fixture/Picker"))
+        val base = KettleClassFileWriter.emptyClass(NES("kettle/fixture/Picker"))
         val augmented = ClassFileEditor.augment(base) {
             method(
-                Name("pick"),
-                Name("(I)Ljava/lang/String;"),
+                NES("pick"),
+                NES("(I)Ljava/lang/String;"),
                 access = AccessFlag.PUBLIC or AccessFlag.STATIC,
             ) {
                 visitVarInsn(Opcode.ILOAD, 0)
@@ -661,13 +808,13 @@ class ClassFileEditorTest {
                 visitLdcInsn("b")
                 visitInsn(Opcode.ARETURN)
                 visitLabel(labelDefault)
-                visitTypeInsn(Opcode.NEW, Name("java/lang/IndexOutOfBoundsException"))
+                visitTypeInsn(Opcode.NEW, NES("java/lang/IndexOutOfBoundsException"))
                 visitInsn(Opcode.DUP)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    Name("java/lang/IndexOutOfBoundsException"),
-                    Name("<init>"),
-                    Name("()V"),
+                    NES("java/lang/IndexOutOfBoundsException"),
+                    NES("<init>"),
+                    NES("()V"),
                     false,
                 )
                 visitInsn(Opcode.ATHROW)
@@ -685,9 +832,9 @@ class ClassFileEditorTest {
 
     @Test
     fun `an augmented class still accepts TASTY attributes`() {
-        val base = KettleClassFileWriter.emptyClass(Name("kettle/fixture/Widget"))
+        val base = KettleClassFileWriter.emptyClass(NES("kettle/fixture/Widget"))
         val augmented = ClassFileEditor.augment(base) {
-            method(Name("answer"), Name("()I"), body = answerBody(42))
+            method(NES("answer"), NES("()I"), body = answerBody(42))
         }
 
         val attributed = CompanionClassWriter.addTastyAttributes(augmented, ByteArray(16))
@@ -702,12 +849,12 @@ class ClassFileEditorTest {
         writer.visit(
             ClassFileVersion.V17,
             AccessFlag.PUBLIC or AccessFlag.ABSTRACT,
-            Name(internalName),
+            NES(internalName),
             null,
-            Name("java/lang/Object"),
+            NES("java/lang/Object"),
         )
         for (it in permitted) {
-            writer.visitPermittedSubclass(Name(it))
+            writer.visitPermittedSubclass(NES(it))
         }
         writer.visitEnd()
         return writer.toByteArray()
@@ -718,7 +865,7 @@ class ClassFileEditorTest {
         val found = mutableListOf<String>()
         ClassReader(classBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
-                override fun visitPermittedSubclass(permittedSubclass: Name) {
+                override fun visitPermittedSubclass(permittedSubclass: NonEmptyString) {
                     found += permittedSubclass.toString()
                 }
             },
@@ -731,7 +878,7 @@ class ClassFileEditorTest {
     fun `addPermittedSubclass appends to an existing PermittedSubclasses attribute`() {
         val parent = sealedParentBytes("kettle/fixture/Toggle", ["kettle/fixture/On"])
 
-        val patch = ClassFileEditor.addPermittedSubclass(parent, Name("kettle/fixture/Off$"))
+        val patch = ClassFileEditor.addPermittedSubclass(parent, NES("kettle/fixture/Off$"))
 
         assertTrue(patch is ClassFileEditor.PermittedSubclassPatch.Patched, "expected Patched, got $patch")
         val patched = (patch as ClassFileEditor.PermittedSubclassPatch.Patched).classBytes
@@ -742,16 +889,16 @@ class ClassFileEditorTest {
     fun `addPermittedSubclass is a no-op when the name is already listed`() {
         val parent = sealedParentBytes("kettle/fixture/Toggle", ["kettle/fixture/On", "kettle/fixture/Off$"])
 
-        val patch = ClassFileEditor.addPermittedSubclass(parent, Name("kettle/fixture/Off$"))
+        val patch = ClassFileEditor.addPermittedSubclass(parent, NES("kettle/fixture/Off$"))
 
         assertEquals(ClassFileEditor.PermittedSubclassPatch.AlreadyListed, patch)
     }
 
     @Test
     fun `addPermittedSubclass does nothing when the parent has no PermittedSubclasses attribute at all`() {
-        val plain = KettleClassFileWriter.emptyClass(Name("kettle/fixture/Toggle"))
+        val plain = KettleClassFileWriter.emptyClass(NES("kettle/fixture/Toggle"))
 
-        val patch = ClassFileEditor.addPermittedSubclass(plain, Name("kettle/fixture/Off$"))
+        val patch = ClassFileEditor.addPermittedSubclass(plain, NES("kettle/fixture/Off$"))
 
         assertEquals(ClassFileEditor.PermittedSubclassPatch.NoAttribute, patch)
     }

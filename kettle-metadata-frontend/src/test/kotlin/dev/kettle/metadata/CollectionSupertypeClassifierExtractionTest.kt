@@ -2,7 +2,7 @@ package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KTypeRef
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -28,7 +28,7 @@ class CollectionSupertypeClassifierExtractionTest {
         val diagnostics = MetadataDiagnostics()
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataClassExtractor(index, types, MetadataMemberExtractor(types, diagnostics), diagnostics)
-        val resolved = index.resolve(Name(internalName)) as ResolvedClassifier.KotlinAuthored
+        val resolved = index.resolve(NES(internalName)) as ResolvedClassifier.KotlinAuthored
         val decl = requireNotNull(extractor.extractClass(resolved.classFile, resolved.kmClass))
         return decl to diagnostics
     }
@@ -40,10 +40,10 @@ class CollectionSupertypeClassifierExtractionTest {
         assertEquals(
             listOf(
                 KTypeRef(
-                    packageName = Name("kotlin.collections"),
-                    simpleName = Name("List"),
+                    packageName = NES("kotlin.collections"),
+                    simpleName = NES("List"),
                     isInterface = true,
-                    typeArguments = listOf(KTypeRef.typeParameter(Name("E"))),
+                    typeArguments = listOf(KTypeRef.typeParameter(NES("E"))),
                 ),
             ),
             decl.superInterfaces,
@@ -61,10 +61,10 @@ class CollectionSupertypeClassifierExtractionTest {
         assertEquals(
             listOf(
                 KTypeRef(
-                    packageName = Name("kotlin.collections"),
-                    simpleName = Name("Set"),
+                    packageName = NES("kotlin.collections"),
+                    simpleName = NES("Set"),
                     isInterface = true,
-                    typeArguments = [KTypeRef.typeParameter(Name("E"))],
+                    typeArguments = [KTypeRef.typeParameter(NES("E"))],
                 ),
             ),
             decl.superInterfaces,

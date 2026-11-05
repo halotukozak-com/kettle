@@ -1,6 +1,6 @@
 package dev.kettle.model.intermediate
 
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test
 class UnsupportedFeatureTest {
     @Test
     fun `KSourceLocation toString includes the line number`() {
-        assertEquals("Either.kt:488", KSourceLocation(Name("Either.kt"), 488).toString())
+        assertEquals("Either.kt:488", KSourceLocation(NES("Either.kt"), 488).toString())
     }
 
     @Test
@@ -26,12 +26,12 @@ class UnsupportedFeatureTest {
 
     @Test
     fun `KSourceLocation rejects a negative line`() {
-        assertThrows(IllegalArgumentException::class.java) { KSourceLocation(Name("x"), -1) }
+        assertThrows(IllegalArgumentException::class.java) { KSourceLocation(NES("x"), -1) }
     }
 
     @Test
     fun `KSourceLocation rejects a blank file name`() {
-        assertThrows(IllegalArgumentException::class.java) { KSourceLocation(Name(""), 1) }
+        assertThrows(IllegalArgumentException::class.java) { KSourceLocation(NES(""), 1) }
     }
 
     @Test
@@ -46,9 +46,9 @@ class UnsupportedFeatureTest {
     fun `render starts with the pre-08-04 backward-compatible prefix`() {
         val feature = UnsupportedFeature(
             construct = UnsupportedConstruct.APPLIED_GENERIC_TYPE,
-            declarationKind = "function",
-            declarationName = Name("kettle.sample.foo"),
-            reason = "some reason",
+            declarationKind = NES("function"),
+            declarationName = NES("kettle.sample.foo"),
+            reason = NES("some reason"),
         )
         assertTrue(feature.render().startsWith("function kettle.sample.foo: some reason"))
     }
@@ -57,10 +57,10 @@ class UnsupportedFeatureTest {
     fun `render with a real location includes the at-location suffix`() {
         val feature = UnsupportedFeature(
             construct = UnsupportedConstruct.APPLIED_GENERIC_TYPE,
-            declarationKind = "function",
-            declarationName = Name("kettle.sample.foo"),
-            reason = "some reason",
-            location = KSourceLocation(Name("Either.kt"), 488),
+            declarationKind = NES("function"),
+            declarationName = NES("kettle.sample.foo"),
+            reason = NES("some reason"),
+            location = KSourceLocation(NES("Either.kt"), 488),
         )
         assertTrue(feature.render().contains("[at Either.kt:488]"))
     }
@@ -69,9 +69,9 @@ class UnsupportedFeatureTest {
     fun `render with UNKNOWN location omits the at-location suffix`() {
         val feature = UnsupportedFeature(
             construct = UnsupportedConstruct.OTHER,
-            declarationKind = "function",
-            declarationName = Name("kettle.sample.foo"),
-            reason = "some reason",
+            declarationKind = NES("function"),
+            declarationName = NES("kettle.sample.foo"),
+            reason = NES("some reason"),
         )
         assertFalse(feature.render().contains("[at "))
     }
@@ -79,21 +79,21 @@ class UnsupportedFeatureTest {
     @Test
     fun `constructing with a blank declarationKind throws`() {
         assertThrows(IllegalArgumentException::class.java) {
-            UnsupportedFeature(UnsupportedConstruct.OTHER, "", Name("kettle.sample.foo"), "reason")
+            UnsupportedFeature(UnsupportedConstruct.OTHER, NES(""), NES("kettle.sample.foo"), NES("reason"))
         }
     }
 
     @Test
     fun `constructing with a blank declarationName throws`() {
         assertThrows(IllegalArgumentException::class.java) {
-            UnsupportedFeature(UnsupportedConstruct.OTHER, "function", Name(""), "reason")
+            UnsupportedFeature(UnsupportedConstruct.OTHER, NES("function"), NES(""), NES("reason"))
         }
     }
 
     @Test
     fun `constructing with a blank reason throws`() {
         assertThrows(IllegalArgumentException::class.java) {
-            UnsupportedFeature(UnsupportedConstruct.OTHER, "function", Name("kettle.sample.foo"), "")
+            UnsupportedFeature(UnsupportedConstruct.OTHER, NES("function"), NES("kettle.sample.foo"), NES(""))
         }
     }
 }

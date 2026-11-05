@@ -9,17 +9,20 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private val PKG = Name("kettle.sample")
-private val PAIR_OF_STRING_INT = KTypeRef(Name("kotlin"), Name("Pair"), typeArguments = [KTypeRef.STRING, KTypeRef.INT])
-private val ARRAY_OF_STRING = KTypeRef(Name("kotlin"), Name("Array"), typeArguments = [KTypeRef.STRING])
-private val ARRAY_OF_PAIR = KTypeRef(Name("kotlin"), Name("Array"), typeArguments = [PAIR_OF_STRING_INT])
-private val INT_ARRAY = KTypeRef(Name("kotlin"), Name("IntArray"))
+private val PKG = NES("kettle.sample")
+private val PAIR_OF_STRING_INT =
+    KTypeRef(NES("kotlin"), NES("Pair"), typeArguments = [KTypeRef.STRING, KTypeRef.INT])
+private val ARRAY_OF_STRING =
+    KTypeRef(NES("kotlin"), NES("Array"), typeArguments = [KTypeRef.STRING])
+private val ARRAY_OF_PAIR =
+    KTypeRef(NES("kotlin"), NES("Array"), typeArguments = [PAIR_OF_STRING_INT])
+private val INT_ARRAY = KTypeRef(NES("kotlin"), NES("IntArray"))
 
 /**
  * Mapper-level coverage only: hand-built [KModule] fixtures run straight through [KotlinToScala3Mapper],
@@ -29,8 +32,13 @@ private val INT_ARRAY = KTypeRef(Name("kotlin"), Name("IntArray"))
 class VarargMappingTest {
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
         val holder =
-            KClassDecl(packageName = PKG, simpleName = Name(holderName), shape = KPlainClass(), functions = [fn])
-        val file = KFileDecl(PKG, Name("$holderName.kt"), classes = [holder])
+            KClassDecl(
+                packageName = PKG,
+                simpleName = NES(holderName),
+                shape = KPlainClass(),
+                functions = [fn],
+            )
+        val file = KFileDecl(PKG, NES("$holderName.kt"), classes = [holder])
         return KModule([file]).mapped()
     }
 
@@ -42,15 +50,21 @@ class VarargMappingTest {
     @Test
     fun `a trailing vararg of a concrete reference element type maps with isVararg true`() {
         val fn = KFunctionDecl(
-            Name("echo"),
+            NES("echo"),
             KTypeRef.INT,
-            valueParameters = [KValueParam(Name("parts"), ARRAY_OF_STRING, varargElementType = KTypeRef.STRING)],
+            valueParameters = [
+                KValueParam(
+                    NES("parts"),
+                    ARRAY_OF_STRING,
+                    varargElementType = KTypeRef.STRING,
+                ),
+            ],
         )
         val result = mapHolder(fn)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val param = result
             .methods()
-            .single { it.name == Name("echo") }
+            .single { it.name == NES("echo") }
             .params
             .single()
         assertTrue(param.isVararg)
@@ -60,20 +74,26 @@ class VarargMappingTest {
     @Test
     fun `a trailing vararg of a parametrized element type maps with isVararg true and the applied element preserved`() {
         val fn = KFunctionDecl(
-            Name("echoPairs"),
+            NES("echoPairs"),
             KTypeRef.INT,
-            valueParameters = [KValueParam(Name("pairs"), ARRAY_OF_PAIR, varargElementType = PAIR_OF_STRING_INT)],
+            valueParameters = [
+                KValueParam(
+                    NES("pairs"),
+                    ARRAY_OF_PAIR,
+                    varargElementType = PAIR_OF_STRING_INT,
+                ),
+            ],
         )
         val result = mapHolder(fn)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val param = result
             .methods()
-            .single { it.name == Name("echoPairs") }
+            .single { it.name == NES("echoPairs") }
             .params
             .single()
         assertTrue(param.isVararg)
         assertEquals(
-            Name("Pair"),
+            NES("Pair"),
             param.type.typeArguments
                 .single()
                 .simpleName,
@@ -83,15 +103,15 @@ class VarargMappingTest {
     @Test
     fun `an ordinary Array parameter at the same position maps with isVararg false and the same Array type`() {
         val fn = KFunctionDecl(
-            Name("countArray"),
+            NES("countArray"),
             KTypeRef.INT,
-            valueParameters = [KValueParam(Name("parts"), ARRAY_OF_STRING)],
+            valueParameters = [KValueParam(NES("parts"), ARRAY_OF_STRING)],
         )
         val result = mapHolder(fn)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val param = result
             .methods()
-            .single { it.name == Name("countArray") }
+            .single { it.name == NES("countArray") }
             .params
             .single()
         assertFalse(param.isVararg)
@@ -101,15 +121,18 @@ class VarargMappingTest {
     @Test
     fun `a non-last vararg is refused, absent from the mapped output, with a located diagnostic`() {
         val fn = KFunctionDecl(
-            Name("leadingVararg"),
+            NES("leadingVararg"),
             KTypeRef.INT,
             valueParameters = [
-                KValueParam(Name("parts"), ARRAY_OF_STRING, varargElementType = KTypeRef.STRING),
-                KValueParam(Name("tail"), KTypeRef.INT),
+                KValueParam(NES("parts"), ARRAY_OF_STRING, varargElementType = KTypeRef.STRING),
+                KValueParam(NES("tail"), KTypeRef.INT),
             ],
         )
         val result = mapHolder(fn)
-        assertTrue(result.methods().none { it.name == Name("leadingVararg") }, "leadingVararg must not be mapped")
+        assertTrue(
+            result.methods().none { it.name == NES("leadingVararg") },
+            "leadingVararg must not be mapped",
+        )
         assertEquals(1, result.unsupported.size)
         val diagnostic = result.diagnostics.single()
         assertTrue(diagnostic.contains("leadingVararg"), "diagnostic: $diagnostic")
@@ -119,12 +142,12 @@ class VarargMappingTest {
     @Test
     fun `a primitive-element vararg is refused, absent from the mapped output, with a located diagnostic`() {
         val fn = KFunctionDecl(
-            Name("sum"),
+            NES("sum"),
             KTypeRef.INT,
-            valueParameters = [KValueParam(Name("xs"), INT_ARRAY, varargElementType = KTypeRef.INT)],
+            valueParameters = [KValueParam(NES("xs"), INT_ARRAY, varargElementType = KTypeRef.INT)],
         )
         val result = mapHolder(fn)
-        assertTrue(result.methods().none { it.name == Name("sum") }, "sum must not be mapped")
+        assertTrue(result.methods().none { it.name == NES("sum") }, "sum must not be mapped")
         assertEquals(1, result.unsupported.size)
         val diagnostic = result.diagnostics.single()
         assertTrue(diagnostic.contains("sum"), "diagnostic: $diagnostic")
