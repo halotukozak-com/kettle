@@ -60,4 +60,82 @@ class JvmErasureTest {
             Scala3TypeRef(NES("com.example"), NES("Array"), typeArguments = [Scala3TypeRef.INT])
         assertEquals(NES("Lcom/example/Array;"), userArray.descriptor())
     }
+
+    // --- internalNameOf, every Scala3TypeRef shape ---
+
+    @Test
+    fun `internalNameOf for a top-level ref is the slash-joined package and simple name`() {
+        val ref = Scala3TypeRef(NES("java.util"), NES("List"))
+        assertEquals(NES("java/util/List"), JvmErasure.internalNameOf(ref))
+    }
+
+    @Test
+    fun `internalNameOf for a two-level nested ref dollar-joins through the owner chain`() {
+        val root = Scala3TypeRef(NES("a.b"), NES("Root"))
+        val mid = Scala3TypeRef(null, NES("Mid"), owner = root)
+        val leaf = Scala3TypeRef(null, NES("Leaf"), owner = mid)
+        assertEquals(NES("a/b/Root\$Mid\$Leaf"), JvmErasure.internalNameOf(leaf))
+    }
+
+    @Test
+    fun `internalNameOf for an alias ref is its expansion's internal name`() {
+        val alias = Scala3TypeRef(NES("p.q"), NES("Str"), aliasExpansion = Scala3TypeRef.STRING)
+        assertEquals(NES("java/lang/String"), JvmErasure.internalNameOf(alias))
+    }
+
+    @Test
+    fun `internalNameOf for a type-param ref is the bare name`() {
+        assertEquals(NES("T"), JvmErasure.internalNameOf(Scala3TypeRef.typeParam(NES("T"))))
+    }
+
+    // --- descriptor, every Scala3TypeRef shape ---
+
+    @Test
+    fun `descriptor for a top-level reference type is its class descriptor`() {
+        assertEquals(NES("Ljava/lang/String;"), Scala3TypeRef.STRING.descriptor())
+    }
+
+    @Test
+    fun `descriptor for a top-level primitive type is its one-letter code`() {
+        assertEquals(NES("I"), Scala3TypeRef.INT.descriptor())
+    }
+
+    @Test
+    fun `descriptor for a two-level nested ref is its dollar-joined class descriptor`() {
+        val root = Scala3TypeRef(NES("a.b"), NES("Root"))
+        val mid = Scala3TypeRef(null, NES("Mid"), owner = root)
+        val leaf = Scala3TypeRef(null, NES("Leaf"), owner = mid)
+        assertEquals(NES("La/b/Root\$Mid\$Leaf;"), leaf.descriptor())
+    }
+
+    @Test
+    fun `descriptor for an alias ref is its expansion's descriptor`() {
+        val alias = Scala3TypeRef(NES("p.q"), NES("Str"), aliasExpansion = Scala3TypeRef.STRING)
+        assertEquals(NES("Ljava/lang/String;"), alias.descriptor())
+    }
+
+    @Test
+    fun `descriptor for an unbounded type-param ref falls back to Object`() {
+        assertEquals(NES("Ljava/lang/Object;"), Scala3TypeRef.typeParam(NES("T")).descriptor())
+    }
+
+    @Test
+    fun `descriptor for a bounded type-param ref is the bound's descriptor`() {
+        val ref = Scala3TypeRef.typeParam(NES("T"))
+        assertEquals(
+            NES("Ljava/lang/String;"),
+            ref.descriptor(typeParamBounds = mapOf(NES("T") to Scala3TypeRef.STRING)),
+        )
+    }
+
+    @Test
+    fun `descriptor for an applied non-array ref drops its type arguments`() {
+        val ref = Scala3TypeRef(NES("java.util"), NES("List"), typeArguments = [Scala3TypeRef.STRING])
+        assertEquals(NES("Ljava/util/List;"), ref.descriptor())
+    }
+
+    @Test
+    fun `descriptor for scala Array keeps its element type as an array descriptor`() {
+        assertEquals(NES("[I"), Scala3TypeRef.array(Scala3TypeRef.INT).descriptor())
+    }
 }

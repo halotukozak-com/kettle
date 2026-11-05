@@ -695,4 +695,183 @@ class Scala3TreeTest {
         assertTrue(abstractCopy.isAbstract)
         assertFalse(valDef == abstractCopy)
     }
+
+    // --- Scala3TypeRef invariants and shapes ---
+
+    @Test
+    fun `a package-less top-level ref is rejected`() {
+        val e = assertThrows(IllegalArgumentException::class.java) {
+            Scala3TypeRef(null, NES("Foo"))
+        }
+        assertEquals(
+            "a named top-level type needs a package, and a type-parameter ref or an owner-qualified type must " +
+                "have none; got packageName='null', isTypeParamRef=false, owner=null",
+            e.message,
+        )
+    }
+
+    @Test
+    fun `a type-param ref carrying a package is rejected`() {
+        val e = assertThrows(IllegalArgumentException::class.java) {
+            Scala3TypeRef(NES("p.q"), NES("T"), isTypeParamRef = true)
+        }
+        assertEquals(
+            "a named top-level type needs a package, and a type-parameter ref or an owner-qualified type must " +
+                "have none; got packageName='p.q', isTypeParamRef=true, owner=null",
+            e.message,
+        )
+    }
+
+    @Test
+    fun `an owner-qualified ref carrying a package is rejected`() {
+        val e = assertThrows(IllegalArgumentException::class.java) {
+            Scala3TypeRef(NES("p.q"), NES("Inner"), owner = colorRef)
+        }
+        assertEquals(
+            "a named top-level type needs a package, and a type-parameter ref or an owner-qualified type must " +
+                "have none; got packageName='p.q', isTypeParamRef=false, owner=kettle.sample.Color",
+            e.message,
+        )
+    }
+
+    @Test
+    fun `an alias that is also a type-param ref is rejected`() {
+        val e = assertThrows(IllegalArgumentException::class.java) {
+            Scala3TypeRef(null, NES("T"), isTypeParamRef = true, aliasExpansion = Scala3TypeRef.STRING)
+        }
+        assertEquals("an alias reference cannot be a type-parameter ref or owner-qualified; got T", e.message)
+    }
+
+    @Test
+    fun `an alias that is also owner-qualified is rejected`() {
+        val e = assertThrows(IllegalArgumentException::class.java) {
+            Scala3TypeRef(null, NES("A"), owner = colorRef, aliasExpansion = Scala3TypeRef.STRING)
+        }
+        assertEquals("an alias reference cannot be a type-parameter ref or owner-qualified; got A", e.message)
+    }
+
+    @Test
+    fun `an aliasModule without an aliasExpansion is rejected`() {
+        val e = assertThrows(IllegalArgumentException::class.java) {
+            Scala3TypeRef(NES("p.q"), NES("A"), aliasModule = "A\$package")
+        }
+        assertEquals("aliasModule requires a non-null aliasExpansion; got A", e.message)
+    }
+
+    @Test
+    fun `top-level applied ref shape`() {
+        val ref = Scala3TypeRef(NES("java.util"), NES("List"), typeArguments = [Scala3TypeRef.STRING])
+        assertEquals("java.util.List[java.lang.String]", ref.toString())
+        assertEquals(NES("java.util.List"), ref.dottedName)
+        assertFalse(ref.isNested)
+        assertTrue(ref.isApplied)
+        assertFalse(ref.isScalaArray)
+        assertNull(ref.owner)
+        assertNull(ref.aliasExpansion)
+        assertNull(ref.aliasModule)
+        assertEquals(NES("java.util"), ref.packageName)
+        assertFalse(ref.isTypeParamRef)
+    }
+
+    @Test
+    fun `type-param ref shape`() {
+        val ref = Scala3TypeRef.typeParam(NES("T"))
+        assertEquals("T", ref.toString())
+        assertEquals(NES("T"), ref.dottedName)
+        assertFalse(ref.isNested)
+        assertFalse(ref.isApplied)
+        assertFalse(ref.isScalaArray)
+        assertNull(ref.owner)
+        assertNull(ref.aliasExpansion)
+        assertNull(ref.aliasModule)
+        assertNull(ref.packageName)
+        assertTrue(ref.isTypeParamRef)
+    }
+
+    @Test
+    fun `two-level nested ref shape`() {
+        val root = Scala3TypeRef(NES("a.b"), NES("Root"))
+        val mid = Scala3TypeRef(null, NES("Mid"), owner = root)
+        val leaf = Scala3TypeRef(null, NES("Leaf"), owner = mid)
+        assertEquals("a.b.Root.Mid.Leaf", leaf.toString())
+        assertEquals(NES("a.b.Root.Mid.Leaf"), leaf.dottedName)
+        assertTrue(leaf.isNested)
+        assertFalse(leaf.isApplied)
+        assertFalse(leaf.isScalaArray)
+        assertEquals(mid, leaf.owner)
+        assertNull(leaf.aliasExpansion)
+        assertNull(leaf.aliasModule)
+        assertNull(leaf.packageName)
+        assertFalse(leaf.isTypeParamRef)
+    }
+
+    @Test
+    fun `alias ref shape with a module`() {
+        val ref = Scala3TypeRef(
+            NES("p.q"),
+            NES("Str"),
+            aliasExpansion = Scala3TypeRef.STRING,
+            aliasModule = "Str\$package",
+        )
+        assertEquals("p.q.Str", ref.toString())
+        assertEquals(NES("p.q.Str"), ref.dottedName)
+        assertFalse(ref.isNested)
+        assertFalse(ref.isApplied)
+        assertFalse(ref.isScalaArray)
+        assertNull(ref.owner)
+        assertEquals(Scala3TypeRef.STRING, ref.aliasExpansion)
+        assertEquals("Str\$package", ref.aliasModule)
+        assertEquals(NES("p.q"), ref.packageName)
+        assertFalse(ref.isTypeParamRef)
+    }
+
+    @Test
+    fun `alias ref shape across packages has no module`() {
+        val ref = Scala3TypeRef(NES("p.q"), NES("Str"), aliasExpansion = Scala3TypeRef.STRING)
+        assertEquals("p.q.Str", ref.toString())
+        assertEquals(NES("p.q.Str"), ref.dottedName)
+        assertFalse(ref.isNested)
+        assertFalse(ref.isApplied)
+        assertFalse(ref.isScalaArray)
+        assertNull(ref.owner)
+        assertEquals(Scala3TypeRef.STRING, ref.aliasExpansion)
+        assertNull(ref.aliasModule)
+        assertEquals(NES("p.q"), ref.packageName)
+        assertFalse(ref.isTypeParamRef)
+    }
+
+    @Test
+    fun `isScalaArray is true only for scala Array itself`() {
+        assertTrue(Scala3TypeRef.array(Scala3TypeRef.INT).isScalaArray)
+        assertFalse(Scala3TypeRef(NES("com.example"), NES("Array")).isScalaArray)
+    }
+
+    @Test
+    fun `equal values of each ref shape compare equal with equal hashCode`() {
+        val root = Scala3TypeRef(NES("a.b"), NES("Root"))
+
+        val topLevelA = Scala3TypeRef(NES("java.util"), NES("List"), typeArguments = [Scala3TypeRef.STRING])
+        val topLevelB = Scala3TypeRef(NES("java.util"), NES("List"), typeArguments = [Scala3TypeRef.STRING])
+        assertEquals(topLevelA, topLevelB)
+        assertEquals(topLevelA.hashCode(), topLevelB.hashCode())
+
+        val typeParamA = Scala3TypeRef.typeParam(NES("T"))
+        val typeParamB = Scala3TypeRef.typeParam(NES("T"))
+        assertEquals(typeParamA, typeParamB)
+        assertEquals(typeParamA.hashCode(), typeParamB.hashCode())
+
+        val nestedA = Scala3TypeRef(null, NES("Mid"), owner = root)
+        val nestedB = Scala3TypeRef(null, NES("Mid"), owner = Scala3TypeRef(NES("a.b"), NES("Root")))
+        assertEquals(nestedA, nestedB)
+        assertEquals(nestedA.hashCode(), nestedB.hashCode())
+
+        val aliasA = Scala3TypeRef(NES("p.q"), NES("Str"), aliasExpansion = Scala3TypeRef.STRING)
+        val aliasB = Scala3TypeRef(NES("p.q"), NES("Str"), aliasExpansion = Scala3TypeRef.STRING)
+        assertEquals(aliasA, aliasB)
+        assertEquals(aliasA.hashCode(), aliasB.hashCode())
+
+        val topLevel = Scala3TypeRef(NES("p.q"), NES("A"))
+        val alias = Scala3TypeRef(NES("p.q"), NES("A"), aliasExpansion = Scala3TypeRef.STRING)
+        assertFalse(topLevel == alias)
+    }
 }
