@@ -16,6 +16,7 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
 import dev.kettle.util.Name
@@ -1018,6 +1019,70 @@ class ValueClassMappingTest {
         assertTrue(
             objectDef!!.methods.none { it.name == Name("apply" )},
             "no apply must be synthesized for a non-public-constructor value class",
+        )
+    }
+
+    @Test
+    fun `a public-constructor value class with an existing companion gains apply but no Mirror surface`() {
+        // A value class never synthesizes a Mirror surface, so merging into its companion must append
+        // methods only (the data-class companion test is the positive control).
+        val userId = KClassDecl(
+            packageName = PKG,
+            simpleName = Name("UserId"),
+            shape = KPlainClass(isValueClass = true),
+            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
+            nested = [
+                KClassDecl(
+                    packageName = PKG,
+                    simpleName = Name("Companion"),
+                    shape = KObject(isCompanion = true),
+                    functions = [KFunctionDecl(Name("describe"), KTypeRef.STRING)],
+                ),
+            ],
+        )
+        val result = mapModuleWithClass(userId)
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val objectDef = result.units.single().unit.objectDef!!
+        val names = objectDef.methods.map { it.name }
+        assertTrue(names.contains(Name("describe")))
+        assertTrue(names.contains(Name("apply")))
+        assertTrue(objectDef.traitParents.isEmpty())
+        assertTrue(objectDef.typeAliases.isEmpty())
+    }
+
+    @Test
+    fun `a value class companion already declaring apply keeps it and reports the construction-entry-point wording`() {
+        val userId = KClassDecl(
+            packageName = PKG,
+            simpleName = Name("UserId"),
+            shape = KPlainClass(isValueClass = true),
+            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
+            nested = [
+                KClassDecl(
+                    packageName = PKG,
+                    simpleName = Name("Companion"),
+                    shape = KObject(isCompanion = true),
+                    functions = [
+                        KFunctionDecl(
+                            Name("apply"),
+                            KTypeRef.STRING,
+                            valueParameters = [KValueParam(Name("raw"), KTypeRef.INT)],
+                        ),
+                    ],
+                ),
+            ],
+        )
+        val result = mapModuleWithClass(userId)
+        val objectDef = result.units.single().unit.objectDef!!
+        val applyMember = objectDef.methods.single { it.name == Name("apply") }
+        assertTrue(applyMember.synthesis !is Scala3ValueClassConstructor)
+        val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
+        assertEquals("value class", collision.declarationKind)
+        assertEquals(Name("${PKG}.UserId"), collision.declarationName)
+        assertEquals(
+            "its companion already declares 'apply'; Kettle's synthesized value-class " +
+                "construction entry point was not emitted",
+            collision.reason,
         )
     }
 
