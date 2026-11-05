@@ -2,13 +2,13 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.urlClassLoaderOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import java.net.URLClassLoader
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import java.util.jar.JarFile
@@ -60,8 +60,7 @@ class DerivedStdlibSelfConsistencyTest {
      *  looks for. */
     private fun loadScan(jar: Path): List<LoadFailure> {
         val classNames = classNamesOf(jar)
-        val urls = (listOf(jar) + ScalaOracle.classpathEntries).map { it.toUri().toURL() }.toTypedArray()
-        val loader = URLClassLoader(urls, ClassLoader.getPlatformClassLoader())
+        val loader = urlClassLoaderOf(listOf(jar) + ScalaOracle.classpathEntries, ClassLoader.getPlatformClassLoader())
         val failures = mutableListOf<LoadFailure>()
         for (className in classNames) {
             try {

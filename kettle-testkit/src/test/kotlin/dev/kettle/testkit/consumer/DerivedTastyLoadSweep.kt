@@ -1,6 +1,7 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.urlClassLoaderOf
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.lang.reflect.InvocationTargetException
@@ -48,10 +49,7 @@ internal class DerivedTastyLoadSweep : AutoCloseable {
     ]
 
     private val readerLoader: URLClassLoader by lazy {
-        URLClassLoader(
-            ScalaOracle.classpathEntries.map { it.toUri().toURL() }.toTypedArray(),
-            ClassLoader.getPlatformClassLoader(),
-        )
+        urlClassLoaderOf(ScalaOracle.classpathEntries, ClassLoader.getPlatformClassLoader())
     }
 
     /** A resolved, real dotc TASTY reader: its human description + a call that returns the reader output. */
