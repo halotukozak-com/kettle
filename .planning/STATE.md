@@ -1,18 +1,24 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.11
-milestone_name: v2.11 -- not yet scoped. v2.10 shipped and archived 2026-11-05; next milestone is a
-  continuation of the same refactor/cleanup line of work, run with multiple parallel agents, per the user's
-  own confirmed direction (2026-11-05) -- full expanded scope recorded in PROJECT.md's Requirements -> Active
-  -> "Reserved for v2.11", and in memory project_kettle_v2_11_refactor_workflow_decision. Awaiting
-  /gsd:new-milestone to formally scope it.
-status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit ARCHIVED 2026-11-05 -- milestone fully
-  SHIPPED: 19/19 requirements, 9/9 phases, milestone audit passed (zero critical cross-phase gaps). Archived
-  to .planning/milestones/v2.10-ROADMAP.md, v2.10-REQUIREMENTS.md, v2.10-MILESTONE-AUDIT.md; ROADMAP.md
-  collapsed to a one-line SHIPPED entry; REQUIREMENTS.md deleted (fresh one created when /gsd:new-milestone
-  runs for v2.11); PROJECT.md evolved (Core Value sentence added, Validated section grew 19 entries,
-  "Reserved for v2.10" replaced by "Reserved for v2.11" with the user's expanded scope); MILESTONES.md
-  got its v2.10 entry. NEXT STEP: /gsd:new-milestone for v2.11.
+milestone_name: v2.11 Idiomatic-Kotlin & Readability Refactor II -- started 2026-11-05 immediately after
+  v2.10 shipped and archived. A continuation of the same refactor/cleanup line of work, run with multiple
+  parallel agents, per the user's own confirmed direction (2026-11-05 AskUserQuestion: new milestone after
+  v2.10 closes), then expanded unprompted mid-v2.10-closure with 6 concrete points: idiomatic Kotlin
+  repo-wide, minimize comment count+length, reduce callback hell, mechanism+Name-redeclaration dedup,
+  requireNotNull/exception-flow audit, semantic-helper-over-raw-check sweep. Full scope: PROJECT.md's
+  "Current Milestone: v2.11" section and memory project_kettle_v2_11_refactor_workflow_decision.
+status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: STARTED 2026-11-05 -- defining requirements.
+  PROJECT.md updated ('Current Milestone: v2.11' section with full target-feature list, the former
+  'Reserved for v2.11' placeholder removed as redundant). NEXT STEP: a fresh cleanup-audit measurement pass
+  (mirroring v2.10's own origin) to re-measure every scope point with real file:line counts, then write
+  REQUIREMENTS.md and spawn gsd-roadmapper.
+
+  Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit ARCHIVED 2026-11-05 -- milestone
+  fully SHIPPED: 19/19 requirements, 9/9 phases, milestone audit passed (zero critical cross-phase gaps).
+  Archived to .planning/milestones/v2.10-ROADMAP.md, v2.10-REQUIREMENTS.md, v2.10-MILESTONE-AUDIT.md;
+  ROADMAP.md collapsed to a one-line SHIPPED entry; REQUIREMENTS.md deleted; PROJECT.md evolved (Core Value
+  sentence added, Validated section grew 19 entries); MILESTONES.md got its v2.10 entry.
 
   Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 122 (Milestone Closure) FULLY
   CLOSED 2026-11-05 -- all 2/2 plans complete, closing out the entire 9-phase v2.10 sequence (114-122). Plan
@@ -3335,8 +3341,16 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: ARCHIVED 2026-11-05 -- milestone fully
-SHIPPED.** `/gsd:audit-milestone` returned `passed` (19/19 requirements, 9/9 phases independently verified,
+**v2.11 Idiomatic-Kotlin & Readability Refactor II: started 2026-11-05.** Phase: Not started (defining
+requirements). Plan: --. Status: Defining requirements -- scope confirmed with the user (new milestone after
+v2.10 closed, then expanded mid-closure with 6 concrete points: idiomatic Kotlin sweep, comment
+minimization, callback-hell reduction, mechanism+Name-redeclaration dedup, requireNotNull/exception-flow
+audit, semantic-helper-over-raw-check sweep, run with multiple parallel agents). Next: a fresh cleanup-audit
+measurement pass (mirroring v2.10's own origin) to re-measure every scope point with real file:line counts,
+then REQUIREMENTS.md + roadmap.
+
+Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: ARCHIVED 2026-11-05 -- milestone fully
+SHIPPED. `/gsd:audit-milestone` returned `passed` (19/19 requirements, 9/9 phases independently verified,
 zero critical cross-phase gaps). Hand-archival completed manually (not via `gsd-tools.cjs`, after that CLI's
 `milestone complete --help` call was found to destructively mishandle unknown args mid-session):
 `.planning/milestones/v2.10-ROADMAP.md`/`v2.10-REQUIREMENTS.md`/`v2.10-MILESTONE-AUDIT.md` created;

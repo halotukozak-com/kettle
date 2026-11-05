@@ -101,22 +101,37 @@ facade-name sanitization — 12/12 requirements satisfied, milestone audit `tech
 disclosed Arrow ratchet-baseline staleness plus five already-scoped-out kotlinx-html residuals carried
 forward).
 
-## Current State
+## Current Milestone: v2.11 Idiomatic-Kotlin & Readability Refactor II
 
-v2.10 "Production-Readiness / Idiomatic-Kotlin Refactor Audit" shipped 2026-11-05: 19/19 requirements, 9/9
-phases, milestone audit `passed` (zero critical cross-phase gaps, a concurrent peer session's `f06e4903`
-ASM-wrapper migration disclosed and excluded by SHA throughout). A pure code-quality pass — no new Kotlin
-construct support, no new tested version, no new engine behavior — across `kettle-mapper`,
-`kettle-tasty-emitter`, `kettle-compiler-plugin`, `kettle-metadata-frontend`, and `kettle-testkit`: decomposed
-the largest functions/files, eliminated 5 duplication findings, added 3 semantic-helper requirements, and
-stripped comment volume, every phase proven behavior-preserving by a real before/after test re-run. Full
-detail: `.planning/MILESTONES.md` and [`.planning/milestones/v2.10-ROADMAP.md`](milestones/v2.10-ROADMAP.md).
+**Goal:** A continuation of v2.10's code-quality line of work, this time run with multiple parallel agents,
+per the user's own explicit framing ("wieloagendowy audyt i refaktor, cleanup"). Still a pure code-quality
+pass — no new Kotlin construct support, no new tested version, no new engine behavior. Scope confirmed by
+the user 2026-11-05 (explicit choice via AskUserQuestion: a new milestone after v2.10 fully closed, not an
+inserted phase or ad-hoc task), then expanded unprompted mid-v2.10-closure with 6 concrete additions.
 
-**Next milestone priority (already confirmed by the user, not yet scoped):** v2.11, a continuation of the
-same refactor/cleanup line of work, run with multiple parallel agents. See "Reserved for v2.11" under
-Requirements → Active below for the full, user-expanded scope (idiomatic Kotlin sweep, comment minimization,
-callback-hell reduction, mechanism+`Name`-redeclaration dedup, `requireNotNull`/exception-flow audit,
-semantic-helper-over-raw-check sweep) to pick up with `/gsd:new-milestone`.
+**Target features:**
+- `AnnotationNode.value`/`annotationValue` dedup across 7 test files in 3 modules plus 1 production twin —
+  does not touch the excluded `classfile/asm` directory, immediately actionable
+- `RuntimeBackingPass.kt`'s single 385-line, 10-nesting-level `run()` function decomposed into one private
+  function per sealed-subtype branch — re-check at kickoff whether the concurrent peer session's
+  `classfile/asm` migration has landed; stays deferred if not
+- Readable, idiomatic Kotlin repo-wide as the top-level goal (standing lens, see
+  `feedback_kettle_idiomatic_kotlin` memory)
+- Minimize comment count AND length (stronger than v2.10's "cut volume" framing — length itself is now also
+  a target)
+- Reduce "callback hell" (nested-lambda chains) — a new finding, needs its own grep/survey pass at kickoff
+- Repetition/redeclaration, split into mechanism-level duplication (re-measured fresh) and `Name`-type
+  redeclaration specifically (sites that redefine/re-derive a `Name`-shaped value instead of reusing one)
+- Audit `requireNotNull`/`!!`/`require()` call sites and replace with sealed-type modeling or named
+  nullable-check helpers where the null/invariant is a genuine modeling gap, not an exceptional case
+- Sweep repo-wide for the "semantic helper over raw check" anti-pattern: a local `val` bound to a raw
+  string/structural check, preceded or followed by a comment explaining what it means — worked example:
+  `FunctionMapping.kt:614`'s `val isUnaryAlias = aliasName.startsWith("unary_")`
+
+Previous state: v2.10 "Production-Readiness / Idiomatic-Kotlin Refactor Audit" shipped 2026-11-05: 19/19
+requirements, 9/9 phases, milestone audit `passed` (zero critical cross-phase gaps, a concurrent peer
+session's `f06e4903` ASM-wrapper migration disclosed and excluded by SHA throughout). Full detail:
+`.planning/MILESTONES.md` and [`.planning/milestones/v2.10-ROADMAP.md`](milestones/v2.10-ROADMAP.md).
 
 ## Core Value
 
@@ -1347,37 +1362,8 @@ detail: `.planning/milestones/v2.8-MILESTONE-AUDIT.md`):
   through existing machinery with no special-casing — but it is unverified by any real test. Low-risk,
   recommended as a regression test in a future phase
 
-**Reserved for v2.11** — user-confirmed next milestone after v2.10 shipped (explicit choice via
-AskUserQuestion on 2026-11-05: a continuation of the same refactor/cleanup line of work, run with multiple
-parallel agents rather than one sequential pass), with scope expanded by the user mid-v2.10-closure
-(2026-11-05) beyond the two original concrete candidates below:
-- `AnnotationNode.value`/`annotationValue` dedup — copy-pasted across 7 test files in 3 modules plus 1
-  differently-styled production twin — does not touch the excluded `classfile/asm` directory, immediately
-  actionable
-- `RuntimeBackingPass.kt`'s single 385-line, 10-nesting-level `run()` function decomposed into one private
-  function per sealed-subtype branch — blocked until the concurrent peer session's `classfile/asm` ASM-wrapper
-  migration lands and the milestone-wide exclusion on that directory lifts; re-check at v2.11 kickoff
-- Readable, idiomatic Kotlin repo-wide as the top-level goal (standing lens, see
-  `feedback_kettle_idiomatic_kotlin`)
-- Minimize comment count AND length (stronger than v2.10's "cut volume" framing — length itself is now a
-  target too)
-- Reduce "callback hell" (nested-lambda chains) — a new finding, needs its own grep/survey pass at kickoff;
-  likely candidates: ASM visitor callbacks, host-byte-reader lambdas in `RuntimeBackingPass.kt`, test-fixture
-  builder DSLs
-- Repetition/redeclaration split into two categories: (a) mechanism-level duplication (the
-  `feedback_kettle_code_duplication` backlog, re-measured fresh rather than trusting old counts) and (b)
-  `Name` *type* redeclaration specifically — sites that redefine or re-derive a `Name`-shaped value instead
-  of reusing an existing one
-- Audit `requireNotNull`/`!!`/`require()` call sites and replace with sealed-type modeling or named
-  nullable-check helpers where the null/invariant is really a modeling gap, not genuinely exceptional —
-  reconcile with `kotlin-invariant-sealed-hierarchy`'s existing guidance
-- Sweep repo-wide for the "semantic helper over raw check" anti-pattern: a local `val` bound to a raw
-  string/structural check, preceded or followed by a comment explaining what it means — worked example:
-  `FunctionMapping.kt`'s `val isUnaryAlias = aliasName.startsWith("unary_")`, which should become a named
-  extension (e.g. `isUnaryAliasName`) instead, the same shape as the milestone's own original `isConstructor`
-  example
-
-Scope with `/gsd:new-milestone`, now that v2.10 is archived.
+**v2.11 now scoped** — see "## Current Milestone: v2.11" above for the full target-feature list (this
+paragraph previously held the "reserved, not yet scoped" placeholder).
 
 ### Deferred beyond v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights; v2.0 resolved most of
 this section, see each item)
@@ -1894,14 +1880,15 @@ this section, see each item)
 | v2.9's milestone archival performed entirely via hand-edit (ROADMAP/REQUIREMENTS/PROJECT/STATE), never `gsd-tools milestone complete` or `gsd-tools commit --files` for any multi-file-sensitive commit, reconfirming the v1.5/v2.4-v2.8-established precedent — this time triggered by a NEW, concretely observed failure mode | `gsd-tools commit --files <path>` was found, mid-milestone, to commit the ENTIRE git index rather than scoping to `--files`'s pathspec — it swept 11 files of a concurrent peer session's uncommitted work (an `emitter`→`emitter/asm` restructure) into a Phase-113 verification commit; caught and fixed via `git reset --soft` to the pre-commit SHA (restores the index without touching any file's content) plus a plain `git commit -- <explicit path>` | ✓ Good — fixed within the same turn, zero content lost (confirmed `git status --short` byte-identical to pre-incident state for every non-owned path), recorded as a standing feedback memory (`gsd_tools_commit_files_not_scoped`) so no future session trusts that flag again |
 
 ---
-*Last updated: 2026-11-05 — v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit shipped: 19/19
+*Last updated: 2026-11-05 — v2.11 Idiomatic-Kotlin & Readability Refactor II started: scope confirmed with
+the user (2026-11-05, both the original "new milestone after v2.10 closes" choice and the mid-closure
+scope expansion to a 6-point, multi-agent refactor/cleanup sweep). "Current State" replaced with "Current
+Milestone: v2.11"; the former "Reserved for v2.11" placeholder under Requirements → Active removed (now
+redundant with the Current Milestone target-feature list).
+Previously: 2026-11-05 — v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit shipped: 19/19
 requirements satisfied, 9/9 phases, milestone audit `passed` (zero critical cross-phase gaps; a concurrent
 peer session's `f06e4903` ASM-wrapper migration disclosed and excluded by SHA throughout, rather than hidden
-or silently relied upon). Archived to `.planning/milestones/v2.10-*`. "Core Value" extended with the v2.10
-accomplishment sentence; "Current Milestone" section replaced with "Current State" (v2.10 closed; next
-milestone v2.11 — a continuation of the same refactor/cleanup line, run with multiple parallel agents — is
-user-confirmed but not yet formally scoped via `/gsd:new-milestone`; full expanded scope recorded under
-Requirements → Active → "Reserved for v2.11").
+or silently relied upon). Archived to `.planning/milestones/v2.10-*`.
 Previously: 2026-11-04 — v2.9 Kotlin Version Matrix Extension shipped: 9/9 requirements satisfied, 6/6
 phases, milestone audit `passed` (zero critical gaps, cross-phase integration independently re-verified
 end-to-end: fresh `printResolvedVersions`/`testAllKotlinLines --dry-run`/CI-gate reruns, two fresh
