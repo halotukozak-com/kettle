@@ -166,6 +166,31 @@ internal fun mergeCrossFileToplevelCollisions(
             }
         }
 
+        fun keptMovingMethods(
+            ref: FacadeRef,
+            originFacade: Scala3ObjectDef,
+            moving: List<Scala3DefDef>,
+            seen: MutableSet<NonEmptyString>,
+        ): List<Scala3DefDef> = buildList {
+            for (def in moving) {
+                val key = def.jvmOverloadKey
+                if (!seen.add(key)) {
+                    context(KSourceLocation(ref.file.fileName, 0)) {
+                        mapper.refuse(
+                            UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                            "function",
+                            NES("${originFacade.fullName}.${def.name}"),
+                            "is declared in another file of package $pkg with the same erased " +
+                                "JVM signature $key; Scala 3 cannot hold both in one package, so " +
+                                "this copy is skipped",
+                        )
+                    }
+                } else {
+                    this += def
+                }
+            }
+        }
+
         fun migrateMethods(hostRef: FacadeRef, nonHostRefs: List<FacadeRef>) {
             var hostFacade = objectDefAt(hostRef)
             val seen = hostFacade.methods.filter { it.name == name }.mapTo(mutableSetOf()) { it.jvmOverloadKey }
@@ -176,25 +201,7 @@ internal fun mergeCrossFileToplevelCollisions(
                 if (moving.isNotEmpty()) {
                     updateFacade(ref, originFacade.copy(methods = originFacade.methods.filterNot { it.name == name }))
 
-                    val keptMoving = buildList {
-                        for (def in moving) {
-                            val key = def.jvmOverloadKey
-                            if (!seen.add(key)) {
-                                context(KSourceLocation(ref.file.fileName, 0)) {
-                                    mapper.refuse(
-                                        UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                                        "function",
-                                        NES("${originFacade.fullName}.${def.name}"),
-                                        "is declared in another file of package $pkg with the same erased " +
-                                            "JVM signature $key; Scala 3 cannot hold both in one package, so " +
-                                            "this copy is skipped",
-                                    )
-                                }
-                            } else {
-                                this += def
-                            }
-                        }
-                    }
+                    val keptMoving = keptMovingMethods(ref, originFacade, moving, seen)
                     hostFacade = hostFacade.copy(methods = hostFacade.methods + keptMoving)
                 }
             }
