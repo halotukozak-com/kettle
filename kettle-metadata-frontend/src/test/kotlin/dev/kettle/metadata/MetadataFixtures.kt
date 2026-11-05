@@ -18,8 +18,6 @@ import kotlin.metadata.jvm.Metadata
  * the official kotlinlang ASM recipe.
  */
 
-private const val METADATA_DESC = "Lkotlin/Metadata;"
-
 /** Parses [bytes] into an ASM [ClassNode]. Method bodies are skipped — nothing here executes a class. */
 fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
 
@@ -28,16 +26,8 @@ fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty
     it.desc == METADATA_DESC
 }
 
-/** Looks up a single flat key/value pair (Java-annotation-node encoding: `[key, value, key, value, ...]`). */
-@Suppress("UNCHECKED_CAST")
-private fun <T> AnnotationNode.value(key: String): T? {
-    val vs = values ?: return null
-    for (i in 0 until vs.size / 2) if (vs[i * 2] == key) return vs[i * 2 + 1] as T?
-    return null
-}
-
 /** The raw `mv` (metadata-version) array off this class's `@Metadata` annotation, or `null` if absent. */
-fun ClassNode.metadataVersion(): List<Int>? = metadataAnnotation()?.value<List<Int>>("mv")
+fun ClassNode.metadataVersion(): List<Int>? = metadataAnnotation()?.annotationValue<List<Int>>("mv")
 
 /**
  * Reconstructs a [Metadata] annotation instance from this class's `@kotlin.Metadata` ASM annotation node —
@@ -47,13 +37,13 @@ fun ClassNode.metadataVersion(): List<Int>? = metadataAnnotation()?.value<List<I
 fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
     val ann = metadataAnnotation() ?: return null
     return Metadata(
-        kind = ann.value<Int>("k"),
-        metadataVersion = ann.value<List<Int>>("mv")?.toIntArray(),
-        data1 = ann.value<List<String>>("d1")?.toTypedArray(),
-        data2 = ann.value<List<String>>("d2")?.toTypedArray(),
-        extraString = ann.value<String>("xs"),
-        packageName = ann.value<String>("pn"),
-        extraInt = ann.value<Int>("xi"),
+        kind = ann.annotationValue<Int>("k"),
+        metadataVersion = ann.annotationValue<List<Int>>("mv")?.toIntArray(),
+        data1 = ann.annotationValue<List<String>>("d1")?.toTypedArray(),
+        data2 = ann.annotationValue<List<String>>("d2")?.toTypedArray(),
+        extraString = ann.annotationValue<String>("xs"),
+        packageName = ann.annotationValue<String>("pn"),
+        extraInt = ann.annotationValue<Int>("xi"),
     )
 }
 

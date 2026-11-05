@@ -2,6 +2,8 @@ package dev.kettle.consumer
 
 import com.tschuchort.compiletesting.KotlinCompilation
 import com.tschuchort.compiletesting.SourceFile
+import dev.kettle.metadata.METADATA_DESC
+import dev.kettle.metadata.annotationValue
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -23,8 +25,6 @@ import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmType
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
-
-private const val METADATA_DESC = "Lkotlin/Metadata;"
 
 /**
  * Proves that a broken unit is recorded as a located skip instead of aborting the whole jar, driven over
@@ -203,13 +203,6 @@ class PerUnitEmissionRobustnessTest {
 
 private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also {
     ClassReader(bytes).accept(it, ClassReader.SKIP_CODE)
-}
-
-@Suppress("UNCHECKED_CAST")
-private fun <T> AnnotationNode.annotationValue(key: String): T? {
-    val vs = values ?: return null
-    for (i in 0 until vs.size / 2) if (vs[i * 2] == key) return vs[i * 2 + 1] as T?
-    return null
 }
 
 private fun AnnotationNode.setAnnotationValue(key: String, newValue: Any) {
