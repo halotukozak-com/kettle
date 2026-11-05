@@ -127,3 +127,5 @@ index by a separate concurrent session before this plan's Task 1 commit. Every `
 plan used an explicit pathspec limited to this plan's own 2-3 files, so `Sort.kt` was never included in any
 commit this plan made, and it remains staged-but-uncommitted in the index exactly as found, untouched.
 
+GATE_BASE: 86918e86c6ab30cd8ff7362e439aa6afffdffd88
+
