@@ -89,3 +89,11 @@ None - no external service configuration required.
 ---
 *Phase: 120-semantic-helpers*
 *Completed: 2026-11-05*
+
+## Self-Check: PASSED
+
+- FOUND: kettle-model/src/test/kotlin/dev/kettle/model/scala3/JvmErasureTest.kt
+- FOUND: .planning/phases/120-semantic-helpers/120-01-SUMMARY.md
+- FOUND: commit 7cda866a (test commit)
+- FOUND: commit e0258107 (summary commit)
+- `grep -cF` for the new test's name returns 1
