@@ -177,3 +177,10 @@ None - no external service configuration required.
 ---
 *Phase: 116-classdefmapping-kt-decomposition-companion-dedup*
 *Completed: 2026-11-05*
+
+## Self-Check: PASSED
+
+- FOUND: .planning/phases/116-classdefmapping-kt-decomposition-companion-dedup/116-06-SUMMARY.md
+- FOUND: aff2ff9a (final docs(116-06) commit, resolves in `git log`)
+- `git worktree list` shows only the main worktree
+- `git status --short` is clean after the commit
