@@ -3,6 +3,7 @@
 package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.JvmDescriptors
+import dev.kettle.emitter.classfile.isObjectArrayDescriptor
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NonEmptyString
@@ -67,7 +68,7 @@ internal object VarargOverloadDisambiguation {
             ?: return ForwarderDescriptors(facadeOwn, host, null)
 
         val arrayDescriptor = JvmDescriptors.descriptorOf(varargParam.type, typeParamBounds)
-        return ifOrNull(arrayDescriptor.startsWith("[L") && arrayDescriptor.endsWith(";")) {
+        return ifOrNull(arrayDescriptor.isObjectArrayDescriptor) {
             val facade = JvmDescriptors.methodDescriptor(
                 leading + own.dropLast(1) + Scala3TypeRef.SCALA_IMMUTABLE_SEQ + trailing,
                 effectiveReturn,

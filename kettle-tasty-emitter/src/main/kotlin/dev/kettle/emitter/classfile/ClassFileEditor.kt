@@ -257,7 +257,7 @@ object ClassFileEditor {
             override val descriptor: NonEmptyString,
         ) : SuperCtorArg {
             init {
-                require(descriptor.startsWith("L") || descriptor.startsWith("[")) {
+                require(descriptor.isReferenceDescriptor) {
                     "HostPrivateField reads through Field.get, which boxes primitives; got $descriptor"
                 }
             }
