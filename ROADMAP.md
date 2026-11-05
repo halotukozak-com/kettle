@@ -506,7 +506,7 @@ throughout.
 - [x] **Phase 123: Test-Fixture & Production Duplication Cleanup** - Consolidate `AnnotationNode.value`/
   `METADATA_DESC`/`URLClassLoader` duplication into one shared helper, one shared constant, and the
   existing unused `InMemoryClassLoader` respectively.
-- [ ] **Phase 124: Model & Mapper Core Duplication Cleanup** - Consolidate the `jvmOwnerIsStatic` field
+- [x] **Phase 124: Model & Mapper Core Duplication Cleanup** - Consolidate the `jvmOwnerIsStatic` field
   declaration, `ModuleMapping.kt`'s facade-name re-derivation, and the package/simple-name join logic into
   single shared definitions.
 - [ ] **Phase 125: Scala3TypeRef Sealed-Hierarchy Remodel** - Remodel `Scala3TypeRef` into a sealed
@@ -575,6 +575,11 @@ edits to the same lines.
 **Success Criteria** (what must be TRUE):
   1. `jvmOwnerIsStatic` is declared exactly once in `Scala3Tree.kt` (not at both `:340` and `:469`), with
      `FunctionMapping.kt`'s `:496` use site unaffected.
+     *Corrected 2026-11-05:* Kotlin requires each data-class constructor property in its own constructor,
+     so the contract (type + KDoc) is declared once on the sealed interface `Scala3JvmBackedMember` and
+     `Scala3DefDef`/`Scala3ValDef` carry KDoc-less override vals; a shared holder type was rejected because
+     it would rewrite ~50 construction sites and `RuntimeBackingSpecBuilders.kt` in the live
+     `emitter/classfile/` edit zone.
   2. All 6 cited sites in `ModuleMapping.kt` (`:104,132,186,335,358,382`) that previously re-derived
      `"$pkg.${facade.simpleName}.$x"` now call `facade.fullName` directly; grep for that re-derivation
      pattern in `ModuleMapping.kt` returns zero matches.
@@ -586,7 +591,14 @@ edits to the same lines.
 **Plans**: 3 plans
 - [x] 124-01-PLAN.md — qualifiedName helper in kettle-util + 6 package/simple-name join sites (DEDUP-08)
 - [x] 124-02-PLAN.md — ModuleMapping facade.fullName reuse with exact-name pins + Scala3JvmBackedMember (DEDUP-07, DEDUP-03)
-- [ ] 124-03-PLAN.md — two-worktree before/after gate, scope guard, closure
+- [x] 124-03-PLAN.md — two-worktree before/after gate, scope guard, closure — see 124-GATE-EVIDENCE.md
+
+**CLOSED 2026-11-05** — all 3/3 plans complete. Success Criterion 4 evidenced by `124-GATE-EVIDENCE.md`
+(kettle-model/kettle-tasty-emitter byte-identical per-testcase; kettle-util +4/kettle-mapper +5 allowed
+additions, all PASS); Criteria 1-3 re-confirmed by their own greps re-run on PHASE_HEAD content, with
+Criterion 1's premise correction stated above (`all=3`, not 1). All 5 downstream consumers (including
+`kettle-compiler-plugin`) compile clean on PHASE_HEAD. DEDUP-03, DEDUP-07, DEDUP-08 all `[x]` Complete in
+`REQUIREMENTS.md`. Out-of-scope join/qualified-name sites recorded in `deferred-items.md`.
 
 ### Phase 125: Scala3TypeRef Sealed-Hierarchy Remodel
 **Goal**: `Scala3TypeRef` is remodeled from one flat data class with nullable fields and 4 `require()`s in
@@ -711,7 +723,7 @@ ID of its own.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 123. Test-Fixture & Production Duplication Cleanup | 4/4 | Complete | 2026-11-05 |
-| 124. Model & Mapper Core Duplication Cleanup | 2/3 | In progress | - |
+| 124. Model & Mapper Core Duplication Cleanup | 3/3 | Complete | 2026-11-05 |
 | 125. Scala3TypeRef Sealed-Hierarchy Remodel | 0/TBD | Not started | - |
 | 126. Callback-Hell Reduction | 0/TBD | Not started | - |
 | 127. Remaining requireNotNull/!!/require() Invariant Fixes | 0/TBD | Not started | - |
