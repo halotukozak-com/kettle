@@ -1,7 +1,9 @@
 package dev.kettle.testkit.consumer
 
+import dev.kettle.metadata.METADATA_DESC
 import dev.kettle.metadata.MetadataExtractionResult
 import dev.kettle.metadata.MetadataModuleExtractor
+import dev.kettle.metadata.annotationValue
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.util.NES
 import dev.kettle.util.catchToNull
@@ -21,10 +23,6 @@ import java.util.zip.ZipFile
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 
-// The ALREADY-EXISTING @Metadata-off-a-classfile reading recipe, copied (not imported -- the original,
-// ContextReceiverTypesMeasurementTest.kt's own file-private helpers, is not importable from another file).
-private const val METADATA_DESC = "Lkotlin/Metadata;"
-
 /** Method bodies skipped -- correct for reading `@Metadata` and `visibleAnnotations`, wrong for Method 3's
  * forwarding walk (see [classNodeWithCodeOf]). */
 private fun classNodeOf(bytes: ByteArray): ClassNode =
@@ -37,23 +35,16 @@ private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations
     it.desc == METADATA_DESC
 }
 
-@Suppress("UNCHECKED_CAST")
-private fun <T> AnnotationNode.value(key: String): T? {
-    val vs = values ?: return null
-    for (i in 0 until vs.size / 2) if (vs[i * 2] == key) return vs[i * 2 + 1] as T?
-    return null
-}
-
 private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
     val ann = metadataAnnotation() ?: return null
     return Metadata(
-        kind = ann.value<Int>("k"),
-        metadataVersion = ann.value<List<Int>>("mv")?.toIntArray(),
-        data1 = ann.value<List<String>>("d1")?.toTypedArray(),
-        data2 = ann.value<List<String>>("d2")?.toTypedArray(),
-        extraString = ann.value<String>("xs"),
-        packageName = ann.value<String>("pn"),
-        extraInt = ann.value<Int>("xi"),
+        kind = ann.annotationValue<Int>("k"),
+        metadataVersion = ann.annotationValue<List<Int>>("mv")?.toIntArray(),
+        data1 = ann.annotationValue<List<String>>("d1")?.toTypedArray(),
+        data2 = ann.annotationValue<List<String>>("d2")?.toTypedArray(),
+        extraString = ann.annotationValue<String>("xs"),
+        packageName = ann.annotationValue<String>("pn"),
+        extraInt = ann.annotationValue<Int>("xi"),
     )
 }
 
@@ -81,9 +72,9 @@ private data class ClassFacts(
 private fun factsOf(entry: Pair<String, ByteArray>): ClassFacts {
     val node = classNodeOf(entry.second)
     val ann = node.metadataAnnotation()
-    val k = ann?.value<Int>("k")
-    val xi = ann?.value<Int>("xi")
-    val xs = ann?.value<String>("xs")
+    val k = ann?.annotationValue<Int>("k")
+    val xi = ann?.annotationValue<Int>("xi")
+    val xs = ann?.annotationValue<String>("xs")
     val metadataAnn = node.reconstructMetadataAnnotation()
     val decoded = metadataAnn?.let { catchToNull { KotlinClassMetadata.readLenient(it) } }
     return ClassFacts(node.name, k, xi, xs, node.sourceFile ?: "-", decoded, node)

@@ -3,6 +3,8 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.metadata.METADATA_DESC
+import dev.kettle.metadata.annotationValue
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
@@ -23,11 +25,6 @@ import java.util.zip.ZipFile
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 
-// The same @Metadata-off-a-classfile reading recipe MultiFileClassGroundTruthTest.kt / MultiFileFacadeFixtureTest.kt
-// use -- copied (not imported, file-private in those files too) per this project's own established convention for
-// this exact recipe.
-private const val METADATA_DESC = "Lkotlin/Metadata;"
-
 private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also {
     ClassReader(bytes).accept(it, ClassReader.SKIP_CODE)
 }
@@ -36,25 +33,16 @@ private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations
     it.desc == METADATA_DESC
 }
 
-@Suppress("UNCHECKED_CAST")
-private fun <T> AnnotationNode.value(key: String): T? {
-    val vs = values ?: return null
-    repeat(vs.size / 2) { i ->
-        if (vs[i * 2] == key) return vs[i * 2 + 1] as T?
-    }
-    return null
-}
-
 private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
     val ann = metadataAnnotation() ?: return null
     return Metadata(
-        kind = ann.value<Int>("k"),
-        metadataVersion = ann.value<List<Int>>("mv")?.toIntArray(),
-        data1 = ann.value<List<String>>("d1")?.toTypedArray(),
-        data2 = ann.value<List<String>>("d2")?.toTypedArray(),
-        extraString = ann.value<String>("xs"),
-        packageName = ann.value<String>("pn"),
-        extraInt = ann.value<Int>("xi"),
+        kind = ann.annotationValue<Int>("k"),
+        metadataVersion = ann.annotationValue<List<Int>>("mv")?.toIntArray(),
+        data1 = ann.annotationValue<List<String>>("d1")?.toTypedArray(),
+        data2 = ann.annotationValue<List<String>>("d2")?.toTypedArray(),
+        extraString = ann.annotationValue<String>("xs"),
+        packageName = ann.annotationValue<String>("pn"),
+        extraInt = ann.annotationValue<Int>("xi"),
     )
 }
 
