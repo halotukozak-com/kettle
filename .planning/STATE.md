@@ -8,8 +8,45 @@ milestone_name: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit -- 
   string/structural checks. Explicitly its own milestone, not folded into v2.9. A concurrent peer session is
   migrating kettle-tasty-emitter/.../emitter/{classfile,asm}/ from a hand-rolled ASM wrapper to the real ASM
   library (uncommitted) -- this milestone's own audit/research explicitly disclaims that directory.
-status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 115 (REFACTOR-01,
-  FunctionMapping.kt decomposition) IN PROGRESS 2026-11-04 -- plan 115-04 complete (extracted
+status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 116 (REFACTOR-02/03 +
+  DEDUP-03/04, ClassDefMapping.kt decomposition + companion dedup) FULLY CLOSED 2026-11-05 -- all 6/6 plans
+  complete. Plan 116-06 (closing gate) ran a fresh two-detached-worktree before/after gate across all 6
+  ROADMAP-SC5 modules (kettle-mapper, kettle-compiler-plugin, kettle-tasty-emitter, kettle-consumer,
+  kettle-testkit, kettle-metadata-frontend as control), PHASE_BASE 0a62df7a vs PHASE_HEAD f194934a (literal
+  HEAD this time -- no foreign commit landed on top before this plan started, unlike Phase 115's own
+  closing gate): byte-identical per-testcase JUnit outcomes on all 6 modules apart from 116-01's own 5 new
+  passing kettle-mapper pins (433 -> 438); kettle-testkit's one pre-existing MultiFileFacadeFixtureTest RED
+  marker (plus its paired ContextReuseCanaryTest SKIP) reproduced identically on both sides, already
+  disclosed by Phase 114's and 115's own gates. All scope guards clean: zero touches under
+  kettle-tasty-emitter; the production-scope diff resolved to exactly ClassDefMapping.kt; the whole-phase
+  file-set diff a strict subset of the five plans' own declared files_modified lists. Content greps on
+  PHASE_HEAD's ClassDefMapping.kt confirmed all 9 named mapClassDef/mapTopLevelClass helpers declared
+  exactly once, both shared companion helpers (caseClassCompanionSurface, mergeSynthesizedIntoCompanion)
+  each with exactly 2 call sites, and the companion-building ordering invariant (every nested child's own
+  mapClassDef call precedes the top-level mapClassDef(pkg, childIsEmittable).nn() call inside
+  buildCompanionObjectDef) holds. File grew from 1027 lines at PHASE_BASE to 1126 at PHASE_HEAD;
+  mapClassDef itself is now a 112-line orchestrator (was ~250), and mapTopLevelClass's CLASS/INTERFACE
+  branch is an 18-line orchestration (was ~150). Ticked REFACTOR-02, REFACTOR-03, DEDUP-03, and DEDUP-04
+  all [x] Complete in REQUIREMENTS.md (checkboxes + all 4 traceability rows; confirmed the diff touched
+  exactly those 8 lines). ROADMAP.md hand-edited (Phase 116 checkbox, all six 116-0N Plans-list entries,
+  the Progress table row 0/6 Planned -> 6/6 Complete 2026-11-05, the v2.10 one-line milestone-summary entry
+  updated to \"3/9 phases complete\", a new closing paragraph added under the Phase 116 detail section), and
+  this file hand-edited throughout (same standing tooling-hazard precedent as Phases 114/115 -- gsd-tools
+  state/roadmap write subcommands still not run). Disclosed: this plan's own PLAN.md <protocol> text said
+  \"Do not edit STATE.md or ROADMAP.md,\" but the orchestrator's explicit objective for this execution said
+  to update both, matching every prior phase-closing plan's own actual practice (114-04, 115-05 both
+  hand-edited these files themselves) -- followed the explicit instruction and the established project
+  convention over the plan's own literal protocol line, disclosed in 116-06-SUMMARY.md. Also disclosed: one
+  orphaned 100%-CPU busy-loop shell process (`until [ -f base.done.new ]; do :; done &`), a leftover from
+  this session's own wait-condition experimentation while the two ~25-30 min Gradle gates ran, was found
+  and killed (kill -9) after about 20 minutes -- touched no repo file or worktree. Committed as a single
+  docs(116-06) commit (this file's own SUMMARY + REQUIREMENTS.md + ROADMAP.md + STATE.md). Both detached
+  worktrees removed; `git worktree list` confirmed clean before and after this plan. **Next step:**
+  `/gsd:plan-phase 117` (ModuleMapping.kt Decomposition) or `/gsd:plan-phase 118`
+  (ClassDefMapping.kt File Split, now unblocked) -- both are independent of each other and of Phase 119.
+
+  Previously: v2.10 Phase 115 (FunctionMapping.kt Decomposition) FULLY CLOSED 2026-11-05 -- all 5/5 plans
+  complete (REFACTOR-01 Complete). Plan 115-04 complete (extracted
   synthesizeOperatorAlias and synthesizeJvmNameAlias -- the last two groups -- out of
   KFunctionDecl.toScala3; both gated on their own explicitly-passed flag (valueClassInSignature /
   realHostNameMangled) plus primary.valueClassMemberBridge, never on primary.valueClassMangledHost,
@@ -3149,8 +3186,49 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 115 (FunctionMapping.kt Decomposition)
-FULLY CLOSED 2026-11-05 -- all 5/5 plans complete (REFACTOR-01 Complete).** Plan 115-05 (closing gate) ran a
+**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 116 (ClassDefMapping.kt Decomposition
++ Companion Dedup) FULLY CLOSED 2026-11-05 -- all 6/6 plans complete (REFACTOR-02, REFACTOR-03, DEDUP-03,
+DEDUP-04 all Complete).** Plan 116-06 (closing gate) ran a fresh two-detached-worktree before/after gate
+across all 6 ROADMAP-SC5 modules (`kettle-mapper`, `kettle-compiler-plugin`, `kettle-tasty-emitter`,
+`kettle-consumer`, `kettle-testkit`, `kettle-metadata-frontend` as control), one Gradle invocation per
+module per tree, `--rerun --continue`. `PHASE_BASE` = `0a62df7a` (`docs(116): create phase plan`);
+`PHASE_HEAD` = `f194934a` (`docs(116-05): record plan summary`), taken as literal `HEAD` this time -- unlike
+Phase 115's own closing gate, no foreign commit had landed on top of the phase's own last commit before this
+plan started. All 12 logs showed a `^BUILD` line with base/head verdicts agreeing per module
+(`kettle-testkit` `FAILED`/`FAILED` -- its one pre-existing `MultiFileFacadeFixtureTest` RED marker plus its
+paired `ContextReuseCanaryTest` SKIP, already disclosed by Phase 114's and 115's own gates; the other 5
+`SUCCESSFUL`/`SUCCESSFUL`). Per-testcase JUnit XML status lists byte-identical across all 6 modules except
+exactly 5 new, all-PASS lines in `kettle-mapper` (433 -> 438, the 116-01 regression pins). Freshness check
+(`--rerun` actually executed) printed 0. File-scope guards all clean: zero touches under
+`kettle-tasty-emitter`; `*/src/main/*` diff resolved to exactly `ClassDefMapping.kt`; the whole-phase file-set
+diff a strict subset of the plans' own declared paths. Content greps on `git show PHASE_HEAD:...ClassDefMapping.kt`
+confirmed all 9 named `mapClassDef`/`mapTopLevelClass` helpers declared exactly once, the two shared
+companion helpers (`caseClassCompanionSurface`, `mergeSynthesizedIntoCompanion`) each with exactly 2 call
+sites, and the companion-building ordering invariant holds (every nested child's own `mapClassDef` call
+precedes the top-level `mapClassDef(pkg, childIsEmittable).nn()` call inside `buildCompanionObjectDef`).
+File grew from 1027 lines at `PHASE_BASE` to 1126 at `PHASE_HEAD`; `mapClassDef` is now a 112-line
+orchestrator (was ~250), and `mapTopLevelClass`'s CLASS/INTERFACE branch is an 18-line orchestration (was
+~150) -- both figures match the measurements already recorded by 116-03-SUMMARY and 116-04-SUMMARY exactly.
+Ticked `REFACTOR-02`, `REFACTOR-03`, `DEDUP-03`, and `DEDUP-04` all `[x]` Complete in `REQUIREMENTS.md`
+(checkboxes + all 4 traceability rows; confirmed the diff touched exactly those 8 lines). `ROADMAP.md`
+hand-edited (Phase 116 checkbox, all six `116-0N` Plans-list entries, the Progress table row `0/6 Planned`
+-> `6/6 Complete 2026-11-05`, the v2.10 one-line milestone-summary entry updated to "3/9 phases complete", a
+new closing paragraph added under the Phase 116 detail section), and this file hand-edited throughout (same
+standing tooling-hazard precedent as Phases 114/115 -- `gsd-tools state`/`roadmap` write subcommands still
+not run). Disclosed: this plan's own `PLAN.md` `<protocol>` text said "Do not edit STATE.md or ROADMAP.md,"
+but the orchestrator's explicit objective for this execution said to update both, matching every prior
+phase-closing plan's own actual practice (114-04, 115-05 both hand-edited these files themselves) -- the
+explicit instruction and established project convention were followed over the plan's own literal protocol
+line, disclosed in full in `116-06-SUMMARY.md`. Also disclosed: one orphaned 100%-CPU busy-loop shell
+process (a leftover from this session's own wait-condition experimentation while the two ~25-30 min Gradle
+gates ran) was found and killed after about 20 minutes -- touched no repo file or worktree. Both detached
+worktrees removed; `git worktree list` confirmed clean (only the main worktree) before and after this plan.
+**Next step:** `/gsd:plan-phase 117` (ModuleMapping.kt Decomposition) or `/gsd:plan-phase 118`
+(ClassDefMapping.kt File Split, now unblocked since Phase 116 landed) -- both are independent of each other
+and of Phase 119.
+
+Previously: v2.10 Phase 115 (FunctionMapping.kt Decomposition) FULLY CLOSED 2026-11-05 -- all 5/5 plans
+complete (REFACTOR-01 Complete). Plan 115-05 (closing gate) ran a
 fresh two-detached-worktree before/after gate across all 6 ROADMAP-SC2 modules (`kettle-mapper`,
 `kettle-compiler-plugin`, `kettle-tasty-emitter`, `kettle-consumer`, `kettle-testkit`,
 `kettle-metadata-frontend` as control), one Gradle invocation per module per tree, `--rerun --continue`.

@@ -23,11 +23,11 @@ resolved by separate work landed between v2.8 and v2.9, so this milestone does n
   into named helper functions by cohesive group (refusal gates, signature erasure, direct-result-bridge
   detection, compounding-shape refusals, primary DefDef construction, default-overload synthesis, operator-
   alias synthesis, JvmName-alias synthesis), with zero behavior change.
-- [ ] **REFACTOR-02**: `KClassDecl.mapClassDef` (`kettle-mapper/.../ClassDefMapping.kt`, ~250 lines) is split
+- [x] **REFACTOR-02**: `KClassDecl.mapClassDef` (`kettle-mapper/.../ClassDefMapping.kt`, ~250 lines) is split
   into named helper functions (value-class shape validation, parent/interface mapping, ctor-param erasure,
   ctor-default-overload synthesis, secondary-constructor diagnostics, sealed-annotation computation), with
   zero behavior change.
-- [ ] **REFACTOR-03**: `KClassDecl.mapTopLevelClass`'s `CLASS, INTERFACE` branch (~150 lines, one `when`
+- [x] **REFACTOR-03**: `KClassDecl.mapTopLevelClass`'s `CLASS, INTERFACE` branch (~150 lines, one `when`
   branch) is split into named helper functions (emittable-nested-declaration filtering, sealed-child-object
   routing, companion-object assembly), with zero behavior change.
 - [ ] **REFACTOR-04**: `Scala3ObjectDef.moduleClass`'s two near-parallel paired-vs-standalone nested-object
@@ -54,9 +54,9 @@ resolved by separate work landed between v2.8 and v2.9, so this milestone does n
 - [x] **DEDUP-02**: `splitClassName` (duplicated within `kettle-metadata-frontend` across
   `MetadataClassExtractor.kt` and `MetadataTypeMapperImpl.kt`) is merged into one function in one file,
   called from both sites.
-- [ ] **DEDUP-03**: The ~14-line "Mirror surface synthesis" block duplicated between `mapDataClassCompanion`
+- [x] **DEDUP-03**: The ~14-line "Mirror surface synthesis" block duplicated between `mapDataClassCompanion`
   and `nestedCaseCompanion` is extracted into one shared helper function.
-- [ ] **DEDUP-04**: The collision-merge-into-existing-companion pattern duplicated between
+- [x] **DEDUP-04**: The collision-merge-into-existing-companion pattern duplicated between
   `mapDataClassCompanion` and `mapValueClassCompanion` is extracted into one shared helper function.
 - [x] **DEDUP-05**: The `derive(tmp)`/`deriveRecording(tmp, baseName)` test-harness pattern, independently
   redefined in ~30 `kettle-testkit`/other-module test files, is replaced by one shared, parameterized
@@ -132,8 +132,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | REFACTOR-01 | Phase 115 | Complete |
-| REFACTOR-02 | Phase 116 | Pending |
-| REFACTOR-03 | Phase 116 | Pending |
+| REFACTOR-02 | Phase 116 | Complete |
+| REFACTOR-03 | Phase 116 | Complete |
 | REFACTOR-04 | Phase 119 | Pending |
 | REFACTOR-05 | Phase 119 | Pending |
 | REFACTOR-06 | Phase 119 | Pending |
@@ -141,8 +141,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REFACTOR-08 | Phase 118 | Pending |
 | DEDUP-01 | Phase 114 | Complete |
 | DEDUP-02 | Phase 114 | Complete |
-| DEDUP-03 | Phase 116 | Pending |
-| DEDUP-04 | Phase 116 | Pending |
+| DEDUP-03 | Phase 116 | Complete |
+| DEDUP-04 | Phase 116 | Complete |
 | DEDUP-05 | Phase 114 | Complete |
 | HELPER-01 | Phase 120 | Pending |
 | HELPER-02 | Phase 120 | Pending |

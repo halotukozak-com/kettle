@@ -74,9 +74,10 @@ successful compile.
 - ✅ **v2.9 Kotlin Version Matrix Extension** — Phases 108-113 (SHIPPED 2026-11-04) — see
   [`.planning/milestones/v2.9-ROADMAP.md`](milestones/v2.9-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 2/9
+- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 3/9
   phases complete — Phase 114 closed 2026-11-04, 4/4 plans, DEDUP-01/DEDUP-02/DEDUP-05 Validated; Phase 115
-  closed 2026-11-05, 5/5 plans, REFACTOR-01 Complete)
+  closed 2026-11-05, 5/5 plans, REFACTOR-01 Complete; Phase 116 closed 2026-11-05, 6/6 plans,
+  REFACTOR-02/REFACTOR-03/DEDUP-03/DEDUP-04 Complete)
 
 ## Phases
 
@@ -470,7 +471,7 @@ current-line kctfork/Kotlin skew (KTMATRIX-09, tracked for a future milestone as
   ends and replace ~30 duplicated `kettle-testkit` test-harness functions with one shared helper.
 - [x] **Phase 115: FunctionMapping.kt Decomposition** - Split `KFunctionDecl.toScala3` into 8 named
   cohesive helper functions, zero behavior change.
-- [ ] **Phase 116: ClassDefMapping.kt Decomposition + Companion Dedup** - Split `mapClassDef` and the
+- [x] **Phase 116: ClassDefMapping.kt Decomposition + Companion Dedup** - Split `mapClassDef` and the
   CLASS/INTERFACE `when`-branch into named helpers; extract the duplicated Mirror-surface-synthesis and
   collision-merge blocks into shared helpers.
 - [ ] **Phase 117: ModuleMapping.kt Decomposition** - Split `resolveNameCollision`'s five independent
@@ -577,12 +578,26 @@ which splits the resulting file along the seams it creates.
 **Plans**: 6 plans
 
 Plans:
-- [ ] 116-01-PLAN.md — GREEN-first pins for the DEDUP-03/04 call-site shape differences; baseline + coverage map
-- [ ] 116-02-PLAN.md — extract validateValueClassShape, mapParentsAndInterfaces, mapCtorParams from mapClassDef
-- [ ] 116-03-PLAN.md — extract synthesizeCtorDefaultOverloads, diagnoseSecondaryConstructors, computeSealedAnnotations
-- [ ] 116-04-PLAN.md — extract emittableNestedDecls, sealedChildObjects, buildCompanionObjectDef from the CLASS/INTERFACE branch
-- [ ] 116-05-PLAN.md — shared caseClassCompanionSurface (DEDUP-03) and mergeSynthesizedIntoCompanion (DEDUP-04) helpers
-- [ ] 116-06-PLAN.md — fresh two-worktree before/after gate (6 modules), scope guards, requirements bookkeeping
+- [x] 116-01-PLAN.md — GREEN-first pins for the DEDUP-03/04 call-site shape differences; baseline + coverage map
+- [x] 116-02-PLAN.md — extract validateValueClassShape, mapParentsAndInterfaces, mapCtorParams from mapClassDef
+- [x] 116-03-PLAN.md — extract synthesizeCtorDefaultOverloads, diagnoseSecondaryConstructors, computeSealedAnnotations
+- [x] 116-04-PLAN.md — extract emittableNestedDecls, sealedChildObjects, buildCompanionObjectDef from the CLASS/INTERFACE branch
+- [x] 116-05-PLAN.md — shared caseClassCompanionSurface (DEDUP-03) and mergeSynthesizedIntoCompanion (DEDUP-04) helpers
+- [x] 116-06-PLAN.md — fresh two-worktree before/after gate (6 modules), scope guards, requirements bookkeeping
+
+**Phase 116 CLOSED 2026-11-05 — all 6/6 plans complete, REFACTOR-02/REFACTOR-03/DEDUP-03/DEDUP-04 all
+Complete.** The before/after gate (`116-06-SUMMARY.md`) ran the full test suite of all 6 modules
+(`kettle-mapper`, `kettle-compiler-plugin`, `kettle-tasty-emitter`, `kettle-consumer`, `kettle-testkit`,
+`kettle-metadata-frontend` as control) in two isolated detached worktrees (`PHASE_BASE` `0a62df7a` vs
+`PHASE_HEAD` `f194934a`): byte-identical per-testcase PASS/FAIL/SKIP status on every module, with only the
+5 new, passing `kettle-mapper` tests this phase's 116-01 tripwire plan added (433 -> 438).
+`kettle-testkit`'s one pre-existing
+`MultiFileFacadeFixtureTest` RED marker (plus its paired `ContextReuseCanaryTest` SKIP) reproduced
+identically on both sides, already disclosed by Phase 114's and 115's own gates. Zero touches under
+`kettle-tasty-emitter`; the production-scope diff resolved to exactly `ClassDefMapping.kt`; all 9 named
+`mapClassDef`/`mapTopLevelClass` helpers and both shared companion helpers (`caseClassCompanionSurface`,
+`mergeSynthesizedIntoCompanion`, each with exactly 2 call sites) confirmed present exactly once. All 5
+success criteria hold.
 
 ### Phase 117: ModuleMapping.kt Decomposition
 **Goal**: `resolveNameCollision`'s five independent passes are split into named helper functions, with zero
@@ -708,7 +723,7 @@ ID of its own.
 |-------|----------------|--------|-----------|
 | 114. Early Low-Risk Deduplication | 4/4 | Complete | 2026-11-04 |
 | 115. FunctionMapping.kt Decomposition | 5/5 | Complete | 2026-11-05 |
-| 116. ClassDefMapping.kt Decomposition + Companion Dedup | 0/6 | Planned | - |
+| 116. ClassDefMapping.kt Decomposition + Companion Dedup | 6/6 | Complete | 2026-11-05 |
 | 117. ModuleMapping.kt Decomposition | 0/TBD | Not started | - |
 | 118. ClassDefMapping.kt File Split | 0/TBD | Not started | - |
 | 119. Front-End Extractor & Pickler Decomposition | 0/TBD | Not started | - |
