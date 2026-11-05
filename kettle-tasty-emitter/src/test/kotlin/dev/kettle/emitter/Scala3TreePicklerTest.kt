@@ -1327,6 +1327,91 @@ class Scala3TreePicklerTest {
         assertArrayEquals(GOLDEN_BOX_ASTS, asts) { "expected golden Box bytes, got:\n" + AstDecoder.render(asts) }
     }
 
+    /**
+     * A `sealed class BodyMode { data object Memory }` shape: `Memory` has no matching entry in
+     * [Scala3ObjectDef.nestedClasses], so it pickles through the standalone-singleton branch, owner-qualified
+     * against `BodyMode` itself rather than against a sibling nested class's own `owner`.
+     */
+    private fun standaloneNestedUnit(): Scala3SourceUnit {
+        val memory = Scala3ObjectDef(packageName = PKG, simpleName = Name("Memory"))
+        val bodyModeObject = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = Name("BodyMode"),
+            nestedObjects = [memory],
+        )
+        return Scala3SourceUnit(PKG, Name("BodyMode"), objectDef = bodyModeObject)
+    }
+
+    /**
+     * An `Either` shape carrying BOTH a paired nested case class (`Left`, with its own companion) and a
+     * standalone nested singleton (`Memory`, no matching [Scala3ObjectDef.nestedClasses] entry), with the
+     * standalone entry listed FIRST in [Scala3ObjectDef.nestedObjects] to probe the member append order.
+     */
+    private fun mixedNestedUnit(): Scala3SourceUnit {
+        val leftClass = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = Name("Left"),
+            classParent = Scala3TypeRef.OBJECT,
+            typeParams = [Scala3TypeParam(Name("A"), Scala3Variance.COVARIANT)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.typeParam(Name("A")))]),
+            ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.typeParam(Name("A")))],
+            owner = Scala3TypeRef(PKG, Name("Either")),
+        )
+        val leftCompanion = Scala3ObjectDef(packageName = PKG, simpleName = Name("Left"))
+        val memory = Scala3ObjectDef(packageName = PKG, simpleName = Name("Memory"))
+        val eitherObject = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = Name("Either"),
+            nestedClasses = [leftClass],
+            nestedObjects = [memory, leftCompanion],
+        )
+        return Scala3SourceUnit(PKG, Name("Either"), objectDef = eitherObject)
+    }
+
+    @Test
+    fun `a standalone nested object pickles VALDEF and TYPEDEF into the enclosing module-class TEMPLATE`() {
+        val (asts, names) = pickled(standaloneNestedUnit())
+        val root = AstDecoder.decode(asts, names).single()
+        val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == $$"BodyMode$" }
+        val template = moduleClass.child(TastyFormat.TEMPLATE())!!
+        val order = template.children
+            .filter { it.tag == TastyFormat.TYPEDEF() || it.tag == TastyFormat.VALDEF() }
+            .map { it.tag to it.name }
+        assertEquals(
+            listOf(TastyFormat.VALDEF() to "Memory", TastyFormat.TYPEDEF() to $$"Memory$"),
+            order,
+        ) { AstDecoder.render(asts, names) }
+
+        val (rawAsts, nameTable) = pickle(standaloneNestedUnit())
+        assertArrayEquals(GOLDEN_STANDALONE_NESTED_ASTS, rawAsts) { AstDecoder.render(rawAsts) }
+        assertEquals(24, nameTable.size)
+    }
+
+    @Test
+    fun `paired nested members precede standalone nested objects in the module-class TEMPLATE`() {
+        val (asts, names) = pickled(mixedNestedUnit())
+        val root = AstDecoder.decode(asts, names).single()
+        val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == $$"Either$" }
+        val template = moduleClass.child(TastyFormat.TEMPLATE())!!
+        val order = template.children
+            .filter { it.tag == TastyFormat.TYPEDEF() || it.tag == TastyFormat.VALDEF() }
+            .map { it.tag to it.name }
+        assertEquals(
+            listOf(
+                TastyFormat.TYPEDEF() to "Left",
+                TastyFormat.VALDEF() to "Left",
+                TastyFormat.TYPEDEF() to $$"Left$",
+                TastyFormat.VALDEF() to "Memory",
+                TastyFormat.TYPEDEF() to $$"Memory$",
+            ),
+            order,
+        ) { AstDecoder.render(asts, names) }
+
+        val (rawAsts, nameTable) = pickle(mixedNestedUnit())
+        assertArrayEquals(GOLDEN_MIXED_NESTED_ASTS, rawAsts) { AstDecoder.render(rawAsts) }
+        assertEquals(33, nameTable.size)
+    }
+
     // ---- generic primary-constructor value-parameter self-reference -----
 
     /**
@@ -1523,6 +1608,32 @@ class Scala3TreePicklerTest {
             "80 c7 40 83 81 96 84 6f 85 75 85 40 83 88 8c b0 8a 89 5f 75 85 40 83 75 85 40 83 13 83 ab 85 9c " +
                 "a7 88 8c b0 8a 8f 5f 75 8d 40 8c 75 8d 40 8c 76 90 65 73 84 40 83 82 87 86 2d 75 91 40 92 20 82 " +
                 "87 93 2d 75 94 40 8c 02 13",
+        )
+
+        /** The measured ASTs section for [standaloneNestedUnit] — a `VALDEF`+`TYPEDEF` pair, owner-qualified
+         *  to `BodyMode` itself, inside `BodyMode`'s own module-class TEMPLATE. */
+        private val GOLDEN_STANDALONE_NESTED_ASTS: ByteArray = hexToBytes(
+            "80 01 86 40 83 81 96 84 6f 85 75 85 40 83 88 8c b0 8a 89 5f 75 85 40 83 75 85 40 83 13 83 ea 85 9c " +
+                "e6 88 8c b0 8a 8f 5f 75 8d 40 8c 75 8d 40 8c 76 90 65 73 84 40 83 82 87 86 2d 75 91 40 92 20 81 " +
+                "9f 93 6f 94 75 94 5a 75 85 40 83 88 92 b0 90 97 5f 75 94 5a 75 85 40 83 75 94 5a 75 85 40 83 13 " +
+                "83 a5 94 9c a1 88 8c b0 8a 8f 5f 75 8d 40 8c 75 8d 40 8c 76 90 65 73 93 5a 75 85 40 83 82 87 86 " +
+                "2d 75 91 40 92 20 13 13",
+        )
+
+        /** The measured ASTs section for [mixedNestedUnit] — the paired `Left` triple followed by the
+         *  standalone `Memory` pair, in that fixed order regardless of their listed order in
+         *  [Scala3ObjectDef.nestedObjects]. */
+        private val GOLDEN_MIXED_NESTED_ASTS: ByteArray = hexToBytes(
+            "80 02 a1 40 83 81 96 84 6f 85 75 85 40 83 88 8c b0 8a 89 5f 75 85 40 83 75 85 40 83 13 83 02 84 85 " +
+                "9c 01 ff 88 8c b0 8a 8f 5f 75 8d 40 8c 75 8d 40 8c 76 90 65 73 84 40 83 82 87 86 2d 75 91 40 92 " +
+                "20 83 cf 93 9c cb 85 8e 94 a3 88 75 95 40 92 75 96 40 92 06 16 1c 86 8c 97 75 94 5a 75 93 5a 75 " +
+                "85 40 83 1b 88 8c b0 8a 8f 5f 75 8d 40 8c 75 8d 40 8c 82 9d 86 85 8b 94 a4 88 75 95 40 92 75 96 " +
+                "40 92 86 88 97 6f 94 3f 00 00 00 f6 75 91 40 92 20 0c 81 9f 93 6f 98 75 98 5a 75 85 40 83 88 92 " +
+                "b0 90 9b 5f 75 98 5a 75 85 40 83 75 98 5a 75 85 40 83 13 83 a5 98 9c a1 88 8c b0 8a 8f 5f 75 8d " +
+                "40 8c 75 8d 40 8c 76 90 65 73 93 5a 75 85 40 83 82 87 86 2d 75 91 40 92 20 13 81 9f 9c 6f 9d 75 " +
+                "9d 5a 75 85 40 83 88 92 b0 90 a0 5f 75 9d 5a 75 85 40 83 75 9d 5a 75 85 40 83 13 83 a5 9d 9c a1 " +
+                "88 8c b0 8a 8f 5f 75 8d 40 8c 75 8d 40 8c 76 90 65 73 9c 5a 75 85 40 83 82 87 86 2d 75 91 40 92 " +
+                "20 13 13",
         )
 
         /**
