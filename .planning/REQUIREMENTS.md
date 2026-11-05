@@ -30,12 +30,12 @@ resolved by separate work landed between v2.8 and v2.9, so this milestone does n
 - [x] **REFACTOR-03**: `KClassDecl.mapTopLevelClass`'s `CLASS, INTERFACE` branch (~150 lines, one `when`
   branch) is split into named helper functions (emittable-nested-declaration filtering, sealed-child-object
   routing, companion-object assembly), with zero behavior change.
-- [ ] **REFACTOR-04**: `Scala3ObjectDef.moduleClass`'s two near-parallel paired-vs-standalone nested-object
+- [x] **REFACTOR-04**: `Scala3ObjectDef.moduleClass`'s two near-parallel paired-vs-standalone nested-object
   blocks are unified into one private helper, with zero behavior change.
-- [ ] **REFACTOR-05**: `extractClass` in the IR front end (`kettle-compiler-plugin/.../IrModuleExtractor.kt`,
+- [x] **REFACTOR-05**: `extractClass` in the IR front end (`kettle-compiler-plugin/.../IrModuleExtractor.kt`,
   ~189 lines) is split into named helper functions (ctor-param + outer-param-folding extraction, secondary-
   constructor extraction, JVM-internal-name computation), with zero behavior change.
-- [ ] **REFACTOR-06**: `extractClass` in the metadata front end
+- [x] **REFACTOR-06**: `extractClass` in the metadata front end
   (`kettle-metadata-frontend/.../MetadataClassExtractor.kt`, ~328 lines) is split into named helper functions
   mirroring REFACTOR-05's decomposition shape, with zero behavior change.
 - [x] **REFACTOR-07**: `resolveNameCollision` (`kettle-mapper/.../ModuleMapping.kt`, ~130 lines) is split
@@ -134,9 +134,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REFACTOR-01 | Phase 115 | Complete |
 | REFACTOR-02 | Phase 116 | Complete |
 | REFACTOR-03 | Phase 116 | Complete |
-| REFACTOR-04 | Phase 119 | Pending |
-| REFACTOR-05 | Phase 119 | Pending |
-| REFACTOR-06 | Phase 119 | Pending |
+| REFACTOR-04 | Phase 119 | Complete |
+| REFACTOR-05 | Phase 119 | Complete |
+| REFACTOR-06 | Phase 119 | Complete |
 | REFACTOR-07 | Phase 117 | Complete |
 | REFACTOR-08 | Phase 118 | Complete |
 | DEDUP-01 | Phase 114 | Complete |
