@@ -90,6 +90,8 @@ value class AccessFlag(override val underlying: Int) : AsmCode<AccessFlag> {
     val isInterface: Boolean get() = this intersects INTERFACE
     val isSynthetic: Boolean get() = this intersects SYNTHETIC
     val isBridge: Boolean get() = this intersects BRIDGE
+    val isAccessible: Boolean get() = this intersects (PUBLIC or PROTECTED)
+    val isBridgeOrSynthetic: Boolean get() = this intersects (BRIDGE or SYNTHETIC)
 
     inline infix fun and(other: AccessFlag) = AccessFlag(this.underlying and other.underlying)
 

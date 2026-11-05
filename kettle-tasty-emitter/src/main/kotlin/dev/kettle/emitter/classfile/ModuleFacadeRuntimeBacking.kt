@@ -189,25 +189,24 @@ internal object ModuleFacadeRuntimeBacking {
         parentInternalName: NonEmptyString?,
         rootInternalName: NonEmptyString,
         hostClassBytes: (NonEmptyString) -> ByteArray?,
-    ): SuperInit {
-        val fallback = SuperInit(OBJECT_INTERNAL_NAME, PLAIN_NO_ARG_INIT_DESC)
-        if (parentInternalName == null) return fallback
-        val bytes = hostClassBytes(parentInternalName) ?: return fallback
+    ): SuperInit = nullable {
+        val bytes = hostClassBytes(parentInternalName.nn()).nn()
 
         var hasMarkerCtor = false
         var hasPlainCtor = false
         ClassReader(bytes).visit(
             onMethod = { access, name, descriptor ->
-                if (name.isConstructor && access intersects (AccessFlag.PUBLIC or AccessFlag.PROTECTED)) {
+                if (name.isConstructor && access.isAccessible) {
                     when (descriptor) {
                         DEFAULT_CONSTRUCTOR_MARKER_DESC -> hasMarkerCtor = true
                         PLAIN_NO_ARG_INIT_DESC -> hasPlainCtor = true
                     }
+                    if (hasMarkerCtor && hasPlainCtor) abort()
                 }
             },
         )
 
-        return when {
+        when {
             hasMarkerCtor -> SuperInit(
                 parentInternalName,
                 DEFAULT_CONSTRUCTOR_MARKER_DESC,
@@ -216,9 +215,9 @@ internal object ModuleFacadeRuntimeBacking {
 
             hasPlainCtor -> SuperInit(parentInternalName, PLAIN_NO_ARG_INIT_DESC)
 
-            else -> getterSourcedSuperInit(parentInternalName, bytes, rootInternalName, hostClassBytes) ?: fallback
+            else -> getterSourcedSuperInit(parentInternalName, bytes, rootInternalName, hostClassBytes)
         }
-    }
+    } ?: SuperInit(OBJECT_INTERNAL_NAME, PLAIN_NO_ARG_INIT_DESC)
 
     /** One real member [getterSourcedSuperInit]'s chain walk found that could supply a super-constructor
      *  argument: a real, accessible zero-arg instance getter; a real `access$get<X>$p` static bridge (with
@@ -313,7 +312,7 @@ internal object ModuleFacadeRuntimeBacking {
 
         ClassReader(parentBytes).visit(
             onMethod = { access, name, descriptor ->
-                if (name.isConstructor && access intersects (AccessFlag.PUBLIC or AccessFlag.PROTECTED) &&
+                if (name.isConstructor && access.isAccessible &&
                     Type.getMethodType(descriptor).argumentTypes.isNotEmpty()
                 ) {
                     if (isKotlinDefaultDispatchCtor(descriptor)) {
@@ -364,7 +363,7 @@ internal object ModuleFacadeRuntimeBacking {
         } else {
             generateSequence(rootInternalName to rootBytes) { [_, bytes] ->
                 val superName = ClassReader(bytes).superName
-                ifOrNull(superName != null && superName != OBJECT_INTERNAL_NAME) {
+                ifOrNull(superName != OBJECT_INTERNAL_NAME) {
                     hostClassBytes(superName)?.let { superName to it }
                 }
             }.take(MAX_SUPERCLASS_CHAIN_HOPS).toList()
@@ -376,26 +375,21 @@ internal object ModuleFacadeRuntimeBacking {
         for ([className, bytes] in chainNodes) {
             ClassReader(bytes).visit(
                 onField = { access, name, descriptor ->
-                    val isStatic = access.isStatic
-                    val isPrivate = access.isPrivate
-                    val isSynthetic = access.isSynthetic
-                    if (!isStatic && isPrivate && !isSynthetic) {
+                    if (!access.isStatic && access.isPrivate && !access.isSynthetic) {
                         privateFields += SuperCtorArgCandidate.PrivateField(className, name, descriptor)
                     }
                 },
 
                 onMethod = { access, name, descriptor ->
-                    val isAccessible = access intersects (AccessFlag.PUBLIC or AccessFlag.PROTECTED)
-                    val isStatic = access.isStatic
-                    val isBridgeOrSynthetic = access intersects (AccessFlag.BRIDGE or AccessFlag.SYNTHETIC)
-                    val returnDescriptor = splitDescriptor(descriptor).returnDescriptor
                     when {
-                        name.startsWith("get") && !isStatic && !isBridgeOrSynthetic && isAccessible &&
-                            descriptor.startsWith("()") -> {
-                            pool += SuperCtorArgCandidate.InstanceGetter(name, returnDescriptor)
+                        name.startsWith("get") && !access.isStatic && !access.isBridgeOrSynthetic &&
+                            access.isAccessible && descriptor.startsWith("()") -> {
+                            pool += SuperCtorArgCandidate.InstanceGetter(name,
+                                Type.getMethodType(descriptor).returnType.descriptor
+                            )
                         }
 
-                        name.startsWith($$"access$get") && isStatic && access.isPublic -> {
+                        name.startsWith($$"access$get") && access.isStatic && access.isPublic -> {
                             val params = Type.getMethodType(descriptor).argumentTypes
                             val paramInternalName = params
                                 .singleOrNull()
@@ -408,7 +402,7 @@ internal object ModuleFacadeRuntimeBacking {
                                     className,
                                     name,
                                     paramInternalName,
-                                    returnDescriptor,
+                                    Type.getMethodType(descriptor).returnType.descriptor,
                                 )
                             }
                         }
@@ -696,15 +690,16 @@ internal object ModuleFacadeRuntimeBacking {
                                     NES("L$hostInternalName;"),
                                 )
                             }
-                            if (varargElementInternalName != null) {
+                            if (varargElementInternalName != null)
                                 loadArgsBridgingTrailingSeq(
                                     facadeParamDescriptors,
                                     varargElementInternalName,
                                     firstSlot = 1,
-                                )
-                            } else {
-                                loadArgsBridgingNothing(facadeParamDescriptors, hostParamDescriptors, firstSlot = 1)
-                            }
+                                ) else loadArgsBridgingNothing(
+                                facadeParamDescriptors,
+                                hostParamDescriptors,
+                                firstSlot = 1,
+                            )
                             visitMethodInsn(
                                 Opcode.INVOKEVIRTUAL,
                                 hostInternalName,
