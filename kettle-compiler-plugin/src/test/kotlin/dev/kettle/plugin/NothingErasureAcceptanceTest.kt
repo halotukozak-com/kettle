@@ -5,11 +5,11 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.compilePlainFixtureJar
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.urlClassLoaderOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -193,12 +193,8 @@ class NothingErasureAcceptanceTest {
         }
         val facadeInternalName = facadeEntry.removeSuffix(".class")
         val facadeFqn = facadeInternalName.replace('/', '.')
-        val loader = URLClassLoader(
-            arrayOf(
-                derived.jar.toUri().toURL(),
-                kotlinStdlibJar.toUri().toURL(),
-                scalaLibraryJar.toUri().toURL(),
-            ),
+        val loader = urlClassLoaderOf(
+            listOf(derived.jar, kotlinStdlibJar, scalaLibraryJar),
             ClassLoader.getPlatformClassLoader(),
         )
         try {

@@ -4,13 +4,13 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.urlClassLoaderOf
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
-import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -167,10 +167,8 @@ class SuspendMilestoneAcceptanceTest {
     ) {
         assertTrue(!FIXTURE_SOURCE.contains("kotlinx"), "fixture source must never mention kotlinx")
         val out = fixture(tmp)
-        URLClassLoader(
-            (listOf(out.classesDir, kotlinStdlibJar, kettleRuntimeJar) + ScalaOracle.classpathEntries)
-                .map { it.toUri().toURL() }
-                .toTypedArray(),
+        urlClassLoaderOf(
+            listOf(out.classesDir, kotlinStdlibJar, kettleRuntimeJar) + ScalaOracle.classpathEntries,
             ClassLoader.getPlatformClassLoader(),
         ).use { loader ->
             assertThrows<ClassNotFoundException> { Class.forName("kotlinx.coroutines.CoroutineScope", false, loader) }

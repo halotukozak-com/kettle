@@ -6,12 +6,12 @@ import dev.kettle.plugin.support.classOf
 import dev.kettle.plugin.support.primitiveClassOf
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.urlClassLoaderOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.net.URLClassLoader
 import java.nio.file.Path
 
 /**
@@ -66,10 +66,10 @@ class DataClassRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val out = pointOutput(tmp)
-        val urls = (listOf(out.classesDir) + ScalaOracle.classpathEntries)
-            .map { it.toUri().toURL() }
-            .toTypedArray()
-        val loader = URLClassLoader(urls, ClassLoader.getPlatformClassLoader())
+        val loader = urlClassLoaderOf(
+            listOf(out.classesDir) + ScalaOracle.classpathEntries,
+            ClassLoader.getPlatformClassLoader(),
+        )
 
         val moduleClass = loader.loadClass("kettle.sample.Point\$")
         val module = moduleClass.getField("MODULE\$").get(null)
