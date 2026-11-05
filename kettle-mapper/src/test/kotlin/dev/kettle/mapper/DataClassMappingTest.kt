@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.KObject
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3CopyOverload
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
@@ -225,6 +226,25 @@ class DataClassMappingTest {
         assertTrue(
             result.diagnostics.any { it.contains("apply") },
             "diagnostics: ${result.diagnostics}",
+        )
+    }
+
+    @Test
+    fun `a data class companion apply collision is reported with the case-class wording`() {
+        val userApply = KFunctionDecl(Name("apply"), KTypeRef(PKG, Name("Point")))
+        val companion = KClassDecl(
+            packageName = PKG,
+            simpleName = Name("Companion"),
+            shape = KObject(isCompanion = true),
+            functions = [userApply],
+        )
+        val result = fileWith(pointDecl().copy(nested = [companion])).mapped()
+        val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
+        assertEquals("data class", collision.declarationKind)
+        assertEquals(Name("kettle.sample.Point"), collision.declarationName)
+        assertEquals(
+            "its companion already declares 'apply'; Kettle's synthesized case-class apply was not emitted",
+            collision.reason,
         )
     }
 
