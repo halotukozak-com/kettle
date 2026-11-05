@@ -12,6 +12,7 @@ import dev.kettle.model.intermediate.KInterface
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KObject
 import dev.kettle.model.intermediate.KPlainClass
+import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
@@ -381,5 +382,67 @@ class CompanionFactoryRelocationTest {
                 .methods
                 .any { it.name == NES("Cfg") },
         )
+    }
+
+    @Test
+    fun `an extension factory that stays at package level is reported under its facade's qualified name`() {
+        val cfgFile = KFileDecl(PKG, NES("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
+        val extensionFactory =
+            KFunctionDecl(NES("Cfg"), CFG_REF, extensionReceiver = KValueParam(NES("self"), KTypeRef.STRING))
+        val factoryFile = KFileDecl(
+            PKG,
+            NES("CfgFactory.kt"),
+            topLevelFunctions = [extensionFactory],
+            jvmFacadeInternalName = NES("kettle/sample/CfgFactoryKt"),
+        )
+
+        val result = KModule([cfgFile, factoryFile]).mapped()
+
+        val feature = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
+        assertEquals(NES("function"), feature.declarationKind)
+        assertEquals(NES("$PKG.CfgFactory\$package.Cfg"), feature.declarationName)
+    }
+
+    @Test
+    fun `a factory refused for an occupied apply signature is reported under its facade's qualified name`() {
+        val cfgFile = KFileDecl(PKG, NES("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
+        val factoryA = KFunctionDecl(NES("Cfg"), CFG_REF)
+        val aFile = KFileDecl(
+            PKG,
+            NES("A.kt"),
+            topLevelFunctions = [factoryA],
+            jvmFacadeInternalName = NES("kettle/sample/AKt"),
+        )
+        val factoryB = KFunctionDecl(NES("Cfg"), CFG_REF)
+        val bFile = KFileDecl(
+            PKG,
+            NES("B.kt"),
+            topLevelFunctions = [factoryB],
+            jvmFacadeInternalName = NES("kettle/sample/BKt"),
+        )
+
+        val result = KModule([cfgFile, aFile, bFile]).mapped()
+
+        val feature = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
+        assertEquals(NES("function"), feature.declarationKind)
+        assertEquals(NES("$PKG.B\$package.Cfg"), feature.declarationName)
+    }
+
+    @Test
+    fun `a top-level property sharing a companion's name is reported under its facade's qualified name`() {
+        val cfgFile = KFileDecl(PKG, NES("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
+        val property = KPropertyDecl(NES("Cfg"), CFG_REF)
+        val propFile = KFileDecl(
+            PKG,
+            NES("CfgHolder.kt"),
+            topLevelProperties = [property],
+            jvmFacadeInternalName = NES("kettle/sample/CfgHolderKt"),
+        )
+
+        val result = KModule([cfgFile, propFile]).mapped()
+
+        val feature = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
+        assertEquals(NES("property"), feature.declarationKind)
+        assertEquals(NES("$PKG.CfgHolder\$package.Cfg"), feature.declarationName)
     }
 }
