@@ -77,6 +77,10 @@ data class Scala3TypeRef(
     /** True when this ref carries type arguments, e.g. `Array[Color]`. */
     val isApplied: Boolean get() = typeArguments.isNotEmpty()
 
+    /** True when this ref is `scala.Array` itself, not a type from another package that only shares the
+     *  simple name `Array`. */
+    val isScalaArray: Boolean get() = packageName == scalaPkg && simpleName == Name("Array")
+
     override fun toString(): String =
         dottedName.toString() + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "[", "]")
 
