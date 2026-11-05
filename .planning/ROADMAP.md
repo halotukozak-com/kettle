@@ -503,7 +503,7 @@ throughout.
 
 </details>
 
-- [ ] **Phase 123: Test-Fixture & Production Duplication Cleanup** - Consolidate `AnnotationNode.value`/
+- [x] **Phase 123: Test-Fixture & Production Duplication Cleanup** - Consolidate `AnnotationNode.value`/
   `METADATA_DESC`/`URLClassLoader` duplication into one shared helper, one shared constant, and the
   existing unused `InMemoryClassLoader` respectively.
 - [ ] **Phase 124: Model & Mapper Core Duplication Cleanup** - Consolidate the `jvmOwnerIsStatic` field
@@ -556,7 +556,12 @@ Plans:
 - [x] 123-01-PLAN.md — DEDUP-01/02: widen MetadataReader's value/METADATA_DESC, delete 7 test copies + 3 inline literals (helper renamed `value`, not `annotationValue` — see 123-01-SUMMARY.md)
 - [x] 123-02-PLAN.md — DEDUP-04: urlClassLoaderOf in kettle-util (test-first), kettle-testkit main dep, ScalaOracle/InMemoryClassLoader/3 testkit sites — see 123-02-SUMMARY.md
 - [x] 123-03-PLAN.md — DEDUP-04: 9 kettle-compiler-plugin sites, hazard-excluded grep-to-zero — found/fixed a real Path-is-Iterable flattening bug along the way, see 123-03-SUMMARY.md
-- [ ] 123-04-PLAN.md — 5-module two-worktree before/after gate, deferred-items.md, close DEDUP-01/02/04
+- [x] 123-04-PLAN.md — 5-module two-worktree before/after gate, deferred-items.md, close DEDUP-01/02/04 — see 123-04-SUMMARY.md
+
+**CLOSED 2026-11-05** — all 4/4 plans complete. Success Criterion 4 evidenced by `123-GATE-EVIDENCE.md`
+(5/5 modules byte-identical per-testcase before/after); Criterion 3 closed per its own stated premise
+correction (14 actionable sites + helper via `urlClassLoaderOf`, 6 hazard sites deferred to
+`deferred-items.md`, not dropped). DEDUP-01, DEDUP-02, DEDUP-04 all `[x]` Complete in `REQUIREMENTS.md`.
 
 ### Phase 124: Model & Mapper Core Duplication Cleanup
 **Goal**: Consolidate the `jvmOwnerIsStatic` field declaration, `ModuleMapping.kt`'s 6 sites that
@@ -702,7 +707,7 @@ ID of its own.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 123. Test-Fixture & Production Duplication Cleanup | 3/4 | In Progress | - |
+| 123. Test-Fixture & Production Duplication Cleanup | 4/4 | Complete | 2026-11-05 |
 | 124. Model & Mapper Core Duplication Cleanup | 0/TBD | Not started | - |
 | 125. Scala3TypeRef Sealed-Hierarchy Remodel | 0/TBD | Not started | - |
 | 126. Callback-Hell Reduction | 0/TBD | Not started | - |

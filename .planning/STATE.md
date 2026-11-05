@@ -8,14 +8,22 @@ milestone_name: v2.11 Idiomatic-Kotlin & Readability Refactor II -- started 2026
   repo-wide, minimize comment count+length, reduce callback hell, mechanism+Name-redeclaration dedup,
   requireNotNull/exception-flow audit, semantic-helper-over-raw-check sweep. Full scope: PROJECT.md's
   "Current Milestone: v2.11" section and memory project_kettle_v2_11_refactor_workflow_decision.
-status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: ROADMAP CREATED 2026-11-05 -- 7 phases
-  (123-129) covering all 21 v1 requirements (DEDUP-01..08, COMMENT-01, CALLBACK-01..05, INVARIANT-01..05,
-  HELPER-01, BUILD-01), phase numbering continuing from v2.10's own Phase 122 close. Pure refactor
-  milestone, multi-agent/wave-based -- every phase's success criteria require a real before/after test
-  re-run proving identical pass/fail/skip counts per touched module, never just a successful compile;
-  kettle-tasty-emitter/.../emitter/{classfile,asm}/ stays explicitly out of scope (concurrent peer
-  session's own in-progress ASM-wrapper migration). NEXT STEP: execute 123-04-PLAN.md (closing gate --
-  5-module two-worktree before/after proof, deferred-items.md, close DEDUP-01/02/04 in REQUIREMENTS.md).
+status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 123 (Test-Fixture & Production Duplication
+  Cleanup) FULLY CLOSED 2026-11-05 -- all 4/4 plans complete, DEDUP-01/02/04 all Complete in
+  REQUIREMENTS.md. Plan 04 (closing gate) ran a fresh two-detached-worktree before/after proof across all
+  5 named modules, PHASE_BASE 388d2b84 vs PHASE_HEAD 3325ca26: byte-identical per-testcase PASS/FAIL/SKIP
+  on every module (kettle-metadata-frontend 152, kettle-consumer 44, kettle-testkit 371 with its 1
+  pre-existing skip reproducing identically both sides, kettle-compiler-plugin 666, kettle-tasty-emitter
+  731 -- zero new failures/errors/skips anywhere), plus kettle-util's 4 new ClassLoadingTest cases
+  disclosed as the phase's only net-new tests. The src scope guard resolved to the phase's own 26 declared
+  files exactly, with the only 2 extra diff paths both attributed to one named, excluded foreign commit
+  (3325ca26, a separate already-verified NonEmptyString migration finish, not a Phase 123 commit) -- zero
+  discrepancy. DEDUP-04's corrected scope (21 real sites / 15 files, not the original 23/14 estimate) is
+  now stated inline in REQUIREMENTS.md; the 6-site/3-file hazard deferral (the 3 files inside the
+  concurrent peer session's own in-progress ASM-wrapper migration zone) is recorded durably in
+  deferred-items.md with its exact migration path and preconditions, not dropped. See
+  123-GATE-EVIDENCE.md, deferred-items.md, and 123-04-SUMMARY.md. NEXT STEP: plan Phase 124 (Model &
+  Mapper Core Duplication Cleanup -- DEDUP-03/07/08, independent of Phase 123, sequenced before Phase 125).
 
   Previously: 2026-11-05 -- Phase 123 Plan 03 (DEDUP-04 remainder, 9 kettle-compiler-plugin sites) COMPLETE.
   Migrated all 4 shape-A (platform-parent) and 5 shape-B (`javaClass.classLoader`-parent) `URLClassLoader(`
@@ -3414,8 +3422,29 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.11 Idiomatic-Kotlin & Readability Refactor II: ROADMAP CREATED 2026-11-05 -- 7 phases (123-129), 0
-plans authored yet.** `gsd-roadmapper` read `PROJECT.md`'s "Current Milestone: v2.11" section,
+**v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 123 (Test-Fixture & Production Duplication
+Cleanup) FULLY CLOSED 2026-11-05 -- all 4/4 plans complete.** Plan 04 (closing gate, this session) ran the
+two-detached-worktree before/after proof across the 5 named modules (PHASE_BASE `388d2b84` vs PHASE_HEAD
+`3325ca26`): byte-identical per-testcase PASS/FAIL/SKIP on `kettle-metadata-frontend` (152),
+`kettle-consumer` (44), `kettle-testkit` (371, its 1 pre-existing skip reproducing identically both sides),
+`kettle-compiler-plugin` (666), `kettle-tasty-emitter` (731) -- zero regressions anywhere, plus
+`kettle-util`'s 4 new `ClassLoadingTest` cases disclosed as the phase's only net-new tests. The `src` scope
+guard resolved to exactly the phase's 26 declared files, with the only 2 extra diff paths both attributed
+to one named, excluded foreign commit (`3325ca26`, a separate already-verified `NonEmptyString` migration
+finish, not a Phase 123 commit) -- zero discrepancy. DEDUP-01/02/04 all flipped to `[x]`/`Complete` in
+`REQUIREMENTS.md`, with DEDUP-04's corrected scope (21 real sites / 15 files, not the original 23/14
+estimate) stated inline. The 6-site/3-file hazard deferral (3 files inside the concurrent peer session's
+own in-progress ASM-wrapper migration zone) recorded durably in `deferred-items.md` with its exact
+migration path and preconditions -- deferred, not dropped. See `123-GATE-EVIDENCE.md`, `deferred-items.md`,
+`123-04-SUMMARY.md`. `ROADMAP.md` hand-edited (123-04 line ticked `[x]`, Phase 123 line/Progress row marked
+closed) and this file hand-edited throughout, since `gsd-tools roadmap update-plan-progress`/`state
+advance-plan`/`state update-progress` are historically unreliable for this repo's own `STATE.md`/
+`ROADMAP.md` format, per every prior Phase 40+ plan's own confirmed finding. **NEXT STEP:**
+`/gsd:plan-phase 124` (Model & Mapper Core Duplication Cleanup -- `DEDUP-03`/`DEDUP-07`/`DEDUP-08`,
+independent of Phase 123, sequenced before Phase 125).
+
+Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: ROADMAP CREATED 2026-11-05 -- 7 phases
+(123-129), 0 plans authored yet. `gsd-roadmapper` read `PROJECT.md`'s "Current Milestone: v2.11" section,
 `REQUIREMENTS.md`'s 21 v1 requirements (`DEDUP-01..08`, `COMMENT-01`, `CALLBACK-01..05`,
 `INVARIANT-01..05`, `HELPER-01`, `BUILD-01`), and `ROADMAP.md`'s confirmation that v2.10 ended at Phase 122
 -- phase numbering starts at 123. Derived 7 phases from the requirements' natural file/module clusters and
