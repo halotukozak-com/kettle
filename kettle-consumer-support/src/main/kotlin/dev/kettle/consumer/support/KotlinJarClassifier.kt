@@ -59,22 +59,24 @@ object KotlinJarClassifier {
      * unchanged (plain Java interop for kotlin.jvm.internal.Intrinsics etc.).
      */
     fun isKotlinRuntimeJar(jar: File): Boolean = jar.isFile && (
-        KOTLIN_RUNTIME_JAR_NAME_PREFIXES.any { jar.name.startsWith(it) } || ZipFile(jar).use { zip ->
-            val manifestEntry = zip.getEntry("META-INF/MANIFEST.MF")
-            val manifestHasMarker = manifestEntry != null &&
-                zip
-                    .getInputStream(manifestEntry)
-                    .use { it.readBytes() }
-                    .toString(Charsets.UTF_8)
-                    .lineSequence()
-                    .any { it.startsWith(KOTLIN_RUNTIME_COMPONENT_MANIFEST_PREFIX) }
-            manifestHasMarker ||
-                zip.entries().asSequence().any { entry ->
-                    entry.name.startsWith(KOTLIN_MODULE_ENTRY_PREFIX) &&
-                        entry.name.endsWith(KOTLIN_MODULE_ENTRY_SUFFIX)
-                }
-        }
+        KOTLIN_RUNTIME_JAR_NAME_PREFIXES.any { jar.name.startsWith(it) } ||
+            ZipFile(jar).use { zip -> hasRuntimeComponentManifestMarker(zip) || hasKotlinModuleEntry(zip) }
     )
+
+    private fun hasRuntimeComponentManifestMarker(zip: ZipFile): Boolean {
+        val manifestEntry = zip.getEntry("META-INF/MANIFEST.MF") ?: return false
+        return zip
+            .getInputStream(manifestEntry)
+            .use { it.readBytes() }
+            .toString(Charsets.UTF_8)
+            .lineSequence()
+            .any { it.startsWith(KOTLIN_RUNTIME_COMPONENT_MANIFEST_PREFIX) }
+    }
+
+    private fun hasKotlinModuleEntry(zip: ZipFile): Boolean = zip.entries().asSequence().any { entry ->
+        entry.name.startsWith(KOTLIN_MODULE_ENTRY_PREFIX) &&
+            entry.name.endsWith(KOTLIN_MODULE_ENTRY_SUFFIX)
+    }
 
     private fun indexOfBytes(haystack: ByteArray, needle: ByteArray): Int =
         if (needle.isEmpty() || haystack.size < needle.size) {
