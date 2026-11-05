@@ -195,81 +195,8 @@ internal fun KClassDecl.mapTopLevelClass(pkg: Name?): List<MappedUnit> = nullabl
             // BEFORE mapClassDef(decl) so a sealed decl's own childIsEmittable predicate (below) can see
             // which nested children actually mapped. A nested OBJECT/ENUM_CLASS stays out of
             // scope here and is refused as NESTED_CLASS.
-            val nestedDecls = nested
-                .asSequence()
-                .filterNot { it.isCompanion }
-                .filter { it.isJvmPubliclyVisible() }
-                // An inner class of a generic outer is promoted here, BEFORE the refusal pass below --
-                // the outer's own type parameters become genuinely the inner's own, so a promoted
-                // class never reaches `mapper.refuse`.
-                .map { if (it.isInner && it.isOuterGeneric) promoteOuterTypeParams(this, it) else it }
-                .toList()
-            // An `inner class` is routed through the SAME companion-hosted
-            // nested-class mechanism as a static nested class — with its outer instance
-            // folded into primaryConstructorParams as a leading value parameter by IrModuleExtractor
-            // ("Option B"). That is deliberately NOT Scala's own path-dependent
-            // `outer.Inner` model (Option A needs SELECTtpt, a node this pickler has never written);
-            // it is an honest, documented partial. This branch must be evaluated BEFORE `nestedDecls`
-            // is consumed below, so a refused sub-case never reaches the routing that would emit it —
-            // and it must never alter the non-`inner` path, whose TASTY triple
-            // (TYPEDEF(Inner), VALDEF(Inner), TYPEDEF(Inner$)) is frozen by
-            // ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS and carries Arrow's Either.Left /
-            // Ior.Both. The extractor cannot mapper.refuse anything itself (the UnsupportedFeature registry is
-            // populated exclusively by `mapper.refuse` here), so it threads flags through instead — the same
-            // pattern mapTypeAlias uses for a generic alias.
-            val refusedInner = nestedDecls.filter { it.isInner && innerRefusalReason(this, it) != null }
-            for (bad in refusedInner) {
-                context(bad.location) {
-                    mapper.refuse(
-                        UnsupportedConstruct.INNER_CLASS,
-                        "inner class",
-                        bad.fullName,
-                        innerRefusalReason(this, bad)!!,
-                    )
-                }
-            }
-            val emittableNested = nestedDecls - refusedInner.toSet()
-            // The general "a nested object is not representable" exclusion is narrowed by
-            // EXACTLY ONE case -- a nested `object`/`data object` that is a SEALED-HIERARCHY CHILD of the class it is
-            // declared in. Routed through the same companion-hosted mechanism already used for nested `data
-            // class` children, so `sealed class BodyMode { data object Memory }` (http4k's real shape) stays sealed +
-            // exhaustive instead of degrading to an ordinary open type with no @Child annotations. Every OTHER nested
-            // object -- non-sealed owner, not a declared subclass, or a nested enum class -- keeps the pre-existing
-            // refusal and its pre-existing message.
-            val sealedChildSimpleNames: Set<Name> = if (isSealed) {
-                sealedSubclasses
-                    .asSequence()
-                    .map { it.type.simpleName.substringAfterLast('.') }
-                    .toSet()
-            } else {
-                []
-            }
-            val nestedSealedChildObjects = emittableNested.filter {
-                it.kind == KDeclKind.OBJECT && !it.isCompanion && it.simpleName in sealedChildSimpleNames
-            }
-            for (bad in emittableNested) {
-                if ((bad.kind == KDeclKind.OBJECT || bad.kind == KDeclKind.ENUM_CLASS) &&
-                    bad !in nestedSealedChildObjects
-                ) {
-                    // `bad.fullName` is bare (a nested KClassDecl's own packageName/simpleName never
-                    // carry the outer class's segment) -- the outer-qualified form is built here once
-                    // and used both for the refusal's own declarationName and as the registry key
-                    // below, so a referencing KTypeRef's dottedName (which IS already outer-qualified)
-                    // can match it directly.
-                    val qualifiedName = Name("$fullName.${bad.simpleName}")
-                    mapper.refusedNestedTypeNames += qualifiedName
-                    context(bad.location) {
-                        val kindLabel = if (bad.kind == KDeclKind.OBJECT) "object" else "enum class"
-                        mapper.refuse(
-                            UnsupportedConstruct.NESTED_CLASS,
-                            kindLabel,
-                            qualifiedName,
-                            "a Kotlin $kindLabel nested in a class body is not representable; only a nested " +
-                                "(non-inner) class/interface is, via the outer's companion object",
-                        )
-                    }
-                }
-            }
+            val emittableNested = emittableNestedDecls()
+            val nestedSealedChildObjects = sealedChildObjects(emittableNested)
             val nestedClasses = emittableNested
                 .asSequence()
                 .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
@@ -349,6 +276,91 @@ internal fun KClassDecl.mapTopLevelClass(pkg: Name?): List<MappedUnit> = nullabl
         }
     }
 }.orEmpty()
+
+/** The nested declarations this class can host in its companion, after refusing unsupported inner classes. */
+context(mapper: KotlinToScala3Mapper)
+private fun KClassDecl.emittableNestedDecls(): List<KClassDecl> {
+    val nestedDecls = nested
+        .asSequence()
+        .filterNot { it.isCompanion }
+        .filter { it.isJvmPubliclyVisible() }
+        // An inner class of a generic outer is promoted here, BEFORE the refusal pass below --
+        // the outer's own type parameters become genuinely the inner's own, so a promoted
+        // class never reaches `mapper.refuse`.
+        .map { if (it.isInner && it.isOuterGeneric) promoteOuterTypeParams(this, it) else it }
+        .toList()
+    // An `inner class` is routed through the SAME companion-hosted
+    // nested-class mechanism as a static nested class — with its outer instance
+    // folded into primaryConstructorParams as a leading value parameter by IrModuleExtractor
+    // ("Option B"). That is deliberately NOT Scala's own path-dependent
+    // `outer.Inner` model (Option A needs SELECTtpt, a node this pickler has never written);
+    // it is an honest, documented partial. This branch must be evaluated BEFORE `nestedDecls`
+    // is consumed below, so a refused sub-case never reaches the routing that would emit it —
+    // and it must never alter the non-`inner` path, whose TASTY triple
+    // (TYPEDEF(Inner), VALDEF(Inner), TYPEDEF(Inner$)) is frozen by
+    // ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS and carries Arrow's Either.Left /
+    // Ior.Both. The extractor cannot mapper.refuse anything itself (the UnsupportedFeature registry is
+    // populated exclusively by `mapper.refuse` here), so it threads flags through instead — the same
+    // pattern mapTypeAlias uses for a generic alias.
+    val refusedInner = nestedDecls.filter { it.isInner && innerRefusalReason(this, it) != null }
+    for (bad in refusedInner) {
+        context(bad.location) {
+            mapper.refuse(
+                UnsupportedConstruct.INNER_CLASS,
+                "inner class",
+                bad.fullName,
+                innerRefusalReason(this, bad)!!,
+            )
+        }
+    }
+    return nestedDecls - refusedInner.toSet()
+}
+
+// The general "a nested object is not representable" exclusion is narrowed by
+// EXACTLY ONE case -- a nested `object`/`data object` that is a SEALED-HIERARCHY CHILD of the class it is
+// declared in. Routed through the same companion-hosted mechanism already used for nested `data
+// class` children, so `sealed class BodyMode { data object Memory }` (http4k's real shape) stays sealed +
+// exhaustive instead of degrading to an ordinary open type with no @Child annotations. Every OTHER nested
+// object -- non-sealed owner, not a declared subclass, or a nested enum class -- keeps the pre-existing
+// refusal and its pre-existing message.
+context(mapper: KotlinToScala3Mapper)
+private fun KClassDecl.sealedChildObjects(emittableNested: List<KClassDecl>): List<KClassDecl> {
+    val sealedChildSimpleNames: Set<Name> = if (isSealed) {
+        sealedSubclasses
+            .asSequence()
+            .map { it.type.simpleName.substringAfterLast('.') }
+            .toSet()
+    } else {
+        []
+    }
+    val nestedSealedChildObjects = emittableNested.filter {
+        it.kind == KDeclKind.OBJECT && !it.isCompanion && it.simpleName in sealedChildSimpleNames
+    }
+    for (bad in emittableNested) {
+        if ((bad.kind == KDeclKind.OBJECT || bad.kind == KDeclKind.ENUM_CLASS) &&
+            bad !in nestedSealedChildObjects
+        ) {
+            // `bad.fullName` is bare (a nested KClassDecl's own packageName/simpleName never
+            // carry the outer class's segment) -- the outer-qualified form is built here once
+            // and used both for the refusal's own declarationName and as the registry key
+            // below, so a referencing KTypeRef's dottedName (which IS already outer-qualified)
+            // can match it directly.
+            val qualifiedName = Name("$fullName.${bad.simpleName}")
+            mapper.refusedNestedTypeNames += qualifiedName
+            context(bad.location) {
+                val kindLabel = if (bad.kind == KDeclKind.OBJECT) "object" else "enum class"
+                mapper.refuse(
+                    UnsupportedConstruct.NESTED_CLASS,
+                    kindLabel,
+                    qualifiedName,
+                    "a Kotlin $kindLabel nested in a class body is not representable; only a nested " +
+                        "(non-inner) class/interface is, via the outer's companion object",
+                )
+            }
+        }
+    }
+    return nestedSealedChildObjects
+}
 
 /**
  * Maps a Kotlin `enum class` to a Scala 3 enum root plus its companion. [EnumSynthesis] holds the
