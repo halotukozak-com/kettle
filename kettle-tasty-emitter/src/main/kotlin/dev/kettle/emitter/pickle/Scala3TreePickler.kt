@@ -38,6 +38,15 @@ import dotty.tools.tasty.TastyFormat
  * tag 162 (`APPLIEDtpt`); computed-Type positions (an `IDENTtpt`'s trailing type, a `TYPEBOUNDS` lo/hi)
  * accept tag 161 (`APPLIEDtype`) and have **no case for 162** -- writing 162 there crashes scalac with
  * `MatchError: 162`. A `semantic` flag threaded through [typeRef]/[appliedType] selects 161 at those sites.
+ *
+ * A `(proof: X)` note in a comment below names the test that pins the shape its sentence describes. X is a
+ * `tastyDumpFixtures/<name>` folder under kettle-tasty-emitter's `src/test/resources` (real scalac compiles the
+ * folder's Scala source and `TastyDumpFixtureFactoryTest` diffs the AST dump against its `expected.check`), a
+ * `*GroundTruthTest` class or one of its constants holding a measured value, or a `*AcceptanceTest` that
+ * compiles Scala code against this pickler's own output with real scalac.
+ *
+ * [Scala3DefDef]'s fields split into a TASTY-shape group read by [defDef] and a runtime-backing group this
+ * pickler never reads; that class's KDoc lists both.
  */
 class Scala3TreePickler(private val names: NameTableWriter) {
     /** See [defDef]'s own KDoc: a fresh scope per DEFDEF, so two sibling generic methods sharing a
@@ -416,10 +425,9 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // [pickleUsingParams] helper as contextClause above (identical PARAM(name, type, GIVEN) inner
         // shape), just fed def.suspendClause?.param instead of def.contextParams, and positioned AFTER
         // `clause` (the ordinary own params) rather than before it. The SPLITCLAUSE rule mirrors
-        // contextSplitClause's own "only between two non-empty clauses" rule -- measured directly for this
-        // TRAILING position by TrailingUsingClauseGroundTruthTest, not assumed by
-        // analogy: TRAILING_USING_NONEMPTY_OWN_CLAUSE_TAGS there is [..own PARAMs.., SPLITCLAUSE, PARAM],
-        // the identical shape this contextSplitClause-style rule already produces.
+        // contextSplitClause's own "only between two non-empty clauses" rule, measured separately for this
+        // TRAILING position as [..own PARAMs.., SPLITCLAUSE, PARAM]
+        // (proof: tastyDumpFixtures/scala-trailing-using-clause-splitclause-placement).
         val trailingUsingClause = pickleUsingParams(
             listOfNotNull(def.suspendClause?.param),
             owner,
@@ -700,9 +708,10 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * The synthetic setter `DEFDEF` a `MUTABLE` (Kotlin `var`) class-body [Scala3ValDef] needs alongside its
      * own [valDef] — a class-body property ONLY; a
      * primary-constructor `var` is [Scala3ClassDef.caseAccessors]' own distinct PARAM/CASEaccessor shape,
-     * unaffected. Ground-truth measured (`MutablePropertyGroundTruthTest`): real scalac pickles a
+     * unaffected. Real scalac pickles a
      * class-body `var x: T` as `DEFDEF x_= (x$1: T): Unit`, flagged both `MUTABLE` and `FIELDaccessor`,
-     * immediately following the VALDEF itself. Body-less, the same convention every other ordinary
+     * immediately following the VALDEF itself (proof: tastyDumpFixtures/scala-class-body-mutable-var-setter).
+     * Body-less, the same convention every other ordinary
      * DEFDEF here already follows — [dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking]'s own setter
      * counterpart dispatches to kotlinc's REAL compiled `setX(...)` method (or a direct field write) at
      * runtime; this DEFDEF exists purely so a Scala 3 caller's own typechecking sees a real settable member
@@ -735,8 +744,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      *
      * DERIVED, not byte-measured: dotc writes `TYPEREFsymbol`/`SHAREDterm`/`SHAREDtype` address
      * back-references throughout this shape. Each is replaced here by writing the referenced node out
-     * again by name, the same substitution proved accepted by real scalac for the class half. The
-     * proof for this shape is `ObjectShapeAcceptanceTest`, not a golden byte array.
+     * again by name, the same substitution proved accepted by real scalac for the class half. No golden
+     * byte array covers this shape (proof: `ObjectShapeAcceptanceTest`).
      *
      * `writeReplace` (serialization support) and the `@SourceFile` annotation are deliberately omitted;
      * measured as unnecessary for a consumer to typecheck against.
@@ -815,8 +824,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             }
             for (valDef in obj.values) {
                 // A MUTABLE valDef gets its own setter DEFDEF as an immediately-following sibling, mirroring
-                // pickleClass's own identical placement for a class-body var and real scalac's own measured
-                // object-body shape (MutablePropertyGroundTruthTest).
+                // pickleClass's placement for a class-body var and real scalac's object-body shape
+                // (proof: tastyDumpFixtures/scala-object-body-mutable-var-setter).
                 add(plain(valDef(valDef, owner = null)))
                 if (valDef.isMutable) add(plain(mutableSetterDefDef(valDef, owner = null)))
             }
@@ -840,9 +849,9 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         fun companionMembers(nestedObj: Scala3ObjectDef, owner: Scala3TypeRef?): List<Picked> =
             [plain(moduleValue(nestedObj, owner = owner)), moduleClass(nestedObj, owner = owner)]
 
-        // One TYPEDEF/VALDEF/TYPEDEF$ triple per nested case class, in the order
-        // ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS measured (TYPEDEF(Inner), VALDEF(Inner),
-        // TYPEDEF(Inner$)). Recursion is free: pickleClass()/moduleValue()/moduleClass() already handle
+        // One TYPEDEF/VALDEF/TYPEDEF$ triple per nested case class, in the order TYPEDEF(Inner),
+        // VALDEF(Inner), TYPEDEF(Inner$) (proof: `ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS`).
+        // Recursion is free: pickleClass()/moduleValue()/moduleClass() already handle
         // everything a nested case class and its own companion need, because both are ordinary
         // Scala3ClassDef/Scala3ObjectDef values -- no new writer, no new node kind. cls.owner (the
         // invariant that every nestedClasses entry carries one) is threaded through as the nested companion's
@@ -879,8 +888,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * body-less `VALDEF` was measured accepted. The runtime value comes from the real forwarder
      * generated into the enum's companion `.class`, not from TASTY.
      *
-     * Flag order is the measured set (`EnumGroundTruthTest.ENUM_CASE_VALDEF_FLAG_TAGS`): `CASE`,
-     * `STATIC`, `ENUM`.
+     * Flag order: `CASE`, `STATIC`, `ENUM` (proof: `EnumGroundTruthTest.ENUM_CASE_VALDEF_FLAG_TAGS`).
      */
     private fun enumCaseValDef(case: Scala3EnumCase): ByteArray {
         val nameRef = names.utf8(case.name.toString())
@@ -890,7 +898,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         )
     }
 
-    /** The measured enum-case VALDEF flag set (`EnumGroundTruthTest.ENUM_CASE_VALDEF_FLAG_TAGS`). */
+    /** The enum-case VALDEF flag set, in the order [enumCaseValDef]'s KDoc gives. */
     private fun enumCaseFlags(): ByteArray = buffer {
         writeByte(TastyFormat.CASE())
         writeByte(TastyFormat.STATIC())
@@ -906,8 +914,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * either a package-rooted or owner-qualified [Scala3TypeRef], never a type-parameter reference.
      *
      * A GENERIC alias (`alias.typeParams` non-empty, e.g. `type AtomicRef[T] = AtomicReference[T]`) instead
-     * writes a `TYPEDEF <name> LAMBDAtpt(TYPEPARAM..., body)` — real scalac's own measured shape
-     * (`GenericTypeAliasGroundTruthTest.GENERIC_ALIAS_TAGS`). Each type parameter is its own fresh
+     * writes a `TYPEDEF <name> LAMBDAtpt(TYPEPARAM..., body)`, real scalac's own shape
+     * (proof: tastyDumpFixtures/scala-generic-type-alias-lambdatpt). Each type parameter is its own fresh
      * `patchScopeCounter` scope (same mechanism [defDef] uses for a method's own type parameters): a
      * reference to it inside [body] resolves via [selfAwareTypeRef]'s `TYPEREFdirect` address patch, since
      * a type-lambda-bound parameter has no nameable owner-qualified path, exactly like a method's own.
@@ -1005,8 +1013,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * Measured shape: `andtype hi-position: other` /
      * `andtype nesting: left-associative`. Operands are written BARE (no `IDENTtpt` sugar), matching the
      * class-level `TYPEBOUNDS` native encoding and this file's established simplification for every other
-     * bound; the readback acceptance test (`IntersectionBoundShapeAcceptanceTest`) confirms real scalac
-     * unpickles a bare `ANDtype` in the `TYPEBOUNDStpt` slot too.
+     * bound; real scalac unpickles a bare `ANDtype` in the `TYPEBOUNDStpt` slot too
+     * (proof: `IntersectionBoundShapeAcceptanceTest`).
      */
     private fun upperBoundTree(
         param: Scala3TypeParam,
@@ -1336,8 +1344,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
     /**
      * `APPLIEDtpt(tycon, arg*)` / `APPLIEDtype(tycon, arg*)` — an applied generic type such as
-     * `scala.Array[Color]`. Tag measured by `EnumGroundTruthTest.ENUM_VALUES_APPLIED_TAG` as the
-     * tag a *declared* result type uses.
+     * `scala.Array[Color]`. `APPLIEDtpt` is the tag a *declared* result type uses
+     * (proof: `EnumGroundTruthTest.ENUM_VALUES_APPLIED_TAG`).
      *
      * This distinction IS one this pickler's writer needs to make. Real dotc reads a type child through
      * one of TWO readers depending on the surrounding TASTY grammar production, never based on whether
@@ -1366,8 +1374,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
     /**
      * The `THIS(TYPEREF <owner>$ -> <owner's own qualifier>)` prefix for an owner-qualified reference such
-     * as `scala.deriving.Mirror.Product`. Measured (`EnumGroundTruthTest`'s `Mirror.Sum` KDoc):
-     * `TYPEREF Sum -> THIS -> TYPEREF Mirror$ -> TERMREFpkg scala.deriving`. Recurses through
+     * as `scala.deriving.Mirror.Product`, e.g. `TYPEREF Sum -> THIS -> TYPEREF Mirror$ -> TERMREFpkg
+     * scala.deriving` (proof: `EnumGroundTruthTest`'s `Mirror.Sum` KDoc). Recurses through
      * [ownerModuleTypeRef] so an arbitrarily deep owner chain works, not just depth 1.
      */
     private fun ownerReference(owner: Scala3TypeRef): ByteArray =
@@ -1380,10 +1388,9 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * Every [Scala3TypeRef.owner] this pickler ever sees denotes an OBJECT (a Kotlin nested class is
      * modelled as a companion-object member — see `Scala3Tree.kt`'s own KDoc paragraph and
      * `Scala3ObjectDef.nestedClasses`), so this function's OBJECTCLASS `<name>$` name-table form is the
-     * only shape ever needed here; no "owner is an object" discriminator flag was added anywhere.
-     * `ArrowShapeGroundTruthTest.NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME = false` measured that a CLASS
-     * owner does NOT reuse this shape — which is precisely why a class owner never routes through
-     * here, rather than adding a flag to branch on it.
+     * only shape ever needed here, with no "owner is an object" discriminator flag. A CLASS owner does NOT
+     * reuse this shape, so it never routes through here
+     * (proof: `ArrowShapeGroundTruthTest.NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME = false`).
      */
     private fun ownerModuleTypeRef(owner: Scala3TypeRef): ByteArray {
         val moduleNameRef = names.objectClass(names.utf8(owner.simpleName.toString()))
@@ -1513,10 +1520,9 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
     /**
      * [selfAwareTpt]'s primary-constructor-only counterpart. [primaryConstructor]'s own value-parameter
-     * PARAM type has always used [identTpt] UNCONDITIONALLY (matching real scalac's own measured, "surprising"
-     * primary-constructor idiosyncrasy — `CaseClassGroundTruthTest`'s "case class constructor parameters are
-     * PARAM children of the primary constructor DEFDEF" test: "the primary constructor's own PARAM nodes
-     * type themselves via IDENTtpt (an... unconditional wrap, even for a plain `Int`)"), unlike [selfAwareTpt]
+     * PARAM type always uses [identTpt] UNCONDITIONALLY, even for a plain `Int` — real scalac's own
+     * primary-constructor idiosyncrasy (proof: tastyDumpFixtures/scala-case-class-constructor-params) —
+     * unlike [selfAwareTpt]
      * (used by [defDef]'s ordinary method params), which only wraps [identTpt] when [ref] is itself a
      * type-param reference — [tpt]'s own conditional rule. Reusing [selfAwareTpt] verbatim for
      * [primaryConstructor] would silently DROP that unconditional wrap for every NON-type-param-typed
@@ -1690,7 +1696,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
         /**
          * TASTY `APPLIEDtpt` — the tag a *declared* applied-generic type uses (`scala.Array[Color]`'s own
-         * result-type annotation), measured as `EnumGroundTruthTest.ENUM_VALUES_APPLIED_TAG`.
+         * result-type annotation) (proof: `EnumGroundTruthTest.ENUM_VALUES_APPLIED_TAG`).
          * `TastyFormat` has no accessor usable from a `const val` (it is a Scala method, not a Java static
          * final field), so the literal is hardcoded here exactly as `ENUM_VALUES_APPLIED_TAG` is.
          */
