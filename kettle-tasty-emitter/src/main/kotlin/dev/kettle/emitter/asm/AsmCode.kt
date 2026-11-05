@@ -1,6 +1,6 @@
 @file:Suppress("unused", "NOTHING_TO_INLINE")
 
-package dev.kettle.emitter
+package dev.kettle.emitter.asm
 
 import org.objectweb.asm.Opcodes as ASMOpcodes
 

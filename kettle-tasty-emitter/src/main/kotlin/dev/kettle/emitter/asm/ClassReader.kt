@@ -1,8 +1,8 @@
-package dev.kettle.emitter
+package dev.kettle.emitter.asm
 
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_CODE
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_DEBUG
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_FRAMES
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_CODE
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
 import dev.kettle.util.BreakContext
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString

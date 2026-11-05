@@ -1,7 +1,7 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.Opcode
-import dev.kettle.emitter.Type
+import dev.kettle.emitter.asm.Opcode
+import dev.kettle.emitter.asm.Type
 import dev.kettle.util.NES
 
 /**

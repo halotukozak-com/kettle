@@ -1,4 +1,4 @@
-package dev.kettle.emitter
+package dev.kettle.emitter.asm
 
 import dev.kettle.util.NonEmptyString
 import org.objectweb.asm.Attribute

@@ -1,4 +1,6 @@
-package dev.kettle.emitter
+@file:Suppress("unused")
+
+package dev.kettle.emitter.asm
 
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
@@ -27,7 +29,7 @@ value class Type private constructor(val underlying: ASMType) {
         get() = NES(underlying.descriptor)
 
     val sort: Sort
-        get() = Sort.entries[underlying.sort]
+        get() = Sort(underlying.sort)
 
     val dimensions: Int
         get() = underlying.dimensions
@@ -44,22 +46,6 @@ value class Type private constructor(val underlying: ASMType) {
     fun getOpcode(opcode: Opcode): Opcode = Opcode(underlying.getOpcode(opcode.underlying))
 
     override fun toString(): String = underlying.toString()
-
-    enum class Sort {
-        VOID,
-        BOOLEAN,
-        CHAR,
-        BYTE,
-        SHORT,
-        INT,
-        FLOAT,
-        LONG,
-        DOUBLE,
-        ARRAY,
-        OBJECT,
-        METHOD,
-        INTERNAL
-    }
 
     companion object {
         val VOID: Type = Type(ASMType.VOID_TYPE)
@@ -137,5 +123,24 @@ value class Type private constructor(val underlying: ASMType) {
 
         fun getArgumentsAndReturnSizes(methodDescriptor: NonEmptyString): Int =
             ASMType.getArgumentsAndReturnSizes(methodDescriptor.toString())
+    }
+
+    @JvmInline
+    value class Sort(val underlying: Int) {
+        companion object {
+            val VOID = Sort(ASMType.VOID)
+            val BOOLEAN = Sort(ASMType.BOOLEAN)
+            val CHAR = Sort(ASMType.CHAR)
+            val BYTE = Sort(ASMType.BYTE)
+            val SHORT = Sort(ASMType.SHORT)
+            val INT = Sort(ASMType.INT)
+            val FLOAT = Sort(ASMType.FLOAT)
+            val LONG = Sort(ASMType.LONG)
+            val DOUBLE = Sort(ASMType.DOUBLE)
+            val ARRAY = Sort(ASMType.ARRAY)
+            val OBJECT = Sort(ASMType.OBJECT)
+            val METHOD = Sort(ASMType.METHOD)
+            val INTERNAL = Sort(12 /* ASMType.INTERNAL */)
+        }
     }
 }

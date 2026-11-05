@@ -1,8 +1,8 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.ClassReader
-import dev.kettle.emitter.Opcode
-import dev.kettle.emitter.Type
+import dev.kettle.emitter.asm.ClassReader
+import dev.kettle.emitter.asm.Opcode
+import dev.kettle.emitter.asm.Type
 import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinGetterName
 import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinSetterName
 import dev.kettle.util.NES
