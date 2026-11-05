@@ -583,7 +583,10 @@ edits to the same lines.
      independent sites across `Scala3Tree.kt`, `KotlinDecls.kt`, and `MinimalClassDef.kt`.
   4. A real before/after test re-run for `kettle-model`, `kettle-mapper`, and `kettle-tasty-emitter`
      produces identical pass/fail/skip counts to the pre-change baseline.
-**Plans**: TBD
+**Plans**: 3 plans
+- [ ] 124-01-PLAN.md — qualifiedName helper in kettle-util + 6 package/simple-name join sites (DEDUP-08)
+- [ ] 124-02-PLAN.md — ModuleMapping facade.fullName reuse with exact-name pins + Scala3JvmBackedMember (DEDUP-07, DEDUP-03)
+- [ ] 124-03-PLAN.md — two-worktree before/after gate, scope guard, closure
 
 ### Phase 125: Scala3TypeRef Sealed-Hierarchy Remodel
 **Goal**: `Scala3TypeRef` is remodeled from one flat data class with nullable fields and 4 `require()`s in
