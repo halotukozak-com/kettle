@@ -1,7 +1,7 @@
 ---
 phase: 117
 slug: modulemapping-kt-decomposition
-status: draft
+status: complete
 nyquist_compliant: true
 wave_0_complete: true
 created: 2026-11-05
@@ -38,10 +38,10 @@ created: 2026-11-05
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 117-01-* | 01 | 1 | REFACTOR-07 | regression | `./gradlew :kettle-mapper:test --tests "*CrossFileToplevelMergeTest*" --rerun` (2 GREEN-first pins for the uncovered value-vs-value top-level collision pass, before any extraction; baseline recorded) | ✅ | ⬜ pending |
-| 117-02-* | 02 | 2 | REFACTOR-07 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (extracts `refuseValueValueCollisions(ordered, valueContributors)` and `filterErasureClashes(methodContributors, valueContributors): FacadeRef?` as local `fun`s at the top of `resolveNameCollision`'s `breakable` body -- no modifier, no `context(...)`; verbatim-move check per helper) | ✅ | ⬜ pending |
-| 117-03-* | 03 | 3 | REFACTOR-07 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (extracts `backfillOwnership(ordered)`, `migrateMethods(hostRef, nonHostRefs)`, `migrateValue(valueRef, hostRef)` as local `fun`s; all 5 helpers exist; exact 17-line orchestration diff) | ✅ | ⬜ pending |
-| 117-04-* | 04 (closing) | 4 | REFACTOR-07 | acceptance | Two-detached-worktree before/after gate: `:kettle-mapper:test`, `:kettle-compiler-plugin:test`, `:kettle-tasty-emitter:test`, `:kettle-consumer:test`, `:kettle-testkit:test`, `:kettle-metadata-frontend:test` (control), all `--rerun --continue`; scope guard confined to `ModuleMapping.kt` + the 2 new pins in `CrossFileToplevelMergeTest.kt`; REFACTOR-07 ticked | ✅ | ⬜ pending |
+| 117-01-* | 01 | 1 | REFACTOR-07 | regression | `./gradlew :kettle-mapper:test --tests "*CrossFileToplevelMergeTest*" --rerun` (2 GREEN-first pins for the uncovered value-vs-value top-level collision pass, before any extraction; baseline recorded) | ✅ | ✅ green |
+| 117-02-* | 02 | 2 | REFACTOR-07 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (extracts `refuseValueValueCollisions(ordered, valueContributors)` and `filterErasureClashes(methodContributors, valueContributors): FacadeRef?` as local `fun`s at the top of `resolveNameCollision`'s `breakable` body -- no modifier, no `context(...)`; verbatim-move check per helper) | ✅ | ✅ green |
+| 117-03-* | 03 | 3 | REFACTOR-07 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (extracts `backfillOwnership(ordered)`, `migrateMethods(hostRef, nonHostRefs)`, `migrateValue(valueRef, hostRef)` as local `fun`s; all 5 helpers exist; exact 17-line orchestration diff) | ✅ | ✅ green |
+| 117-04-* | 04 (closing) | 4 | REFACTOR-07 | acceptance | Two-detached-worktree before/after gate: `:kettle-mapper:test`, `:kettle-compiler-plugin:test`, `:kettle-tasty-emitter:test`, `:kettle-consumer:test`, `:kettle-testkit:test`, `:kettle-metadata-frontend:test` (control), all `--rerun --continue`; scope guard confined to `ModuleMapping.kt` + the 2 new pins in `CrossFileToplevelMergeTest.kt`; REFACTOR-07 ticked | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -58,6 +58,23 @@ Existing infrastructure (`CrossFileToplevelMergeTest.kt`'s 14 tests) covers the 
 All phase behaviors have automated verification.
 
 ---
+
+## Scope Decision
+
+The five `resolveNameCollision` passes (`refuseValueValueCollisions`, `filterErasureClashes`,
+`backfillOwnership`, `migrateMethods`, `migrateValue`) are local `fun`s declared at the top of
+`resolveNameCollision`'s `breakable` body, not top-level `private fun`s: `FacadeRef` is a local class
+(declared inside `mergeCrossFileToplevelCollisions`), and Kotlin forbids a visibility modifier on a local
+declaration, so `private`/`internal`/`public` was never an available option for these helpers — confirmed
+by `grep -cE "(private|internal|public) fun (refuseValueValueCollisions|filterErasureClashes|
+backfillOwnership|migrateMethods|migrateValue)"` == 0 against the committed file. `pkg` and `name` are read
+from the enclosing `resolveNameCollision` scope rather than passed as parameters to any of the five
+helpers. Orchestration setup (building `ordered`, `methodContributors`, `valueContributors`) and the
+`hostRef`/`nonHostRefs` derivation stay inline in `resolveNameCollision`'s own body, not extracted into a
+sixth helper. The re-indented diagnostic strings were not re-wrapped to fit under 120 columns: six lines
+exceed 120 columns in the final committed file (106, 134-136 inside `refuseValueValueCollisions` and
+`filterErasureClashes`; 335 and 504 pre-existing and unrelated to this phase, shifted down only by this
+phase's own net line growth), all recorded in 117-03-SUMMARY.md.
 
 ## Validation Sign-Off
 

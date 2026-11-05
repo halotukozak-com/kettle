@@ -38,7 +38,7 @@ resolved by separate work landed between v2.8 and v2.9, so this milestone does n
 - [ ] **REFACTOR-06**: `extractClass` in the metadata front end
   (`kettle-metadata-frontend/.../MetadataClassExtractor.kt`, ~328 lines) is split into named helper functions
   mirroring REFACTOR-05's decomposition shape, with zero behavior change.
-- [ ] **REFACTOR-07**: `resolveNameCollision` (`kettle-mapper/.../ModuleMapping.kt`, ~130 lines) is split
+- [x] **REFACTOR-07**: `resolveNameCollision` (`kettle-mapper/.../ModuleMapping.kt`, ~130 lines) is split
   into named helper functions for its five independent passes (value-vs-value refusal, erasure-clash
   filtering, ownership backfill, method migration, value migration), with zero behavior change.
 - [ ] **REFACTOR-08**: `ClassDefMapping.kt` (1027 lines, the largest main-source file outside `pickle/`) is
@@ -137,7 +137,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REFACTOR-04 | Phase 119 | Pending |
 | REFACTOR-05 | Phase 119 | Pending |
 | REFACTOR-06 | Phase 119 | Pending |
-| REFACTOR-07 | Phase 117 | Pending |
+| REFACTOR-07 | Phase 117 | Complete |
 | REFACTOR-08 | Phase 118 | Pending |
 | DEDUP-01 | Phase 114 | Complete |
 | DEDUP-02 | Phase 114 | Complete |
