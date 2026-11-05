@@ -1,8 +1,16 @@
 package dev.kettle.emitter
 
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_CODE
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_DEBUG
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_FRAMES
+import dev.kettle.emitter.asm.APIVersion
+import dev.kettle.emitter.asm.AccessFlag
+import dev.kettle.emitter.asm.ClassFileVersion
+import dev.kettle.emitter.asm.ClassReader
+import dev.kettle.emitter.asm.ClassVisitor
+import dev.kettle.emitter.asm.ClassWriter
+import dev.kettle.emitter.asm.MethodVisitor
+import dev.kettle.emitter.asm.Opcode
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_CODE
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
 import dev.kettle.emitter.classfile.JvmNames
 import dev.kettle.emitter.classfile.RuntimeBackingPass
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
@@ -564,7 +572,7 @@ class RuntimeBackingPassTest {
     )
 
     /** One method declaration for [buildClass]: a null [body] declares the method ABSTRACT (no Code
-     *  attribute at all); otherwise [body] emits instructions onto the bound [MethodVisitor]
+     *  attribute at all); otherwise [body] emits instructions onto the bound [dev.kettle.emitter.asm.MethodVisitor]
      *  receiver between a `visitCode()`/`visitMaxs(0, 0)` pair. */
     private data class MethodSpec(
         val access: AccessFlag,

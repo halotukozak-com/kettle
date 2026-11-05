@@ -1,10 +1,10 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.AccessFlag
-import dev.kettle.emitter.ClassFileVersion
-import dev.kettle.emitter.ClassWriter
-import dev.kettle.emitter.MethodVisitor
-import dev.kettle.emitter.Opcode
+import dev.kettle.emitter.asm.AccessFlag
+import dev.kettle.emitter.asm.ClassFileVersion
+import dev.kettle.emitter.asm.ClassWriter
+import dev.kettle.emitter.asm.MethodVisitor
+import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Ok
 import dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Skip
 import dev.kettle.emitter.support.InMemoryClassLoader

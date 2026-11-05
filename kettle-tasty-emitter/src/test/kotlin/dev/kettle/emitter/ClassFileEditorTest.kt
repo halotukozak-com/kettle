@@ -1,8 +1,16 @@
 package dev.kettle.emitter
 
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_CODE
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_DEBUG
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_FRAMES
+import dev.kettle.emitter.asm.APIVersion
+import dev.kettle.emitter.asm.AccessFlag
+import dev.kettle.emitter.asm.ClassFileVersion
+import dev.kettle.emitter.asm.ClassReader
+import dev.kettle.emitter.asm.ClassVisitor
+import dev.kettle.emitter.asm.ClassWriter
+import dev.kettle.emitter.asm.MethodVisitor
+import dev.kettle.emitter.asm.Opcode
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_CODE
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
 import dev.kettle.emitter.classfile.ClassFileEditor
 import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter

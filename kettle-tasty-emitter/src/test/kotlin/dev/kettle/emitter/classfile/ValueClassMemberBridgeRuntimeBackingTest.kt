@@ -2,15 +2,18 @@
 
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.APIVersion
-import dev.kettle.emitter.AccessFlag
-import dev.kettle.emitter.ClassReader
-import dev.kettle.emitter.ClassVisitor
-import dev.kettle.emitter.MethodVisitor
-import dev.kettle.emitter.Opcode
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_CODE
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_DEBUG
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_FRAMES
+import dev.kettle.emitter.asm.APIVersion
+import dev.kettle.emitter.asm.AccessFlag
+import dev.kettle.emitter.asm.ClassFileVersion
+import dev.kettle.emitter.asm.ClassReader
+import dev.kettle.emitter.asm.ClassVisitor
+import dev.kettle.emitter.asm.ClassWriter
+import dev.kettle.emitter.asm.MethodVisitor
+import dev.kettle.emitter.asm.Opcode
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_CODE
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
+import dev.kettle.emitter.asm.Type
 import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
@@ -29,9 +32,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import dev.kettle.emitter.ClassFileVersion
-import dev.kettle.emitter.ClassWriter
-import dev.kettle.emitter.Type
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -267,35 +267,35 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     )
 
     private fun MethodVisitor.stubReturn(returnType: Type): Unit = when (returnType.sort) {
-            Type.Sort.VOID -> {
-                visitInsn(Opcode.RETURN)
-            }
-
-            Type.Sort.OBJECT, Type.Sort.ARRAY -> {
-                visitInsn(Opcode.ACONST_NULL)
-                visitInsn(Opcode.ARETURN)
-            }
-
-            Type.Sort.LONG -> {
-                visitInsn(Opcode.LCONST_0)
-                visitInsn(Opcode.LRETURN)
-            }
-
-            Type.Sort.DOUBLE -> {
-                visitInsn(Opcode.DCONST_0)
-                visitInsn(Opcode.DRETURN)
-            }
-
-            Type.Sort.FLOAT -> {
-                visitInsn(Opcode.FCONST_0)
-                visitInsn(Opcode.FRETURN)
-            }
-
-            else -> {
-                visitInsn(Opcode.ICONST_0)
-                visitInsn(Opcode.IRETURN)
-            }
+        Type.Sort.VOID -> {
+            visitInsn(Opcode.RETURN)
         }
+
+        Type.Sort.OBJECT, Type.Sort.ARRAY -> {
+            visitInsn(Opcode.ACONST_NULL)
+            visitInsn(Opcode.ARETURN)
+        }
+
+        Type.Sort.LONG -> {
+            visitInsn(Opcode.LCONST_0)
+            visitInsn(Opcode.LRETURN)
+        }
+
+        Type.Sort.DOUBLE -> {
+            visitInsn(Opcode.DCONST_0)
+            visitInsn(Opcode.DRETURN)
+        }
+
+        Type.Sort.FLOAT -> {
+            visitInsn(Opcode.FCONST_0)
+            visitInsn(Opcode.FRETURN)
+        }
+
+        else -> {
+            visitInsn(Opcode.ICONST_0)
+            visitInsn(Opcode.IRETURN)
+        }
+    }
 
     /** A minimal, real, loadable class named [internalName] declaring [fields] (all private instance
      *  fields) and [methods] (each a stub body just returning a zero/null sentinel of its own return type)

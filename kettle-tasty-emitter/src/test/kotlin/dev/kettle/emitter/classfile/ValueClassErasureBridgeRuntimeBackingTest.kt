@@ -2,6 +2,19 @@
 
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.asm.APIVersion
+import dev.kettle.emitter.asm.AccessFlag
+import dev.kettle.emitter.asm.ClassFileVersion
+import dev.kettle.emitter.asm.ClassReader
+import dev.kettle.emitter.asm.ClassVisitor
+import dev.kettle.emitter.asm.ClassWriter
+import dev.kettle.emitter.asm.MethodVisitor
+import dev.kettle.emitter.asm.Opcode
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_CODE
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
+import dev.kettle.emitter.asm.Type
+import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3Param
@@ -17,19 +30,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import dev.kettle.emitter.APIVersion
-import dev.kettle.emitter.AccessFlag
-import dev.kettle.emitter.ClassFileVersion
-import dev.kettle.emitter.ClassReader
-import dev.kettle.emitter.ClassVisitor
-import dev.kettle.emitter.ClassWriter
-import dev.kettle.emitter.MethodVisitor
-import dev.kettle.emitter.Opcode
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_CODE
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_DEBUG
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_FRAMES
-import dev.kettle.emitter.Type
-import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 
 
 /**
@@ -205,7 +205,13 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR)!!) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
-            visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR, false)
+            visitMethodInsn(
+                Opcode.INVOKESPECIAL,
+                NES("java/lang/Object"),
+                CONSTRUCTOR_NAME,
+                JvmNames.NO_ARG_VOID_DESCRIPTOR,
+                false,
+            )
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -244,32 +250,33 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                     descriptor: NonEmptyString,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
-                ): MethodVisitor? = ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
-                    object : MethodVisitor(APIVersion.ASM9) {
-                        override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
-                            insns += "VAR_$opcode $varIndex"
-                        }
-
-                        override fun visitInsn(opcode: Opcode) {
-                            insns += "INSN_$opcode"
-                        }
-
-                        override fun visitMethodInsn(
-                            opcode: Opcode,
-                            owner: NonEmptyString,
-                            name: NonEmptyString,
-                            descriptor: NonEmptyString,
-                            isInterface: Boolean,
-                        ) {
-                            val op = when (opcode) {
-                                Opcode.INVOKESTATIC -> "INVOKESTATIC"
-                                Opcode.INVOKEVIRTUAL -> "INVOKEVIRTUAL"
-                                else -> "OP_$opcode"
+                ): MethodVisitor? =
+                    ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
+                        object : MethodVisitor(APIVersion.ASM9) {
+                            override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
+                                insns += "VAR_$opcode $varIndex"
                             }
-                            insns += "$op $owner.$name$descriptor"
+
+                            override fun visitInsn(opcode: Opcode) {
+                                insns += "INSN_$opcode"
+                            }
+
+                            override fun visitMethodInsn(
+                                opcode: Opcode,
+                                owner: NonEmptyString,
+                                name: NonEmptyString,
+                                descriptor: NonEmptyString,
+                                isInterface: Boolean,
+                            ) {
+                                val op = when (opcode) {
+                                    Opcode.INVOKESTATIC -> "INVOKESTATIC"
+                                    Opcode.INVOKEVIRTUAL -> "INVOKEVIRTUAL"
+                                    else -> "OP_$opcode"
+                                }
+                                insns += "$op $owner.$name$descriptor"
+                            }
                         }
                     }
-                }
             },
         )
         return insns
