@@ -138,32 +138,32 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DEDUP-01 | TBD | Pending |
-| DEDUP-02 | TBD | Pending |
-| DEDUP-03 | TBD | Pending |
-| DEDUP-04 | TBD | Pending |
-| DEDUP-05 | TBD | Pending |
-| DEDUP-06 | TBD | Pending |
-| DEDUP-07 | TBD | Pending |
-| DEDUP-08 | TBD | Pending |
-| COMMENT-01 | TBD | Pending |
-| CALLBACK-01 | TBD | Pending |
-| CALLBACK-02 | TBD | Pending |
-| CALLBACK-03 | TBD | Pending |
-| CALLBACK-04 | TBD | Pending |
-| CALLBACK-05 | TBD | Pending |
-| INVARIANT-01 | TBD | Pending |
-| INVARIANT-02 | TBD | Pending |
-| INVARIANT-03 | TBD | Pending |
-| INVARIANT-04 | TBD | Pending |
-| INVARIANT-05 | TBD | Pending |
-| HELPER-01 | TBD | Pending |
-| BUILD-01 | TBD | Pending |
+| DEDUP-01 | 123 | Pending |
+| DEDUP-02 | 123 | Pending |
+| DEDUP-03 | 124 | Pending |
+| DEDUP-04 | 123 | Pending |
+| DEDUP-05 | 128 | Pending |
+| DEDUP-06 | 128 | Pending |
+| DEDUP-07 | 124 | Pending |
+| DEDUP-08 | 124 | Pending |
+| COMMENT-01 | 128 | Pending |
+| CALLBACK-01 | 126 | Pending |
+| CALLBACK-02 | 126 | Pending |
+| CALLBACK-03 | 126 | Pending |
+| CALLBACK-04 | 126 | Pending |
+| CALLBACK-05 | 126 | Pending |
+| INVARIANT-01 | 125 | Pending |
+| INVARIANT-02 | 127 | Pending |
+| INVARIANT-03 | 127 | Pending |
+| INVARIANT-04 | 127 | Pending |
+| INVARIANT-05 | 127 | Pending |
+| HELPER-01 | 128 | Pending |
+| BUILD-01 | 128 | Pending |
 
 **Coverage:**
 - v1 requirements: 21 total
-- Mapped to phases: 0 (populated by `gsd-roadmapper`)
-- Unmapped: 21 ⚠️ (expected until roadmap creation)
+- Mapped to phases: 21/21
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-11-05*
