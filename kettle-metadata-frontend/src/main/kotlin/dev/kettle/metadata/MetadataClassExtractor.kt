@@ -27,6 +27,7 @@ import kotlin.metadata.ClassKind
 import kotlin.metadata.ClassName
 import kotlin.metadata.KmClass
 import kotlin.metadata.KmClassifier
+import kotlin.metadata.KmConstructor
 import kotlin.metadata.KmType
 import kotlin.metadata.Modality
 import kotlin.metadata.isData
@@ -219,25 +220,11 @@ class MetadataClassExtractor(
 
             // --- Constructors.
             val primaryCtor = kmClass.constructors.firstOrNull { !it.isSecondary }
-            val declaredCtorParams = primaryCtor?.valueParameters.orEmpty().map { it.toKotlin() }
             val isInner = kmClass.isInner
-            // Only the single-level, non-generic-outer case is supported; isOuterGeneric is a located skip.
-            val outerParam = ifOrNull(isInner && ownerInternalName != null) {
-                KValueParam(
-                    name = Name(freshName(OUTER_BASE_NAME, declaredCtorParams.map { it.name.toString() })),
-                    type = outerTypeRefOf(ownerInternalName),
-                )
-            }
-
-            val ctorParams = listOfNotNull(outerParam) + declaredCtorParams
+            val ctorParams = extractPrimaryConstructorParams(primaryCtor, isInner, ownerInternalName)
             val isOuterGeneric = isInner && ownerInternalName != null &&
                 index.kmClassOf(Name(ownerInternalName))?.typeParameters?.isNotEmpty() == true
-            val secondaryConstructors = kmClass.constructors.filter { it.isSecondary }.map { ctor ->
-                KSecondaryConstructor(
-                    params = ctor.valueParameters.map { it.toKotlin() },
-                    location = contextOf<KSourceLocation>(),
-                )
-            }
+            val secondaryConstructors = extractSecondaryConstructors(kmClass)
 
             // This class's own JVM internal name -- always read directly off classFile (its own self-reported
             // ASM name), never re-derived from ownerInternalName/pkg/simpleName by hand (unlike IrModuleExtractor,
@@ -426,6 +413,32 @@ class MetadataClassExtractor(
             )
         }
     }
+
+    context(location: KSourceLocation, scope: TypeParameterScope)
+    private fun extractPrimaryConstructorParams(
+        primaryCtor: KmConstructor?,
+        isInner: Boolean,
+        ownerInternalName: String?,
+    ): List<KValueParam> {
+        val declaredCtorParams = primaryCtor?.valueParameters.orEmpty().map { it.toKotlin() }
+        // Only the single-level, non-generic-outer case is supported; isOuterGeneric is a located skip.
+        val outerParam = ifOrNull(isInner && ownerInternalName != null) {
+            KValueParam(
+                name = Name(freshName(OUTER_BASE_NAME, declaredCtorParams.map { it.name.toString() })),
+                type = outerTypeRefOf(ownerInternalName),
+            )
+        }
+        return listOfNotNull(outerParam) + declaredCtorParams
+    }
+
+    context(location: KSourceLocation, scope: TypeParameterScope)
+    private fun extractSecondaryConstructors(kmClass: KmClass): List<KSecondaryConstructor> =
+        kmClass.constructors.filter { it.isSecondary }.map { ctor ->
+            KSecondaryConstructor(
+                params = ctor.valueParameters.map { it.toKotlin() },
+                location = contextOf<KSourceLocation>(),
+            )
+        }
 
     context(location: KSourceLocation, scope: TypeParameterScope)
     private fun ClassName.toKSealedSubclass(): KSealedSubclass {
