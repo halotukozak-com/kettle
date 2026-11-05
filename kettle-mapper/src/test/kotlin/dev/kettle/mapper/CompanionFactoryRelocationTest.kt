@@ -91,7 +91,7 @@ class CompanionFactoryRelocationTest {
         val reduced = applies.single { it.synthesis is Scala3DefaultForward }
         assertEquals(["width"], reduced.params.map { it.name.toString() })
 
-        for ([_, _, _, _, _, _, _, jvmOwnerInternalName, jvmOwnerIsStatic, _, _, _, jvmMethodName] in applies) {
+        for ((val jvmOwnerInternalName, val jvmOwnerIsStatic, val jvmMethodName) in applies) {
             assertEquals(NES("Cfg"), jvmMethodName)
             assertEquals(NES("kettle/sample/CfgFactoryKt"), jvmOwnerInternalName)
             assertTrue(jvmOwnerIsStatic)

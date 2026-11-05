@@ -137,7 +137,7 @@ class FidelityReachDifferentialTest {
             }
             return null
         }
-        for ([_, _, classes] in module.files) {
+        for ((val classes) in module.files) {
             search(classes)?.let { return it }
         }
         error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
