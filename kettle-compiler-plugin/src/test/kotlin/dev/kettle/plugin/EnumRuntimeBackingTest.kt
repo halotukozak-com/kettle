@@ -5,12 +5,12 @@ import dev.kettle.plugin.support.RuntimeContract
 import dev.kettle.plugin.support.primitiveClassOf
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.urlClassLoaderOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.net.URLClassLoader
 import java.nio.file.Path
 
 /**
@@ -74,13 +74,13 @@ class EnumRuntimeBackingTest {
         // kotlinc compiles Color's synthesized 'entries' val into a call to kotlin.enums.EnumEntriesKt --
         // absent from ScalaOracle's own (scala-only) classpath, so it is located directly from this
         // already-running Kotlin test module's own classloader and added explicitly.
-        val kotlinStdlibUrl = Class
-            .forName("kotlin.enums.EnumEntriesKt")
-            .protectionDomain.codeSource.location
-        val urls = (listOf(out.classesDir) + ScalaOracle.classpathEntries)
-            .map { it.toUri().toURL() }
-            .toTypedArray() + kotlinStdlibUrl
-        val loader = URLClassLoader(urls, ClassLoader.getPlatformClassLoader())
+        val kotlinStdlibJar = Path.of(
+            Class.forName("kotlin.enums.EnumEntriesKt").protectionDomain.codeSource.location.toURI(),
+        )
+        val loader = urlClassLoaderOf(
+            listOf(out.classesDir) + ScalaOracle.classpathEntries + kotlinStdlibJar,
+            ClassLoader.getPlatformClassLoader(),
+        )
 
         val colorClass = loader.loadClass("kettle.sample.Color")
         val moduleClass = loader.loadClass("kettle.sample.Color\$")
