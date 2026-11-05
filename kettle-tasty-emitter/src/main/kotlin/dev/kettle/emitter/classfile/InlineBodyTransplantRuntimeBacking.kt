@@ -1,13 +1,13 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.APIVersion
-import dev.kettle.emitter.AccessFlag
-import dev.kettle.emitter.ClassReader
-import dev.kettle.emitter.ClassVisitor
-import dev.kettle.emitter.FrameType
-import dev.kettle.emitter.MethodVisitor
-import dev.kettle.emitter.Opcode
-import dev.kettle.emitter.Type
+import dev.kettle.emitter.asm.APIVersion
+import dev.kettle.emitter.asm.AccessFlag
+import dev.kettle.emitter.asm.ClassReader
+import dev.kettle.emitter.asm.ClassVisitor
+import dev.kettle.emitter.asm.FrameType
+import dev.kettle.emitter.asm.MethodVisitor
+import dev.kettle.emitter.asm.Opcode
+import dev.kettle.emitter.asm.Type
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.abort
 import dev.kettle.util.assume

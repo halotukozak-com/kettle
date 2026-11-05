@@ -1,10 +1,10 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.AccessFlag
-import dev.kettle.emitter.ClassReader
-import dev.kettle.emitter.MethodVisitor
-import dev.kettle.emitter.Opcode
-import dev.kettle.emitter.Type
+import dev.kettle.emitter.asm.AccessFlag
+import dev.kettle.emitter.asm.ClassReader
+import dev.kettle.emitter.asm.MethodVisitor
+import dev.kettle.emitter.asm.Opcode
+import dev.kettle.emitter.asm.Type
 import dev.kettle.emitter.classfile.CaseClassRuntimeBacking.constructFromSuppliedAndFields
 import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody

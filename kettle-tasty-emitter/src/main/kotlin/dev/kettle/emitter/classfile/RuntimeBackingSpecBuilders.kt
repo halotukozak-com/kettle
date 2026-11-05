@@ -55,7 +55,7 @@ import dev.kettle.util.substringAfterLast
  */
 
 /** kotlinc's real marker FQN for a defaulted-constructor synthetic overload (javap-measured). */
-private const val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
+private val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = NES("Lkotlin/jvm/internal/DefaultConstructorMarker;")
 
 /**
  * Every [RuntimeBackingSpec] [unit] needs: the unit's own spec (if any), PLUS one per nested case
@@ -102,9 +102,8 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             // NoSuchMethodError. Null when there is no companion (a data class can be
             // declared with none) or it declares nothing beyond apply/unapply.
             val facade = objectDef
-                ?.let {
-                    facadeForwarders(it, companionOuterInternalName = rootInternalName)
-                }?.takeUnless { it.isEmpty() }
+                ?.let { facadeForwarders(it, companionOuterInternalName = rootInternalName) }
+                ?.takeUnless { it.isEmpty() }
             CaseClass(
                 rootInternalName = rootInternalName,
                 moduleInternalName = moduleInternalName,
@@ -953,7 +952,10 @@ companion fun RuntimeBackingSpec.facadeForwarders(
  * their array-shaped descriptors instead, reproducing exactly today's already-working behaviour, at
  * the cost of `T*` syntax not linking for them -- never a silent guess.
  */
-private fun resolveVarargDescriptorCollisions(forwarders: List<Forwarder>, facadeName: NonEmptyString): FacadeForwarders {
+private fun resolveVarargDescriptorCollisions(
+    forwarders: List<Forwarder>,
+    facadeName: NonEmptyString,
+): FacadeForwarders {
     val groups = forwarders.groupBy { it.name to it.descriptor }
     val collidingGroups = groups.filterValues { group ->
         group.size > 1 && group.any { it.varargElementInternalName != null }
@@ -1266,7 +1268,8 @@ private fun kotlinGetterName(propertyName: NonEmptyString): NonEmptyString = if 
     NES("get") + propertyName.replaceFirstChar { it.uppercaseChar() }
 }
 
-private fun startsWithIsPrefix(name: NonEmptyString): Boolean = name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
+private fun startsWithIsPrefix(name: NonEmptyString): Boolean =
+    name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
 
 /** Kotlin's own JavaBean-style setter-method convention for a property named [propertyName]. */
 private fun kotlinSetterName(propertyName: NonEmptyString): NonEmptyString =

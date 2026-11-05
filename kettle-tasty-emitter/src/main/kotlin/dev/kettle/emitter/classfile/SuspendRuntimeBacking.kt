@@ -1,6 +1,6 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.ClassReader
+import dev.kettle.emitter.asm.ClassReader
 import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.reason

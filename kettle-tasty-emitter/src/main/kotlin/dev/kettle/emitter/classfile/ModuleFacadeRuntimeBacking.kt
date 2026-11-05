@@ -2,11 +2,12 @@
 
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.AccessFlag
-import dev.kettle.emitter.ClassReader
-import dev.kettle.emitter.MethodVisitor
-import dev.kettle.emitter.Opcode
-import dev.kettle.emitter.Type
+import dev.kettle.emitter.asm.AccessFlag
+import dev.kettle.emitter.asm.ClassReader
+import dev.kettle.emitter.asm.MethodVisitor
+import dev.kettle.emitter.asm.Opcode
+import dev.kettle.emitter.asm.Type
+import dev.kettle.emitter.asm.intersects
 import dev.kettle.emitter.classfile.ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC
 import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
@@ -21,7 +22,6 @@ import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.getterSourcedSupe
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.isKotlinDefaultDispatchCtor
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgs
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsBridgingNothing
-import dev.kettle.emitter.intersects
 import dev.kettle.model.scala3.isConstructor
 import dev.kettle.util.BreakContext
 import dev.kettle.util.NES
@@ -229,7 +229,8 @@ internal object ModuleFacadeRuntimeBacking {
     private sealed interface SuperCtorArgCandidate {
         val returnDescriptor: NonEmptyString
 
-        data class InstanceGetter(val name: NonEmptyString, override val returnDescriptor: NonEmptyString) : SuperCtorArgCandidate
+        data class InstanceGetter(val name: NonEmptyString, override val returnDescriptor: NonEmptyString) :
+            SuperCtorArgCandidate
 
         data class StaticAccessor(
             val ownerInternalName: NonEmptyString,
@@ -417,8 +418,7 @@ internal object ModuleFacadeRuntimeBacking {
         }
 
         val args = mutableListOf<ClassFileEditor.SuperCtorArg>()
-        for (paramDescriptor in Type.getMethodType(ctorDescriptor).argumentTypes.map
-        { it.descriptor }) {
+        for (paramDescriptor in Type.getMethodType(ctorDescriptor).argumentTypes.map { it.descriptor }) {
             val accessible = pool.filter { it.returnDescriptor == paramDescriptor }
             val match = when {
                 accessible.size == 1 -> {
@@ -487,8 +487,7 @@ internal object ModuleFacadeRuntimeBacking {
     private fun readHostShape(hostClassBytes: ByteArray) = buildMap {
         ClassReader(hostClassBytes).visit(
             onMethod = { access, name, descriptor ->
-                this[NES("$name$descriptor")] =
-                    Shape(access.isStatic, access.isPublic)
+                this[NES("$name$descriptor")] = Shape(access.isStatic, access.isPublic)
             },
         )
 
@@ -514,7 +513,10 @@ internal object ModuleFacadeRuntimeBacking {
      *   name+descriptor is not declared on that host with the expected staticness, is SKIPPED with a
      *   reason — never forwarded blind.
      */
-    fun apply(spec: RuntimeBackingSpec.ModuleFacade, hostClassBytes: (NonEmptyString) -> ByteArray?): BackingResult<Applied> {
+    fun apply(
+        spec: RuntimeBackingSpec.ModuleFacade,
+        hostClassBytes: (NonEmptyString) -> ByteArray?,
+    ): BackingResult<Applied> {
         val moduleInternalName = spec.moduleInternalName ?: return BackingResult.Skipped(
             "kettle: ModuleFacadeRuntimeBacking.apply called with " +
                 "moduleInternalName='null' -- not a usable ModuleFacade spec",
@@ -613,29 +615,21 @@ internal object ModuleFacadeRuntimeBacking {
                     // receiver story here (its own slot 0 may be a real, read parameter, not an unused `this`)
                     // -- skipped outright; an instance one is attempted via instruction transplant.
                     val transplantOps: List<(MethodVisitor) -> Unit>? = when {
-                        actualIsPublic -> {
-                            null
-                        }
+                        actualIsPublic -> null
+                        actualIsStatic -> skip(
+                            "kettle: $moduleInternalName.$name forwards to non-public " +
+                                "static $hostInternalName.$effectiveHostName$hostDescriptor; skipped (no safe " +
+                                "way to call a private static target)",
+                        )
 
-                        actualIsStatic -> {
-                            skip(
-                                "kettle: $moduleInternalName.$name forwards to non-public " +
-                                    "static $hostInternalName.$effectiveHostName$hostDescriptor; skipped (no safe " +
-                                    "way to call a private static target)",
-                            )
-                        }
-
-                        else -> {
-                            val result = InlineBodyTransplantRuntimeBacking.capture(
-                                hostInternalName,
-                                effectiveHostName,
-                                hostDescriptor,
-                                hostClassBytes,
-                            )
-                            when (result) {
-                                is Ok -> result.ops
-                                is Skip -> skip(result.reason)
-                            }
+                        else -> when (val result = InlineBodyTransplantRuntimeBacking.capture(
+                            hostInternalName,
+                            effectiveHostName,
+                            hostDescriptor,
+                            hostClassBytes,
+                        )) {
+                            is Ok -> result.ops
+                            is Skip -> skip(result.reason)
                         }
                     }
 
@@ -866,36 +860,31 @@ internal object ModuleFacadeRuntimeBacking {
                     val hostBytesForBridge = hostClassBytes(bridge.hostInternalName)
                     val reason = DirectBoxBridgeRuntimeBacking.verify(bridge, hostBytesForBridge)
                     if (reason != null) {
-                        skippedMembers += reason
-                        abort()
+                        skip(reason)
                     }
                     val bridgeTransplantOps = when {
-                        requireNotNull(hostBytesForBridge) { "verify already confirmed $bridge has host bytes" }
-                            .let { DirectBoxBridgeRuntimeBacking.isPublicTarget(bridge, it) }
-                            -> {
-                            null
-                        }
+                        DirectBoxBridgeRuntimeBacking.isPublicTarget(
+                            bridge,
+                            requireNotNull(hostBytesForBridge) { "verify already confirmed $bridge has host bytes" },
+                        ) -> null
 
-                        bridge.receiverSource == DefaultReceiverSource.NONE -> {
-                            skippedMembers += "kettle: $moduleInternalName.${bridge.name} forwards to " +
-                                "non-public static ${bridge.hostInternalName}.${bridge.hostName}${bridge.hostDescriptor}; " +
-                                "skipped (no safe way to call a private static target)"
-                            abort()
-                        }
+                        bridge.receiverSource == DefaultReceiverSource.NONE ->
+                            skip(
+                                "kettle: $moduleInternalName.${bridge.name} forwards to " +
+                                    "non-public static ${bridge.hostInternalName}.${bridge.hostName}${bridge.hostDescriptor}; " +
+                                    "skipped (no safe way to call a private static target)",
+                            )
 
-                        else -> {
-                            val result = InlineBodyTransplantRuntimeBacking.capture(
+                        else ->
+                            when (val result = InlineBodyTransplantRuntimeBacking.capture(
                                 bridge.hostInternalName,
                                 bridge.hostName,
                                 bridge.hostDescriptor,
                                 hostClassBytes,
-                            )
-
-                            when (result) {
+                            )) {
                                 is Ok -> result.ops
                                 is Skip -> skip(result.reason)
                             }
-                        }
                     }
                     bridge to bridgeTransplantOps
                 }
