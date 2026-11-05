@@ -5,6 +5,8 @@ package dev.kettle.emitter.classfile
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.HostNameResolution
 import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
+import dev.kettle.util.toNonEmpty
 
 /**
  * Low-level `.kettle-backing` sidecar text-format constants and the [Forwarder]-line read/write helpers
@@ -29,15 +31,15 @@ internal const val KIND_DIRECT_BOX_BRIDGE = "direct_box_bridge"
 internal const val KIND_VALUE_CLASS_MEMBER_BRIDGE = "value_class_member_bridge"
 internal const val KIND_VALUE_CLASS_ERASURE_BRIDGE = "value_class_erasure_bridge"
 
-internal const val HOST_STATIC = "static"
-internal const val HOST_INSTANCE = "instance"
+internal val HOST_STATIC = NES("static")
+internal val HOST_INSTANCE = NES("instance")
 
 /** The optional trailing `forwarder` sidecar token — see [Forwarder.hostNameResolution]. */
-internal const val FORWARDER_MANGLED = "mangled"
+internal val FORWARDER_MANGLED = NES("mangled")
 
 /** The optional `forwarder` sidecar token introducing the `hostDescriptor`/`varargElementInternalName`
  *  pair — see [Forwarder.hostDescriptor]. */
-internal const val FORWARDER_VARARG = "vararg"
+internal val FORWARDER_VARARG = NES("vararg")
 
 /** The optional `forwarder` sidecar token introducing a bare `hostDescriptor` for a divergence the
  *  `vararg`/`directbridge` tokens do not already carry one for — e.g. a `Nothing`/`Void` erasure split
@@ -45,20 +47,20 @@ internal const val FORWARDER_VARARG = "vararg"
  *  has no way to recover [Forwarder.hostDescriptor] and silently defaults it back to `descriptor`, which is
  *  exactly the gap a real end-to-end derivation found: the IR/metadata pipelines round-trip every
  *  [Forwarder] through this sidecar file before [ModuleFacadeRuntimeBacking] ever reads it. */
-internal const val FORWARDER_HOST_DESC = "hostdesc"
+internal val FORWARDER_HOST_DESC = NES("hostdesc")
 
 /** The optional, always-LAST `forwarder`/`suspendforwarder` sidecar token introducing the
  *  `directBridgeReturn`/`directBridgeParamIndices` pair — see [Forwarder.directBridgeReturn]. Only
  *  ever emitted for a `RuntimeBackingSpec.suspendForwarders` entry in practice (an ordinary
  *  forwarder never sets either field), but shared by [forwarderLine]/[parseForwarder] the same way
  *  every other optional suffix is. */
-internal const val FORWARDER_DIRECT_BRIDGE = "directbridge"
+internal val FORWARDER_DIRECT_BRIDGE = NES("directbridge")
 
-internal const val RECEIVER_NONE = "none"
-internal const val RECEIVER_ALOAD_THIS = "this"
-internal const val RECEIVER_GETSTATIC_INSTANCE = "instance"
-internal const val RECEIVER_GETSTATIC_COMPANION_FIELD = "companion"
-internal const val RECEIVER_LOAD_LEADING_PARAM = "leading_param"
+internal val RECEIVER_NONE = NES("none")
+internal val RECEIVER_ALOAD_THIS = NES("this")
+internal val RECEIVER_GETSTATIC_INSTANCE = NES("instance")
+internal val RECEIVER_GETSTATIC_COMPANION_FIELD = NES("companion")
+internal val RECEIVER_LOAD_LEADING_PARAM = NES("leading_param")
 
 /**
  * An optional, tagged, fixed-width trailing group shared by the `defaultforward` and `operatoralias`
@@ -66,14 +68,15 @@ internal const val RECEIVER_LOAD_LEADING_PARAM = "leading_param"
  * follow the tag itself, so [parseSidecarSuffixes] can scan a line's tail left-to-right without any
  * per-call-site index arithmetic keyed to which combination of suffixes is present.
  */
-internal enum class SidecarSuffixTag(val token: String, val arity: Int) {
-    COMPANION("companion", arity = 2),
-    HOST("host", arity = 1),
+internal enum class SidecarSuffixTag(val token: NonEmptyString, val arity: Int) {
+    COMPANION(NES("companion"), arity = 2),
+    HOST(NES("host"), arity = 1),
     ;
 
     companion {
-        fun of(token: String, originalLine: String): SidecarSuffixTag = entries.firstOrNull { it.token == token }
-            ?: throw IllegalArgumentException("malformed sidecar line '$originalLine'")
+        fun of(token: NonEmptyString, originalLine: String): SidecarSuffixTag =
+            entries.firstOrNull { it.token == token }
+                ?: throw IllegalArgumentException("malformed sidecar line '$originalLine'")
     }
 }
 
@@ -83,11 +86,11 @@ internal enum class SidecarSuffixTag(val token: String, val arity: Int) {
  * starts, so callers add or drop suffixes without touching any other suffix's parsing.
  */
 internal fun parseSidecarSuffixes(
-    parts: List<String>,
+    parts: List<NonEmptyString>,
     from: Int,
     originalLine: String,
-): Map<SidecarSuffixTag, List<String>> {
-    val result = mutableMapOf<SidecarSuffixTag, List<String>>()
+): Map<SidecarSuffixTag, List<NonEmptyString>> {
+    val result = mutableMapOf<SidecarSuffixTag, List<NonEmptyString>>()
     var i = from
     while (i < parts.size) {
         val tag = SidecarSuffixTag.of(parts[i], originalLine)
@@ -160,17 +163,17 @@ internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
  *  `"suspendforwarder "`) -- shared by [Forwarder]/`suspendForwarders`'s directives, whose bodies are
  *  byte-identical; [originalLine] is only for error messages. */
 internal fun parseForwarder(originalLine: String, body: String): Forwarder {
-    val rawParts = body.split(" ")
+    val rawParts = body.split(" ").map { it.toNonEmpty() }
     // Strip an optional trailing " directbridge <hostDescriptor> <0|1> <paramIndices>" 4-tuple
     // FIRST (the outermost/rightmost suffix render emits), then an optional trailing " mangled"
     // token, then an optional trailing " vararg <hostDescriptor> <element>" triple, so an existing
     // 5-or-8-part line still parses identically.
     val hasDirectBridge = rawParts.size >= 4 && rawParts[rawParts.size - 4] == FORWARDER_DIRECT_BRIDGE
     val directBridgeHostDescriptor = ifOrNull(hasDirectBridge) { rawParts[rawParts.size - 3] }
-    val directBridgeReturn = hasDirectBridge && rawParts[rawParts.size - 2] == "1"
+    val directBridgeReturn = hasDirectBridge && rawParts[rawParts.size - 2] == NES("1")
     val directBridgeParamIndices = if (hasDirectBridge) {
         rawParts[rawParts.size - 1].let { text ->
-            if (text == "-") [] else text.split(",").map { it.toInt() }.toSet()
+            if (text == NES("-")) [] else text.split(",").map { it.toInt() }.toSet()
         }
     } else {
         []
@@ -189,7 +192,7 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
         afterHostDesc[afterHostDesc.size - 3] == FORWARDER_VARARG
     val parts = if (hasVararg) afterHostDesc.dropLast(3) else afterHostDesc
     val varargHostDescriptor = ifOrNull(hasVararg) { afterHostDesc[afterHostDesc.size - 2] }
-    val varargElement = ifOrNull(hasVararg) { NES(afterHostDesc[afterHostDesc.size - 1]) }
+    val varargElement = ifOrNull(hasVararg) { afterHostDesc[afterHostDesc.size - 1] }
     require(parts.size == 5 || parts.size == 8) { "malformed forwarder line '$originalLine'" }
     val hostIsStatic = when (parts[4]) {
         HOST_STATIC -> true
@@ -200,21 +203,21 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     // singleton is reached via a named static field on its OUTER class, never via an
     // INSTANCE field on the companion class itself.
     val [companionOuter, companionField] = if (parts.size == 8) {
-        require(parts[5] == "companion") { "malformed forwarder line '$originalLine'" }
-        NES(parts[6]) to NES(parts[7])
+        require(parts[5] == NES("companion")) { "malformed forwarder line '$originalLine'" }
+        parts[6] to parts[7]
     } else {
         null to null
     }
     return Forwarder(
-        NES(parts[0]),
-        NES(parts[2]),
-        NES(parts[3]),
+        parts[0],
+        parts[2],
+        parts[3],
         hostIsStatic,
-        hostName = NES(parts[1]),
+        hostName = parts[1],
         companionOuterInternalName = companionOuter,
         companionFieldName = companionField,
         hostNameResolution = if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
-        hostDescriptor = NES(directBridgeHostDescriptor ?: varargHostDescriptor ?: hostDescOnly ?: parts[2]),
+        hostDescriptor = directBridgeHostDescriptor ?: varargHostDescriptor ?: hostDescOnly ?: parts[2],
         varargElementInternalName = varargElement,
         directBridgeReturn = directBridgeReturn,
         directBridgeParamIndices = directBridgeParamIndices,
