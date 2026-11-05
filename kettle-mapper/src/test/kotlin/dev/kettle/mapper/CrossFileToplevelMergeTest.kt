@@ -559,4 +559,28 @@ class CrossFileToplevelMergeTest {
             assertEquals(listOf("tag"), facade(base).values.map { it.name.toString() }, base)
         }
     }
+
+    @Test
+    fun `a skipped zero-argument function is reported under its facade's qualified name`() {
+        val genericFile = propertyFile("Generic", [KPropertyDecl(NES("tag"), KTypeRef.INT)])
+        val specificFile = file("Specific", [plainFn("tag"), plainFn("other")])
+
+        val result = KModule([genericFile, specificFile]).mapped()
+
+        val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
+        assertEquals(NES("function"), collision.declarationKind)
+        assertEquals(NES("$PKG.Specific\$package.tag"), collision.declarationName)
+    }
+
+    @Test
+    fun `a skipped same-signature cross-file copy is reported under its origin facade's qualified name`() {
+        val genericFile = file("Generic", [plainFn("dup", params = [KValueParam(NES("x"), KTypeRef.INT)])])
+        val specificFile = file("Specific", [plainFn("dup", params = [KValueParam(NES("x"), KTypeRef.INT)])])
+
+        val result = KModule([genericFile, specificFile]).mapped()
+
+        val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
+        assertEquals(NES("function"), collision.declarationKind)
+        assertEquals(NES("$PKG.Specific\$package.dup"), collision.declarationName)
+    }
 }
