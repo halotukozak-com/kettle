@@ -541,10 +541,22 @@ helper/constant/loader, with zero behavior change.
   3. All 23 cited `URLClassLoader(` construction sites across the 14 cited files are routed through the
      existing `InMemoryClassLoader.kt` helper; grep for raw `URLClassLoader(` construction in those files
      outside `InMemoryClassLoader.kt`'s own definition returns zero matches.
+     *Premise correction (2026-11-05 research):* the real count is 21 sites / 15 files. 14 sites / 11 files
+     plus `InMemoryClassLoader.kt` itself route through a new `urlClassLoaderOf` factory in `kettle-util`
+     (`InMemoryClassLoader.kt` sits in kettle-tasty-emitter's test source set, unreachable from
+     kettle-testkit:main and kettle-compiler-plugin:test). 6 sites / 3 files
+     (`ModuleFacadeRuntimeBackingTest.kt`, `RuntimeBackingPassTest.kt`, `ClassFileEditorTest.kt`) are inside the
+     concurrent ASM-migration edit zone and are deferred (recorded in the phase's `deferred-items.md`); the
+     grep-to-zero excludes them and `emitter/{classfile,asm}/` by path.
   4. A real before/after test re-run for `kettle-metadata-frontend`, `kettle-consumer`, `kettle-testkit`,
      `kettle-compiler-plugin`, and `kettle-tasty-emitter` produces identical pass/fail/skip counts to the
      pre-change baseline.
-**Plans**: TBD
+**Plans**: 4 plans
+Plans:
+- [ ] 123-01-PLAN.md — DEDUP-01/02: widen MetadataReader's annotationValue/METADATA_DESC, delete 7 test copies + 3 inline literals
+- [ ] 123-02-PLAN.md — DEDUP-04: urlClassLoaderOf in kettle-util (test-first), kettle-testkit main dep, ScalaOracle/InMemoryClassLoader/3 testkit sites
+- [ ] 123-03-PLAN.md — DEDUP-04: 9 kettle-compiler-plugin sites, hazard-excluded grep-to-zero
+- [ ] 123-04-PLAN.md — 5-module two-worktree before/after gate, deferred-items.md, close DEDUP-01/02/04
 
 ### Phase 124: Model & Mapper Core Duplication Cleanup
 **Goal**: Consolidate the `jvmOwnerIsStatic` field declaration, `ModuleMapping.kt`'s 6 sites that
@@ -690,7 +702,7 @@ ID of its own.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 123. Test-Fixture & Production Duplication Cleanup | 0/TBD | Not started | - |
+| 123. Test-Fixture & Production Duplication Cleanup | 0/4 | Planned | - |
 | 124. Model & Mapper Core Duplication Cleanup | 0/TBD | Not started | - |
 | 125. Scala3TypeRef Sealed-Hierarchy Remodel | 0/TBD | Not started | - |
 | 126. Callback-Hell Reduction | 0/TBD | Not started | - |
