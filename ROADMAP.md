@@ -74,11 +74,11 @@ successful compile.
 - ✅ **v2.9 Kotlin Version Matrix Extension** — Phases 108-113 (SHIPPED 2026-11-04) — see
   [`.planning/milestones/v2.9-ROADMAP.md`](milestones/v2.9-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 4/9
+- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 5/9
   phases complete — Phase 114 closed 2026-11-04, 4/4 plans, DEDUP-01/DEDUP-02/DEDUP-05 Validated; Phase 115
   closed 2026-11-05, 5/5 plans, REFACTOR-01 Complete; Phase 116 closed 2026-11-05, 6/6 plans,
   REFACTOR-02/REFACTOR-03/DEDUP-03/DEDUP-04 Complete; Phase 117 closed 2026-11-05, 4/4 plans,
-  REFACTOR-07 Complete)
+  REFACTOR-07 Complete; Phase 118 closed 2026-11-05, 3/3 plans, REFACTOR-08 Complete)
 
 ## Phases
 
@@ -477,8 +477,8 @@ current-line kctfork/Kotlin skew (KTMATRIX-09, tracked for a future milestone as
   collision-merge blocks into shared helpers.
 - [x] **Phase 117: ModuleMapping.kt Decomposition** - Split `resolveNameCollision`'s five independent
   passes into named local helper functions.
-- [ ] **Phase 118: ClassDefMapping.kt File Split** - Split the 1027-line file into three files under ~350
-  lines each, using the seams Phase 116 created.
+- [x] **Phase 118: ClassDefMapping.kt File Split** - Split the 1126-line file into three files (384/391/386
+  lines each), using the seams Phase 116 already created.
 - [ ] **Phase 119: Front-End Extractor & Pickler Decomposition** - Unify `Scala3ObjectDef.moduleClass`'s
   two parallel nested-object blocks; decompose `extractClass` in both the IR and metadata front ends.
 - [ ] **Phase 120: Semantic Helpers** - Replace raw structural/bit-mask checks with named extension
@@ -639,12 +639,6 @@ local helpers (`refuseValueValueCollisions`, `filterErasureClashes`, `backfillOw
 `resolveNameCollision` is itself local to `mergeCrossFileToplevelCollisions` and references its locally
 scoped `FacadeRef`). All 3 success criteria hold.
 
-Plans:
-- [ ] 117-01-PLAN.md — GREEN-first pins for the untested value-vs-value collision pass; kettle-mapper baseline
-- [ ] 117-02-PLAN.md — extract refuseValueValueCollisions and filterErasureClashes (returns valueRef) as local funs
-- [ ] 117-03-PLAN.md — extract backfillOwnership, migrateMethods, migrateValue; resolveNameCollision left as orchestration
-- [ ] 117-04-PLAN.md — fresh two-worktree before/after gate (6 modules), scope guards, requirements bookkeeping
-
 ### Phase 118: ClassDefMapping.kt File Split
 **Goal**: The 1027-line `ClassDefMapping.kt` (the largest main-source file outside `pickle/`) is split into
 three files under ~350 lines each, using the seams Phase 116 already created.
@@ -667,9 +661,23 @@ built on their resulting function/helper boundaries)
 **Plans**: 3 plans
 
 Plans:
-- [ ] 118-01-PLAN.md — move companion/Mirror synthesis (incl. mapEnumClass) verbatim into CompanionSynthesis.kt; Mirror test baseline +1
-- [ ] 118-02-PLAN.md — move nested-class routing (incl. mapObjectDef) verbatim into NestedClassRouting.kt; final ClassDefMapping.kt imports
-- [ ] 118-03-PLAN.md — fresh two-worktree before/after gate (6 modules, empty diff expected), conservation proof, real line counts, REFACTOR-08 tick
+- [x] 118-01-PLAN.md — move companion/Mirror synthesis (incl. mapEnumClass) verbatim into CompanionSynthesis.kt; Mirror test baseline +1
+- [x] 118-02-PLAN.md — move nested-class routing (incl. mapObjectDef) verbatim into NestedClassRouting.kt; final ClassDefMapping.kt imports
+- [x] 118-03-PLAN.md — fresh two-worktree before/after gate (6 modules, empty diff expected), conservation proof, real line counts, REFACTOR-08 tick
+
+**Phase 118 CLOSED 2026-11-05 — all 3/3 plans complete, REFACTOR-08 Complete.** The before/after gate
+(`118-03-SUMMARY.md`) ran the full test suite of all 6 modules (`kettle-mapper`, `kettle-compiler-plugin`,
+`kettle-tasty-emitter`, `kettle-consumer`, `kettle-testkit`, `kettle-metadata-frontend` as control) in two
+isolated detached worktrees (`PHASE_BASE` `1a1a548d` vs `PHASE_HEAD` `ff055054`): byte-identical
+per-testcase PASS/FAIL/SKIP status on every module, with no new tests expected or added this phase (pure
+file relocation). `kettle-testkit`'s one pre-existing `MultiFileFacadeFixtureTest` RED marker (plus its
+paired `ContextReuseCanaryTest` SKIP) reproduced identically on both sides, already disclosed by Phases
+114-117's own gates. Zero touches under `kettle-tasty-emitter`; the production-scope diff resolved to
+exactly the 3 target files (`ClassDefMapping.kt`, `CompanionSynthesis.kt`, `NestedClassRouting.kt`) plus
+the `MirrorFormalValidationTest.kt` baseline update. Real measured line counts are 384 / 391 / 386
+(ClassDefMapping / CompanionSynthesis / NestedClassRouting) against the "~350" soft target recorded as
+SC1's premise correction — no fourth file and no further decomposition was needed or done. Zero
+`private`/`internal` visibility widening across all three files. All 3 success criteria hold.
 
 ### Phase 119: Front-End Extractor & Pickler Decomposition
 **Goal**: `Scala3ObjectDef.moduleClass`'s two near-parallel paired-vs-standalone nested-object blocks are
@@ -767,7 +775,7 @@ ID of its own.
 | 115. FunctionMapping.kt Decomposition | 5/5 | Complete | 2026-11-05 |
 | 116. ClassDefMapping.kt Decomposition + Companion Dedup | 6/6 | Complete | 2026-11-05 |
 | 117. ModuleMapping.kt Decomposition | 4/4 | Complete | 2026-11-05 |
-| 118. ClassDefMapping.kt File Split | 0/3 | Planned | - |
+| 118. ClassDefMapping.kt File Split | 3/3 | Complete | 2026-11-05 |
 | 119. Front-End Extractor & Pickler Decomposition | 0/TBD | Not started | - |
 | 120. Semantic Helpers | 0/TBD | Not started | - |
 | 121. Comment Cleanup | 0/TBD | Not started | - |
