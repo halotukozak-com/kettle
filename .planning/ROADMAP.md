@@ -877,14 +877,35 @@ ID of its own.
   1. A whole-repo scope guard confirms zero behavior-affecting `src/main` changes beyond the phases'
      declared refactors, and confirms zero touches anywhere under `kettle-tasty-emitter/src/main/kotlin/
      dev/kettle/emitter/{classfile,asm}/` across the entire milestone's commit range.
+     Premise correction (2026-11-05, planning): a concurrent peer session's already-committed ASM-wrapper
+     migration (`f06e4903`, landed between Phase 115's own work and its closing-gate commits) sits inside
+     `MILESTONE_BASE..MILESTONE_HEAD` and is the only commit in range touching `emitter/{classfile,asm}/`
+     (confirmed: `git log MILESTONE_BASE..MILESTONE_HEAD -- <path>` returns exactly one commit, `f06e4903`,
+     not a Phase 114-121 commit). This criterion is read as "zero touches by any v2.10 phase commit," not a
+     literal zero-diff against the raw range -- `f06e4903` is a disclosed, pre-verified, net-zero-test-impact
+     foreign artifact, not a scope violation, already named in `REQUIREMENTS.md`'s Out-of-Scope table
+     (`ASM-MIGRATION-FOLLOWUP`) and every phase gate since 115. The closing plan names and quotes this
+     commit explicitly in `122-GATE-EVIDENCE.md` rather than silently relying on earlier phases' disclosures.
   2. A fresh, full-module test re-run across every module touched by any v2.10 phase produces
      byte-identical pass/fail/skip counts to the milestone's own pre-change baseline, with the one
      documented Phase 120 (`HELPER-01`) exception explicitly named, not hidden.
+     Premise correction (2026-11-05, planning): the whole-milestone gate set is 10 modules, not the 9
+     modules the most recent per-phase gate (121) used -- `kettle-util` had a real `src/main` addition
+     (`FreshNames.kt`, Phase 114) but was dropped from every later phase's own incremental gate once its
+     own change was independently verified safe; a whole-milestone gate re-adds it, since this criterion
+     asks for "every module touched by any v2.10 phase," not just the modules the most recent phase still
+     gated. The 10 modules: `kettle-util`, `kettle-model`, `kettle-mapper`, `kettle-compiler-plugin`,
+     `kettle-tasty-emitter`, `kettle-consumer`, `kettle-testkit`, `kettle-metadata-frontend`,
+     `kettle-consumer-support`, `kettle-gradle-plugin`.
   3. `GATE-EVIDENCE.md` and `VALIDATION.md` exist, recording the before/after counts per module with
      quoted evidence.
   4. `REQUIREMENTS.md` shows all 19 v1 requirements ticked `[x]` complete with their phase mapping, and
      `ROADMAP.md`/`STATE.md` reflect the milestone's final, closed state.
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 122-01-PLAN.md -- MILESTONE_BASE/MILESTONE_HEAD fresh two-worktree, sequential (cache-safe), 10-module before/after gate; scope guards (src/main 20-file union after subtracting f06e4903, emitter/{classfile,asm} disclosure); 122-GATE-EVIDENCE.md (wave 1)
+- [ ] 122-02-PLAN.md -- 122-VALIDATION.md finalization; REQUIREMENTS.md 19/19 re-confirmation (no new ticks); closing SUMMARY with Orchestrator hand-off carrying the exact ROADMAP/STATE bookkeeping text (wave 2, after 01)
 
 ## Progress
 
