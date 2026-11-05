@@ -179,7 +179,7 @@ internal fun mergeCrossFileToplevelCollisions(
                     val keptMoving = buildList {
                         for (def in moving) {
                             val key = def.jvmOverloadKey
-                            if (seen.add(key)) {
+                            if (!seen.add(key)) {
                                 context(KSourceLocation(ref.file.fileName, 0)) {
                                     mapper.refuse(
                                         UnsupportedConstruct.MEMBER_NAME_COLLISION,
