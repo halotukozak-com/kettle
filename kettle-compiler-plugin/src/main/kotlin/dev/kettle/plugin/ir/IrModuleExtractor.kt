@@ -218,51 +218,8 @@ class IrModuleExtractor {
         // For a CLASS/OBJECT with interface-only supertypes, `classes` is legitimately empty and
         // `superClass` is null -- callers must treat null as "implicitly kotlin.Any".
         val superClass = ifOrNull(kind != KDeclKind.INTERFACE) { classes.singleOrNull()?.toKotlin() }
-        // Extracted for every class, not just data classes — sealed subtypes need primary-constructor
-        // parameters too, and a non-data class's parameters are otherwise unreachable.
-        val declaredCtorParams = irClass.primaryConstructor
-            ?.regularParameters()
-            ?.asSequence()
-            ?.map { it.toKotlin() }
-            ?.toList()
-            .orEmpty()
-
-        // An `inner class`'s primary constructor additionally carries a leading dispatch-receiver
-        // parameter holding the OUTER INSTANCE, as the first JVM argument
-        // (`Outer$Inner.<init>(Lkettle/sample/Outer;I)V`). Without it, the regular-parameters read above
-        // drops it silently, producing a wrong-arity constructor and a NoSuchMethodError at runtime. It is folded in
-        // here as an ORDINARY LEADING VALUE PARAMETER -- the same move already made for an extension
-        // receiver, so the mapper, pickler and every runtime-backing path need no change at all: they
-        // already treat every entry in primaryConstructorParams uniformly. The IR name of this parameter
-        // is a compiler-internal synthetic and not a legal Scala identifier, so a collision-safe name is
-        // synthesized from OUTER_BASE_NAME exactly as receiverName() does from RECEIVER_BASE_NAME.
-        val outerParam = ifOrNull(irClass.isInner) {
-            irClass.primaryConstructor
-                ?.dispatchReceiver()
-                ?.let { dispatch ->
-                    KValueParam(
-                        name = Name(freshName(OUTER_BASE_NAME, declaredCtorParams.map { it.name.toString() })),
-                        type = dispatch.type.toKotlin(),
-                    )
-                }
-        }
-        val ctorParams = listOfNotNull(outerParam) + declaredCtorParams
-        // Secondary constructors are read only enough to DIAGNOSE one carrying a defaulted parameter --
-        // representing/emitting them is out of scope. `IrConstructor` is a distinct IR type from
-        // `IrSimpleFunction` and stays excluded from every `filterIsInstance<IrSimpleFunction>()` walk
-        // below (this is the one narrow, additional `IrConstructor` read in this whole extractor).
-        // `KSecondaryConstructor.location` lets the mapper emit a located
-        // `UnsupportedConstruct.DEFAULT_ARGUMENT` diagnostic instead of silently dropping it.
-        val secondaryConstructors = irClass.declarations
-            .asSequence()
-            .filterIsInstance<IrConstructor>()
-            .filter { !it.isPrimary }
-            .map { ctor ->
-                KSecondaryConstructor(
-                    params = ctor.regularParameters().map { it.toKotlin() },
-                    location = ctor.locationIn(file),
-                )
-            }.toList()
+        val ctorParams = extractPrimaryConstructorParams(irClass)
+        val secondaryConstructors = extractSecondaryConstructors(irClass, file)
         // Generic-outer-refusal detection: an inner class's OWN typeParameters never exposes the captured
         // outer type parameter (e.g. GInner's typeParameters is always just ["Q"]), so the actual signal is
         // whether the OUTER class itself declares its own type parameters.
@@ -289,17 +246,7 @@ class IrModuleExtractor {
         // JVM backend trusts this same field to emit the Java 17+ PermittedSubclasses attribute.
         val isSealed = irClass.modality == Modality.SEALED
         val sealedChildren = if (isSealed) irClass.sealedSubclasses.map { it.toKSealedSubclass() } else []
-        // The owning class/object's own JVM class -- `<pkg>/<ClassName>` for a top-level declaration (e.g.
-        // `kettle/sample/Solo`), or `<ownerInternalName>$<ClassName>` for one nested one level down (e.g. a
-        // companion object) -- matching kotlinc's own `$`-joined nested-class naming. Still only a single
-        // `$`-join: a class nested more than one level down is out of scope here.
-        val classInternalName = Name(
-            when {
-                ownerInternalName != null -> $$"$$ownerInternalName$$${irClass.name.asString()}"
-                pkg.isEmpty() -> irClass.name.asString()
-                else -> "${pkg.replace('.', '/')}/${irClass.name.asString()}"
-            },
-        )
+        val classInternalName = jvmInternalNameOf(pkg, irClass, ownerInternalName)
         val shape: KClassShape = when (kind) {
             KDeclKind.CLASS -> KPlainClass(
                 isData = irClass.isData,
@@ -368,6 +315,71 @@ class IrModuleExtractor {
                 irClass.kind == ClassKind.INTERFACE,
             visibility = irClass.visibility.toKVisibility(),
             location = irClass.locationIn(file),
+        )
+    }
+
+    private fun extractPrimaryConstructorParams(irClass: IrClass): List<KValueParam> {
+        // Extracted for every class, not just data classes — sealed subtypes need primary-constructor
+        // parameters too, and a non-data class's parameters are otherwise unreachable.
+        val declaredCtorParams = irClass.primaryConstructor
+            ?.regularParameters()
+            ?.asSequence()
+            ?.map { it.toKotlin() }
+            ?.toList()
+            .orEmpty()
+
+        // An `inner class`'s primary constructor additionally carries a leading dispatch-receiver
+        // parameter holding the OUTER INSTANCE, as the first JVM argument
+        // (`Outer$Inner.<init>(Lkettle/sample/Outer;I)V`). Without it, the regular-parameters read above
+        // drops it silently, producing a wrong-arity constructor and a NoSuchMethodError at runtime. It is folded in
+        // here as an ORDINARY LEADING VALUE PARAMETER -- the same move already made for an extension
+        // receiver, so the mapper, pickler and every runtime-backing path need no change at all: they
+        // already treat every entry in primaryConstructorParams uniformly. The IR name of this parameter
+        // is a compiler-internal synthetic and not a legal Scala identifier, so a collision-safe name is
+        // synthesized from OUTER_BASE_NAME exactly as receiverName() does from RECEIVER_BASE_NAME.
+        val outerParam = ifOrNull(irClass.isInner) {
+            irClass.primaryConstructor
+                ?.dispatchReceiver()
+                ?.let { dispatch ->
+                    KValueParam(
+                        name = Name(freshName(OUTER_BASE_NAME, declaredCtorParams.map { it.name.toString() })),
+                        type = dispatch.type.toKotlin(),
+                    )
+                }
+        }
+        return listOfNotNull(outerParam) + declaredCtorParams
+    }
+
+    private fun extractSecondaryConstructors(irClass: IrClass, file: IrFile): List<KSecondaryConstructor> {
+        // Secondary constructors are read only enough to DIAGNOSE one carrying a defaulted parameter --
+        // representing/emitting them is out of scope. `IrConstructor` is a distinct IR type from
+        // `IrSimpleFunction` and stays excluded from every `filterIsInstance<IrSimpleFunction>()` walk
+        // below (this is the one narrow, additional `IrConstructor` read in this whole extractor).
+        // `KSecondaryConstructor.location` lets the mapper emit a located
+        // `UnsupportedConstruct.DEFAULT_ARGUMENT` diagnostic instead of silently dropping it.
+        return irClass.declarations
+            .asSequence()
+            .filterIsInstance<IrConstructor>()
+            .filter { !it.isPrimary }
+            .map { ctor ->
+                KSecondaryConstructor(
+                    params = ctor.regularParameters().map { it.toKotlin() },
+                    location = ctor.locationIn(file),
+                )
+            }.toList()
+    }
+
+    private fun jvmInternalNameOf(pkg: String, irClass: IrClass, ownerInternalName: Name?): Name {
+        // The owning class/object's own JVM class -- `<pkg>/<ClassName>` for a top-level declaration (e.g.
+        // `kettle/sample/Solo`), or `<ownerInternalName>$<ClassName>` for one nested one level down (e.g. a
+        // companion object) -- matching kotlinc's own `$`-joined nested-class naming. Still only a single
+        // `$`-join: a class nested more than one level down is out of scope here.
+        return Name(
+            when {
+                ownerInternalName != null -> $$"$$ownerInternalName$$${irClass.name.asString()}"
+                pkg.isEmpty() -> irClass.name.asString()
+                else -> "${pkg.replace('.', '/')}/${irClass.name.asString()}"
+            },
         )
     }
 
