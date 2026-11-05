@@ -273,9 +273,9 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * (`ctorTypeParamLabels`), each class type parameter re-emitted as a fresh labelled `TYPEPARAM` via
      * [selfAwareConstructorLevelTypeParam], and every constructor value-parameter type written via
      * [selfAwareCtorParamTpt] (not [selfAwareTpt] — see its own KDoc for why) so a reference to one of
-     * those fresh type parameters resolves to a `TYPEREFdirect` local-symbol address instead of the
-     * owner-qualified by-name `Box#T` chain [identTpt] produced before. A non-generic class emits
-     * byte-for-byte the same output as before. Returns [Picked]; [pickleClass] folds it into the
+     * those fresh type parameters resolves to a `TYPEREFdirect` local-symbol address, not an
+     * owner-qualified by-name `Box#T` chain. A non-generic class has no labels and writes no address
+     * patch. Returns [Picked]; [pickleClass] folds it into the
      * `TEMPLATE` so this DEFDEF's own patches/labels bubble up to [pickle]'s single [resolvePatches] call.
      */
     private fun primaryConstructor(cls: Scala3ClassDef): Picked {
@@ -371,7 +371,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * back-reference this pickler ever writes (class KDoc, invariant 1), because a method type parameter
      * is not a class member and so has no by-name owner chain to qualify it. Every such address is a
      * small, purely LOCAL patch resolved before [defDef] returns (see [resolvePatches]); a
-     * [Scala3DefDef] with no `typeParams` produces byte-for-byte the same output as before
+     * [Scala3DefDef] with no `typeParams` writes no address patch
      * (`selfAwareTpt`/`selfAwareTypeRef` degrade to a no-op wrapper around [tpt]/[typeRef]).
      */
     private fun defDef(
@@ -392,8 +392,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // Each clause below is a separate `val`, evaluated top to bottom in this exact order, because that
         // order fixes name-table intern order -- it must match real scalac's own clause order (context
         // names, then the receiver name, then own parameter names, then the trailing suspend parameter).
-        // A past intern-order defect came from reordering these `val`s; moving the clause-building logic
-        // into helper functions below keeps every call site here, in the same sequence, for that reason.
+        // Reordering these `val`s changes intern order, so the clause-building logic lives in helper
+        // functions while every call site stays here, in this sequence.
         val contextClause = pickleUsingParams(def.contextParams, owner, methodTypeParamLabels)
 
         // SPLITCLAUSE separates the using clause from a following NON-EMPTY clause only -- EMPTYCLAUSE is
@@ -512,8 +512,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     /**
      * The receiver's own PARAM, evaluated as its own `val` at [defDef]'s call site (not folded into
      * [pickleUsingParams]) because the receiver's name must intern BEFORE the own parameters' names,
-     * exactly matching real scalac's own clause order -- a past intern-order defect came from exactly
-     * this mistake, so this stays a distinct step rather than a shared loop over an assembled param list.
+     * exactly matching real scalac's own clause order, so this stays a distinct step rather than a shared
+     * loop over an assembled param list.
      */
     private fun pickleReceiverClause(
         receiverParam: Scala3Param?,
@@ -594,11 +594,11 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * `Deferred` (abstract) flag PURELY from rhs ABSENCE (`rhsIsEmpty`, i.e. `nothingButMods(end)` -- true
      * iff the NEXT byte after `tpt` is already a modifier tag), never from any explicit flags byte, for any
      * non-constructor, non-`PARAM`-tagged term member: `if (lacksDefinition && tag != PARAM) flags |=
-     * Deferred`. Kettle has never written a body for any member (dispatch happens via runtime-backing
-     * bytecode patches, never via a pickled tree), so EVERY derived method looked abstract to dotc
-     * regardless of the real Kotlin source, until this placeholder existed.
+     * Deferred`. Kettle writes no real body for any member (dispatch happens via runtime-backing
+     * bytecode patches, never via a pickled tree), so without this placeholder EVERY derived method would
+     * look abstract to dotc regardless of the real Kotlin source.
      *
-     * Written ONLY when `!isAbstract` -- a genuinely-abstract member's rhs stays empty, exactly as today,
+     * Written ONLY when `!isAbstract` -- a genuinely-abstract member's rhs stays empty,
      * and dotc's own `Deferred` inference then correctly still applies.
      */
     private fun pickleDefDefRhsPlaceholder(isAbstract: Boolean): Picked =
@@ -613,21 +613,18 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     /**
      * The explicit `ABSTRACT` TASTY flag: written for a genuinely abstract member, BEFORE the existing
      * `EXTENSION` byte -- symmetry with `pickleClass`'s own already-correct class-level `ABSTRACT` write.
-     * This is belt-and-braces, NOT the fix: dotc's own `rhsIsEmpty`-driven inference in
+     * This is belt-and-braces, not the load-bearing mechanism: dotc's own `rhsIsEmpty`-driven inference in
      * [pickleDefDefRhsPlaceholder] already handles the semantic on its own (an explicit flag write ALONE,
-     * with no rhs change, would be a complete no-op for the false-abstract direction). It removes any
-     * future doubt about which mechanism is load-bearing.
+     * with no rhs change, would be a complete no-op for the false-abstract direction).
      *
      * Deliberately untouched siblings, each for its own measured reason: [primaryConstructor]/
      * [moduleConstructor] are constructor-named, structurally exempt from `normalizeFlags`' `Deferred`
      * inference (`!name.isConstructorName`); [moduleValue] already writes a real initializer
      * ([constructorApply]), so its rhs was never empty; [caseAccessor] uses the TASTY `PARAM` tag, which
-     * `normalizeFlags`' own `tag != PARAM` guard structurally exempts regardless of flags (this is WHY case
-     * classes have always worked, and is NOT part of this bug); [enumCaseValDef] is an enum case's
-     * companion `val`, deliberately body-less with its own measured `CASE, STATIC, ENUM` flag set -- it has
-     * no `isAbstract` fact at all (its input is a [Scala3EnumCase], not a [Scala3ValDef]), no named
-     * requirement, and no measured symptom (objects are never subclassed); routed forward as a v1.5
-     * candidate, not fixed here.
+     * `normalizeFlags`' own `tag != PARAM` guard structurally exempts regardless of flags; [enumCaseValDef]
+     * is an enum case's companion `val`, deliberately body-less with its own measured `CASE, STATIC, ENUM`
+     * flag set -- it has no `isAbstract` fact at all (its input is a [Scala3EnumCase], not a
+     * [Scala3ValDef]) and no measured symptom (objects are never subclassed).
      */
     private fun pickleDefDefFlags(def: Scala3DefDef): Picked =
         plain(
@@ -670,8 +667,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * there in full, and for the reasoning behind each of the five deliberately-untouched sibling writers.
      * The placeholder (`TastyFormat.UNITconst()`, a single byte, no length framing) is written strictly
      * between `tpt` and the `MUTABLE` byte, exactly when `!value.isAbstract`; a genuinely-abstract property's
-     * rhs stays empty, exactly as today. The explicit `ABSTRACT` flag is written for a
-     * genuinely-abstract property BEFORE the existing `MUTABLE` byte — belt-and-braces, not the fix; dotc's
+     * rhs stays empty. The explicit `ABSTRACT` flag is written for a
+     * genuinely-abstract property BEFORE the `MUTABLE` byte — belt-and-braces, not load-bearing; dotc's
      * own rhs-absence inference already handles the semantic on its own.
      *
      * Only matters for a PLAIN-class constructor `val`/class-body property pickled through THIS path — a
@@ -755,8 +752,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * [owner]: non-null only when [obj] is a NESTED companion (one of another object's own
      * [Scala3ObjectDef.nestedObjects]) — the outer's own [Scala3ClassDef.owner] the matching
      * [Scala3ObjectDef.nestedClasses] entry carries, threaded straight through by [moduleClass]'s own
-     * `nested` recursion. A top-level object (every [pickleObject] call today) passes `owner = null` and
-     * gets byte-identical output to before this parameter existed.
+     * `nested` recursion. A top-level object (every [pickleObject] call) passes `owner = null` and gets
+     * the package-rooted `TERMREFpkg` form (see [moduleClassTypeRef]).
      */
     private fun moduleValue(obj: Scala3ObjectDef, owner: Scala3TypeRef?): ByteArray {
         val valueNameRef = names.utf8(obj.simpleName.toString()) // interned first, like every other declaration
@@ -867,8 +864,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // `moduleValue`/`moduleClass` pair the paired branch above already calls, owner-qualified against
         // [obj] itself -- the identical owner shape `cls.owner` carries for a paired nested case-class
         // companion (`Scala3TypeRef(obj.packageName, obj.simpleName)`, never a second owner-computation
-        // path). Appended AFTER the paired entries so an object carrying both keeps the frozen
-        // ordering, and an object with NO standalone entries pickles byte-identically to before this change.
+        // path). Appended AFTER the paired entries, so an object carrying both keeps the paired entries'
+        // order, and an object with NO standalone entries pickles only its paired entries.
         val pairedNestedObjectNames = obj.nestedClasses.map { it.simpleName }.toSet()
         val standaloneNestedObjects = obj.nestedObjects.filterNot { it.simpleName in pairedNestedObjectNames }
         val standaloneOwner = Scala3TypeRef(obj.packageName, obj.simpleName)
@@ -963,8 +960,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * [owner] non-null (a NESTED companion, e.g. `Inner$` inside `Root$`) routes through the SAME
      * [ownerReference] chain a nested-class reference uses ([typeRef]'s `ref.owner != null` branch),
      * instead of the package-rooted `TERMREFpkg` form — a package-rooted self-type on a member nested
-     * inside another object's own TEMPLATE is exactly the shape that left `Root.Inner` unresolvable
-     * (`value Inner is not a member of object Root`) before this fix.
+     * inside another object's own TEMPLATE leaves `Root.Inner` unresolvable
+     * (`value Inner is not a member of object Root`).
      */
     private fun moduleClassTypeRef(obj: Scala3ObjectDef, owner: Scala3TypeRef?): ByteArray = buffer {
         writeByte(TastyFormat.TYPEREF())
@@ -1002,9 +999,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * only bound, or a left-nested `ANDtype` (tag 165) intersection `A & B [& C ...]` when
      * [Scala3TypeParam.additionalUpperBounds] is non-empty.
      *
-     * An EMPTY [Scala3TypeParam.additionalUpperBounds] returns the EXACT byte sequence
-     * the single-bound path produced before this was added — structural byte-identity, not test-only —
-     * which is what keeps every golden-byte / read-back guard green and unmoved.
+     * An EMPTY [Scala3TypeParam.additionalUpperBounds] writes the single bound's \`TYPEREF\` alone, never an
+     * \`ANDtype\` wrapper.
      *
      * Measured shape: `andtype hi-position: other` /
      * `andtype nesting: left-associative`. Operands are written BARE (no `IDENTtpt` sugar), matching the
@@ -1231,8 +1227,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      *
      * [owner] threads the REAL enclosing [Scala3ClassDef] so a bound naming an
      * ENCLOSING class's own type parameter (http4k's `class LensInjector<IN, OUT> { fun <R : OUT>
-     * invoke(...) }`) resolves through [typeRef]'s pre-existing `TYPEREF -> THIS -> TYPEREF <owner>` writer
-     * instead of throwing, rather than always being written with `owner = null` as before this was added.
+     * invoke(...) }`) resolves through [typeRef]'s `TYPEREF -> THIS -> TYPEREF <owner>` writer instead of
+     * throwing.
      * [defDef] passes its own real `owner`; [primaryConstructor] DELIBERATELY passes `owner = null` — see
      * [primaryConstructor]'s own call site for the rationale.
      * Bounds are written UNWRAPPED (no [identTpt] sugar), matching [constructorLevelTypeParam]'s own
@@ -1408,7 +1404,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
     /**
      * Applied types are legal (see [appliedType]); only an applied *type-parameter* reference has no
-     * measured TASTY form and stays unsupported (higher-kinded types are out of scope for v1).
+     * measured TASTY form and stays unsupported (higher-kinded types are not supported).
      */
     private fun requireSupportedReference(ref: Scala3TypeRef) {
         require(!(ref.isTypeParamRef && ref.typeArguments.isNotEmpty())) {
