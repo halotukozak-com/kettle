@@ -3,7 +3,7 @@ package dev.kettle.consumer
 import com.tschuchort.compiletesting.KotlinCompilation
 import com.tschuchort.compiletesting.SourceFile
 import dev.kettle.metadata.METADATA_DESC
-import dev.kettle.metadata.annotationValue
+import dev.kettle.metadata.value
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -243,13 +243,13 @@ private fun injectDanglingClassTypeParameterBound(
     val annotation = node.visibleAnnotations.orEmpty().firstOrNull { it.desc == METADATA_DESC }
         ?: error("no @Metadata annotation on ${node.name}")
     val original = Metadata(
-        kind = annotation.annotationValue<Int>("k"),
-        metadataVersion = annotation.annotationValue<List<Int>>("mv")?.toIntArray(),
-        data1 = annotation.annotationValue<List<String>>("d1")?.toTypedArray(),
-        data2 = annotation.annotationValue<List<String>>("d2")?.toTypedArray(),
-        extraString = annotation.annotationValue<String>("xs"),
-        packageName = annotation.annotationValue<String>("pn"),
-        extraInt = annotation.annotationValue<Int>("xi"),
+        kind = annotation.value<Int>("k"),
+        metadataVersion = annotation.value<List<Int>>("mv")?.toIntArray(),
+        data1 = annotation.value<List<String>>("d1")?.toTypedArray(),
+        data2 = annotation.value<List<String>>("d2")?.toTypedArray(),
+        extraString = annotation.value<String>("xs"),
+        packageName = annotation.value<String>("pn"),
+        extraInt = annotation.value<Int>("xi"),
     )
     val parsed = KotlinClassMetadata.readStrict(original) as KotlinClassMetadata.Class
     val typeParam = parsed.kmClass.typeParameters.single { it.name == typeParamName }

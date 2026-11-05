@@ -3,7 +3,7 @@ package dev.kettle.testkit.consumer
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.metadata.METADATA_DESC
 import dev.kettle.metadata.MetadataModuleExtractor
-import dev.kettle.metadata.annotationValue
+import dev.kettle.metadata.value
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
@@ -34,13 +34,13 @@ private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations
 private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
     val ann = metadataAnnotation() ?: return null
     return Metadata(
-        kind = ann.annotationValue<Int>("k"),
-        metadataVersion = ann.annotationValue<List<Int>>("mv")?.toIntArray(),
-        data1 = ann.annotationValue<List<String>>("d1")?.toTypedArray(),
-        data2 = ann.annotationValue<List<String>>("d2")?.toTypedArray(),
-        extraString = ann.annotationValue<String>("xs"),
-        packageName = ann.annotationValue<String>("pn"),
-        extraInt = ann.annotationValue<Int>("xi"),
+        kind = ann.value<Int>("k"),
+        metadataVersion = ann.value<List<Int>>("mv")?.toIntArray(),
+        data1 = ann.value<List<String>>("d1")?.toTypedArray(),
+        data2 = ann.value<List<String>>("d2")?.toTypedArray(),
+        extraString = ann.value<String>("xs"),
+        packageName = ann.value<String>("pn"),
+        extraInt = ann.value<Int>("xi"),
     )
 }
 
