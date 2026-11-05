@@ -178,7 +178,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * argument -- no `TYPEAPPLY`, a `STRINGconst` directly inside `APPLY`.
      */
     private fun targetNameAnnotation(targetName: String): ByteArray {
-        val tpe = Scala3TypeRef(NES("scala.annotation"), NES("targetName"))
+        val tpe = Scala3TypeRef.TopLevel(NES("scala.annotation"), NES("targetName"))
         val typeTree = typeRef(tpe, owner = null)
         val ctorRef = names.signedRef(
             names.utf8(CONSTRUCTOR_NAME),
@@ -764,7 +764,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // resolution path -- unlike moduleClassTypeRef/moduleValueTermRef, which genuinely must be
         // owner-qualified for scalac to resolve the member at all.
         val ctorResultDottedName = if (owner != null) {
-            Scala3TypeRef(null, obj.simpleName, owner = owner).dottedName
+            Scala3TypeRef.Nested(owner, obj.simpleName).dottedName
         } else {
             obj.fullName
         }
@@ -945,7 +945,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * By-name replacement for dotc's `TYPEREFsymbol` reference to the module class.
      *
      * [owner] non-null (a NESTED companion, e.g. `Inner$` inside `Root$`) routes through the SAME
-     * [ownerReference] chain a nested-class reference uses ([typeRef]'s `ref.owner != null` branch),
+     * [ownerReference] chain a nested-class reference uses ([typeRef]'s `Nested` branch),
      * instead of the package-rooted `TERMREFpkg` form — a package-rooted self-type on a member nested
      * inside another object's own TEMPLATE leaves `Root.Inner` unresolvable
      * (`value Inner is not a member of object Root`).
@@ -1270,60 +1270,62 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     ): ByteArray {
         requireSupportedReference(ref)
         if (ref.isApplied) return appliedType(ref, owner, semantic)
-        val refOwner = ref.owner
-        if (refOwner != null) {
-            return buffer {
+        return when (ref) {
+            is Scala3TypeRef.Nested -> buffer {
                 writeByte(TastyFormat.TYPEREF())
                 writeNat(names.utf8(ref.simpleName.toString()))
-            } + ownerReference(refOwner)
-        }
-        // A use-site reference to a top-level alias: TYPEREF <alias name>, qualified EITHER by a TERMREF
-        // to its own declaring <Base>$package module value (same-package — GT-ALIAS-REF-PREFIX:
-        // package-module) or, when aliasModule is absent, by a bare TERMREFpkg (cross-package —
-        // GT-ALIAS-REF-PREFIX-CROSS-PACKAGE: package). Never the expansion's own name.
-        if (ref.aliasExpansion != null) {
-            val aliasModule = ref.aliasModule
-            return buffer {
-                writeByte(TastyFormat.TYPEREF())
-                writeNat(names.utf8(ref.simpleName.toString()))
-            } + if (aliasModule != null) {
+            } + ownerReference(ref.owner)
+            // A use-site reference to a top-level alias: TYPEREF <alias name>, qualified EITHER by a
+            // TERMREF to its own declaring <Base>$package module value (same-package —
+            // GT-ALIAS-REF-PREFIX: package-module) or, when aliasModule is absent, by a bare TERMREFpkg
+            // (cross-package — GT-ALIAS-REF-PREFIX-CROSS-PACKAGE: package). Never the expansion's own name.
+            is Scala3TypeRef.Alias -> {
+                val aliasModule = ref.aliasModule
                 buffer {
-                    writeByte(TastyFormat.TERMREF())
-                    writeNat(names.utf8(aliasModule))
-                    writeByte(TastyFormat.TERMREFpkg())
-                    writeNat(names.qualified(ref.packageName!!))
-                }
-            } else {
-                buffer {
-                    writeByte(TastyFormat.TERMREFpkg())
-                    writeNat(names.qualified(ref.packageName!!))
+                    writeByte(TastyFormat.TYPEREF())
+                    writeNat(names.utf8(ref.simpleName.toString()))
+                } + if (aliasModule != null) {
+                    buffer {
+                        writeByte(TastyFormat.TERMREF())
+                        writeNat(names.utf8(aliasModule))
+                        writeByte(TastyFormat.TERMREFpkg())
+                        writeNat(names.qualified(ref.packageName))
+                    }
+                } else {
+                    buffer {
+                        writeByte(TastyFormat.TERMREFpkg())
+                        writeNat(names.qualified(ref.packageName))
+                    }
                 }
             }
-        }
-        if (!ref.isTypeParamRef) {
-            return buffer {
+            is Scala3TypeRef.TopLevel -> buffer {
                 writeByte(TastyFormat.TYPEREF())
                 writeNat(names.utf8(ref.simpleName.toString()))
                 writeByte(TastyFormat.TERMREFpkg())
-                writeNat(names.qualified(ref.packageName!!))
+                writeNat(names.qualified(ref.packageName))
+            }
+            is Scala3TypeRef.TypeParam -> {
+                val enclosing = requireNotNull(owner) {
+                    "type-parameter reference '${ref.simpleName}' has no enclosing class to qualify it"
+                }
+                // The enclosing qualifier routes through the EXISTING typeRef()/ownerReference() writers
+                // rather than a hardcoded package-rooted pair, so a NESTED enclosing class (Either.Left)
+                // resolves too: `TYPEREF A -> THIS -> TYPEREF Left -> THIS -> TYPEREF Either$ -> TERMREFpkg
+                // arrow.core`.
+                val enclosingRef = enclosing.selfRef()
+                buffer {
+                    writeByte(TastyFormat.TYPEREF())
+                    writeNat(names.utf8(ref.simpleName.toString()))
+                } + buffer { writeByte(TastyFormat.THIS()) } + typeRef(enclosingRef, owner = null)
             }
         }
-        val enclosing = requireNotNull(owner) {
-            "type-parameter reference '${ref.simpleName}' has no enclosing class to qualify it"
-        }
-        // The enclosing qualifier routes through the EXISTING typeRef()/ownerReference() writers rather
-        // than a hardcoded package-rooted pair, so a NESTED enclosing class (Either.Left) resolves too:
-        // `TYPEREF A -> THIS -> TYPEREF Left -> THIS -> TYPEREF Either$ -> TERMREFpkg arrow.core`.
-        val enclosingRef = if (enclosing.owner != null) {
-            Scala3TypeRef(null, enclosing.simpleName, owner = enclosing.owner)
-        } else {
-            Scala3TypeRef(enclosing.packageName, enclosing.simpleName)
-        }
-        return buffer {
-            writeByte(TastyFormat.TYPEREF())
-            writeNat(names.utf8(ref.simpleName.toString()))
-        } + buffer { writeByte(TastyFormat.THIS()) } + typeRef(enclosingRef, owner = null)
     }
+
+    /** [owner]'s own [Scala3TypeRef] self reference — [Scala3TypeRef.Nested] under [Scala3ClassDef.owner]
+     *  when nested, otherwise the flat top-level factory (which [Scala3ClassDef.packageName] being
+     *  nullable here still needs, unlike [Scala3TypeRef.TopLevel]'s own non-null field). */
+    private fun Scala3ClassDef.selfRef(): Scala3TypeRef =
+        owner?.let { Scala3TypeRef.Nested(it, simpleName) } ?: Scala3TypeRef(packageName, simpleName)
 
     /**
      * `APPLIEDtpt(tycon, arg*)` / `APPLIEDtype(tycon, arg*)` — an applied generic type such as
@@ -1377,19 +1379,26 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      */
     private fun ownerModuleTypeRef(owner: Scala3TypeRef): ByteArray {
         val moduleNameRef = names.objectClass(names.utf8(owner.simpleName.toString()))
-        val ownerOfOwner = owner.owner
-        val qualifier = if (ownerOfOwner != null) {
-            buffer { writeByte(TastyFormat.THIS()) } + ownerModuleTypeRef(ownerOfOwner)
-        } else {
-            buffer {
-                writeByte(TastyFormat.TERMREFpkg())
-                writeNat(names.qualified(owner.packageName!!))
-            }
-        }
+        val qualifier = qualifier(owner)
         return buffer {
             writeByte(TastyFormat.TYPEREF())
             writeNat(moduleNameRef)
         } + qualifier
+    }
+
+    /**
+     * The package-or-owner qualifier that follows a bare `TYPEREF <name>`: [ownerReference] (`THIS ->
+     * ...`) for a [Scala3TypeRef.Nested] ref, otherwise a `TERMREFpkg` over its own package. Shared by
+     * [ownerModuleTypeRef] and [classSymbolRef] (through [Scala3ClassDef.selfRef]) so both write the same
+     * qualifier shape for the same logical owner.
+     */
+    private fun qualifier(ref: Scala3TypeRef): ByteArray = when (ref) {
+        is Scala3TypeRef.Nested -> ownerReference(ref.owner)
+        is Scala3TypeRef.PackageRooted -> buffer {
+            writeByte(TastyFormat.TERMREFpkg())
+            writeNat(names.qualified(ref.packageName))
+        }
+        is Scala3TypeRef.TypeParam -> error("a type-parameter ref '${ref.simpleName}' has no package or owner qualifier")
     }
 
     /**
@@ -1622,15 +1631,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     private fun classSymbolRef(owner: Scala3ClassDef, classLabel: String): Picked {
         val refTag = buffer { writeByte(TastyFormat.TYPEREFsymbol()) }
         val placeholderOffset = refTag.size
-        val ownerQualifier = owner.owner
-        val qual = if (ownerQualifier != null) {
-            ownerReference(ownerQualifier)
-        } else {
-            buffer {
-                writeByte(TastyFormat.TERMREFpkg())
-                writeNat(names.qualified(owner.packageName!!))
-            }
-        }
+        val qual = qualifier(owner.selfRef())
         return Picked(refTag + addrPlaceholder() + qual, patches = [Patch(placeholderOffset, classLabel)])
     }
 
