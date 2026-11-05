@@ -585,7 +585,7 @@ edits to the same lines.
      produces identical pass/fail/skip counts to the pre-change baseline.
 **Plans**: 3 plans
 - [x] 124-01-PLAN.md — qualifiedName helper in kettle-util + 6 package/simple-name join sites (DEDUP-08)
-- [ ] 124-02-PLAN.md — ModuleMapping facade.fullName reuse with exact-name pins + Scala3JvmBackedMember (DEDUP-07, DEDUP-03)
+- [x] 124-02-PLAN.md — ModuleMapping facade.fullName reuse with exact-name pins + Scala3JvmBackedMember (DEDUP-07, DEDUP-03)
 - [ ] 124-03-PLAN.md — two-worktree before/after gate, scope guard, closure
 
 ### Phase 125: Scala3TypeRef Sealed-Hierarchy Remodel
@@ -711,7 +711,7 @@ ID of its own.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 123. Test-Fixture & Production Duplication Cleanup | 4/4 | Complete | 2026-11-05 |
-| 124. Model & Mapper Core Duplication Cleanup | 1/3 | In progress | - |
+| 124. Model & Mapper Core Duplication Cleanup | 2/3 | In progress | - |
 | 125. Scala3TypeRef Sealed-Hierarchy Remodel | 0/TBD | Not started | - |
 | 126. Callback-Hell Reduction | 0/TBD | Not started | - |
 | 127. Remaining requireNotNull/!!/require() Invariant Fixes | 0/TBD | Not started | - |
