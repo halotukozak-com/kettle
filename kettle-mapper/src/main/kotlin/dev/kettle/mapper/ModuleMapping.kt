@@ -112,6 +112,45 @@ internal fun mergeCrossFileToplevelCollisions(
             }
         }
 
+        fun filterErasureClashes(methodContributors: List<FacadeRef>, valueContributors: List<FacadeRef>): FacadeRef? {
+            val valueRef = valueContributors.singleOrNull()
+            if (valueRef != null) {
+                // A property's getter erases to `name()`, so it coexists with every same-named function
+                // overload except one that also takes no arguments; that overload is skipped and the
+                // property kept.
+                val propertyKey = Name("$name()")
+                for (ref in methodContributors) {
+                    val facade = objectDefAt(ref)
+                    val clashing = facade.methods.filter {
+                        it.name == name && it.jvmOverloadKey == propertyKey
+                    }
+                    if (clashing.isNotEmpty()) {
+                        for ((name) in clashing) {
+                            context(KSourceLocation(ref.file.fileName, 0)) {
+                                mapper.refuse(
+                                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                                    "function",
+                                    Name("$pkg.${facade.simpleName}.$name"),
+                                    "takes no arguments, so it has the same erased JVM signature $propertyKey as the getter " +
+                                        "of the top-level property $name in package $pkg; one Scala object cannot hold two " +
+                                        "members with one erased signature, so this overload is skipped and the property is kept",
+                                )
+                            }
+                        }
+                        updateFacade(
+                            ref,
+                            facade.copy(
+                                methods = facade.methods.filterNot {
+                                    it.name == name && it.jvmOverloadKey == propertyKey
+                                },
+                            ),
+                        )
+                    }
+                }
+            }
+            return valueRef
+        }
+
         val methodContributors = refs.filter { name in methodNamesByRef.getValue(it) }
         val valueContributors = refs.filter { name in valueNamesByRef.getValue(it) }
         val contributors = (methodContributors + valueContributors).distinct()
@@ -121,41 +160,7 @@ internal fun mergeCrossFileToplevelCollisions(
 
         refuseValueValueCollisions(ordered, valueContributors)
 
-        val valueRef = valueContributors.singleOrNull()
-        if (valueRef != null) {
-            // A property's getter erases to `name()`, so it coexists with every same-named function
-            // overload except one that also takes no arguments; that overload is skipped and the
-            // property kept.
-            val propertyKey = Name("$name()")
-            for (ref in methodContributors) {
-                val facade = objectDefAt(ref)
-                val clashing = facade.methods.filter {
-                    it.name == name && it.jvmOverloadKey == propertyKey
-                }
-                if (clashing.isNotEmpty()) {
-                    for ((name) in clashing) {
-                        context(KSourceLocation(ref.file.fileName, 0)) {
-                            mapper.refuse(
-                                UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                                "function",
-                                Name("$pkg.${facade.simpleName}.$name"),
-                                "takes no arguments, so it has the same erased JVM signature $propertyKey as the getter " +
-                                    "of the top-level property $name in package $pkg; one Scala object cannot hold two " +
-                                    "members with one erased signature, so this overload is skipped and the property is kept",
-                            )
-                        }
-                    }
-                    updateFacade(
-                        ref,
-                        facade.copy(
-                            methods = facade.methods.filterNot {
-                                it.name == name && it.jvmOverloadKey == propertyKey
-                            },
-                        ),
-                    )
-                }
-            }
-        }
+        val valueRef = filterErasureClashes(methodContributors, valueContributors)
 
         val hostRef = ordered.first()
         val nonHostRefs = ordered.drop(1)
