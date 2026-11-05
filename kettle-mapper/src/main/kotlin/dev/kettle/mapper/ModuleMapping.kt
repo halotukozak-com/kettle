@@ -170,6 +170,41 @@ internal fun mergeCrossFileToplevelCollisions(
             }
         }
 
+        fun migrateMethods(hostRef: FacadeRef, nonHostRefs: List<FacadeRef>) {
+            var hostFacade = objectDefAt(hostRef)
+            val seen = hostFacade.methods.filter { it.name == name }.mapTo(mutableSetOf()) { it.jvmOverloadKey }
+
+            for (ref in nonHostRefs) {
+                val originFacade = objectDefAt(ref)
+                val moving = originFacade.methods.filter { it.name == name }
+                if (moving.isNotEmpty()) {
+                    updateFacade(ref, originFacade.copy(methods = originFacade.methods.filterNot { it.name == name }))
+
+                    val keptMoving = mutableListOf<Scala3DefDef>()
+                    for (def in moving) {
+                        val key = def.jvmOverloadKey
+                        if (key in seen) {
+                            context(KSourceLocation(ref.file.fileName, 0)) {
+                                mapper.refuse(
+                                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                                    "function",
+                                    Name("$pkg.${originFacade.simpleName}.${def.name}"),
+                                    "is declared in another file of package $pkg with the same erased " +
+                                        "JVM signature $key; Scala 3 cannot hold both in one package, so " +
+                                        "this copy is skipped",
+                                )
+                            }
+                        } else {
+                            seen += key
+                            keptMoving += def
+                        }
+                    }
+                    hostFacade = hostFacade.copy(methods = hostFacade.methods + keptMoving)
+                }
+            }
+            updateFacade(hostRef, hostFacade)
+        }
+
         val methodContributors = refs.filter { name in methodNamesByRef.getValue(it) }
         val valueContributors = refs.filter { name in valueNamesByRef.getValue(it) }
         val contributors = (methodContributors + valueContributors).distinct()
@@ -185,39 +220,7 @@ internal fun mergeCrossFileToplevelCollisions(
         val nonHostRefs = ordered.drop(1)
 
         backfillOwnership(ordered)
-
-        var hostFacade = objectDefAt(hostRef)
-        val seen = hostFacade.methods.filter { it.name == name }.mapTo(mutableSetOf()) { it.jvmOverloadKey }
-
-        for (ref in nonHostRefs) {
-            val originFacade = objectDefAt(ref)
-            val moving = originFacade.methods.filter { it.name == name }
-            if (moving.isNotEmpty()) {
-                updateFacade(ref, originFacade.copy(methods = originFacade.methods.filterNot { it.name == name }))
-
-                val keptMoving = mutableListOf<Scala3DefDef>()
-                for (def in moving) {
-                    val key = def.jvmOverloadKey
-                    if (key in seen) {
-                        context(KSourceLocation(ref.file.fileName, 0)) {
-                            mapper.refuse(
-                                UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                                "function",
-                                Name("$pkg.${originFacade.simpleName}.${def.name}"),
-                                "is declared in another file of package $pkg with the same erased " +
-                                    "JVM signature $key; Scala 3 cannot hold both in one package, so " +
-                                    "this copy is skipped",
-                            )
-                        }
-                    } else {
-                        seen += key
-                        keptMoving += def
-                    }
-                }
-                hostFacade = hostFacade.copy(methods = hostFacade.methods + keptMoving)
-            }
-        }
-        updateFacade(hostRef, hostFacade)
+        migrateMethods(hostRef, nonHostRefs)
 
         if (valueRef != null && valueRef != hostRef) {
             val origin = objectDefAt(valueRef)
