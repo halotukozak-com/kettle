@@ -574,7 +574,15 @@ which splits the resulting file along the seams it creates.
      `mapValueClassCompanion` exists as one shared helper function, called from both sites.
   5. A real before/after test re-run for `kettle-mapper` and every downstream-dependent module produces
      byte-identical pass/fail/skip counts to the pre-change baseline.
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+- [ ] 116-01-PLAN.md — GREEN-first pins for the DEDUP-03/04 call-site shape differences; baseline + coverage map
+- [ ] 116-02-PLAN.md — extract validateValueClassShape, mapParentsAndInterfaces, mapCtorParams from mapClassDef
+- [ ] 116-03-PLAN.md — extract synthesizeCtorDefaultOverloads, diagnoseSecondaryConstructors, computeSealedAnnotations
+- [ ] 116-04-PLAN.md — extract emittableNestedDecls, sealedChildObjects, buildCompanionObjectDef from the CLASS/INTERFACE branch
+- [ ] 116-05-PLAN.md — shared caseClassCompanionSurface (DEDUP-03) and mergeSynthesizedIntoCompanion (DEDUP-04) helpers
+- [ ] 116-06-PLAN.md — fresh two-worktree before/after gate (6 modules), scope guards, requirements bookkeeping
 
 ### Phase 117: ModuleMapping.kt Decomposition
 **Goal**: `resolveNameCollision`'s five independent passes are split into named helper functions, with zero
@@ -700,7 +708,7 @@ ID of its own.
 |-------|----------------|--------|-----------|
 | 114. Early Low-Risk Deduplication | 4/4 | Complete | 2026-11-04 |
 | 115. FunctionMapping.kt Decomposition | 5/5 | Complete | 2026-11-05 |
-| 116. ClassDefMapping.kt Decomposition + Companion Dedup | 0/TBD | Not started | - |
+| 116. ClassDefMapping.kt Decomposition + Companion Dedup | 0/6 | Planned | - |
 | 117. ModuleMapping.kt Decomposition | 0/TBD | Not started | - |
 | 118. ClassDefMapping.kt File Split | 0/TBD | Not started | - |
 | 119. Front-End Extractor & Pickler Decomposition | 0/TBD | Not started | - |

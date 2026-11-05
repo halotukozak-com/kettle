@@ -38,12 +38,12 @@ created: 2026-11-05
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 116-01-* | 01 | 1 | REFACTOR-02 | compile+regression | `./gradlew :kettle-mapper:compileKotlin :kettle-mapper:test --rerun` (pins the two DEDUP-03/04 hazards — owner-vs-top-level `selfType` shape, `mirrorTraitParents`/`mirrorTypeAliases`-absent value-class case — before any extraction) | ✅ | ⬜ pending |
-| 116-02-* | 02 | 2 | REFACTOR-02 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (extracts `validateValueClassShape`, `mapParentsAndInterfaces`, `mapCtorParams` from `mapClassDef`) | ✅ | ⬜ pending |
-| 116-03-* | 03 | 3 | REFACTOR-02 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (extracts `synthesizeCtorDefaultOverloads`, `diagnoseSecondaryConstructors`, `computeSealedAnnotations` from `mapClassDef`; `emitSealed`'s two downstream read sites both verified intact) | ✅ | ⬜ pending |
-| 116-04-* | 04 | 4 | REFACTOR-03 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (extracts `emittableNestedDecls`, `sealedChildObjects` (absorbing the ungrouped lines 247-269 diagnostic span), `buildCompanionObjectDef` from `mapTopLevelClass`'s `CLASS, INTERFACE` branch) | ✅ | ⬜ pending |
-| 116-05-* | 05 | 5 | DEDUP-03, DEDUP-04 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (one shared Mirror-surface-synthesis helper called from `mapDataClassCompanion` + `nestedCaseCompanion`; one shared collision-merge helper called from `mapDataClassCompanion` + `mapValueClassCompanion`, parameterized over the two sites' real differences) | ✅ | ⬜ pending |
-| 116-06-* | 06 (closing) | 6 | REFACTOR-02, REFACTOR-03, DEDUP-03, DEDUP-04 | acceptance | Two-detached-worktree before/after gate: `:kettle-mapper:test`, `:kettle-compiler-plugin:test`, `:kettle-tasty-emitter:test`, `:kettle-consumer:test`, `:kettle-testkit:test`, `:kettle-metadata-frontend:test` (control), all `--rerun --continue`; scope guard confined to `ClassDefMapping.kt` + the pinned regression tests; all 4 requirements ticked | ✅ | ⬜ pending |
+| 116-01-* | 01 | 1 | DEDUP-03, DEDUP-04 | regression (GREEN-first) | `./gradlew :kettle-mapper:test --rerun` (5 pins: owner-qualified nested Mirror alias; Mirror merge into an existing data-class companion; exact data-class and value-class collision wording; value-class companion merge adds no Mirror surface) | ✅ | ⬜ pending |
+| 116-02-* | 02 | 2 | REFACTOR-02 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (extracts `validateValueClassShape`, `mapParentsAndInterfaces`, `mapCtorParams`) | ✅ | ⬜ pending |
+| 116-03-* | 03 | 3 | REFACTOR-02 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (extracts `synthesizeCtorDefaultOverloads`, `diagnoseSecondaryConstructors`, `computeSealedAnnotations`; both `emitSealed` reads go through one `SealedAnnotations` result) | ✅ | ⬜ pending |
+| 116-04-* | 04 | 4 | REFACTOR-03 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (extracts `emittableNestedDecls`, `sealedChildObjects` (which absorbs the unassigned NESTED_CLASS refusal loop), `buildCompanionObjectDef` (needs `BreakContext`)) | ✅ | ⬜ pending |
+| 116-05-* | 05 | 5 | DEDUP-03, DEDUP-04 | compile+integration | `./gradlew :kettle-mapper:test --rerun` (shared `caseClassCompanionSurface` + `mergeSynthesizedIntoCompanion`; 116-01 pins are the tripwire) | ✅ | ⬜ pending |
+| 116-06-* | 06 (closing) | 6 | REFACTOR-02, REFACTOR-03, DEDUP-03, DEDUP-04 | acceptance | Two-detached-worktree before/after gate: `:kettle-mapper:test`, `:kettle-compiler-plugin:test`, `:kettle-tasty-emitter:test`, `:kettle-consumer:test`, `:kettle-testkit:test`, `:kettle-metadata-frontend:test` (control), all `--rerun --continue`; scope guard limited to `ClassDefMapping.kt` + the pinned regression tests; all 4 requirements ticked | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -53,7 +53,7 @@ created: 2026-11-05
 
 Existing infrastructure covers most phase behavior (`kettle-mapper`'s hand-built-fixture suite, plus `kettle-compiler-plugin`'s and `kettle-tasty-emitter`'s real-pipeline suites, already exercise `mapClassDef`/`mapTopLevelClass`/both companion paths). This phase adds no new production behavior, so no new test *infrastructure* is required — but research flagged two correctness hazards not confirmed as already pinned:
 
-1. DEDUP-03's owner-vs-top-level `selfType` construction difference between `mapDataClassCompanion` and `mapValueClassCompanion`.
+1. DEDUP-03's owner-vs-top-level `selfType` construction difference between `mapDataClassCompanion` and `nestedCaseCompanion`.
 2. DEDUP-04's value-class site never merging `mirrorTraitParents`/`mirrorTypeAliases` (the data-class site does).
 
 Plan 116-01 (Wave 1) must grep/read the relevant existing fixtures first; if either case is unpinned, add a GREEN-first regression test for it before extracting the shared helpers, mirroring Phase 115's own precedent for its two hazards.
