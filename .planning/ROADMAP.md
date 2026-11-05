@@ -747,14 +747,36 @@ line-range conflicts.
   2. `JvmErasure.kt:103`'s previously-missing `packageName == Name("scala")` check is now present (closed
      as a disclosed side effect of criterion 1, not a silent behavior change) — any test whose assertions
      depend on the old, looser check is identified by name and re-measured, not silently absorbed.
+     Premise correction (2026-11-05, planning): a repo-wide grep found no existing test that builds an
+     `Array`-named type outside package `scala`, so no existing test depends on the looser check. The gap is
+     pinned instead by one new RED-first test, `JvmErasureTest#a type named Array outside package scala erases to
+     its own class descriptor`, measured failing (`[I`) on unmodified code before the fix and passing after it.
+     The 3 sites differ: `Scala3TreePickler.kt` already checked the package (verbatim-equivalent switch);
+     `FunctionMapping.kt` did not, but runs only for vararg parameters, whose mapped type is always built by
+     `Scala3TypeRef.array` in package `scala` (no reachable change); only `JvmErasure.kt` changes behavior.
   3. Named ASM access-flag extension predicates (`MethodNode.isStatic`, `ClassNode.isInterfaceFlag`,
      `ClassNode.isAnnotationClass`) replace all 6 raw `(x.access and Opcodes.ACC_Y) ==/!= 0` bit-tests in
      `kettle-metadata-frontend`.
+     Premise correction (2026-11-05, planning): the 6 sites need 4 predicates, not 3 -- `AsmClassFacts.nestingOf`
+     tests `ACC_STATIC` on an ASM `InnerClassNode`, not a `MethodNode`/`ClassNode`, so `InnerClassNode.isStatic`
+     is added. With SC4's `MethodNode.isInstanceVisible`, the phase declares 5 `internal` predicates in one new
+     file (`AsmAccessFlags.kt`) and rewires 7 sites. `kettle-tasty-emitter`'s `AsmCode.kt` is not reused (no
+     dependency edge, and it sits in this milestone's excluded `emitter/asm/` directory).
   4. A named compound access-flag predicate (e.g. `MethodNode.isInstanceVisible`) replaces
      `InheritedPropertyNames.kt:137`'s raw `(access and (ACC_STATIC or ACC_PRIVATE)) == 0` bit-mask.
   5. A real before/after test re-run for every touched module produces byte-identical pass/fail/skip
      counts to the pre-change baseline, except the one documented, named exception in criterion 2.
-**Plans**: TBD
+     Gate set: 7 modules -- `kettle-model` (first v2.10 phase to change its src/main), `kettle-mapper`,
+     `kettle-compiler-plugin`, `kettle-tasty-emitter`, `kettle-consumer`, `kettle-testkit`,
+     `kettle-metadata-frontend`. `kettle-gradle-plugin` is excluded: zero references to `JvmErasure`,
+     `Scala3TypeRef` or `isScalaArray` in its sources.
+**Plans**: 4 plans
+
+Plans:
+- [ ] 120-01-PLAN.md — RED-first JvmErasureTest pin: a non-scala type named Array erases to its own class descriptor (fails with [I on unmodified code)
+- [ ] 120-02-PLAN.md — add Scala3TypeRef.isScalaArray, apply at JvmErasure (flips 120-01 GREEN), Scala3TreePickler and FunctionMapping (behavior-neutral)
+- [ ] 120-03-PLAN.md — AsmAccessFlags.kt: 4 HELPER-02 predicates (incl. InnerClassNode.isStatic) + isInstanceVisible; rewire all 7 kettle-metadata-frontend bit-tests
+- [ ] 120-04-PLAN.md — fresh two-worktree before/after gate (7 modules, one named pure-addition exception), scope guards, HELPER-01/02/03 ticks
 
 ### Phase 121: Comment Cleanup
 **Goal**: Refactor-history-narrative and version/milestone-citation comments are rewritten to state only
